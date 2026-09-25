@@ -77,6 +77,7 @@ The API serves MCP at `/mcp` over streamable HTTP. Sign in with an access code, 
 | `revise_part(draft_id, unit_id, part)` | Replaces the part for a unit. |
 | `read_draft(draft_id)` | Returns the draft and the units still without a part. |
 | `submit_draft(draft_id)` | Stores the content, pending review. |
+| `show_content(content_id)` | Returns the content. A host with MCP Apps shows it as a page (`ui://content/viewer.html`). |
 
 | Resource | Returns |
 | --- | --- |

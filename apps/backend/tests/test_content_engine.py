@@ -25,6 +25,7 @@ from app.domains.content_engine.infrastructure.engine import (
 from app.domains.content_engine.infrastructure.generator import EngineGenerator
 from app.domains.content_engine.infrastructure.wiring import build_drafting_service
 from app.domains.content_engine.mcp.caller import as_the_app
+from app.domains.content_engine.mcp.viewer import VIEWER_URI
 from tests.content_engine_support import (
     NOTE_S1,
     PLAN,
@@ -212,3 +213,23 @@ async def test_a_draft_belongs_to_whoever_started_it(db) -> None:  # type: ignor
 
     with pytest.raises(DraftError, match="no draft"):
         await build_drafting_service().read(db, draft_id=draft_id, by="code|someone-else")
+
+
+async def test_the_viewer_tool_is_bound_to_its_page_and_returns_the_content(db) -> None:  # type: ignore[no-untyped-def]
+    await seed_lesson(db)
+    built = await engine_over(db, ScriptedWriter({"s1": [part("A")], "s2": [part("B")]})).build(
+        type=TYPE, plan_version_id=PLAN
+    )
+
+    with as_the_app():
+        async with Client(server_over(db)) as client:
+            tools = {tool.name: tool for tool in (await client.list_tools()).tools}
+            page = await client.read_resource(VIEWER_URI)
+            shown = await client.call_tool("show_content", {"content_id": built.content_id})
+
+    assert tools["show_content"].meta["ui"] == {"resourceUri": VIEWER_URI}  # type: ignore[index]
+    assert page.contents[0].mime_type == "text/html;profile=mcp-app"
+    assert "ui/notifications/tool-result" in page.contents[0].text  # type: ignore[union-attr]
+    item = json.loads(shown.content[0].text)  # type: ignore[union-attr]
+    assert (item["type"], item["review_status"]) == (TYPE, "pending")
+    assert [s["part"]["title"] for s in item["content"]["sections"]] == ["A", "B"]

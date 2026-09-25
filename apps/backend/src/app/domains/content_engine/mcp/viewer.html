@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Content</title>
+<style>
+  :root {
+    --bg: var(--color-background-primary, #ffffff);
+    --ink: var(--color-text-primary, #1b1f24);
+    --muted: var(--color-text-secondary, #5b6470);
+    --line: var(--color-border-primary, #e3e6ea);
+    --accent: var(--color-text-info, #1f5fa8);
+    --font: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: var(--color-background-primary, #16181b);
+      --ink: var(--color-text-primary, #eceef1);
+      --muted: var(--color-text-secondary, #a2a9b3);
+      --line: var(--color-border-primary, #2c3036);
+      --accent: var(--color-text-info, #8ab4ea);
+    }
+  }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--font); }
+  header { margin-bottom: 12px; }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  .meta { color: var(--muted); font-size: 12px; }
+  .section { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
+  .label { color: var(--accent); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; }
+  .field-name { font-size: 12px; font-weight: 600; color: var(--muted); margin: 8px 0 2px; }
+  .text { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .item { border-left: 3px solid var(--line); padding-left: 10px; margin: 6px 0; }
+  ul { margin: 4px 0; padding-left: 20px; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+  .waiting { color: var(--muted); }
+</style>
+</head>
+<body>
+<main id="root"><p class="waiting">Waiting for the content…</p></main>
+<script>
+  "use strict";
+  const PROTOCOL_VERSION = "2026-01-26";
+  let nextId = 1;
+  const pending = new Map();
+
+  function send(message) { window.parent.postMessage({ jsonrpc: "2.0", ...message }, "*"); }
+  function request(method, params) {
+    const id = nextId++;
+    send({ id, method, params });
+    return new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
+  }
+
+  function element(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  function title(name) {
+    const words = String(name).replace(/[-_]/g, " ");
+    return words.charAt(0).toUpperCase() + words.slice(1);
+  }
+
+  function value(data) {
+    if (Array.isArray(data)) {
+      if (data.every((entry) => entry === null || typeof entry !== "object")) {
+        const list = element("ul");
+        data.forEach((entry) => list.append(element("li", "text", String(entry))));
+        return list;
+      }
+      const items = element("div");
+      data.forEach((entry) => {
+        const item = element("div", "item");
+        fields(item, entry);
+        items.append(item);
+      });
+      return items;
+    }
+    if (data !== null && typeof data === "object") {
+      const box = element("div");
+      fields(box, data);
+      return box;
+    }
+    return element("div", "text", String(data));
+  }
+  function fields(parent, object) {
+    Object.entries(object).forEach(([name, data]) => {
+      if (data === null || data === undefined) return;
+      parent.append(element("div", "field-name", title(name)), value(data));
+    });
+  }
+
+  function render(item) {
+    const root = document.getElementById("root");
+    root.replaceChildren();
+    const header = element("header");
+    header.append(
+      element("h1", "", title(item.type)),
+      element("div", "meta", `Version ${item.version} · ${item.review_status}`)
+    );
+    root.append(header);
+    const sections = item.content && Array.isArray(item.content.sections) ? item.content.sections : null;
+    if (!sections) {
+      root.append(element("pre", "", JSON.stringify(item.content, null, 2)));
+      return;
+    }
+    sections.forEach((section, index) => {
+      const box = element("section", "section");
+      box.append(element("div", "label", section.label || section.step_id || `Section ${index + 1}`));
+      if (section.part) fields(box, section.part);
+      else if (section.body) box.append(element("div", "text", section.body));
+      root.append(box);
+    });
+  }
+
+  function contentOf(params) {
+    if (params.structuredContent && params.structuredContent.content_id) return params.structuredContent;
+    const text = (params.content || []).find((block) => block.type === "text");
+    return text ? JSON.parse(text.text) : null;
+  }
+
+  window.addEventListener("message", (event) => {
+    const message = event.data;
+    if (!message || message.jsonrpc !== "2.0") return;
+    if (message.id !== undefined && pending.has(message.id)) {
+      const { resolve, reject } = pending.get(message.id);
+      pending.delete(message.id);
+      message.error ? reject(new Error(message.error.message)) : resolve(message.result);
+      return;
+    }
+    if (message.method === "ui/notifications/tool-result") {
+      const item = contentOf(message.params || {});
+      if (item) render(item);
+    }
+  });
+
+  request("ui/initialize", {
+    protocolVersion: PROTOCOL_VERSION,
+    appInfo: { name: "Plan-to-Tutor content", version: "1" },
+    appCapabilities: {},
+  }).then((result) => {
+    const variables = result && result.hostContext && result.hostContext.styles
+      ? result.hostContext.styles.variables || {}
+      : {};
+    Object.entries(variables).forEach(([name, cssValue]) =>
+      document.documentElement.style.setProperty(name, cssValue)
+    );
+    if (result && result.hostContext && result.hostContext.theme) {
+      document.documentElement.dataset.theme = result.hostContext.theme;
+    }
+    send({ method: "ui/notifications/initialized", params: {} });
+  });
+</script>
+</body>
+</html>

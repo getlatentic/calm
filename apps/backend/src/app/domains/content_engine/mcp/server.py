@@ -23,6 +23,7 @@ from app.domains.content.application.service import ContentService
 from app.domains.content_engine.application.drafting import DraftingService
 from app.domains.content_engine.domain.draft import DraftError
 from app.domains.content_engine.mcp.caller import Caller, PermissionRefusedError, caller, permit
+from app.domains.content_engine.mcp.viewer import content_viewer
 from app.domains.content_engine.mcp.views import content_json, type_json
 from app.shared.json_types import JsonObject
 
@@ -34,6 +35,7 @@ Build teaching content of a registered type for one lesson.
 3. Write one part per unit with add_part; each part must match the part schema. Change a
    part with revise_part. read_draft shows what is still missing.
 4. submit_draft stores the content for the teacher to review. A teacher approves it in the app.
+5. show_content(content_id) shows content; hosts with MCP Apps draw it as a page.
 """
 
 T = TypeVar("T")
@@ -64,7 +66,10 @@ def build_content_mcp(
     sessions: Sessions,
 ) -> MCPServer:
     """The server, over services built per call so each call opens only what it uses."""
-    server = MCPServer("plan-to-tutor-content", instructions=INSTRUCTIONS)
+    viewer = content_viewer(
+        lambda content_id, ctx: _read_content(content, sessions, content_id, ctx, ToolError)
+    )
+    server = MCPServer("plan-to-tutor-content", instructions=INSTRUCTIONS, extensions=[viewer])
     _add_tools(server, drafting, sessions)
     _add_resources(
         server, drafting=drafting, content=content, catalogue=catalogue, sessions=sessions
@@ -204,12 +209,22 @@ def _add_resources(
     @server.resource("content://{content_id}", mime_type="application/json")
     async def content_item(content_id: str, ctx: Context) -> JsonObject:
         """Content and its review status."""
-        async with sessions() as db:
-            signed_in = await _signed_in(db, ctx)
-            service = content()
-            record = await _refusing(service.record(db, content_id), ResourceError)
-            await _refusing(
-                permit(db, signed_in, "read", plan_version_id=record.plan_version_id),
-                ResourceError,
-            )
-            return content_json(await service.get(db, content_id))
+        return await _read_content(content, sessions, content_id, ctx, ResourceError)
+
+
+async def _read_content(
+    content: Callable[[], ContentService],
+    sessions: Sessions,
+    content_id: str,
+    ctx: Context,
+    raising: type[Exception],
+) -> JsonObject:
+    """One content item, if the caller may read its lesson's content."""
+    async with sessions() as db:
+        signed_in = await _signed_in(db, ctx)
+        service = content()
+        record = await _refusing(service.record(db, content_id), raising)
+        await _refusing(
+            permit(db, signed_in, "read", plan_version_id=record.plan_version_id), raising
+        )
+        return content_json(await service.get(db, content_id))
