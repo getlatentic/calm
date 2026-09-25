@@ -27,10 +27,13 @@ from app.domains.evaluation.infrastructure.study_rating_models import (
 )
 from app.domains.evaluation.infrastructure.study_ratings import SqlAlchemyStudyRatings
 from app.domains.experiments.infrastructure.models import (
+    Experiment,
     ExperimentConditionRun,
     ExperimentExecution,
     ExperimentFocalCase,
 )
+from app.domains.experiments.infrastructure.study_import_models import StudyImport
+from app.domains.experiments.infrastructure.study_record import SqlAlchemyStudyRecord
 from app.domains.learners.models import LearnerProfile
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork
 from app.shared.concluded import ConcludedLessonError
@@ -42,6 +45,7 @@ from experiments.study_import.dataset import (
 from experiments.study_import.documents import ReturnedDocument
 from experiments.study_import.importer import AlreadyImportedError, import_study
 from experiments.study_import.ratings import ObjectiveNames
+from experiments.study_import.runs import INVESTIGATION_ID
 from tests.part_1_input import CONDITIONS, RELEASE, part_1_inputs, part_1_request
 from tests.study_release import seed_curriculum, write_release
 
@@ -294,7 +298,7 @@ async def test_a_lessons_rater_schedule_names_each_set_and_what_it_rated(
 ) -> None:
     await seed_curriculum(db)
     await import_study(db, release)
-    reader = SqlAlchemyStudyRatings()
+    reader = SqlAlchemyStudyRecord()
 
     part_1 = await reader.schedule(db, "LPV-STUDY-t3-w05")
     part_2 = await reader.schedule(db, "LPV-STUDY-t3-w02")
@@ -315,6 +319,35 @@ async def test_a_lessons_rater_schedule_names_each_set_and_what_it_rated(
         "study-t2-w09",
         "study-t3-w02",
     ]
+
+
+@pytest.mark.asyncio
+async def test_an_imported_lessons_provenance_names_its_release_and_what_wrote_its_notes(
+    db: AsyncSession, release: ReleasedStudy
+) -> None:
+    await seed_curriculum(db)
+    pins = {"ng-jss1-math-lesson-plans": {"revision": "abc123", "provenance_sha256": "f" * 64}}
+    record = StudyImport(investigation_id=INVESTIGATION_ID, release=pins, importer="e" * 64)
+    await import_study(db, release, record=record)
+    experiment = (
+        await db.execute(select(Experiment).where(Experiment.experiment_code == "study-t3-w05"))
+    ).scalar_one()
+
+    provenance = await SqlAlchemyStudyRecord().provenance(
+        db, experiment_db_id=experiment.id, investigation_db_id=experiment.investigation_db_id
+    )
+
+    assert provenance.source is not None
+    assert [(d.repo, d.revision) for d in provenance.source.datasets] == [
+        ("tosinamuda/ng-jss1-math-lesson-plans", "abc123")
+    ]
+    assert provenance.source.importer_sha256 == "e" * 64
+    assert [(r.hypothesis, r.prompt_version, r.notes) for r in provenance.generation] == [
+        ("H1", "2026-08-25", 12),
+        ("H2", "2026-08-25", 9),
+        ("H2", "2026-09-02", 9),
+    ]
+    assert {r.model_name for r in provenance.generation} == {"openai/deepseek-v4-flash"}
 
 
 @pytest.mark.asyncio

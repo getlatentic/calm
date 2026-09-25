@@ -44,10 +44,10 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
     );
   }
 
-  if (concluded && studyTally && planVersionId) {
+  if (concluded && studyTally) {
     return (
       <div className="space-y-8 py-6">
-        <StudyLessonResults planVersionId={planVersionId} />
+        <StudyLessonResults experimentId={experimentId} />
       </div>
     );
   }

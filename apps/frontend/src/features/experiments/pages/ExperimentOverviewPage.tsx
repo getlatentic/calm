@@ -1,8 +1,10 @@
 import { Link } from "@/shared/router";
 
 import { Card } from "@/shared/components/ui/Card";
+import { Section } from "@/shared/components/ui/Section";
 
 import { ConcludedRecordCard } from "../components/ConcludedRecordCard";
+import { ProvenanceSection } from "../components/ProvenanceSection";
 import { WorkflowChecklist } from "../components/WorkflowChecklist";
 import { useExperiment, useSetExperimentSandbox } from "../hooks/useExperiments";
 import { useExperimentStatistics } from "../hooks/useExperimentResults";
@@ -335,64 +337,6 @@ function SandboxToggle({ experimentId, isSandbox }: { experimentId: string; isSa
   );
 }
 
-function ReproDownloadsFooter({
-  base,
-  experimentId,
-  isSandbox,
-}: {
-  base: string;
-  experimentId: string;
-  isSandbox: boolean;
-}) {
-  return (
-    <details className="rounded-none border border-dashed border-(--line) bg-(--sunken)/30 px-4 py-2 text-sm text-(--muted)">
-      <summary className="cursor-pointer font-semibold text-(--ink)">
-        Outputs, reproducibility &amp; settings
-      </summary>
-      <div className="mt-3 border-b border-(--line) pb-3">
-        <SandboxToggle experimentId={experimentId} isSandbox={isSandbox} />
-      </div>
-      <div className="mt-3 grid gap-3 md:grid-cols-2">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-(--muted)">
-            Downloads
-          </p>
-          <ul className="mt-2 space-y-1">
-            <li>
-              <Link className="text-(--accent-deep) hover:underline" href={base + "/results"}>
-                Rater statistics + CSVs (Results tab)
-              </Link>
-            </li>
-            <li>
-              <Link className="text-(--accent-deep) hover:underline" href={base + "/compare"}>
-                Side-by-side rendered packs (Compare tab)
-              </Link>
-            </li>
-            <li>
-              <span className="italic text-(--muted)">
-                Audit pack PDF, lesson-plan PDF, raw ratings CSV — surfaced as direct links here
-                once the exports endpoint lands.
-              </span>
-            </li>
-          </ul>
-        </div>
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-(--muted)">
-            Reproducibility
-          </p>
-          <ul className="mt-2 space-y-1">
-            <li>
-              <span className="italic text-(--muted)">
-                DSPy model · seed · git SHA · prompt-config version: TBD (needs backend exposure).
-              </span>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </details>
-  );
-}
-
 function SkeletonShell() {
   return (
     <main className="flex w-full flex-col gap-3 py-2">
@@ -491,11 +435,17 @@ export function ExperimentOverviewPage({ experimentId }: ExperimentOverviewPageP
         </>
       )}
 
-      <ReproDownloadsFooter
-        base={base}
-        experimentId={experiment.experiment_id}
-        isSandbox={Boolean(experiment.is_sandbox)}
-      />
+      <div className="mt-6 space-y-8">
+        <ProvenanceSection experimentId={experiment.experiment_id} />
+        {experiment.lifecycle_status === "ended" ? null : (
+          <Section title="Settings">
+            <SandboxToggle
+              experimentId={experiment.experiment_id}
+              isSandbox={Boolean(experiment.is_sandbox)}
+            />
+          </Section>
+        )}
+      </div>
     </main>
   );
 }

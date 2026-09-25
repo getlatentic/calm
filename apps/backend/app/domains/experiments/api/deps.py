@@ -48,6 +48,7 @@ from app.domains.experiments.application.launch_ports import (
 from app.domains.experiments.application.lookups import ExecutionIdentityReader
 from app.domains.experiments.application.packet_export_store import PacketExportStore
 from app.domains.experiments.application.service import ExperimentApplicationQueries
+from app.domains.experiments.application.study_record import StudyRecordReader
 from app.domains.experiments.application.workflow_query import ExperimentWorkflowQuery
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.experiments.infrastructure.sqlalchemy_execution_launch_store import (
@@ -56,6 +57,7 @@ from app.domains.experiments.infrastructure.sqlalchemy_execution_launch_store im
 from app.domains.experiments.infrastructure.sqlalchemy_experiment_store import (
     SqlAlchemyExperimentStore,
 )
+from app.domains.experiments.infrastructure.study_record import SqlAlchemyStudyRecord
 
 
 def experiment_repository(db: AsyncSession = Depends(get_db)) -> ExperimentRepository:
@@ -199,3 +201,8 @@ def experiment_workflow_query(
     both, so the composition happens here rather than inside the use case.
     """
     return ExperimentWorkflowQuery(access, experiment_view.build_detail, statistics)
+
+
+def study_record_reader() -> StudyRecordReader:
+    """An ended experiment's record: provenance, rater schedule and the study's ratings."""
+    return SqlAlchemyStudyRecord()

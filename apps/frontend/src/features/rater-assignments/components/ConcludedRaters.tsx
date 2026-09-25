@@ -17,7 +17,7 @@ export function ConcludedRaters({
   experiment: ExperimentDetail;
   view: ExperimentAssignments;
 }) {
-  const { data: schedule, isLoading } = useStudyRaterSchedule(experiment.plan_version_id);
+  const { data: schedule, isLoading } = useStudyRaterSchedule(experiment.experiment_id);
   if (isLoading) return <p className="text-sm text-(--muted)">Loading…</p>;
 
   const base = `/research/experiments/${experiment.experiment_id}`;

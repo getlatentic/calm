@@ -1,0 +1,174 @@
+"""An ended experiment's record, read from its runs, its import record and the study's ratings."""
+
+from __future__ import annotations
+
+import uuid
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.evaluation.application.study_results import (
+    LessonResults,
+    part_1_means,
+    part_2_counts,
+)
+from app.domains.evaluation.infrastructure.models import EvaluationRater
+from app.domains.evaluation.infrastructure.study_rating_models import (
+    StudyComparativeJudgement,
+    StudyCriterionScore,
+    StudyRatingDocument,
+)
+from app.domains.experiments.application.study_record import (
+    ComparedLesson,
+    DatasetRelease,
+    GenerationRecord,
+    Provenance,
+    RatedSet,
+    RaterSchedule,
+    StudySource,
+)
+from app.domains.experiments.domain.study_release import hub_repo
+from app.domains.experiments.infrastructure.models import (
+    Experiment,
+    ExperimentConditionRun,
+    ExperimentExecution,
+    Investigation,
+)
+from app.domains.experiments.infrastructure.study_import_models import StudyImport
+
+#: A note's condition and draw, through the run that wrote it.
+_RUN = (
+    ExperimentConditionRun,
+    ExperimentConditionRun.experiment_condition_run_id == Artefact.experiment_condition_run_id,
+)
+_DRAW = (ExperimentExecution, ExperimentExecution.id == ExperimentConditionRun.execution_db_id)
+
+
+class SqlAlchemyStudyRecord:
+    async def _study_source(
+        self, db: AsyncSession, investigation_db_id: uuid.UUID
+    ) -> StudySource | None:
+        record = await db.scalar(
+            select(StudyImport)
+            .join(Investigation, Investigation.investigation_id == StudyImport.investigation_id)
+            .where(Investigation.id == investigation_db_id)
+        )
+        if record is None:
+            return None
+        return StudySource(
+            datasets=[
+                DatasetRelease(hub_repo(name), pin["revision"], pin["provenance_sha256"])
+                for name, pin in sorted(record.release.items())
+            ],
+            importer_sha256=record.importer,
+            imported_at=record.imported_at,
+        )
+
+    async def provenance(
+        self, db: AsyncSession, *, experiment_db_id: uuid.UUID, investigation_db_id: uuid.UUID
+    ) -> Provenance:
+        """The release an imported study came from, and the model and prompt behind each note."""
+        runs = await db.execute(
+            select(
+                ExperimentExecution.hypothesis,
+                ExperimentConditionRun.model_name,
+                ExperimentConditionRun.prompt_version,
+                func.count(),
+            )
+            .join(*_DRAW)
+            .where(ExperimentExecution.experiment_db_id == experiment_db_id)
+            .group_by(
+                ExperimentExecution.hypothesis,
+                ExperimentConditionRun.model_name,
+                ExperimentConditionRun.prompt_version,
+            )
+            .order_by(ExperimentExecution.hypothesis, ExperimentConditionRun.prompt_version)
+        )
+        return Provenance(
+            source=await self._study_source(db, investigation_db_id),
+            generation=[GenerationRecord(*row) for row in runs.tuples()],
+        )
+
+    async def schedule(self, db: AsyncSession, plan_version_id: str) -> RaterSchedule:
+        """Every set returned for the lesson's notes, and the lessons Part 2 compared."""
+        rows = await db.execute(
+            select(
+                StudyRatingDocument,
+                EvaluationRater.display_name,
+                Artefact.student_id,
+                ExperimentConditionRun.condition_code,
+                ExperimentExecution.attempt_number,
+            )
+            .join(EvaluationRater, EvaluationRater.id == StudyRatingDocument.rater_db_id)
+            .join(Artefact, Artefact.artefact_id == StudyRatingDocument.artefact_a_id)
+            .outerjoin(*_RUN)
+            .outerjoin(*_DRAW)
+            .where(Artefact.plan_version_id == plan_version_id)
+            .order_by(
+                StudyRatingDocument.part, StudyRatingDocument.rater, StudyRatingDocument.packet
+            )
+        )
+        compared = await db.execute(
+            select(Experiment.experiment_id, Experiment.experiment_code)
+            .where(
+                Experiment.plan_version_id.in_(
+                    select(Artefact.plan_version_id)
+                    .join(
+                        StudyRatingDocument,
+                        StudyRatingDocument.artefact_a_id == Artefact.artefact_id,
+                    )
+                    .where(StudyRatingDocument.part == 2)
+                )
+            )
+            .order_by(Experiment.experiment_code)
+        )
+        return RaterSchedule(
+            sets=[
+                RatedSet(
+                    part=row.part,
+                    rater=row.rater,
+                    rater_name=rater_name,
+                    packet=row.packet,
+                    delivery_order=row.delivery_order,
+                    note_id=row.artefact_a_id,
+                    condition=condition,
+                    draw=draw,
+                    other_note_id=row.artefact_b_id,
+                    learner_id=student_id if row.part == 2 else None,
+                    state=row.state,
+                    date_completed=row.date_completed,
+                )
+                for row, rater_name, student_id, condition, draw in rows.all()
+            ],
+            compared_lessons=[ComparedLesson(*lesson) for lesson in compared.all()],
+        )
+
+    async def results(self, db: AsyncSession, plan_version_id: str) -> LessonResults:
+        """The lesson's Part 1 scores by condition and its Part 2 choices, described."""
+        scores = await db.execute(
+            select(
+                ExperimentConditionRun.condition_code,
+                StudyCriterionScore.criterion_id,
+                StudyCriterionScore.score,
+            )
+            .join(Artefact, Artefact.artefact_id == StudyCriterionScore.artefact_id)
+            .join(*_RUN)
+            .where(Artefact.plan_version_id == plan_version_id)
+        )
+        judgements = await db.execute(
+            select(
+                StudyComparativeJudgement.criterion_id,
+                StudyComparativeJudgement.choice,
+                StudyComparativeJudgement.favoured_condition,
+            )
+            .join(Artefact, Artefact.artefact_id == StudyComparativeJudgement.artefact_a_id)
+            .where(Artefact.plan_version_id == plan_version_id)
+        )
+        return LessonResults(
+            part_1=part_1_means(scores.tuples()),
+            part_2=part_2_counts(
+                (criterion, choice, favoured or "neither")
+                for criterion, choice, favoured in judgements.tuples()
+            ),
+        )

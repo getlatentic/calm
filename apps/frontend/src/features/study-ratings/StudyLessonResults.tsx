@@ -159,8 +159,8 @@ function Part2Choices({
  * condition, and Part 2's comparisons counted by outcome. Every rater, draw and objective
  * is pooled, and nothing here is a test.
  */
-export function StudyLessonResults({ planVersionId }: { planVersionId: string }) {
-  const results = useStudyLessonResults(planVersionId).data;
+export function StudyLessonResults({ experimentId }: { experimentId: string }) {
+  const results = useStudyLessonResults(experimentId).data;
   const instrument = useStudyInstrument().data;
   if (!results || !instrument) return <p className="text-sm text-(--muted)">Loading…</p>;
   return (

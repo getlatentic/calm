@@ -24,19 +24,17 @@ export function useStudyRatingsTally(planVersionIds: string[]) {
   });
 }
 
-export function useStudyRaterSchedule(planVersionId: string | null | undefined) {
+export function useStudyRaterSchedule(experimentId: string) {
   return useQuery({
-    queryKey: ["studyRaterSchedule", planVersionId],
-    queryFn: () => getStudyRaterSchedule(planVersionId as string),
-    enabled: Boolean(planVersionId),
+    queryKey: ["studyRaterSchedule", experimentId],
+    queryFn: () => getStudyRaterSchedule(experimentId),
   });
 }
 
-export function useStudyLessonResults(planVersionId: string | null | undefined) {
+export function useStudyLessonResults(experimentId: string) {
   return useQuery({
-    queryKey: ["studyLessonResults", planVersionId],
-    queryFn: () => getStudyLessonResults(planVersionId as string),
-    enabled: Boolean(planVersionId),
+    queryKey: ["studyLessonResults", experimentId],
+    queryFn: () => getStudyLessonResults(experimentId),
   });
 }
 

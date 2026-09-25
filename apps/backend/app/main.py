@@ -53,6 +53,9 @@ from app.domains.events.api.summary_routes import router as event_summary_router
 from app.domains.experiments.api.investigation_routes import (  # noqa: E402
     router as investigation_router,
 )
+from app.domains.experiments.api.record_routes import (  # noqa: E402
+    router as experiment_record_router,
+)
 from app.domains.experiments.api.routes import router as experiments_router  # noqa: E402
 from app.domains.expert_content.api.routes import router as expert_content_router  # noqa: E402
 from app.domains.figures.api.routes import router as figures_router  # noqa: E402
@@ -159,6 +162,7 @@ app.include_router(expert_content_router)
 # /experiments/{experiment_id}.
 app.include_router(investigation_router)
 app.include_router(experiments_router)
+app.include_router(experiment_record_router)
 app.include_router(learners_router)
 app.include_router(ops_router)
 app.include_router(replay_router)

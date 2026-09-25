@@ -20,17 +20,13 @@ export const getStudyRatingsTally = (planVersionIds: string[]): Promise<StudyRat
       .join("&")}`
   );
 
-/** Who rated the lesson in the study, set by set, and which lessons Part 2 compared. */
-export const getStudyRaterSchedule = (planVersionId: string): Promise<RaterSchedule> =>
-  apiFetch<RaterSchedule>(
-    `/evaluation/study-ratings/schedule?plan_version_id=${encodeURIComponent(planVersionId)}`
-  );
+/** Who rated the experiment's lesson in the study, set by set, and which lessons Part 2 compared. */
+export const getStudyRaterSchedule = (experimentId: string): Promise<RaterSchedule> =>
+  apiFetch<RaterSchedule>(`/experiments/${encodeURIComponent(experimentId)}/rater-schedule`);
 
 /** The lesson's study ratings described: Part 1 means by condition, Part 2 choices counted. */
-export const getStudyLessonResults = (planVersionId: string): Promise<LessonResults> =>
-  apiFetch<LessonResults>(
-    `/evaluation/study-ratings/results?plan_version_id=${encodeURIComponent(planVersionId)}`
-  );
+export const getStudyLessonResults = (experimentId: string): Promise<LessonResults> =>
+  apiFetch<LessonResults>(`/experiments/${encodeURIComponent(experimentId)}/study-results`);
 
 /** The rating instrument the study's raters used. */
 export const getStudyInstrument = (): Promise<StudyInstrument> =>

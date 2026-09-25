@@ -1,4 +1,4 @@
-"""The MSc study's ratings of its revision notes, as its raters recorded them."""
+"""The MSc study's ratings of one revision note, as its raters recorded them."""
 
 from __future__ import annotations
 
@@ -6,8 +6,6 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.evaluation.application.study_results import LessonResults
 
 
 @dataclass(frozen=True)
@@ -79,54 +77,9 @@ class StudyRatingsTally:
     raters: int
 
 
-@dataclass(frozen=True)
-class RatedSet:
-    """One rating document a study rater returned for a lesson: whom it rated, and how fully."""
-
-    #: 1 scored one class note; 2 compared one learner's two notes.
-    part: int
-    rater: str
-    rater_name: str
-    packet: str
-    #: Where the set sat in the rater's pile, from 1.
-    delivery_order: int
-    #: The note the set rated, or in Part 2 the note shown as A.
-    note_id: str
-    #: That note's condition, e.g. C2 or P1, and the draw that wrote it.
-    condition: str | None
-    draw: int | None
-    #: The learner's other note, shown as B, for Part 2.
-    other_note_id: str | None
-    #: The learner whose notes a Part 2 set compared.
-    learner_id: str | None
-    state: str
-    #: As the rater wrote it on the document.
-    date_completed: str | None
-
-
-@dataclass(frozen=True)
-class ComparedLesson:
-    """A lesson whose learner notes the study's Part 2 compared."""
-
-    experiment_id: str
-    experiment_code: str
-
-
-@dataclass(frozen=True)
-class RaterSchedule:
-    """Who rated a lesson in the study, set by set, and which lessons Part 2 compared."""
-
-    sets: list[RatedSet]
-    compared_lessons: list[ComparedLesson]
-
-
 class StudyRatingsReader(Protocol):
     async def for_note(self, db: AsyncSession, note_id: str) -> StudyRatings: ...
 
     async def tally(
         self, db: AsyncSession, plan_version_ids: list[str]
     ) -> list[StudyRatingsTally]: ...
-
-    async def schedule(self, db: AsyncSession, plan_version_id: str) -> RaterSchedule: ...
-
-    async def results(self, db: AsyncSession, plan_version_id: str) -> LessonResults: ...
