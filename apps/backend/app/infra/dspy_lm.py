@@ -200,8 +200,8 @@ def build_dspy_lm() -> dspy.LM:
     kwargs: dict[str, Any] = {
         "timeout": LLM_REQUEST_TIMEOUT_SECONDS,
         "num_retries": LLM_RATE_LIMIT_RETRIES,
-        **custom_endpoint("generator", model),
     }
+    kwargs.update(custom_endpoint("generator", model))
     known = recorded(model)
     if known and known.speaks_responses_api and _USE_RESPONSES_API:
         # No output ceiling here, and that is a decision with a measurement behind it.

@@ -108,7 +108,15 @@ class Lesson:
 
 
 def _text(element: etree._Element | None) -> str:
-    return "" if element is None else "".join(element.itertext())
+    return "" if element is None else "".join(map(str, element.itertext()))
+
+
+def _child(root: etree._Element, tag: str) -> etree._Element:
+    """A child the grammar requires, which ``_check`` has already confirmed."""
+    found = root.find(tag)
+    if found is None:
+        raise ValueError(f"lesson document has no <{tag}>")
+    return found
 
 
 def _items(root: etree._Element, tag: str) -> tuple[str, ...]:
@@ -398,10 +406,10 @@ def load(path: Path) -> Lesson:
     root = tree.getroot()
     lesson = Lesson(
         id=root.get("id", ""),
-        attrs=dict(root.attrib),
+        attrs={str(key): str(value) for key, value in root.attrib.items()},
         curriculum=tuple(
             Objective(id=o.get("id", ""), text=_text(o).strip(), curriculum="")
-            for o in root.find("curriculum").findall("objective")
+            for o in _child(root, "curriculum").findall("objective")
         ),
         objectives=tuple(
             Objective(
@@ -410,7 +418,7 @@ def load(path: Path) -> Lesson:
                 curriculum=o.get("curriculum", ""),
                 kc_type=o.get("kc-type"),
             )
-            for o in root.find("objectives").findall("objective")
+            for o in _child(root, "objectives").findall("objective")
         ),
         entry_behaviour=_items(root, "entry-behaviour"),
         materials=_items(root, "materials"),

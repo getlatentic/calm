@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 
-import anyio
+from anyio import to_thread
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -44,7 +44,7 @@ async def figure_svg(
         await db.commit()
         return figure.svg if figure is not None else None
     async with _DRAWING_AT_ONCE:
-        svg = await anyio.to_thread.run_sync(draw, figure.source)
+        svg = await to_thread.run_sync(draw, figure.source)
     figure.svg = svg
     figure.state = FigureState.DRAWN if svg else FigureState.UNDRAWABLE
     figure.drawn_at = utc_now()

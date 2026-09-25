@@ -11,9 +11,10 @@ from __future__ import annotations
 
 import inspect
 from functools import cache
-from typing import Literal, cast
+from typing import Literal
 
 import dspy
+from pydantic.fields import FieldInfo
 
 from app.domains.artefacts.core.domain.specification import ArtefactSpec
 from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
@@ -178,7 +179,10 @@ def _leveled_signature(grounded: bool, context: ContextPolicy) -> type[dspy.Sign
     """
     base = WriteGroundedSection if grounded else WriteObjectiveSection
     instructions = inspect.cleandoc(base.__doc__ or "") + lesson_plan_field_contract(context)
-    return cast(
-        "type[dspy.Signature]",
-        dspy.make_signature(base.fields, instructions, signature_name=base.__name__),
+    fields: dict[str, tuple[type, FieldInfo]] = {
+        name: (field.annotation or str, field) for name, field in base.fields.items()
+    }
+    signature: type[dspy.Signature] = dspy.make_signature(
+        fields, instructions, signature_name=base.__name__
     )
+    return signature
