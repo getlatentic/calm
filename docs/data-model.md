@@ -1,6 +1,6 @@
 # Data model
 
-The MySQL schema: 74 tables. `app/db/metadata.py` registers the 73 ORM models. The Casbin adapter owns `casbin_rule`. Alembic revision `0025_job_results` builds the schema. Terms: [glossary.md](glossary.md).
+The MySQL schema: 74 tables. `src/app/db/metadata.py` registers the 73 ORM models. The Casbin adapter owns `casbin_rule`. Alembic revision `0025_job_results` builds the schema. Terms: [glossary.md](glossary.md).
 
 ## 1. Conventions
 

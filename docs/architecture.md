@@ -39,7 +39,7 @@ app/config.py      tunables in code (the environment holds secrets only)
 
 ### Domain layout
 
-Business logic lives in `app/domains/<domain>/`. [`domain-architecture-baseline.md`](../apps/backend/docs/domain-architecture-baseline.md) defines the layers.
+Business logic lives in `src/app/domains/<domain>/`. [`domain-architecture-baseline.md`](../apps/backend/docs/domain-architecture-baseline.md) defines the layers.
 
 | Layer | Holds |
 |---|---|
@@ -108,22 +108,22 @@ ExperimentExecution ─< EvaluationPacket (blinded) ─> rater ─> EvaluationRa
 ## 6. LLM calls
 
 - DSPy makes every LLM call. Signatures live with their artefact type, for example `artefacts/types/lesson_plan/drafting/infrastructure/dspy/signatures/`.
-- `app/infra/llm_models.py` assigns a model to each role:
+- `src/app/infra/llm_models.py` assigns a model to each role:
 
   | Role | Model | Host |
   |---|---|---|
   | `generator` | `gpt-oss-120b` | Bedrock mantle (OpenAI wire format) |
   | `judge` | `claude-sonnet-4.6` | Bedrock runtime |
 
-- `app/infra/dspy_lm.py` builds the one shared LM. The API process and each job process use it.
+- `src/app/infra/dspy_lm.py` builds the one shared LM. The API process and each job process use it.
 - The lesson-plan generator loads the GEPA checkpoint `whole_lesson_gepa_nolinkage.json` from `.../dspy/optimized/`.
-- `GenerationReplayRecorder` writes each call to `generation_events`. `DspyStatusLogger` logs progress. `app/config.py` switches each one on.
+- `GenerationReplayRecorder` writes each call to `generation_events`. `DspyStatusLogger` logs progress. `src/app/config.py` switches each one on.
 
 ## 7. Background jobs and progress
 
 ### Jobs
 
-Code: `app/infra/jobs/`.
+Code: `src/app/infra/jobs/`.
 
 - A request adds a row to the `jobs` table and returns `202` with the `job_id`.
 - The runner in the API process claims a job with `FOR UPDATE SKIP LOCKED`. It runs each job in a child process, 4 slots by default.
@@ -153,13 +153,13 @@ Code: `app/infra/jobs/`.
 ## 8. Persistence
 
 - MySQL 9 through async SQLAlchemy. Routes get a session from `Depends(get_db)`.
-- `app/db/metadata.py` imports every ORM model for Alembic.
+- `src/app/db/metadata.py` imports every ORM model for Alembic.
 
 - Schema migrations: `migrations/schema/versions/` (`uv run alembic upgrade head`).
 - Data migrations: `migrations/data/` (`uv run python -m migrations.data.<module>`).
 
 - UUID keys use `CHAR(32)`. Versioned payloads use MySQL `JSON` columns.
-- `/static/figures/` serves the textbook images from `app/static/figures/`.
+- `/static/figures/` serves the textbook images from `src/app/static/figures/`.
 - `/figures/<sha256>.svg` serves each TikZ drawing from the `figures` table.
 
 ## 9. Frontend
@@ -175,13 +175,13 @@ Code: `app/infra/jobs/`.
 
 | Concern | Path |
 |---|---|
-| App factory, `/static` mount | `app/server.py` |
-| All routes | `app/router.py` |
-| Startup and job runner | `app/lifespan.py`, `app/infra/jobs/` |
-| Live progress | `app/infra/progress.py` |
-| Models per role | `app/infra/llm_models.py` |
-| ORM registry | `app/db/metadata.py` |
-| Lesson-plan drafting | `app/domains/artefacts/types/lesson_plan/drafting/` |
-| Revision-note generation | `app/domains/artefacts/types/post_class_review_pack/` |
-| Condition profiles and study scale | `app/domains/experiments/review_pack_study/conditions/` |
-| Experiment models | `app/domains/experiments/infrastructure/models.py` |
+| App factory, `/static` mount | `src/app/server.py` |
+| All routes | `src/app/router.py` |
+| Startup and job runner | `src/app/lifespan.py`, `src/app/infra/jobs/` |
+| Live progress | `src/app/infra/progress.py` |
+| Models per role | `src/app/infra/llm_models.py` |
+| ORM registry | `src/app/db/metadata.py` |
+| Lesson-plan drafting | `src/app/domains/artefacts/types/lesson_plan/drafting/` |
+| Revision-note generation | `src/app/domains/artefacts/types/post_class_review_pack/` |
+| Condition profiles and study scale | `src/app/domains/experiments/review_pack_study/conditions/` |
+| Experiment models | `src/app/domains/experiments/infrastructure/models.py` |

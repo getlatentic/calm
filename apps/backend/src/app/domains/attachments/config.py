@@ -12,7 +12,9 @@ from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-_DEFAULT_UPLOADS_DIR = Path(__file__).resolve().parents[3] / "var" / "uploads"
+from app.config import BACKEND_DIR
+
+_DEFAULT_UPLOADS_DIR = BACKEND_DIR / "var" / "uploads"
 
 
 class StorageSettings(BaseSettings):

@@ -26,12 +26,12 @@ from scripts.layer_paths import application_files
 
 pytestmark = pytest.mark.architecture
 
-APPLICATION_ROOT = Path("app/domains")
+APPLICATION_ROOT = Path("src/app/domains")
 EVALUATION_ROOT = APPLICATION_ROOT / "evaluation/application"
 PROTOCOL_METHOD_LIMIT = 10
-DELETED_EXPERIMENT_PORT_PATH = Path("app/domains/experiments/application/ports.py")
+DELETED_EXPERIMENT_PORT_PATH = Path("src/app/domains/experiments/application/ports.py")
 DELETED_EXPERIMENT_PORT = "Experiment" + "RepositoryPort"
-EXPERIMENT_REPOSITORY_PATH = Path("app/domains/experiments/infrastructure/repository.py")
+EXPERIMENT_REPOSITORY_PATH = Path("src/app/domains/experiments/infrastructure/repository.py")
 DEAD_EXPERIMENT_READ_APIS = {
     "get_artefact",
     "get_experiment_for_workspace_plan",
@@ -39,13 +39,13 @@ DEAD_EXPERIMENT_READ_APIS = {
     "list_experiments_by_public_ids",
 }
 EXPERIMENT_DASHBOARD_PROTOCOL_FILES = {
-    Path("app/domains/experiments/application/c4_base_pack.py"),
-    Path("app/domains/experiments/application/experiment_list_loader.py"),
-    Path("app/domains/experiments/application/experiment_views/execution.py"),
-    Path("app/domains/experiments/application/experiment_views/experiment.py"),
-    Path("app/domains/experiments/application/focal_case_records.py"),
-    Path("app/domains/experiments/application/focal_learner_selection.py"),
-    Path("app/domains/experiments/application/results_summary_query.py"),
+    Path("src/app/domains/experiments/application/c4_base_pack.py"),
+    Path("src/app/domains/experiments/application/experiment_list_loader.py"),
+    Path("src/app/domains/experiments/application/experiment_views/execution.py"),
+    Path("src/app/domains/experiments/application/experiment_views/experiment.py"),
+    Path("src/app/domains/experiments/application/focal_case_records.py"),
+    Path("src/app/domains/experiments/application/focal_learner_selection.py"),
+    Path("src/app/domains/experiments/application/results_summary_query.py"),
 }
 EXPERIMENT_DASHBOARD_ROUTE_HANDLERS = {
     "get_execution",
@@ -96,7 +96,7 @@ def _class_definition(path: Path, class_name: str) -> ast.ClassDef:
 
 def _deleted_experiment_port_references() -> list[str]:
     references: list[str] = []
-    roots = (Path("app"), Path("tests"), Path("scripts"), Path("experiments"))
+    roots = (Path("src/app"), Path("tests"), Path("scripts"), Path("experiments"))
     for path in (path for root in roots for path in root.rglob("*.py")):
         tree = ast.parse(path.read_text(), filename=str(path))
         for node in ast.walk(tree):
@@ -134,7 +134,7 @@ def test_experiment_dashboard_roles_are_caller_owned() -> None:
 
 
 def test_experiment_dashboard_routes_inject_application_roles() -> None:
-    routes = ast.parse(Path("app/domains/experiments/api/routes.py").read_text())
+    routes = ast.parse(Path("src/app/domains/experiments/api/routes.py").read_text())
     found: set[str] = set()
     for node in routes.body:
         if not isinstance(node, ast.AsyncFunctionDef):
@@ -152,7 +152,7 @@ def test_experiment_dashboard_routes_inject_application_roles() -> None:
 
 
 def test_evaluation_experiment_statistics_role_has_a_responsibility_name() -> None:
-    path = Path("app/domains/evaluation/application/experiment_statistics.py")
+    path = Path("src/app/domains/evaluation/application/experiment_statistics.py")
     class_names = {
         node.name
         for node in ast.parse(path.read_text(), filename=str(path)).body
@@ -163,7 +163,7 @@ def test_evaluation_experiment_statistics_role_has_a_responsibility_name() -> No
 
 
 def test_experiment_store_exposes_worker_roles_not_a_repository() -> None:
-    path = Path("app/domains/experiments/application/store.py")
+    path = Path("src/app/domains/experiments/application/store.py")
     store = _class_definition(path, "ExperimentStore")
     members = {member.name for member in _public_members(store)}
     assert "experiments" not in members

@@ -27,7 +27,7 @@
       - fontconfig
     state: present
 
-# The teacher's TikZ drawings are drawn once, on the server, into SVG (`app/shared/tikz_svg`):
+# The teacher's TikZ drawings are drawn once, on the server, into SVG (`src/app/shared/tikz_svg`):
 # `latex` with TikZ (texlive-pictures) and the standalone class (texlive-latex-extra), and
 # `dvisvgm`. Without them a figure falls back to its caption.
 - name: TeX for drawing figures

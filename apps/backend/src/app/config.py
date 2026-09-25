@@ -50,7 +50,7 @@ class _NoEnvSettings(BaseSettings):
 
 
 #: ``apps/backend``: the backend's local, untracked working data lives under it.
-BACKEND_DIR = Path(__file__).resolve().parents[1]
+BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 #: Files the API serves at /static: local copies of the textbook's figures. The frontend
 #: points each figure at its copy under /static/figures/, and at the original URL for the rest.

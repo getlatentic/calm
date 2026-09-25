@@ -147,7 +147,7 @@ The trace from an API call to the model call is in `apps/backend/docs/generation
 
 ## Code
 
-All paths are under `apps/backend/app/`.
+All paths are under `apps/backend/src/app/`.
 
 | Concern | Path |
 |---|---|

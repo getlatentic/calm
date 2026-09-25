@@ -37,7 +37,7 @@ migrations/
   data/            # data migrations and their records
 ```
 
-Background work runs as rows in the MySQL `jobs` table. `app/infra/jobs/kinds.py` names every
+Background work runs as rows in the MySQL `jobs` table. `src/app/infra/jobs/kinds.py` names every
 job kind and its handler. The API process's runner claims each job and runs it in its own process.
 
 ## Layers
@@ -64,7 +64,7 @@ job kind and its handler. The API process's runner claims each job and runs it i
 | `types.py` | internal typed records: dataclasses, `TypedDict`, `Protocol`, aliases |
 | `deps.py`, `api/deps.py` | dependency wiring: a composition root |
 | `infrastructure/wiring.py` | the composition root for jobs and other callers |
-| `jobs.py` | job handlers that `app/infra/jobs/kinds.py` names |
+| `jobs.py` | job handlers that `src/app/infra/jobs/kinds.py` names |
 | `application/errors.py` | the domain's application errors |
 
 - Put no SQLAlchemy model in `schemas`.
@@ -230,19 +230,19 @@ execution side (teaching, then artefacts)
   unique index, such as `experiment_id` or `artefact_id`.
 - A new foreign key targets the parent's business key when the parent has one.
 - Name the constraint `fk_<source_table>_<source_column>`.
-- Status columns use `status_enum(...)` from `app/db/enums.py` with the domain's enum.
+- Status columns use `status_enum(...)` from `src/app/db/enums.py` with the domain's enum.
 
 ## Shared contracts and typing
 
 - `artefacts/types/lesson_plan/drafting/schemas/session_plan.py` is the canonical lesson-plan
   contract: `SessionPlan`, `SessionPlanContent`, `CurriculumObjectiveRef`. Import it. Make no
   local copy.
-- `app/shared/session_plan_view.py` holds `SessionPlanView`, a lenient view for code that
+- `src/app/shared/session_plan_view.py` holds `SessionPlanView`, a lenient view for code that
   reads a stored plan.
 
-- `app/shared/json_types.py` holds the shared JSON aliases.
+- `src/app/shared/json_types.py` holds the shared JSON aliases.
 - Prefer a typed model to a raw JSON payload. Use `Any` only as a last resort.
-- Promote a contract to `app/shared/` only when two or more domains share it.
+- Promote a contract to `src/app/shared/` only when two or more domains share it.
 
 ## String literals
 
@@ -261,4 +261,4 @@ key in a short serializer as a literal.
 | one module | a module-level constant in that module |
 | one subdomain | `types.py` or `constants.py` in that package |
 | one domain | the domain's `constants.py` or its canonical schema module |
-| two or more domains | `app/shared/` |
+| two or more domains | `src/app/shared/` |

@@ -58,7 +58,7 @@ class LaunchExecution:
     async def __call__(self, request: LaunchExecutionInput) -> LaunchExecutionOutput: ...
 ```
 
-Source: `app/domains/experiments/application/execution_launch.py`.
+Source: `src/app/domains/experiments/application/execution_launch.py`.
 
 ## Where each contract lives
 
@@ -66,7 +66,7 @@ Source: `app/domains/experiments/application/execution_launch.py`.
 | --- | --- | --- |
 | HTTP request and response | `api/` | Pydantic body, query parameters, response model |
 | CLI arguments and output | the script's `main()` | argparse options, terminal table, exit code |
-| Job envelope | `app/infra/jobs/kinds.py` | job kind, handler path, number of runs |
+| Job envelope | `src/app/infra/jobs/kinds.py` | job kind, handler path, number of runs |
 | Use-case input and output | `application/` | frozen dataclass (an application record) |
 | Business value or rule | `domain/` | `Hypothesis`, a status transition, a freeze policy |
 | External mechanism | `infrastructure/` | SQLAlchemy store, DSPy module, file cache |
@@ -109,7 +109,7 @@ finished callable and passes only the per-call input.
 | Transport | Composition root |
 | --- | --- |
 | HTTP | `api/deps.py`, or the package's `deps.py` |
-| Job | the handler that `app/infra/jobs/kinds.py` names, which builds through `infrastructure/wiring.py` or `experiments/infrastructure/execution_context.py` |
+| Job | the handler that `src/app/infra/jobs/kinds.py` names, which builds through `infrastructure/wiring.py` or `experiments/infrastructure/execution_context.py` |
 | CLI | the script's `main()` |
 | Test | the test fixture |
 

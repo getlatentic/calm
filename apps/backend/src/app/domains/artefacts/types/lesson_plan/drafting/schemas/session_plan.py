@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, model_validator
 
@@ -429,7 +429,10 @@ def activities_of(step: object, who: str) -> list[str]:
     For consumers that only want the text — diagnostics, the semantic validator, the
     lesson-plan renderer. Accepts a ``PlanStep`` or the raw stored mapping.
     """
-    raw = step.get("activities") if isinstance(step, Mapping) else getattr(step, "activities", None)
+    if isinstance(step, Mapping):
+        raw = cast(Mapping[str, Any], step).get("activities")
+    else:
+        raw = getattr(step, "activities", None)
     out: list[str] = []
     for item in raw or []:
         actor = item.get("who") if isinstance(item, Mapping) else getattr(item, "who", None)

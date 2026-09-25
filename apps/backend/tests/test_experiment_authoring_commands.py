@@ -172,7 +172,7 @@ async def test_plan_binding_rolls_back_mutation_when_staging_fails() -> None:
 
 
 def test_every_plan_binding_path_uses_the_named_command() -> None:
-    source = Path("app/domains/experiments/application/service.py").read_text(encoding="utf-8")
+    source = Path("src/app/domains/experiments/application/service.py").read_text(encoding="utf-8")
 
     assert source.count("bind_experiment_plan_version(") == 3
     assert "set_experiment_plan_version" not in source

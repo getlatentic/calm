@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
-from typing import Literal
+from typing import Literal, cast
 
 InstructionalEvent = Literal[
     "stimulate_recall",
@@ -73,7 +73,10 @@ _COMPILED = tuple((who, re.compile(pattern, re.I), event) for who, pattern, even
 
 
 def _field(activity: object, name: str) -> str:
-    raw = activity.get(name) if isinstance(activity, Mapping) else getattr(activity, name, None)
+    if isinstance(activity, Mapping):
+        raw = cast(Mapping[str, object], activity).get(name)
+    else:
+        raw = getattr(activity, name, None)
     return str(raw or "")
 
 

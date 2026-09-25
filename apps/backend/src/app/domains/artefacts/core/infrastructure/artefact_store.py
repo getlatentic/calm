@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from app.config import BACKEND_DIR
 from app.shared.json_types import JsonObject
 
 
@@ -11,7 +12,7 @@ class ArtefactStore:
 
     def __init__(self, root: Path | None = None) -> None:
         if root is None:
-            root = Path(__file__).resolve().parents[4] / ".artefacts"
+            root = BACKEND_DIR / ".artefacts"
         self.root = root
 
     def export_review_pack(self, artefact_id: str, manifest: JsonObject) -> JsonObject:

@@ -5,8 +5,8 @@ For the full call path of a revision pack, see [`generation-call-stack.md`](gene
 
 Paths are relative to `apps/backend/`. Two abbreviations:
 
-- `review_pack/` is `app/domains/artefacts/types/post_class_review_pack/`.
-- `lesson_plan/` is `app/domains/artefacts/types/lesson_plan/`.
+- `review_pack/` is `src/app/domains/artefacts/types/post_class_review_pack/`.
+- `lesson_plan/` is `src/app/domains/artefacts/types/lesson_plan/`.
 
 ## Model steps and code steps
 
@@ -79,20 +79,20 @@ Built-in modules in use:
 
 LM:
 
-- `build_dspy_lm()` in `app/infra/dspy_lm.py` builds every LM, with a 300 s request timeout and 8 rate-limit retries.
-- `app/infra/llm_models.py` assigns a model to each role. The environment holds secrets and an optional `<ROLE>_MODEL` override.
+- `build_dspy_lm()` in `src/app/infra/dspy_lm.py` builds every LM, with a 300 s request timeout and 8 rate-limit retries.
+- `src/app/infra/llm_models.py` assigns a model to each role. The environment holds secrets and an optional `<ROLE>_MODEL` override.
 
 Process setup:
 
 | Process | Setup | Callbacks |
 | --- | --- | --- |
-| API | `configure_dspy()` in `app/dspy_setup.py` | `DspyStatusLogger`, `GenerationReplayRecorder`, each behind its `CONFIG` flag |
-| Job | `_prepare_process()` in `app/infra/jobs/process.py` | `GenerationReplayRecorder` when `CONFIG.replay_logging` is true |
+| API | `configure_dspy()` in `src/app/dspy_setup.py` | `DspyStatusLogger`, `GenerationReplayRecorder`, each behind its `CONFIG` flag |
+| Job | `_prepare_process()` in `src/app/infra/jobs/process.py` | `GenerationReplayRecorder` when `CONFIG.replay_logging` is true |
 
 Adapter:
 
 - The app sets no adapter, so DSPy uses `ChatAdapter`. `review_pack/infrastructure/dspy/prepared_call.py` renders the same format.
-- The harnesses call `transport_for(model)` in `app/infra/dspy_lm.py`. It returns `JSONAdapter` for a model on `/responses`, else `ChatAdapter`.
+- The harnesses call `transport_for(model)` in `src/app/infra/dspy_lm.py`. It returns `JSONAdapter` for a model on `/responses`, else `ChatAdapter`.
 
 ## Prompt records
 
@@ -125,7 +125,7 @@ The no-linkage lesson-plan writer can load GEPA-optimized instructions:
 3. `WholeLessonGenerationModule` calls `self.writer.load(path)` when `CONFIG.lesson_plan.use_optimized_program` is true.
 
 The files and their history are in
-[`optimized/README.md`](../app/domains/artefacts/types/lesson_plan/drafting/infrastructure/dspy/optimized/README.md).
+[`optimized/README.md`](../src/app/domains/artefacts/types/lesson_plan/drafting/infrastructure/dspy/optimized/README.md).
 
 ## Tests without a model
 
