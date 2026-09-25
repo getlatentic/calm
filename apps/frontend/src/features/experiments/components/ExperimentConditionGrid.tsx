@@ -9,6 +9,8 @@ type ExperimentConditionGridProps = {
   runs: ExperimentConditionRun[];
   /** Used to build per-pack preview drill-in links (e.g. `/research/experiments/{id}/c0`). */
   experimentBaseHref: string;
+  /** The study draw these runs belong to; its preview links open that draw. */
+  draw?: number;
   /** Research-admin retry of one FAILED condition. Omit to hide retry (e.g. teacher view). */
   onRetry?: (conditionCode: string) => void;
   /** The condition currently retrying (its button shows a spinner/disabled). */
@@ -53,6 +55,7 @@ function shortId(id: string | null | undefined): string {
 export function ExperimentConditionGrid({
   runs,
   experimentBaseHref,
+  draw,
   onRetry,
   retryingCode,
   onExportPack,
@@ -96,7 +99,7 @@ export function ExperimentConditionGrid({
             const isC4 = code.toUpperCase() === "C4";
             const isFailed = run.status.toLowerCase().includes("fail");
             const previewHref = PREVIEWABLE.has(code.toUpperCase())
-              ? `${experimentBaseHref}/${code.toLowerCase()}`
+              ? `${experimentBaseHref}/${code.toLowerCase()}${draw ? `?draw=${draw}` : ""}`
               : null;
             return (
               <tr key={run.condition_run_id} className="border-b border-(--line) align-top last:border-0">

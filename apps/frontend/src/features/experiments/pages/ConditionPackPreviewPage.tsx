@@ -1,5 +1,4 @@
-import { Link } from "@/shared/router";
-import { useState } from "react";
+import { Link, usePathname, useRouter, useSearchParams } from "@/shared/router";
 
 import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
@@ -15,7 +14,7 @@ const VALID_CODES = new Set(["c0", "c1", "c2", "c3"]);
 /**
  * Researcher-facing READ-ONLY preview of one H1 condition's review pack
  * (C0–C3). Walks the experiment's executions, offers every succeeded run of
- * the condition (a study's draws; the latest by default), and renders the chosen
+ * the condition (a study's draws; `?draw=N`, else the latest), and renders the chosen
  * pack via `JourneyPack` with whatever the study's raters recorded about it. The raw `artefact_id` is shown small in the header for
  * cross-reference with logs / the replay surface.
  */
@@ -44,8 +43,10 @@ export function ConditionPackPreviewPage({
         )
         .map((run) => ({ attempt: execution.attempt_number, artefactId: run.artefact_id as string })),
     );
-  const [chosen, setChosen] = useState<number | null>(null);
-  const draw = draws[chosen ?? draws.length - 1];
+  const router = useRouter();
+  const pathname = usePathname();
+  const requested = Number(useSearchParams().get("draw"));
+  const draw = draws.find((each) => each.attempt === requested) ?? draws[draws.length - 1];
   const artefactId = draw?.artefactId;
 
   const manifestQuery = usePackManifest(artefactId);
@@ -160,12 +161,12 @@ export function ConditionPackPreviewPage({
           <span className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
             Draw
           </span>
-          {draws.map((each, index) => (
+          {draws.map((each) => (
             <Button
               key={each.artefactId}
               size="sm"
               variant={each.artefactId === artefactId ? "primary" : "outline"}
-              onClick={() => setChosen(index)}
+              onClick={() => router.replace(`${pathname}?draw=${each.attempt}`)}
             >
               {each.attempt}
             </Button>

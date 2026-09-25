@@ -10,6 +10,7 @@ import { ExperimentGenerationPanel } from "../components/ExperimentGenerationPan
 import { ExperimentPlanGate } from "../components/ExperimentPlanGate";
 import { ExperimentPacketTable } from "../components/ExperimentPacketTable";
 import { H2LearnerTable } from "../components/H2LearnerTable";
+import { StudyDraws } from "../components/StudyDraws";
 import {
   useExperiment,
   useExportExperimentPackets,
@@ -20,6 +21,7 @@ import {
 import { useDownloadPackPdf } from "../hooks/useDownloadLessonPlanPdf";
 import { useSyntheticProgress } from "../hooks/useSyntheticProgress";
 import { Hypothesis } from "../lib/experiments";
+import { studyDraws, studyRunOf } from "../lib/studyRecord";
 
 type ExperimentHypothesisLabPageProps = {
   experimentId: string;
@@ -112,6 +114,8 @@ export function ExperimentHypothesisLabPage({
   const planFrozen = Boolean(experiment.plan_version_id && experiment.baseline_approved_by);
   // An ended experiment's lesson is concluded: its record is read, never regenerated.
   const concluded = experiment.lifecycle_status === "ended";
+  const draws = hypothesis === "H1" ? studyDraws(executions) : null;
+  const fromTheStudy = (experiment.executions ?? []).some((item) => studyRunOf(item) !== null);
 
   const generate = () => {
     void launchMutation.mutateAsync({ hypothesis });
@@ -132,10 +136,19 @@ export function ExperimentHypothesisLabPage({
       </div>
 
       {concluded ? (
-        <p className="border border-(--line) bg-(--surface) px-4 py-3 text-sm text-(--ink-2)">
-          This experiment has ended. Its lesson is concluded, so what it generated can be read and
-          nothing is generated again.
-        </p>
+        <div className="space-y-2 border border-(--line) bg-(--surface) px-4 py-3 text-sm text-(--ink-2)">
+          <p>
+            This experiment has ended. Its lesson is concluded, so what it generated can be read
+            and nothing is generated again.
+          </p>
+          {hypothesis === "H2" && !latest ? (
+            <p className="font-semibold text-(--ink)">
+              {fromTheStudy
+                ? "The study's Part 2 did not include this lesson, so it has no learner revision notes to compare."
+                : "H2 was not run for this lesson before it ended, so it has no learner revision notes."}
+            </p>
+          ) : null}
+        </div>
       ) : hypothesis === "H1" && !planFrozen ? (
         <ExperimentPlanGate
           experimentId={experiment.experiment_id}
@@ -175,7 +188,14 @@ export function ExperimentHypothesisLabPage({
       ) : null}
 
       {/* H1's condition packs — full width, no wasted column. */}
-      {hypothesis === "H1" && conditionRuns.length > 0 ? (
+      {draws ? (
+        <StudyDraws
+          draws={draws}
+          experimentBaseHref={baseHref}
+          onExportPack={(artefactId) => packDownload.mutate(artefactId)}
+          exportingArtefactId={packDownload.isPending ? packDownload.variables : null}
+        />
+      ) : hypothesis === "H1" && conditionRuns.length > 0 ? (
         <section className="space-y-2">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-(--muted)">
             Conditions — C0–C3 packs + C4 teacher gate
@@ -204,7 +224,7 @@ export function ExperimentHypothesisLabPage({
       ) : null}
 
       {/* Prior attempts demoted to a collapsed disclosure (not a prominent list). */}
-      {executions.length > 1 ? (
+      {executions.length > 1 && !draws ? (
         <details className="rounded-none border border-dashed border-(--line) px-4 py-2 text-sm">
           <summary className="cursor-pointer font-semibold text-(--ink)">
             Previous attempts ({executions.length - 1})
