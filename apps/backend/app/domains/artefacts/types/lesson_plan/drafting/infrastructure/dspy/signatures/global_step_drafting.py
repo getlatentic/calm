@@ -1,5 +1,6 @@
 import dspy
 
+from app.domains.artefacts.core.domain.specification import ArtefactSpec
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import PlannerPlanStep
 
 
@@ -10,6 +11,10 @@ class GenerateGlobalStepsSignature(dspy.Signature):
     (one practice block per objective), so this signature only authors the intro.
     """
 
+    artefact_spec: ArtefactSpec = dspy.InputField(
+        desc="The lesson-plan specification: what the plan is, who it is for, and the "
+        "requirements it must meet. Follow every requirement exactly."
+    )
     scope_context = dspy.InputField(
         desc=(
             "Lesson scope as a self-describing context envelope with keys "

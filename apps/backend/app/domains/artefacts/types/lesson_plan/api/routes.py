@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
+from app.domains.artefacts.core.application.specifications import ContentSpecifications
 from app.domains.artefacts.types.lesson_plan.api.schemas import (
     ManualPlanContextResponse,
     PlanGenerateRequest,
@@ -22,6 +23,10 @@ from app.domains.artefacts.types.lesson_plan.application.service import (
     PlanNotOwnedByTeacherError,
     PlanValidationError,
     SessionNotFoundError,
+)
+from app.domains.artefacts.types.lesson_plan.deps import (
+    get_content_specifications,
+    lesson_plan_service,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.deps import (
     get_lesson_generation_service,
@@ -47,11 +52,13 @@ def get_lesson_plan_application_service(
     db: AsyncSession = Depends(get_db),
     generator: LessonGenerationService = Depends(get_lesson_generation_service),
     validator: SessionPlanValidatorService = Depends(get_session_plan_validator),
+    specifications: ContentSpecifications = Depends(get_content_specifications),
 ) -> LessonPlanApplicationService:
-    return LessonPlanApplicationService(
-        db=db,
+    return lesson_plan_service(
+        db,
         generator=generator,
         validator=validator,
+        specifications=specifications,
         diagnostic_service=build_diagnostic_service(),
     )
 

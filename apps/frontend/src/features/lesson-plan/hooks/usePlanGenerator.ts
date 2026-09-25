@@ -56,6 +56,8 @@ export type PlanGenerationResponse = {
     track?: string;
   };
   session_id?: string;
+  /** Where the plan breaks the lesson document or leaves the lesson-plan spec unmet. */
+  unmet_requirements?: string[];
   run_metadata?: {
     course_id?: string;
     [key: string]: unknown;

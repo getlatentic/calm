@@ -22,6 +22,7 @@ from pathlib import Path
 import pytest
 from lxml import etree
 
+from app.domains.artefacts.types.lesson_plan.domain.lesson_document import GRAMMAR_PATH
 from app.domains.artefacts.types.lesson_plan.drafting.domain.note_figures import figures_in_text
 from app.domains.artefacts.types.post_class_review_pack.application.request.units import (
     SectionGenerationUnitProjector,
@@ -30,7 +31,7 @@ from app.shared.session_plan_view import SessionPlanStepView, SessionPlanView
 from experiments.h1_condition_eval import lesson_selections as select
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.lesson_delivery import conditions_reaching, measure
-from experiments.h1_condition_eval.lesson_document import GRAMMAR, LessonError, load
+from experiments.h1_condition_eval.lesson_document import LessonError, load
 from experiments.h1_condition_eval.lesson_plan_projection import plan
 
 PILOT = Path(__file__).parent.parent / "experiments/h1_condition_eval/lessons/t3-w05.xml"
@@ -59,7 +60,7 @@ def _copy(tmp_path: Path, edit) -> Path:
 
 
 def test_the_document_matches_its_grammar():
-    grammar = etree.RelaxNG(etree.parse(str(GRAMMAR)))
+    grammar = etree.RelaxNG(etree.parse(str(GRAMMAR_PATH)))
     assert grammar.validate(etree.parse(str(PILOT))), list(grammar.error_log)
 
 

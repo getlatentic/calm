@@ -1,7 +1,9 @@
 from fastapi.testclient import TestClient
 
 from app.db.deps import get_db
+from app.domains.artefacts.specifications.seed import seed_specification
 from app.domains.artefacts.types.lesson_plan.application import service as plans_application_service
+from app.domains.artefacts.types.lesson_plan.deps import get_content_specifications
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionInfo, SessionContext
 from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import GeneratedLessonPlan
 from app.domains.artefacts.types.lesson_plan.drafting.deps import (
@@ -44,6 +46,13 @@ class DummyGenerator:
             session_plan=self.session_plan,
             run_metadata={"model": "test", "prompt_inputs": {}},
         )
+
+
+class SeededSpecifications:
+    """The specification store as seeded, without a database."""
+
+    async def current(self, db, kind):
+        return seed_specification(kind)
 
 
 class DummySchemaValidator:
@@ -184,6 +193,7 @@ def test_generate_plan_success(monkeypatch):
 
     app.dependency_overrides[get_db] = _fake_db
     app.dependency_overrides[get_lesson_generation_service] = lambda: dummy_generator
+    app.dependency_overrides[get_content_specifications] = SeededSpecifications
     app.dependency_overrides[get_session_plan_validator] = lambda: DummySchemaValidator()
 
     response = client.post(
@@ -216,6 +226,7 @@ def test_generate_plan_session_missing(monkeypatch):
 
     app.dependency_overrides[get_db] = _fake_db
     app.dependency_overrides[get_lesson_generation_service] = lambda: DummyGenerator({})
+    app.dependency_overrides[get_content_specifications] = SeededSpecifications
     app.dependency_overrides[get_session_plan_validator] = lambda: DummySchemaValidator()
 
     response = client.post("/artefacts/lesson-plans/generate", json={"session_id": "missing"})
@@ -245,6 +256,7 @@ def test_generate_plan_invalid_session_plan(monkeypatch):
     app.dependency_overrides[get_lesson_generation_service] = lambda: DummyGenerator(
         invalid_session_plan,
     )
+    app.dependency_overrides[get_content_specifications] = SeededSpecifications
     app.dependency_overrides[get_session_plan_validator] = lambda: DummySchemaValidator(
         schema_errors=[{"path": ["plan_id"], "message": "missing"}]
     )

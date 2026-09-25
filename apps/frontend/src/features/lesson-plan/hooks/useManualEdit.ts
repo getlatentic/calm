@@ -24,6 +24,8 @@ export function useManualEdit(planId: string) {
             }
           : result
       );
+      // What the edited plan still leaves unmet is worked out on the server.
+      void queryClient.invalidateQueries({ queryKey: ["plan", planId] });
       // A manual edit forks the revision history's head; drop the thread cache so
       // the next AI turn re-seeds from the edited version.
       void queryClient.invalidateQueries({ queryKey: ["revisionThread", planId] });

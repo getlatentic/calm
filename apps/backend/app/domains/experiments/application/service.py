@@ -160,19 +160,11 @@ class ExperimentApplicationService:
         )
 
         from app.domains.artefacts.types.lesson_plan.api.schemas import PlanGenerateRequest
-        from app.domains.artefacts.types.lesson_plan.application.service import (
-            LessonPlanApplicationService,
-        )
-        from app.domains.artefacts.types.lesson_plan.drafting.deps import (
-            get_lesson_generation_service,
-            get_session_plan_validator,
+        from app.domains.artefacts.types.lesson_plan.deps import (
+            lesson_plan_service,
         )
 
-        plan_service = LessonPlanApplicationService(
-            db=db,
-            generator=get_lesson_generation_service(),
-            validator=get_session_plan_validator(),
-        )
+        plan_service = lesson_plan_service(db)
         result = await plan_service.generate(
             PlanGenerateRequest(session_id=str(experiment.lesson_period_id)),
             source_type="experiment_generated",
@@ -212,19 +204,13 @@ class ExperimentApplicationService:
         )
 
         from app.domains.artefacts.types.lesson_plan.application.service import (
-            LessonPlanApplicationService,
             PlanValidationError,
         )
-        from app.domains.artefacts.types.lesson_plan.drafting.deps import (
-            get_lesson_generation_service,
-            get_session_plan_validator,
+        from app.domains.artefacts.types.lesson_plan.deps import (
+            lesson_plan_service,
         )
 
-        plan_service = LessonPlanApplicationService(
-            db=db,
-            generator=get_lesson_generation_service(),
-            validator=get_session_plan_validator(),
-        )
+        plan_service = lesson_plan_service(db)
         try:
             result = await plan_service.create_manual(
                 session_id=str(experiment.lesson_period_id),
@@ -325,23 +311,15 @@ class ExperimentApplicationService:
         if plan_version_id is None:
             raise ExperimentApplicationError(409, "experiment_plan_not_authored")
 
-        from app.domains.artefacts.types.lesson_plan.application.service import (
-            LessonPlanApplicationService,
-        )
-        from app.domains.artefacts.types.lesson_plan.drafting.deps import (
-            get_lesson_generation_service,
-            get_session_plan_validator,
+        from app.domains.artefacts.types.lesson_plan.deps import (
+            lesson_plan_service,
         )
 
         plan_version = await self.repository.get_plan_version(plan_version_id)
         if plan_version is None:
             raise ExperimentApplicationError(404, "plan_version_not_found")
         if plan_version.status != PlanVersionStatus.APPROVED:
-            plan_service = LessonPlanApplicationService(
-                db=db,
-                generator=get_lesson_generation_service(),
-                validator=get_session_plan_validator(),
-            )
+            plan_service = lesson_plan_service(db)
             role_label = "teacher" if actor.role == ROLE_TEACHER else "research manager"
             owner_teacher_id = actor.teacher_id if actor.role == ROLE_TEACHER else None
             await plan_service.approve(

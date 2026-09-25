@@ -6,6 +6,7 @@ from typing import TypedDict
 
 import dspy
 
+from app.domains.artefacts.core.domain.specification import ArtefactSpec
 from app.shared.json_types import JsonObject
 
 from ....application.precompute import (
@@ -56,6 +57,7 @@ class _CoreStepInputs(TypedDict):
     evidence_bundle: dict[str, list[JsonObject]]
     target_assessment: JsonObject
     prior_violations: list[str]
+    artefact_spec: ArtefactSpec | None
 
 
 class _GlobalStepInputs(TypedDict):
@@ -67,6 +69,7 @@ class _GlobalStepInputs(TypedDict):
     core_steps: dict[str, list[JsonObject]]
     evidence_summaries: dict[str, list[JsonObject]]
     prior_violations: list[str]
+    artefact_spec: ArtefactSpec | None
 
 
 @dataclass(frozen=True)
@@ -164,6 +167,7 @@ class LessonDraftWriter(dspy.Module):
                 target_assessment.model_dump(by_alias=True) if target_assessment is not None else {}
             ),
             "prior_violations": prior_violations or [],
+            "artefact_spec": request.brief,
         }
 
     def _global_step_inputs(
@@ -184,6 +188,7 @@ class LessonDraftWriter(dspy.Module):
             "core_steps": {"core_steps": [item.model_dump(by_alias=True) for item in core_steps]},
             "evidence_summaries": {"evidence_summaries": evidence_summaries},
             "prior_violations": prior_violations or [],
+            "artefact_spec": request.brief,
         }
 
     def _draft_core_steps(

@@ -39,7 +39,10 @@ class FakeSession:
         if "artefacts" in stmt_str:
             return FakeResult(self._pack_result)
         # plan_versions + lesson_plans join query returns a tuple row
-        return FakeResult(self._plan_result)
+        if "plan_versions" in stmt_str:
+            return FakeResult(self._plan_result)
+        # Any other table (the lesson's session, say) holds nothing here.
+        return FakeResult(None)
 
 
 def _session_plan_payload() -> dict:
@@ -156,6 +159,10 @@ def test_get_plan_includes_compiled_artefact_id():
     assert data["plan_id"] == plan_id
     assert data["version_id"] == version_id
     assert data["compiled_artefact_id"] == artefact_id
+    # A single core step is not a lesson the spec accepts; the teacher is shown why.
+    assert data["unmet_requirements"] == [
+        "steps run ['core']: an introduction, the core steps, then an evaluation"
+    ]
 
 
 def test_get_plan_no_artefact_returns_null():

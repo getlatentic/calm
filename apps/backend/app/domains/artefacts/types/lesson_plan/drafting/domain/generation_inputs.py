@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.domains.artefacts.core.domain.specification import ArtefactSpec
 from app.domains.artefacts.types.lesson_plan.drafting.domain.textbook import (
     normalize_textbook_records,
 )
@@ -222,6 +223,8 @@ class PreparedGenerationInputs:
     # per-AO curated rows (role-tagged records, assessments) for the curated path.
     grounding_mode: str = "manual_linkage"
     curated_objectives: list[JsonObject] = field(default_factory=list)
+    #: The lesson-plan spec's brief, which every step writer is told to follow.
+    brief: ArtefactSpec | None = None
 
     @property
     def curriculum_objectives(self) -> list[CurriculumObjectiveRef]:
@@ -361,6 +364,7 @@ def prepare_generation_inputs(
     default_strategy: str,
     grounding_mode: str = "manual_linkage",
     curated_objectives: Sequence[JsonObject] | None = None,
+    brief: ArtefactSpec | None = None,
 ) -> PreparedGenerationInputs:
     session = LessonGenerationSession.model_validate(session_context)
     curriculum_objectives = build_curriculum_objectives(session_context, curriculum_context)
@@ -411,6 +415,7 @@ def prepare_generation_inputs(
         # SessionContextPayloadBuilder._curriculum_objective_refs), so they match by
         # construction — no id remap needed.
         curated_objectives=[dict(objective) for objective in (curated_objectives or [])],
+        brief=brief,
     )
 
 

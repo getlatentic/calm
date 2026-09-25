@@ -28,8 +28,9 @@ from typing import Any
 
 from lxml import etree
 
+from app.domains.artefacts.types.lesson_plan.domain.lesson_document import violations
+
 HERE = Path(__file__).parent
-GRAMMAR = HERE / "lessons" / "lesson.rng"
 
 
 class LessonError(SystemExit):
@@ -383,49 +384,17 @@ def _step(element: etree._Element, base: Path) -> Step:
     )
 
 
-def _check_references(lesson: Lesson) -> None:
-    """Every id points at something declared, and nothing is declared twice."""
-    curriculum = {objective.id for objective in lesson.curriculum}
-    objectives = {objective.id for objective in lesson.objectives}
-    for objective in lesson.objectives:
-        if objective.curriculum not in curriculum:
-            raise LessonError(
-                f"{objective.id}: curriculum objective {objective.curriculum!r} is not declared"
-            )
-    seen: set[str] = set()
-    for step in lesson.steps:
-        if step.id in seen:
-            raise LessonError(f"{step.id}: declared twice")
-        seen.add(step.id)
-        if step.kind == "core" and not step.objective:
-            raise LessonError(f"{step.id}: a core step must name the objective it teaches")
-        if step.objective and step.objective not in objectives:
-            raise LessonError(f"{step.id}: objective {step.objective!r} is not declared")
-        for declared_id in (
-            *(section.id for section in step.sections),
-            *(question.id for question in step.questions),
-        ):
-            if declared_id in seen:
-                raise LessonError(f"{declared_id}: declared twice")
-            seen.add(declared_id)
-        for question in step.questions:
-            if question.objective and question.objective not in objectives:
-                raise LessonError(
-                    f"{question.id}: objective {question.objective!r} is not declared"
-                )
-
-
-def _grammar_check(tree: etree._ElementTree, path: Path) -> None:
-    grammar = etree.RelaxNG(etree.parse(str(GRAMMAR)))
-    if not grammar.validate(tree):
-        first = "; ".join(str(error.message) for error in grammar.error_log[:3])
-        raise LessonError(f"{path.name}: does not match {GRAMMAR.name} — {first}")
+def _check(tree: etree._ElementTree, path: Path) -> None:
+    """The grammar and the references, as the app holds every lesson plan to them."""
+    found = violations(tree.getroot())
+    if found:
+        raise LessonError(f"{path.name}: {'; '.join(found[:3])}")
 
 
 def load(path: Path) -> Lesson:
     """The document, with every check the format promises already run."""
     tree = etree.parse(str(path))
-    _grammar_check(tree, path)
+    _check(tree, path)
     root = tree.getroot()
     lesson = Lesson(
         id=root.get("id", ""),
@@ -448,7 +417,6 @@ def load(path: Path) -> Lesson:
         references=_items(root, "references"),
         steps=tuple(_step(element, path.parent) for element in root.findall("step")),
     )
-    _check_references(lesson)
     return lesson
 
 
