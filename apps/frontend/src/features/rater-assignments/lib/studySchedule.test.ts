@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { RatedSet } from "@/features/study-ratings/types";
 
-import { p1ShownAs, part1Grid, part2ByLearner, raterLoads } from "./studySchedule";
+import { candidateOrder, part1Grid, part2ByLearner, raterLoads } from "./studySchedule";
 
 const set = (overrides: Partial<RatedSet>): RatedSet => ({
   part: 1,
@@ -73,10 +73,10 @@ describe("part2ByLearner", () => {
   });
 });
 
-describe("p1ShownAs", () => {
-  it("says where the personalised note sat, from the note shown as A", () => {
-    expect(p1ShownAs(set({ part: 2, condition: "P1" }))).toBe("A");
-    expect(p1ShownAs(set({ part: 2, condition: "P0" }))).toBe("B");
-    expect(p1ShownAs(set({ condition: "C0" }))).toBeNull();
+describe("candidateOrder", () => {
+  it("names both candidates, from the note shown as A", () => {
+    expect(candidateOrder(set({ part: 2, condition: "P1" }))).toBe("A: P1 · B: P0");
+    expect(candidateOrder(set({ part: 2, condition: "P0" }))).toBe("A: P0 · B: P1");
+    expect(candidateOrder(set({ condition: "C0" }))).toBeNull();
   });
 });

@@ -59,9 +59,9 @@ export function part2ByLearner(sets: RatedSet[]): Map<string, RatedSet[]> {
   return learners;
 }
 
-/** Where the personalised note sat in a Part 2 comparison. */
-export function p1ShownAs(set: RatedSet): "A" | "B" | null {
-  if (set.condition === "P1") return "A";
-  if (set.condition === "P0") return "B";
+/** Which note a Part 2 set showed as Candidate A and which as B, e.g. "A: P1 · B: P0". */
+export function candidateOrder(set: RatedSet): string | null {
+  if (set.condition === "P1") return "A: P1 · B: P0";
+  if (set.condition === "P0") return "A: P0 · B: P1";
   return null;
 }

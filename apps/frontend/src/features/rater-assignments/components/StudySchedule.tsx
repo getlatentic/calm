@@ -3,7 +3,7 @@ import { Link } from "@/shared/router";
 import { LINK, ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
 import type { RatedSet, RaterSchedule } from "@/features/study-ratings/types";
 
-import { p1ShownAs, part1Grid, part2ByLearner, raterLoads } from "../lib/studySchedule";
+import { candidateOrder, part1Grid, part2ByLearner, raterLoads } from "../lib/studySchedule";
 import type { H2AssignmentSlot } from "../types";
 
 const SHORT: Record<RatedSet["state"], string | null> = {
@@ -91,11 +91,11 @@ export function Part1Schedule({ sets, base }: { sets: RatedSet[]; base: string }
 }
 
 function ComparedBy({ set }: { set: RatedSet }) {
-  const shownAs = p1ShownAs(set);
+  const order = candidateOrder(set);
   return (
     <p title={set.date_completed ?? undefined}>
       {set.rater_name}
-      {shownAs ? <span className="text-(--muted)"> · P1 as {shownAs}</span> : null}
+      {order ? <span className="text-(--muted)"> · {order}</span> : null}
       <Returned set={set} />
     </p>
   );
