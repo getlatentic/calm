@@ -33,6 +33,7 @@ class PublicIdPrefix(str, Enum):
     INVESTIGATION = "INV"
     C4_GOVERNANCE_DECISION = "C4G"
     CONTENT_DRAFT = "CDR"
+    PLAN_DRAFT = "PDR"
 
 
 def new_public_id(prefix: PublicIdPrefix | str) -> str:

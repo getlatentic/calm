@@ -30,7 +30,12 @@ from app.domains.content.infrastructure.review import (
 )
 from app.domains.content_engine.infrastructure.engine import Engine
 from app.domains.content_engine.infrastructure.generator import EngineGenerator
-from app.domains.content_engine.infrastructure.wiring import build_drafting_service
+from app.domains.content_engine.infrastructure.plan_engine import PlanImportEngine
+from app.domains.content_engine.infrastructure.plan_writer import PlanWriter
+from app.domains.content_engine.infrastructure.wiring import (
+    build_drafting_service,
+    build_plan_import_service,
+)
 from app.domains.content_engine.infrastructure.writer import EngineWriter
 from app.domains.content_engine.mcp.server import build_content_mcp
 from app.infra.dspy_lm import build_dspy_lm
@@ -58,6 +63,7 @@ def build_content_mcp_server() -> MCPServer:
         drafting=build_drafting_service,
         content=build_content_service,
         catalogue=build_content_catalogue,
+        importing=build_plan_import_service,
         sessions=AsyncSessionLocal,
     )
 
@@ -65,6 +71,11 @@ def build_content_mcp_server() -> MCPServer:
 def build_content_engine() -> Engine:
     """The engine over the MCP server in memory. The writer's model opens only when it writes."""
     return Engine(build_content_mcp_server, lambda: EngineWriter(build_dspy_lm()))
+
+
+def build_plan_import_engine() -> PlanImportEngine:
+    """Plan imports over the MCP server in memory. The model opens only when it writes."""
+    return PlanImportEngine(build_content_mcp_server, lambda: PlanWriter(build_dspy_lm()))
 
 
 def build_content_service() -> ContentService:

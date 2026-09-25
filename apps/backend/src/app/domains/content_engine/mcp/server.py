@@ -6,9 +6,7 @@ does reaches a learner by itself.
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
-from contextlib import AbstractAsyncContextManager
-from typing import TypeVar
+from collections.abc import Callable
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
@@ -18,11 +16,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.routing import Route
 
 from app.domains.content.application.catalogue import ContentCatalogue
-from app.domains.content.application.errors import ContentError
 from app.domains.content.application.service import ContentService
 from app.domains.content_engine.application.drafting import DraftingService
-from app.domains.content_engine.domain.draft import DraftError
-from app.domains.content_engine.mcp.caller import Caller, PermissionRefusedError, caller, permit
+from app.domains.content_engine.application.plan_importing import PlanImportService
+from app.domains.content_engine.mcp.caller import Caller, caller, permit
+from app.domains.content_engine.mcp.plan_tools import add_plan_tools, plan_draft_reader
+from app.domains.content_engine.mcp.refusals import Sessions, refusing
 from app.domains.content_engine.mcp.viewer import content_viewer
 from app.domains.content_engine.mcp.views import Payload, content_json, type_json
 
@@ -35,22 +34,14 @@ Build teaching content of a registered type for one lesson.
    part with revise_part. read_draft shows what is still missing.
 4. submit_draft stores the content for the teacher to review. A teacher approves it in the app.
 5. show_content(content_id) shows content; hosts with MCP Apps draw it as a page.
+
+To write a lesson plan from a teacher's document instead:
+1. start_plan_import(session_id, document) opens the plan and returns the lesson, its
+   curriculum objectives, the rules and the plan's JSON Schema.
+2. write_plan_draft writes the whole plan; edit_plan_draft sets one place by JSON pointer.
+   Each returns the issues that still stop the plan being saved.
+3. submit_plan_draft saves it as a draft plan version once it has no issues.
 """
-
-T = TypeVar("T")
-
-#: Opens a database session for one tool call or resource read.
-Sessions = Callable[[], AbstractAsyncContextManager[AsyncSession]]
-
-
-async def _refusing(call: Awaitable[T], raising: type[Exception] = ToolError) -> T:
-    """Turn a refusal into an error the client reads: a tool's, or a resource's."""
-    try:
-        return await call
-    except (DraftError, PermissionRefusedError) as error:
-        raise raising(str(error)) from error
-    except ContentError as error:
-        raise raising(error.detail) from error
 
 
 async def _signed_in(db: AsyncSession, ctx: Context) -> Caller:
@@ -62,14 +53,17 @@ def build_content_mcp(
     drafting: Callable[[], DraftingService],
     content: Callable[[], ContentService],
     catalogue: Callable[[], ContentCatalogue],
+    importing: Callable[[], PlanImportService],
     sessions: Sessions,
 ) -> MCPServer:
     """The server, over services built per call so each call opens only what it uses."""
     viewer = content_viewer(
-        lambda content_id, ctx: _read_content(content, sessions, content_id, ctx, ToolError)
+        lambda content_id, ctx: _read_content(content, sessions, content_id, ctx, ToolError),
+        plan_draft_reader(importing, sessions),
     )
     server = MCPServer("plan-to-tutor-content", instructions=INSTRUCTIONS, extensions=[viewer])
     _add_tools(server, drafting, sessions)
+    add_plan_tools(server, importing, sessions)
     _add_resources(
         server, drafting=drafting, content=content, catalogue=catalogue, sessions=sessions
     )
@@ -106,8 +100,8 @@ def _add_tools(
         """
         async with sessions() as db:
             signed_in = await _signed_in(db, ctx)
-            await _refusing(permit(db, signed_in, "create", plan_version_id=plan_version_id))
-            view = await _refusing(
+            await refusing(permit(db, signed_in, "create", plan_version_id=plan_version_id))
+            view = await refusing(
                 drafting().start(
                     db,
                     type=type,
@@ -123,8 +117,8 @@ def _add_tools(
     ) -> Payload:
         async with sessions() as db:
             signed_in = await _signed_in(db, ctx)
-            await _refusing(permit(db, signed_in, "create"))
-            stored = await _refusing(
+            await refusing(permit(db, signed_in, "create"))
+            stored = await refusing(
                 drafting().put(
                     db,
                     draft_id=draft_id,
@@ -151,8 +145,8 @@ def _add_tools(
         """The draft: its brief, units, parts written so far, and the units still missing."""
         async with sessions() as db:
             signed_in = await _signed_in(db, ctx)
-            await _refusing(permit(db, signed_in, "read"))
-            view = await _refusing(drafting().read(db, draft_id=draft_id, by=signed_in.by))
+            await refusing(permit(db, signed_in, "read"))
+            view = await refusing(drafting().read(db, draft_id=draft_id, by=signed_in.by))
             return view.as_json()
 
     @server.tool()
@@ -160,8 +154,8 @@ def _add_tools(
         """Store the finished draft as content, pending the teacher's review in the app."""
         async with sessions() as db:
             signed_in = await _signed_in(db, ctx)
-            await _refusing(permit(db, signed_in, "create"))
-            content_id = await _refusing(drafting().submit(db, draft_id=draft_id, by=signed_in.by))
+            await refusing(permit(db, signed_in, "create"))
+            content_id = await refusing(drafting().submit(db, draft_id=draft_id, by=signed_in.by))
             return {"content_id": content_id, "review_status": "pending"}
 
 
@@ -177,7 +171,7 @@ def _add_resources(
     async def content_types(ctx: Context, engine: str | None = None) -> list[Payload]:
         """Every content type with its current spec; ``?engine=mcp`` lists the engine's."""
         async with sessions() as db:
-            await _refusing(permit(db, await _signed_in(db, ctx), "read"), ResourceError)
+            await refusing(permit(db, await _signed_in(db, ctx), "read"), ResourceError)
             return [
                 type_json(t, spec)
                 for t, spec in await catalogue().types(db)
@@ -188,20 +182,20 @@ def _add_resources(
     async def content_type(type: str, ctx: Context) -> Payload:
         """One content type with its current spec and part schema."""
         async with sessions() as db:
-            await _refusing(permit(db, await _signed_in(db, ctx), "read"), ResourceError)
+            await refusing(permit(db, await _signed_in(db, ctx), "read"), ResourceError)
             types = catalogue()
-            definition = await _refusing(types.type(db, type), ResourceError)
-            return type_json(definition, await _refusing(types.current(db, type), ResourceError))
+            definition = await refusing(types.type(db, type), ResourceError)
+            return type_json(definition, await refusing(types.current(db, type), ResourceError))
 
     @server.resource("lesson://{plan_version_id}", mime_type="application/json")
     async def lesson(plan_version_id: str, ctx: Context) -> Payload:
         """What a writer may read about a lesson: its plan and its approved lesson note."""
         async with sessions() as db:
             signed_in = await _signed_in(db, ctx)
-            await _refusing(
+            await refusing(
                 permit(db, signed_in, "read", plan_version_id=plan_version_id), ResourceError
             )
-            return await _refusing(drafting().lesson(db, plan_version_id), ResourceError)
+            return await refusing(drafting().lesson(db, plan_version_id), ResourceError)
 
     @server.resource("content://{content_id}", mime_type="application/json")
     async def content_item(content_id: str, ctx: Context) -> Payload:
@@ -220,8 +214,8 @@ async def _read_content(
     async with sessions() as db:
         signed_in = await _signed_in(db, ctx)
         service = content()
-        record = await _refusing(service.record(db, content_id), raising)
-        await _refusing(
+        record = await refusing(service.record(db, content_id), raising)
+        await refusing(
             permit(db, signed_in, "read", plan_version_id=record.plan_version_id), raising
         )
         return content_json(await service.get(db, content_id))

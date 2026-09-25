@@ -77,6 +77,26 @@ def _bridged(client: Client, tool: Tool, loop: asyncio.AbstractEventLoop) -> dsp
     )
 
 
+async def run_tool_agent(
+    client: Client,
+    lm: dspy.BaseLM,
+    signature: type[dspy.Signature],
+    tool_names: tuple[str, ...],
+    inputs: dict[str, Any],
+    *,
+    max_iters: int,
+    loop: Callable[..., dspy.Module] = dspy.ReActV2,
+) -> dspy.Prediction:
+    """Run ``signature`` as an agent over the named MCP tools; refuse a loop that gave up."""
+    listed = await client.list_tools()
+    running = asyncio.get_running_loop()
+    tools = [_bridged(client, tool, running) for tool in listed.tools if tool.name in tool_names]
+    result = await run_agent_loop(loop(signature, tools=tools, max_iters=max_iters), lm, inputs)
+    if termination_of(result) not in (*COMPLETED, "n/a"):
+        raise WriterStoppedError(f"the writer stopped: {termination_of(result)}")
+    return result
+
+
 class EngineWriter:
     def __init__(self, lm: dspy.BaseLM, *, loop: Callable[..., dspy.Module] = dspy.ReActV2) -> None:
         self._lm = lm
@@ -86,16 +106,12 @@ class EngineWriter:
         self, client: Client, draft: JsonObject, lesson: JsonObject, *, feedback: str
     ) -> str:
         """Fill the draft through ``client``. Returns the writer's summary of what it did."""
-        listed = await client.list_tools()
-        running = asyncio.get_running_loop()
-        tools = [
-            _bridged(client, tool, running) for tool in listed.tools if tool.name in WRITER_TOOLS
-        ]
         units = draft["units"]
-        agent = self._loop(WriteContent, tools=tools, max_iters=2 * len(units) + 4)
-        result = await run_agent_loop(
-            agent,
+        result = await run_tool_agent(
+            client,
             self._lm,
+            WriteContent,
+            WRITER_TOOLS,
             {
                 "draft_id": draft["draft_id"],
                 "brief": draft["brief"],
@@ -104,7 +120,7 @@ class EngineWriter:
                 "lesson": lesson,
                 "feedback": feedback,
             },
+            max_iters=2 * len(units) + 4,
+            loop=self._loop,
         )
-        if termination_of(result) not in (*COMPLETED, "n/a"):
-            raise WriterStoppedError(f"the writer stopped: {termination_of(result)}")
         return str(getattr(result, "summary", "") or "")

@@ -1,0 +1,93 @@
+{
+ "lesson_plan_objectives": [
+  {
+   "lesson_objective_id": "lop01",
+   "objective_text": "Add fractions that share a denominator",
+   "objective_order": 1,
+   "curriculum_objective_id": "cur_obj01",
+   "curriculum_objective_text": "add fractions with a common denominator",
+   "kc_type": "procedure",
+   "kc_focus": "adding numerators over a common denominator"
+  }
+ ],
+ "steps": [
+  {
+   "step_id": "intro",
+   "step_kind": "intro",
+   "title": "Recall",
+   "content": "Recall what a fraction is.",
+   "estimated_minutes": 5,
+   "activities": [
+    {
+     "who": "teacher",
+     "what": "Ask what 1/4 means."
+    }
+   ],
+   "blocks": []
+  },
+  {
+   "step_id": "core1",
+   "step_kind": "core",
+   "instructional_type": "explain_example_practice",
+   "lesson_objective_id": "lop01",
+   "kc_type": "procedure",
+   "title": "Same denominators",
+   "content": "Add the numerators.",
+   "estimated_minutes": 20,
+   "activities": [
+    {
+     "who": "teacher",
+     "what": "Model 1/4 + 2/4."
+    }
+   ],
+   "blocks": [
+    {
+     "id": "core1-b1",
+     "type": "explanation",
+     "content": "Keep the denominator and add the numerators."
+    },
+    {
+     "id": "core1-b2",
+     "type": "worked_example",
+     "problem": "1/4 + 2/4",
+     "steps": [
+      {
+       "label": "Add the numerators",
+       "content": "1 + 2 = 3, so 3/4"
+      }
+     ],
+     "final_answer": "3/4"
+    },
+    {
+     "id": "core1-b3",
+     "type": "practice",
+     "question": "2/5 + 1/5",
+     "answer": "3/5"
+    }
+   ]
+  },
+  {
+   "step_id": "eval",
+   "step_kind": "evaluation",
+   "instructional_type": "check",
+   "title": "Check",
+   "content": "Quick check.",
+   "estimated_minutes": 10,
+   "activities": [
+    {
+     "who": "student",
+     "what": "Answer the question."
+    }
+   ],
+   "blocks": [
+    {
+     "id": "eval-b1",
+     "type": "practice",
+     "question": "3/8 + 2/8",
+     "answer": "5/8",
+     "lesson_objective_id": "lop01"
+    }
+   ]
+  }
+ ]
+}

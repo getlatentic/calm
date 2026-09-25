@@ -20,6 +20,7 @@ SYNTHETIC_LOOP = "evaluation.synthetic_loop"
 GENERATE_CONTENT = "content.generate"
 GENERATE_LESSON_PLAN = "lesson_plans.generate"
 AUTHOR_EXPERIMENT_PLAN = "experiments.author_plan"
+IMPORT_LESSON_PLAN = "content_engine.import_lesson_plan"
 
 #: A job whose run is interrupted is run again, up to this many runs. The domain's own claim
 #: stops at MAX_TASK_DELIVERIES; the run after that is what lets it record the job as poison.
@@ -60,5 +61,8 @@ KINDS: dict[str, JobKind] = {
     ),
     AUTHOR_EXPERIMENT_PLAN: JobKind(
         "app.domains.experiments.jobs:draft_experiment_plan", runs=TEACHER_RUNS
+    ),
+    IMPORT_LESSON_PLAN: JobKind(
+        "app.domains.content_engine.jobs:import_lesson_plan", runs=TEACHER_RUNS
     ),
 }

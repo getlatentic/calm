@@ -40,7 +40,8 @@ class Built:
     content: JsonObject
 
 
-async def _tool(client: Client, name: str, arguments: JsonObject) -> JsonObject:
+async def tool_json(client: Client, name: str, arguments: JsonObject) -> JsonObject:
+    """A tool's JSON result; a refusal raises with the tool's reason."""
     result = await client.call_tool(name, arguments)
     if result.is_error:
         raise EngineRefusedError(text_of(result))
@@ -89,7 +90,7 @@ class Engine:
     async def _run(
         self, client: Client, opening: JsonObject, plan_version_id: str, type: str, feedback: str
     ) -> Built:
-        draft = await _tool(client, "start_draft", opening)
+        draft = await tool_json(client, "start_draft", opening)
         lesson = await _resource(client, f"lesson://{plan_version_id}")
         with replay_context(
             kind="engine_content",
@@ -104,8 +105,8 @@ class Engine:
 
 
 async def _submit(client: Client, draft_id: str) -> str:
-    state = await _tool(client, "read_draft", {"draft_id": draft_id})
+    state = await tool_json(client, "read_draft", {"draft_id": draft_id})
     if state["missing"]:
         raise EngineIncompleteError(f"the writer left units without a part: {state['missing']}")
-    submitted = await _tool(client, "submit_draft", {"draft_id": draft_id})
+    submitted = await tool_json(client, "submit_draft", {"draft_id": draft_id})
     return str(submitted["content_id"])

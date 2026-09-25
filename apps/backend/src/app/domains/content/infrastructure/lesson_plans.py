@@ -28,6 +28,7 @@ _ORIGIN = {
     "experiment_generated": "generated",
     "manual": "teacher",
     "experiment_manual": "teacher",
+    "document_import": "teacher",
     "study_record": "study_record",
 }
 

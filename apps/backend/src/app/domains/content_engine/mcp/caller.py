@@ -8,6 +8,7 @@ as the app and is not checked again.
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -17,6 +18,7 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.application.ownership import (
+    teacher_owns_lesson_period,
     teacher_owns_plan_version,
 )
 from app.shared.auth import ROLE_TEACHER, Actor, actor_for_code
@@ -25,7 +27,8 @@ from app.shared.authz import enforce
 #: What the app's own writer records as having made its drafts.
 APP = "app"
 
-_in_process: ContextVar[bool] = ContextVar("content_engine_in_process", default=False)
+#: Set while the app's own writer runs: the teacher it writes for, or "" for none.
+_in_process: ContextVar[str | None] = ContextVar("content_engine_in_process", default=None)
 
 
 class PermissionRefusedError(Exception):
@@ -38,12 +41,17 @@ class Caller:
     by: str
     #: The signed-in person, or ``None`` for the app's own writer.
     actor: Actor | None
+    #: The teacher whose work this is, recorded as the author of what it saves.
+    author: str | None = None
 
 
 @contextmanager
-def as_the_app() -> Iterator[None]:
-    """Run the app's own writer: every tool it calls in this context calls as the app."""
-    token = _in_process.set(True)
+def as_the_app(for_teacher: str | None = None) -> Iterator[None]:
+    """Run the app's own writer: every tool it calls in this context calls as the app.
+
+    ``for_teacher`` is who asked for the work, already authorised by the app.
+    """
+    token = _in_process.set(for_teacher or "")
     try:
         yield
     finally:
@@ -62,10 +70,12 @@ def _code(headers: Mapping[str, str] | None) -> str | None:
 
 async def caller(db: AsyncSession, headers: Mapping[str, str] | None) -> Caller:
     """The app's own writer, else the person the request's access code names."""
-    if _in_process.get():
-        return Caller(by=APP, actor=None)
+    for_teacher = _in_process.get()
+    if for_teacher is not None:
+        return Caller(by=APP, actor=None, author=for_teacher or None)
     actor = await actor_for_code(db, _code(headers))
-    return Caller(by=actor.auth_id, actor=actor)
+    author = str(actor.teacher_id) if actor.teacher_id is not None else None
+    return Caller(by=actor.auth_id, actor=actor, author=author)
 
 
 async def permit(
@@ -88,3 +98,24 @@ async def permit(
         )
     ):
         raise PermissionRefusedError(f"plan version {plan_version_id} is not one of your classes'")
+
+
+async def permit_planning(db: AsyncSession, caller: Caller, session_id: str) -> None:
+    """Refuse a plan for a lesson the caller may not plan: a teacher plans their own classes."""
+    actor = caller.actor
+    if actor is None:
+        return
+    try:
+        await enforce(actor, obj="lesson_plan:*", act="author_plan", db=db)
+    except HTTPException as error:
+        raise PermissionRefusedError(str(error.detail)) from error
+    if actor.role != ROLE_TEACHER or actor.teacher_id is None:
+        return
+    try:
+        lesson_period_id = uuid.UUID(session_id)
+    except ValueError as error:
+        raise PermissionRefusedError(f"there is no lesson {session_id!r}") from error
+    if not await teacher_owns_lesson_period(
+        db, teacher_id=actor.teacher_id, lesson_period_id=lesson_period_id
+    ):
+        raise PermissionRefusedError(f"lesson {session_id} is not one of your classes'")
