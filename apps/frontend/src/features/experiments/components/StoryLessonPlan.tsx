@@ -1,6 +1,5 @@
 import { ContentBlockRenderer } from "@/shared/components/renderer/ContentBlockRenderer";
 import { SourceReferences } from "@/shared/components/references/SourceReferences";
-import { Badge } from "@/shared/components/ui/Badge";
 
 import { ExperimentStoryLessonPlan } from "../lib/experiments";
 
@@ -9,10 +8,10 @@ function FieldList({ label, items }: { label: string; items?: string[] }) {
   if (!items || items.length === 0) return null;
   return (
     <div>
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-(--muted)">{label}</p>
-      <ul className="mt-1 space-y-1 text-sm text-(--ink)">
+      <p className="text-sm text-(--muted)">{label}</p>
+      <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-(--ink)">
         {items.map((item, index) => (
-          <li key={index}>• {item}</li>
+          <li key={index}>{item}</li>
         ))}
       </ul>
     </div>
@@ -36,16 +35,14 @@ export function StoryLessonPlan({ plan }: { plan: ExperimentStoryLessonPlan | nu
     <div className="space-y-5">
       {objectives.length > 0 ? (
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-(--muted)">
-            Lesson objectives
-          </p>
-          <ul className="mt-1 space-y-1 text-sm text-(--ink)">
+          <p className="text-sm text-(--muted)">Lesson objectives</p>
+          <ol className="mt-1 list-decimal space-y-0.5 pl-5 text-sm text-(--ink)">
             {objectives.map((objective) => (
               <li key={objective.lesson_objective_id ?? objective.objective_text}>
-                • {objective.objective_text}
+                {objective.objective_text}
               </li>
             ))}
-          </ul>
+          </ol>
         </div>
       ) : null}
 
@@ -56,9 +53,7 @@ export function StoryLessonPlan({ plan }: { plan: ExperimentStoryLessonPlan | nu
 
       {plan.references?.length ? (
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-(--muted)">
-            References
-          </p>
+          <p className="text-sm text-(--muted)">References</p>
           <div className="mt-1">
             <SourceReferences references={plan.references} />
           </div>
@@ -66,20 +61,23 @@ export function StoryLessonPlan({ plan }: { plan: ExperimentStoryLessonPlan | nu
       ) : null}
 
       {steps.length > 0 ? (
-        <div className="space-y-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-(--muted)">
-            Teaching steps
-          </p>
+        <div className="space-y-4">
+          <p className="text-sm text-(--muted)">Teaching steps</p>
           {steps.map((step) => (
-            <div key={step.step_id} className="rounded-xl border border-(--line) bg-(--surface) p-3">
-              <div className="mb-2 flex flex-wrap items-center gap-2">
-                <span className="text-sm font-medium text-(--ink)">{step.title}</span>
-                {step.step_kind ? <Badge variant="outline">{step.step_kind}</Badge> : null}
-              </div>
+            <div key={step.step_id} className="border-t border-(--line) pt-3">
+              <p className="mb-2 font-medium text-(--ink)">
+                {step.title}
+                {step.step_kind ? (
+                  <span className="ml-2 text-sm font-normal text-(--muted)">{step.step_kind}</span>
+                ) : null}
+              </p>
               {(step.blocks ?? []).length > 0 ? (
                 <div className="space-y-2">
                   {(step.blocks ?? []).map((block, index) => (
-                    <ContentBlockRenderer key={block.id ?? `${step.step_id}-${index}`} block={block} />
+                    <ContentBlockRenderer
+                      key={block.id ?? `${step.step_id}-${index}`}
+                      block={block}
+                    />
                   ))}
                 </div>
               ) : null}

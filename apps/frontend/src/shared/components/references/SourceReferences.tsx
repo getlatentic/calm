@@ -84,10 +84,10 @@ export function SourceReferences({ references }: { references: string[] }) {
   if (groups.length === 0) return null;
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-1">
       {groups.map((group) => (
-        <details key={group.label} className="rounded-xl border border-(--line) bg-(--surface)">
-          <summary className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm text-(--ink)">
+        <details key={group.label}>
+          <summary className="flex cursor-pointer items-center gap-2 py-1 text-sm text-(--ink)">
             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{group.label}</span>
             {group.records.length ? (
               <span className="shrink-0 text-[11px] text-(--muted)">
@@ -96,7 +96,7 @@ export function SourceReferences({ references }: { references: string[] }) {
             ) : null}
           </summary>
           {group.records.length ? (
-            <ul className="space-y-1 px-3 pb-3">
+            <ul className="space-y-1 pb-2 pl-4">
               {group.records.map((record, index) => (
                 <SourceRecordRow
                   key={record.recordId}

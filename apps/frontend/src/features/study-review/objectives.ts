@@ -12,7 +12,7 @@ export type LessonObjective = {
   curriculumTarget: string | null;
   /** The plan's core steps that teach it. */
   steps: LessonStepStructured[];
-  /** Her evaluation questions tagged to it. */
+  /** The teacher's evaluation questions tagged to it. */
   questions: PracticeBlock[];
 };
 
