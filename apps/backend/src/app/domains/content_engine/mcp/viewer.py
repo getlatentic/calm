@@ -9,7 +9,7 @@ from collections.abc import Callable, Coroutine
 from pathlib import Path
 from typing import Any
 
-from mcp.server.apps import Apps
+from mcp.server.apps import Apps, ResourceCsp
 from mcp.server.mcpserver import Context
 
 from app.domains.content_engine.mcp.views import Payload
@@ -34,6 +34,8 @@ def content_viewer(read: ReadContent) -> Apps:
         _VIEWER_HTML,
         name="content-viewer",
         title="Content",
-        description="Content drawn section by section, with its version and review status.",
+        description="Content drawn for its type, with its version and review status.",
+        # KaTeX draws the maths; without it the page shows the TeX as text.
+        csp=ResourceCsp(resource_domains=["https://cdn.jsdelivr.net"]),
     )
     return apps
