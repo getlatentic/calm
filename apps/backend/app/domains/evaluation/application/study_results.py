@@ -1,7 +1,10 @@
-"""One lesson's study results, described: Part 1 means by condition, Part 2 choices counted.
+"""Study results described, for one lesson or across a study's lessons.
 
-Descriptive only, and only for the lesson: every rater, draw and objective pooled. The study's
-tests pool its lessons, which is the thesis's business, not this view's.
+Part 1 is means by condition, Part 2 choices counted, and across lessons each objective is
+also a data point.
+
+Descriptive only: every rater and draw pooled. The study's tests are the thesis's business,
+not this view's.
 """
 
 from __future__ import annotations
@@ -37,6 +40,47 @@ class ChoiceCount:
 class LessonResults:
     part_1: list[ConditionMean]
     part_2: list[ChoiceCount]
+
+
+@dataclass(frozen=True)
+class ObjectiveMean:
+    """One lesson objective's mean score for one condition, over every rater, draw and criterion."""
+
+    lesson: str
+    objective_id: str
+    objective_text: str | None
+    condition: str
+    mean: float
+    n: int
+
+
+@dataclass(frozen=True)
+class StudyResults:
+    """A study's ratings described across its lessons, and each objective as a data point."""
+
+    part_1: list[ConditionMean]
+    objectives: list[ObjectiveMean]
+    part_2: list[ChoiceCount]
+
+
+def objective_means(
+    scores: Iterable[tuple[str, str, str, int]], texts: dict[str, str]
+) -> list[ObjectiveMean]:
+    """Each (lesson, objective, condition)'s mean over its rows of those three and a score."""
+    totals: dict[tuple[str, str, str], list[int]] = defaultdict(list)
+    for lesson, objective_id, condition, score in scores:
+        totals[(lesson, objective_id, condition)].append(score)
+    return [
+        ObjectiveMean(
+            lesson,
+            objective_id,
+            texts.get(objective_id),
+            condition,
+            sum(values) / len(values),
+            len(values),
+        )
+        for (lesson, objective_id, condition), values in sorted(totals.items())
+    ]
 
 
 def part_1_means(scores: Iterable[tuple[str, str, int]]) -> list[ConditionMean]:

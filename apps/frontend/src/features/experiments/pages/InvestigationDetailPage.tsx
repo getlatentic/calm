@@ -2,6 +2,7 @@ import { Link } from "@/shared/router";
 
 import { Button } from "@/shared/components/ui/Button";
 import { Section } from "@/shared/components/ui/Section";
+import { StudyWideResults } from "@/features/study-ratings/StudyWideResults";
 import { useStudyRatingsTally } from "@/features/study-ratings/useStudyRatings";
 
 import { EndStudyControl } from "../components/EndStudyControl";
@@ -15,8 +16,8 @@ import {
 
 /**
  * Study detail: its lessons (which may span schools and subjects), each linked to its
- * experiment with the study's rating counts beside it, the in-app results rollup, and the
- * research-manager end-study action while the study runs.
+ * experiment with the study's rating counts beside it; the study's ratings described across
+ * all its lessons; the in-app results rollup; and the end-study action while the study runs.
  */
 export default function InvestigationDetailPage({
   investigationId,
@@ -70,12 +71,6 @@ export default function InvestigationDetailPage({
             />
           )}
         </div>
-        <p className="text-sm text-(--muted)">
-          <span className="font-mono">{investigation.investigation_code}</span> ·{" "}
-          {investigation.experiment_count}{" "}
-          {investigation.experiment_count === 1 ? "lesson" : "lessons"}
-          {isEnded ? " · Ended" : ""}
-        </p>
         {!isEnded && investigation.description ? (
           <p className="max-w-2xl text-sm text-(--ink-2)">{investigation.description}</p>
         ) : null}
@@ -95,6 +90,10 @@ export default function InvestigationDetailPage({
       >
         <InvestigationExperimentsTable experiments={investigation.experiments} tallies={tallies} />
       </Section>
+
+      {tallies.length > 0 ? (
+        <StudyWideResults investigationId={investigation.investigation_id} />
+      ) : null}
 
       {tallies.length === 0 || inAppPackets > 0 ? (
         <Section title="Results">

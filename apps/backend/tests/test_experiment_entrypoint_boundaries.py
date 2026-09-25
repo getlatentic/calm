@@ -57,6 +57,7 @@ CENSUS: dict[str, str] = {
     "get_experiment_provenance": "StudyRecordQuery.provenance",
     "get_rater_schedule": "StudyRecordQuery.schedule",
     "get_study_results": "StudyRecordQuery.results",
+    "get_study_wide_results": "StudyRecordQuery.study_results",
     "create_experiment_execution": "LaunchExecution",
     "retry_experiment_condition": "retry_condition",
     "trigger_synthetic_students": "none",

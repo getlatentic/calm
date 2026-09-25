@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import func, select
+from sqlalchemy import Row, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.evaluation.application.study_results import (
     LessonResults,
+    StudyResults,
+    objective_means,
     part_1_means,
     part_2_counts,
 )
@@ -43,6 +46,8 @@ _RUN = (
     ExperimentConditionRun.experiment_condition_run_id == Artefact.experiment_condition_run_id,
 )
 _DRAW = (ExperimentExecution, ExperimentExecution.id == ExperimentConditionRun.execution_db_id)
+#: The experiment, and so the lesson, a draw belongs to.
+_EXPERIMENT = (Experiment, Experiment.id == ExperimentExecution.experiment_db_id)
 
 
 class SqlAlchemyStudyRecord:
@@ -172,4 +177,75 @@ class SqlAlchemyStudyRecord:
                 (criterion, choice, favoured or "neither")
                 for criterion, choice, favoured in judgements.tuples()
             ),
+        )
+
+    async def _objective_texts(self, plan_version_ids: set[str]) -> dict[str, str]:
+        plans = await self._db.execute(
+            select(PlanVersion.session_plan).where(PlanVersion.version_id.in_(plan_version_ids))
+        )
+        return {
+            str(objective["lesson_objective_id"]): str(objective.get("objective_text") or "")
+            for (plan,) in plans.tuples()
+            for objective in (plan or {}).get("lesson_plan_objectives") or []
+        }
+
+    async def _study_scores(self, investigation: uuid.UUID) -> list[Row]:
+        """Every Part 1 score in the study, with the lesson and condition of the note it rated."""
+        return list(
+            (
+                await self._db.execute(
+                    select(
+                        Experiment.experiment_code,
+                        Artefact.plan_version_id,
+                        StudyCriterionScore.lesson_objective_id,
+                        ExperimentConditionRun.condition_code,
+                        StudyCriterionScore.criterion_id,
+                        StudyCriterionScore.score,
+                    )
+                    .join(Artefact, Artefact.artefact_id == StudyCriterionScore.artefact_id)
+                    .join(*_RUN)
+                    .join(*_DRAW)
+                    .join(*_EXPERIMENT)
+                    .where(Experiment.investigation_db_id == investigation)
+                )
+            ).all()
+        )
+
+    async def _study_judgements(self, investigation: uuid.UUID) -> list[tuple[str, str, str]]:
+        """Every Part 2 judgement in the study, by criterion, choice and the note it favoured."""
+        rows = await self._db.execute(
+            select(
+                StudyComparativeJudgement.criterion_id,
+                StudyComparativeJudgement.choice,
+                StudyComparativeJudgement.favoured_condition,
+            )
+            .join(Artefact, Artefact.artefact_id == StudyComparativeJudgement.artefact_a_id)
+            .join(*_RUN)
+            .join(*_DRAW)
+            .join(*_EXPERIMENT)
+            .where(Experiment.investigation_db_id == investigation)
+        )
+        return [(criterion, choice, favoured or "neither") for criterion, choice, favoured in rows]
+
+    async def study_results(self, investigation_id: str) -> StudyResults | None:
+        """The study's ratings across its lessons, each note placed by the run that wrote it."""
+        investigation = await self._db.scalar(
+            select(Investigation.id).where(Investigation.investigation_id == investigation_id)
+        )
+        if investigation is None:
+            return None
+        scores = await self._study_scores(investigation)
+        texts = await self._objective_texts({row.plan_version_id for row in scores})
+        return StudyResults(
+            part_1=part_1_means(
+                (row.condition_code, row.criterion_id, row.score) for row in scores
+            ),
+            objectives=objective_means(
+                (
+                    (row.experiment_code, row.lesson_objective_id, row.condition_code, row.score)
+                    for row in scores
+                ),
+                texts,
+            ),
+            part_2=part_2_counts(await self._study_judgements(investigation)),
         )

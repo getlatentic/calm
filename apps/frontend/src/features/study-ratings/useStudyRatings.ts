@@ -6,6 +6,7 @@ import {
   getStudyRaterSchedule,
   getStudyRatings,
   getStudyRatingsTally,
+  getStudyWideResults,
 } from "./api";
 
 export function useStudyRatings(noteId: string | undefined) {
@@ -35,6 +36,14 @@ export function useStudyLessonResults(experimentId: string) {
   return useQuery({
     queryKey: ["studyLessonResults", experimentId],
     queryFn: () => getStudyLessonResults(experimentId),
+  });
+}
+
+export function useStudyWideResults(investigationId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["studyWideResults", investigationId],
+    queryFn: () => getStudyWideResults(investigationId),
+    enabled,
   });
 }
 

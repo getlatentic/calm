@@ -4,6 +4,8 @@ import {
   CartesianGrid,
   Legend,
   LegendPayload,
+  Line,
+  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -12,7 +14,7 @@ import {
 
 import { CHART } from "@/features/experiments/components/charts/chartTheme";
 
-import { part1Rows, part2Rows } from "./chartData";
+import { ObjectiveSeries, conditionRows, part1Rows, part2Rows } from "./chartData";
 import { OUTCOMES } from "./lessonResults";
 import { InstrumentCriterion, LessonResults } from "./types";
 
@@ -95,9 +97,53 @@ export function Part2Chart({
         <Tooltip formatter={(value) => `${value}%`} />
         <Legend wrapperStyle={{ fontSize: 12 }} formatter={inkLabel} itemSorter={inOrder(labels)} />
         {labels.map((label, index) => (
-          <Bar key={label} dataKey={label} stackId="split" fill={OUTCOME_FILL[index]} barSize={22} />
+          <Bar
+            key={label}
+            dataKey={label}
+            stackId="split"
+            fill={OUTCOME_FILL[index]}
+            barSize={22}
+          />
         ))}
       </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
+/**
+ * Every lesson objective followed across the conditions, a thin line each, with the mean over
+ * objectives drawn bold: each objective is one data point per condition.
+ */
+export function ObjectiveLinesChart({ series }: { series: ObjectiveSeries[] }) {
+  return (
+    <ResponsiveContainer width="100%" height={300}>
+      <LineChart data={conditionRows(series)} margin={{ top: 8, right: 16, bottom: 4, left: -16 }}>
+        <CartesianGrid stroke={CHART.line} vertical={false} />
+        <XAxis dataKey="condition" {...AXIS} />
+        <YAxis domain={[1, 5]} ticks={[1, 2, 3, 4, 5]} {...AXIS} />
+        <Legend wrapperStyle={{ fontSize: 12 }} formatter={inkLabel} />
+        {series.map((each, index) => (
+          <Line
+            key={each.key}
+            dataKey={each.key}
+            name="Each objective"
+            legendType={index === 0 ? "line" : "none"}
+            stroke="#c9c3ba"
+            strokeWidth={1.25}
+            dot={{ r: 2, fill: "#c9c3ba", strokeWidth: 0 }}
+            connectNulls
+            isAnimationActive={false}
+          />
+        ))}
+        <Line
+          dataKey="mean"
+          name="Mean over objectives"
+          stroke={CHART.accent}
+          strokeWidth={3}
+          dot={{ r: 4, fill: CHART.accent, strokeWidth: 0 }}
+          isAnimationActive={false}
+        />
+      </LineChart>
     </ResponsiveContainer>
   );
 }

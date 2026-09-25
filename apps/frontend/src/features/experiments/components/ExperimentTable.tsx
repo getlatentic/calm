@@ -37,7 +37,7 @@ export function ExperimentTable({ experiments, openHref }: ExperimentTableProps)
       <table className={TABLE}>
         <thead>
           <tr>
-            <th className={TH}>Lesson</th>
+            <th className={TH}>Topic</th>
             <th className={TH}>Where</th>
             <th className={TH}>State</th>
           </tr>

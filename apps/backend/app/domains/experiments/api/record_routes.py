@@ -86,6 +86,21 @@ class StudyResultsResponse(BaseModel):
     part_2: list[ChoiceCountResponse]
 
 
+class ObjectiveMeanResponse(BaseModel):
+    lesson: str
+    objective_id: str
+    objective_text: str | None
+    condition: str
+    mean: float
+    n: int
+
+
+class StudyWideResultsResponse(BaseModel):
+    part_1: list[ConditionMeanResponse]
+    objectives: list[ObjectiveMeanResponse]
+    part_2: list[ChoiceCountResponse]
+
+
 def _raise_http_error(error: ExperimentApplicationError) -> NoReturn:
     raise HTTPException(status_code=error.status_code, detail=error.detail)
 
@@ -133,3 +148,19 @@ async def get_study_results(
     except ExperimentApplicationError as error:
         _raise_http_error(error)
     return StudyResultsResponse.model_validate(asdict(results))
+
+
+@router.get(
+    "/investigations/{investigation_id}/study-results", response_model=StudyWideResultsResponse
+)
+async def get_study_wide_results(
+    investigation_id: str,
+    _actor: Actor = Depends(requires(obj="study:*", act="read")),
+    query: StudyRecordQuery = Depends(study_record_query),
+) -> StudyWideResultsResponse:
+    """The study's ratings across its lessons, described, with each objective as a data point."""
+    try:
+        results = await query.study_results(investigation_id=investigation_id)
+    except ExperimentApplicationError as error:
+        _raise_http_error(error)
+    return StudyWideResultsResponse.model_validate(asdict(results))

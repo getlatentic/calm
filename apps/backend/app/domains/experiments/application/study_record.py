@@ -11,11 +11,12 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
-from app.domains.evaluation.application.study_results import LessonResults
+from app.domains.evaluation.application.study_results import LessonResults, StudyResults
 from app.domains.experiments.application.authorization import (
     ExperimentAccessReader,
     ExperimentAuthorization,
 )
+from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.shared.auth import Actor
 
 
@@ -104,6 +105,8 @@ class StudyRecordReader(Protocol):
 
     async def results(self, plan_version_id: str) -> LessonResults: ...
 
+    async def study_results(self, investigation_id: str) -> StudyResults | None: ...
+
 
 class StudyRecordQuery:
     """Read an experiment's record for a caller allowed to read the experiment."""
@@ -131,3 +134,9 @@ class StudyRecordQuery:
             actor=actor, experiment_id=experiment_id
         )
         return await self._reader.results(experiment.plan_version_id or "")
+
+    async def study_results(self, *, investigation_id: str) -> StudyResults:
+        results = await self._reader.study_results(investigation_id)
+        if results is None:
+            raise ExperimentApplicationError(404, "investigation_not_found")
+        return results

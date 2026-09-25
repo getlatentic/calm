@@ -78,6 +78,16 @@ async def test_a_researcher_reads_an_imported_lessons_record(http) -> None:  # t
     ]
     assert [(s["part"], s["condition"], s["draw"]) for s in schedule["sets"]] == [(1, "C2", 3)]
     assert [(m["condition"], m["n"]) for m in results["part_1"]] == [("C2", 1), ("C2", 1)]
+    study = (
+        await client.get(f"/experiments/investigations/{INVESTIGATION_ID}/study-results")
+    ).json()
+    assert [(o["lesson"], o["condition"], o["n"]) for o in study["objectives"]] == [
+        ("study-t3-w05", "C2", 2)
+    ]
+    assert (
+        study["objectives"][0]["objective_text"] == "identify properties of cylinders and spheres"
+    )
+    assert [(c["favoured"], c["count"]) for c in study["part_2"]] == [("P1", 1)]
 
 
 @pytest.mark.asyncio
@@ -85,8 +95,10 @@ async def test_the_record_is_the_researchers_and_names_no_other_experiment(http)
     client, caller = http
 
     missing = await client.get("/experiments/EXP-none/rater-schedule")
+    no_study = await client.get("/experiments/investigations/INV-none/study-results")
     caller[0] = _actor(TEACHER, "teacher")
     teacher = await client.get(f"{LESSON}/study-results")
 
     assert missing.status_code == 404
+    assert no_study.status_code == 404
     assert teacher.status_code == 403

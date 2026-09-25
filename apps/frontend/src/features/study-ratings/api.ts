@@ -6,6 +6,7 @@ import {
   StudyInstrument,
   StudyRatings,
   StudyRatingsTally,
+  StudyWideResults,
 } from "./types";
 
 /** Every study rating of one revision note. */
@@ -27,6 +28,12 @@ export const getStudyRaterSchedule = (experimentId: string): Promise<RaterSchedu
 /** The lesson's study ratings described: Part 1 means by condition, Part 2 choices counted. */
 export const getStudyLessonResults = (experimentId: string): Promise<LessonResults> =>
   apiFetch<LessonResults>(`/experiments/${encodeURIComponent(experimentId)}/study-results`);
+
+/** A study's ratings across its lessons, described, with each objective as a data point. */
+export const getStudyWideResults = (investigationId: string): Promise<StudyWideResults> =>
+  apiFetch<StudyWideResults>(
+    `/experiments/investigations/${encodeURIComponent(investigationId)}/study-results`
+  );
 
 /** The rating instrument the study's raters used. */
 export const getStudyInstrument = (): Promise<StudyInstrument> =>

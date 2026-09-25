@@ -115,3 +115,16 @@ export type ChoiceCount = {
 
 /** A lesson's study ratings described: every rater, draw and objective pooled. */
 export type LessonResults = { part_1: ConditionMean[]; part_2: ChoiceCount[] };
+
+/** One lesson objective's mean score for one condition: a single data point of the study. */
+export type ObjectiveMean = {
+  lesson: string;
+  objective_id: string;
+  objective_text: string | null;
+  condition: string;
+  mean: number;
+  n: number;
+};
+
+/** A study's ratings across its lessons, described, with each objective as a data point. */
+export type StudyWideResults = LessonResults & { objectives: ObjectiveMean[] };

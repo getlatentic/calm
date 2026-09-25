@@ -9,7 +9,7 @@ const placeOf = (experiment: InvestigationExperimentRow) =>
   [experiment.school_name, experiment.subject_name].filter(Boolean).join(" · ") || "—";
 
 /**
- * A study's lessons, one row each, linked to the lesson's experiment. A column every row
+ * A study's topics, one row per lesson, linked to the lesson's experiment. A column every row
  * shares says nothing and is left out: the school and subject when there is one, the status
  * when every run succeeded. With the study's tallies, each row counts its ratings too.
  */
@@ -34,7 +34,7 @@ export function InvestigationExperimentsTable({
       <table className={TABLE}>
         <thead>
           <tr>
-            <th className={TH}>Lesson</th>
+            <th className={TH}>Topic</th>
             {showPlace ? <th className={TH}>School · subject</th> : null}
             {showStatus ? <th className={TH}>Status</th> : null}
             {showRatings ? (
@@ -55,10 +55,9 @@ export function InvestigationExperimentsTable({
                   <Link href={`/research/experiments/${row.experiment_id}`} className={LINK}>
                     {row.lesson_title ?? row.experiment_code}
                   </Link>
-                  <p className="font-mono text-xs font-normal text-(--muted)">
-                    {row.experiment_code}
-                    {row.is_sandbox ? " · sandbox" : ""}
-                  </p>
+                  {row.is_sandbox ? (
+                    <span className="ml-2 text-xs font-normal text-(--muted)">sandbox</span>
+                  ) : null}
                 </td>
                 {showPlace ? <td className={`${TD} text-(--ink-2)`}>{placeOf(row)}</td> : null}
                 {showStatus ? <td className={`${TD} text-(--ink-2)`}>{row.status}</td> : null}

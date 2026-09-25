@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { part1Rows, part2Rows } from "./chartData";
+import { conditionRows, objectiveSeries, part1Rows, part2Rows } from "./chartData";
 import { InstrumentCriterion, LessonResults } from "./types";
 
 const criterion = (id: string, name: string): InstrumentCriterion => ({
@@ -53,5 +53,45 @@ describe("part2Rows", () => {
     expect(row["P1 clearly better"]).toBe(75);
     expect(row["About the same"]).toBe(25);
     expect(row["P0 clearly better"]).toBe(0);
+  });
+});
+
+describe("objectiveSeries and conditionRows", () => {
+  it("follows each objective across conditions, and averages objectives equally", () => {
+    const series = objectiveSeries([
+      {
+        lesson: "t3-w05",
+        objective_id: "lo2",
+        objective_text: "volume",
+        condition: "C0",
+        mean: 3,
+        n: 12,
+      },
+      {
+        lesson: "t3-w05",
+        objective_id: "lo1",
+        objective_text: null,
+        condition: "C0",
+        mean: 5,
+        n: 2,
+      },
+      {
+        lesson: "t3-w05",
+        objective_id: "lo1",
+        objective_text: null,
+        condition: "C3",
+        mean: 4,
+        n: 2,
+      },
+    ]);
+
+    expect(series.map((each) => [each.key, each.text, each.means])).toEqual([
+      ["t3-w05 · lo1", "lo1", { C0: 5, C3: 4 }],
+      ["t3-w05 · lo2", "volume", { C0: 3 }],
+    ]);
+    expect(conditionRows(series)).toEqual([
+      { condition: "C0", mean: 4, "t3-w05 · lo1": 5, "t3-w05 · lo2": 3 },
+      { condition: "C3", mean: 4, "t3-w05 · lo1": 4 },
+    ]);
   });
 });
