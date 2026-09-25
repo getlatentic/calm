@@ -141,7 +141,7 @@ async def create_execution(
 ```
 
 The route does not receive four repository roles and assemble the workflow itself. The
-use case does not construct SQLAlchemy, Redis, DSPy, or HTTP objects.
+use case does not construct SQLAlchemy, DSPy, or HTTP objects.
 Dependencies are bound once; per-call data travels through the input value.
 
 ## Stores and readers

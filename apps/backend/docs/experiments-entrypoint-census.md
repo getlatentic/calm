@@ -28,7 +28,7 @@ Four gaps recur, in the order they need fixing:
    experiment and queues a job from the handler body, so the trigger's rules live
    in the transport. `get_research_defaults` and `synthetic_progress_ws` also have no
    operation behind them, but correctly so: one returns static configuration and the other
-   relays a Redis channel, and neither is a use case.
+   relays a progress channel, and neither is a use case.
 
 ### Non-HTTP callers
 

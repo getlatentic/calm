@@ -10,7 +10,7 @@ import ast
 from functools import cache
 from pathlib import Path
 
-MECHANISM_PACKAGES = ("sqlalchemy", "fastapi", "starlette", "redis", "dspy")
+MECHANISM_PACKAGES = ("sqlalchemy", "fastapi", "starlette", "dspy")
 MECHANISM_LAYER = ".infrastructure."
 
 

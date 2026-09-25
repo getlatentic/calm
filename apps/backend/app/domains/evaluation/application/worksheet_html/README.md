@@ -90,9 +90,8 @@ needed (`_ensure_native_lib_path()` is a no-op off macOS).
 
 ### Docker (when the backend is containerized)
 
-There is **no backend Dockerfile yet** (only `docker-compose.yml` for
-mysql/redis). When you containerize the backend, add this to the image before
-`uv sync` (Debian/Ubuntu `*-slim` base):
+There is **no backend Dockerfile**. When you containerize the backend, add this to
+the image before `uv sync` (Debian/Ubuntu `*-slim` base):
 
 ```dockerfile
 RUN apt-get update && apt-get install -y --no-install-recommends \

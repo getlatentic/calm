@@ -65,16 +65,6 @@
     daemon_reload: true
   when: retired_units.changed
 
-# The broker's queues and task results are Redis keys nothing reads any more.
-- name: Retired broker keys deleted
-  ansible.builtin.shell: >
-    redis-cli -u {{ redis_url }} DEL artefacts compiler celery unacked unacked_index
-    ptt:launch_relay:last_success_at ptt:launch_relay:last_error_at &&
-    redis-cli -u {{ redis_url }} --scan --pattern 'celery-task-meta-*'
-    | xargs -r redis-cli -u {{ redis_url }} DEL
-  register: retired_keys
-  changed_when: retired_keys.stdout is search('[1-9]')
-
 # ── Schema + one-time data ──────────────────────────────────────────────────
 - name: Database migrations (alembic upgrade head)
   ansible.builtin.command:

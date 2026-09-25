@@ -11,14 +11,7 @@
     },
     "dev": {
       "persistent": true,
-      "cache": false,
-      "dependsOn": [
-        "db"
-      ]
-    },
-    "db": {
-      "cache": false,
-      "persistent": false
+      "cache": false
     },
     "start": {
       "dependsOn": [

@@ -60,8 +60,6 @@ db_user: plan_to_tutor
 db_password: CHANGE_ME # put the real value in an ansible-vault file
 db_port: 3306
 
-# ── Redis (live progress channels) ──────────────────────────────────────────
-redis_url: redis://localhost:6379/0
 
 # ── LLM provider (copy real values from apps/backend/.env) ──────────────────
 openrouter_api_key: CHANGE_ME # vault this too

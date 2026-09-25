@@ -7,7 +7,6 @@ Pages/Workers:
 | Component  | What                                              | Listens on                |
 | ---------- | ------------------------------------------------- | ------------------------- |
 | MySQL      | 8 (utf8mb4_0900_as_cs, matches the dev stack)     | localhost:3306            |
-| Redis      | 7 (live progress channels)                        | localhost:6379            |
 | Backend    | FastAPI via uvicorn (`ptt-api.service`), which also runs the background jobs | localhost:8000 |
 | nginx      | The only public listener; `/api/` proxy           | 0.0.0.0:`api_public_port` |
 

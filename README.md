@@ -17,8 +17,8 @@ grounded in real textbook excerpts → blinded expert rating → results
 
 - **Frontend** — Vite + React (react-router) SPA, TypeScript, Tailwind. Static
   build, deployed to Cloudflare Pages.
-- **Backend** — FastAPI + DSPy (LLM pipeline), background jobs in MySQL, Redis for
-  live progress, Casbin RBAC. `uv` for Python deps.
+- **Backend** — FastAPI + DSPy (LLM pipeline), MySQL (data, background jobs and live
+  progress), Casbin RBAC. `uv` for Python deps.
 
 ## Repo layout
 
@@ -35,8 +35,8 @@ deploy/ansible/     One-command server provisioning + deploy (see its README)
 
 ## Local development
 
-Prerequisites: Node 20+, `uv`, and MySQL 8 + Redis. Bring those up natively
-(`brew install mysql redis && brew services start mysql redis`), then create
+Prerequisites: Node 20+, `uv`, and MySQL 9. Bring it up natively
+(`brew install mysql && brew services start mysql`), then create
 the app database + user (case-sensitive collation, matching the app):
 
 ```bash
@@ -69,7 +69,7 @@ schema-within-a-database to manage.
 ## Deployment
 
 - **Backend** — `deploy/ansible/` provisions an Ubuntu server end to end
-  (MySQL, Redis, the API and its background jobs under systemd, nginx, TLS via certbot) and
+  (MySQL, the API and its background jobs under systemd, nginx, TLS via certbot) and
   works on a **dedicated or a shared host**. Full instructions:
   [`deploy/ansible/README.md`](deploy/ansible/README.md).
 - **Frontend** — Cloudflare Pages from this repo: build `npm run build`, output
