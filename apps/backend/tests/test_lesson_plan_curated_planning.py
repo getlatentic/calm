@@ -62,9 +62,17 @@ def _curated_objectives() -> list[dict]:
     ]
 
 
+_CURRICULUM = [
+    {"curriculum_objective_id": "co-1", "objective_text": "Convert fractions to decimals"},
+    {"curriculum_objective_id": "co-2", "objective_text": "Define decimal fractions"},
+]
+
+
 def test_curated_adapter_produces_aligned_kc_planning_result() -> None:
     artifacts = build_curated_planning(curated_objectives=_curated_objectives(), theme="Number")
-    kpr = curated_artifacts_to_kc_planning_result(artifacts, scope_context=_SCOPE)
+    kpr = curated_artifacts_to_kc_planning_result(
+        artifacts, scope_context=_SCOPE, curriculum_objectives=_CURRICULUM
+    )
 
     objective_ids = [o.lesson_objective_id for o in kpr.lesson_structure.objectives]
     assert objective_ids == ["lop01", "lop02"]  # re-keyed by build_lesson_structure_from_kcs
@@ -82,7 +90,9 @@ def test_curated_adapter_produces_aligned_kc_planning_result() -> None:
 
 def test_curated_kc_types_and_distinct_modeling() -> None:
     artifacts = build_curated_planning(curated_objectives=_curated_objectives(), theme=None)
-    kpr = curated_artifacts_to_kc_planning_result(artifacts, scope_context=_SCOPE)
+    kpr = curated_artifacts_to_kc_planning_result(
+        artifacts, scope_context=_SCOPE, curriculum_objectives=_CURRICULUM
+    )
     kc_by_obj = kpr.lesson_structure.kcs_by_objective_id
     # AO with a worked_example -> procedure; concept-only AO -> concept
     assert kc_by_obj["lop01"].kc_type == "procedure"
@@ -144,6 +154,44 @@ def test_curated_planning_caps_objectives_at_four() -> None:
     assert {"r-apply-count", "r-apply-write", "r-apply-read"} <= set(
         merged_evidence.selected_record_ids
     )
+
+
+_TRILLIONS_CURRICULUM = [
+    {"curriculum_objective_id": "po01", "objective_text": "Count and write in trillions"},
+    {
+        "curriculum_objective_id": "po02",
+        "objective_text": "Apply the counting, writing, and reading of large numbers",
+    },
+]
+
+
+def test_a_merged_group_reads_as_its_curriculum_objective() -> None:
+    artifacts = build_curated_planning(
+        curated_objectives=_trillions_like_curated_objectives(),
+        curriculum_objectives=_TRILLIONS_CURRICULUM,
+    )
+
+    assert [kc.objective_text for kc in artifacts.resolved_kcs] == [
+        "Count in trillions.",
+        "Write in trillions.",
+        "Apply the counting, writing, and reading of large numbers",
+    ]
+
+
+def test_each_lesson_objective_carries_its_curriculum_objective_s_own_words() -> None:
+    artifacts = build_curated_planning(
+        curated_objectives=_trillions_like_curated_objectives(),
+        curriculum_objectives=_TRILLIONS_CURRICULUM,
+    )
+    kpr = curated_artifacts_to_kc_planning_result(
+        artifacts, scope_context=_SCOPE, curriculum_objectives=_TRILLIONS_CURRICULUM
+    )
+
+    assert [o.curriculum_objective_text for o in kpr.lesson_structure.objectives] == [
+        "Count and write in trillions",
+        "Count and write in trillions",
+        "Apply the counting, writing, and reading of large numbers",
+    ]
 
 
 def test_curated_planning_keeps_all_objectives_within_cap() -> None:

@@ -56,13 +56,11 @@ async def claim_execution(
 ) -> ExperimentExecution | None:
     """Claim a runnable execution and clear output from its previous attempt.
 
-    A RUNNING row is only claimable when the broker redelivered the message,
-    because only then is the previous attempt certainly gone: the prefork pool
-    kills a task at ``TASK_HARD_TIME_LIMIT_SECONDS`` (2h) and a message is
-    restored either on worker loss or after ``visibility_timeout`` (6h), so no
-    redelivery can overlap a live attempt. A first delivery finding RUNNING is a
-    duplicate dispatch instead, and running it would clear the output of the
-    attempt that is still generating.
+    A RUNNING row is only claimable by a rerun of its job, because only then is the
+    previous attempt certainly gone: a job is run again only once its process has exited,
+    or its claim has lapsed — and a job's process stops itself when its claim is gone or
+    its runner has died. A first run finding RUNNING is a duplicate instead, and running
+    it would clear the output of the attempt that is still generating.
     """
     lifecycle = store.execution_lifecycle
     execution = await lifecycle.get_execution_for_update(execution_id)

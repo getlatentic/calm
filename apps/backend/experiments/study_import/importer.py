@@ -40,6 +40,7 @@ from experiments.study_import.runs import (
     part_2_rows,
 )
 from experiments.study_import.school import place_lessons, study_class
+from experiments.study_import.transcript_rows import transcript_rows
 from experiments.study_import.withdraw import withdraw_study
 
 
@@ -62,6 +63,7 @@ class ImportReport:
     part_1_scores: int
     part_2_judgements: int
     classwork_scripts: int
+    transcripts: int
     rating_documents: int
     closing_comments: int
     raters: int
@@ -107,6 +109,11 @@ async def import_study(
     part_1_staged = part_1_rows(part_1, imported, experiments, part_2["base"])
     part_2_staged = part_2_rows(part_2, imported, experiments)
     plans = [plan_rows(lesson, places[lesson.lesson]) for lesson in lessons]
+    transcripts = [
+        row
+        for lesson in lessons
+        for row in transcript_rows(study.transcripts(lesson.lesson), plan_version_id(lesson.lesson))
+    ]
     classwork = [
         classwork_rows(found, plan_version_id(lesson.lesson))
         for lesson in lessons
@@ -132,6 +139,7 @@ async def import_study(
             *raters.values(),
         ],
         [version for _, version in plans],
+        transcripts,
         [lesson_note_row(lesson) for lesson in lessons if lesson.note_sections],
         [row for parents, _ in classwork for row in parents],
         [answer for _, answers in classwork for answer in answers],
@@ -164,6 +172,7 @@ async def import_study(
         rating_documents=len(returned),
         raters=len(raters),
         closing_comments=sum(1 for document in returned if document.closing_comment),
+        transcripts=len(transcripts),
         classwork_scripts=sum(
             isinstance(row, StudyClassworkScript) for parents, _ in classwork for row in parents
         ),

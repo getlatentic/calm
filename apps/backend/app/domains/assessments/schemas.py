@@ -142,11 +142,6 @@ class ExitAssessmentQuestionsResponse(BaseModel):
     objectives: list[ExitAssessmentObjectiveQuestions] = Field(default_factory=list)
 
 
-class GenerateDiagnosticResponse(BaseModel):
-    plan_version_id: str
-    items_written: int
-
-
 class AssessmentStatusResponse(BaseModel):
     """Per-lesson assessment state for the teacher's lesson-prep queue."""
 

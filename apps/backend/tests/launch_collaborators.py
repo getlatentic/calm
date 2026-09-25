@@ -1,7 +1,7 @@
 """One in-memory unit of work standing in for the execution launch store.
 
 Every capability and both transaction calls land on the same recorder, so a test can
-assert what launch committed and in which order relative to broker publication.
+assert what launch staged and committed, and in which order.
 """
 
 from __future__ import annotations
@@ -25,7 +25,8 @@ class FakeLaunchStore:
         self.experiment_db_id = uuid.uuid4()
         self.events: list[str] = []
         self.staged: list[Any] = []
-        self.staged_events: list[Any] = []
+        self.jobs_added: list[tuple[str, tuple[Any, ...], str | None]] = []
+        self.requesters: list[str | None] = []
 
     @property
     def experiments(self) -> FakeLaunchStore:
@@ -44,7 +45,7 @@ class FakeLaunchStore:
         return self
 
     @property
-    def launch_events(self) -> FakeLaunchStore:
+    def jobs(self) -> FakeLaunchStore:
         return self
 
     async def get_experiment(self, experiment_id: str) -> Any:
@@ -76,9 +77,20 @@ class FakeLaunchStore:
             raise IntegrityError("INSERT", {}, RuntimeError("duplicate attempt"))
         return execution
 
-    async def stage_launch_event(self, event: Any) -> None:
-        self.staged_events.append(event)
-        self.events.append("stage_event")
+    def add(
+        self, kind: str, *args: Any, subject: str | None = None, requested_by: str | None = None
+    ) -> str:
+        self.jobs_added.append((kind, args, subject))
+        self.requesters.append(requested_by)
+        self.events.append("stage_job")
+        return f"JOB-{len(self.jobs_added)}"
+
+    async def submit(
+        self, kind: str, *args: Any, subject: str | None = None, requested_by: str | None = None
+    ) -> str:
+        job_id = self.add(kind, *args, subject=subject, requested_by=requested_by)
+        self.events.append("commit")
+        return job_id
 
     async def commit(self) -> None:
         self.events.append("commit")

@@ -74,7 +74,10 @@ class DiagnosticItemGenerator:
         grade: str,
         topic: str,
         item_count: int = 2,
+        draw: int = 0,
     ) -> list[DiagnosticMCQItem]:
+        """The items of one draw; draw 0 is the cached one, each later draw a fresh sample."""
+        config = {"rollout_id": draw} if draw else {}
         with dspy.settings.context(lm=self.lm):
             result = await self.predict.acall(
                 artefact_spec=brief,
@@ -83,5 +86,6 @@ class DiagnosticItemGenerator:
                 grade=grade,
                 topic=topic,
                 item_count=item_count,
+                config=config,
             )
         return list(result.output.items)

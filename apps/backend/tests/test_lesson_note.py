@@ -149,7 +149,8 @@ def test_a_drafted_section_reads_like_a_teachers_note() -> None:
     assert part.as_markdown() == (
         "#### Brackets\n\n- explain Brackets\n\n"
         "#### Example 1.\n\n2 + 3 × 4\n\n**Solution**\n\n3 × 4 = 12; 2 + 12 = 14\n\n"
-        "#### Questions for the class\n\n1. (2 + 3) × 4? — *expected:* 20\n\n"
+        "#### Questions for the class\n\n"
+        "**Question 1.**\n\n(2 + 3) × 4?\n\n*Expected answer:*\n\n20\n\n"
         "#### On the board\n\nBrackets summary"
     )
 

@@ -1,7 +1,19 @@
+import asyncio
+from contextlib import asynccontextmanager
+
+import pytest
 from fastapi.testclient import TestClient
 
 from app.db.deps import get_db
+from app.domains.artefacts.specifications.seed import seed_specification
+from app.domains.artefacts.types.lesson_plan import jobs as plan_jobs
+from app.domains.artefacts.types.lesson_plan.api.schemas import PlanGenerateRequest
 from app.domains.artefacts.types.lesson_plan.application import service as plans_application_service
+from app.domains.artefacts.types.lesson_plan.application.service import PlanValidationError
+from app.domains.artefacts.types.lesson_plan.deps import (
+    get_content_specifications,
+    lesson_plan_service,
+)
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionInfo, SessionContext
 from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import GeneratedLessonPlan
 from app.domains.artefacts.types.lesson_plan.drafting.deps import (
@@ -46,6 +58,13 @@ class DummyGenerator:
         )
 
 
+class SeededSpecifications:
+    """The specification store as seeded, without a database."""
+
+    async def current(self, db, kind):
+        return seed_specification(kind)
+
+
 class DummySchemaValidator:
     def __init__(self, schema_errors=None, context_errors=None):
         self.schema_errors = schema_errors or []
@@ -80,7 +99,7 @@ def _session_context():
     )
 
 
-def test_generate_plan_success(monkeypatch):
+def test_the_drafting_job_generates_the_plan_and_says_where_it_is(monkeypatch):
     _override_actor_as_manager(monkeypatch)
     valid_session_plan = {
         "plan_id": "LP-SS1-GMATH-T1-W01-S01",
@@ -181,29 +200,29 @@ def test_generate_plan_success(monkeypatch):
     monkeypatch.setattr(plans_application_service, "persist_plan_version", fake_persist)
 
     dummy_generator = DummyGenerator(valid_session_plan)
+    service = lesson_plan_service(
+        object(),  # type: ignore[arg-type]
+        generator=dummy_generator,  # type: ignore[arg-type]
+        validator=DummySchemaValidator(),  # type: ignore[arg-type]
+        specifications=SeededSpecifications(),  # type: ignore[arg-type]
+    )
+    monkeypatch.setattr(plan_jobs, "lesson_plan_service", lambda _db: service)
 
-    app.dependency_overrides[get_db] = _fake_db
-    app.dependency_overrides[get_lesson_generation_service] = lambda: dummy_generator
-    app.dependency_overrides[get_session_plan_validator] = lambda: DummySchemaValidator()
+    @asynccontextmanager
+    async def _no_session():  # type: ignore[no-untyped-def]
+        yield object()
 
-    response = client.post(
-        "/artefacts/lesson-plans/generate",
-        json={
-            "session_id": "SS1-GMATH-T1-W01-S01",
-            "evidence_selection_strategy": "global_rlm",
-        },
+    monkeypatch.setattr(plan_jobs, "AsyncSessionLocal", _no_session)
+
+    drafted = asyncio.run(
+        plan_jobs.generate_lesson_plan(
+            {"session_id": "SS1-GMATH-T1-W01-S01", "evidence_selection_strategy": "global_rlm"}
+        )
     )
 
-    assert response.status_code == 200
-    body = response.json()
-    assert body["plan_id"] == "LP-SS1-GMATH-T1-W01-S01"
-    assert body["version_id"] == "LPV-123"
-    assert body["version_status"] == "draft"
-    assert "session_plan" in body
+    assert drafted == {"plan_id": "LP-SS1-GMATH-T1-W01-S01", "version_id": "LPV-123"}
     assert dummy_generator.last_kwargs is not None
     assert dummy_generator.last_kwargs["evidence_selection_strategy"] == "global_rlm"
-
-    app.dependency_overrides.clear()
 
 
 def test_generate_plan_session_missing(monkeypatch):
@@ -216,6 +235,7 @@ def test_generate_plan_session_missing(monkeypatch):
 
     app.dependency_overrides[get_db] = _fake_db
     app.dependency_overrides[get_lesson_generation_service] = lambda: DummyGenerator({})
+    app.dependency_overrides[get_content_specifications] = SeededSpecifications
     app.dependency_overrides[get_session_plan_validator] = lambda: DummySchemaValidator()
 
     response = client.post("/artefacts/lesson-plans/generate", json={"session_id": "missing"})
@@ -224,8 +244,7 @@ def test_generate_plan_session_missing(monkeypatch):
     app.dependency_overrides.clear()
 
 
-def test_generate_plan_invalid_session_plan(monkeypatch):
-    _override_actor_as_manager(monkeypatch)
+def test_a_draft_that_breaks_the_plan_schema_is_refused(monkeypatch):
     invalid_session_plan = {"plan_id": "LP-1"}
 
     async def fake_build(*_):
@@ -241,21 +260,17 @@ def test_generate_plan_invalid_session_plan(monkeypatch):
     monkeypatch.setattr(plans_application_service, "build_session_context", fake_build)
     monkeypatch.setattr(plans_application_service, "persist_plan_version", fake_persist)
 
-    app.dependency_overrides[get_db] = _fake_db
-    app.dependency_overrides[get_lesson_generation_service] = lambda: DummyGenerator(
-        invalid_session_plan,
-    )
-    app.dependency_overrides[get_session_plan_validator] = lambda: DummySchemaValidator(
-        schema_errors=[{"path": ["plan_id"], "message": "missing"}]
+    service = lesson_plan_service(
+        object(),  # type: ignore[arg-type]
+        generator=DummyGenerator(invalid_session_plan),  # type: ignore[arg-type]
+        validator=DummySchemaValidator(  # type: ignore[arg-type]
+            schema_errors=[{"path": ["plan_id"], "message": "missing"}]
+        ),
+        specifications=SeededSpecifications(),  # type: ignore[arg-type]
     )
 
-    response = client.post(
-        "/artefacts/lesson-plans/generate",
-        json={"session_id": "SS1-GMATH-T1-W01-S01"},
-    )
-    assert response.status_code == 422
-
-    app.dependency_overrides.clear()
+    with pytest.raises(PlanValidationError):
+        asyncio.run(service.generate(PlanGenerateRequest(session_id="SS1-GMATH-T1-W01-S01")))
 
 
 def test_generating_a_plan_needs_a_signed_in_author() -> None:
@@ -264,3 +279,42 @@ def test_generating_a_plan_needs_a_signed_in_author() -> None:
     response = client.post("/artefacts/lesson-plans/generate", json={"session_id": "any"})
 
     assert response.status_code in (401, 403)
+
+
+@pytest.mark.asyncio
+async def test_asking_for_a_draft_queues_the_job_that_writes_it(db, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from httpx import ASGITransport, AsyncClient
+    from sqlalchemy import select
+
+    from app.infra.jobs.models import Job
+
+    _override_actor_as_manager(monkeypatch)
+
+    async def fake_build(*_):
+        return _session_context()
+
+    async def _db():  # type: ignore[no-untyped-def]
+        yield db
+
+    monkeypatch.setattr(plans_application_service, "build_session_context", fake_build)
+    app.dependency_overrides[get_db] = _db
+    app.dependency_overrides[get_lesson_generation_service] = lambda: DummyGenerator({})
+    app.dependency_overrides[get_content_specifications] = SeededSpecifications
+    app.dependency_overrides[get_session_plan_validator] = lambda: DummySchemaValidator()
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as http:
+            body = {"session_id": "SS1-GMATH-T1-W01-S01"}
+            queued = await http.post("/artefacts/lesson-plans/generate", json=body)
+            again = await http.post("/artefacts/lesson-plans/generate", json=body)
+    finally:
+        app.dependency_overrides.clear()
+
+    assert queued.status_code == 202, queued.text
+    assert again.json()["job_id"] == queued.json()["job_id"]
+    job = (await db.execute(select(Job))).scalar_one()
+    assert (job.kind, job.subject, job.args[0]["session_id"]) == (
+        "lesson_plans.generate",
+        "lesson:SS1-GMATH-T1-W01-S01",
+        "SS1-GMATH-T1-W01-S01",
+    )
+    assert job.requested_by == "code|uncle-tosin"

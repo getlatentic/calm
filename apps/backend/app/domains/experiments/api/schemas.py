@@ -39,6 +39,9 @@ class ExperimentReadinessResponse(BaseModel):
     # H2's base: the first draw's C3 pack, approved programmatically in C4's place.
     h2_base_pack_artefact_id: str | None = None
     h2_base_approved: bool = False
+    # The lesson's newest lesson note, and whether the teacher has approved it.
+    lesson_note_artefact_id: str | None = None
+    lesson_note_approved: bool = False
     learner_evidence_ready: bool
     h2_ready: bool
 

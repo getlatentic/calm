@@ -1,5 +1,4 @@
 import { ContentBlockRenderer } from "@/shared/components/renderer/ContentBlockRenderer";
-import { Badge } from "@/shared/components/ui/Badge";
 
 import { alignSections } from "../lib/compareAlign";
 import { ComparePackManifest, ComparePackStep } from "../lib/experiments";
@@ -11,25 +10,38 @@ type SectionCompareProps = {
   rightBadge?: string;
   left: ComparePackManifest | null;
   right: ComparePackManifest | null;
+  /** Set inside a white panel, so the sticky labels are backed by the panel's colour. */
+  onSurface?: boolean;
 };
 
-function Cell({ step }: { step: ComparePackStep | null }) {
-  if (!step) {
-    return <p className="p-4 text-xs italic text-(--muted)">No section here.</p>;
-  }
+function Cell({ step, label }: { step: ComparePackStep | null; label: string }) {
   return (
-    <div className="space-y-3 p-4">
-      {step.blocks.map((block, index) => (
-        <ContentBlockRenderer key={block.id ?? `${step.step_id}-${index}`} block={block} />
-      ))}
+    <div className="min-w-0 space-y-3">
+      {/* Stacked on a narrow screen, each note names itself; side by side, the sticky row does. */}
+      <p className="text-xs text-(--muted) md:hidden">{label}</p>
+      {step ? (
+        step.blocks.map((block, index) => (
+          <ContentBlockRenderer key={block.id ?? `${step.step_id}-${index}`} block={block} />
+        ))
+      ) : (
+        <p className="text-sm text-(--muted)">No section here.</p>
+      )}
     </div>
   );
 }
 
+function Label({ text, badge }: { text: string; badge?: string }) {
+  return (
+    <p className="text-sm font-medium text-(--ink)">
+      {text}
+      {badge ? <span className="ml-2 font-normal text-(--muted)">{badge}</span> : null}
+    </p>
+  );
+}
+
 /**
- * Two packs compared side by side, aligned section-by-section (same lesson objective
- * left + right), so you can read like-for-like — the grounding/personalisation
- * difference shows up row by row. Sticky condition headers; wide readable columns.
+ * Two packs compared side by side, aligned section by section (the same lesson objective on
+ * each side), so they read like for like. The two labels stay in view while scrolling.
  */
 export function SectionCompare({
   leftLabel,
@@ -38,46 +50,31 @@ export function SectionCompare({
   rightBadge,
   left,
   right,
+  onSurface = false,
 }: SectionCompareProps) {
   const rows = alignSections(left, right);
   if (rows.length === 0) {
-    return (
-      <p className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-6 text-center text-sm text-(--muted)">
-        No content to compare for this selection.
-      </p>
-    );
+    return <p className="text-sm text-(--muted)">Nothing to compare.</p>;
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-(--line)">
-      <div className="sticky top-0 z-10 grid grid-cols-2 border-b border-(--line) bg-(--surface) backdrop-blur">
-        <div className="flex items-center gap-2 p-3">
-          <span className="text-sm font-semibold text-(--ink)">{leftLabel}</span>
-          {leftBadge ? <Badge variant="outline">{leftBadge}</Badge> : null}
-        </div>
-        <div className="flex items-center gap-2 border-l border-(--line) bg-stone-50 p-3">
-          <span className="text-sm font-semibold text-(--ink)">{rightLabel}</span>
-          {rightBadge ? <Badge variant="accent">{rightBadge}</Badge> : null}
-        </div>
+    <div className="space-y-8">
+      <div
+        className={`sticky top-0 z-10 hidden grid-cols-2 gap-8 border-b border-(--line) py-2 md:grid ${
+          onSurface ? "bg-(--surface)" : "bg-(--bg)"
+        }`}
+      >
+        <Label text={leftLabel} badge={leftBadge} />
+        <Label text={rightLabel} badge={rightBadge} />
       </div>
-
       {rows.map((row) => (
-        <div key={row.key} className="border-b border-(--line) last:border-b-0">
-          <div className="flex items-center gap-2 bg-(--panel) px-3 py-1.5">
-            <span className="text-xs font-semibold uppercase tracking-wide text-(--muted)">
-              {row.title}
-            </span>
-            {row.objectiveId ? (
-              <span className="text-[11px] text-(--muted)">{row.objectiveId}</span>
-            ) : null}
+        <section key={row.key} className="space-y-3">
+          <h3 className="font-semibold text-(--ink)">{row.title}</h3>
+          <div className="grid gap-6 md:grid-cols-2 md:gap-8">
+            <Cell step={row.left} label={leftLabel} />
+            <Cell step={row.right} label={rightLabel} />
           </div>
-          <div className="grid grid-cols-2">
-            <Cell step={row.left} />
-            <div className="border-l border-(--line) bg-stone-50/40">
-              <Cell step={row.right} />
-            </div>
-          </div>
-        </div>
+        </section>
       ))}
     </div>
   );

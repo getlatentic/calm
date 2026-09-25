@@ -9,7 +9,7 @@ the base pack already did.
 
 The lesson reference is imported from the H1 packet builder so both hypotheses show
 a rater the identical rendering of her plan. Everything written here lands in the
-run's own directory, which is untracked: the packets embed learner evidence.
+run's own directory, which DVC versions outside git: the packets embed learner evidence.
 
     uv run python -m experiments.h2_personalisation_eval.rating h2-deepseek-native --pass a
     uv run python -m experiments.h2_personalisation_eval.rating h2-deepseek-native --pass b

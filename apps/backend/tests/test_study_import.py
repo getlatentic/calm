@@ -27,10 +27,14 @@ from app.domains.evaluation.infrastructure.study_rating_models import (
 )
 from app.domains.evaluation.infrastructure.study_ratings import SqlAlchemyStudyRatings
 from app.domains.experiments.infrastructure.models import (
+    Experiment,
     ExperimentConditionRun,
     ExperimentExecution,
     ExperimentFocalCase,
 )
+from app.domains.experiments.infrastructure.study_import_models import StudyImport
+from app.domains.experiments.infrastructure.study_record import SqlAlchemyStudyRecord
+from app.domains.experiments.infrastructure.study_transcript_models import StudyTranscript
 from app.domains.learners.models import LearnerProfile
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork
 from app.shared.concluded import ConcludedLessonError
@@ -42,6 +46,7 @@ from experiments.study_import.dataset import (
 from experiments.study_import.documents import ReturnedDocument
 from experiments.study_import.importer import AlreadyImportedError, import_study
 from experiments.study_import.ratings import ObjectiveNames
+from experiments.study_import.runs import INVESTIGATION_ID
 from tests.part_1_input import CONDITIONS, RELEASE, part_1_inputs, part_1_request
 from tests.study_release import seed_curriculum, write_release
 
@@ -286,6 +291,97 @@ async def test_a_notes_ratings_read_back_from_either_side_of_a_comparison(
         ("LPV-STUDY-t3-w05", 2, 0, 1),
         ("LPV-STUDY-t2-w09", 0, 1, 1),
     ]
+
+
+@pytest.mark.asyncio
+async def test_a_lessons_rater_schedule_names_each_set_and_what_it_rated(
+    db: AsyncSession, release: ReleasedStudy
+) -> None:
+    await seed_curriculum(db)
+    await import_study(db, release)
+    reader = SqlAlchemyStudyRecord(db)
+
+    part_1 = await reader.schedule("LPV-STUDY-t3-w05")
+    part_2 = await reader.schedule("LPV-STUDY-t3-w02")
+    unrated = await reader.schedule("LPV-STUDY-t3-w06")
+
+    assert [(s.part, s.rater_name, s.condition, s.draw, s.learner_id) for s in part_1.sets] == [
+        (1, "Study rater 2", "C2", 3, None)
+    ]
+    assert [
+        (s.rater_name, s.condition, s.other_note_id, s.learner_id, s.state) for s in part_2.sets
+    ] == [("Study rater 4", "P1", "AT-STUDY-t3-w02-student-07-P0", "ST-STUDY-07", "untouched")]
+    assert unrated.sets == []
+    part_1_results = await reader.results("LPV-STUDY-t3-w05")
+    part_2_results = await reader.results("LPV-STUDY-t2-w09")
+    assert [(m.condition, m.n) for m in part_1_results.part_1] == [("C2", 1), ("C2", 1)]
+    assert [(c.favoured, c.count) for c in part_2_results.part_2] == [("P1", 1)]
+    assert [lesson.experiment_code for lesson in unrated.compared_lessons] == [
+        "study-t2-w09",
+        "study-t3-w02",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_an_imported_lessons_provenance_names_its_release_and_what_wrote_its_notes(
+    db: AsyncSession, release: ReleasedStudy
+) -> None:
+    await seed_curriculum(db)
+    pins = {"ng-jss1-math-lesson-plans": {"revision": "abc123", "provenance_sha256": "f" * 64}}
+    record = StudyImport(investigation_id=INVESTIGATION_ID, release=pins, importer="e" * 64)
+    await import_study(db, release, record=record)
+    experiment = (
+        await db.execute(select(Experiment).where(Experiment.experiment_code == "study-t3-w05"))
+    ).scalar_one()
+
+    provenance = await SqlAlchemyStudyRecord(db).provenance(
+        experiment_db_id=experiment.id, investigation_db_id=experiment.investigation_db_id
+    )
+
+    assert provenance.source is not None
+    assert [(d.repo, d.revision) for d in provenance.source.datasets] == [
+        ("tosinamuda/ng-jss1-math-lesson-plans", "abc123")
+    ]
+    assert provenance.source.importer_sha256 == "e" * 64
+    assert [(r.hypothesis, r.prompt_version, r.notes) for r in provenance.generation] == [
+        ("H1", "2026-08-25", 12),
+        ("H2", "2026-08-25", 9),
+        ("H2", "2026-09-02", 9),
+    ]
+    assert {r.model_name for r in provenance.generation} == {"openai/deepseek-v4-flash"}
+
+
+@pytest.mark.asyncio
+async def test_each_lessons_transcripts_are_kept_as_published_with_their_pages(
+    db: AsyncSession, release: ReleasedStudy
+) -> None:
+    await seed_curriculum(db)
+    report = await import_study(db, release)
+    rows = (await db.execute(select(StudyTranscript))).scalars().all()
+    by_path = {row.source_path.removeprefix("transcripts/"): row for row in rows}
+
+    assert report.transcripts == 4
+    assert set(by_path) == {
+        "t3-w05/teacher.md",
+        "t3-w05/teacher-cleaned.md",
+        "t3-w05/_cleaning-log.md",
+        "t2-w09/student-01.md",
+    }
+    teacher = by_path["t3-w05/teacher.md"]
+    assert (teacher.kind, teacher.plan_version_id) == ("teacher_record", "LPV-STUDY-t3-w05")
+    assert teacher.pages == [
+        {"file": "lesson-plan-01.jpeg", "role": "plan_header"},
+        {"file": "lesson-plan-02.jpeg", "role": "step_i"},
+    ]
+    assert teacher.body == "Objectives: (iii) calculate capacity\n"
+    assert by_path["t3-w05/teacher-cleaned.md"].header["cleaned"][0]["change"] == "dropped (iii)"
+    script = by_path["t2-w09/student-01.md"]
+    assert (script.kind, script.student_id) == ("learner_script", "ST-STUDY-01")
+    assert script.pages == [{"file": "classwork-01.jpeg", "role": "script"}]
+    assert script.header["teacher_mark_date"] == "2026-05-21"
+    script.body = "edited"
+    with pytest.raises(ConcludedLessonError):
+        await db.flush()
 
 
 @pytest.mark.asyncio

@@ -6,6 +6,7 @@ from typing import TypedDict
 
 import dspy
 
+from app.domains.artefacts.core.domain.specification import ArtefactSpec
 from app.shared.json_types import JsonObject
 
 from ....application.precompute import (
@@ -55,6 +56,8 @@ class _CoreStepInputs(TypedDict):
     step_evidence_plan: JsonObject
     evidence_bundle: dict[str, list[JsonObject]]
     target_assessment: JsonObject
+    prior_violations: list[str]
+    artefact_spec: ArtefactSpec | None
 
 
 class _GlobalStepInputs(TypedDict):
@@ -66,6 +69,7 @@ class _GlobalStepInputs(TypedDict):
     core_steps: dict[str, list[JsonObject]]
     evidence_summaries: dict[str, list[JsonObject]]
     prior_violations: list[str]
+    artefact_spec: ArtefactSpec | None
 
 
 @dataclass(frozen=True)
@@ -139,6 +143,7 @@ class LessonDraftWriter(dspy.Module):
         evidence_plan: StepEvidencePlan,
         evidence_bundle: list[JsonObject],
         target_assessment: AssessmentItem | None,
+        prior_violations: list[str] | None = None,
     ) -> _CoreStepInputs:
         lesson_objective = lesson_structure.objectives_by_id[lesson_objective_id]
         blueprint = next(
@@ -161,6 +166,8 @@ class LessonDraftWriter(dspy.Module):
             "target_assessment": (
                 target_assessment.model_dump(by_alias=True) if target_assessment is not None else {}
             ),
+            "prior_violations": prior_violations or [],
+            "artefact_spec": request.brief,
         }
 
     def _global_step_inputs(
@@ -181,6 +188,7 @@ class LessonDraftWriter(dspy.Module):
             "core_steps": {"core_steps": [item.model_dump(by_alias=True) for item in core_steps]},
             "evidence_summaries": {"evidence_summaries": evidence_summaries},
             "prior_violations": prior_violations or [],
+            "artefact_spec": request.brief,
         }
 
     def _draft_core_steps(
@@ -190,6 +198,7 @@ class LessonDraftWriter(dspy.Module):
         evidence_by_objective: dict[str, StepEvidencePlan],
         assessment_by_objective: dict[str, AssessmentItem],
         request: PreparedGenerationInputs,
+        prior_violations: list[str] | None = None,
     ) -> tuple[list[PlannerPlanStep], list[JsonObject]]:
         textbook_records = request.textbook_record_payloads()
         drafted_steps: list[PlannerPlanStep] = []
@@ -216,6 +225,7 @@ class LessonDraftWriter(dspy.Module):
                     evidence_plan=evidence_plan,
                     evidence_bundle=evidence_bundle,
                     target_assessment=assessment_by_objective.get(lesson_objective_id),
+                    prior_violations=prior_violations,
                 )
             )
             drafted_steps.append(
@@ -320,6 +330,7 @@ class CachedLessonDraftingModule(LessonDraftWriter):
             evidence_by_objective=evidence_by_objective,
             assessment_by_objective=planning_result.assessment_items,
             request=request,
+            prior_violations=prior_violations,
         )
         assessment_by_objective = self._ensure_assessment_items(
             lesson_structure=lesson_structure,
@@ -417,12 +428,15 @@ class LessonGenerationModule(dspy.Module):
                     theme=request.curriculum.theme,
                     entry_behaviour=request.curriculum.entry_behaviour,
                     instructional_materials=request.curriculum.instructional_materials,
+                    curriculum_objectives=request.curriculum_objective_payloads(),
                 )
             except ValueError:
                 # No grounded curated objective -> fall back to LLM planning.
                 return self._llm_plan(request)
             return curated_artifacts_to_kc_planning_result(
-                curated, scope_context=request.scope_payload()
+                curated,
+                scope_context=request.scope_payload(),
+                curriculum_objectives=request.curriculum_objective_payloads(),
             )
         return self._llm_plan(request)
 

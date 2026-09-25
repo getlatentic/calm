@@ -9,7 +9,7 @@ repaired one must be struck from the baseline in the same change.
 
 ## What the census found
 
-31 HTTP handlers and 2 Celery tasks start an experiments use case. One of them — the
+31 HTTP handlers and 3 job kinds start an experiments use case. One of them — the
 execution route — now calls an operation shaped as one input to one output; the rest do not
 yet.
 
@@ -18,17 +18,17 @@ Four gaps recur, in the order they need fixing:
 1. **Seven transports receive the request session** and pass it down, so the transaction
    boundary is decided below the operation rather than inside it. `EXP-003A` removed the
    eighth by giving launch its own store.
-2. **Four transports receive four or more application roles** and sequence the use case
+2. **Three transports receive four or more application roles** and sequence the use case
    themselves. `create_experiment_review_note` still builds a launch closure in the route
    body; `EXP-003B` and `APP-002E` remove it.
 3. ~~**The launch operation returns an ORM row.**~~ Closed by `EXP-003B`: `LaunchExecution`
    takes `LaunchExecutionInput`, returns `LaunchExecutionOutput`, and binds its store at
    construction, so a CLI or worker can call it with no session in sight.
 4. **Four synthetic-trigger routes call no use case at all.** Each resolves the
-   experiment and enqueues a Celery task from the handler body, so the trigger's rules live
+   experiment and queues a job from the handler body, so the trigger's rules live
    in the transport. `get_research_defaults` and `synthetic_progress_ws` also have no
    operation behind them, but correctly so: one returns static configuration and the other
-   relays a Redis channel, and neither is a use case.
+   relays a progress channel, and neither is a use case.
 
 ### Non-HTTP callers
 
@@ -49,7 +49,7 @@ three files are the ratchet's baseline until they follow.
 injected roles. `dispatch` marks a use case run from the handler body. `transport-only`
 marks a handler that correctly needs no use case.
 
-| Route or task | Handler | Use case | Gap |
+| Route or job kind | Handler | Use case | Gap |
 | --- | --- | --- | --- |
 | `POST /experiments/investigations` | `create_investigation` | `create_investigation_command` | |
 | `GET /experiments/investigations` | `list_investigations` | `InvestigationApplicationService.list_investigations` | |
@@ -59,7 +59,7 @@ marks a handler that correctly needs no use case.
 | `GET /experiments/workspaces/{workspace_id}/lessons` | `list_workspace_lessons` | `list_workspace_lesson_options` | |
 | `GET /experiments/workspaces/{workspace_id}/lessons/{lesson_period_id}/approved-versions` | `list_workspace_lesson_versions` | `list_workspace_lesson_approved_versions` | |
 | `POST /experiments` | `create_experiment` | `ExperimentApplicationService.create_experiment` | session |
-| `POST /experiments/{experiment_id}/plan` | `author_experiment_plan` | `ExperimentApplicationService.author_experiment_plan` | session, assembly |
+| `POST /experiments/{experiment_id}/plan` | `author_experiment_plan` | `ExperimentApplicationService.check_plan_authoring` | session |
 | `POST /experiments/{experiment_id}/plan/manual` | `author_experiment_plan_manual` | `ExperimentApplicationService.author_experiment_plan_manual` | session, assembly |
 | `POST /experiments/{experiment_id}/plan/freeze` | `freeze_experiment_plan` | `ExperimentApplicationService.freeze_experiment_plan` | session, assembly |
 | `POST /experiments/{experiment_id}/review-note` | `create_experiment_review_note` | `ExperimentApplicationService.create_review_note` | session, assembly |
@@ -73,6 +73,12 @@ marks a handler that correctly needs no use case.
 | `GET /experiments/{experiment_id}` | `get_experiment` | `ExperimentViewQuery.build_detail` | |
 | `GET /experiments/{experiment_id}/summary` | `get_experiment_summary` | `ExperimentViewQuery.build_view` | |
 | `GET /experiments/{experiment_id}/workflow` | `get_experiment_workflow` | `ExperimentWorkflowQuery.compute` | |
+| `GET /experiments/{experiment_id}/provenance` | `get_experiment_provenance` | `StudyRecordQuery.provenance` | |
+| `GET /experiments/{experiment_id}/rater-schedule` | `get_rater_schedule` | `StudyRecordQuery.schedule` | |
+| `GET /experiments/{experiment_id}/study-results` | `get_study_results` | `StudyRecordQuery.results` | |
+| `GET /experiments/investigations/{investigation_id}/study-results` | `get_study_wide_results` | `StudyRecordQuery.study_results` | |
+| `GET /experiments/{experiment_id}/transcripts` | `get_transcripts` | `StudyRecordQuery.transcripts` | |
+| `GET /experiments/investigations/{investigation_id}/design` | `get_study_design` | `StudyRecordQuery.design` | |
 | `POST /experiments/{experiment_id}/executions` | `create_experiment_execution` | `LaunchExecution` | |
 | `POST /experiments/{experiment_id}/conditions/{condition_code}/retry` | `retry_experiment_condition` | `retry_condition` | |
 | `POST /experiments/{experiment_id}/synthetic-students` | `trigger_synthetic_students` | `none` | dispatch |
@@ -82,8 +88,9 @@ marks a handler that correctly needs no use case.
 | `WEBSOCKET /experiments/{experiment_id}/synthetic/ws` | `synthetic_progress_ws` | `none` | transport-only |
 | `GET /experiments/executions/{execution_id}` | `get_execution` | `ExperimentExecutionViewQuery.build_detail` | |
 | `POST /experiments/executions/{execution_id}/packets/export` | `export_execution_packets` | `PacketExportApplicationService.export_packets` | |
-| `experiments.retry_condition_run` | `retry_condition_run` | `retry_failed_condition` | |
-| `experiments.run_conditioned_execution` | `run_conditioned_execution` | `conduct_conditioned_execution` | |
+| `experiments.retry_condition_run` | `retry_failed_condition` | `retry_failed_condition` | |
+| `experiments.run_conditioned_execution` | `conduct_conditioned_execution` | `conduct_conditioned_execution` | |
+| `experiments.author_plan` | `draft_experiment_plan` | `ExperimentApplicationService.draft_experiment_plan` | |
 
 ## What the ratchet recognizes
 

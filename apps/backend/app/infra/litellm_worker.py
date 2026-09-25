@@ -1,4 +1,4 @@
-"""Configure LiteLLM globals for isolated Celery worker event loops."""
+"""Configure LiteLLM globals for a job's own process and its fresh event loop."""
 
 from __future__ import annotations
 

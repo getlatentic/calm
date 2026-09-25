@@ -52,6 +52,10 @@ export type ExperimentReadiness = {
   /** H2's base: the first draw's C3 pack, approved programmatically in C4's place. */
   h2_base_pack_artefact_id?: string | null;
   h2_base_approved?: boolean;
+  /** The lesson's newest lesson note, and whether the teacher has approved it. The
+   *  class revision note is grounded in it, so it waits for the approval. */
+  lesson_note_artefact_id?: string | null;
+  lesson_note_approved?: boolean;
   learner_evidence_ready: boolean;
   h2_ready: boolean;
 };

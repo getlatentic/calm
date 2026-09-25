@@ -20,6 +20,7 @@ if TYPE_CHECKING:
         ExperimentFocalLearnerCandidate,
     )
     from app.domains.experiments.application.h2_base_pack import BasePack
+    from app.domains.experiments.application.lesson_notes import LessonNoteState
     from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
 
 
@@ -35,3 +36,5 @@ class LoadedExperiment:
     base_pack: Artefact | None
     # H2's base, the first draw's C3 pack, at whatever review status.
     h2_base_pack: BasePack | None = None
+    # The lesson's newest lesson note, at whatever review status.
+    lesson_note: LessonNoteState | None = None

@@ -7,7 +7,9 @@ The lesson plans are the frozen plans the study's generator read (``inputs/eval_
 without the notes it carried inline: a lesson note is its own record. The notes are the
 corrected notes Part 1 read, one file per step (``notes/<lesson>/<step>.md``). A lesson's
 classwork is the learners' marked scripts its learner states were read from
-(``transcripts/<lesson>/classwork.xml``), for the lessons Part 2 covered.
+(``transcripts/<lesson>/classwork.xml``), for the lessons Part 2 covered. Its transcripts are
+how it became data: its teacher's pages verbatim, then cleaned, with the log of every change,
+and the learners' scripts (``transcripts/<lesson>/*.md``).
 """
 
 from __future__ import annotations
@@ -25,6 +27,12 @@ from openpyxl import load_workbook
 
 from experiments.h2_personalisation_eval.students import Classwork, parse
 from experiments.study_import.documents import ReturnedDocument, read_document
+from experiments.study_import.transcripts import (
+    LEARNER_SCRIPT,
+    PublishedTranscript,
+    kind_of,
+    split,
+)
 
 LESSON_PLANS = "ng-jss1-math-lesson-plans"
 RATINGS = "ng-jss1-math-alignment-ratings"
@@ -62,7 +70,9 @@ class _Dataset:
     def __init__(self, root: Path) -> None:
         provenance = json.loads((root / "PROVENANCE.json").read_text(encoding="utf-8"))
         self._root = root
-        self._sha256 = {entry["path"]: entry["sha256"] for entry in provenance["files"]}
+        self._sha256: dict[str, str] = {
+            entry["path"]: entry["sha256"] for entry in provenance["files"]
+        }
 
     def read_bytes(self, path: str) -> bytes:
         recorded = self._sha256.get(path)
@@ -75,6 +85,18 @@ class _Dataset:
 
     def lists(self, path: str) -> bool:
         return path in self._sha256
+
+    def listed_under(self, folder: str) -> list[str]:
+        """The files its record lists directly in the folder, in name order."""
+        prefix = f"{folder}/"
+        return sorted(
+            path
+            for path in self._sha256
+            if path.startswith(prefix) and "/" not in path[len(prefix) :]
+        )
+
+    def sha256_of(self, path: str) -> str:
+        return self._sha256[path]
 
     def json(self, path: str) -> Any:
         return json.loads(self.read_bytes(path).decode("utf-8"))
@@ -115,6 +137,23 @@ class ReleasedStudy:
         if not self._plans.lists(path):
             return None
         return parse(etree.fromstring(self._plans.read_bytes(path)), lesson)
+
+    def transcripts(self, lesson: str) -> list[PublishedTranscript]:
+        """The lesson's published transcripts: its teacher's pages and any learners' scripts."""
+        found = []
+        for path in self._plans.listed_under(f"transcripts/{lesson}"):
+            name = path.rsplit("/", 1)[1]
+            kind = kind_of(name)
+            if kind is None:
+                continue
+            header, body = split(self._plans.text(path))
+            pseudonym = name.removesuffix(".md") if kind == LEARNER_SCRIPT else None
+            found.append(
+                PublishedTranscript(
+                    kind, pseudonym, header, body, path, self._plans.sha256_of(path)
+                )
+            )
+        return found
 
     def part_1(self) -> dict[str, Any]:
         return dict(self._ratings.json(PART_1_RUN))

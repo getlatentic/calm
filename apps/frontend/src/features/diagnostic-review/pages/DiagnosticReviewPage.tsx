@@ -23,6 +23,7 @@ export default function DiagnosticReviewPage({ planVersionId }: { planVersionId:
     canSubmit,
     generate,
     isGenerating,
+    generateFailed,
   } = useDiagnosticReview(planVersionId);
 
   return (
@@ -34,6 +35,9 @@ export default function DiagnosticReviewPage({ planVersionId }: { planVersionId:
           <p className="text-sm text-(--muted)">Lesson: {planVersionId}</p>
         </div>
         <div className="flex items-center gap-3">
+          {generateFailed ? (
+            <span className="text-sm text-(--danger-ink)">Couldn&apos;t write the items — try again.</span>
+          ) : null}
           <Link href="/research/teacher/lesson-preview">
             <Button variant="ghost">Back to lessons</Button>
           </Link>

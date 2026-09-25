@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
     LessonSources,
 )
+from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
 
 
@@ -27,3 +28,5 @@ class LessonUnderStudy:
 
     session_plan: SessionPlanView
     sources: LessonSources
+    #: The lesson note the plan carries, as a pack that reads it records.
+    grounding: JsonObject = field(default_factory=dict)

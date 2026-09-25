@@ -5,7 +5,6 @@ import { useForm, useWatch } from "react-hook-form";
 
 import {
   attachExitAssessmentSurvey,
-  generateDiagnostic,
   getExitAssessmentQuestions,
   listLessons,
   submitExitAssessment,
@@ -121,10 +120,6 @@ export const useExitAssessment = (
     return out;
   }, [watchedAnswers]);
 
-  const generateDiagnosticMutation = useMutation({
-    mutationFn: () => generateDiagnostic(planVersionId as string),
-    onSuccess: () => questionsQuery.refetch(),
-  });
 
   // Step 1: answers only — graded immediately; the survey screen follows.
   // survey_pending defers pack generation until the survey is attached.
@@ -178,15 +173,10 @@ export const useExitAssessment = (
       setPlanVersionId(versionId);
       setStep("assess");
     },
-    prepareDiagnostic: generateDiagnosticMutation.mutate,
-    isPreparing: generateDiagnosticMutation.isPending,
     submit: submitMutation.mutate,
     isSubmitting: submitMutation.isPending,
     submitSurvey: surveyMutation.mutate,
     isSubmittingSurvey: surveyMutation.isPending,
-    hasError:
-      submitMutation.isError ||
-      surveyMutation.isError ||
-      generateDiagnosticMutation.isError,
+    hasError: submitMutation.isError || surveyMutation.isError,
   };
 };

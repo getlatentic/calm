@@ -809,6 +809,38 @@ body {
 .prose li {
   margin: 0.25rem 0;
 }
+.prose h1 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 0.75rem;
+}
+.prose h2 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  margin: 1.75rem 0 0.5rem;
+}
+.prose h3,
+.prose h4 {
+  font-weight: 600;
+  margin: 1.25rem 0 0.25rem;
+}
+.prose blockquote {
+  border-left: 2px solid var(--line);
+  padding-left: 0.75rem;
+  margin: 0.5rem 0;
+  color: var(--muted);
+}
+.prose :not(pre) > code {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+.prose th,
+.prose td {
+  border-bottom: 1px solid var(--line);
+  padding: 0.25rem 0.75rem 0.25rem 0;
+  text-align: left;
+  vertical-align: top;
+}
 
 /* Narrow-screen overflow guards for rendered content (revision notes, packs,
    lesson plans). The page can't scroll sideways (body{overflow-x:hidden}), so a

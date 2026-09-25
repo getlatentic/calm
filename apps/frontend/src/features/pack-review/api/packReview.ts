@@ -50,16 +50,6 @@ export const getPackArtefact = (artefactId: string): Promise<PackArtefact> =>
   apiFetch<PackArtefact>(`${REVIEW_PACK}/${encodeURIComponent(artefactId)}`);
 
 /**
- * Ensure the lesson's class-level base pack exists (generated as pending if
- * missing) and return it, so the teacher can review/revise/approve it (step 4a).
- */
-export const ensureBasePack = (planVersionId: string): Promise<PackArtefact> =>
-  apiFetch<PackArtefact>(`${REVIEW_PACK}/base`, {
-    method: "POST",
-    body: JSON.stringify({ plan_version_id: planVersionId }),
-  });
-
-/**
  * Approve a pending pack so the student can see it (the teacher HITL gate).
  * The approver is taken from the signed-in actor server-side (x-teacher-code),
  * never sent from the client. ``expectedVersion`` is the version the teacher

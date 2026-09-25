@@ -1,5 +1,6 @@
 import dspy
 
+from app.domains.artefacts.core.domain.specification import ArtefactSpec
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import PlannerPlanStep
 
 
@@ -12,6 +13,10 @@ class GenerateCoreStepSignature(dspy.Signature):
     and let its caption carry the specifics. Reproduce source *tables* as LaTeX as usual.
     """
 
+    artefact_spec: ArtefactSpec = dspy.InputField(
+        desc="The lesson-plan specification: what the plan is, who it is for, and the "
+        "requirements it must meet. Follow every requirement exactly."
+    )
     scope_context = dspy.InputField(
         desc="Lesson scope object with subject, grade, term, week, topic, subtopic, and duration."
     )
@@ -44,6 +49,10 @@ class GenerateCoreStepSignature(dspy.Signature):
     )
     target_assessment = dspy.InputField(
         desc="The pre-designed assessment item this step must prepare students for."
+    )
+    prior_violations = dspy.InputField(
+        desc="Violations found in the PREVIOUS attempt at this lesson (empty on the first "
+        "attempt). If non-empty, FIX every one that concerns this step."
     )
 
     core_step: PlannerPlanStep = dspy.OutputField(

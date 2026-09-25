@@ -20,7 +20,7 @@ export function ExperimentAssessmentGate({
   assessment: { ready: boolean; sent: boolean };
 }) {
   const planFrozen = Boolean(experiment.plan_version_id && experiment.baseline_approved_by);
-  const create = useCreateAssessment(experiment.experiment_id, experiment.plan_version_id);
+  const create = useCreateAssessment(experiment.plan_version_id);
   const send = useSendAssessment(experiment.experiment_id, experiment.plan_version_id);
 
   if (!planFrozen || assessment.sent) return null;

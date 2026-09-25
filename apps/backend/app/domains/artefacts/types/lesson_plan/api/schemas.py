@@ -25,6 +25,8 @@ class PlanGenerateResponse(BaseModel):
     version_status: str = "draft"
     status: str = "ok"
     compiled_artefact_id: str | None = None
+    #: Where the plan breaks the lesson document or leaves the lesson-plan spec unmet.
+    unmet_requirements: list[str] = Field(default_factory=list)
 
 
 class PlanManualEditRequest(StrictRequest):

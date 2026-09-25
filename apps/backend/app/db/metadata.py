@@ -57,6 +57,7 @@ from app.domains.experiments.infrastructure import (
     ExperimentFocalCase,
 )
 from app.domains.experiments.infrastructure.study_import_models import StudyImport
+from app.domains.experiments.infrastructure.study_transcript_models import StudyTranscript
 from app.domains.expert_content.models import (
     AoTextbookLinkage,
     AoTextbookLinkageSeedRun,
@@ -87,6 +88,8 @@ from app.domains.teaching.models import (
     TeacherWorkspace,
 )
 from app.domains.users.models import User
+from app.infra.jobs.models import Job, JobRunner
+from app.infra.progress import ProgressEvent
 
 __all__ = [
     "AcademicYear",
@@ -118,6 +121,9 @@ __all__ = [
     "ExitTicketSubmission",
     "GenerationEvent",
     "GradeLevel",
+    "Job",
+    "JobRunner",
+    "ProgressEvent",
     "School",
     "KnowledgeComponent",
     "LearnerProfile",
@@ -136,6 +142,7 @@ __all__ = [
     "StudyClassworkScript",
     "StudyRatingDocument",
     "StudyImport",
+    "StudyTranscript",
     "Figure",
     "Subject",
     "User",

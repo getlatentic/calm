@@ -39,6 +39,8 @@ export function useRevisionChat(planId: string | undefined) {
               }
             : old
         );
+        // What the revised plan still leaves unmet is worked out on the server.
+        void queryClient.invalidateQueries({ queryKey: ["plan", planId] });
       }
       void queryClient.invalidateQueries({ queryKey: ["revisionThread", planId] });
     },

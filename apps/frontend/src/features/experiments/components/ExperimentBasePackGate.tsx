@@ -3,7 +3,7 @@ import { Link } from "@/shared/router";
 import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
 
-import { useCreateReviewNote } from "../hooks/useExperiments";
+import { useCreateReviewNote, useFollowReviewNoteBuild } from "../hooks/useExperiments";
 import type { ExperimentSummary } from "../lib/experiments";
 
 /**
@@ -12,7 +12,7 @@ import type { ExperimentSummary } from "../lib/experiments";
  * accepts it. Accepting unlocks the personalised student revision notes (this is
  * the "C4" teacher-validation gate, but no internal codes surface to the teacher).
  *
- * States: nothing until the plan is accepted; a "Create" action while no note
+ * States: nothing until the plan and its lesson note are accepted; a "Create" action while no note
  * exists; a "preparing" note while the build runs; the review link once it's
  * ready; nothing once accepted (so the lesson advances).
  */
@@ -25,9 +25,14 @@ export function ExperimentBasePackGate({ experiment }: { experiment: ExperimentS
   // build, so a failed run must offer it again rather than spin forever.
   const buildFailed = /fail/i.test(experiment.h1_summary.latest_execution_status ?? "");
   const create = useCreateReviewNote(experiment.experiment_id);
+  const building = buildStarted && !buildFailed && !readiness.base_pack_ready;
+  useFollowReviewNoteBuild(
+    experiment.experiment_id,
+    building ? (experiment.h1_summary.latest_execution_id ?? null) : null,
+  );
 
-  // Only relevant after the plan is accepted; nothing to do once it's accepted.
-  if (!planFrozen || readiness.base_pack_approved) return null;
+  // Relevant once the plan and its lesson note are accepted; nothing to do once it's accepted.
+  if (!planFrozen || !readiness.lesson_note_approved || readiness.base_pack_approved) return null;
 
   // Not generated yet (or the last attempt failed) and nothing in flight → the
   // teacher's explicit create / re-create step.
@@ -44,8 +49,9 @@ export function ExperimentBasePackGate({ experiment }: { experiment: ExperimentS
           </p>
         ) : (
           <p className="text-sm text-(--ink)">
-            Create the class revision note from your accepted lesson. You&apos;ll review and
-            accept it next, before your students&apos; personalised notes are built from it.
+            Create the class revision note from your accepted plan and lesson note. You&apos;ll
+            review and accept it next, before your students&apos; personalised notes are built
+            from it.
           </p>
         )}
         {create.isError ? (
@@ -66,8 +72,8 @@ export function ExperimentBasePackGate({ experiment }: { experiment: ExperimentS
           Class revision note · preparing
         </p>
         <p className="text-sm text-(--muted)">
-          The revision note for your class is being prepared from your accepted lesson.
-          It will appear here for your review shortly — refresh in a moment.
+          The revision note for your class is being prepared from your accepted lesson. It
+          will appear here for your review when it is ready, in a minute or two.
         </p>
       </Card>
     );

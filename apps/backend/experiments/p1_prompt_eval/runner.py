@@ -69,6 +69,7 @@ from app.infra.dspy_lm import build_dspy_lm
 from app.shared.experiment_enums import Hypothesis
 from app.shared.session_plan_view import SessionPlanView
 from experiments.p1_prompt_eval.dataset import EVAL_SET_PATH
+from experiments.run_folders import add_run_arguments, open_run
 
 RUNS_DIR = Path(__file__).parent / "runs"
 
@@ -231,7 +232,7 @@ async def run(label: str, variant: object | None = None) -> Path:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--label", default=None, help="run directory name (default: auto)")
+    add_run_arguments(parser, stem_help="what this run is called (default: the prompt's hash)")
     parser.add_argument(
         "--variant",
         default=None,
@@ -241,13 +242,14 @@ def main() -> None:
     variant = load_variant(args.variant) if args.variant else None
 
     if args.label:
-        label = args.label
+        stem = args.label
     elif variant is None:
-        label = label_for(SectionPersonalisation)
+        stem = label_for(SectionPersonalisation)
     elif isinstance(variant, type) and issubclass(variant, dspy.Signature):
-        label = label_for(variant)
+        stem = label_for(variant)
     else:
-        label = args.variant.rsplit(".", 1)[-1].replace(":", "-").lower()
+        stem = args.variant.rsplit(".", 1)[-1].replace(":", "-").lower()
+    label, _folder = open_run(RUNS_DIR, stem=stem, resume=args.resume)
     print(f"run label: {label}")
     run_dir = asyncio.run(run(label, variant=variant))
     print(f"wrote {run_dir}")

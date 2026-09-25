@@ -68,7 +68,9 @@ export default function TeacherTodoPage() {
                       Week {lesson.week_number} · Period {lesson.period_number}
                     </p>
                   </div>
-                  <Link href="/research/teacher/lesson-plan">
+                  <Link
+                    href={`/research/teacher/lesson-plan?session_id=${encodeURIComponent(lesson.lesson_period_id)}`}
+                  >
                     <Button size="sm" variant="secondary">
                       Create plan
                     </Button>

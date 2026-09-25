@@ -10,11 +10,12 @@ from __future__ import annotations
 import asyncio
 from typing import Protocol
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.domains.artefacts.core.domain.specification import ArtefactSpec, ContentSpecification
 from app.domains.artefacts.core.domain.types import ArtefactType
 from app.domains.artefacts.lesson_note.domain.note import (
+    ClassQuestion,
     LessonNote,
     NoteSection,
     NoteStepDraft,
@@ -49,6 +50,10 @@ class NoteStepInput(BaseModel):
     title: str
     content: str
     activities: list[JsonObject]
+    questions: list[ClassQuestion] = Field(
+        default_factory=list,
+        description="The questions the plan itself sets in this step, with their answers.",
+    )
 
 
 class NoteStepWriter(Protocol):
@@ -57,6 +62,14 @@ class NoteStepWriter(Protocol):
     async def write(
         self, *, brief: ArtefactSpec, lesson: NoteLesson, step: NoteStepInput
     ) -> NoteStepDraft: ...
+
+
+def _questions(blocks: list[JsonObject]) -> list[ClassQuestion]:
+    return [
+        ClassQuestion(question=str(block["question"]), expected_answer=str(block["answer"]))
+        for block in blocks
+        if block.get("type") == "practice" and block.get("question") and block.get("answer")
+    ]
 
 
 def note_inputs(plan: SessionPlanView) -> tuple[NoteLesson, list[NoteStepInput]]:
@@ -82,6 +95,7 @@ def note_inputs(plan: SessionPlanView) -> tuple[NoteLesson, list[NoteStepInput]]
             title=step.title or "",
             content=step.content or "",
             activities=list(step.activities),
+            questions=_questions(step.blocks),
         )
         for step in plan.steps
     ]

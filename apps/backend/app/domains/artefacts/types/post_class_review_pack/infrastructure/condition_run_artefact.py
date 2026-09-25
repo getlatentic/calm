@@ -56,6 +56,7 @@ def build_review_pack_artefact(
             created_at=utc_now(),
         ),
         review_status=review_status,
+        artefact_refs=materialisation.artefact_refs or None,
     )
 
 

@@ -27,6 +27,7 @@ from app.domains.experiments.infrastructure.execution_context import (
 from app.domains.experiments.review_pack_study.condition_runs.records import (
     ClassLevelSubject,
     CompletedConditionRun,
+    recorded_grounding,
 )
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from app.domains.experiments.review_pack_study.conditions.study_design import (
@@ -133,6 +134,7 @@ async def regenerate_failed_condition(
                 subject=ClassLevelSubject(),
                 result=result,
                 plan_version_id=run.plan_version_id,
+                artefact_refs=recorded_grounding(Hypothesis.H1, code, experiment.lesson.grounding),
             )
             for code in family
         ],

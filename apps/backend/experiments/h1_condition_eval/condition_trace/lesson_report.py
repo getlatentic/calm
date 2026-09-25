@@ -142,10 +142,18 @@ def _output_block(item: ConditionTrace, repeat: int) -> str:
     return "".join(out)
 
 
+def _cell_means(
+    scores: RunScores, lesson: str, conditions: tuple[str, ...]
+) -> dict[str, dict[str, float]] | None:
+    """Every condition's mean scores for a lesson, or None if any condition has none."""
+    means = {c: scores.cell_mean(lesson, c) for c in conditions}
+    return {c: m for c, m in means.items() if m} if all(means.values()) else None
+
+
 def _results_block(lesson: str, scores: RunScores, conditions: tuple[str, ...]) -> str:
     """Every condition's mean, and the difference each rung makes over the one below it."""
-    means = {c: scores.cell_mean(lesson, c) for c in conditions}
-    if not all(means.values()):
+    means = _cell_means(scores, lesson, conditions)
+    if means is None:
         return '<p class="sub">No judged scores for this lesson in this run.</p>'
     steps = list(zip(conditions, conditions[1:], strict=False))
     head = "".join(f"<th>{c}</th>" for c in conditions)
@@ -251,8 +259,8 @@ def scoreboard_html(
         rows = ""
         pooled: dict[str, list[float]] = {c: [] for c in conditions}
         for lesson in lessons:
-            means = {c: scores.cell_mean(lesson, c) for c in conditions}
-            if not all(means.values()):
+            means = _cell_means(scores, lesson, conditions)
+            if means is None:
                 continue
             for c in conditions:
                 pooled[c].append(means[c][dim])

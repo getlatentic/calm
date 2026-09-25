@@ -120,6 +120,28 @@ def _allocation(path: Path) -> None:
     book.save(path)
 
 
+#: Each lesson's transcripts, as the release carries them: a header naming the pages, then text.
+TRANSCRIPTS = {
+    "t3-w05/teacher.md": (
+        "---\nlesson_key: t3-w05\npages:\n"
+        "  - file: lesson-plan-01.jpeg\n    role: plan_header\n"
+        "  - file: lesson-plan-02.jpeg\n    role: step_i\n"
+        "---\n\nObjectives: (iii) calculate capacity\n"
+    ),
+    "t3-w05/teacher-cleaned.md": (
+        "---\nlesson_key: t3-w05\ncleaned:\n"
+        "  - field: lesson_plan_objectives\n    change: dropped (iii)\n"
+        "---\n\nObjectives: (i) and (ii)\n"
+    ),
+    "t3-w05/_cleaning-log.md": "# `t3-w05` cleaning log\n\n## 1. Objective (iii) dropped\n",
+    "t3-w05/_question-set.md": "Not a transcript of a page.\n",
+    "t2-w09/student-01.md": (
+        "---\nstudent: student-01\nteacher_total: 1/1\nteacher_mark_date: 2026-05-21\n"
+        "pages:\n  - classwork-01.jpeg\n---\n\n1. 5a + a = 6a\n"
+    ),
+}
+
+
 def _provenance(root: Path) -> None:
     files = [
         {"path": str(p.relative_to(root)), "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
@@ -135,6 +157,10 @@ def write_release(tmp_path: Path) -> Path:
     classwork = tmp_path / LESSON_PLANS / "transcripts" / "t2-w09" / "classwork.xml"
     classwork.parent.mkdir(parents=True)
     classwork.write_text(CLASSWORK, encoding="utf-8")
+    for name, text in TRANSCRIPTS.items():
+        path = tmp_path / LESSON_PLANS / "transcripts" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
     ratings = tmp_path / RATINGS
     for source, target in (
         (EVAL_SET_PATH, "inputs/eval_set.json"),

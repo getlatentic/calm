@@ -11,11 +11,13 @@ from __future__ import annotations
 import uuid
 from typing import Protocol
 
-from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.artefacts.types.post_class_review_pack.application.request.lesson_sources import (
     resolve_lesson_sources,
 )
-from app.domains.experiments.application.conditioned_plan import validated_session_plan
+from app.domains.experiments.application.conditioned_plan import (
+    SessionPlanReader,
+    validated_session_plan,
+)
 from app.domains.experiments.application.store import ExperimentStore
 from app.domains.experiments.domain.types import ConditionedInputsMissingError
 from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
@@ -28,12 +30,10 @@ from app.domains.experiments.review_pack_study.run import ExperimentRun, LessonU
 from app.domains.expert_content.application.excerpts_port import ExcerptsPort
 
 
-class H1InputReader(Protocol):
-    """Experiment identity and frozen plan reads required to prepare H1."""
+class H1InputReader(SessionPlanReader, Protocol):
+    """Experiment identity, beside the frozen plan and its note, required to prepare H1."""
 
     async def get_experiment_by_db_id(self, experiment_db_id: uuid.UUID) -> Experiment | None: ...
-
-    async def get_plan_version(self, plan_version_id: str) -> PlanVersion | None: ...
 
 
 async def run_h1_execution(
@@ -71,7 +71,7 @@ async def load_h1_experiment(
     if experiment.plan_version_id is None:
         raise ConditionedInputsMissingError("experiment_plan_not_authored")
 
-    session_plan = await validated_session_plan(experiments, experiment.plan_version_id)
+    plan = await validated_session_plan(experiments, experiment.plan_version_id)
 
     return H1ExperimentInput(
         run=ExperimentRun(
@@ -81,8 +81,9 @@ async def load_h1_experiment(
             plan_version_id=experiment.plan_version_id,
         ),
         lesson=LessonUnderStudy(
-            session_plan=session_plan,
-            sources=await resolve_lesson_sources(excerpts, session_plan),
+            session_plan=plan.session_plan,
+            sources=await resolve_lesson_sources(excerpts, plan.session_plan),
+            grounding=plan.grounding,
         ),
         design=study_config,
     )

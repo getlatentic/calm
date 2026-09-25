@@ -39,7 +39,7 @@ def get_sync_database_url() -> str:
     """Return a sync-driver URL suitable for ``sqlalchemy.create_engine``.
 
     When ``DATABASE_URL`` is set to an async driver (``mysql+aiomysql``),
-    callers that need a sync engine (data-migrations, Celery, tests) would
+    callers that need a sync engine (data-migrations, jobs, tests) would
     fail.  This normalises to ``mysql+pymysql``.
     """
     from sqlalchemy.engine import make_url

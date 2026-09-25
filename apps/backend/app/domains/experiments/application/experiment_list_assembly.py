@@ -23,6 +23,7 @@ from app.domains.experiments.application.experiment_context_service import (
     ExperimentFocalLearnerCandidate,
 )
 from app.domains.experiments.application.h2_base_pack import first_draw_c3_run
+from app.domains.experiments.application.lesson_notes import LessonNoteState
 from app.domains.experiments.application.loaded_experiment import LoadedExperiment
 from app.domains.experiments.domain import Hypothesis
 from app.domains.experiments.domain.types import ConditionCode
@@ -69,6 +70,7 @@ class BatchedRows:
     )
     # Keyed by condition-run business id, resolved via the artefact-side back-pointer.
     artefacts_by_condition_run: dict[str, Artefact] = field(default_factory=dict)
+    lesson_notes_by_plan: dict[str, LessonNoteState] = field(default_factory=dict)
     learners_by_class: dict[uuid.UUID, list[LearnerProfile]] = field(default_factory=dict)
     diagnostic_by_student_plan: dict[tuple[str, str], ExitTicketSubmission] = field(
         default_factory=dict
@@ -124,6 +126,7 @@ def loaded_experiment(experiment: Experiment, rows: BatchedRows) -> LoadedExperi
         focal_learners=_focal_learners(experiment, rows, workspace),
         base_pack=_base_pack(experiment, rows),
         h2_base_pack=_h2_base_pack(experiment, rows),
+        lesson_note=rows.lesson_notes_by_plan.get(experiment.plan_version_id or ""),
     )
 
 

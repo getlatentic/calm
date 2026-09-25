@@ -11,28 +11,7 @@
     },
     "dev": {
       "persistent": true,
-      "cache": false,
-      "dependsOn": [
-        "db"
-      ]
-    },
-    "worker": {
-      "persistent": true,
-      "cache": false,
-      "dependsOn": [
-        "db"
-      ]
-    },
-    "flower": {
-      "persistent": true,
-      "cache": false,
-      "dependsOn": [
-        "db"
-      ]
-    },
-    "db": {
-      "cache": false,
-      "persistent": false
+      "cache": false
     },
     "start": {
       "dependsOn": [

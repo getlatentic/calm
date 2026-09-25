@@ -1,1 +1,1 @@
-"""Operations domain: admin-only visibility + control over Celery and executions."""
+"""Operations domain: admin-only visibility + control over the job queue and executions."""

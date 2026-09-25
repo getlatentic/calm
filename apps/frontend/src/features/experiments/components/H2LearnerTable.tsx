@@ -1,6 +1,7 @@
 import { Link } from "@/shared/router";
 
-import { Card } from "@/shared/components/ui/Card";
+import { Section } from "@/shared/components/ui/Section";
+import { LINK, ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
 
 import { ExperimentConditionRun, ExperimentFocalCase } from "../lib/experiments";
 import { objectiveStates } from "../lib/learnerState";
@@ -8,21 +9,15 @@ import { objectiveStates } from "../lib/learnerState";
 const succeeded = (run: ExperimentConditionRun | undefined) =>
   Boolean(run && run.artefact_id && /succeed|complete|done/i.test(run.status));
 
-function RunCell({ run }: { run: ExperimentConditionRun | undefined }) {
-  if (!run) return <span className="text-(--muted)">—</span>;
-  return (
-    <span
-      className={succeeded(run) ? "text-(--ink-2)" : "text-(--danger-ink)"}
-      title={run.artefact_id ?? undefined}
-    >
-      {run.status}
-    </span>
-  );
+/** A learner's bands by objective, when they say more than the case does. */
+function objectiveBands(focalCase: ExperimentFocalCase): string | null {
+  const bands = objectiveStates(focalCase.learner_state_snapshot).map((state) => state.band ?? "—");
+  return bands.some((band) => band !== focalCase.focal_type) ? bands.join(" · ") : null;
 }
 
 /**
- * H2, one row per focal learner: how they stood on each objective, whether both of their
- * revision notes were made, and a way to read the two side by side.
+ * H2, one row per focal learner: their case, and a way to read their two revision notes side
+ * by side. A note not yet made shows where it stands; notes that were made go without saying.
  */
 export function H2LearnerTable({
   focalCases,
@@ -34,74 +29,68 @@ export function H2LearnerTable({
   experimentBaseHref: string;
 }) {
   if (focalCases.length === 0) {
-    return (
-      <Card padding="lg">
-        <p className="text-sm text-(--muted)">No focal learners were chosen for this generation.</p>
-      </Card>
-    );
+    return <p className="text-sm text-(--muted)">No focal learners were chosen for this run.</p>;
   }
   const runFor = (learnerId: string, code: string) =>
     runs.find((run) => run.learner_id === learnerId && run.condition_code === code);
+  /** Each note not yet made, with where it stands, e.g. "P1 running". */
+  const unmade = (learnerId: string) =>
+    ["P0", "P1"].flatMap((code) => {
+      const run = runFor(learnerId, code);
+      return succeeded(run) ? [] : [`${code} ${run?.status ?? "not started"}`];
+    });
 
   return (
-    <Card padding="lg" className="space-y-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
-          Focal learners — P0 base vs P1 personalised
-        </p>
-        <span className="text-sm text-(--muted)">{focalCases.length} learners</span>
-      </div>
+    <Section title="Focal learners" aside={`${focalCases.length} learners`}>
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="text-xs text-(--muted)">
+        <table className={TABLE}>
+          <thead>
             <tr>
-              <th className="py-2 pr-3">Learner</th>
-              <th className="py-2 pr-3">Case</th>
-              <th className="py-2 pr-3">Bands by objective</th>
-              <th className="py-2 pr-3">P0</th>
-              <th className="py-2 pr-3">P1</th>
-              <th className="py-2" />
+              <th className={TH}>Learner</th>
+              <th className={TH}>Case</th>
+              <th className={TH} />
             </tr>
           </thead>
           <tbody>
-            {focalCases.map((focalCase) => {
-              const p0 = runFor(focalCase.learner_id, "P0");
-              const p1 = runFor(focalCase.learner_id, "P1");
-              const bands = objectiveStates(focalCase.learner_state_snapshot)
-                .map((state) => state.band ?? "—")
-                .join(" · ");
-              return (
-                <tr key={focalCase.focal_case_id} className="border-t border-(--line) align-top">
-                  <td className="py-2 pr-3">
-                    {focalCase.learner_name ? (
-                      <div className="font-medium text-(--ink)">{focalCase.learner_name}</div>
-                    ) : null}
-                    <div className="font-mono text-xs text-(--muted)">{focalCase.learner_id}</div>
-                  </td>
-                  <td className="py-2 pr-3">{focalCase.focal_type}</td>
-                  <td className="py-2 pr-3 text-(--ink-2)">{bands || "—"}</td>
-                  <td className="py-2 pr-3">
-                    <RunCell run={p0} />
-                  </td>
-                  <td className="py-2 pr-3">
-                    <RunCell run={p1} />
-                  </td>
-                  <td className="py-2 text-right">
-                    {succeeded(p0) && succeeded(p1) ? (
-                      <Link
-                        href={`${experimentBaseHref}/h2/learners/${encodeURIComponent(focalCase.learner_id)}`}
-                        className="text-xs font-semibold text-(--accent-deep) hover:underline"
-                      >
-                        Compare P0 and P1 →
-                      </Link>
-                    ) : null}
-                  </td>
-                </tr>
-              );
-            })}
+            {[...focalCases]
+              .sort((a, b) => a.learner_id.localeCompare(b.learner_id))
+              .map((focalCase) => {
+                const missing = unmade(focalCase.learner_id);
+                const bands = objectiveBands(focalCase);
+                return (
+                  <tr key={focalCase.focal_case_id}>
+                    <td className={ROW_HEAD}>
+                      {focalCase.learner_name ?? focalCase.learner_id}
+                      {focalCase.learner_name ? (
+                        <span className="ml-2 font-mono text-xs font-normal text-(--muted)">
+                          {focalCase.learner_id}
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className={`${TD} capitalize`}>
+                      {focalCase.focal_type}
+                      {bands ? (
+                        <span className="ml-2 text-xs normal-case text-(--muted)">{bands}</span>
+                      ) : null}
+                    </td>
+                    <td className={`${TD} text-right`}>
+                      {missing.length === 0 ? (
+                        <Link
+                          href={`${experimentBaseHref}/h2/learners/${encodeURIComponent(focalCase.learner_id)}`}
+                          className={LINK}
+                        >
+                          Compare P0 and P1 →
+                        </Link>
+                      ) : (
+                        <span className="text-(--ink-2)">{missing.join(" · ")}</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
           </tbody>
         </table>
       </div>
-    </Card>
+    </Section>
   );
 }

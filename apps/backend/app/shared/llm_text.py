@@ -36,8 +36,17 @@ import re
 # ``\n\n`` reached the page) and math was decoded as prose (``\angle``, ``\circ``
 # reached it as backslashes). Maths is neither bold nor a paragraph, so a run that
 # would have to cross one of those has lost its partner and is left as text.
+#
+# An environment standing in prose with no delimiter around it (``\begin{array}…``) is
+# maths too: its ``\\`` row breaks are not escapes, and wrapping each command in it
+# separately would split it. :func:`~app.shared.llm_markup.delimit_bare_math` displays it.
+# One still escaped twice is prose until the decode has halved its backslashes.
+_ENVIRONMENTS = (
+    r"(?:array|aligned|align\*?|gathered|gather\*?|split|cases|[pbBvV]?matrix|eqnarray\*?)"
+)
 _MATH_RUN_RE = re.compile(
-    r"(\$\$.*?\$\$|\$(?:\\\$|(?!\*\*|\n\n)[^$])+?\$|\\\(.*?\\\)|\\\[.*?\\\])",
+    r"(\$\$.*?\$\$|\$(?:\\\$|(?!\*\*|\n\n)[^$])+?\$|\\\(.*?\\\)|\\\[.*?\\\]"
+    rf"|(?<!\\)\\begin\{{{_ENVIRONMENTS}\}}.*?\\end\{{{_ENVIRONMENTS}\}})",
     re.DOTALL,
 )
 
@@ -49,7 +58,12 @@ def split_math_runs(text: str) -> list[str]:
 
 def is_math_run(part: str) -> bool:
     """Whether a split part is a math run (passed through the decode verbatim)."""
-    return part.startswith(("$", "\\(", "\\["))
+    return part.startswith(("$", "\\(", "\\[")) or is_bare_environment(part)
+
+
+def is_bare_environment(part: str) -> bool:
+    """Whether a split part is an environment standing in prose with no delimiter."""
+    return part.startswith("\\begin")
 
 
 # Standard JSON / Python string-escape sequences. ``\u`` reads a 4-digit hex
@@ -107,41 +121,50 @@ def decode_llm_json_escapes(text: str) -> str:
     return "".join(out)
 
 
-# Control characters a math-blind decode produced from LaTeX command escapes
-# inside a math run (``\frac`` -> form-feed + ``rac``, ``\times`` -> tab +
-# ``imes``, etc). Only the escapes the decoder recognised (n r t b f) can occur.
-_CTRL_TO_ESCAPE = {"\n": r"\n", "\r": r"\r", "\t": r"\t", "\b": r"\b", "\f": r"\f"}
+# Control characters that stand where a LaTeX command's escape was: a JSON decode
+# makes them of ``\b`` ``\f`` ``\n`` ``\r`` ``\t`` (``\frac`` -> form feed + ``rac``), and a
+# Python string of ``\a`` ``\v`` (the textbook corpus has ``\angle`` as a bell + ``ngle``).
+_CTRL_TO_ESCAPE = {
+    "\n": r"\n",
+    "\r": r"\r",
+    "\t": r"\t",
+    "\b": r"\b",
+    "\f": r"\f",
+    "\a": r"\a",
+    "\v": r"\v",
+}
 
-# The same corruption outside math. Newline and carriage return are excluded —
-# they are real paragraph breaks out here — leaving the three that only ever
-# arrive from an eaten command, and only where a letter runs straight into them.
-_EATEN_COMMAND_RE = re.compile(r"([\t\b\f])([a-zA-Z])")
+# Only where a letter runs straight into one: a tab before whitespace is layout. A
+# newline is a real line break, in prose and in a display block written over several
+# lines, so it is restored only in maths and only before the rest of a command that
+# begins with ``\n`` — two letters at least, as a line may begin with a variable ``u``.
+_EATEN_COMMAND_RE = re.compile(r"[\t\b\f\a\v\r](?=[a-zA-Z])")
+_EATEN_IN_MATH_RE = re.compile(
+    r"[\t\b\f\a\v\r](?=[a-zA-Z])"
+    r"|\n(?=(?:ewline|eq|eg|ot|otin|abla|exists|mid|parallel|leq|geq|subseteq|supseteq|cong"
+    r"|sim|earrow|warrow|atural|olimits|onumber|ormalsize)(?![a-zA-Z]))"
+)
 
 
 def repair_math_control_chars(text: str) -> str:
-    r"""Restore LaTeX commands a JSON escape-decode ate, in math and in prose.
+    r"""Restore LaTeX commands an escape-decode ate, in math and in prose.
 
     ``\times`` written with one backslash is valid JSON, so the parser hands
     back a tab and ``imes`` before any of our code sees the string — a reader
     gets "4 imes 5". Two blinded judges marked packs down for it.
 
-    Inside a math run every control character is a mangled command. Outside one,
-    a decoded newline is deliberate, so only tab, backspace and form feed are
-    reversed, and only where a letter abuts them: prose never puts a tab hard
-    against a word. Idempotent — clean text has no control characters to find.
+    A newline is restored in maths only, and only before a command's remaining
+    letters; everywhere else it is the break it looks like. Idempotent — clean text
+    has no control characters to find.
     """
     if not text:
         return text
-    parts = split_math_runs(text)
-    out: list[str] = []
-    for part in parts:
-        if is_math_run(part):
-            for char, escape in _CTRL_TO_ESCAPE.items():
-                part = part.replace(char, escape)
-        else:
-            part = _EATEN_COMMAND_RE.sub(lambda m: _CTRL_TO_ESCAPE[m.group(1)] + m.group(2), part)
-        out.append(part)
-    return "".join(out)
+    return "".join(
+        (_EATEN_IN_MATH_RE if is_math_run(part) else _EATEN_COMMAND_RE).sub(
+            lambda match: _CTRL_TO_ESCAPE[match.group(0)], part
+        )
+        for part in split_math_runs(text)
+    )
 
 
 # A field that ran past its own closing quote: the value, then the quote that should

@@ -2,6 +2,7 @@ import { Link } from "@/shared/router";
 import { useMemo } from "react";
 
 import { Card } from "@/shared/components/ui/Card";
+import { Section } from "@/shared/components/ui/Section";
 
 import { ExperimentConditionGrid } from "../components/ExperimentConditionGrid";
 import { ExperimentExecutionHistory } from "../components/ExperimentExecutionHistory";
@@ -122,33 +123,21 @@ export function ExperimentHypothesisLabPage({
   };
 
   return (
-    <div className="flex w-full flex-col gap-4 py-2">
-      {/* Compact context strip. */}
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-(--line) pb-2 text-xs text-(--muted)">
-        <span className="font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
-          {hypothesis} lab
-        </span>
-        <span className="max-w-[48ch] truncate text-right">
+    <div className="flex w-full flex-col gap-6 py-4">
+      {concluded ? null : (
+        <p className="text-sm text-(--muted)">
           {hypothesis === "H1"
-            ? "Curriculum alignment — C0–C3 conditions vs the approved baseline; C4 is the teacher-gated class-level pack."
-            : "Personalisation — P0 base vs P1 personalised, per focal learner."}
-        </span>
-      </div>
+            ? "Curriculum alignment: C0–C3 against the approved baseline; C4 is the teacher-reviewed class note."
+            : "Personalisation: each focal learner's P0 base against their P1."}
+        </p>
+      )}
 
       {concluded ? (
-        <div className="space-y-2 border border-(--line) bg-(--surface) px-4 py-3 text-sm text-(--ink-2)">
-          <p>
-            This experiment has ended. Its lesson is concluded, so what it generated can be read
-            and nothing is generated again.
+        hypothesis === "H2" && !latest ? (
+          <p className="text-sm text-(--ink-2)">
+            {fromTheStudy ? "Not in the study's Part 2." : "H2 was not run before this experiment ended."}
           </p>
-          {hypothesis === "H2" && !latest ? (
-            <p className="font-semibold text-(--ink)">
-              {fromTheStudy
-                ? "The study's Part 2 did not include this lesson, so it has no learner revision notes to compare."
-                : "H2 was not run for this lesson before it ended, so it has no learner revision notes."}
-            </p>
-          ) : null}
-        </div>
+        ) : null
       ) : hypothesis === "H1" && !planFrozen ? (
         <ExperimentPlanGate
           experimentId={experiment.experiment_id}
@@ -163,6 +152,8 @@ export function ExperimentHypothesisLabPage({
           baseHref={baseHref}
           isGenerating={launchMutation.isPending}
           isExporting={exportMutation.isPending}
+          exportedPackets={exportMutation.data?.packet_count ?? null}
+          exportFailed={exportMutation.isError}
           liveProgress={liveProgress}
           failedConditions={failedConditions}
           onGenerate={generate}
@@ -196,10 +187,7 @@ export function ExperimentHypothesisLabPage({
           exportingArtefactId={packDownload.isPending ? packDownload.variables : null}
         />
       ) : hypothesis === "H1" && conditionRuns.length > 0 ? (
-        <section className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-(--muted)">
-            Conditions — C0–C3 packs + C4 teacher gate
-          </p>
+        <Section title="Conditions" aside="C0–C3, and C4 once the teacher has reviewed it">
           <ExperimentConditionGrid
             runs={conditionRuns}
             experimentBaseHref={baseHref}
@@ -207,20 +195,15 @@ export function ExperimentHypothesisLabPage({
             retryingCode={retryMutation.isPending ? retryMutation.variables : null}
             onExportPack={(artefactId) => packDownload.mutate(artefactId)}
             exportingArtefactId={packDownload.isPending ? packDownload.variables : null}
+            c4Approved={experiment.readiness.base_pack_approved}
           />
-        </section>
+        </Section>
       ) : null}
 
       {packets.length > 0 ? (
-        <Card padding="lg" className="space-y-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-              {hypothesis} evaluation packets
-            </p>
-            <span className="text-sm text-[color:var(--muted)]">{packets.length} packets</span>
-          </div>
+        <Section title={`${hypothesis} evaluation packets`} aside={`${packets.length} packets`}>
           <ExperimentPacketTable packets={packets} experimentBaseHref={baseHref} />
-        </Card>
+        </Section>
       ) : null}
 
       {/* Prior attempts demoted to a collapsed disclosure (not a prominent list). */}

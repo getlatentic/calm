@@ -5,13 +5,10 @@ description = "Backend API service"
 requires-python = ">=3.11"
 dependencies = [
     "alembic>=1.17.2",
-    "celery>=5.5.3",
     "dspy==3.3.0",
     "fastapi>=0.128.0",
-    "flower>=2.0.1",
     "jsonschema>=4.25.1",
     "python-dotenv>=1.1.1",
-    "redis>=5.0.8",
     "aiomysql>=0.2.0",
     "cryptography>=44.0.0",
     "pymysql>=1.1.1",
@@ -45,9 +42,11 @@ dev = [
     "bandit>=1.9.4",
     "cairosvg>=2.9.0",
     "coverage>=7.13.5",
+    "dvc>=3.67.1",
     "httpx>=0.28.1",
     "hypothesis>=6.165.2",
     "import-linter>=2.0",
+    "lxml-stubs>=0.5.1",
     "mypy>=2.1.0",
     "openpyxl>=3.1.5",
     "pylint>=4.0.5",
@@ -60,6 +59,7 @@ dev = [
     "statsmodels>=0.15.0",
     "svglib>=2.2.0",
     "ty>=0.0.7",
+    "types-jsonschema>=4.26.0.20260518",
     "vulture>=2.16",
     "xenon>=0.9.3",
 ]
@@ -196,19 +196,6 @@ extra_checks = true
 module = ["dspy.*", "litellm.*", "weasyprint.*", "reportlab.*", "krippendorff.*"]
 ignore_missing_imports = true
 
-# `@celery_app.task(...)` is untyped in celery 5.x, so every task function it decorates
-# becomes untyped. Scoped to the modules that DEFINE tasks rather than disabling the
-# check repo-wide.
-[[tool.mypy.overrides]]
-module = [
-    "app.infra.celery_app",
-    "app.domains.experiments.tasks",
-    "app.domains.evaluation.tasks",
-    "app.domains.assessments.tasks",
-    "app.domains.artefacts.types.post_class_review_pack.tasks",
-]
-disallow_untyped_decorators = false
-
 # --- ty: Astral's pre-release type checker. Scoped to `app/` to match mypy's
 # `files = ["app"]` so the two checkers look at the same world. ty is run
 # advisorily via `npm run type-check`; the load-bearing gate is mypy through
@@ -234,13 +221,13 @@ exclude_dirs = ["tests", "scripts", "experiments", ".venv", "alembic"]
 # not parse untrusted XML.
 skips = ["B311", "B406"]
 
-# --- vulture: dead-code finder. Dynamic frameworks (FastAPI routes, Celery
-# tasks, Pydantic validators, SQLAlchemy) cause false positives, so keep the
+# --- vulture: dead-code finder. Dynamic frameworks (FastAPI routes, job
+# handlers named by path, Pydantic validators, SQLAlchemy) cause false positives, so keep the
 # confidence high and curate an allowlist (vulture_allowlist.py) over time. ---
 [tool.vulture]
 paths = ["app"]
 min_confidence = 80
-ignore_decorators = ["@app.*", "@router.*", "@*.task", "@field_validator", "@model_validator", "@celery_app.task", "@abstractmethod"]
+ignore_decorators = ["@app.*", "@router.*", "@field_validator", "@model_validator", "@abstractmethod"]
 ignore_names = ["settings_cls", "env_settings", "dotenv_settings", "file_secret_settings",
                 "class_level_plan", "artefact_scope", "job_id"]
 
@@ -428,7 +415,7 @@ forbidden_modules = [
 # --- The rule this codebase most wants enforced: a use case names ports, not adapters.
 # ``application`` may not import ``infrastructure`` directly; wiring belongs in a
 # composition root (``api/deps.py`` per domain, ``experiments/infrastructure/
-# execution_context.py`` for the worker).
+# execution_context.py`` for a job).
 #
 # The list below is a BASELINE, not an allowance: 107 direct imports that predate the rule.
 # It may only shrink. ``unmatched_ignore_imports_alerting`` defaults to ERROR, so once you
@@ -522,9 +509,7 @@ ignore_imports = [
     "app.domains.experiments.application.execution_launch -> app.domains.experiments.infrastructure.models",
     "app.domains.experiments.application.execution_lifecycle -> app.domains.experiments.infrastructure.models",
     "app.domains.experiments.application.execution_progress -> app.domains.experiments.infrastructure.models",
-    "app.domains.experiments.application.h1_execution -> app.domains.artefacts.types.lesson_plan.infrastructure.models.plans",
     "app.domains.experiments.application.h1_execution -> app.domains.experiments.infrastructure.models",
-    "app.domains.experiments.application.h2_execution -> app.domains.artefacts.types.lesson_plan.infrastructure.models.plans",
     "app.domains.experiments.application.h2_execution -> app.domains.experiments.infrastructure.models",
     "app.domains.experiments.application.launch_policy -> app.domains.experiments.infrastructure.models",
     # APP-002F replaces these with named queries over persistence-neutral records.

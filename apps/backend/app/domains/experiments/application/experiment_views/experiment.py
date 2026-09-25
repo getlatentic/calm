@@ -41,6 +41,7 @@ from app.domains.experiments.application.experiment_views.experiment_response im
 from app.domains.experiments.application.experiment_views.readiness import readiness_response
 from app.domains.experiments.application.filters import ExperimentListFilters
 from app.domains.experiments.application.h2_base_pack import BasePack, first_draw_c3_artefact
+from app.domains.experiments.application.lesson_notes import LessonNotesReader
 from app.domains.experiments.application.loaded_experiment import LoadedExperiment
 from app.domains.experiments.application.results_summary_query import (
     ExperimentResultsSummaryQuery,
@@ -150,17 +151,20 @@ class ExperimentViewQuery:
         self,
         headers: ExperimentHeaderReader,
         details: ExperimentDetailReader,
+        lesson_notes: LessonNotesReader,
     ) -> None:
         self.headers = headers
         self.details = details
+        self.lesson_notes = lesson_notes
 
     async def build_view(self, *, experiment: Experiment) -> ExperimentView:
-        return await build_experiment_view(self.headers, experiment=experiment)
+        return await build_experiment_view(self.headers, self.lesson_notes, experiment=experiment)
 
     async def build_detail(self, *, experiment: Experiment) -> ExperimentDetailResponse:
         return await build_experiment_detail_view(
             self.headers,
             self.details,
+            self.lesson_notes,
             experiment=experiment,
         )
 
@@ -173,22 +177,26 @@ class ExperimentListQuery:
         queries: ExperimentApplicationQueries,
         rows: ExperimentListReader,
         evaluation_modes: ExperimentEvaluationModeReader,
+        lesson_notes: LessonNotesReader,
     ) -> None:
         self.queries = queries
         self.rows = rows
         self.evaluation_modes = evaluation_modes
+        self.lesson_notes = lesson_notes
 
     async def list_experiments(self, *, filters: ExperimentListFilters) -> list[ExperimentResponse]:
         return await list_experiment_views(
             self.queries,
             self.rows,
             self.evaluation_modes,
+            self.lesson_notes,
             filters=filters,
         )
 
 
 async def build_experiment_view(
     experiments: ExperimentHeaderReader,
+    lesson_notes: LessonNotesReader,
     *,
     experiment: Experiment,
 ) -> ExperimentView:
@@ -201,6 +209,8 @@ async def build_experiment_view(
     )
     base_pack = await current_c4_artefact(experiments=experiments, experiment=experiment)
     h2_base_pack = await first_draw_c3_artefact(experiments=experiments, experiment=experiment)
+    plan_version_id = experiment.plan_version_id or ""
+    notes = await lesson_notes.latest_lesson_notes([plan_version_id])
     return experiment_view(
         LoadedExperiment(
             experiment=experiment,
@@ -209,6 +219,7 @@ async def build_experiment_view(
             focal_learners=focal_learners,
             base_pack=base_pack,
             h2_base_pack=h2_base_pack,
+            lesson_note=notes.get(plan_version_id),
         )
     )
 
@@ -219,7 +230,7 @@ def _approved(pack: BasePack | None) -> bool:
 
 def experiment_view(loaded: LoadedExperiment) -> ExperimentView:
     """Render one loaded experiment, however its inputs were fetched."""
-    base_pack, h2_base = loaded.base_pack, loaded.h2_base_pack
+    base_pack, h2_base, note = loaded.base_pack, loaded.h2_base_pack, loaded.lesson_note
     selected_focal_learners = [
         focal_candidate_response(candidate) for candidate in loaded.focal_learners
     ]
@@ -231,6 +242,8 @@ def experiment_view(loaded: LoadedExperiment) -> ExperimentView:
         base_pack_approved=_approved(base_pack),
         h2_base_pack_artefact_id=None if h2_base is None else h2_base.artefact_id,
         h2_base_approved=_approved(h2_base),
+        lesson_note_artefact_id=None if note is None else note.artefact_id,
+        lesson_note_approved=note is not None and note.approved,
     )
     return ExperimentView(
         response=assemble_experiment_response(
@@ -246,6 +259,7 @@ def experiment_view(loaded: LoadedExperiment) -> ExperimentView:
 async def build_experiment_detail_view(
     experiments: ExperimentHeaderReader,
     details: ExperimentDetailReader,
+    lesson_notes: LessonNotesReader,
     *,
     experiment: Experiment,
 ) -> ExperimentDetailResponse:
@@ -265,7 +279,7 @@ async def build_experiment_detail_view(
         latest_summary = await ExperimentResultsSummaryQuery(details).build_results_summary(
             execution_id=executions[0].execution_id
         )
-    view = await build_experiment_view(experiments, experiment=experiment)
+    view = await build_experiment_view(experiments, lesson_notes, experiment=experiment)
     await _annotate_evaluation_mode(
         details, experiment=experiment, experiment_response=view.response
     )
@@ -289,6 +303,7 @@ async def list_experiment_views(
     queries: ExperimentApplicationQueries,
     rows: ExperimentListReader,
     evaluation_modes: ExperimentEvaluationModeReader,
+    lesson_notes: LessonNotesReader,
     *,
     filters: ExperimentListFilters,
 ) -> list[ExperimentResponse]:
@@ -305,7 +320,9 @@ async def list_experiment_views(
     modes = await evaluation_modes.evaluation_modes_for_experiments(
         [experiment.id for experiment in matching]
     )
-    loaded_experiments = await load_experiment_list(repository=rows, experiments=matching)
+    loaded_experiments = await load_experiment_list(
+        repository=rows, lesson_notes=lesson_notes, experiments=matching
+    )
     responses: list[ExperimentResponse] = []
     for loaded in loaded_experiments:
         response = experiment_view(loaded).response

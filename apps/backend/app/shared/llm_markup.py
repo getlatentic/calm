@@ -30,6 +30,7 @@ import re
 from app.shared.llm_html import demote_html
 from app.shared.llm_text import (
     decode_llm_json_escapes,
+    is_bare_environment,
     is_math_run,
     repair_math_control_chars,
     split_math_runs,
@@ -64,7 +65,11 @@ _TRAILING_PUNCTUATION_RE = re.compile(r"([.,;:!?]*\s*)$")
 # mark — the delimiters then reach the reader as literal parentheses.
 _PARAGRAPH_BREAK_RE = re.compile(r"(\n[ \t]*\n)")
 
-_DELIMITERS = ((r"\(", r"\)"), (r"\[", r"\]"))
+# An opener or closer, not the ``\\`` line break that ``\\[4pt]`` spaces.
+_DELIMITERS = (
+    (re.compile(r"(?<!\\)\\\("), re.compile(r"(?<!\\)\\\)"), r"\)"),
+    (re.compile(r"(?<!\\)\\\["), re.compile(r"(?<!\\)\\\]"), r"\]"),
+)
 
 
 def delimit_bare_math(text: str) -> str:
@@ -73,6 +78,7 @@ def delimit_bare_math(text: str) -> str:
     Only the command itself, so ``4 \times side`` becomes ``4 \(\times\) side`` and
     the two words stay prose — extending the run over them would typeset "Perimeter"
     as a product of nine italic letters. Text already inside a math run is untouched.
+    An environment standing bare is displayed whole, in ``\[…\]``.
 
     Wrapping rather than substituting the Unicode character: the worksheet's
     vendored Computer Modern has no glyph for ``×``, so ``\times`` written into the
@@ -85,10 +91,15 @@ def delimit_bare_math(text: str) -> str:
     """
     if not text or "\\" not in text:
         return text
-    return "".join(
-        part if is_math_run(part) else _BARE_COMMAND_RE.sub(r"\\(\g<0>\\)", part)
-        for part in split_math_runs(text)
-    )
+    return "".join(_delimited(part) for part in split_math_runs(text))
+
+
+def _delimited(part: str) -> str:
+    if is_bare_environment(part):
+        return rf"\[{part}\]"
+    if is_math_run(part):
+        return part
+    return _BARE_COMMAND_RE.sub(r"\\(\g<0>\\)", part)
 
 
 def count_bare_math(text: str) -> int:
@@ -99,9 +110,9 @@ def count_bare_math(text: str) -> int:
     own idea of what "raw LaTeX" is.
     """
     return sum(
-        len(_BARE_COMMAND_RE.findall(part))
+        1 if is_bare_environment(part) else len(_BARE_COMMAND_RE.findall(part))
         for part in split_math_runs(text)
-        if not is_math_run(part)
+        if is_bare_environment(part) or not is_math_run(part)
     )
 
 
@@ -119,9 +130,9 @@ def close_unclosed_math(text: str) -> str:
 
 
 def _closed(paragraph: str) -> str:
-    for opener, closer in _DELIMITERS:
-        if paragraph.count(opener) - paragraph.count(closer) == 1:
-            paragraph = _TRAILING_PUNCTUATION_RE.sub(rf"{closer}\1", paragraph, count=1)
+    for opener, closer, written in _DELIMITERS:
+        if len(opener.findall(paragraph)) - len(closer.findall(paragraph)) == 1:
+            paragraph = _TRAILING_PUNCTUATION_RE.sub(rf"{written}\1", paragraph, count=1)
     return paragraph
 
 

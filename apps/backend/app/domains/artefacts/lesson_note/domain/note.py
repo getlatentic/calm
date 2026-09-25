@@ -7,9 +7,12 @@ form a note is read in, by a teacher and by generation alike.
 
 from __future__ import annotations
 
+import re
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.shared.llm_markup import reader_ready
 
 #: Where a lesson note came from: written by the teacher, carried by a study's record, or
 #: drafted by the app. Only an approved note is ever read as the lesson's note.
@@ -53,6 +56,16 @@ class ClassQuestion(BaseModel):
     expected_answer: str = Field(..., min_length=1)
 
 
+#: A list marker the model wrote into a point that is set as a list item already.
+_BULLET_RE = re.compile(r"^\s*[-*•–]\s+")
+_NUMBER_RE = re.compile(r"^\s*(\d+)([.)])\s+")
+
+
+def _as_point(point: str) -> str:
+    """A teaching point as one bullet: its own bullet dropped, its own number kept as text."""
+    return _NUMBER_RE.sub(r"\1\\\2 ", _BULLET_RE.sub("", point, count=1), count=1)
+
+
 class NoteStepDraft(BaseModel):
     """One step's note as the drafting model writes it, before it becomes markdown."""
 
@@ -67,17 +80,23 @@ class NoteStepDraft(BaseModel):
     board_summary: str = Field(..., min_length=1, description="What stays on the board.")
 
     def as_markdown(self) -> str:
-        """The note in the conventions a teacher's own note uses: headed parts, marked solutions."""
-        parts = [f"#### {self.title}", "\n".join(f"- {point}" for point in self.teaching_points)]
+        """The note in the conventions a teacher's own note uses: headed parts, marked solutions.
+
+        A question and its answer may each be a textbook exercise running to several
+        paragraphs of working, so each stands as blocks of its own rather than in a list.
+        """
+        points = "\n".join(f"- {_as_point(point)}" for point in self.teaching_points)
+        parts = [f"#### {self.title}", points]
         for number, example in enumerate(self.worked_examples, start=1):
             parts.append(
                 f"#### Example {number}.\n\n{example.problem}\n\n**Solution**\n\n{example.solution}"
             )
         if self.class_questions:
-            questions = "\n".join(
-                f"{number}. {item.question} — *expected:* {item.expected_answer}"
-                for number, item in enumerate(self.class_questions, start=1)
-            )
-            parts.append(f"#### Questions for the class\n\n{questions}")
+            parts.append("#### Questions for the class")
+            for number, item in enumerate(self.class_questions, start=1):
+                parts.append(
+                    f"**Question {number}.**\n\n{item.question}\n\n"
+                    f"*Expected answer:*\n\n{item.expected_answer}"
+                )
         parts.append(f"#### On the board\n\n{self.board_summary}")
-        return "\n\n".join(parts)
+        return reader_ready("\n\n".join(parts))

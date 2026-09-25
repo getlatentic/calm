@@ -1,7 +1,7 @@
 """Read transport entrypoints out of the source tree.
 
-An entrypoint is anything outside ``application/`` that starts a use case: an HTTP
-handler or a Celery task. The census records what each one injects so a guard can
+An entrypoint is anything that starts a use case from outside it: an HTTP handler, or a
+job kind, whose handler the job queue calls. The census records what each one injects so a guard can
 tell a thin transport adapter from a route that assembles the use case itself.
 """
 
@@ -15,7 +15,7 @@ HTTP_METHODS = frozenset({"get", "post", "put", "patch", "delete", "websocket"})
 AUTHENTICATION_DEPENDENCIES = frozenset({"requires", "get_actor"})
 
 EXPERIMENTS_API = Path("app/domains/experiments/api")
-EXPERIMENTS_TASKS = Path("app/domains/experiments/tasks.py")
+EXPERIMENTS = "app.domains.experiments"
 
 
 @dataclass(frozen=True)
@@ -101,21 +101,6 @@ def _http_route(decorator: ast.expr, prefixes: dict[str, str]) -> str | None:
     return f"{decorator.func.attr.upper()} {prefix}{path}"
 
 
-def _celery_task_name(decorator: ast.expr) -> str | None:
-    if not isinstance(decorator, ast.Call) or not isinstance(decorator.func, ast.Attribute):
-        return None
-    if decorator.func.attr != "task":
-        return None
-    return next(
-        (
-            keyword.value.value
-            for keyword in decorator.keywords
-            if keyword.arg == "name" and isinstance(keyword.value, ast.Constant)
-        ),
-        None,
-    )
-
-
 def _functions(path: Path) -> tuple[ast.Module, list[ast.FunctionDef | ast.AsyncFunctionDef]]:
     tree = ast.parse(path.read_text(), filename=str(path))
     return tree, [
@@ -147,21 +132,24 @@ def http_entrypoints(package: Path) -> list[Entrypoint]:
     return found
 
 
-def worker_entrypoints(path: Path) -> list[Entrypoint]:
-    """Every Celery task declared in ``path``."""
-    _tree, functions = _functions(path)
+def job_entrypoints(package: str) -> list[Entrypoint]:
+    """Every job kind whose handler lives in ``package``; the job queue is its transport."""
+    from app.infra.jobs.kinds import KINDS
+
     found: list[Entrypoint] = []
-    for node in functions:
-        names = (_celery_task_name(decorator) for decorator in node.decorator_list)
-        task_name = next((value for value in names if value is not None), None)
-        if task_name is None:
+    for kind, job in sorted(KINDS.items()):
+        module, function = job.handler.split(":")
+        if not module.startswith(package):
             continue
+        path = Path(module.replace(".", "/") + ".py")
+        _tree, functions = _functions(path)
+        node = next(node for node in functions if node.name == function)
         found.append(
             Entrypoint(
-                transport="worker",
-                name=node.name,
+                transport="job",
+                name=function,
                 location=f"{path}:{node.lineno}",
-                route=task_name,
+                route=kind,
                 collaborators=_collaborators(node),
                 annotations=_annotations(node),
             )
@@ -170,5 +158,5 @@ def worker_entrypoints(path: Path) -> list[Entrypoint]:
 
 
 def experiments_entrypoints() -> list[Entrypoint]:
-    """The full experiments transport surface: HTTP handlers and Celery tasks."""
-    return http_entrypoints(EXPERIMENTS_API) + worker_entrypoints(EXPERIMENTS_TASKS)
+    """The full experiments transport surface: HTTP handlers and job kinds."""
+    return http_entrypoints(EXPERIMENTS_API) + job_entrypoints(EXPERIMENTS)

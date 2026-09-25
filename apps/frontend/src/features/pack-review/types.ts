@@ -30,6 +30,7 @@ export type PackArtefact = {
   artefact_id: string;
   plan_version_id: string;
   learner_id?: string | null;
+  learner_name?: string | null;
   manifest: PackManifest;
   review_status?: string | null;
   reviewed_at?: string | null;

@@ -21,12 +21,3 @@ export const submitDiagnosticTurn = (
     body: JSON.stringify(payload),
   });
 
-/** Generate + persist the MCQ diagnostic for a lesson (idempotent; replaces items). */
-export const generateDiagnostic = (
-  planVersionId: string,
-  itemCount = 2
-): Promise<{ plan_version_id: string; items_written: number }> =>
-  apiFetch(
-    `/assessments/exit-assessment/${encodeURIComponent(planVersionId)}/generate?item_count=${itemCount}`,
-    { method: "POST" }
-  );

@@ -17,7 +17,6 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.artefacts.types.post_class_review_pack.application.learner_state_input import (
     to_session_signals,
     to_spec_objective_state,
@@ -26,7 +25,10 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.less
     resolve_lesson_sources,
 )
 from app.domains.assessments.models import ExitTicketSubmission
-from app.domains.experiments.application.conditioned_plan import validated_session_plan
+from app.domains.experiments.application.conditioned_plan import (
+    SessionPlanReader,
+    validated_session_plan,
+)
 from app.domains.experiments.application.focal_case_records import (
     RecordedFocalCase,
     record_focal_cases,
@@ -52,15 +54,14 @@ from app.domains.experiments.review_pack_study.run import ExperimentRun, LessonU
 from app.domains.expert_content.application.excerpts_port import ExcerptsPort
 from app.domains.learners.models import LearnerProfile
 from app.domains.teaching.models import TeacherWorkspace
+from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
 
 
-class H2InputReader(Protocol):
-    """Frozen plan, base pack, learner, and diagnostic reads required to prepare H2."""
+class H2InputReader(SessionPlanReader, Protocol):
+    """Base pack, learner, and diagnostic reads, beside the frozen plan, required for H2."""
 
     async def get_experiment_by_db_id(self, experiment_db_id: uuid.UUID) -> Experiment | None: ...
-
-    async def get_plan_version(self, plan_version_id: str) -> PlanVersion | None: ...
 
     async def list_executions_for_experiment(
         self, experiment_db_id: uuid.UUID
@@ -88,6 +89,7 @@ class H2Inputs:
     experiment: Experiment
     plan_version_id: str
     session_plan: SessionPlanView
+    grounding: JsonObject
 
 
 async def run_h2_execution(
@@ -144,11 +146,12 @@ async def validated_h2_inputs(
         raise ConditionedInputsMissingError("experiment_not_found")
     if experiment.plan_version_id is None:
         raise ConditionedInputsMissingError("experiment_plan_not_authored")
-    session_plan = await validated_session_plan(experiments, experiment.plan_version_id)
+    plan = await validated_session_plan(experiments, experiment.plan_version_id)
     return H2Inputs(
         experiment=experiment,
         plan_version_id=experiment.plan_version_id,
-        session_plan=session_plan,
+        session_plan=plan.session_plan,
+        grounding=plan.grounding,
     )
 
 
@@ -171,6 +174,7 @@ async def load_h2_experiment(
         lesson=LessonUnderStudy(
             session_plan=inputs.session_plan,
             sources=await resolve_lesson_sources(excerpts, inputs.session_plan),
+            grounding=inputs.grounding,
         ),
         base_pack=base_pack,
         learners=tuple(_focal_learner(case) for case in focal_cases),

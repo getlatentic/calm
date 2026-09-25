@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PracticeBlock as PracticeBlockType } from "@/shared/types/lesson-schema";
+import { stripSourceCitations } from "@/shared/utils/strip-source-citations";
 
-import { prepareBlockMarkdown } from "./prepareBlockMarkdown";
 import { RichText } from "./RichText";
 
 declare global {
@@ -44,14 +44,14 @@ export function PracticeBlock({ block }: { block: PracticeBlockType }) {
         Your Turn
       </div>
       <div className="prose prose-sm mb-4 text-[color:var(--ink)]">
-        <RichText text={block.question} prepare={prepareBlockMarkdown} />
+        <RichText text={block.question} prepare={stripSourceCitations} />
       </div>
 
       {showAnswer ? (
         <div className="rounded bg-[color:var(--accent-soft)] p-3 text-sm text-[color:var(--accent-deep)] animate-in fade-in">
           <span className="font-bold">Answer: </span>
           <div className="inline-block align-middle prose prose-sm max-w-none">
-            <RichText text={block.answer} prepare={prepareBlockMarkdown} />
+            <RichText text={block.answer} prepare={stripSourceCitations} />
           </div>
         </div>
       ) : (
@@ -72,7 +72,7 @@ export function PracticeBlock({ block }: { block: PracticeBlockType }) {
             <ul className="mt-2 list-disc pl-4 space-y-1">
               {block.hints.map((hint, idx) => (
                 <li key={idx}>
-                  <RichText text={hint} prepare={prepareBlockMarkdown} />
+                  <RichText text={hint} prepare={stripSourceCitations} />
                 </li>
               ))}
             </ul>

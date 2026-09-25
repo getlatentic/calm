@@ -16,10 +16,13 @@ from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pack import (
     is_the_lessons_pack,
+    the_lessons_class_pack,
 )
 from app.domains.content.application.records import ContentRecord
 from app.domains.content.domain.types import ContentType, Level
 from app.domains.content.infrastructure.lesson_plans import LessonPlanRecords
+from app.domains.experiments.domain.types import ExperimentLifecycleStatus
+from app.domains.experiments.infrastructure.models import Experiment
 from app.shared.json_types import JsonObject
 
 #: The types stored as artefact rows; a lesson plan lives in its own tables.
@@ -148,6 +151,17 @@ class SqlAlchemyContentRecords:
 
     async def concluded(self, db: AsyncSession, plan_version_id: str) -> bool:
         return await is_concluded(db, plan_version_id)
+
+    async def class_pack_awaits_its_experiment(
+        self, db: AsyncSession, plan_version_id: str
+    ) -> bool:
+        running = await db.scalar(
+            select(Experiment.id)
+            .where(Experiment.plan_version_id == plan_version_id)
+            .where(Experiment.lifecycle_status != ExperimentLifecycleStatus.ENDED)
+            .limit(1)
+        )
+        return running is not None and await the_lessons_class_pack(db, plan_version_id) is None
 
 
 def _newest_first(record: ContentRecord) -> tuple[bool, float]:

@@ -1,10 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import {
-  createDiagnosticThread,
-  generateDiagnostic,
-  submitDiagnosticTurn,
-} from "../api/diagnosticReview";
+import { useGenerateContent } from "@/features/content/hooks/useContent";
+
+import { createDiagnosticThread, submitDiagnosticTurn } from "../api/diagnosticReview";
 
 /**
  * Drives the teacher's diagnostic review: loads/creates the revision thread (whose
@@ -31,10 +29,8 @@ export function useDiagnosticReview(planVersionId: string | undefined) {
     onSuccess: refresh,
   });
 
-  const generateMutation = useMutation({
-    mutationFn: () => generateDiagnostic(planVersionId as string),
-    onSuccess: refresh,
-  });
+  // Writing the items is the class test's generation, run as a job the page follows.
+  const generation = useGenerateContent(planVersionId ?? null, "class-test");
 
   return {
     items: threadQuery.data?.current_session_plan?.items ?? [],
@@ -45,7 +41,8 @@ export function useDiagnosticReview(planVersionId: string | undefined) {
     isSubmitting: submitMutation.isPending,
     submitFailed: submitMutation.isError,
     canSubmit: Boolean(threadId),
-    generate: generateMutation.mutate,
-    isGenerating: generateMutation.isPending,
+    generate: () => void generation.createAsync({}).then(refresh).catch(() => undefined),
+    isGenerating: generation.isPending,
+    generateFailed: generation.isError,
   };
 }

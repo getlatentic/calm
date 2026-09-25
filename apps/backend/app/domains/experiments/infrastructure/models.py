@@ -110,9 +110,8 @@ class ExperimentExecution(Base):
         status_enum(ExecutionStatus, name="execution_status"),
         index=True,
     )
-    # Times the worker has claimed this row. Under acks_late + reject_on_worker_lost a task
-    # that crashes the worker is redelivered and re-claimed; bounding this stops a poison
-    # message (a task that crashes every time) from looping forever on the shared solo worker.
+    # Times a job has claimed this row. A run cut short (a crash, a deploy) is run again and
+    # re-claims it; bounding this stops a generation that dies every time from looping forever.
     delivery_count: Mapped[int] = mapped_column(
         Integer, default=0, server_default=text("0"), nullable=False
     )
@@ -282,48 +281,3 @@ class C4GovernanceDecision(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, onupdate=utc_now, server_default=text("now()")
     )
-
-
-class ExperimentLaunchEvent(Base):
-    """A launch intent, durable in the same transaction that queued the execution.
-
-    EXP-004B stages one of these beside the QUEUED row so a crash between commit and
-    broker publication is recoverable; EXP-005A relays them.
-
-    ``pending_execution_db_id`` carries the execution id while the event is undelivered
-    and is NULLed on delivery. Both MySQL and PostgreSQL allow repeated NULLs in a unique
-    index, so this expresses "at most one undelivered event per execution and dispatch
-    kind" without a partial index, which MySQL does not have.
-    """
-
-    __tablename__ = "experiment_launch_events"
-    __table_args__ = (
-        UniqueConstraint(
-            "pending_execution_db_id",
-            "dispatch_kind",
-            name="uq_launch_event_undelivered",
-        ),
-    )
-
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    launch_event_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
-    execution_db_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("experiment_executions.id"),
-        index=True,
-    )
-    pending_execution_db_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), nullable=True
-    )
-    dispatch_kind: Mapped[str] = mapped_column(String(64))
-    event_type: Mapped[str] = mapped_column(String(128))
-    payload: Mapped[dict] = mapped_column(JSON)
-    delivery_state: Mapped[str] = mapped_column(String(16), index=True)
-    attempt_count: Mapped[int] = mapped_column(
-        Integer, default=0, server_default=text("0"), nullable=False
-    )
-    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
-    # When a relay took the row. A claim older than the lease is assumed abandoned.
-    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

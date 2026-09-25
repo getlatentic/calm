@@ -32,9 +32,8 @@ Input shape (one dict per atomic objective, as loaded from the DB linkage):
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import cast
 
 from app.shared.json_types import JsonObject
 
@@ -45,245 +44,8 @@ from ...schemas.session_plan import (
     CandidateKCPlan,
     StepEvidencePlan,
 )
-from ...validation.session_plan_rules import MAX_LESSON_OBJECTIVES
-
-
-def _dict_list(value: object) -> list[JsonObject]:
-    """List narrowing; ``[]`` if not a list.
-
-    Local replacement for the retired ``json_coerce.as_object_list``.
-    """
-    return cast(list[JsonObject], value) if isinstance(value, list) else []
-
-
-def _stripped_str_list(value: object) -> list[str]:
-    """Strip+filter on a list of strings; ``[]`` if not a list.
-
-    Local replacement for the retired ``json_coerce.as_str_list``.
-    """
-    if not isinstance(value, list):
-        return []
-    return [str(item).strip() for item in value if str(item).strip()]
-
-
-# Role -> evidence bucket. Foundation + instruction are explanatory (concept);
-# worked_example is modeling; exercise/practice are practice.
-_CONCEPT_ROLES = frozenset({"foundation", "instruction"})
-_MODELING_ROLES = frozenset({"worked_example"})
-_PRACTICE_ROLES = frozenset({"exercise"})
-
-_VALID_BLOOM = frozenset({"remember", "understand", "apply", "analyze"})
-
-
-@dataclass(frozen=True)
-class CuratedObjective:
-    """Normalised curated atomic objective ready for artefact construction."""
-
-    ao_id: str
-    ao_order: int
-    curriculum_objective_id: str
-    objective_text: str
-    bloom_level: str
-    concept_record_ids: list[str]
-    modeling_record_ids: list[str]
-    practice_record_ids: list[str]
-    assessment: JsonObject | None
-
-    @property
-    def supporting_record_ids(self) -> list[str]:
-        """All curated records for this objective, de-duplicated, order-stable."""
-        ordered: list[str] = []
-        seen: set[str] = set()
-        for record_id in (
-            *self.concept_record_ids,
-            *self.modeling_record_ids,
-            *self.practice_record_ids,
-        ):
-            if record_id and record_id not in seen:
-                seen.add(record_id)
-                ordered.append(record_id)
-        return ordered
-
-    @property
-    def kc_type(self) -> str:
-        """Derive kc_type from the curated evidence shape.
-
-        A procedure needs a worked example; if there is no modeling record the
-        objective is taught as a concept (explanation only). This mirrors
-        `required_block_types_for_kc` in the session_plan schema.
-        """
-        if self.modeling_record_ids:
-            return "procedure"
-        return "concept"
-
-    @property
-    def lesson_objective_id(self) -> str:
-        return self.ao_id
-
-    @property
-    def kc_id(self) -> str:
-        return f"{self.ao_id}-kc01"
-
-    @property
-    def normalized_bloom(self) -> str:
-        value = (self.bloom_level or "").strip().lower()
-        return value if value in _VALID_BLOOM else "apply"
-
-
-def normalize_curated_objective(payload: JsonObject) -> CuratedObjective:
-    """Turn one raw curated AO dict into a normalised CuratedObjective."""
-    links = _dict_list(payload.get("record_links"))
-    by_role: dict[str, list[tuple[int, str]]] = {}
-    for link in links:
-        if not isinstance(link, dict):
-            continue
-        record_id = str(link.get("record_id") or "").strip()
-        role = str(link.get("role") or "").strip()
-        if not record_id or not role:
-            continue
-        order = link.get("link_order")
-        order = int(order) if isinstance(order, (int, float)) else 0
-        by_role.setdefault(role, []).append((order, record_id))
-
-    def ordered_for(roles: frozenset[str]) -> list[str]:
-        collected: list[tuple[int, str]] = []
-        for role, entries in by_role.items():
-            if role in roles:
-                collected.extend(entries)
-        collected.sort(key=lambda item: item[0])
-        result: list[str] = []
-        seen: set[str] = set()
-        for _, record_id in collected:
-            if record_id not in seen:
-                seen.add(record_id)
-                result.append(record_id)
-        return result
-
-    # Practice prefers the explicitly-curated practice_record_ids; fall back to
-    # exercise-role links so a procedure always has practice evidence available.
-    curated_practice = _stripped_str_list(payload.get("practice_record_ids"))
-    practice = curated_practice or ordered_for(_PRACTICE_ROLES)
-
-    assessment = payload.get("assessment")
-    assessment_obj = assessment if isinstance(assessment, dict) else None
-
-    ao_order_raw = payload.get("ao_order")
-    ao_order = (
-        int(ao_order_raw) if isinstance(ao_order_raw, (int, float, str)) and ao_order_raw else 0
-    )
-
-    return CuratedObjective(
-        ao_id=str(payload.get("ao_id") or "").strip(),
-        ao_order=ao_order,
-        curriculum_objective_id=str(payload.get("curriculum_objective_id") or "").strip(),
-        objective_text=str(payload.get("objective_text") or "").strip(),
-        bloom_level=str(payload.get("bloom_level") or "").strip(),
-        concept_record_ids=ordered_for(_CONCEPT_ROLES),
-        modeling_record_ids=ordered_for(_MODELING_ROLES),
-        practice_record_ids=practice,
-        assessment=assessment_obj,
-    )
-
-
-def _merge_curated_objectives(objectives: list[CuratedObjective]) -> CuratedObjective:
-    """Fold several curated objectives (sharing a curriculum objective) into one.
-
-    Evidence record ids are unioned (order-stable, de-duplicated) so the merged
-    objective keeps every curated record; the lowest-order objective's identity is
-    kept as the stable id, the distinct objective texts are joined, and the first
-    available curated assessment is reused. kc_type then follows the merged
-    evidence shape (procedure if any member carried a worked example).
-    """
-    if len(objectives) == 1:
-        return objectives[0]
-    ordered = sorted(objectives, key=lambda objective: objective.ao_order)
-    primary = ordered[0]
-
-    def _union(select: Callable[[CuratedObjective], list[str]]) -> list[str]:
-        merged: list[str] = []
-        seen: set[str] = set()
-        for objective in ordered:
-            for record_id in select(objective):
-                if record_id and record_id not in seen:
-                    seen.add(record_id)
-                    merged.append(record_id)
-        return merged
-
-    texts: list[str] = []
-    for objective in ordered:
-        text = objective.objective_text.strip()
-        if text and text not in texts:
-            texts.append(text)
-
-    assessment = next((objective.assessment for objective in ordered if objective.assessment), None)
-    return CuratedObjective(
-        ao_id=primary.ao_id,
-        ao_order=primary.ao_order,
-        curriculum_objective_id=primary.curriculum_objective_id,
-        objective_text="; ".join(texts),
-        bloom_level=primary.bloom_level,
-        concept_record_ids=_union(lambda objective: objective.concept_record_ids),
-        modeling_record_ids=_union(lambda objective: objective.modeling_record_ids),
-        practice_record_ids=_union(lambda objective: objective.practice_record_ids),
-        assessment=assessment,
-    )
-
-
-def compress_curated_objectives(
-    objectives: list[CuratedObjective],
-    *,
-    max_objectives: int = MAX_LESSON_OBJECTIVES,
-) -> list[CuratedObjective]:
-    """Deterministically fold curated objectives down to the lesson cap.
-
-    A single lesson may define at most ``max_objectives`` core objectives, but an
-    expert linkage can curate more atomic objectives than that (e.g. several
-    "apply X in everyday life" sub-objectives under one performance objective).
-    Rather than letting the strict validator hard-fail the request with a 422,
-    consolidate the finest decomposition back toward the authoritative
-    curriculum-objective level: repeatedly collapse the largest
-    same-curriculum-objective group into one until the count fits. The curation's
-    intent and evidence are preserved. This is the curated-path counterpart to
-    ``compress_knowledge_components`` on the LLM planning path.
-    """
-    if len(objectives) <= max_objectives:
-        return objectives
-
-    groups: dict[str, list[CuratedObjective]] = {}
-    group_order: list[str] = []
-    for objective in objectives:
-        key = objective.curriculum_objective_id or objective.ao_id
-        if key not in groups:
-            groups[key] = []
-            group_order.append(key)
-        groups[key].append(objective)
-
-    def _total() -> int:
-        return sum(len(groups[key]) for key in group_order)
-
-    # Collapse the largest multi-member group fully, largest-first, until in cap.
-    while _total() > max_objectives:
-        candidate = max(
-            (key for key in group_order if len(groups[key]) > 1),
-            key=lambda key: len(groups[key]),
-            default=None,
-        )
-        if candidate is None:
-            break  # every group is a single objective; handled by the fallback
-        groups[candidate] = [_merge_curated_objectives(groups[candidate])]
-
-    merged = [objective for key in group_order for objective in groups[key]]
-
-    # Fallback: more distinct curriculum objectives than the cap allows. Merge
-    # adjacent objectives by order — a last resort that crosses curriculum-objective
-    # boundaries so the request can still produce a (capped) plan.
-    if len(merged) > max_objectives:
-        merged.sort(key=lambda objective: objective.ao_order)
-        while len(merged) > max_objectives:
-            merged[0:2] = [_merge_curated_objectives(merged[0:2])]
-
-    merged.sort(key=lambda objective: objective.ao_order)
-    return merged
+from .curated_compression import compress_curated_objectives
+from .curated_objectives import CuratedObjective, normalize_curated_objective
 
 
 @dataclass(frozen=True)
@@ -346,12 +108,22 @@ def _build_assessment_item(objective: CuratedObjective) -> AssessmentItem | None
     )
 
 
+def _curriculum_texts(curriculum_objectives: Sequence[Mapping[str, object]]) -> dict[str, str]:
+    """Each curriculum objective's own wording, by its id."""
+    return {
+        str(item["curriculum_objective_id"]): str(item["objective_text"]).strip()
+        for item in curriculum_objectives
+        if item.get("curriculum_objective_id") and str(item.get("objective_text") or "").strip()
+    }
+
+
 def build_curated_planning(
     *,
     curated_objectives: list[JsonObject],
     theme: str | None = None,
     entry_behaviour: list[str] | None = None,
     instructional_materials: list[str] | None = None,
+    curriculum_objectives: Sequence[Mapping[str, object]] = (),
 ) -> CuratedPlanningArtifacts:
     """Build authoritative planning artefacts from curated AO linkage rows.
 
@@ -372,7 +144,9 @@ def build_curated_planning(
     # When the curation decomposes a subtopic more finely than that, consolidate
     # toward the curriculum-objective level so the request succeeds deterministically
     # instead of hard-failing at the strict validator.
-    grounded = compress_curated_objectives(grounded)
+    grounded = compress_curated_objectives(
+        grounded, curriculum_texts=_curriculum_texts(curriculum_objectives)
+    )
 
     atomic_objectives: list[AtomicObjective] = []
     kc_plans: dict[str, CandidateKCPlan] = {}

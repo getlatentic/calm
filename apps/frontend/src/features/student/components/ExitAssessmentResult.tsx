@@ -2,7 +2,10 @@ import { Link } from "@/shared/router";
 
 import { Button } from "@/shared/components/ui/Button";
 
+import type { ExitAssessmentObjective } from "@/features/student/api/exitAssessment";
+
 type Props = {
+  objectives: ExitAssessmentObjective[];
   answeredByObjective: Record<string, { answered: number; total: number }>;
 };
 
@@ -11,16 +14,20 @@ type Props = {
  * personalised revision note is generated automatically on submit and held for
  * teacher review — the student sees it later, only once a teacher approves it.
  */
-export function ExitAssessmentSubmittedPanel({ answeredByObjective }: Props) {
+export function ExitAssessmentSubmittedPanel({ objectives, answeredByObjective }: Props) {
   return (
     <div className="rounded-2xl border border-(--line) bg-(--surface) p-5">
       <p className="font-medium text-(--ink)">Recorded ✓ — your answers were graded.</p>
       <ul className="my-2 text-sm text-(--muted)">
-        {Object.entries(answeredByObjective).map(([objectiveId, tally]) => (
-          <li key={objectiveId}>
-            {objectiveId}: {tally.answered}/{tally.total} answered
-          </li>
-        ))}
+        {objectives.map((objective, index) => {
+          const tally = answeredByObjective[objective.lesson_objective_id];
+          return tally ? (
+            <li key={objective.lesson_objective_id}>
+              {objective.objective_text ?? `Objective ${index + 1}`}: {tally.answered}/
+              {tally.total} answered
+            </li>
+          ) : null;
+        })}
       </ul>
       <p className="mt-3 text-sm text-(--muted)">
         Your personalised revision note is being prepared. It will appear in your lessons once

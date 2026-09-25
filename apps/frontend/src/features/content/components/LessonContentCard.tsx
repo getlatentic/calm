@@ -7,7 +7,13 @@ import { Button } from "@/shared/components/ui/Button";
 
 import { useGenerateContent, useLessonContent, useContentTypes } from "../hooks/useContent";
 import { EXPERT_SOURCES, audienceLine, currentContent, contentStatus } from "../status";
-import { Audience, ContentSummary, ContentTypeInfo, ExpertSources } from "../types";
+import {
+  Audience,
+  ContentSummary,
+  ContentTypeInfo,
+  ContentTypeSlug,
+  ExpertSources,
+} from "../types";
 
 function SpecDetails({ info }: { info: ContentTypeInfo }) {
   const { spec } = info;
@@ -77,21 +83,54 @@ function SourcesChoice({
   );
 }
 
+function CreateContent({
+  info,
+  planVersionId,
+  noteApproved,
+}: {
+  info: ContentTypeInfo;
+  planVersionId: string;
+  noteApproved: boolean;
+}) {
+  const generate = useGenerateContent(planVersionId, info.type);
+  const [sources, setSources] = useState<ExpertSources>("lesson-note");
+  const choosesSources = info.type === "revision-note";
+  return (
+    <>
+      {choosesSources ? (
+        <SourcesChoice value={sources} onChange={setSources} noteApproved={noteApproved} />
+      ) : null}
+      <div className="flex flex-wrap items-center gap-4">
+        <Button
+          size="sm"
+          variant="secondary"
+          isLoading={generate.isPending}
+          onClick={() => generate.create({ sources: choosesSources ? sources : undefined })}
+        >
+          {generate.isPending ? "Creating…" : "Create it"}
+        </Button>
+        {generate.isError ? (
+          <span className="text-xs text-(--danger-ink)">Couldn&apos;t create it — try again.</span>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
 function ContentRow({
   info,
   item,
   planVersionId,
   noteApproved,
+  madeElsewhere,
 }: {
   info: ContentTypeInfo;
   item: ContentSummary | undefined;
   planVersionId: string;
   noteApproved: boolean;
+  madeElsewhere: string | undefined;
 }) {
-  const generate = useGenerateContent(planVersionId);
-  const [sources, setSources] = useState<ExpertSources>("lesson-note");
   const status = contentStatus(item);
-  const choosesSources = info.type === "revision-note" && !item;
   return (
     <li className="space-y-2 border-t border-(--line) pt-3 first:border-t-0 first:pt-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -101,33 +140,18 @@ function ContentRow({
       <p className="text-xs text-(--ink-2)">{info.spec.material}</p>
       <p className="text-xs text-(--muted)">For {audienceLine(info.spec.audience)}</p>
       <SpecDetails info={info} />
-      {choosesSources ? (
-        <SourcesChoice value={sources} onChange={setSources} noteApproved={noteApproved} />
+      {item ? (
+        <Link
+          href={`/research/teacher/content/${item.id}`}
+          className="text-sm font-semibold text-(--accent-deep) hover:underline"
+        >
+          Review it →
+        </Link>
+      ) : madeElsewhere ? (
+        <p className="text-xs text-(--muted)">{madeElsewhere}</p>
+      ) : info.made_from_a_plan_version ? (
+        <CreateContent info={info} planVersionId={planVersionId} noteApproved={noteApproved} />
       ) : null}
-      <div className="flex flex-wrap items-center gap-4">
-        {item ? (
-          <Link
-            href={`/research/teacher/content/${item.id}`}
-            className="text-sm font-semibold text-(--accent-deep) hover:underline"
-          >
-            Review it →
-          </Link>
-        ) : info.made_from_a_plan_version ? (
-          <Button
-            size="sm"
-            variant="secondary"
-            isLoading={generate.isPending}
-            onClick={() =>
-              generate.mutate({ type: info.type, sources: choosesSources ? sources : undefined })
-            }
-          >
-            Create it
-          </Button>
-        ) : null}
-        {generate.isError ? (
-          <span className="text-xs text-(--danger-ink)">Couldn&apos;t create it — try again.</span>
-        ) : null}
-      </div>
     </li>
   );
 }
@@ -148,8 +172,16 @@ const SECTIONS: { audience: Audience; title: string; lede: string }[] = [
 /**
  * Every content type for this lesson, from the server's list of types, grouped by who it is
  * for: where each stands, what it must do, and the teacher's next action.
+ *
+ * `madeElsewhere` names, per type, the step that makes it on this page instead of the card.
  */
-export function LessonContentCard({ planVersionId }: { planVersionId: string }) {
+export function LessonContentCard({
+  planVersionId,
+  madeElsewhere = {},
+}: {
+  planVersionId: string;
+  madeElsewhere?: Partial<Record<ContentTypeSlug, string>>;
+}) {
   const types = useContentTypes();
   const lessonContent = useLessonContent(planVersionId);
   const loaded = lessonContent.data ?? [];
@@ -186,6 +218,7 @@ export function LessonContentCard({ planVersionId }: { planVersionId: string }) 
                   item={currentContent(loaded, info.type)}
                   planVersionId={planVersionId}
                   noteApproved={noteApproved}
+                  madeElsewhere={madeElsewhere[info.type]}
                 />
               ))}
           </ul>

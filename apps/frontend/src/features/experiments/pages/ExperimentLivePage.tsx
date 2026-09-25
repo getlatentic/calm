@@ -1,3 +1,4 @@
+import { useExperiment } from "../hooks/useExperiments";
 import { useSyntheticLog } from "../hooks/useSyntheticLog";
 
 const FLOW_LABEL: Record<string, string> = {
@@ -11,25 +12,26 @@ const FLOW_LABEL: Record<string, string> = {
 /** Live tab: the realtime event stream of a running synthetic test. */
 export default function ExperimentLivePage({ experimentId }: { experimentId: string }) {
   const { entries, connected } = useSyntheticLog(experimentId);
+  const ended = useExperiment(experimentId).data?.lifecycle_status === "ended";
+  if (ended) {
+    return <p className="py-6 text-sm text-(--muted)">Nothing runs on an ended experiment.</p>;
+  }
 
   return (
-    <div className="space-y-3 py-4">
+    <div className="space-y-3 py-6">
       <div className="flex items-center gap-2 text-sm">
         <span
           className={`h-2.5 w-2.5 rounded-none ${
-            connected ? "animate-pulse bg-(--success-tint)0" : "bg-(--line)"
+            connected ? "animate-pulse bg-(--success)" : "bg-(--line)"
           }`}
         />
         <span className="text-(--muted)">
-          {connected ? "Live — streaming updates from the run" : "Connecting…"}
+          {connected ? "Streaming" : "Connecting…"}
         </span>
       </div>
 
       {entries.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-(--line) bg-(--panel)/40 px-4 py-8 text-center text-sm text-(--muted)">
-          No activity yet. Start a run on the <span className="font-semibold">Run</span> tab — each
-          step (generation, teacher review, ratings) streams here in real time.
-        </p>
+        <p className="py-6 text-sm text-(--muted)">No activity yet. Runs started on Test show here.</p>
       ) : (
         <div className="max-h-[30rem] space-y-1 overflow-y-auto rounded-2xl border border-(--line) bg-(--surface) p-3 text-xs">
           {entries.map((entry, index) => (
