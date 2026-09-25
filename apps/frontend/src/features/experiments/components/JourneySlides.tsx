@@ -1,7 +1,5 @@
 import { ReactNode, useEffect, useState } from "react";
 
-import { Button } from "@/shared/components/ui/Button";
-
 /** One slide in the journey deck. */
 export type JourneySlide = {
   title: string;
@@ -12,9 +10,8 @@ export type JourneySlide = {
 };
 
 /**
- * A progressive slide deck: shows one journey step at a time with dot navigation,
- * Previous/Next controls and ← → arrow keys — a presentation flow rather than a long
- * scroll. The current slide's body scrolls internally if it's a long study pack.
+ * A progressive slide deck: one journey step at a time, reached from the numbered list of
+ * steps, the previous and next steps' names, or the ← → keys.
  */
 export function JourneySlides({ slides }: { slides: JourneySlide[] }) {
   const [index, setIndex] = useState(0);
@@ -31,64 +28,57 @@ export function JourneySlides({ slides }: { slides: JourneySlide[] }) {
   }, [slides.length]);
 
   if (!slide) {
-    return (
-      <p className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-8 text-center text-sm text-(--muted)">
-        Nothing to walk through yet.
-      </p>
-    );
+    return <p className="text-sm text-(--muted)">Nothing to walk through yet.</p>;
   }
 
+  const go = (to: number) => setIndex(Math.min(Math.max(to, 0), slides.length - 1));
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5">
-          {slides.map((item, i) => (
+    <div className="space-y-6">
+      <ol className="flex flex-wrap gap-x-5 gap-y-1 border-b border-(--line) pb-3 text-sm">
+        {slides.map((item, i) => (
+          <li key={item.title}>
             <button
-              key={item.title}
               type="button"
-              aria-label={`Go to step ${i + 1}: ${item.title}`}
-              onClick={() => setIndex(i)}
-              className={`h-2.5 rounded-none transition-all ${
-                i === current ? "w-8 bg-(--accent)" : "w-2.5 bg-(--line) hover:bg-(--accent-soft)"
-              }`}
-            />
-          ))}
-        </div>
-        <span className="shrink-0 text-xs font-semibold text-(--muted)">
-          Step {current + 1} of {slides.length}
-        </span>
-      </div>
+              aria-current={i === current ? "step" : undefined}
+              onClick={() => go(i)}
+              className={
+                i === current ? "font-medium text-(--ink)" : "text-(--muted) hover:text-(--ink)"
+              }
+            >
+              <span className="mr-1.5 text-(--faint)">{i + 1}</span>
+              {item.title}
+            </button>
+          </li>
+        ))}
+      </ol>
 
-      <div className="rounded-2xl border border-(--line) bg-white">
-        <header className="flex items-center gap-3 border-b border-(--line) p-5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-none bg-(--accent) text-sm font-semibold text-white">
-            {current + 1}
-          </span>
-          <div>
-            <h2 className="text-xl font-semibold text-(--ink)">{slide.title}</h2>
-            {slide.subtitle ? <p className="text-xs text-(--muted)">{slide.subtitle}</p> : null}
-          </div>
+      <section className="space-y-4">
+        <header>
+          <h2 className="text-lg font-semibold text-(--ink)">{slide.title}</h2>
+          {slide.subtitle ? <p className="text-sm text-(--muted)">{slide.subtitle}</p> : null}
         </header>
-        <div className="max-h-[62vh] overflow-y-auto p-5">{slide.body}</div>
-      </div>
+        <div>{slide.body}</div>
+      </section>
 
       {slide.trace ? <div key={`trace-${current}`}>{slide.trace}</div> : null}
 
-      <div className="flex items-center justify-between gap-3">
-        <Button
-          variant="ghost"
-          onClick={() => setIndex((i) => Math.max(i - 1, 0))}
+      <div className="flex items-center justify-between gap-3 border-t border-(--line) pt-4 text-sm">
+        <button
+          type="button"
+          onClick={() => go(current - 1)}
           disabled={current === 0}
+          className="text-(--muted) hover:text-(--ink) disabled:opacity-40"
         >
-          ‹ Previous
-        </Button>
-        <span className="hidden text-xs text-(--muted) sm:block">Use ← → to navigate</span>
-        <Button
-          onClick={() => setIndex((i) => Math.min(i + 1, slides.length - 1))}
+          ‹ {current > 0 ? slides[current - 1].title : "Previous"}
+        </button>
+        <button
+          type="button"
+          onClick={() => go(current + 1)}
           disabled={current === slides.length - 1}
+          className="font-medium text-(--ink) hover:text-(--accent-deep) disabled:opacity-40"
         >
-          Next ›
-        </Button>
+          {current < slides.length - 1 ? slides[current + 1].title : "Next"} ›
+        </button>
       </div>
     </div>
   );

@@ -1,6 +1,5 @@
 import { Link } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
 import { LessonNoteSection } from "@/features/content/components/LessonNoteSection";
 import { SessionPlanView } from "@/features/lesson-plan/components/SessionPlanView";
@@ -76,30 +75,19 @@ export function LessonPlanPreviewPage({ experimentId }: { experimentId: string }
 
   const plan = planQuery.data;
   return (
-    <main className="flex w-full flex-col gap-3 py-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-(--line) pb-2">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
-            Lesson plan · read only
-          </p>
-          <p className="text-sm text-(--muted)">
-            The teacher-confirmed lesson plan this experiment is anchored to. View only — the
-            researcher cannot edit; lesson-plan changes happen in the teacher workspace.
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-3">
-          <p className="font-mono text-xs text-(--muted)" title={planVersionId}>
-            v{plan.version_id?.slice(0, 8) ?? planVersionId.slice(0, 8)}…
-          </p>
-          <Button
-            size="sm"
-            variant="secondary"
-            isLoading={downloadPdf.isPending}
-            onClick={() => downloadPdf.mutate()}
-          >
-            Export PDF
-          </Button>
-        </div>
+    <main className="flex w-full flex-col gap-6 py-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 className="text-lg font-semibold text-(--ink)" title={plan.version_id ?? planVersionId}>
+          Lesson plan
+        </h2>
+        <button
+          type="button"
+          disabled={downloadPdf.isPending}
+          onClick={() => downloadPdf.mutate()}
+          className="text-sm text-(--muted) hover:text-(--ink) disabled:opacity-60"
+        >
+          {downloadPdf.isPending ? "Exporting…" : "PDF"}
+        </button>
       </div>
 
       <SessionPlanView sessionPlan={plan.session_plan} />

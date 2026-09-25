@@ -2,6 +2,8 @@ import { useState } from "react";
 
 import { Badge } from "@/shared/components/ui/Badge";
 import { Picker } from "@/shared/components/ui/Picker";
+import { StudyLessonResults } from "@/features/study-ratings/StudyLessonResults";
+import { useStudyRatingsTally } from "@/features/study-ratings/useStudyRatings";
 
 import { JourneyDiagnostic } from "../components/JourneyDiagnostic";
 import { JourneyPack } from "../components/JourneyPack";
@@ -35,8 +37,9 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
   const comparison = useExperimentComparison(experimentId);
   const ratings = useExperimentRatings(experimentId);
   const statistics = useExperimentStatistics(experimentId);
-  const story = useExperimentStory(experimentId);
   const planVersionId = experimentQuery.data?.plan_version_id;
+  const studyTally = useStudyRatingsTally(planVersionId ? [planVersionId] : []).data?.[0];
+  const story = useExperimentStory(experimentId);
   const diagnostic = useDiagnosticQuestions(planVersionId);
 
   const bands = comparison.data?.h2_bands ?? [];
@@ -68,7 +71,7 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
     { label: "Subject", value: curriculum?.subject },
     { label: "Class", value: curriculum?.grade },
     { label: "Term", value: curriculum?.term },
-    { label: "Week", value: curriculum?.week != null ? String(curriculum.week) : null },
+    { label: "Week", value: curriculum?.week != null ? `Week ${curriculum.week}` : null },
   ].filter((chip) => Boolean(chip.value));
 
   const slides: JourneySlide[] = [
@@ -76,30 +79,13 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
       title: "Scheme of work",
       subtitle: "Where the teacher started",
       body: (
-        <div className="space-y-4">
-          <div className="flex flex-wrap gap-2">
-            {curriculumChips.map((chip) => (
-              <span
-                key={chip.label}
-                className="rounded-none border border-(--line) px-3 py-1 text-xs text-(--muted)"
-              >
-                <span className="font-semibold text-(--ink)">{chip.label}:</span> {chip.value}
-              </span>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="rounded-lg bg-(--panel) px-2 py-1 text-(--muted)">
-              {curriculum?.topic ?? "Topic"}
-            </span>
-            <span className="text-(--muted)">→</span>
-            <span className="rounded-lg bg-(--accent-soft) px-2 py-1 font-medium text-(--accent-deep)">
-              {curriculum?.subtopic ?? lessonTitle}
-            </span>
-            <span className="text-xs text-(--muted)">(this lesson)</span>
-          </div>
-          <p className="text-sm text-(--muted)">
-            The teacher picked this subtopic from the scheme of work; the lesson plan that follows is
-            what they authored for it.
+        <div className="space-y-1 text-sm">
+          <p className="text-(--muted)">
+            {curriculumChips.map((chip) => chip.value).join(" · ")}
+          </p>
+          <p className="text-(--ink)">
+            <span className="text-(--muted)">{curriculum?.topic ?? "Topic"} › </span>
+            <span className="font-medium">{curriculum?.subtopic ?? lessonTitle}</span>
           </p>
         </div>
       ),
@@ -145,7 +131,11 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
       title: "Expert ratings",
       subtitle: "From the blinded evaluation",
       trace: traceFor("ratings"),
-      body: (
+      body: studyTally ? (
+        <div className="space-y-8">
+          <StudyLessonResults experimentId={experimentId} />
+        </div>
+      ) : (
         <div className="space-y-4">
           <StoryRatings ratings={ratings.data} />
           <EvaluationCharts statistics={statistics.data} variant="headline" />
@@ -156,7 +146,6 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
 
   return (
     <div className="space-y-6 py-6">
-
       {bands.length > 0 ? (
         <Picker
           label="Learner"

@@ -1,4 +1,4 @@
-import { Card } from "@/shared/components/ui/Card";
+import { Section } from "@/shared/components/ui/Section";
 import { useLessonNote } from "@/features/content/hooks/useLessonNote";
 import { JourneyPack } from "@/features/experiments/components/JourneyPack";
 import { usePlanVersion } from "@/features/lesson-plan/hooks/usePlanVersion";
@@ -6,24 +6,19 @@ import {
   InstrumentDetails,
   ObjectiveScores,
   RaterSets,
+  raterNames,
 } from "@/features/study-ratings/RatingParts";
 import { useStudyInstrument, useStudyRatings } from "@/features/study-ratings/useStudyRatings";
 
 import { ObjectiveTaught } from "./ObjectiveTaught";
 import { lessonObjectives, sectionsFor } from "./objectives";
+import { Subhead } from "./Subhead";
 import { usePackManifest } from "./usePackManifest";
-
-function Heading({ children }: { children: string }) {
-  return (
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
-      {children}
-    </p>
-  );
-}
 
 /**
  * A Part 1 revision note as its raters met it: objective by objective, what the teacher taught
- * beside the part of the note that addresses it, then each rater's scores for that objective.
+ * beside the part of the note that addresses it, then every rater's scores for that objective.
+ * There was no overall score for the whole note.
  */
 export function Part1Review({ planVersionId, noteId }: { planVersionId: string; noteId: string }) {
   const plan = usePlanVersion(planVersionId);
@@ -32,55 +27,55 @@ export function Part1Review({ planVersionId, noteId }: { planVersionId: string; 
   const ratings = useStudyRatings(noteId);
   const instrument = useStudyInstrument();
 
-  if (plan.isLoading || note.isLoading || manifest.isLoading || ratings.isLoading || instrument.isLoading) {
-    return <p className="text-sm text-(--muted)">Loading the note and its ratings…</p>;
+  if (
+    plan.isLoading ||
+    note.isLoading ||
+    manifest.isLoading ||
+    ratings.isLoading ||
+    instrument.isLoading
+  ) {
+    return <p className="text-sm text-(--muted)">Loading…</p>;
   }
   if (!plan.data || !manifest.data || !ratings.data || !instrument.data) {
-    return <p className="text-sm text-(--danger-ink)">Couldn&apos;t load this note and its ratings.</p>;
+    return (
+      <p className="text-sm text-(--danger-ink)">Couldn&apos;t load this note and its ratings.</p>
+    );
   }
   const objectives = lessonObjectives(plan.data.session_plan);
   const criteria = instrument.data.part_1;
+  const names = raterNames(ratings.data.documents);
   return (
-    <div className="space-y-4">
-      <Card padding="lg" className="space-y-3">
-        <Heading>The study&apos;s ratings · read only</Heading>
-        <p className="text-sm text-(--ink-2)">
-          As on the rating documents: each learning objective in turn, with what the teacher taught
-          for it, the part of the revision note that addresses it, and the scores. There was no
-          overall score for the whole note.
-        </p>
+    <div className="space-y-10">
+      <Section title="Rated by">
+        <RaterSets documents={ratings.data.documents} />
         <InstrumentDetails criteria={criteria} instrument={instrument.data} comparative={false} />
-        <RaterSets documents={ratings.data.documents} noteLabel="this note" />
-      </Card>
+      </Section>
       {objectives.map((objective, index) => (
-        <Card key={objective.id} padding="lg" className="space-y-4">
-          <div className="space-y-1">
-            <Heading>{`Objective ${index + 1} of ${objectives.length}`}</Heading>
-            <h2 className="text-lg font-semibold text-(--ink)">{objective.text}</h2>
-          </div>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <section className="min-w-0 space-y-2">
-              <Heading>What the teacher taught</Heading>
+        <Section key={objective.id} title={`${index + 1}. ${objective.text}`}>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="min-w-0 space-y-2">
+              <Subhead>Taught in the lesson</Subhead>
               <ObjectiveTaught objective={objective} note={note.manifest} />
-            </section>
-            <section className="min-w-0 space-y-2">
-              <Heading>The revision note for this objective</Heading>
+            </div>
+            <div className="min-w-0 space-y-2">
+              <Subhead>Revision note</Subhead>
               <JourneyPack
                 manifest={{ ...manifest.data, steps: sectionsFor(manifest.data, objective.id) }}
               />
-            </section>
+            </div>
           </div>
-          <section className="space-y-2">
-            <Heading>The scores</Heading>
+          <div className="space-y-2 pt-2">
+            <Subhead>Scores</Subhead>
             <ObjectiveScores
               scores={ratings.data.scores.filter((s) => s.lesson_objective_id === objective.id)}
               criteria={criteria}
+              names={names}
             />
-          </section>
-        </Card>
+          </div>
+        </Section>
       ))}
-      <details className="rounded-2xl border border-(--line) bg-(--surface) p-4">
-        <summary className="cursor-pointer text-sm font-semibold text-(--accent-deep)">
+      <details className="text-sm">
+        <summary className="cursor-pointer text-(--muted) hover:text-(--ink)">
           The whole revision note, straight through
         </summary>
         <div className="mt-3">

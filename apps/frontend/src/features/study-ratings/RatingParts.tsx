@@ -1,3 +1,6 @@
+import { ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
+
+import { cellOf, judgementLabel, ratersOf } from "./ratingGrid";
 import {
   ComparativeJudgement,
   CriterionScore,
@@ -6,129 +9,149 @@ import {
   StudyInstrument,
 } from "./types";
 
-type Rated = { rater: string; criterion_id: string };
-
-/** Rows grouped by rater, each in the instrument's order of criteria, as the sheet set them. */
-function byRater<T extends Rated>(rows: T[], criteria: InstrumentCriterion[]): [string, T[]][] {
-  const order = (row: T) => criteria.findIndex((criterion) => criterion.id === row.criterion_id);
-  const groups = new Map<string, T[]>();
-  for (const row of rows) groups.set(row.rater, [...(groups.get(row.rater) ?? []), row]);
-  return [...groups.entries()].map(([rater, group]) => [
-    rater,
-    [...group].sort((a, b) => order(a) - order(b)),
-  ]);
+/** Each rater's name as their rating documents give it, by rater id. */
+export function raterNames(documents: RatingDocument[]): Map<string, string> {
+  return new Map(documents.map((document) => [document.rater, document.rater_name]));
 }
 
-function CriterionName({ id, criteria }: { id: string; criteria: InstrumentCriterion[] }) {
-  const found = criteria.find((criterion) => criterion.id === id);
-  return <span title={found?.question}>{found?.name ?? id}</span>;
+function CriterionName({ criterion }: { criterion: InstrumentCriterion }) {
+  return <span title={criterion.question}>{criterion.name}</span>;
 }
 
-/** Every rater's scores for one objective, criterion by criterion, with their comments. */
+function Comment({ text }: { text: string | null }) {
+  return text ? <p className="mt-0.5 text-xs text-(--ink-2)">{text}</p> : null;
+}
+
+/** One objective's scores: a row per criterion, a column per rater, comments under each score. */
 export function ObjectiveScores({
   scores,
   criteria,
+  names,
 }: {
   scores: CriterionScore[];
   criteria: InstrumentCriterion[];
+  names: Map<string, string>;
 }) {
-  if (scores.length === 0) return <p className="text-sm text-(--muted)">No scores for this objective.</p>;
+  if (scores.length === 0) return <p className="text-sm text-(--muted)">No scores.</p>;
+  const raters = ratersOf(scores);
   return (
-    <div className="space-y-3">
-      {byRater(scores, criteria).map(([rater, rows]) => (
-        <table key={rater} className="w-full text-left text-sm">
-          <caption className="pb-1 text-left text-xs font-semibold text-(--ink)">
-            {rater} · {rows[0].packet}
-          </caption>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.criterion_id} className="border-t border-(--line) align-top">
-                <td className="w-2/5 py-1 pr-3">
-                  <CriterionName id={row.criterion_id} criteria={criteria} />
-                </td>
-                <td className="py-1 pr-3 font-semibold whitespace-nowrap">{row.score} / 5</td>
-                <td className="py-1 text-(--ink-2)">{row.comment ?? "—"}</td>
-              </tr>
+    <div className="overflow-x-auto">
+      <table className={`${TABLE} table-fixed`}>
+        <thead>
+          <tr>
+            <th className={`${TH} w-2/5`}>Criterion</th>
+            {raters.map((rater) => (
+              <th key={rater} className={TH}>
+                {names.get(rater) ?? rater}
+              </th>
             ))}
-          </tbody>
-        </table>
-      ))}
+          </tr>
+        </thead>
+        <tbody>
+          {criteria.map((criterion) => (
+            <tr key={criterion.id}>
+              <th scope="row" className={ROW_HEAD}>
+                <CriterionName criterion={criterion} />
+              </th>
+              {raters.map((rater) => {
+                const score = cellOf(scores, rater, criterion.id);
+                return (
+                  <td key={rater} className={TD}>
+                    <span className="font-medium text-(--ink)">
+                      {score ? `${score.score} / 5` : "—"}
+                    </span>
+                    <Comment text={score?.comment ?? null} />
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
 
-/** Every rater's comparison for one objective, criterion by criterion, unblinded. */
+/** One objective's comparison: a row per criterion, a column per rater, in terms of P0 and P1. */
 export function ObjectiveJudgements({
   judgements,
   criteria,
-  noteLabel,
+  names,
 }: {
   judgements: ComparativeJudgement[];
   criteria: InstrumentCriterion[];
-  noteLabel: string;
+  names: Map<string, string>;
 }) {
-  if (judgements.length === 0) {
-    return <p className="text-sm text-(--muted)">No comparison was recorded for this objective.</p>;
-  }
+  if (judgements.length === 0) return <p className="text-sm text-(--muted)">No comparison.</p>;
+  const raters = ratersOf(judgements);
   return (
-    <div className="space-y-3">
-      {byRater(judgements, criteria).map(([rater, rows]) => (
-        <table key={rater} className="w-full text-left text-sm">
-          <caption className="pb-1 text-left text-xs font-semibold text-(--ink)">
-            {rater} · {rows[0].packet} · {noteLabel} was shown as {rows[0].shown_as}
-          </caption>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.criterion_id} className="border-t border-(--line) align-top">
-                <td className="w-2/5 py-1 pr-3">
-                  <CriterionName id={row.criterion_id} criteria={criteria} />
-                </td>
-                <td className="py-1 pr-3">{row.choice}</td>
-                <td className="py-1 pr-3 font-semibold">{row.favoured_condition ?? "neither"}</td>
-                <td className="py-1 text-(--ink-2)">{row.comment ?? "—"}</td>
-              </tr>
+    <div className="overflow-x-auto">
+      <table className={`${TABLE} table-fixed`}>
+        <thead>
+          <tr>
+            <th className={`${TH} w-2/5`}>Criterion</th>
+            {raters.map((rater) => (
+              <th key={rater} className={TH}>
+                {names.get(rater) ?? rater}
+              </th>
             ))}
-          </tbody>
-        </table>
-      ))}
+          </tr>
+        </thead>
+        <tbody>
+          {criteria.map((criterion) => (
+            <tr key={criterion.id}>
+              <th scope="row" className={ROW_HEAD}>
+                <CriterionName criterion={criterion} />
+              </th>
+              {raters.map((rater) => {
+                const judgement = cellOf(judgements, rater, criterion.id);
+                return (
+                  <td key={rater} className={TD}>
+                    <span
+                      className="font-medium text-(--ink)"
+                      title={
+                        judgement ? `${judgement.choice} (P1 was ${judgement.shown_as})` : undefined
+                      }
+                    >
+                      {judgement ? judgementLabel(judgement) : "—"}
+                    </span>
+                    <Comment text={judgement?.comment ?? null} />
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
 
-function answered(document: RatingDocument): string {
-  if (document.state === "untouched") return "returned with nothing answered";
-  if (document.state === "partial") {
-    return `${document.rows_unanswered} of ${document.marks + document.rows_unanswered} left unanswered`;
-  }
-  return "every row answered";
-}
+const SHORT: Record<RatingDocument["state"], string | null> = {
+  complete: null,
+  partial: "partly answered",
+  untouched: "returned unanswered",
+};
 
-/** Each rater's returned set: how much came back answered, when, and the closing comment. */
-export function RaterSets({
-  documents,
-  noteLabel,
-}: {
-  documents: RatingDocument[];
-  noteLabel: string;
-}) {
-  if (documents.length === 0) return <p className="text-sm text-(--muted)">No rater was given this note.</p>;
+/** Who rated the note: each rater's set, when they finished it, and any closing comment. */
+export function RaterSets({ documents }: { documents: RatingDocument[] }) {
+  if (documents.length === 0) return <p className="text-sm text-(--muted)">Not rated.</p>;
   return (
-    <ul className="space-y-2 text-sm">
+    <ul className="space-y-1 text-sm">
       {documents.map((document) => (
-        <li key={document.packet} className="space-y-1">
-          <p className="text-(--ink)">
-            <span className="font-semibold">{document.rater_name}</span> · {document.packet}
-            {document.shown_as ? ` · ${noteLabel} shown as ${document.shown_as}` : ""} ·{" "}
-            {answered(document)} ·{" "}
-            {document.date_completed ? `completed ${document.date_completed}` : "no completion date"}
-          </p>
+        <li key={document.packet}>
+          <span className="font-medium text-(--ink)">{document.rater_name}</span>
+          <span className="text-(--muted)">
+            {document.shown_as
+              ? ` · ${document.shown_as === "A" ? "A: P1 · B: P0" : "A: P0 · B: P1"}`
+              : ""}
+            {document.date_completed ? ` · ${document.date_completed}` : ""}
+          </span>
+          {SHORT[document.state] ? (
+            <span className="text-(--warning-ink)"> · {SHORT[document.state]}</span>
+          ) : null}
           {document.closing_comment ? (
-            <p className="rounded-md bg-(--sunken) p-2 text-(--ink-2)">
-              <span className="text-xs font-semibold uppercase tracking-wide text-(--muted)">
-                Closing comment ·{" "}
-              </span>
-              {document.closing_comment}
-            </p>
+            <p className="mt-0.5 text-(--ink-2)">“{document.closing_comment}”</p>
           ) : null}
         </li>
       ))}
@@ -148,7 +171,7 @@ export function InstrumentDetails({
 }) {
   return (
     <details className="text-sm text-(--ink-2)">
-      <summary className="cursor-pointer text-(--accent-deep)">
+      <summary className="cursor-pointer text-(--muted) hover:text-(--ink)">
         The criteria as the raters read them
       </summary>
       <div className="mt-2 space-y-3">
@@ -161,12 +184,14 @@ export function InstrumentDetails({
         </p>
         {criteria.map((criterion, index) => (
           <div key={criterion.id} className="space-y-1">
-            <p className="font-semibold text-(--ink)">
+            <p className="font-medium text-(--ink)">
               {index + 1}. {criterion.name}
             </p>
             <p>{criterion.question}</p>
             {comparative ? (
-              criterion.better ? <p className="text-xs">Better means: {criterion.better}</p> : null
+              criterion.better ? (
+                <p className="text-xs">Better means: {criterion.better}</p>
+              ) : null
             ) : (
               <ol className="list-decimal pl-5 text-xs">
                 {criterion.descriptors.map((descriptor) => (
