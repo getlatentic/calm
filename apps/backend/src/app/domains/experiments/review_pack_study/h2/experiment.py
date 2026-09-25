@@ -17,6 +17,7 @@ from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas i
 )
 from app.domains.experiments.application.store import ExperimentStoreFactory
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
+from app.domains.replay.application.recorder import replay_context
 
 from ..condition_runs.records import (
     CompletedConditionRun,
@@ -100,16 +101,26 @@ class H2Experiment:
         learner: FocalLearner,
     ) -> GeneratedReviewPack:
         """P1: the approved base adapted to this learner's objective states."""
-        return await self._personaliser.personalise(
-            session_plan=experiment.lesson.session_plan,
-            base_sections=_own_copy(experiment.base_pack.sections),
-            learner_states=learner.learner_states,
-            base_pack_id=experiment.base_pack.pack_id,
-            focal_learner_id=learner.focal_learner_id,
-            policy=profile_for(Hypothesis.H2, ConditionCode.P1).generation_policy(),
-            session_signals=learner.session_signals,
-            sources=experiment.lesson.sources,
-        )
+        run = experiment.run
+        with replay_context(
+            kind="experiment_condition",
+            correlation_id=run.execution_id,
+            experiment_id=run.experiment_id,
+            plan_version_id=run.plan_version_id,
+            hypothesis=Hypothesis.H2.value,
+            condition_code=ConditionCode.P1.value,
+            student_id=learner.focal_learner_id,
+        ):
+            return await self._personaliser.personalise(
+                session_plan=experiment.lesson.session_plan,
+                base_sections=_own_copy(experiment.base_pack.sections),
+                learner_states=learner.learner_states,
+                base_pack_id=experiment.base_pack.pack_id,
+                focal_learner_id=learner.focal_learner_id,
+                policy=profile_for(Hypothesis.H2, ConditionCode.P1).generation_policy(),
+                session_signals=learner.session_signals,
+                sources=experiment.lesson.sources,
+            )
 
     async def _save_condition_runs(
         self,

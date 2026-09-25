@@ -20,6 +20,7 @@ from app.domains.artefacts.lesson_note.domain.note import (
     NoteSection,
     NoteStepDraft,
 )
+from app.domains.replay.application.recorder import replay_context
 from app.shared.json_types import JsonObject
 from app.shared.readers import reader_for
 from app.shared.session_plan_view import SessionPlanView
@@ -121,9 +122,12 @@ class DraftLessonNote:
         if specification.kind is not ArtefactType.LESSON_NOTE:
             raise ValueError(f"not_a_lesson_note_specification:{specification.kind.value}")
         brief = specification.brief(reader_for(lesson.grade))
-        written = await asyncio.gather(
-            *(self._writer.write(brief=brief, lesson=lesson, step=step) for step in steps)
-        )
+        with replay_context(
+            kind="lesson_note", correlation_id=plan_version_id, plan_version_id=plan_version_id
+        ):
+            written = await asyncio.gather(
+                *(self._writer.write(brief=brief, lesson=lesson, step=step) for step in steps)
+            )
         return LessonNote(
             plan_version_id=plan_version_id,
             sections=[
