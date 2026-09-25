@@ -64,6 +64,14 @@ class VisualBlock(ContentBase):
         return self
 
 
+class PlannerExplanationBlock(ContentBase):
+    # A plan records its grounding per step, in its evidence plans, so the planner is not
+    # offered ``source_refs``: shown on one block kind, a model extends it to the others,
+    # which the strict schema then rejects.
+    type: Literal["explanation"]
+    content: str = Field(..., description="Markdown explanation text.")
+
+
 class PlannerVisualBlock(ContentBase):
     type: Literal["visual"]
     variant: Literal["image", "diagram_clock", "diagram_number_line"]
@@ -103,7 +111,7 @@ ContentBlock = Annotated[
     Field(discriminator="type"),
 ]
 PlannerContentBlock = Annotated[
-    ExplanationBlock | PlannerVisualBlock | WorkedExampleBlock | PracticeBlock,
+    PlannerExplanationBlock | PlannerVisualBlock | WorkedExampleBlock | PracticeBlock,
     Field(discriminator="type"),
 ]
 

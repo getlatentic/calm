@@ -1,8 +1,10 @@
+import json
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import dspy
 import pytest
+from pydantic import ValidationError
 
 from app.domains.artefacts.types.lesson_plan.drafting.application.precompute import (
     InfrastructureArtifactCache,
@@ -38,6 +40,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
     CandidateKCPlan,
     CoreStepBlueprint,
     LessonPlanObjective,
+    PlannerPlanStep,
     StepEvidencePlan,
 )
 
@@ -456,6 +459,72 @@ def test_global_drafting_module_validates_core_step_output():
             evidence_by_objective={"lop01": evidence_plan},
             assessment_by_objective={},
             request=_prepared_inputs(),
+        )
+
+
+def test_a_retried_core_step_is_told_what_the_previous_attempt_got_wrong():
+    module = CachedLessonDraftingModule(final_writer_mode="chain_of_thought")
+    seen: list[list[str]] = []
+
+    def core_step_writer(**inputs):
+        seen.append(inputs["prior_violations"])
+        return SimpleNamespace(
+            core_step={
+                "step_id": "step01",
+                "step_kind": "core",
+                "kc_type": "concept",
+                "lesson_objective_id": "lop01",
+                "title": "Teach percentage meaning",
+                "content": "Explain what a percentage is.",
+                "blocks": [{"id": "b1", "type": "explanation", "content": "Per hundred."}],
+                "estimated_minutes": 10,
+                "activities": [
+                    {"who": "teacher", "what": "Explain."},
+                    {"who": "student", "what": "Listen."},
+                ],
+            }
+        )
+
+    module.core_step_writer = core_step_writer
+    evidence_plan = StepEvidencePlan.model_validate(
+        {
+            "lesson_objective_id": "lop01",
+            "selected_record_ids": ["tb-def-01"],
+            "concept_record_ids": ["tb-def-01"],
+        }
+    )
+
+    module._draft_core_steps(
+        lesson_structure=_drafting_lesson_structure(),
+        evidence_by_objective={"lop01": evidence_plan},
+        assessment_by_objective={},
+        request=_prepared_inputs(),
+        prior_violations=["structural_violation: blocks.1.worked_example.source_refs"],
+    )
+
+    assert seen == [["structural_violation: blocks.1.worked_example.source_refs"]]
+
+
+def test_the_planner_is_offered_no_source_refs_on_any_block():
+    schema = json.dumps(PlannerPlanStep.model_json_schema())
+
+    assert "source_refs" not in schema
+    with pytest.raises(ValidationError, match="source_refs"):
+        PlannerPlanStep.model_validate(
+            {
+                "step_id": "step01",
+                "step_role": "intro",
+                "title": "Warm-up",
+                "content": "Recall.",
+                "blocks": [
+                    {"id": "b1", "type": "explanation", "content": "x", "source_refs": ["r1"]}
+                ],
+                "estimated_minutes": 5,
+                "activities": [
+                    {"who": "teacher", "what": "Ask."},
+                    {"who": "student", "what": "Answer."},
+                ],
+            }
         )
 
 

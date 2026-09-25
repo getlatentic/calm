@@ -45,6 +45,10 @@ class GenerateCoreStepSignature(dspy.Signature):
     target_assessment = dspy.InputField(
         desc="The pre-designed assessment item this step must prepare students for."
     )
+    prior_violations = dspy.InputField(
+        desc="Violations found in the PREVIOUS attempt at this lesson (empty on the first "
+        "attempt). If non-empty, FIX every one that concerns this step."
+    )
 
     core_step: PlannerPlanStep = dspy.OutputField(
         desc=(
