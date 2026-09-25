@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import cast
 
 import dspy
 
@@ -66,13 +65,10 @@ def composition_contract(base: type[dspy.Signature]) -> type[dspy.Signature]:
         dspy.OutputField(desc="True once the whole section is written into the draft."),
         type_=bool,
     )
-    return cast(
-        "type[dspy.Signature]",
-        dspy.make_signature(
-            contract.fields,
-            base.instructions + COMPOSITION_INSTRUCTIONS,
-            signature_name=f"Compose{base.__name__}",
-        ),
+    return dspy.make_signature(
+        contract.fields,
+        base.instructions + COMPOSITION_INSTRUCTIONS,
+        signature_name=f"Compose{base.__name__}",
     )
 
 
