@@ -16,9 +16,9 @@ from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.artefacts.core.domain.types import ArtefactType
 from app.domains.artefacts.specifications.seed import seed_specification
 from app.domains.assessments.application.diagnostic_generator import DiagnosticItemGenerator
+from app.domains.assessments.domain.option_order import placed
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.replay.application.recorder import replay_context
-from app.shared.json_types import JsonObject
 from app.shared.readers import reader_for
 from app.shared.session_plan_view import LessonPlanObjectiveView, SessionPlanView
 
@@ -168,20 +168,21 @@ class DiagnosticGenerationService:
             for item in items:
                 if item.correct_option not in item.options:
                     continue  # skip malformed item
-                distractors: JsonObject = {
+                distractors = {
                     key: code
                     for key, code in item.distractor_misconceptions.items()
                     if key in item.options and key != item.correct_option
                 }
+                options = placed(item.options, item.correct_option, distractors, stem=item.stem)
                 payloads.append(
                     {
                         "subtopic_id": subtopic_id,
                         "plan_version_id": plan_version_id,
                         "lesson_objective_id": objective.lesson_objective_id,
                         "stem": item.stem,
-                        "correct_option": item.correct_option,
-                        "options": item.options,
-                        "option_misconceptions": distractors or None,
+                        "correct_option": options.correct_option,
+                        "options": options.options,
+                        "option_misconceptions": options.misconceptions or None,
                         "difficulty": item.difficulty,
                     }
                 )

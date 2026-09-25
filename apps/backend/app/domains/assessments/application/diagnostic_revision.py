@@ -17,6 +17,7 @@ from typing import Literal
 import dspy
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.domains.assessments.domain.option_order import placed
 from app.domains.replay.application.recorder import replay_context
 from app.infra.dspy_lm import build_dspy_lm
 
@@ -93,12 +94,16 @@ def _well_formed(item: DiagnosticItemForRevision) -> bool:
 
 
 def _clean(item: DiagnosticItemForRevision) -> DiagnosticItemForRevision:
-    """Keep only distractor codes that name a real wrong option."""
-    item.distractor_misconceptions = {
+    """Keep only distractor codes that name a real wrong option, and place the answer."""
+    codes = {
         key: code
         for key, code in item.distractor_misconceptions.items()
         if key in item.options and key != item.correct_option
     }
+    options = placed(item.options, item.correct_option, codes, stem=item.stem)
+    item.options = options.options
+    item.correct_option = options.correct_option
+    item.distractor_misconceptions = options.misconceptions
     return item
 
 
