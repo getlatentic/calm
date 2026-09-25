@@ -7,6 +7,7 @@ form a note is read in, by a teacher and by generation alike.
 
 from __future__ import annotations
 
+import re
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -53,6 +54,25 @@ class ClassQuestion(BaseModel):
     expected_answer: str = Field(..., min_length=1)
 
 
+#: A region of maths, where ``\n`` may begin a command such as ``\neq``.
+_MATH = re.compile(r"(\$\$.*?\$\$|\$[^$]*\$)", re.DOTALL)
+#: A written-out newline, not the start of a command: those go on in lowercase (``\newline``).
+_WRITTEN_NEWLINE = re.compile(r"\\n(?![a-z])")
+
+
+def with_line_breaks(text: str) -> str:
+    r"""The text with each written-out ``\n`` made a line break, where it cannot be maths.
+
+    A model writing a JSON string sometimes escapes its newlines twice, which leaves the two
+    characters in the text. Maths keeps them: inside delimiters, and wherever they begin a
+    command, since a source's own delimiters are not always paired.
+    """
+    return "".join(
+        part if _MATH.fullmatch(part) else _WRITTEN_NEWLINE.sub("\n", part)
+        for part in _MATH.split(text)
+    )
+
+
 class NoteStepDraft(BaseModel):
     """One step's note as the drafting model writes it, before it becomes markdown."""
 
@@ -80,4 +100,4 @@ class NoteStepDraft(BaseModel):
             )
             parts.append(f"#### Questions for the class\n\n{questions}")
         parts.append(f"#### On the board\n\n{self.board_summary}")
-        return "\n\n".join(parts)
+        return with_line_breaks("\n\n".join(parts))
