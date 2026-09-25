@@ -48,7 +48,7 @@ export function PendingPackList({ packs, isLoading }: PendingPackListProps) {
             </div>
             <p className="text-xs text-(--muted)">{packMeta(pack)}</p>
             <p className="text-xs text-(--muted)">
-              Student: {pack.learner_id ?? "—"}
+              Student: {pack.learner_name ?? pack.learner_id ?? "—"}
             </p>
           </div>
           <Link href={`/research/teacher/pack-reviews/${pack.artefact_id}`}>

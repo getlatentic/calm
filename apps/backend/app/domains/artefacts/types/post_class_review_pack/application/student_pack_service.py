@@ -39,6 +39,9 @@ from app.domains.artefacts.types.post_class_review_pack.application.grounding im
     chosen_grounding,
     recorded_grounding,
 )
+from app.domains.artefacts.types.post_class_review_pack.application.learner_names import (
+    learner_names,
+)
 from app.domains.artefacts.types.post_class_review_pack.application.learner_state_input import (
     to_session_signals,
     to_spec_objective_state,
@@ -359,17 +362,8 @@ class StudentPackGenerationService:
         missing = sorted(submitters - have_pack)
         if not missing:
             return []
-        name_rows = (
-            await db.execute(
-                select(LearnerProfile.student_id, LearnerProfile.full_name).where(
-                    LearnerProfile.student_id.in_(missing)
-                )
-            )
-        ).all()
-        names = {student_id: full_name for student_id, full_name in name_rows}
-        return [
-            MissingPackStudent(student_id=sid, full_name=names.get(sid, sid)) for sid in missing
-        ]
+        names = await learner_names(db, missing)
+        return [MissingPackStudent(student_id=sid, full_name=names[sid]) for sid in missing]
 
     def _materialise(
         self,

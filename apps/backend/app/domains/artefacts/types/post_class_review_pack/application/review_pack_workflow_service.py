@@ -15,11 +15,13 @@ Two route-facing decisions live here so the HTTP layer can stay pure transport:
 
 from __future__ import annotations
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.application.build_jobs import ArtefactLifecycleManager
 from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.types.post_class_review_pack.application.learner_names import (
+    learner_names,
+)
 from app.domains.artefacts.types.post_class_review_pack.application.learner_pack_gate import (
     LearnerPackGate,
 )
@@ -29,7 +31,6 @@ from app.domains.artefacts.types.post_class_review_pack.application.student_pack
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.models import (
     StudentPackGeneration,
 )
-from app.domains.learners.models import LearnerProfile
 
 
 class ReviewPackWorkflowService:
@@ -110,15 +111,8 @@ class ReviewPackWorkflowService:
         jobs = await self.gate.jobs.latest_statuses(db, plan_version_id=plan_version_id)
         if not jobs:
             return []
-        name_rows = (
-            await db.execute(
-                select(LearnerProfile.student_id, LearnerProfile.full_name).where(
-                    LearnerProfile.student_id.in_([job.student_id for job in jobs])
-                )
-            )
-        ).all()
-        names = {student_id: full_name for student_id, full_name in name_rows}
-        return [(job, names.get(job.student_id, job.student_id)) for job in jobs]
+        names = await learner_names(db, [job.student_id for job in jobs])
+        return [(job, names[job.student_id]) for job in jobs]
 
     @staticmethod
     def _resolve_visibility(*, learner_id: str | None, review_status: str | None) -> str | None:

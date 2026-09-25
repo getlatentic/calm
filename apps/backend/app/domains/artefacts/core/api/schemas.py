@@ -16,6 +16,8 @@ class ArtefactResponse(BaseModel):
     plan_version_id: str
     artefact_plan_id: str | None = None
     learner_id: str | None = None
+    #: The student's name, where a teacher reviews their pack.
+    learner_name: str | None = None
     manifest: JsonObject
     artefact_refs: JsonObject | None = None
     review_status: str | None = None

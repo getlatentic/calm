@@ -25,6 +25,7 @@ export function usePackReview(artefactId: string | undefined) {
     onSuccess: (artefact) => {
       queryClient.setQueryData<PackArtefact>(packKey, artefact);
       void queryClient.invalidateQueries({ queryKey: ["pendingPacks"] });
+      void queryClient.invalidateQueries({ queryKey: ["pendingStudentNotes"] });
     },
     onError: (error: unknown) => {
       // On a stale-approve conflict, refetch so the teacher sees the current (revised)

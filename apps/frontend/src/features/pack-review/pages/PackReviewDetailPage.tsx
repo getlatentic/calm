@@ -60,7 +60,7 @@ export default function PackReviewDetailPage({ artefactId }: { artefactId: strin
           <p className="text-sm text-(--muted)">
             {isBasePack
               ? "Class base — personalised revision notes start from this once accepted."
-              : `Student: ${pack.learner_id}`}
+              : `Student: ${pack.learner_name ?? pack.learner_id}`}
           </p>
           <Badge variant={isApproved ? "success" : "warning"}>
             {isApproved ? "Approved" : "Pending approval"}
@@ -88,7 +88,8 @@ export default function PackReviewDetailPage({ artefactId }: { artefactId: strin
         <p className="mb-4 text-sm text-(--danger)">Approval failed — please try again.</p>
       ) : null}
 
-      {isBasePack ? (
+      {/* Students' notes are built from the approved class note, never before it. */}
+      {isBasePack && isApproved ? (
         <div className="mb-6">
           <MissingPackPanel planVersionId={pack.plan_version_id} />
         </div>
