@@ -86,3 +86,6 @@ apps/backend/experiments/h1_condition_eval/runs/*/blind-separability.json
 # The run record, the packets and the judgments are committed; these are not.
 apps/backend/experiments/h1_condition_eval/runs/*/workspace/
 apps/backend/experiments/h1_condition_eval/runs/*/sessions/
+
+# Playwright CLI output: page snapshots and downloads from browser sessions.
+.playwright-cli/

@@ -11,10 +11,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
 from app.domains.experiments.infrastructure.study_import_models import StudyImport
-from data_migrations import msc_study_import
-from data_migrations.msc_study_import import bring_in_the_study
 from experiments.study_import.dataset import LESSON_PLANS, RATINGS, DatasetMismatchError
 from experiments.study_import.release import PinnedDataset, check_pinned
+from migrations.data import msc_study_import
+from migrations.data.msc_study_import import bring_in_the_study
 from tests.study_release import seed_curriculum, write_release
 
 

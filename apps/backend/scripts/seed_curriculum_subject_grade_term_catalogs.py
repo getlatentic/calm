@@ -15,7 +15,7 @@ from __future__ import annotations
 import sys
 
 from app.db.session import sync_engine
-from data_migrations.p57b_curriculum_string_catalogs_backfill import (
+from migrations.data.p57b_curriculum_string_catalogs_backfill import (
     backfill_curriculum_string_catalogs,
 )
 

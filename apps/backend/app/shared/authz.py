@@ -51,7 +51,7 @@ CASBIN_ROLE_STUDENT = "student"
 # Maps a ``users.role`` storage value to its Casbin policy role. The single source
 # for both ``casbin_role_for`` (request-time translation) and ``grant_role_to_user``
 # (the per-user grant on onboarding); mirrors
-# ``data_migrations/casbin_policy_seed._USER_ROLE_TO_CASBIN`` (the bulk re-seed).
+# ``migrations/data/casbin_policy_seed._USER_ROLE_TO_CASBIN`` (the bulk re-seed).
 _USER_ROLE_TO_CASBIN: dict[str, str] = {
     "research_manager": CASBIN_ROLE_RESEARCHER,
     "teacher": CASBIN_ROLE_TEACHER,

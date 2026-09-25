@@ -17,7 +17,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 from app.domains.assessments.infrastructure.repository import ClassTestMaterials
 from app.domains.assessments.infrastructure.wiring import build_diagnostic_service
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
-from data_migrations.class_test_material_backfill import backfill_class_test_materials
+from migrations.data.class_test_material_backfill import backfill_class_test_materials
 
 
 def _plan(version_id: str, *, released: bool = False) -> PlanVersion:

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
 
 # The whole ORM model graph loads here, before any router imports a domain: loading the
 # experiments and artefacts packages in the other order trips a circular import between them.
@@ -14,22 +13,19 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.config import STATIC_DIR
 from app.cors import build_cors_origin_regex
 from app.dspy_setup import configure_dspy
 from app.lifespan import lifespan
 from app.router import api_router
 from app.shared.concluded import ConcludedLessonError
 
-#: Local copies of the textbook's figures, served from here. The frontend points each figure
-#: at its copy under /static/figures/, and at the original URL for the rest.
-_STATIC_DIR = Path(__file__).resolve().parents[1] / "static"
-
 
 def create_app() -> FastAPI:
     configure_dspy()
     app = FastAPI(title="Backend API", version="0.1.0", lifespan=lifespan)
     _allow_the_frontend(app)
-    app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     app.add_exception_handler(ConcludedLessonError, _concluded_lesson)
     app.include_router(api_router)
     return app

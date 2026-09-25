@@ -139,8 +139,8 @@ extend-immutable-calls = [
 "tests/**" = ["ANN", "BLE", "C901", "D", "PLR0912", "PLR0915"]
 "scripts/**" = ["ANN", "BLE", "C901", "D", "PLR0912", "PLR0915"]
 "experiments/**" = ["ANN", "BLE", "C901", "D", "PLR0912", "PLR0915"]
-"data_migrations/**" = ["C901", "D", "PLR0912", "PLR0915"]
-"alembic/**" = ["C901", "D", "PLR0912", "PLR0915"]
+"migrations/data/**" = ["C901", "D", "PLR0912", "PLR0915"]
+"migrations/schema/**" = ["C901", "D", "PLR0912", "PLR0915"]
 # --- Existing complexity debt in product code: BURN DOWN per docs/audit.md. ---
 # The gate stays enabled repo-wide so new/other functions are caught; these
 # specific files house the known-complex functions pending refactor.
@@ -215,7 +215,7 @@ skip_covered = false
 
 # --- bandit: scan product code only; annotate true findings with `# nosec <id>` ---
 [tool.bandit]
-exclude_dirs = ["tests", "scripts", "experiments", ".venv", "alembic"]
+exclude_dirs = ["tests", "scripts", "experiments", ".venv", "migrations"]
 # B311: `random` is used for synthetic research data, never crypto.
 # B406: `xml.sax.saxutils.escape` escapes text for the reportlab PDF fallback; it does
 # not parse untrusted XML.
@@ -251,8 +251,8 @@ ignore-paths = [
     "^tests/.*$",
     "^scripts/.*$",
     "^experiments/.*$",
-    "^alembic/.*$",
-    "^data_migrations/.*$",
+    "^migrations/schema/.*$",
+    "^migrations/data/.*$",
 ]
 # C-extension / dynamic-attribute libraries: pylint can't introspect their
 # runtime-built objects from source, so without this every `dspy.X`, `litellm.Y`,

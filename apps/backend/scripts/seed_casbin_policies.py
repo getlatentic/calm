@@ -14,7 +14,7 @@ from __future__ import annotations
 import sys
 
 from app.db.session import sync_engine
-from data_migrations.casbin_policy_seed import seed_casbin_policies
+from migrations.data.casbin_policy_seed import seed_casbin_policies
 
 
 def main() -> int:

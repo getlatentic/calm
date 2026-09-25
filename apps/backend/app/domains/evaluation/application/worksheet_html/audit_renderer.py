@@ -27,7 +27,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import cast
 
-from app.config import CONFIG
+from app.config import CONFIG, STATIC_DIR
 from app.domains.evaluation.application.source_record_format import friendly_source_record_id
 from app.domains.evaluation.application.worksheet_html.renderer import (
     _jinja_environment,
@@ -49,7 +49,7 @@ _TEMPLATE_NAME = "audit_pack.html.j2"
 # in CI + offline). Non-matching URLs pass through; WeasyPrint's default URL
 # fetcher then handles them.
 _TEXTBOOK_CDN_HOSTS = re.compile(r"electricbookworks\.github\.io|siyavula")
-_FIGURE_CACHE_DIR = Path(__file__).resolve().parents[5] / "static" / "figures"
+_FIGURE_CACHE_DIR = STATIC_DIR / "figures"
 
 
 def render_source_audit_pack_html_pdf(detail: Mapping[str, object]) -> bytes:
@@ -64,7 +64,6 @@ def render_source_audit_pack_html_pdf(detail: Mapping[str, object]) -> bytes:
     from weasyprint import HTML  # imported lazily so the native-lib path is set first
 
     html = _render_html(detail)
-    from pathlib import Path
 
     package_dir = Path(__file__).resolve().parent
     return cast(bytes, HTML(string=html, base_url=str(package_dir)).write_pdf())
@@ -143,7 +142,7 @@ def _resolve_figure_src(url: str) -> str:
     Mirrors the frontend ``localFigureSrc`` (``src/shared/components/renderer/
     VisualBlock.tsx``): if the URL host belongs to one of the bundled textbook
     CDNs (electricbookworks / siyavula) and the basename exists under
-    ``apps/backend/static/figures/``, return a ``file://`` URL pointing at the
+    ``app/static/figures/``, return a ``file://`` URL pointing at the
     cached file so WeasyPrint can load it from disk (fast, offline-safe). All
     other URLs pass through unchanged and WeasyPrint's default URL fetcher
     handles them. Falls back to the original URL on any path-shaped surprise so

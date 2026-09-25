@@ -11,10 +11,9 @@ later op with these checks makes ``alembic upgrade head`` work on BOTH a fresh D
 
 from __future__ import annotations
 
+from alembic import op
 from sqlalchemy import inspect
 from sqlalchemy.engine import Inspector
-
-from alembic import op
 
 
 def _inspector() -> Inspector:

@@ -3,7 +3,7 @@
 Two layers under test:
 
 1. Casbin policy — does each role get the verbs it's supposed to, declared in
-   ``data_migrations/casbin_policy_seed.py``? The fixture below feeds the same
+   ``migrations/data/casbin_policy_seed.py``? The fixture below feeds the same
    policy text into an in-memory ``StringAdapter`` so the test doesn't need the
    DB-backed adapter (the upstream adapter is exercised in production).
 2. ``check_scope`` — does the Python-side per-instance check do the right thing

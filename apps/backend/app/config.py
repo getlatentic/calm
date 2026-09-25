@@ -15,6 +15,8 @@ the only env-sourced config lives in ``app/db/config.py``.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic_settings import (
     BaseSettings,
@@ -45,6 +47,11 @@ class _NoEnvSettings(BaseSettings):
     ) -> tuple[PydanticBaseSettingsSource, ...]:
         # Only honour values passed at construction; ignore env, .env, secrets.
         return (init_settings,)
+
+
+#: Files the API serves at /static: local copies of the textbook's figures. The frontend
+#: points each figure at its copy under /static/figures/, and at the original URL for the rest.
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
 class LessonPlanConfig(BaseModel):

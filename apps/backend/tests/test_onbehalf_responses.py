@@ -65,7 +65,7 @@ def test_request_requires_exactly_one_mode() -> None:
 
 
 def test_enter_on_behalf_capability_is_seeded() -> None:
-    from data_migrations.casbin_policy_seed import _CAPABILITY_POLICIES, CASBIN_ROLE_TEACHER
+    from migrations.data.casbin_policy_seed import _CAPABILITY_POLICIES, CASBIN_ROLE_TEACHER
 
     assert (CASBIN_ROLE_TEACHER, "submission:*", "enter_on_behalf") in _CAPABILITY_POLICIES
 

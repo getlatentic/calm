@@ -23,15 +23,14 @@ uv run pytest                          # the tests (one run at a time: they shar
 | `app/infra/` | Shared plumbing: the job queue, progress events, model clients. |
 | `app/db/` | Engine, sessions and the ORM model registry. |
 | `app/shared/` | Small types and helpers the domains share. |
+| `app/static/` | Local copies of textbook figures, served at `/static`. |
 
 **Everything else supports the application:**
 
 | Path | What it is |
 |---|---|
 | `tests/` | The test suite. |
-| `alembic/` | Schema migrations (`uv run alembic upgrade head`). |
-| `data_migrations/` | Data changes, each run separately from the schema migrations. |
+| `migrations/` | Changes to the database: `schema/` (Alembic, `uv run alembic upgrade head`) and `data/` (data changes, each a module run on deploy or by hand). |
 | `scripts/` | One-off command-line tools: seeding, imports, builds. |
 | `experiments/` | The research harnesses behind the thesis; their runs are versioned by DVC (`experiments/README.md`). |
 | `docs/` | Design notes: boundaries, vocabulary, the generation call stack. |
-| `static/` | Local copies of textbook figures, served at `/static`. |

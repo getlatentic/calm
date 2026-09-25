@@ -14,7 +14,7 @@ from __future__ import annotations
 import sys
 
 from app.db.session import sync_engine
-from data_migrations.p57_research_lesson_period_fixture import (
+from migrations.data.p57_research_lesson_period_fixture import (
     seed_research_lesson_period_fixture,
 )
 

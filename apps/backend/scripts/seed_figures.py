@@ -14,7 +14,7 @@ import sys
 
 from app.db.session import sync_engine
 from app.shared.tikz_svg import tikz_available, tikz_to_svg
-from data_migrations.figure_registry import draw_pending, register_stored_drawings
+from migrations.data.figure_registry import draw_pending, register_stored_drawings
 
 
 def main() -> int:
