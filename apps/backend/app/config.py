@@ -49,6 +49,9 @@ class _NoEnvSettings(BaseSettings):
         return (init_settings,)
 
 
+#: ``apps/backend``: the backend's local, untracked working data lives under it.
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+
 #: Files the API serves at /static: local copies of the textbook's figures. The frontend
 #: points each figure at its copy under /static/figures/, and at the original URL for the rest.
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -63,8 +66,10 @@ class LessonPlanConfig(BaseModel):
     evidence_selection_strategy: str = "cached"
     # Bounded in-loop self-correction (refine) attempts, shared by both layers.
     max_refine_attempts: int = 3
-    # None -> the diagnostic writer's default location.
-    diagnostics_dir: str | None = None
+    # One markdown log per plan generation, for reading a generation back.
+    diagnostics_dir: Path = BACKEND_DIR / ".diagnostics" / "lesson-plans"
+    # Planning infrastructure precomputed per subtopic (docs/lesson-plan-infrastructure-cache.md).
+    infrastructure_cache_dir: Path = BACKEND_DIR / ".cache" / "lesson-plan-infrastructure"
     # Observability toggles (were LESSON_PLAN_DSPY_STATUS / LESSON_PLAN_RLM_VERBOSE).
     dspy_status_logging: bool = True
     rlm_verbose: bool = True

@@ -56,6 +56,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import cast
 
+from app.config import CONFIG
 from app.domains.artefacts.types.lesson_plan.drafting.application.precompute.types import (
     CacheMetadata,
     KCPlanningResult,
@@ -86,9 +87,7 @@ class InfrastructureArtifactCache:
         *,
         model_name: str | None = None,
     ) -> None:
-        self._dir = cache_dir or (
-            Path(__file__).resolve().parents[5] / ".cache" / "lesson-plan-infrastructure"
-        )
+        self._dir = cache_dir or CONFIG.lesson_plan.infrastructure_cache_dir
         self._dir.mkdir(parents=True, exist_ok=True)
         self._model_name = model_name
 

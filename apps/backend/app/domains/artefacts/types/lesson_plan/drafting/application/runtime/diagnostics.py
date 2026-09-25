@@ -84,10 +84,7 @@ def _append_json_block(lines: list[str], heading: str, value: object) -> None:
 
 class DiagnosticLogWriter:
     def output_dir(self) -> Path:
-        configured_path = (CONFIG.lesson_plan.diagnostics_dir or "").strip()
-        if configured_path:
-            return Path(configured_path).expanduser()
-        return Path(__file__).resolve().parents[5] / ".diagnostics" / "lesson-plans"
+        return CONFIG.lesson_plan.diagnostics_dir
 
     def write(
         self,
