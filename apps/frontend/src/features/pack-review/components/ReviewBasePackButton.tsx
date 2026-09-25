@@ -3,6 +3,13 @@ import { useRouter } from "@/shared/router";
 import { Button } from "@/shared/components/ui/Button";
 
 import { useGenerateContent } from "@/features/content/hooks/useContent";
+import { parseGenerateError } from "@/features/lesson-plan/components/GeneratorStatus";
+
+/** Why a class note could not be made, when the teacher can act on the reason. */
+const REFUSALS: Record<string, string> = {
+  class_revision_note_is_made_by_the_lessons_experiment:
+    "Made in this lesson's preparation, by “Create the class revision note”.",
+};
 
 /**
  * Opens the class-level revision note for a lesson so the teacher can review, revise and
@@ -29,7 +36,9 @@ export function ReviewBasePackButton({ planVersionId }: { planVersionId: string 
         {note.isPending ? "Writing the revision note…" : "Review the revision note"}
       </Button>
       {note.isError ? (
-        <span className="text-xs text-(--danger-ink)">Couldn&apos;t make it — try again.</span>
+        <span className="text-xs text-(--danger-ink)">
+          {REFUSALS[parseGenerateError(note.error)] ?? "Couldn't make it — try again."}
+        </span>
       ) : null}
     </span>
   );

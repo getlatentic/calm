@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from datetime import datetime, timezone
 
 import pytest
@@ -24,6 +25,8 @@ from app.domains.content.domain.types import ContentType, Level
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.wiring import content_kinds
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
+from app.domains.experiments.domain.types import ExperimentLifecycleStatus
+from app.domains.experiments.infrastructure.models import Experiment
 from data_migrations.content_specification_seed import seed_content_specifications
 
 PLAN = "LPV-M1"
@@ -180,6 +183,65 @@ async def test_generation_goes_to_the_types_generator_with_the_revision_notes_ch
                 choices=choice,
             )
         assert not_a_revision_note.value.status_code == 422
+
+
+async def _experiment_on_the_lesson(db, status: ExperimentLifecycleStatus) -> None:  # type: ignore[no-untyped-def]
+    db.add(
+        Experiment(
+            id=uuid.uuid4(),
+            experiment_id=f"EXP-{uuid.uuid4().hex[:8]}",
+            experiment_code=f"CONTENT-{uuid.uuid4().hex[:8]}",
+            investigation_db_id=uuid.uuid4(),
+            teacher_workspace_id=uuid.uuid4(),
+            plan_version_id=PLAN,
+            lifecycle_status=status,
+        )
+    )
+    await db.flush()
+
+
+async def _generate_class_note(db, service: ContentService):  # type: ignore[no-untyped-def]
+    return await service.generate(
+        db,
+        plan_version_id=PLAN,
+        type=ContentType.REVISION_NOTE,
+        level=Level.CLASS,
+        choices=GenerationChoices(),
+    )
+
+
+@pytest.mark.asyncio
+async def test_a_running_experiment_s_lesson_gets_its_class_note_from_the_experiment(db) -> None:
+    await _seed(db)
+    await db.execute(text("DELETE FROM artefacts WHERE artefact_id = 'AT-pack'"))
+    await _experiment_on_the_lesson(db, ExperimentLifecycleStatus.ACTIVE)
+    generator = _Generator("AT-pack")
+
+    with pytest.raises(ContentError) as refused:
+        await _generate_class_note(db, _service(generator=generator))
+
+    assert (refused.value.status_code, refused.value.detail) == (
+        409,
+        "class_revision_note_is_made_by_the_lessons_experiment",
+    )
+    assert generator.calls == []
+
+
+@pytest.mark.asyncio
+async def test_a_lesson_s_existing_class_note_or_ended_experiment_leaves_generation_open(
+    db,
+) -> None:
+    await _seed(db)
+    await _experiment_on_the_lesson(db, ExperimentLifecycleStatus.ACTIVE)
+
+    existing = await _generate_class_note(db, _service())
+
+    await db.execute(text("DELETE FROM artefacts WHERE artefact_id = 'AT-pack'"))
+    await db.execute(text("UPDATE experiments SET lifecycle_status = 'ended'"))
+    after_the_study = await _generate_class_note(db, _service(generator=_Generator("AT-learner")))
+
+    assert existing.record.content_id == "AT-pack"
+    assert after_the_study.record.content_id == "AT-learner"
 
 
 @pytest.mark.asyncio

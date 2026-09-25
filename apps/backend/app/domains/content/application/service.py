@@ -37,6 +37,14 @@ class ContentService:
         if await self._records.concluded(db, plan_version_id):
             raise ContentError(409, ConcludedLessonError.detail)
 
+    async def _refuse_a_second_class_pack(
+        self, db: AsyncSession, plan_version_id: str, type: ContentType, level: Level
+    ) -> None:
+        if type is not ContentType.REVISION_NOTE or level is not Level.CLASS:
+            return
+        if await self._records.class_pack_awaits_its_experiment(db, plan_version_id):
+            raise ContentError(409, "class_revision_note_is_made_by_the_lessons_experiment")
+
     async def record(self, db: AsyncSession, content_id: str) -> ContentRecord:
         found = await self._records.get(db, content_id)
         if found is None:
@@ -103,6 +111,7 @@ class ContentService:
         if choices.made() and type is not ContentType.REVISION_NOTE:
             raise ContentError(422, "generation_choices_apply_to_the_revision_note_only")
         await self._refuse_if_concluded(db, plan_version_id)
+        await self._refuse_a_second_class_pack(db, plan_version_id, type, level)
         generator = self._generators.get(type)
         if generator is None:
             raise ContentError(422, f"{type.value}_is_not_generated_from_a_plan_version")
