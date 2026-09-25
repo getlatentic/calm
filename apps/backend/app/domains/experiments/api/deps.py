@@ -48,7 +48,7 @@ from app.domains.experiments.application.launch_ports import (
 from app.domains.experiments.application.lookups import ExecutionIdentityReader
 from app.domains.experiments.application.packet_export_store import PacketExportStore
 from app.domains.experiments.application.service import ExperimentApplicationQueries
-from app.domains.experiments.application.study_record import StudyRecordReader
+from app.domains.experiments.application.study_record import StudyRecordQuery
 from app.domains.experiments.application.workflow_query import ExperimentWorkflowQuery
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.experiments.infrastructure.sqlalchemy_execution_launch_store import (
@@ -203,6 +203,9 @@ def experiment_workflow_query(
     return ExperimentWorkflowQuery(access, experiment_view.build_detail, statistics)
 
 
-def study_record_reader() -> StudyRecordReader:
-    """An ended experiment's record: provenance, rater schedule and the study's ratings."""
-    return SqlAlchemyStudyRecord()
+def study_record_query(
+    db: AsyncSession = Depends(get_db),
+    repository: ExperimentRepository = Depends(experiment_repository),
+) -> StudyRecordQuery:
+    """An experiment's record: provenance, rater schedule and the study's ratings."""
+    return StudyRecordQuery(repository, SqlAlchemyStudyRecord(db))

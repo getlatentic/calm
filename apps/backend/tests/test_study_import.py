@@ -298,11 +298,11 @@ async def test_a_lessons_rater_schedule_names_each_set_and_what_it_rated(
 ) -> None:
     await seed_curriculum(db)
     await import_study(db, release)
-    reader = SqlAlchemyStudyRecord()
+    reader = SqlAlchemyStudyRecord(db)
 
-    part_1 = await reader.schedule(db, "LPV-STUDY-t3-w05")
-    part_2 = await reader.schedule(db, "LPV-STUDY-t3-w02")
-    unrated = await reader.schedule(db, "LPV-STUDY-t3-w06")
+    part_1 = await reader.schedule("LPV-STUDY-t3-w05")
+    part_2 = await reader.schedule("LPV-STUDY-t3-w02")
+    unrated = await reader.schedule("LPV-STUDY-t3-w06")
 
     assert [(s.part, s.rater_name, s.condition, s.draw, s.learner_id) for s in part_1.sets] == [
         (1, "Study rater 2", "C2", 3, None)
@@ -311,8 +311,8 @@ async def test_a_lessons_rater_schedule_names_each_set_and_what_it_rated(
         (s.rater_name, s.condition, s.other_note_id, s.learner_id, s.state) for s in part_2.sets
     ] == [("Study rater 4", "P1", "AT-STUDY-t3-w02-student-07-P0", "ST-STUDY-07", "untouched")]
     assert unrated.sets == []
-    part_1_results = await reader.results(db, "LPV-STUDY-t3-w05")
-    part_2_results = await reader.results(db, "LPV-STUDY-t2-w09")
+    part_1_results = await reader.results("LPV-STUDY-t3-w05")
+    part_2_results = await reader.results("LPV-STUDY-t2-w09")
     assert [(m.condition, m.n) for m in part_1_results.part_1] == [("C2", 1), ("C2", 1)]
     assert [(c.favoured, c.count) for c in part_2_results.part_2] == [("P1", 1)]
     assert [lesson.experiment_code for lesson in unrated.compared_lessons] == [
@@ -333,8 +333,8 @@ async def test_an_imported_lessons_provenance_names_its_release_and_what_wrote_i
         await db.execute(select(Experiment).where(Experiment.experiment_code == "study-t3-w05"))
     ).scalar_one()
 
-    provenance = await SqlAlchemyStudyRecord().provenance(
-        db, experiment_db_id=experiment.id, investigation_db_id=experiment.investigation_db_id
+    provenance = await SqlAlchemyStudyRecord(db).provenance(
+        experiment_db_id=experiment.id, investigation_db_id=experiment.investigation_db_id
     )
 
     assert provenance.source is not None

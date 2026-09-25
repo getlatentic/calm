@@ -73,6 +73,9 @@ marks a handler that correctly needs no use case.
 | `GET /experiments/{experiment_id}` | `get_experiment` | `ExperimentViewQuery.build_detail` | |
 | `GET /experiments/{experiment_id}/summary` | `get_experiment_summary` | `ExperimentViewQuery.build_view` | |
 | `GET /experiments/{experiment_id}/workflow` | `get_experiment_workflow` | `ExperimentWorkflowQuery.compute` | |
+| `GET /experiments/{experiment_id}/provenance` | `get_experiment_provenance` | `StudyRecordQuery.provenance` | |
+| `GET /experiments/{experiment_id}/rater-schedule` | `get_rater_schedule` | `StudyRecordQuery.schedule` | |
+| `GET /experiments/{experiment_id}/study-results` | `get_study_results` | `StudyRecordQuery.results` | |
 | `POST /experiments/{experiment_id}/executions` | `create_experiment_execution` | `LaunchExecution` | |
 | `POST /experiments/{experiment_id}/conditions/{condition_code}/retry` | `retry_experiment_condition` | `retry_condition` | |
 | `POST /experiments/{experiment_id}/synthetic-students` | `trigger_synthetic_students` | `none` | dispatch |

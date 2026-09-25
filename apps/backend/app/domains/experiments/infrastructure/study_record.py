@@ -46,10 +46,11 @@ _DRAW = (ExperimentExecution, ExperimentExecution.id == ExperimentConditionRun.e
 
 
 class SqlAlchemyStudyRecord:
-    async def _study_source(
-        self, db: AsyncSession, investigation_db_id: uuid.UUID
-    ) -> StudySource | None:
-        record = await db.scalar(
+    def __init__(self, db: AsyncSession) -> None:
+        self._db = db
+
+    async def _study_source(self, investigation_db_id: uuid.UUID) -> StudySource | None:
+        record = await self._db.scalar(
             select(StudyImport)
             .join(Investigation, Investigation.investigation_id == StudyImport.investigation_id)
             .where(Investigation.id == investigation_db_id)
@@ -66,10 +67,10 @@ class SqlAlchemyStudyRecord:
         )
 
     async def provenance(
-        self, db: AsyncSession, *, experiment_db_id: uuid.UUID, investigation_db_id: uuid.UUID
+        self, *, experiment_db_id: uuid.UUID, investigation_db_id: uuid.UUID
     ) -> Provenance:
         """The release an imported study came from, and the model and prompt behind each note."""
-        runs = await db.execute(
+        runs = await self._db.execute(
             select(
                 ExperimentExecution.hypothesis,
                 ExperimentConditionRun.model_name,
@@ -86,13 +87,13 @@ class SqlAlchemyStudyRecord:
             .order_by(ExperimentExecution.hypothesis, ExperimentConditionRun.prompt_version)
         )
         return Provenance(
-            source=await self._study_source(db, investigation_db_id),
+            source=await self._study_source(investigation_db_id),
             generation=[GenerationRecord(*row) for row in runs.tuples()],
         )
 
-    async def schedule(self, db: AsyncSession, plan_version_id: str) -> RaterSchedule:
+    async def schedule(self, plan_version_id: str) -> RaterSchedule:
         """Every set returned for the lesson's notes, and the lessons Part 2 compared."""
-        rows = await db.execute(
+        rows = await self._db.execute(
             select(
                 StudyRatingDocument,
                 EvaluationRater.display_name,
@@ -109,7 +110,7 @@ class SqlAlchemyStudyRecord:
                 StudyRatingDocument.part, StudyRatingDocument.rater, StudyRatingDocument.packet
             )
         )
-        compared = await db.execute(
+        compared = await self._db.execute(
             select(Experiment.experiment_id, Experiment.experiment_code)
             .where(
                 Experiment.plan_version_id.in_(
@@ -144,9 +145,9 @@ class SqlAlchemyStudyRecord:
             compared_lessons=[ComparedLesson(*lesson) for lesson in compared.all()],
         )
 
-    async def results(self, db: AsyncSession, plan_version_id: str) -> LessonResults:
+    async def results(self, plan_version_id: str) -> LessonResults:
         """The lesson's Part 1 scores by condition and its Part 2 choices, described."""
-        scores = await db.execute(
+        scores = await self._db.execute(
             select(
                 ExperimentConditionRun.condition_code,
                 StudyCriterionScore.criterion_id,
@@ -156,7 +157,7 @@ class SqlAlchemyStudyRecord:
             .join(*_RUN)
             .where(Artefact.plan_version_id == plan_version_id)
         )
-        judgements = await db.execute(
+        judgements = await self._db.execute(
             select(
                 StudyComparativeJudgement.criterion_id,
                 StudyComparativeJudgement.choice,

@@ -11,9 +11,12 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.domains.evaluation.application.study_results import LessonResults
+from app.domains.experiments.application.authorization import (
+    ExperimentAccessReader,
+    ExperimentAuthorization,
+)
+from app.shared.auth import Actor
 
 
 @dataclass(frozen=True)
@@ -94,9 +97,37 @@ class RaterSchedule:
 
 class StudyRecordReader(Protocol):
     async def provenance(
-        self, db: AsyncSession, *, experiment_db_id: uuid.UUID, investigation_db_id: uuid.UUID
+        self, *, experiment_db_id: uuid.UUID, investigation_db_id: uuid.UUID
     ) -> Provenance: ...
 
-    async def schedule(self, db: AsyncSession, plan_version_id: str) -> RaterSchedule: ...
+    async def schedule(self, plan_version_id: str) -> RaterSchedule: ...
 
-    async def results(self, db: AsyncSession, plan_version_id: str) -> LessonResults: ...
+    async def results(self, plan_version_id: str) -> LessonResults: ...
+
+
+class StudyRecordQuery:
+    """Read an experiment's record for a caller allowed to read the experiment."""
+
+    def __init__(self, access: ExperimentAccessReader, reader: StudyRecordReader) -> None:
+        self._authorization = ExperimentAuthorization(access)
+        self._reader = reader
+
+    async def provenance(self, *, actor: Actor, experiment_id: str) -> Provenance:
+        experiment = await self._authorization.load_and_authorize_experiment(
+            actor=actor, experiment_id=experiment_id
+        )
+        return await self._reader.provenance(
+            experiment_db_id=experiment.id, investigation_db_id=experiment.investigation_db_id
+        )
+
+    async def schedule(self, *, actor: Actor, experiment_id: str) -> RaterSchedule:
+        experiment = await self._authorization.load_and_authorize_experiment(
+            actor=actor, experiment_id=experiment_id
+        )
+        return await self._reader.schedule(experiment.plan_version_id or "")
+
+    async def results(self, *, actor: Actor, experiment_id: str) -> LessonResults:
+        experiment = await self._authorization.load_and_authorize_experiment(
+            actor=actor, experiment_id=experiment_id
+        )
+        return await self._reader.results(experiment.plan_version_id or "")
