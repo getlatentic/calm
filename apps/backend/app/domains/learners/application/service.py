@@ -13,7 +13,8 @@ from app.domains.learners.schemas import LearnerCreateRequest, LearnerUpdateRequ
 from app.shared.ids import PublicIdPrefix, new_public_id
 
 
-@dataclass(frozen=True)
+# Not frozen: Python sets __traceback__ on an exception as it passes through a context manager.
+@dataclass(eq=False)
 class LearnerApplicationError(Exception):
     status_code: int
     detail: object

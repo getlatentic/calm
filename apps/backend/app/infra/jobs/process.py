@@ -27,6 +27,7 @@ from app.infra.jobs.claims import ClaimedJob
 from app.infra.jobs.kinds import JobKind
 from app.infra.jobs.models import Job, JobState
 from app.infra.worker_async import run_in_worker
+from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
 logger = logging.getLogger(__name__)
@@ -47,12 +48,18 @@ def run_job(claimed: ClaimedJob, kind: JobKind, config: JobsConfig, runner_pid: 
     try:
         handler = _handler(kind.handler)
         rerun = {"redelivered": claimed.rerun} if kind.told_of_rerun else {}
-        run_in_worker(handler(*claimed.args, **rerun))
+        result = run_in_worker(handler(*claimed.args, **rerun))
     except Exception as error:
         logger.exception("job %s (%s) failed", claimed.job_id, claimed.kind)
-        _record(claimed, JobState.FAILED, f"{type(error).__name__}: {error}"[:4000])
+        _record(claimed, JobState.FAILED, error=_described(error))
         return
-    _record(claimed, JobState.SUCCEEDED, None)
+    _record(claimed, JobState.SUCCEEDED, result=result)
+
+
+def _described(error: Exception) -> str:
+    """What a caller reads: a domain error's own detail code, or the exception as it was."""
+    detail = getattr(error, "detail", None)
+    return (detail if isinstance(detail, str) else f"{type(error).__name__}: {error}")[:4000]
 
 
 def _prepare_process() -> None:
@@ -73,9 +80,11 @@ def _prepare_process() -> None:
     dspy.configure(lm=build_dspy_lm(), callbacks=callbacks)
 
 
-def _handler(path: str) -> Callable[..., Awaitable[None]]:
+def _handler(path: str) -> Callable[..., Awaitable[JsonObject | None]]:
     module, function = path.split(":")
-    handler: Callable[..., Awaitable[None]] = getattr(importlib.import_module(module), function)
+    handler: Callable[..., Awaitable[JsonObject | None]] = getattr(
+        importlib.import_module(module), function
+    )
     return handler
 
 
@@ -110,12 +119,19 @@ def _renew(claimed: ClaimedJob, lease_seconds: int) -> bool:
     return renewed.rowcount == 1
 
 
-def _record(claimed: ClaimedJob, state: JobState, error: str | None) -> None:
+def _record(
+    claimed: ClaimedJob,
+    state: JobState,
+    *,
+    error: str | None = None,
+    result: JsonObject | None = None,
+) -> None:
     with sync_engine.begin() as connection:
         connection.execute(
             _owned(claimed).values(
                 state=state,
                 last_error=error,
+                result=result,
                 active_subject=None,
                 lease_expires_at=None,
                 finished_at=utc_now(),

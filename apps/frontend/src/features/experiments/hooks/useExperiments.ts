@@ -1,8 +1,12 @@
 import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { useGenerateContent } from "@/features/content/hooks/useContent";
+import { runJob } from "@/shared/api/jobs";
+import { followedJobKey, useFollowJob } from "@/shared/hooks/useFollowJob";
+
 import {
+  AUTHOR_EXPERIMENT_PLAN,
   authorExperimentPlan,
-  createAssessment,
   createExperiment,
   createReviewNote,
   exportExperimentPackets,
@@ -122,16 +126,34 @@ export const useCreateExperiment = () => {
   });
 };
 
-/** The assigned teacher authors the experiment's own plan (mints a fresh plan). */
+/**
+ * The assigned teacher authors the experiment's own plan (mints a fresh plan), as a job.
+ * `isPending` holds until the plan is bound, and across a reload of the page.
+ */
 export const useAuthorExperimentPlan = (experimentId: string) => {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => authorExperimentPlan(experimentId),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
-      void queryClient.invalidateQueries({ queryKey: ["experiments"] });
-    },
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
+    void queryClient.invalidateQueries({ queryKey: ["experiments"] });
+  };
+  const followed = useFollowJob(AUTHOR_EXPERIMENT_PLAN, experimentId, refresh);
+  const mutation = useMutation({
+    mutationFn: () =>
+      runJob(async () => {
+        const accepted = await authorExperimentPlan(experimentId);
+        void queryClient.invalidateQueries({
+          queryKey: followedJobKey(AUTHOR_EXPERIMENT_PLAN, experimentId),
+        });
+        return accepted;
+      }),
+    onSuccess: refresh,
   });
+  return {
+    mutateAsync: mutation.mutateAsync,
+    isPending: mutation.isPending || followed.running,
+    isError: mutation.isError,
+    error: mutation.error,
+  };
 };
 
 /** The teacher accepts (freezes) the experiment's plan — triggers generation.
@@ -173,13 +195,14 @@ const refreshAssessment = (queryClient: QueryClient, experimentId: string) => {
   void queryClient.invalidateQueries({ queryKey: ["content"] });
 };
 
-/** Teacher action: create the exit assessment for a lesson. */
-export const useCreateAssessment = (experimentId: string, planVersionId: string | null) => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => createAssessment(planVersionId ?? ""),
-    onSuccess: () => refreshAssessment(queryClient, experimentId),
-  });
+/** Teacher action: create the exit assessment for a lesson, as a job the gate follows. */
+export const useCreateAssessment = (planVersionId: string | null) => {
+  const generation = useGenerateContent(planVersionId, "class-test");
+  return {
+    mutate: () => generation.create({}),
+    isPending: generation.isPending,
+    isError: generation.isError,
+  };
 };
 
 /** Teacher action: send (release) the lesson's assessment to students. */

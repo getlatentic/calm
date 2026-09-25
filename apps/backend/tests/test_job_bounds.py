@@ -14,11 +14,19 @@ import pytest
 from app.config import CONFIG
 from app.infra.dspy_lm import LLM_REQUEST_TIMEOUT_SECONDS, build_dspy_lm
 from app.infra.jobs.kinds import (
+    AUTHOR_EXPERIMENT_PLAN,
     DURABLE_RUNS,
+    GENERATE_CONTENT,
+    GENERATE_LESSON_PLAN,
     GENERATE_STUDENT_PACK,
     KINDS,
     RETRY_CONDITION_RUN,
     RUN_CONDITIONED_EXECUTION,
+    SYNTHETIC_LOOP,
+    SYNTHETIC_RATE,
+    SYNTHETIC_STUDENTS,
+    SYNTHETIC_TEACHER,
+    TEACHER_RUNS,
 )
 from app.shared.worker_delivery import MAX_TASK_DELIVERIES
 
@@ -27,6 +35,10 @@ from app.shared.worker_delivery import MAX_TASK_DELIVERIES
 _GENEROUS_LLM_CALL_CEILING = 16
 #: The generations whose claim takes over a run that was cut short.
 _DURABLE = (RUN_CONDITIONED_EXECUTION, RETRY_CONDITION_RUN, GENERATE_STUDENT_PACK)
+#: What a teacher waits on: made again once if cut short, then reported.
+_TEACHERS = (GENERATE_CONTENT, GENERATE_LESSON_PLAN, AUTHOR_EXPERIMENT_PLAN)
+#: The synthetic runs a researcher triggers: one run, never repeated.
+_BEST_EFFORT = (SYNTHETIC_STUDENTS, SYNTHETIC_RATE, SYNTHETIC_TEACHER, SYNTHETIC_LOOP)
 
 
 def test_an_llm_call_has_a_bounded_timeout() -> None:
@@ -49,8 +61,16 @@ def test_a_durable_job_outlasts_the_claim_that_poisons_it() -> None:
     assert all(KINDS[kind].runs == DURABLE_RUNS for kind in _DURABLE)
 
 
+def test_a_teacher_s_generation_cut_short_is_made_again_once() -> None:
+    assert all(KINDS[kind].runs == TEACHER_RUNS == 2 for kind in _TEACHERS)
+
+
 def test_best_effort_jobs_run_once() -> None:
-    assert all(kind.runs == 1 for name, kind in KINDS.items() if name not in _DURABLE)
+    assert all(KINDS[kind].runs == 1 for kind in _BEST_EFFORT)
+
+
+def test_every_kind_is_run_by_one_of_the_policies() -> None:
+    assert set(KINDS) == {*_DURABLE, *_TEACHERS, *_BEST_EFFORT}
 
 
 @pytest.mark.parametrize("name", sorted(KINDS))

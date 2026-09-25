@@ -11,7 +11,6 @@ from app.domains.artefacts.core.api.schemas import (
     ApprovePackRequest,
     ArtefactExportResponse,
     ArtefactResponse,
-    BasePackEnsureRequest,
     MissingPackStudentResponse,
     RegenerateStudentPackRequest,
     RegenerateStudentPackResponse,
@@ -34,13 +33,6 @@ from app.domains.artefacts.core.infrastructure.wiring import build_lifecycle_man
 from app.domains.artefacts.types.lesson_plan.application.ownership import (
     teacher_owned_plan_version_ids,
     teacher_owns_plan_version,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (
-    StudentPackGenerationError,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
-    CURRENT_PIPELINE,
-    ReviewPackPipeline,
 )
 from app.domains.artefacts.types.post_class_review_pack.domain.reading import for_reading
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring import (
@@ -124,28 +116,6 @@ async def list_pending_review_packs(
         owned_plan_version_ids=owned_plan_version_ids,
     )
     return [_artefact_response(artefact) for artefact in artefacts]
-
-
-@router.post("/base", response_model=ArtefactResponse)
-async def ensure_base_review_pack(
-    payload: BasePackEnsureRequest,
-    pipeline: ReviewPackPipeline = CURRENT_PIPELINE,
-    actor: Actor = Depends(requires(obj="pack:*", act="create")),
-    db: AsyncSession = Depends(get_db),
-) -> ArtefactResponse:
-    """Ensure the lesson's class-level base pack exists (generate as pending if.
-
-    missing) and return it for teacher review/revision/approval (step 4a).
-    ``pipeline`` names the generation code path by date; ``2026-08-25`` generated Part 1.
-    """
-    await _assert_owns_plan(actor, db, payload.plan_version_id)
-    try:
-        artefact = await build_student_pack_service(pipeline).ensure_base_artefact(
-            db=db, plan_version_id=payload.plan_version_id
-        )
-    except StudentPackGenerationError as error:
-        raise HTTPException(status_code=404, detail=str(error)) from error
-    return _artefact_response(artefact)
 
 
 @router.get("/missing", response_model=list[MissingPackStudentResponse])

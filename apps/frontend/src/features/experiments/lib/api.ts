@@ -1,5 +1,6 @@
+import type { JobAccepted } from "@/shared/api/jobs";
 import { API_BASE_URL, apiFetch, apiFetchBlob } from "@/shared/api/client";
-import { approveContent, findContent, generateContent } from "@/features/content/api/content";
+import { approveContent, findContent } from "@/features/content/api/content";
 import type { ContentItem } from "@/features/content/types";
 
 import {
@@ -165,9 +166,15 @@ export const createExperiment = async (payload: ExperimentCreateRequest) =>
     body: JSON.stringify(payload),
   });
 
-/** Author the experiment's OWN plan (the assigned teacher; mints a fresh plan). */
+/** The job kind that drafts an experiment's own plan, as the server names it. */
+export const AUTHOR_EXPERIMENT_PLAN = "experiments.author_plan";
+
+/**
+ * Queue the experiment's OWN plan draft (the assigned teacher; mints a fresh plan). Answers
+ * with the job drafting it, or the one already drafting it; its subject is the experiment.
+ */
 export const authorExperimentPlan = async (experimentId: string) =>
-  apiFetch<ExperimentSummary>(`/experiments/${encodeURIComponent(experimentId)}/plan`, {
+  apiFetch<JobAccepted>(`/experiments/${encodeURIComponent(experimentId)}/plan`, {
     method: "POST",
   });
 
@@ -443,13 +450,6 @@ export const createReviewNote = async (experimentId: string): Promise<Experiment
     `/experiments/${encodeURIComponent(experimentId)}/review-note`,
     { method: "POST" },
   );
-
-/**
- * Teacher action: create the exit assessment for an accepted lesson (generates
- * the diagnostic items). Returns the count of items written.
- */
-export const createAssessment = async (planVersionId: string): Promise<ContentItem> =>
-  generateContent(planVersionId, "class-test");
 
 /** Per-lesson assessment state for the lesson-prep queue. */
 export type AssessmentStatus = {

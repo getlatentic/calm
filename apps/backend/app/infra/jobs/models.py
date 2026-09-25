@@ -67,6 +67,10 @@ class Job(Base):
         DateTime(timezone=True), nullable=True
     )
     last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # What the handler returned, such as the id of what it made: how its caller finds it.
+    result: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # The auth id of whoever asked for the job: who may follow it.
+    requested_by: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(MICROSECOND_DATETIME, default=utc_now)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

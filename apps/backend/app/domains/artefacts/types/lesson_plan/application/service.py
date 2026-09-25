@@ -62,7 +62,8 @@ class SessionNotFoundError(Exception):
     pass
 
 
-@dataclass(frozen=True)
+# Not frozen: Python sets __traceback__ on an exception as it passes through a context manager.
+@dataclass(eq=False)
 class PlanValidationError(Exception):
     detail: object
 
@@ -167,6 +168,10 @@ class LessonPlanApplicationService:
             logging.getLogger(__name__).warning(
                 "diagnostic auto-generation failed for %s", plan_version_id, exc_info=True
             )
+
+    async def has_session(self, session_id: str) -> bool:
+        """Whether there is a lesson to draft a plan for."""
+        return await build_session_context(self._db, session_id) is not None
 
     async def generate(
         self, payload: PlanGenerateRequest, *, source_type: str = "generated"

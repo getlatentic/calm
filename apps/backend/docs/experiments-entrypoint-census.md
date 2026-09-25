@@ -9,7 +9,7 @@ repaired one must be struck from the baseline in the same change.
 
 ## What the census found
 
-31 HTTP handlers and 2 job kinds start an experiments use case. One of them — the
+31 HTTP handlers and 3 job kinds start an experiments use case. One of them — the
 execution route — now calls an operation shaped as one input to one output; the rest do not
 yet.
 
@@ -18,7 +18,7 @@ Four gaps recur, in the order they need fixing:
 1. **Seven transports receive the request session** and pass it down, so the transaction
    boundary is decided below the operation rather than inside it. `EXP-003A` removed the
    eighth by giving launch its own store.
-2. **Four transports receive four or more application roles** and sequence the use case
+2. **Three transports receive four or more application roles** and sequence the use case
    themselves. `create_experiment_review_note` still builds a launch closure in the route
    body; `EXP-003B` and `APP-002E` remove it.
 3. ~~**The launch operation returns an ORM row.**~~ Closed by `EXP-003B`: `LaunchExecution`
@@ -59,7 +59,7 @@ marks a handler that correctly needs no use case.
 | `GET /experiments/workspaces/{workspace_id}/lessons` | `list_workspace_lessons` | `list_workspace_lesson_options` | |
 | `GET /experiments/workspaces/{workspace_id}/lessons/{lesson_period_id}/approved-versions` | `list_workspace_lesson_versions` | `list_workspace_lesson_approved_versions` | |
 | `POST /experiments` | `create_experiment` | `ExperimentApplicationService.create_experiment` | session |
-| `POST /experiments/{experiment_id}/plan` | `author_experiment_plan` | `ExperimentApplicationService.author_experiment_plan` | session, assembly |
+| `POST /experiments/{experiment_id}/plan` | `author_experiment_plan` | `ExperimentApplicationService.check_plan_authoring` | session |
 | `POST /experiments/{experiment_id}/plan/manual` | `author_experiment_plan_manual` | `ExperimentApplicationService.author_experiment_plan_manual` | session, assembly |
 | `POST /experiments/{experiment_id}/plan/freeze` | `freeze_experiment_plan` | `ExperimentApplicationService.freeze_experiment_plan` | session, assembly |
 | `POST /experiments/{experiment_id}/review-note` | `create_experiment_review_note` | `ExperimentApplicationService.create_review_note` | session, assembly |
@@ -90,6 +90,7 @@ marks a handler that correctly needs no use case.
 | `POST /experiments/executions/{execution_id}/packets/export` | `export_execution_packets` | `PacketExportApplicationService.export_packets` | |
 | `experiments.retry_condition_run` | `retry_failed_condition` | `retry_failed_condition` | |
 | `experiments.run_conditioned_execution` | `conduct_conditioned_execution` | `conduct_conditioned_execution` | |
+| `experiments.author_plan` | `draft_experiment_plan` | `ExperimentApplicationService.draft_experiment_plan` | |
 
 ## What the ratchet recognizes
 

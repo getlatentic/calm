@@ -28,7 +28,13 @@ class JobQueue:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
-    def add(self, kind: str, *args: JsonValue, subject: str | None = None) -> str:
+    def add(
+        self,
+        kind: str,
+        *args: JsonValue,
+        subject: str | None = None,
+        requested_by: str | None = None,
+    ) -> str:
         """Stage a job with the rest of the transaction; returns its id.
 
         A second unfinished job of the same kind for the same subject fails that commit.
@@ -45,19 +51,53 @@ class JobQueue:
                 active_subject=subject,
                 state=JobState.QUEUED,
                 attempts=0,
+                requested_by=requested_by,
                 created_at=utc_now(),
             )
         )
         return job_id
 
-    async def submit(self, kind: str, *args: JsonValue, subject: str | None = None) -> str:
+    async def submit(
+        self,
+        kind: str,
+        *args: JsonValue,
+        subject: str | None = None,
+        requested_by: str | None = None,
+    ) -> str:
         """Queue a job that is the whole of its transaction."""
-        job_id = self.add(kind, *args, subject=subject)
+        job_id = self.add(kind, *args, subject=subject, requested_by=requested_by)
         try:
             await self._session.commit()
         except IntegrityError as error:
             await self._session.rollback()
             raise JobAlreadyQueuedError(kind, subject) from error
+        return job_id
+
+    async def ensure(
+        self, kind: str, *args: JsonValue, subject: str, requested_by: str | None = None
+    ) -> str:
+        """The unfinished job of this kind for ``subject``, queuing it if there is none.
+
+        Asking again while the work is under way follows the job already doing it, so a
+        second click or a reloaded page never starts the same generation twice.
+        """
+        running = await self.unfinished(kind, subject)
+        if running is not None:
+            return running
+        try:
+            return await self.submit(kind, *args, subject=subject, requested_by=requested_by)
+        except JobAlreadyQueuedError:
+            # Another request queued it between the look and the insert: follow that one.
+            winner = await self.unfinished(kind, subject)
+            if winner is None:
+                raise
+            return winner
+
+    async def unfinished(self, kind: str, subject: str) -> str | None:
+        """The id of the unfinished job of this kind for ``subject``, if there is one."""
+        job_id: str | None = await self._session.scalar(
+            select(Job.job_id).where(Job.kind == kind, Job.active_subject == subject)
+        )
         return job_id
 
     async def cancel(self, subject: str) -> list[str]:

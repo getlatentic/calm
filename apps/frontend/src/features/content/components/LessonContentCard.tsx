@@ -88,7 +88,7 @@ function ContentRow({
   planVersionId: string;
   noteApproved: boolean;
 }) {
-  const generate = useGenerateContent(planVersionId);
+  const generate = useGenerateContent(planVersionId, info.type);
   const [sources, setSources] = useState<ExpertSources>("lesson-note");
   const status = contentStatus(item);
   const choosesSources = info.type === "revision-note" && !item;
@@ -117,11 +117,9 @@ function ContentRow({
             size="sm"
             variant="secondary"
             isLoading={generate.isPending}
-            onClick={() =>
-              generate.mutate({ type: info.type, sources: choosesSources ? sources : undefined })
-            }
+            onClick={() => generate.create({ sources: choosesSources ? sources : undefined })}
           >
-            Create it
+            {generate.isPending ? "Creating…" : "Create it"}
           </Button>
         ) : null}
         {generate.isError ? (

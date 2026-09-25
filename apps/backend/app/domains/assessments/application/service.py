@@ -40,7 +40,8 @@ from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
 
 
-@dataclass(frozen=True)
+# Not frozen: Python sets __traceback__ on an exception as it passes through a context manager.
+@dataclass(eq=False)
 class AssessmentApplicationError(Exception):
     status_code: int
     detail: str

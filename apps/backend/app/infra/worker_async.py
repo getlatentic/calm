@@ -13,17 +13,20 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable
+from typing import TypeVar
 
 from app.db.session import engine
 
+T = TypeVar("T")
 
-def run_in_worker(coro: Awaitable[None]) -> None:
+
+def run_in_worker(coro: Awaitable[T]) -> T:
     """Run ``coro`` in a fresh event loop, then dispose the async engine pool."""
 
-    async def _runner() -> None:
+    async def _runner() -> T:
         try:
-            await coro
+            return await coro
         finally:
             await engine.dispose()
 
-    asyncio.run(_runner())
+    return asyncio.run(_runner())

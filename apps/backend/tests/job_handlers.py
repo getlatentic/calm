@@ -15,8 +15,9 @@ def _note(path: str, line: str) -> None:
         trace.write(f"{line}\n")
 
 
-async def record(path: str) -> None:
+async def record(path: str) -> dict[str, str]:
     _note(path, "ran")
+    return {"trace": path}
 
 
 async def record_rerun(path: str, *, redelivered: bool) -> None:
@@ -26,6 +27,13 @@ async def record_rerun(path: str, *, redelivered: bool) -> None:
 async def raise_error(path: str) -> None:
     _note(path, "ran")
     raise ValueError("the handler failed")
+
+
+async def refuse(path: str) -> None:
+    from app.domains.experiments.application.errors import ExperimentApplicationError
+
+    _note(path, "ran")
+    raise ExperimentApplicationError(409, "approve_the_lesson_note_first")
 
 
 async def die(path: str) -> None:

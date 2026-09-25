@@ -114,6 +114,7 @@ async def test_a_job_runs_in_its_own_process_and_records_success(
 
     assert _runs(trace) == ["ran"]
     assert (job.attempts, job.active_subject, job.last_error) == (1, None, None)
+    assert job.result == {"trace": str(trace)}
 
 
 async def test_a_handler_that_raises_fails_its_job_and_is_not_run_again(
@@ -127,6 +128,18 @@ async def test_a_handler_that_raises_fails_its_job_and_is_not_run_again(
 
     assert _runs(trace) == ["ran"]
     assert job.last_error == "ValueError: the handler failed"
+
+
+async def test_a_refusal_keeps_its_own_reason_for_the_page_that_asked(
+    session_factory, kind, tmp_path
+) -> None:
+    trace = tmp_path / "refuse"
+    await _queue(session_factory, kind("refuse", runs=3), trace)
+
+    async with _running(session_factory):
+        job = await _until(session_factory, lambda job: job.state == JobState.FAILED)
+
+    assert (_runs(trace), job.last_error) == (["ran"], "approve_the_lesson_note_first")
 
 
 async def test_a_process_that_dies_is_run_again_until_its_bound(

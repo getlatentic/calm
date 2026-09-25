@@ -34,6 +34,9 @@ class _Generator:
         self.content_id = content_id
         self.calls: list[tuple[str, Level, GenerationChoices]] = []
 
+    def check(self, level: Level, choices: GenerationChoices) -> None:
+        """Every level and choice is one this fake makes."""
+
     async def generate(
         self, db, *, plan_version_id: str, level: Level, choices: GenerationChoices
     ) -> str:  # type: ignore[no-untyped-def]

@@ -28,6 +28,10 @@ class GenerationChoices:
 class ContentGenerator(Protocol):
     """Generates one type of content and returns the new item's ID."""
 
+    def check(self, level: Level, choices: GenerationChoices) -> None:
+        """Refuse, before any generation, what this type is never made as."""
+        ...
+
     async def generate(
         self, db: AsyncSession, *, plan_version_id: str, level: Level, choices: GenerationChoices
     ) -> str: ...

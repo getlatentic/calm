@@ -15,7 +15,7 @@ import type { ExperimentSummary } from "../lib/experiments";
 export function ExperimentLessonNoteGate({ experiment }: { experiment: ExperimentSummary }) {
   const readiness = experiment.readiness;
   const planVersionId = experiment.plan_version_id;
-  const create = useGenerateContent(planVersionId);
+  const create = useGenerateContent(planVersionId, "lesson-note");
   const noteId = readiness.lesson_note_artefact_id;
 
   if (!planVersionId || !experiment.baseline_approved_by || readiness.lesson_note_approved) {
@@ -35,8 +35,8 @@ export function ExperimentLessonNoteGate({ experiment }: { experiment: Experimen
         {create.isError ? (
           <p className="text-sm text-(--danger-ink)">Couldn&apos;t create it — please try again.</p>
         ) : null}
-        <Button isLoading={create.isPending} onClick={() => create.mutate({ type: "lesson-note" })}>
-          Create the lesson note
+        <Button isLoading={create.isPending} onClick={() => create.create({})}>
+          {create.isPending ? "Writing the lesson note…" : "Create the lesson note"}
         </Button>
       </Card>
     );

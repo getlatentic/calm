@@ -69,16 +69,45 @@ class ContentService:
         level: Level,
         choices: GenerationChoices,
     ) -> ContentItem:
+        generator = await self._generator_for(
+            db, plan_version_id=plan_version_id, type=type, level=level, choices=choices
+        )
+        content_id = await generator.generate(
+            db, plan_version_id=plan_version_id, level=level, choices=choices
+        )
+        return await self.get(db, content_id)
+
+    async def check_generation(
+        self,
+        db: AsyncSession,
+        *,
+        plan_version_id: str,
+        type: ContentType,
+        level: Level,
+        choices: GenerationChoices,
+    ) -> None:
+        """Refuse now what generation would refuse before its first model call."""
+        await self._generator_for(
+            db, plan_version_id=plan_version_id, type=type, level=level, choices=choices
+        )
+
+    async def _generator_for(
+        self,
+        db: AsyncSession,
+        *,
+        plan_version_id: str,
+        type: ContentType,
+        level: Level,
+        choices: GenerationChoices,
+    ) -> ContentGenerator:
         if choices.made() and type is not ContentType.REVISION_NOTE:
             raise ContentError(422, "generation_choices_apply_to_the_revision_note_only")
         await self._refuse_if_concluded(db, plan_version_id)
         generator = self._generators.get(type)
         if generator is None:
             raise ContentError(422, f"{type.value}_is_not_generated_from_a_plan_version")
-        content_id = await generator.generate(
-            db, plan_version_id=plan_version_id, level=level, choices=choices
-        )
-        return await self.get(db, content_id)
+        generator.check(level, choices)
+        return generator
 
     async def approve(
         self,

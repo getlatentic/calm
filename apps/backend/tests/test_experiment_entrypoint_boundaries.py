@@ -38,7 +38,8 @@ CENSUS: dict[str, str] = {
     "list_workspace_lessons": "list_workspace_lesson_options",
     "list_workspace_lesson_versions": "list_workspace_lesson_approved_versions",
     "create_experiment": "ExperimentApplicationService.create_experiment",
-    "author_experiment_plan": "ExperimentApplicationService.author_experiment_plan",
+    "author_experiment_plan": "ExperimentApplicationService.check_plan_authoring",
+    "draft_experiment_plan": "ExperimentApplicationService.draft_experiment_plan",
     "author_experiment_plan_manual": "ExperimentApplicationService.author_experiment_plan_manual",
     "freeze_experiment_plan": "ExperimentApplicationService.freeze_experiment_plan",
     "create_experiment_review_note": "ExperimentApplicationService.create_review_note",
@@ -89,7 +90,6 @@ CONCRETE_PERSISTENCE_ENTRYPOINTS: set[str] = set()
 
 # Transports that receive enough roles to sequence the use case themselves.
 WORKFLOW_ASSEMBLY_ENTRYPOINTS = {
-    "author_experiment_plan",
     "author_experiment_plan_manual",
     "create_experiment_review_note",
     "freeze_experiment_plan",

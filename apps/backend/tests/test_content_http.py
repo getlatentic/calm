@@ -17,7 +17,7 @@ import pytest
 import pytest_asyncio
 from casbin.persist.adapters.string_adapter import StringAdapter
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 
 from app.db.deps import get_db
 from app.domains.artefact_revision.application.lesson_note_executor import (
@@ -49,11 +49,13 @@ from app.domains.assessments.infrastructure.repository import ClassTestMaterials
 from app.domains.content.api import routes as content_routes
 from app.domains.content.infrastructure import generators
 from app.domains.teaching.models.syllabus import LessonPeriod
+from app.infra.jobs.models import Job
 from app.main import app
 from app.shared import authz
 from app.shared.auth import Actor, get_actor
 from data_migrations.casbin_policy_seed import _CAPABILITY_POLICIES
 from data_migrations.content_specification_seed import seed_content_specifications
+from tests.queued_jobs import run_queued_job
 
 PLAN = "LPV-HTTP-1"
 TEACHER = uuid.UUID(int=701)
@@ -216,8 +218,18 @@ async def client(db, monkeypatch) -> AsyncIterator[tuple[AsyncClient, _Caller]]:
         app.dependency_overrides.clear()
 
 
+async def _make(http, db, monkeypatch, body: dict) -> dict:  # type: ignore[no-untyped-def]
+    """Ask for content as the page does, then run the job it queued; the content it made."""
+    queued = await http.post("/content", json=body)
+    assert queued.status_code == 202, queued.text
+    made = await run_queued_job(db, monkeypatch, queued.json()["job_id"])
+    return (await http.get(f"/content/{made['content_id']}")).json()
+
+
 @pytest.mark.asyncio
-async def test_a_teacher_generates_revises_and_approves_content_over_http(client, db) -> None:  # type: ignore[no-untyped-def]
+async def test_a_teacher_generates_revises_and_approves_content_over_http(
+    client, db, monkeypatch
+) -> None:  # type: ignore[no-untyped-def]
     http, caller = client
 
     types = (await http.get("/content/types")).json()
@@ -234,9 +246,7 @@ async def test_a_teacher_generates_revises_and_approves_content_over_http(client
         "revision-note": 1,
     }
 
-    made = await http.post("/content", json={"plan_version_id": PLAN, "type": "lesson-note"})
-    assert made.status_code == 201, made.text
-    draft = made.json()
+    draft = await _make(http, db, monkeypatch, {"plan_version_id": PLAN, "type": "lesson-note"})
     assert (draft["review_status"], draft["version"]) == ("pending", 1)
     assert draft["provenance"] == {
         "origin": "generated",
@@ -244,9 +254,7 @@ async def test_a_teacher_generates_revises_and_approves_content_over_http(client
     }
     assert draft["content"]["sections"][0]["body"].startswith("#### BODMAS")
 
-    test = (
-        await http.post("/content", json={"plan_version_id": PLAN, "type": "class-test"})
-    ).json()
+    test = await _make(http, db, monkeypatch, {"plan_version_id": PLAN, "type": "class-test"})
     assert test["type"] == "class-test"
     assert [item["stem"] for item in test["content"]["items"]] == ["2 + 3 × 4 = ?"]
 
@@ -334,11 +342,11 @@ async def test_only_a_researcher_adds_a_spec_revision_over_http(client) -> None:
 
 
 @pytest.mark.asyncio
-async def test_an_approval_of_a_version_the_teacher_did_not_see_is_refused(client) -> None:  # type: ignore[no-untyped-def]
+async def test_an_approval_of_a_version_the_teacher_did_not_see_is_refused(
+    client, db, monkeypatch
+) -> None:  # type: ignore[no-untyped-def]
     http, _ = client
-    draft = (
-        await http.post("/content", json={"plan_version_id": PLAN, "type": "lesson-note"})
-    ).json()
+    draft = await _make(http, db, monkeypatch, {"plan_version_id": PLAN, "type": "lesson-note"})
     await http.post(f"/content/{draft['id']}/revisions", json={"feedback": "Shorter."})
 
     stale = await http.post(f"/content/{draft['id']}/approvals", json={"expected_version": 1})
@@ -386,3 +394,37 @@ async def test_each_type_says_who_it_is_for_and_whether_a_plan_version_makes_it(
     assert [name for name, t in types.items() if not t["made_from_a_plan_version"]] == [
         "lesson-plan"
     ]
+
+
+@pytest.mark.asyncio
+async def test_what_generation_would_refuse_is_refused_at_once_and_queues_nothing(
+    client, db
+) -> None:  # type: ignore[no-untyped-def]
+    http, _ = client
+
+    refused = await http.post(
+        "/content", json={"plan_version_id": PLAN, "type": "lesson-note", "level": "learner"}
+    )
+
+    assert (refused.status_code, refused.json()["detail"]) == (
+        422,
+        "lesson-note_is_class_level_only",
+    )
+    assert (await db.execute(select(func.count()).select_from(Job))).scalar_one() == 0
+
+
+@pytest.mark.asyncio
+async def test_asking_again_while_it_is_made_follows_the_same_job(client) -> None:  # type: ignore[no-untyped-def]
+    http, _ = client
+    body = {"plan_version_id": PLAN, "type": "lesson-note"}
+
+    first = (await http.post("/content", json=body)).json()["job_id"]
+    again = (await http.post("/content", json=body)).json()["job_id"]
+    followed = (await http.get(f"/jobs/{first}")).json()
+
+    assert again == first
+    assert (followed["kind"], followed["state"], followed["subject"]) == (
+        "content.generate",
+        "queued",
+        f"{PLAN}:lesson-note:class",
+    )

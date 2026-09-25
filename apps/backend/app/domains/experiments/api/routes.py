@@ -113,8 +113,10 @@ from app.domains.experiments.application.workflow_query import (
     ExperimentWorkflowQuery,
 )
 from app.domains.experiments.domain.types import Hypothesis
+from app.domains.jobs.api.schemas import JobAccepted
 from app.infra.jobs.deps import job_queue
 from app.infra.jobs.kinds import (
+    AUTHOR_EXPERIMENT_PLAN,
     SYNTHETIC_LOOP,
     SYNTHETIC_RATE,
     SYNTHETIC_STUDENTS,
@@ -223,32 +225,29 @@ async def create_experiment(
     return view.response
 
 
-@router.post("/{experiment_id}/plan", response_model=ExperimentResponse)
+@router.post("/{experiment_id}/plan", response_model=JobAccepted, status_code=202)
 async def author_experiment_plan(
     experiment_id: str,
     db: AsyncSession = Depends(get_db),
     queries: ExperimentApplicationQueries = Depends(experiment_application_queries),
-    view_query: ExperimentViewQuery = Depends(experiment_view_query),
-    authoring_store: ExperimentAuthoringStore = Depends(experiment_authoring_store),
     actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
-) -> ExperimentResponse:
-    """Author the experiment's OWN plan — the assigned teacher's action.
+) -> JobAccepted:
+    """Queue the experiment's OWN plan draft — the assigned teacher's action.
 
-    Mints a fresh plan on the experiment's lesson (separate from production), gated
-    to a teacher who teaches the class (a research-manager bypasses).
+    The draft mints a fresh plan on the experiment's lesson (separate from production) and
+    binds it; follow the job it returns. Gated to a teacher who teaches the class (a
+    research-manager bypasses), refused at once when it could not be drafted.
     """
-    service = ExperimentApplicationService(queries)
     try:
-        experiment = await service.author_experiment_plan(
-            db=db,
-            authoring_store=authoring_store,
-            experiment_id=experiment_id,
-            actor=actor,
+        await ExperimentApplicationService(queries).check_plan_authoring(
+            db=db, experiment_id=experiment_id, actor=actor
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    view = await view_query.build_view(experiment=experiment)
-    return view.response
+    job_id = await JobQueue(db).ensure(
+        AUTHOR_EXPERIMENT_PLAN, experiment_id, subject=experiment_id, requested_by=actor.auth_id
+    )
+    return JobAccepted(job_id=job_id)
 
 
 @router.post("/{experiment_id}/plan/manual", response_model=ExperimentResponse)

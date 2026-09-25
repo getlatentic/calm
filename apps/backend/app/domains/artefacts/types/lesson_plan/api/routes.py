@@ -17,7 +17,6 @@ from app.domains.artefacts.types.lesson_plan.api.schemas import (
     PlanVersionSummary,
 )
 from app.domains.artefacts.types.lesson_plan.application.service import (
-    GenerationFailedError,
     LessonPlanApplicationService,
     PlanLookupNotFoundError,
     PlanNotOwnedByTeacherError,
@@ -32,7 +31,11 @@ from app.domains.artefacts.types.lesson_plan.drafting.deps import (
     get_lesson_generation_service,
     get_session_plan_validator,
 )
+from app.domains.artefacts.types.lesson_plan.jobs import drafting_subject
 from app.domains.assessments.infrastructure.wiring import build_diagnostic_service
+from app.domains.jobs.api.schemas import JobAccepted
+from app.infra.jobs.kinds import GENERATE_LESSON_PLAN
+from app.infra.jobs.queue import JobQueue
 from app.shared.auth import Actor
 from app.shared.authz import requires
 
@@ -94,21 +97,23 @@ async def manual_edit_plan(
         raise HTTPException(status_code=422, detail=error.detail) from None
 
 
-@router.post("/generate", response_model=PlanGenerateResponse)
+@router.post("/generate", response_model=JobAccepted, status_code=202)
 async def generate_plan(
     payload: PlanGenerateRequest,
-    _actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
     service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
-) -> PlanGenerateResponse:
-    """Draft a lesson plan with the model. A signed-in author only: each call spends."""
-    try:
-        return await service.generate(payload)
-    except SessionNotFoundError:
-        raise HTTPException(status_code=404, detail="session not found") from None
-    except PlanValidationError as exc:
-        raise HTTPException(status_code=422, detail=exc.detail) from exc
-    except GenerationFailedError as exc:
-        raise HTTPException(status_code=502, detail="generation_failed") from exc
+    db: AsyncSession = Depends(get_db),
+) -> JobAccepted:
+    """Queue a lesson plan's draft and return the job to follow. An author only: it spends."""
+    if not await service.has_session(payload.session_id):
+        raise HTTPException(status_code=404, detail="session not found")
+    job_id = await JobQueue(db).ensure(
+        GENERATE_LESSON_PLAN,
+        payload.model_dump(mode="json"),
+        subject=drafting_subject(payload.session_id),
+        requested_by=actor.auth_id,
+    )
+    return JobAccepted(job_id=job_id)
 
 
 @router.get("", response_model=list[PlanVersionSummary])

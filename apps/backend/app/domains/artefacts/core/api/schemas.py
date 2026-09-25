@@ -40,10 +40,6 @@ class ApprovePackRequest(StrictRequest):
     expected_version: int | None = None
 
 
-class BasePackEnsureRequest(StrictRequest):
-    plan_version_id: str = Field(..., min_length=1)
-
-
 class MissingPackStudentResponse(BaseModel):
     student_id: str
     full_name: str

@@ -374,16 +374,16 @@ Population — how much of each shape exists:
 
 | Census key | Count | What it counts |
 | --- | --- | --- |
-| `store_protocols` | 12 | `*Store` protocols; `commit`/`rollback` restricted to these by test |
+| `store_protocols` | 11 | `*Store` protocols; `commit`/`rollback` restricted to these by test |
 | `reader_protocols` | 46 | `*Reader` protocols |
-| `bare_name_protocols` | 87 | application protocols carrying no role suffix |
+| `bare_name_protocols` | 85 | application protocols carrying no role suffix |
 | `port_modules` | 9 | modules ending `ports.py` |
 
 Debt — what the vocabulary has not finished:
 
 | Census key | Count | What it counts | Gap |
 | --- | --- | --- | --- |
-| `application_signatures_returning_orm` | 276 | public application callables naming an ORM type in their return annotation — a floor, not a total | `APP-003E` |
+| `application_signatures_returning_orm` | 275 | public application callables naming an ORM type in their return annotation — a floor, not a total | `APP-003E` |
 | `application_to_infrastructure_exemptions` | 112 | `application/` importing `infrastructure/` | `APP-003C` |
 | `port_suffixed_references` | 67 | references to `Port`-suffixed names | `LANG-001` |
 | `port_suffixed_files` | 25 | files holding those references | `LANG-001` |

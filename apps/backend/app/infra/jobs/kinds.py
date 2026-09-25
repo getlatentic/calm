@@ -17,10 +17,16 @@ SYNTHETIC_STUDENTS = "assessments.synthetic_students"
 SYNTHETIC_RATE = "evaluation.synthetic_rate"
 SYNTHETIC_TEACHER = "evaluation.synthetic_teacher"
 SYNTHETIC_LOOP = "evaluation.synthetic_loop"
+GENERATE_CONTENT = "content.generate"
+GENERATE_LESSON_PLAN = "lesson_plans.generate"
+AUTHOR_EXPERIMENT_PLAN = "experiments.author_plan"
 
 #: A job whose run is interrupted is run again, up to this many runs. The domain's own claim
 #: stops at MAX_TASK_DELIVERIES; the run after that is what lets it record the job as poison.
 DURABLE_RUNS = MAX_TASK_DELIVERIES + 1
+#: A teacher's generation cut short (a deploy, a crash) is made again once; one that dies
+#: twice is reported, so the teacher is not left waiting on a loop.
+TEACHER_RUNS = 2
 
 
 @dataclass(frozen=True)
@@ -48,4 +54,11 @@ KINDS: dict[str, JobKind] = {
     SYNTHETIC_RATE: JobKind("app.domains.evaluation.jobs:synthetic_rate", runs=1),
     SYNTHETIC_TEACHER: JobKind("app.domains.evaluation.jobs:synthetic_teacher", runs=1),
     SYNTHETIC_LOOP: JobKind("app.domains.evaluation.jobs:synthetic_loop", runs=1),
+    GENERATE_CONTENT: JobKind("app.domains.content.jobs:generate_content", runs=TEACHER_RUNS),
+    GENERATE_LESSON_PLAN: JobKind(
+        "app.domains.artefacts.types.lesson_plan.jobs:generate_lesson_plan", runs=TEACHER_RUNS
+    ),
+    AUTHOR_EXPERIMENT_PLAN: JobKind(
+        "app.domains.experiments.jobs:draft_experiment_plan", runs=TEACHER_RUNS
+    ),
 }
