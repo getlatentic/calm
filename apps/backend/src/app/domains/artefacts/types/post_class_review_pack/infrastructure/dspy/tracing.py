@@ -47,20 +47,3 @@ def record(entry: dict[str, Any]) -> None:
     if _STREAM is not None:
         with _STREAM.open("a", encoding="utf-8") as sink:
             sink.write(json.dumps(captured, ensure_ascii=False) + "\n")
-
-
-# ReActV2 does NOT raise on a failed turn: it catches AdapterParseError, breaks, and
-# returns a Prediction carrying only ``termination_reason``. The composing tools write
-# into the draft as they go, so a truncated loop still yields a section — a silently
-# short one. Anything but a submit means the loop gave up.
-COMPLETED = ("submit", "forced_submit")
-
-
-def termination_of(result: Any) -> str:
-    """Why the agent loop stopped. ``submit`` means it finished on purpose."""
-    return getattr(result, "termination_reason", "") or "n/a"
-
-
-def trajectory_of(result: Any) -> Any:
-    """The loop's step record, whatever the engine calls it."""
-    return getattr(result, "trajectory", None) or getattr(result, "history", None)

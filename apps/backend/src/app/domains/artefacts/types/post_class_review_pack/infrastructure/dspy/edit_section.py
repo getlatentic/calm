@@ -20,11 +20,11 @@ import dspy
 from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
     ReviewPackSection,
 )
+from app.infra.dspy_agent_loop import run_agent_loop, termination_of, trajectory_of
 
-from .agent_loop import run_agent_loop
 from .contracts.edit_section import ResolveSectionFindings
 from .prompt_fingerprint import record_prompt
-from .tracing import record, termination_of, trajectory_of
+from .tracing import record
 
 # Invisible block anchors: present in the working file so edits map back to the
 # block they were made in, stripped from anything a learner or rater sees.
