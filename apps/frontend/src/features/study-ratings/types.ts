@@ -49,11 +49,24 @@ export type RatedSet = {
   rater: string;
   rater_name: string;
   packet: string;
+  /** Where the set sat in the rater's pile, from 1. */
+  delivery_order: number;
+  /** The note the set rated, or in Part 2 the note shown as A. */
   note_id: string;
+  condition: string | null;
+  draw: number | null;
+  /** The learner's other note, shown as B, for Part 2. */
   other_note_id: string | null;
   learner_id: string | null;
   state: "complete" | "partial" | "untouched";
+  /** As the rater wrote it on the document. */
   date_completed: string | null;
+};
+
+/** Who rated a lesson in the study, and which lessons the study's Part 2 compared. */
+export type RaterSchedule = {
+  sets: RatedSet[];
+  compared_lessons: { experiment_id: string; experiment_code: string }[];
 };
 
 export type StudyRatings = {

@@ -73,11 +73,24 @@ class RatedSetResponse(BaseModel):
     rater: str
     rater_name: str
     packet: str
+    delivery_order: int
     note_id: str
+    condition: str | None
+    draw: int | None
     other_note_id: str | None
     learner_id: str | None
     state: str
     date_completed: str | None
+
+
+class ComparedLessonResponse(BaseModel):
+    experiment_id: str
+    experiment_code: str
+
+
+class RaterScheduleResponse(BaseModel):
+    sets: list[RatedSetResponse]
+    compared_lessons: list[ComparedLessonResponse]
 
 
 class StudyRatingsResponse(BaseModel):
@@ -141,18 +154,19 @@ async def study_ratings_tally(
     return [StudyRatingsTallyResponse(**asdict(tally)) for tally in tallies]
 
 
-@router.get("/sets", response_model=list[RatedSetResponse])
-async def study_rated_sets(
+@router.get("/schedule", response_model=RaterScheduleResponse)
+async def study_rater_schedule(
     plan_version_id: str = Query(..., min_length=1),
     _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
     reader: StudyRatingsReader = Depends(study_ratings_reader),
     db: AsyncSession = Depends(get_db),
-) -> list[RatedSetResponse]:
-    """Who rated the lesson in the study: every set returned, and the note or learner it rated."""
-    return [
-        RatedSetResponse(**asdict(rated))
-        for rated in await reader.sets_of_lesson(db, plan_version_id)
-    ]
+) -> RaterScheduleResponse:
+    """Who rated the lesson in the study, set by set, and which lessons Part 2 compared."""
+    schedule = await reader.schedule(db, plan_version_id)
+    return RaterScheduleResponse(
+        sets=[RatedSetResponse(**asdict(rated)) for rated in schedule.sets],
+        compared_lessons=[ComparedLessonResponse(**asdict(c)) for c in schedule.compared_lessons],
+    )
 
 
 @router.get("", response_model=StudyRatingsResponse)

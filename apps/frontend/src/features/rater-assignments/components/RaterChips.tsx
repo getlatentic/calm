@@ -1,7 +1,7 @@
 import type { AssignedRater } from "../types";
 
 export const SECTION_CLASS = "space-y-3 border border-(--line) bg-(--surface) p-5";
-export const PILL_CLASS =
+const PILL_CLASS =
   "inline-flex items-center gap-1 border border-(--line-2) bg-(--bg) px-2 py-0.5 text-xs text-(--ink-2)";
 
 export function RaterChips({ raters }: { raters: AssignedRater[] }) {

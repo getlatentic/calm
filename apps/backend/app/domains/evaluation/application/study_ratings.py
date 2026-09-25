@@ -86,13 +86,36 @@ class RatedSet:
     rater: str
     rater_name: str
     packet: str
+    #: Where the set sat in the rater's pile, from 1.
+    delivery_order: int
+    #: The note the set rated, or in Part 2 the note shown as A.
     note_id: str
-    #: The learner's other note, for Part 2.
+    #: That note's condition, e.g. C2 or P1, and the draw that wrote it.
+    condition: str | None
+    draw: int | None
+    #: The learner's other note, shown as B, for Part 2.
     other_note_id: str | None
     #: The learner whose notes a Part 2 set compared.
     learner_id: str | None
     state: str
+    #: As the rater wrote it on the document.
     date_completed: str | None
+
+
+@dataclass(frozen=True)
+class ComparedLesson:
+    """A lesson whose learner notes the study's Part 2 compared."""
+
+    experiment_id: str
+    experiment_code: str
+
+
+@dataclass(frozen=True)
+class RaterSchedule:
+    """Who rated a lesson in the study, set by set, and which lessons Part 2 compared."""
+
+    sets: list[RatedSet]
+    compared_lessons: list[ComparedLesson]
 
 
 class StudyRatingsReader(Protocol):
@@ -102,4 +125,4 @@ class StudyRatingsReader(Protocol):
         self, db: AsyncSession, plan_version_ids: list[str]
     ) -> list[StudyRatingsTally]: ...
 
-    async def sets_of_lesson(self, db: AsyncSession, plan_version_id: str) -> list[RatedSet]: ...
+    async def schedule(self, db: AsyncSession, plan_version_id: str) -> RaterSchedule: ...

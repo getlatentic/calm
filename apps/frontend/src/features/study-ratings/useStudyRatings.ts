@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import {
   getStudyInstrument,
-  getStudyRatedSets,
+  getStudyRaterSchedule,
   getStudyRatings,
   getStudyRatingsTally,
 } from "./api";
@@ -23,10 +23,10 @@ export function useStudyRatingsTally(planVersionIds: string[]) {
   });
 }
 
-export function useStudyRatedSets(planVersionId: string | null | undefined) {
+export function useStudyRaterSchedule(planVersionId: string | null | undefined) {
   return useQuery({
-    queryKey: ["studyRatedSets", planVersionId],
-    queryFn: () => getStudyRatedSets(planVersionId as string),
+    queryKey: ["studyRaterSchedule", planVersionId],
+    queryFn: () => getStudyRaterSchedule(planVersionId as string),
     enabled: Boolean(planVersionId),
   });
 }

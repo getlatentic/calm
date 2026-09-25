@@ -11,8 +11,10 @@ from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.evaluation.application.study_ratings import (
     ComparativeJudgement,
+    ComparedLesson,
     CriterionScore,
     RatedSet,
+    RaterSchedule,
     RatingDocument,
     StudyRatings,
     StudyRatingsTally,
@@ -22,6 +24,11 @@ from app.domains.evaluation.infrastructure.study_rating_models import (
     StudyComparativeJudgement,
     StudyCriterionScore,
     StudyRatingDocument,
+)
+from app.domains.experiments.infrastructure.models import (
+    Experiment,
+    ExperimentConditionRun,
+    ExperimentExecution,
 )
 
 
@@ -153,28 +160,63 @@ class SqlAlchemyStudyRatings:
             if version in counts
         ]
 
-    async def sets_of_lesson(self, db: AsyncSession, plan_version_id: str) -> list[RatedSet]:
-        """Every rating document returned for the lesson's notes, by part, rater and packet."""
+    async def schedule(self, db: AsyncSession, plan_version_id: str) -> RaterSchedule:
+        """Every set returned for the lesson's notes, and the lessons Part 2 compared."""
         rows = await db.execute(
-            select(StudyRatingDocument, EvaluationRater.display_name, Artefact.student_id)
+            select(
+                StudyRatingDocument,
+                EvaluationRater.display_name,
+                Artefact.student_id,
+                ExperimentConditionRun.condition_code,
+                ExperimentExecution.attempt_number,
+            )
             .join(EvaluationRater, EvaluationRater.id == StudyRatingDocument.rater_db_id)
             .join(Artefact, Artefact.artefact_id == StudyRatingDocument.artefact_a_id)
+            .outerjoin(
+                ExperimentConditionRun,
+                ExperimentConditionRun.experiment_condition_run_id
+                == Artefact.experiment_condition_run_id,
+            )
+            .outerjoin(
+                ExperimentExecution,
+                ExperimentExecution.id == ExperimentConditionRun.execution_db_id,
+            )
             .where(Artefact.plan_version_id == plan_version_id)
             .order_by(
                 StudyRatingDocument.part, StudyRatingDocument.rater, StudyRatingDocument.packet
             )
         )
-        return [
-            RatedSet(
-                part=row.part,
-                rater=row.rater,
-                rater_name=rater_name,
-                packet=row.packet,
-                note_id=row.artefact_a_id,
-                other_note_id=row.artefact_b_id,
-                learner_id=student_id if row.part == 2 else None,
-                state=row.state,
-                date_completed=row.date_completed,
+        compared = await db.execute(
+            select(Experiment.experiment_id, Experiment.experiment_code)
+            .where(
+                Experiment.plan_version_id.in_(
+                    select(Artefact.plan_version_id)
+                    .join(
+                        StudyRatingDocument,
+                        StudyRatingDocument.artefact_a_id == Artefact.artefact_id,
+                    )
+                    .where(StudyRatingDocument.part == 2)
+                )
             )
-            for row, rater_name, student_id in rows.all()
-        ]
+            .order_by(Experiment.experiment_code)
+        )
+        return RaterSchedule(
+            sets=[
+                RatedSet(
+                    part=row.part,
+                    rater=row.rater,
+                    rater_name=rater_name,
+                    packet=row.packet,
+                    delivery_order=row.delivery_order,
+                    note_id=row.artefact_a_id,
+                    condition=condition,
+                    draw=draw,
+                    other_note_id=row.artefact_b_id,
+                    learner_id=student_id if row.part == 2 else None,
+                    state=row.state,
+                    date_completed=row.date_completed,
+                )
+                for row, rater_name, student_id, condition, draw in rows.all()
+            ],
+            compared_lessons=[ComparedLesson(*lesson) for lesson in compared.all()],
+        )

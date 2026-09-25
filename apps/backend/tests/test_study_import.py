@@ -289,23 +289,28 @@ async def test_a_notes_ratings_read_back_from_either_side_of_a_comparison(
 
 
 @pytest.mark.asyncio
-async def test_a_lessons_rated_sets_name_the_rater_and_the_note_or_learner_each_rated(
+async def test_a_lessons_rater_schedule_names_each_set_and_what_it_rated(
     db: AsyncSession, release: ReleasedStudy
 ) -> None:
     await seed_curriculum(db)
     await import_study(db, release)
     reader = SqlAlchemyStudyRatings()
 
-    part_1 = await reader.sets_of_lesson(db, "LPV-STUDY-t3-w05")
-    part_2 = await reader.sets_of_lesson(db, "LPV-STUDY-t3-w02")
+    part_1 = await reader.schedule(db, "LPV-STUDY-t3-w05")
+    part_2 = await reader.schedule(db, "LPV-STUDY-t3-w02")
+    unrated = await reader.schedule(db, "LPV-STUDY-t3-w06")
 
-    assert [(s.part, s.rater_name, s.packet, s.note_id, s.learner_id) for s in part_1] == [
-        (1, "Study rater 2", "h1-pkt-010", "AT-STUDY-t3-w05-C2-d3", None)
+    assert [(s.part, s.rater_name, s.condition, s.draw, s.learner_id) for s in part_1.sets] == [
+        (1, "Study rater 2", "C2", 3, None)
     ]
-    assert [(s.part, s.rater_name, s.other_note_id, s.learner_id, s.state) for s in part_2] == [
-        (2, "Study rater 4", "AT-STUDY-t3-w02-student-07-P0", "ST-STUDY-07", "untouched")
+    assert [
+        (s.rater_name, s.condition, s.other_note_id, s.learner_id, s.state) for s in part_2.sets
+    ] == [("Study rater 4", "P1", "AT-STUDY-t3-w02-student-07-P0", "ST-STUDY-07", "untouched")]
+    assert unrated.sets == []
+    assert [lesson.experiment_code for lesson in unrated.compared_lessons] == [
+        "study-t2-w09",
+        "study-t3-w02",
     ]
-    assert await reader.sets_of_lesson(db, "LPV-STUDY-t3-w06") == []
 
 
 @pytest.mark.asyncio
