@@ -15,7 +15,7 @@ the only way a run writes into one that exists. The older folders named by label
 predate this; `c0c3-worksheet-2026-08-11T1538` and `…T1603` are two draws recovered from
 working copies, beside the one `c0c3-worksheet` holds.
 
-## What is versioned and what is not
+## What a run keeps, and where
 
 Each run folder is versioned by DVC (see `experiments/README.md`): its `<label>.dvc`
 pointer is committed, the folder's files live in the DVC remote. Only `c0c3-prism-objective`,
@@ -23,7 +23,7 @@ the study's Part 1 run, is committed to git itself, because tests and the datase
 read it. A run holds `run.json`, `fingerprint.json`, the rating packets and worksheets, the
 judge's `judgments.json` and `RATING-RESULTS.md`, and `traces.jsonl`.
 
-Left out of both, by the repository root's `.gitignore` and `.dvcignore`: `workspace/` and
+Kept on the local machine only, by the repository root's `.gitignore` and `.dvcignore`: `workspace/` and
 `sessions/` (agent scratch a run recreates, megabytes per draw),
 `prompt-response-pairs/` and `blind-separability.json` (derived, regenerable from
 `run.json` and the frozen eval set).

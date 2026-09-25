@@ -1,7 +1,7 @@
 """Cross-cutting capture of every LLM call into the replay log.
 
 ``GenerationReplayRecorder`` is a DSPy callback registered globally in
-``app.main``; it persists each LM call to ``generation_events`` using the sync
+``app.dspy_setup``; it persists each LM call to ``generation_events`` using the sync
 session (so it works from both async request handlers and jobs' processes).
 ``replay_context(...)`` is the seam app code uses to tag the calls it makes with
 meaningful context (which lesson plan, student, objective, experiment condition),

@@ -1,6 +1,6 @@
 """Build the shared DSPy LM: one model, one endpoint, one set of quirks.
 
-Centralised so the API process (``app.main``), each job's process
+Centralised so the API process (``app.dspy_setup``), each job's process
 (``app.infra.jobs.process``) and the experiments construct identical LMs instead of
 drifting ``dspy.LM(...)`` call sites.
 

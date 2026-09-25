@@ -41,7 +41,7 @@ from app.shared.native_libs import ensure_native_lib_path
 
 _TEMPLATE_NAME = "audit_pack.html.j2"
 
-# Local cache of bundled textbook figures (see ``app.main`` — the same dir is
+# Local cache of bundled textbook figures (see ``app.server`` — the same dir is
 # mounted at ``/static/figures/`` for the SPA). Mirrors the frontend
 # ``localFigureSrc`` helper: when the URL host belongs to one of the bundled
 # textbook CDNs and the basename is cached on disk, rewrite to a ``file://`` URL
