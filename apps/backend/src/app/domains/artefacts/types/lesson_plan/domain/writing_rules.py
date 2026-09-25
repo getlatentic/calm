@@ -19,6 +19,8 @@ WRITING_RULES: tuple[str, ...] = (
     "evaluation step, in that order.",
     "Every step has step_id, step_kind (intro, core or evaluation), title, content, "
     "estimated_minutes and activities; each activity has who (teacher or student) and what.",
+    "Every student activity has sets_work: true when it gives the students work of their own, "
+    "false when they take part in the teaching. A teacher activity has no sets_work.",
     "A core step names its lesson_objective_id and the same kc_type, and has an explanation block.",
     "Every block has an id that no other block in the plan uses, such as core1-b1.",
     "A concept core step has no worked_example block. A procedure or representation core step "
@@ -30,5 +32,5 @@ WRITING_RULES: tuple[str, ...] = (
     "The evaluation step has instructional_type check and holds only practice blocks, and "
     "every lesson objective has at least one practice block there with its "
     "lesson_objective_id.",
-    "Keep the teacher's own words and order wherever the document gives them.",
+    "Keep the teacher's own words, order and timings wherever the document gives them.",
 )

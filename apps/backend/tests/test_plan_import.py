@@ -237,3 +237,15 @@ def _one_line_pdf(text: str) -> bytes:
         b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objects) + 1, xref)
     )
     return out.getvalue()
+
+
+def test_the_writer_s_schema_names_every_field_as_the_rules_do() -> None:
+    from app.domains.content_engine.application.plan_importing import content_schema
+
+    definitions = content_schema()["$defs"]
+    objective = definitions["LessonPlanObjective"]["properties"]
+    step = definitions["PlanStep"]["properties"]
+
+    assert set(PLAN["lesson_plan_objectives"][0]) <= set(objective)
+    assert all(set(fixture) <= set(step) for fixture in PLAN["steps"] if "blocks" in fixture)
+    assert not {"knowledge_type", "knowledge_focus", "step_role"} & (set(objective) | set(step))

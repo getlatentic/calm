@@ -28,8 +28,12 @@ from app.shared.json_types import JsonObject
 
 
 def content_schema() -> JsonObject:
-    """The JSON Schema of what a writer writes: a plan's content, without the lesson's identity."""
-    schema = SessionPlanContent.model_json_schema()
+    """The JSON Schema of what a writer writes: a plan's content, without the lesson's identity.
+
+    Fields are named as the drafting rules and their validator name them (``kc_type``, not
+    the ``knowledge_type`` alias), so a writer is told one name for each field.
+    """
+    schema = SessionPlanContent.model_json_schema(by_alias=False)
     schema["properties"].pop("curriculum_objectives", None)
     schema["required"] = [name for name in schema["required"] if name != "curriculum_objectives"]
     return schema
