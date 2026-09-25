@@ -2,7 +2,7 @@
  * Strip textbook source citations from reading-note prose.
  *
  * Mirrors the backend's reading-note text cleaning (in
- * `apps/backend/app/domains/evaluation/application/worksheet_html/renderer.py` —
+ * `apps/backend/src/app/domains/evaluation/application/worksheet_html/renderer.py` —
  * `_EDITORIAL_SOURCES_RE` plus `_strip_source_citations`, both applied in
  * `_render_markdown`) so the same content rendered as a PDF on the backend and
  * as HTML in the browser presents identically to students and raters.
