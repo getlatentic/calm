@@ -7,9 +7,10 @@
     "build": "vite build",
     "start": "vite preview --port 3000",
     "lint": "eslint --max-warnings 0",
-    "type-check": "eslint --max-warnings 0 && tsc --noEmit",
+    "type-check": "eslint --max-warnings 0 && tsc --noEmit && tsc -p cypress",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "e2e": "cypress run --browser electron --spec cypress/e2e/everyday_path.cy.ts,cypress/e2e/research_path.cy.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",
