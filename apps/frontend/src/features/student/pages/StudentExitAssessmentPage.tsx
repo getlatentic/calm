@@ -146,7 +146,10 @@ export default function StudentExitAssessmentPage() {
           {/* Screen 3 — confirmation (questions leave the screen on submit —
               2026-06-10 dress-rehearsal finding). */}
           {phase === "done" && (
-            <ExitAssessmentSubmittedPanel answeredByObjective={answeredByObjective} />
+            <ExitAssessmentSubmittedPanel
+              objectives={objectives}
+              answeredByObjective={answeredByObjective}
+            />
           )}
           {hasError && (
             <p className="text-(--accent-deep)">Something went wrong. Please try again.</p>
