@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 
 import { Choices } from "@/shared/components/ui/Choices";
+import { Picker } from "@/shared/components/ui/Picker";
 import { Section } from "@/shared/components/ui/Section";
 
 import { SectionCompare } from "../components/SectionCompare";
@@ -81,18 +82,17 @@ export default function ExperimentComparePage({ experimentId }: { experimentId: 
             )}
           </Section>
 
-          <Section title="Learner revision notes" aside="P0 against P1, one learner per band">
+          <Section title="Learner revision notes" aside="Each learner's P0 against their P1">
             {bandOptions.length === 0 || !activeBand ? (
               <p className="text-sm text-(--muted)">None for this lesson.</p>
             ) : (
               <>
-                <div className="flex flex-wrap items-center gap-3">
-                  <Choices
-                    options={bandOptions}
-                    value={activeBand.learner_id}
-                    onChange={setBandLearner}
-                  />
-                </div>
+                <Picker
+                  label="Learner"
+                  options={bandOptions}
+                  value={activeBand.learner_id}
+                  onChange={setBandLearner}
+                />
                 <SectionCompare
                   leftLabel="Base (P0)"
                   rightLabel="Personalised (P1)"

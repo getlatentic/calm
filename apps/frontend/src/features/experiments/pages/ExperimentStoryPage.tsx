@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { Badge } from "@/shared/components/ui/Badge";
-import { Choices } from "@/shared/components/ui/Choices";
+import { Picker } from "@/shared/components/ui/Picker";
 
 import { JourneyDiagnostic } from "../components/JourneyDiagnostic";
 import { JourneyPack } from "../components/JourneyPack";
@@ -158,19 +158,17 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
     <div className="space-y-6 py-6">
 
       {bands.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-sm text-(--muted)">Learner</span>
-          <Choices
-            options={[...bands]
-              .sort((a, b) => a.learner_id.localeCompare(b.learner_id))
-              .map((entry) => ({
-                value: entry.learner_id,
-                label: `${entry.learner_id} · ${BAND_LABEL[entry.band] ?? entry.band}`,
-              }))}
-            value={band?.learner_id}
-            onChange={setBandLearner}
-          />
-        </div>
+        <Picker
+          label="Learner"
+          options={[...bands]
+            .sort((a, b) => a.learner_id.localeCompare(b.learner_id))
+            .map((entry) => ({
+              value: entry.learner_id,
+              label: `${entry.learner_id} · ${BAND_LABEL[entry.band] ?? entry.band}`,
+            }))}
+          value={band?.learner_id}
+          onChange={setBandLearner}
+        />
       ) : null}
 
       <JourneySlides slides={slides} />
