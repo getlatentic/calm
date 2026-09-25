@@ -307,6 +307,10 @@ async def test_a_lessons_rater_schedule_names_each_set_and_what_it_rated(
         (s.rater_name, s.condition, s.other_note_id, s.learner_id, s.state) for s in part_2.sets
     ] == [("Study rater 4", "P1", "AT-STUDY-t3-w02-student-07-P0", "ST-STUDY-07", "untouched")]
     assert unrated.sets == []
+    part_1_results = await reader.results(db, "LPV-STUDY-t3-w05")
+    part_2_results = await reader.results(db, "LPV-STUDY-t2-w09")
+    assert [(m.condition, m.n) for m in part_1_results.part_1] == [("C2", 1), ("C2", 1)]
+    assert [(c.favoured, c.count) for c in part_2_results.part_2] == [("P1", 1)]
     assert [lesson.experiment_code for lesson in unrated.compared_lessons] == [
         "study-t2-w09",
         "study-t3-w02",

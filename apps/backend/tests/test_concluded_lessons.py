@@ -21,13 +21,18 @@ from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.domain.types import ContentType, Level
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.wiring import build_content_service
-from app.domains.evaluation.infrastructure.models import RaterAssignment
-from app.domains.experiments.domain.types import ExperimentLifecycleStatus
+from app.domains.evaluation.infrastructure.models import (
+    EvaluationPacket,
+    EvaluationRating,
+    RaterAssignment,
+)
+from app.domains.experiments.domain.types import ExecutionStatus, ExperimentLifecycleStatus
 from app.domains.experiments.infrastructure.lesson_conclusions import (
     SqlAlchemyLessonConclusions,
 )
 from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
 from app.shared.concluded import ConcludedLessonError
+from app.shared.experiment_enums import PacketStatus
 
 CONCLUDED, OPEN = "LPV-CONCLUDED", "LPV-OPEN"
 
@@ -248,6 +253,47 @@ async def test_an_experiment_on_a_concluded_lesson_takes_no_raters_runs_or_learn
         with pytest.raises(ConcludedLessonError):
             await db.flush()
         await db.rollback()
+
+
+@pytest.mark.asyncio
+async def test_a_concluded_lessons_packets_take_no_new_ratings(db) -> None:  # type: ignore[no-untyped-def]
+    await _seed(db)
+    experiment = _experiment(OPEN, ExperimentLifecycleStatus.ENDED)
+    execution = ExperimentExecution(
+        execution_id="EX-rated",
+        experiment_db_id=experiment.id,
+        hypothesis="H1",
+        attempt_number=1,
+        status=ExecutionStatus.SUCCEEDED,
+    )
+    db.add_all([experiment, execution])
+    await db.flush()
+    packet = EvaluationPacket(
+        evaluation_packet_id="EP-rated",
+        execution_db_id=execution.id,
+        packet_code="PKT-rated",
+        hypothesis="H1",
+        status=PacketStatus.READY,
+        primary_condition_run_id="ECR-1",
+        condition_run_ids=["ECR-1"],
+    )
+    db.add(packet)
+    await db.flush()
+    await SqlAlchemyLessonConclusions(db).conclude_where_no_experiment_is_active([OPEN])
+    await db.flush()
+
+    db.add(
+        EvaluationRating(
+            rating_id="RT-offline",
+            evaluation_packet_db_id=packet.id,
+            rater_db_id=uuid.uuid4(),
+            hypothesis="H1",
+            overall_score=4.0,
+            rubric_scores={},
+        )
+    )
+    with pytest.raises(ConcludedLessonError):
+        await db.flush()
 
 
 @pytest.mark.asyncio

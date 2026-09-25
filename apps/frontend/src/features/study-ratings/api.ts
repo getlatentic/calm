@@ -1,6 +1,12 @@
 import { apiFetch } from "@/shared/api/client";
 
-import { RaterSchedule, StudyInstrument, StudyRatings, StudyRatingsTally } from "./types";
+import {
+  LessonResults,
+  RaterSchedule,
+  StudyInstrument,
+  StudyRatings,
+  StudyRatingsTally,
+} from "./types";
 
 /** Every study rating of one revision note. */
 export const getStudyRatings = (noteId: string): Promise<StudyRatings> =>
@@ -18,6 +24,12 @@ export const getStudyRatingsTally = (planVersionIds: string[]): Promise<StudyRat
 export const getStudyRaterSchedule = (planVersionId: string): Promise<RaterSchedule> =>
   apiFetch<RaterSchedule>(
     `/evaluation/study-ratings/schedule?plan_version_id=${encodeURIComponent(planVersionId)}`
+  );
+
+/** The lesson's study ratings described: Part 1 means by condition, Part 2 choices counted. */
+export const getStudyLessonResults = (planVersionId: string): Promise<LessonResults> =>
+  apiFetch<LessonResults>(
+    `/evaluation/study-ratings/results?plan_version_id=${encodeURIComponent(planVersionId)}`
   );
 
 /** The rating instrument the study's raters used. */

@@ -1,5 +1,9 @@
 import type { ReactNode } from "react";
 
+import { StudyLessonResults } from "@/features/study-ratings/StudyLessonResults";
+import { useStudyRatingsTally } from "@/features/study-ratings/useStudyRatings";
+
+import { ConcludedGeneration } from "../components/ConcludedGeneration";
 import { ExperimentStatistics } from "../components/ExperimentStatistics";
 import { EvaluationCharts } from "../components/charts/EvaluationCharts";
 import { OfflineRatingImport } from "../components/OfflineRatingImport";
@@ -34,6 +38,10 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
   const hasRun = (experiment?.executions?.length ?? 0) > 0;
   const hasExpert = (ratings?.total_ratings ?? 0) > 0;
   const stats = statisticsQuery.data;
+  // An ended experiment's lesson is concluded: nothing is rated or imported any more.
+  const concluded = experiment?.lifecycle_status === "ended";
+  const planVersionId = experiment?.plan_version_id ?? null;
+  const studyTally = useStudyRatingsTally(planVersionId ? [planVersionId] : []).data?.[0];
   const hasCharts = Boolean(
     stats &&
       (stats.h1.n_ratings + stats.h2.n_ratings > 0 || stats.source_audit.n_ratings > 0)
@@ -51,11 +59,17 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
   return (
     <div className="space-y-6 py-4">
       <ResultsBlock title="Generation summary">
-        <ResearchResultsSummary execution={experiment?.executions?.[0]} />
+        {concluded && experiment ? (
+          <ConcludedGeneration experiment={experiment} />
+        ) : (
+          <ResearchResultsSummary execution={experiment?.executions?.[0]} />
+        )}
       </ResultsBlock>
 
       <ResultsBlock title="Expert evaluation · reported">
-        {hasExpert ? (
+        {studyTally && planVersionId ? (
+          <StudyLessonResults planVersionId={planVersionId} />
+        ) : hasExpert ? (
           <div className="space-y-6">
             <ResearchRatingsProgress ratings={ratings} isLoading={ratingsQuery.isLoading} />
             <ExperimentStatistics
@@ -67,8 +81,9 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
           <div className="rounded-2xl border border-(--line) bg-(--surface) px-4 py-6 text-center">
             <p className="text-sm font-medium text-(--ink)">Not yet evaluated</p>
             <p className="mt-1 text-sm text-(--muted)">
-              No expert raters have scored this experiment. Invite raters, or import offline
-              ratings below. These are the only numbers reported in the study.
+              {concluded
+                ? "No expert ratings were recorded before this experiment ended."
+                : "No expert raters have scored this experiment. Invite raters, or import offline ratings below. These are the only numbers reported in the study."}
             </p>
           </div>
         )}
@@ -86,9 +101,11 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
         </ResultsBlock>
       ) : null}
 
-      <ResultsBlock title="Add expert ratings (offline import)">
-        <OfflineRatingImport />
-      </ResultsBlock>
+      {concluded ? null : (
+        <ResultsBlock title="Add expert ratings (offline import)">
+          <OfflineRatingImport />
+        </ResultsBlock>
+      )}
     </div>
   );
 }

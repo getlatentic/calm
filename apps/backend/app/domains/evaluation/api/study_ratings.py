@@ -93,6 +93,25 @@ class RaterScheduleResponse(BaseModel):
     compared_lessons: list[ComparedLessonResponse]
 
 
+class ConditionMeanResponse(BaseModel):
+    condition: str
+    criterion_id: str
+    mean: float
+    n: int
+
+
+class ChoiceCountResponse(BaseModel):
+    criterion_id: str
+    favoured: str
+    strength: str | None
+    count: int
+
+
+class LessonResultsResponse(BaseModel):
+    part_1: list[ConditionMeanResponse]
+    part_2: list[ChoiceCountResponse]
+
+
 class StudyRatingsResponse(BaseModel):
     scores: list[CriterionScoreResponse]
     judgements: list[ComparativeJudgementResponse]
@@ -166,6 +185,21 @@ async def study_rater_schedule(
     return RaterScheduleResponse(
         sets=[RatedSetResponse(**asdict(rated)) for rated in schedule.sets],
         compared_lessons=[ComparedLessonResponse(**asdict(c)) for c in schedule.compared_lessons],
+    )
+
+
+@router.get("/results", response_model=LessonResultsResponse)
+async def study_lesson_results(
+    plan_version_id: str = Query(..., min_length=1),
+    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
+    reader: StudyRatingsReader = Depends(study_ratings_reader),
+    db: AsyncSession = Depends(get_db),
+) -> LessonResultsResponse:
+    """The lesson's study ratings described: Part 1 means by condition, Part 2 choices counted."""
+    results = await reader.results(db, plan_version_id)
+    return LessonResultsResponse(
+        part_1=[ConditionMeanResponse(**asdict(mean)) for mean in results.part_1],
+        part_2=[ChoiceCountResponse(**asdict(count)) for count in results.part_2],
     )
 
 

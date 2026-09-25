@@ -7,6 +7,8 @@ from typing import Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.evaluation.application.study_results import LessonResults
+
 
 @dataclass(frozen=True)
 class CriterionScore:
@@ -126,3 +128,5 @@ class StudyRatingsReader(Protocol):
     ) -> list[StudyRatingsTally]: ...
 
     async def schedule(self, db: AsyncSession, plan_version_id: str) -> RaterSchedule: ...
+
+    async def results(self, db: AsyncSession, plan_version_id: str) -> LessonResults: ...

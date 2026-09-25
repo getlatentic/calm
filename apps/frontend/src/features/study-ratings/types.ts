@@ -101,3 +101,17 @@ export type StudyInstrument = {
   part_1: InstrumentCriterion[];
   part_2: InstrumentCriterion[];
 };
+
+/** Part 1: one criterion's mean score for one condition's notes in a lesson. */
+export type ConditionMean = { condition: string; criterion_id: string; mean: number; n: number };
+
+/** Part 2: how often one criterion's comparison came out one way in a lesson. */
+export type ChoiceCount = {
+  criterion_id: string;
+  favoured: "P1" | "P0" | "neither";
+  strength: "clearly" | "slightly" | null;
+  count: number;
+};
+
+/** A lesson's study ratings described: every rater, draw and objective pooled. */
+export type LessonResults = { part_1: ConditionMean[]; part_2: ChoiceCount[] };

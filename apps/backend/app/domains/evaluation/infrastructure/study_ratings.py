@@ -19,6 +19,11 @@ from app.domains.evaluation.application.study_ratings import (
     StudyRatings,
     StudyRatingsTally,
 )
+from app.domains.evaluation.application.study_results import (
+    LessonResults,
+    part_1_means,
+    part_2_counts,
+)
 from app.domains.evaluation.infrastructure.models import EvaluationRater
 from app.domains.evaluation.infrastructure.study_rating_models import (
     StudyComparativeJudgement,
@@ -219,4 +224,37 @@ class SqlAlchemyStudyRatings:
                 for row, rater_name, student_id, condition, draw in rows.all()
             ],
             compared_lessons=[ComparedLesson(*lesson) for lesson in compared.all()],
+        )
+
+    async def results(self, db: AsyncSession, plan_version_id: str) -> LessonResults:
+        """The lesson's Part 1 scores by condition and its Part 2 choices, described."""
+        scores = await db.execute(
+            select(
+                ExperimentConditionRun.condition_code,
+                StudyCriterionScore.criterion_id,
+                StudyCriterionScore.score,
+            )
+            .join(Artefact, Artefact.artefact_id == StudyCriterionScore.artefact_id)
+            .join(
+                ExperimentConditionRun,
+                ExperimentConditionRun.experiment_condition_run_id
+                == Artefact.experiment_condition_run_id,
+            )
+            .where(Artefact.plan_version_id == plan_version_id)
+        )
+        judgements = await db.execute(
+            select(
+                StudyComparativeJudgement.criterion_id,
+                StudyComparativeJudgement.choice,
+                StudyComparativeJudgement.favoured_condition,
+            )
+            .join(Artefact, Artefact.artefact_id == StudyComparativeJudgement.artefact_a_id)
+            .where(Artefact.plan_version_id == plan_version_id)
+        )
+        return LessonResults(
+            part_1=part_1_means(scores.tuples()),
+            part_2=part_2_counts(
+                (criterion, choice, favoured or "neither")
+                for criterion, choice, favoured in judgements.tuples()
+            ),
         )

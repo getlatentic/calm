@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import {
   getStudyInstrument,
+  getStudyLessonResults,
   getStudyRaterSchedule,
   getStudyRatings,
   getStudyRatingsTally,
@@ -27,6 +28,14 @@ export function useStudyRaterSchedule(planVersionId: string | null | undefined) 
   return useQuery({
     queryKey: ["studyRaterSchedule", planVersionId],
     queryFn: () => getStudyRaterSchedule(planVersionId as string),
+    enabled: Boolean(planVersionId),
+  });
+}
+
+export function useStudyLessonResults(planVersionId: string | null | undefined) {
+  return useQuery({
+    queryKey: ["studyLessonResults", planVersionId],
+    queryFn: () => getStudyLessonResults(planVersionId as string),
     enabled: Boolean(planVersionId),
   });
 }
