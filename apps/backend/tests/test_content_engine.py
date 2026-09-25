@@ -49,7 +49,7 @@ async def test_a_registered_type_is_listed_with_its_part_schema(db) -> None:  # 
 
     types = await build_content_catalogue().types(db)
 
-    assert [t.slug for t, _ in types] == [*(b.value for b in BuiltIn), TYPE]
+    assert [t.slug for t, _ in types] == [*(b.value for b in BuiltIn), "exam-questions", TYPE]
     definition, spec = types[-1]
     assert (definition.kind, definition.engine, definition.audience) == (
         "worked_examples",

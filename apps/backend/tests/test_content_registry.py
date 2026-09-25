@@ -47,6 +47,7 @@ def test_the_seed_holds_every_kind_at_its_current_revision() -> None:
         ArtefactType.DIAGNOSTIC.value,
         ArtefactType.LESSON_NOTE.value,
         ArtefactType.LESSON_PLAN.value,
+        "exam_questions",
     )
     # The plan spec's revision 2 asks exactly what the study's own lesson plans did.
     assert {kind: seeded.specification(kind).revision for kind in seeded.kinds()} == {
@@ -54,6 +55,7 @@ def test_the_seed_holds_every_kind_at_its_current_revision() -> None:
         ArtefactType.DIAGNOSTIC: 1,
         ArtefactType.LESSON_NOTE: 1,
         ArtefactType.LESSON_PLAN: 2,
+        "exam_questions": 1,
     }
 
 
@@ -153,7 +155,7 @@ async def test_seeding_is_idempotent_and_the_store_serves_the_seed(db) -> None:
         SqlAlchemyContentSpecifications,
     )
 
-    assert await _seed(db) == 4
+    assert await _seed(db) == 5
     assert await _seed(db) == 0
     store = SqlAlchemyContentSpecifications()
 
@@ -202,3 +204,12 @@ async def test_the_served_prompt_from_the_stored_specification_is_the_committed_
     for condition in (ConditionCode.C0, ConditionCode.C1, ConditionCode.C2, ConditionCode.C3):
         arm = await asyncio.to_thread(served_arm, condition, stored)
         assert served_snapshot_text(arm) == (SERVED_DIR / snapshot_name(arm)).read_text()
+
+
+def test_every_seeded_type_fits_its_seeded_spec() -> None:
+    from app.domains.content.seed import seed_types
+
+    specifications = seed_specifications()
+    for definition in seed_types():
+        definition.check(specifications.specification(definition.kind))
+    assert {t.kind for t in seed_types()} == set(specifications.kinds())

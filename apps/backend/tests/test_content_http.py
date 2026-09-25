@@ -235,12 +235,14 @@ async def test_a_teacher_generates_revises_and_approves_content_over_http(
     types = (await http.get("/content/types")).json()
     assert sorted(t["type"] for t in types) == [
         "class-test",
+        "exam-questions",
         "lesson-note",
         "lesson-plan",
         "revision-note",
     ]
     assert {t["type"]: t["spec"]["revision"] for t in types} == {
         "class-test": 1,
+        "exam-questions": 1,
         "lesson-note": 1,
         "lesson-plan": 2,
         "revision-note": 1,
@@ -390,6 +392,7 @@ async def test_each_type_says_who_it_is_for_and_whether_a_plan_version_makes_it(
         "lesson-note": ("Lesson note", "teacher"),
         "revision-note": ("Revision note", "learner"),
         "class-test": ("Class test", "learner"),
+        "exam-questions": ("Exam questions", "learner"),
     }
     assert [name for name, t in types.items() if not t["made_from_a_plan_version"]] == [
         "lesson-plan"

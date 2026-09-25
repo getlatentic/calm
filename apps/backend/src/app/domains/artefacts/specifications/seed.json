@@ -104,6 +104,60 @@
         "Fit the steps into the lesson's time."
       ],
       "adaptable": []
+    },
+    {
+      "kind": "exam_questions",
+      "revision": 1,
+      "material": "end-of-term exam questions on one lesson objective, each with its marking scheme",
+      "audience": "{reader} sitting the end-of-term examination",
+      "levels": [
+        "class_level"
+      ],
+      "structure": [],
+      "requirements": [
+        "Ask only what this lesson objective teaches, at the level of the lesson's class.",
+        "Write two to four questions that rise in difficulty: recall first, then application.",
+        "Give each question its marks as a whole number, and a model answer with the working shown.",
+        "The marking scheme says what earns each mark, so two teachers marking the same script give the same score.",
+        "Every answer and every mark must be mathematically correct.",
+        "Use names, money and places a learner in Nigeria knows."
+      ],
+      "adaptable": [],
+      "unit": "lesson_objective",
+      "parts": [
+        {
+          "name": "title",
+          "description": "The objective the questions test, as a short heading",
+          "type": "text"
+        },
+        {
+          "name": "questions",
+          "description": "The questions, easiest first",
+          "type": "items",
+          "fields": [
+            {
+              "name": "question",
+              "description": "The question as the learner reads it",
+              "type": "markdown"
+            },
+            {
+              "name": "marks",
+              "description": "The marks it carries, as a whole number",
+              "type": "text"
+            },
+            {
+              "name": "answer",
+              "description": "The model answer, with the working shown",
+              "type": "markdown"
+            },
+            {
+              "name": "marking_scheme",
+              "description": "What earns each mark",
+              "type": "markdown"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

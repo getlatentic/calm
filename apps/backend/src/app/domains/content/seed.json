@@ -31,6 +31,14 @@
       "audience": "learner",
       "engine": "builtin",
       "made_from_a_plan_version": true
+    },
+    {
+      "slug": "exam-questions",
+      "kind": "exam_questions",
+      "label": "Exam questions",
+      "audience": "learner",
+      "engine": "mcp",
+      "made_from_a_plan_version": true
     }
   ]
 }

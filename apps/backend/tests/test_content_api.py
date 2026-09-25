@@ -315,7 +315,10 @@ async def test_a_spec_revision_is_added_as_the_next_and_an_invalid_one_is_refuse
         1,
         2,
     ]
-    assert [t.slug for t, _ in await catalogue.types(db)] == [t.value for t in BuiltIn]
+    assert [t.slug for t, _ in await catalogue.types(db)] == [
+        *(t.value for t in BuiltIn),
+        "exam-questions",
+    ]
     with pytest.raises(ContentError) as invalid:
         await catalogue.add(
             db,
