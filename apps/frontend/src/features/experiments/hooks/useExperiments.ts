@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   authorExperimentPlan,
@@ -165,35 +165,29 @@ export const useCreateReviewNote = (experimentId: string) => {
   });
 };
 
-/**
- * Teacher action: create the exit assessment for a lesson. Invalidates the
- * experiment + list + assessment-status queries so the checklist advances.
- */
+/** What shows the lesson's assessment: its checklist, the lists, its status and its content card. */
+const refreshAssessment = (queryClient: QueryClient, experimentId: string) => {
+  void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
+  void queryClient.invalidateQueries({ queryKey: ["experiments"] });
+  void queryClient.invalidateQueries({ queryKey: ["assessmentStatus"] });
+  void queryClient.invalidateQueries({ queryKey: ["content"] });
+};
+
+/** Teacher action: create the exit assessment for a lesson. */
 export const useCreateAssessment = (experimentId: string, planVersionId: string | null) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => createAssessment(planVersionId ?? ""),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
-      void queryClient.invalidateQueries({ queryKey: ["experiments"] });
-      void queryClient.invalidateQueries({ queryKey: ["assessmentStatus"] });
-    },
+    onSuccess: () => refreshAssessment(queryClient, experimentId),
   });
 };
 
-/**
- * Teacher action: send (release) the lesson's assessment to students. Invalidates
- * the experiment + list + assessment-status queries so the checklist advances.
- */
+/** Teacher action: send (release) the lesson's assessment to students. */
 export const useSendAssessment = (experimentId: string, planVersionId: string | null) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => sendAssessment(planVersionId ?? ""),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
-      void queryClient.invalidateQueries({ queryKey: ["experiments"] });
-      void queryClient.invalidateQueries({ queryKey: ["assessmentStatus"] });
-    },
+    onSuccess: () => refreshAssessment(queryClient, experimentId),
   });
 };
 
