@@ -2,8 +2,8 @@
 
 The XML lives beside the transcriptions it projects, in the dataset repository —
 never here. It holds identifiable work by minors, so this module reads it at
-runtime from the researcher's machine and nothing derived from it is committed:
-the run directories this experiment writes are ignored by git.
+runtime from the researcher's machine. What a run derives from it, pseudonymous and
+without any pupil's working, is versioned by DVC outside git.
 """
 
 from __future__ import annotations

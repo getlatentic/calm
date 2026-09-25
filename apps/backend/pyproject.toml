@@ -42,6 +42,7 @@ dev = [
     "bandit>=1.9.4",
     "cairosvg>=2.9.0",
     "coverage>=7.13.5",
+    "dvc>=3.67.1",
     "httpx>=0.28.1",
     "hypothesis>=6.165.2",
     "import-linter>=2.0",

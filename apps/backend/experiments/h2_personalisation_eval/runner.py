@@ -6,8 +6,10 @@ own judgments behind it. P1 personalises that same pack for one learner through 
 production pipeline (`build_review_pack_personaliser`), with the learner's state
 derived from their marked script and nothing else.
 
-The run directory is written under this package and is NOT tracked: every artefact
-embeds learner evidence, and minors' data stays out of git even under anonymous codes.
+The run directory is written under this package and versioned by DVC, not git. A
+run.json carries pseudonymous student-NN ids and derived learner state, never a name,
+a school or a pupil's working; check a new run against the five checks in
+``apps/backend/.gitignore`` before ``dvc add``.
 
 Each run has a folder of its own, `<label>-<UTC start>`. Each learner is saved as it
 finishes, under `<run>/learners/`, and `--resume <run>` picks up where it stopped.
