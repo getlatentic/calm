@@ -46,9 +46,9 @@ def test_a_part_that_misses_the_schema_says_every_place_it_misses() -> None:
         schema.validate({"title": "", "examples": [{"problem": "x"}], "extra": 1})
 
     assert invalid.value.problems == [
-        "title: String should have at least 1 character",
-        "examples.0.solution: Field required",
-        "extra: Extra inputs are not permitted",
+        "title: must be text that is not empty",
+        "examples.0.solution: is required",
+        "extra: is not a field of this part",
     ]
 
 
@@ -57,9 +57,27 @@ def test_the_json_schema_a_writer_reads_is_the_one_that_checks() -> None:
 
     assert schema["required"] == ["title", "examples"]
     assert schema["additionalProperties"] is False
-    example = schema["$defs"]["Examples"]
+    example = schema["properties"]["examples"]["items"]
     assert example["required"] == ["problem", "solution"]
-    assert schema["properties"]["tips"]["description"] == "Short reminders"
+    assert example["additionalProperties"] is False
+    assert schema["properties"]["tips"] == {
+        "description": "Short reminders",
+        "type": "array",
+        "minItems": 1,
+        "items": {"type": "string", "minLength": 1},
+    }
+
+
+def test_a_part_that_is_not_an_object_or_has_an_empty_list_is_refused() -> None:
+    schema = PartSchema.from_record(WORKED_EXAMPLES)
+
+    with pytest.raises(PartInvalidError) as not_an_object:
+        schema.validate(["title"])
+    with pytest.raises(PartInvalidError) as empty:
+        schema.validate({"title": "T", "examples": []})
+
+    assert not_an_object.value.problems == ["the part: must be an object"]
+    assert empty.value.problems == ["examples: must be a list with at least one item"]
 
 
 @pytest.mark.parametrize(

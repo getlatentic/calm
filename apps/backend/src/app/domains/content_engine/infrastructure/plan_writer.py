@@ -7,7 +7,6 @@ It never submits: the engine submits a plan once no check stops it.
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
 
 import dspy
 from mcp import Client
@@ -32,12 +31,12 @@ class ImportLessonPlan(dspy.Signature):
 
     draft_id: str = dspy.InputField(desc="The plan every tool call names.")
     document: str = dspy.InputField(desc="The teacher's lesson plan, as they wrote it.")
-    lesson: dict[str, Any] = dspy.InputField(desc="The lesson the plan is for.")
-    curriculum_objectives: list[dict[str, Any]] = dspy.InputField(
+    lesson: dict[str, object] = dspy.InputField(desc="The lesson the plan is for.")
+    curriculum_objectives: list[dict[str, object]] = dspy.InputField(
         desc="The lesson's curriculum objectives; each lesson objective maps to one by ID."
     )
     rules: list[str] = dspy.InputField(desc="The rules every plan must follow.")
-    plan_schema: dict[str, Any] = dspy.InputField(desc="The JSON Schema of the plan.")
+    plan_schema: dict[str, object] = dspy.InputField(desc="The JSON Schema of the plan.")
     summary: str = dspy.OutputField(
         desc="One or two sentences on how the plan follows the document."
     )

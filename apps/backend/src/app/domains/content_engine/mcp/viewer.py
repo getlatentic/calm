@@ -5,9 +5,8 @@ A host without MCP Apps still gets the content as JSON text from the same tool.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Coroutine
+from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import Any
 
 from mcp.server.apps import Apps, ResourceCsp
 from mcp.server.mcpserver import Context
@@ -18,7 +17,7 @@ VIEWER_URI = "ui://content/viewer.html"
 _VIEWER_HTML = Path(__file__).with_name("viewer.html").read_text(encoding="utf-8")
 
 #: Reads one item as the caller may see it: content, or a plan draft.
-Read = Callable[[str, Context], Coroutine[Any, Any, Payload]]
+Read = Callable[[str, Context], Awaitable[Payload]]
 
 
 def content_viewer(read_content: Read, read_plan_draft: Read) -> Apps:

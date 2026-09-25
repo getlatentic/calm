@@ -111,7 +111,7 @@ async def test_the_app_builds_a_type_through_mcp_and_stores_it_as_pending_conten
 
     assert writer.refusals == [
         "Error executing tool add_part: the part does not match the schema: "
-        "examples: Field required"
+        "examples: is required"
     ]
     assert [unit["unit_id"] for unit in writer.seen["draft"]["units"]] == ["s1", "s2"]
     assert writer.seen["draft"]["brief"]["audience"].endswith("revising at home")

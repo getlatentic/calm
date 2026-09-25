@@ -1,7 +1,6 @@
 """Run a DSPy agent loop, and read why it stopped."""
 
 import asyncio
-from typing import Any
 
 import dspy
 
@@ -25,11 +24,11 @@ async def run_agent_loop(
 COMPLETED = ("submit", "forced_submit")
 
 
-def termination_of(result: Any) -> str:
+def termination_of(result: object) -> str:
     """Why the agent loop stopped. ``submit`` means it finished on purpose."""
     return getattr(result, "termination_reason", "") or "n/a"
 
 
-def trajectory_of(result: Any) -> Any:
+def trajectory_of(result: object) -> object:
     """The loop's step record, whatever the engine calls it."""
     return getattr(result, "trajectory", None) or getattr(result, "history", None)

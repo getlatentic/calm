@@ -1,8 +1,8 @@
 """F as data: what one part of engine-built content holds, and which lesson unit it covers.
 
 A spec's part schema is the contract every part is checked against before it is stored.
-The same schema gives the JSON Schema a writer is shown, so what a writer is told and what
-the app accepts cannot drift apart.
+The JSON Schema a writer is shown is built from the same fields the check reads, so what a
+writer is told and what the app accepts cannot drift apart.
 """
 
 from __future__ import annotations
@@ -11,14 +11,10 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
-from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, create_model
-
-from app.shared.json_types import JsonObject
+from app.shared.json_types import JsonObject, JsonValue
 
 _FIELD_NAME = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
-_NonEmpty = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
 class Unit(str, Enum):
@@ -74,14 +70,14 @@ class PartField:
             raise PartSchemaError(f"only an items field has fields: {self.name!r}")
 
     @classmethod
-    def from_record(cls, record: Mapping[str, Any]) -> PartField:
+    def from_record(cls, record: Mapping[str, object]) -> PartField:
         try:
             return cls(
                 name=str(record["name"]),
                 description=str(record["description"]),
                 type=FieldType(record["type"]),
                 required=bool(record.get("required", True)),
-                fields=tuple(cls.from_record(field) for field in record.get("fields") or ()),
+                fields=_subfields(record.get("fields")),
             )
         except (KeyError, TypeError) as error:
             raise PartSchemaError(f"field is missing {error}") from error
@@ -102,44 +98,96 @@ class PartField:
         return record
 
 
+def _subfields(raw: object) -> tuple[PartField, ...]:
+    if raw is None:
+        return ()
+    if not isinstance(raw, list):
+        raise PartSchemaError("an items field's fields are a list of fields")
+    fields: list[PartField] = []
+    for field in raw:
+        if not isinstance(field, Mapping):
+            raise PartSchemaError("an items field's fields are a list of fields")
+        fields.append(PartField.from_record({str(key): value for key, value in field.items()}))
+    return tuple(fields)
+
+
 def _unique(names: Sequence[str], *, where: str) -> None:
     repeated = sorted({name for name in names if names.count(name) > 1})
     if repeated:
         raise PartSchemaError(f"{where} repeats field names: {', '.join(repeated)}")
 
 
-def _annotation(field: PartField) -> Any:
+def _field_schema(field: PartField) -> JsonObject:
+    schema: JsonObject = {"description": field.description}
     if field.type in (FieldType.TEXT, FieldType.MARKDOWN):
-        return _NonEmpty
+        return {**schema, "type": "string", "minLength": 1}
+    items = _TEXT_SCHEMA if field.type is FieldType.LIST else _object_schema(field.fields)
+    return {**schema, "type": "array", "minItems": 1, "items": items}
+
+
+def _object_schema(fields: Sequence[PartField]) -> JsonObject:
+    return {
+        "type": "object",
+        "additionalProperties": False,
+        "properties": {field.name: _field_schema(field) for field in fields},
+        "required": [field.name for field in fields if field.required],
+    }
+
+
+_TEXT_SCHEMA: JsonObject = {"type": "string", "minLength": 1}
+
+
+def _at(where: str, name: str | int) -> str:
+    return f"{where}.{name}" if where else str(name)
+
+
+def _text(raw: object, where: str, problems: list[str]) -> str | None:
+    if not isinstance(raw, str) or not raw.strip():
+        problems.append(f"{where}: must be text that is not empty")
+        return None
+    return raw.strip()
+
+
+def _items(raw: object, where: str, problems: list[str]) -> list[object] | None:
+    if not isinstance(raw, list) or not raw:
+        problems.append(f"{where}: must be a list with at least one item")
+        return None
+    return list(raw)
+
+
+def _checked_field(raw: object, field: PartField, where: str, problems: list[str]) -> JsonValue:
+    if field.type in (FieldType.TEXT, FieldType.MARKDOWN):
+        return _text(raw, where, problems)
+    entries = _items(raw, where, problems) or []
     if field.type is FieldType.LIST:
-        return Annotated[list[_NonEmpty], Field(min_length=1)]
-    item = _model(field.name, field.fields)
-    # The item model is built from the spec at run time, so no static type can name it.
-    return Annotated[list[item], Field(min_length=1)]  # ty: ignore[invalid-type-form]
+        return [_text(entry, _at(where, index), problems) for index, entry in enumerate(entries)]
+    return [
+        _checked_object(entry, field.fields, _at(where, index), problems)
+        for index, entry in enumerate(entries)
+    ]
 
 
-def _model(name: str, fields: Sequence[PartField]) -> type[BaseModel]:
-    definitions: dict[str, Any] = {}
+def _checked_object(
+    raw: object, fields: Sequence[PartField], where: str, problems: list[str]
+) -> JsonObject:
+    """``raw`` as stored, recording in ``problems`` every way it misses ``fields``."""
+    if not isinstance(raw, dict):
+        problems.append(f"{where or 'the part'}: must be an object")
+        return {}
+    given = {str(key): value for key, value in raw.items()}
+    stored: JsonObject = {}
     for field in fields:
-        annotation = _annotation(field)
-        if field.required:
-            definitions[field.name] = (annotation, Field(description=field.description))
-        else:
-            definitions[field.name] = (
-                annotation | None,
-                Field(default=None, description=field.description),
-            )
-    return create_model(  # type: ignore[call-overload]
-        _title(name), __config__=ConfigDict(extra="forbid"), **definitions
+        value = given.get(field.name)
+        if value is None:
+            if field.required:
+                problems.append(f"{_at(where, field.name)}: is required")
+            continue
+        stored[field.name] = _checked_field(value, field, _at(where, field.name), problems)
+    known = {field.name for field in fields}
+    problems.extend(
+        f"{_at(where, name)}: is not a field of this part" for name in given if name not in known
     )
-
-
-def _title(name: str) -> str:
-    return "".join(word.capitalize() for word in name.split("_")) or "Part"
-
-
-def _where(location: Sequence[int | str]) -> str:
-    return ".".join(str(step) for step in location) or "part"
+    return stored
 
 
 @dataclass(frozen=True)
@@ -157,7 +205,7 @@ class PartSchema:
             raise PartSchemaError("a part has at least one required field")
 
     @classmethod
-    def from_record(cls, record: Sequence[Mapping[str, Any]]) -> PartSchema:
+    def from_record(cls, record: Sequence[Mapping[str, object]]) -> PartSchema:
         if not isinstance(record, Sequence) or isinstance(record, (str, bytes)):
             raise PartSchemaError("parts is a list of fields")
         return cls(tuple(PartField.from_record(field) for field in record))
@@ -166,18 +214,16 @@ class PartSchema:
         return [field.to_record() for field in self.fields]
 
     def json_schema(self) -> JsonObject:
-        """What a writer is shown: the same model that checks the part."""
-        return _model("part", self.fields).model_json_schema()
+        """What a writer is shown, from the same fields ``validate`` checks."""
+        return _object_schema(self.fields)
 
     def validate(self, part: object) -> JsonObject:
-        """The part as stored, stripped and with unset optional fields dropped."""
-        try:
-            parsed = _model("part", self.fields).model_validate(part)
-        except ValidationError as error:
-            raise PartInvalidError(
-                [f"{_where(problem['loc'])}: {problem['msg']}" for problem in error.errors()]
-            ) from error
-        return parsed.model_dump(mode="json", exclude_none=True)
+        """The part as stored, with text stripped and unset optional fields dropped."""
+        problems: list[str] = []
+        stored = _checked_object(part, self.fields, "", problems)
+        if problems:
+            raise PartInvalidError(problems)
+        return stored
 
     def summary(self) -> tuple[str, ...]:
         """F in words, one line per field, for the places that list a spec's structure."""

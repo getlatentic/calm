@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-from typing import Any
 
 import dspy
 from dspy.adapters.types.tool import convert_input_schema_to_tool_args
@@ -33,14 +32,16 @@ class WriteContent(dspy.Signature):
     """
 
     draft_id: str = dspy.InputField(desc="The draft every tool call names.")
-    brief: dict[str, Any] = dspy.InputField(
+    brief: dict[str, object] = dspy.InputField(
         desc="What to write, who it is for, and the requirements every part must meet."
     )
-    part_schema: dict[str, Any] = dspy.InputField(desc="The JSON Schema each part must match.")
-    units: list[dict[str, Any]] = dspy.InputField(
+    part_schema: dict[str, object] = dspy.InputField(desc="The JSON Schema each part must match.")
+    units: list[dict[str, object]] = dspy.InputField(
         desc="The units that each need one part; has_part says which are written."
     )
-    lesson: dict[str, Any] = dspy.InputField(desc="What the lesson teaches. Write only from this.")
+    lesson: dict[str, object] = dspy.InputField(
+        desc="What the lesson teaches. Write only from this."
+    )
     feedback: str = dspy.InputField(desc="The teacher's feedback to apply; empty for a new draft.")
     summary: str = dspy.OutputField(desc="One or two sentences on what you wrote or changed.")
 
@@ -82,7 +83,7 @@ async def run_tool_agent(
     lm: dspy.BaseLM,
     signature: type[dspy.Signature],
     tool_names: tuple[str, ...],
-    inputs: dict[str, Any],
+    inputs: dict[str, object],
     *,
     max_iters: int,
     loop: Callable[..., dspy.Module] = dspy.ReActV2,

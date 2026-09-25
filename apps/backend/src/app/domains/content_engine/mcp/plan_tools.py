@@ -7,8 +7,7 @@ draft plan version for the teacher to approve in the app.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Coroutine
-from typing import Any
+from collections.abc import Awaitable, Callable
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
@@ -33,7 +32,7 @@ def plan_draft_item(view: Payload) -> Payload:
 
 def plan_draft_reader(
     importing: Callable[[], PlanImportService], sessions: Sessions
-) -> Callable[[str, Context], Coroutine[Any, Any, Payload]]:
+) -> Callable[[str, Context], Awaitable[Payload]]:
     """How the viewer reads a plan draft: only its writer may see it."""
 
     async def read(draft_id: str, ctx: Context) -> Payload:
@@ -89,7 +88,7 @@ def add_plan_tools(
             return view.as_json(with_brief=False)
 
     @server.tool()
-    async def edit_plan_draft(draft_id: str, path: str, value: Any, ctx: Context) -> Payload:
+    async def edit_plan_draft(draft_id: str, path: str, value: object, ctx: Context) -> Payload:
         """Set one place in the plan, named by a JSON pointer such as /steps/2/content.
 
         A path ending in /- adds an item to a list. Returns the plan with its issues.
