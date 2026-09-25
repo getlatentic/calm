@@ -36,6 +36,8 @@ class EngineIncompleteError(RuntimeError):
 class Built:
     content_id: str
     summary: str
+    #: The content as stored, read back through the server.
+    content: JsonObject
 
 
 async def _tool(client: Client, name: str, arguments: JsonObject) -> JsonObject:
@@ -96,7 +98,9 @@ class Engine:
             content_type=type,
         ):
             summary = await self._writer().write(client, draft, lesson, feedback=feedback)
-        return Built(await _submit(client, draft["draft_id"]), summary)
+        content_id = await _submit(client, draft["draft_id"])
+        stored = await _resource(client, f"content://{content_id}")
+        return Built(content_id, summary, stored["content"])
 
 
 async def _submit(client: Client, draft_id: str) -> str:

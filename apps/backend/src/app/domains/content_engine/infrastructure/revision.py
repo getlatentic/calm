@@ -77,11 +77,10 @@ class EngineRevisionExecutor:
             raise ValueError(str(error)) from error
         except (EngineIncompleteError, WriterStoppedError) as error:
             raise RuntimeError(str(error)) from error
-        revised = await self._content.get(db, subject_id)
         return RevisionExecutionOutcome(
             base_version_id=subject_id,
             result_version_id=built.content_id,
-            session_plan=revised.manifest if revised is not None else {},
+            session_plan=built.content,
             change_summary=built.summary,
             validation_passed=True,
         )

@@ -39,4 +39,7 @@ class EngineGenerator:
             raise ContentError(422, str(error)) from error
         except (EngineIncompleteError, WriterStoppedError) as error:
             raise ContentError(502, str(error)) from error
+        # The engine stores the content in sessions of its own. Ending this session's
+        # transaction lets its next read see the new row under repeatable read.
+        await db.commit()
         return built.content_id

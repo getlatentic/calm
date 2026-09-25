@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 
 import pytest
+from dspy.utils import DummyLM
 from mcp import Client
 from mcp.shared.exceptions import MCPError
 
@@ -18,12 +19,14 @@ from app.domains.content.domain.types import Audience, BuiltIn, Engine, Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content_engine.domain.draft import DraftError
+from app.domains.content_engine.infrastructure.engine import Engine as ContentEngine
 from app.domains.content_engine.infrastructure.engine import (
     EngineIncompleteError,
     EngineRefusedError,
 )
 from app.domains.content_engine.infrastructure.generator import EngineGenerator
 from app.domains.content_engine.infrastructure.wiring import build_drafting_service
+from app.domains.content_engine.infrastructure.writer import EngineWriter
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.content_engine.mcp.viewer import VIEWER_URI
 from tests.content_engine_support import (
@@ -233,3 +236,45 @@ async def test_the_viewer_tool_is_bound_to_its_page_and_returns_the_content(db) 
     item = json.loads(shown.content[0].text)  # type: ignore[union-attr]
     assert (item["type"], item["review_status"]) == (TYPE, "pending")
     assert [s["part"]["title"] for s in item["content"]["sections"]] == ["A", "B"]
+
+
+async def test_the_real_writer_fills_a_draft_through_the_real_tools(db) -> None:  # type: ignore[no-untyped-def]
+    """ReActV2 over the in-memory MCP client, with only the model's replies scripted.
+
+    It runs the writer's own tool conversion, so a tool schema DSPy cannot read fails here.
+    """
+    await seed_lesson(db)
+
+    def turn(name: str, args: dict[str, object]) -> dict[str, object]:
+        return {
+            "next_thought": f"Call {name}.",
+            "tool_calls": {"tool_calls": [{"name": name, "args": args}]},
+        }
+
+    def script(draft_id: str) -> list[dict[str, object]]:
+        return [
+            turn("read_draft", {"draft_id": draft_id}),
+            turn("add_part", {"draft_id": draft_id, "unit_id": "s1", "part": part("A")}),
+            turn("add_part", {"draft_id": draft_id, "unit_id": "s2", "part": part("B")}),
+            turn("submit", {"summary": "Wrote both steps."}),
+        ]
+
+    built = await ContentEngine(lambda: server_over(db), lambda: _Scripted(script)).build(
+        type=TYPE, plan_version_id=PLAN
+    )
+
+    assert built.summary == "Wrote both steps."
+    record = await SqlAlchemyContentRecords().get(db, built.content_id)
+    assert record is not None
+    assert [s["part"]["title"] for s in record.manifest["sections"]] == ["A", "B"]
+
+
+class _Scripted:
+    """The real writer on a model whose replies are scripted once the draft's ID is known."""
+
+    def __init__(self, script) -> None:  # type: ignore[no-untyped-def]
+        self._script = script
+
+    async def write(self, client, draft, lesson, *, feedback):  # type: ignore[no-untyped-def]
+        writer = EngineWriter(DummyLM(self._script(draft["draft_id"])))
+        return await writer.write(client, draft, lesson, feedback=feedback)

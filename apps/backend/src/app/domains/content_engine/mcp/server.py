@@ -24,8 +24,7 @@ from app.domains.content_engine.application.drafting import DraftingService
 from app.domains.content_engine.domain.draft import DraftError
 from app.domains.content_engine.mcp.caller import Caller, PermissionRefusedError, caller, permit
 from app.domains.content_engine.mcp.viewer import content_viewer
-from app.domains.content_engine.mcp.views import content_json, type_json
-from app.shared.json_types import JsonObject
+from app.domains.content_engine.mcp.views import Payload, content_json, type_json
 
 INSTRUCTIONS = """\
 Build teaching content of a registered type for one lesson.
@@ -98,7 +97,7 @@ def _add_tools(
     @server.tool()
     async def start_draft(
         type: str, plan_version_id: str, ctx: Context, content_id: str | None = None
-    ) -> JsonObject:
+    ) -> Payload:
         """Open a draft of a content type for a lesson's plan version.
 
         Pass content_id to revise that content instead: the draft starts with its parts.
@@ -120,8 +119,8 @@ def _add_tools(
             return view.as_json()
 
     async def _put(
-        draft_id: str, unit_id: str, part: JsonObject, ctx: Context, *, replace: bool
-    ) -> JsonObject:
+        draft_id: str, unit_id: str, part: Payload, ctx: Context, *, replace: bool
+    ) -> Payload:
         async with sessions() as db:
             signed_in = await _signed_in(db, ctx)
             await _refusing(permit(db, signed_in, "create"))
@@ -138,19 +137,17 @@ def _add_tools(
             return {"unit_id": unit_id, "part": stored}
 
     @server.tool()
-    async def add_part(draft_id: str, unit_id: str, part: JsonObject, ctx: Context) -> JsonObject:
+    async def add_part(draft_id: str, unit_id: str, part: Payload, ctx: Context) -> Payload:
         """Write the part for one unit of the draft. It must match the draft's part schema."""
         return await _put(draft_id, unit_id, part, ctx, replace=False)
 
     @server.tool()
-    async def revise_part(
-        draft_id: str, unit_id: str, part: JsonObject, ctx: Context
-    ) -> JsonObject:
+    async def revise_part(draft_id: str, unit_id: str, part: Payload, ctx: Context) -> Payload:
         """Replace the part already written for one unit of the draft."""
         return await _put(draft_id, unit_id, part, ctx, replace=True)
 
     @server.tool()
-    async def read_draft(draft_id: str, ctx: Context) -> JsonObject:
+    async def read_draft(draft_id: str, ctx: Context) -> Payload:
         """The draft: its brief, units, parts written so far, and the units still missing."""
         async with sessions() as db:
             signed_in = await _signed_in(db, ctx)
@@ -159,7 +156,7 @@ def _add_tools(
             return view.as_json()
 
     @server.tool()
-    async def submit_draft(draft_id: str, ctx: Context) -> JsonObject:
+    async def submit_draft(draft_id: str, ctx: Context) -> Payload:
         """Store the finished draft as content, pending the teacher's review in the app."""
         async with sessions() as db:
             signed_in = await _signed_in(db, ctx)
@@ -177,7 +174,7 @@ def _add_resources(
     sessions: Sessions,
 ) -> None:
     @server.resource("content-types://{?engine}", mime_type="application/json")
-    async def content_types(ctx: Context, engine: str | None = None) -> list[JsonObject]:
+    async def content_types(ctx: Context, engine: str | None = None) -> list[Payload]:
         """Every content type with its current spec; ``?engine=mcp`` lists the engine's."""
         async with sessions() as db:
             await _refusing(permit(db, await _signed_in(db, ctx), "read"), ResourceError)
@@ -188,7 +185,7 @@ def _add_resources(
             ]
 
     @server.resource("content-type://{type}", mime_type="application/json")
-    async def content_type(type: str, ctx: Context) -> JsonObject:
+    async def content_type(type: str, ctx: Context) -> Payload:
         """One content type with its current spec and part schema."""
         async with sessions() as db:
             await _refusing(permit(db, await _signed_in(db, ctx), "read"), ResourceError)
@@ -197,7 +194,7 @@ def _add_resources(
             return type_json(definition, await _refusing(types.current(db, type), ResourceError))
 
     @server.resource("lesson://{plan_version_id}", mime_type="application/json")
-    async def lesson(plan_version_id: str, ctx: Context) -> JsonObject:
+    async def lesson(plan_version_id: str, ctx: Context) -> Payload:
         """What a writer may read about a lesson: its plan and its approved lesson note."""
         async with sessions() as db:
             signed_in = await _signed_in(db, ctx)
@@ -207,7 +204,7 @@ def _add_resources(
             return await _refusing(drafting().lesson(db, plan_version_id), ResourceError)
 
     @server.resource("content://{content_id}", mime_type="application/json")
-    async def content_item(content_id: str, ctx: Context) -> JsonObject:
+    async def content_item(content_id: str, ctx: Context) -> Payload:
         """Content and its review status."""
         return await _read_content(content, sessions, content_id, ctx, ResourceError)
 
@@ -218,7 +215,7 @@ async def _read_content(
     content_id: str,
     ctx: Context,
     raising: type[Exception],
-) -> JsonObject:
+) -> Payload:
     """One content item, if the caller may read its lesson's content."""
     async with sessions() as db:
         signed_in = await _signed_in(db, ctx)
