@@ -74,7 +74,7 @@ A lesson delivery joins a teacher workspace, a lesson period and the plan versio
 ## How the curriculum limits generation
 
 - A lesson plan must cover the curriculum objectives of its subtopic.
-- Content made from the plan stays inside the plan's objectives. The `scope_compliance` check enforces this for revision notes. See [study-pack-generation.md](study-pack-generation.md).
+- Content made from the plan stays inside the plan's objectives. The `scope_compliance` check enforces this for revision notes. See [revision-note-generation.md](revision-note-generation.md).
 - When a subtopic has no textbook linkage, the plan drafter works from the curriculum text alone (`curriculum_only`).
 
 ## Code

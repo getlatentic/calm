@@ -136,7 +136,7 @@ Detail: [textbook-curriculum-linkage.md](textbook-curriculum-linkage.md).
 
 ## I. Generation & optimisation
 
-Detail: [study-pack-generation.md](study-pack-generation.md), [architecture.md](architecture.md).
+Detail: [revision-note-generation.md](revision-note-generation.md), [architecture.md](architecture.md).
 
 | Term | Meaning | Code mapping |
 | --- | --- | --- |

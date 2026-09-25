@@ -1,6 +1,6 @@
 # Architecture
 
-How Plan-to-Tutor is built. Terms: [glossary.md](glossary.md). Tables: [data-model.md](data-model.md). Revision-note generation: [study-pack-generation.md](study-pack-generation.md).
+How Plan-to-Tutor is built. Terms: [glossary.md](glossary.md). Tables: [data-model.md](data-model.md). Revision-note generation: [revision-note-generation.md](revision-note-generation.md).
 
 ## 1. System
 
@@ -86,7 +86,7 @@ The lesson plan is the input specification. The revision note is the evaluated o
 | Output | `PlanVersion.session_plan` | An `artefacts` row of kind `post_class_review_pack` |
 | Gate | The teacher approves the plan version (`draft` → `approved`) | The teacher approves the class revision note |
 
-Detail: [study-pack-generation.md](study-pack-generation.md).
+Detail: [revision-note-generation.md](revision-note-generation.md).
 
 ## 5. Experiment lifecycle
 

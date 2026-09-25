@@ -107,7 +107,7 @@ What personalization keeps and what it adapts:
 - The model receives the base section, the lesson context, the state and the session survey.
 - The model also receives the source evidence that the base section cites. When the base section cites none, it receives all the evidence of the section.
 - The model does not receive the full lesson plan or the teacher's edit history.
-- The `objective_preservation` check confirms that each section keeps its base objective. See [study-pack-generation.md](study-pack-generation.md).
+- The `objective_preservation` check confirms that each section keeps its base objective. See [revision-note-generation.md](revision-note-generation.md).
 
 ## Flow
 

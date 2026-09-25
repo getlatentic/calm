@@ -29,12 +29,10 @@ A script run also writes `quality-report.txt` and `summary.json` at the cache ro
 
 ## Cache root
 
-| Caller | Cache root |
-| --- | --- |
-| `scripts/build_lesson_infrastructure.py` | `apps/backend/.cache/lesson-plan-infrastructure` (override with `--output-dir`) |
-| Drafting runtime (`InfrastructurePlanningModule`) | The `InfrastructureArtifactCache` default: `Path(__file__).parents[5] / ".cache" / "lesson-plan-infrastructure"`, which resolves to `apps/backend/app/domains/artefacts/.cache/lesson-plan-infrastructure` |
-
-The two roots differ. The runtime does not read what the script writes.
+The cache root is `CONFIG.lesson_plan.infrastructure_cache_dir` in `app/config.py`:
+`apps/backend/.cache/lesson-plan-infrastructure`.
+The script writes there, and the drafting runtime reads from there.
+Use `--output-dir` to make the script write somewhere else.
 
 ## Inputs
 
@@ -48,7 +46,7 @@ The two roots differ. The runtime does not read what the script writes.
 | `--summary-path` | `<output-dir>/summary.json` | JSON summary, one row per subtopic |
 
 - The default paths are relative to the repository root. `PROJECT_ROOT`, `CURRICULUM_PATH`, `SCHEME_PATH` and `TEXTBOOK_LINKED_ROOT` override them.
-- The script reads the model name from `DSPY_MODEL`.
+- The script caches under the model the drafting runtime uses (`active_model_name()`), so the runtime reads what the script writes.
 
 ## Run
 

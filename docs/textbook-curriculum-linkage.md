@@ -68,7 +68,7 @@ The drafter picks a grounding mode for each subtopic:
 ## Revision-note evidence
 
 - The generator resolves each plan reference to its record in `textbook_records`. It reads `prompt_text`, then `content_text`, then `retrieval_text`.
-- The teacher's choice of expert sources decides whether these records reach the model. See [study-pack-generation.md](study-pack-generation.md).
+- The teacher's choice of expert sources decides whether these records reach the model. See [revision-note-generation.md](revision-note-generation.md).
 - The generator does no search. Only the records that the plan cites can reach a revision note.
 
 ## Textbook records and figures

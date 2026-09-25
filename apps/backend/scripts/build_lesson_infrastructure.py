@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -42,6 +41,8 @@ class RuntimeDependencies:
     curriculum_path: Path
     scheme_path: Path
     infrastructure_cache_dir: Path
+    #: The model the drafting runtime uses, so what this script caches is what it reads.
+    model_name: Callable[[], str]
     linked_records_path: Callable[[], Path]
     load_json: Callable[[Path], object]
     load_jsonl: Callable[[Path], list[JsonObject]]
@@ -62,6 +63,7 @@ def _load_runtime_dependencies() -> RuntimeDependencies:
     from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs import (
         build_curriculum_objectives,
     )
+    from app.infra.dspy_lm import active_model_name
     from scripts.textbook_corpus_lib import (
         CURRICULUM_PATH,
         SCHEME_PATH,
@@ -79,6 +81,7 @@ def _load_runtime_dependencies() -> RuntimeDependencies:
         curriculum_path=CURRICULUM_PATH,
         scheme_path=SCHEME_PATH,
         infrastructure_cache_dir=CONFIG.lesson_plan.infrastructure_cache_dir,
+        model_name=active_model_name,
         linked_records_path=linked_records_path,
         load_json=load_json,
         load_jsonl=load_jsonl,
@@ -398,7 +401,7 @@ def main() -> None:
 
     grouped_records = _records_by_subtopic(records_path)
     pipeline = RUNTIME_DEPS.infrastructure_planning_pipeline(
-        model_name=os.getenv("DSPY_MODEL"),
+        model_name=RUNTIME_DEPS.model_name(),
         cache_dir=output_dir,
     )
     quality_rows: list[PlanningQualityRow] = []

@@ -1,6 +1,6 @@
 # UI / UX
 
-The frontend screens, by role. The code is in `apps/frontend/src/`: `routes/` for the route table, `features/` for pages, and `shared/` for shared components. Generation flows: [study-pack-generation.md](study-pack-generation.md).
+The frontend screens, by role. The code is in `apps/frontend/src/`: `routes/` for the route table, `features/` for pages, and `shared/` for shared components. Generation flows: [revision-note-generation.md](revision-note-generation.md).
 
 ## Stack
 
