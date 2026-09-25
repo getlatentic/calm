@@ -451,23 +451,25 @@ export function ExperimentOverviewPage({ experimentId }: ExperimentOverviewPageP
   const kpis = compactKpis(experiment);
 
   return (
-    <main className="flex w-full min-w-0 flex-col gap-3 py-2">
-      {/* Compact KPI strip — three signals: who, which baseline, when approved. */}
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-(--line) pb-2 text-xs text-(--muted)">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
-          {kpis.map((kpi, index) => (
-            <span key={kpi.key} title={kpi.title} className="text-(--ink)">
-              {kpi.value}
-              {index < kpis.length - 1 ? <span className="ml-4 text-(--muted)">·</span> : null}
-            </span>
-          ))}
+    <main className="flex w-full min-w-0 flex-col gap-3 py-4">
+      {/* Setup signals — who, which baseline, when approved — for an experiment still running. */}
+      {experiment.lifecycle_status === "ended" ? null : (
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-(--line) pb-2 text-xs text-(--muted)">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
+            {kpis.map((kpi, index) => (
+              <span key={kpi.key} title={kpi.title} className="text-(--ink)">
+                {kpi.value}
+                {index < kpis.length - 1 ? <span className="ml-4 text-(--muted)">·</span> : null}
+              </span>
+            ))}
+          </div>
+          {lastActivity ? (
+            <span>Last activity {lastActivity}</span>
+          ) : (
+            <span>No activity yet</span>
+          )}
         </div>
-        {lastActivity ? (
-          <span>Last activity {lastActivity}</span>
-        ) : (
-          <span>No activity yet</span>
-        )}
-      </div>
+      )}
 
       {experiment.lifecycle_status === "ended" ? (
         <ConcludedRecordCard experiment={experiment} base={base} />
