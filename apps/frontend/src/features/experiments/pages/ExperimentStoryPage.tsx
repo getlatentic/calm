@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { Badge } from "@/shared/components/ui/Badge";
+import { Choices } from "@/shared/components/ui/Choices";
 
 import { JourneyDiagnostic } from "../components/JourneyDiagnostic";
 import { JourneyPack } from "../components/JourneyPack";
@@ -154,31 +155,21 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
   ];
 
   return (
-    <div className="space-y-6">
-      <p className="pt-2 text-sm text-(--muted)">
-        The pipeline end to end — rendered artefacts, with every generated step traceable to its
-        raw LLM calls.
-      </p>
+    <div className="space-y-6 py-6">
 
       {bands.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-(--line) bg-(--surface) p-3">
-          <span className="text-xs font-semibold text-(--muted)">Representative learner</span>
-          <div className="flex flex-wrap gap-1">
-            {bands.map((entry) => (
-              <button
-                key={entry.learner_id}
-                type="button"
-                onClick={() => setBandLearner(entry.learner_id)}
-                className={`rounded-none px-3 py-1 text-xs font-medium transition ${
-                  entry.learner_id === band?.learner_id
-                    ? "bg-(--accent) text-white"
-                    : "border border-(--line) text-(--muted) hover:border-(--accent)"
-                }`}
-              >
-                {BAND_LABEL[entry.band] ?? entry.band}
-              </button>
-            ))}
-          </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-sm text-(--muted)">Learner</span>
+          <Choices
+            options={[...bands]
+              .sort((a, b) => a.learner_id.localeCompare(b.learner_id))
+              .map((entry) => ({
+                value: entry.learner_id,
+                label: `${entry.learner_id} · ${BAND_LABEL[entry.band] ?? entry.band}`,
+              }))}
+            value={band?.learner_id}
+            onChange={setBandLearner}
+          />
         </div>
       ) : null}
 

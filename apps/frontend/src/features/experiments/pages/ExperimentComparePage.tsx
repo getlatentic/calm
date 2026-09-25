@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 
-import { Badge } from "@/shared/components/ui/Badge";
+import { Choices } from "@/shared/components/ui/Choices";
+import { Section } from "@/shared/components/ui/Section";
 
 import { SectionCompare } from "../components/SectionCompare";
 import { useExperimentComparison } from "../hooks/useExperimentComparison";
@@ -20,35 +21,6 @@ const BAND_LABEL: Record<string, string> = {
 };
 
 /** A small pill-group selector for choosing what to compare. */
-function Pills({
-  options,
-  value,
-  onChange,
-}: {
-  options: { value: string; label: string }[];
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div className="flex flex-wrap gap-1">
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          onClick={() => onChange(option.value)}
-          className={`rounded-none px-3 py-1 text-xs font-medium transition ${
-            option.value === value
-              ? "bg-(--accent) text-white"
-              : "border border-(--line) text-(--muted) hover:border-(--accent)"
-          }`}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /**
  * Side-by-side condition comparison for one lesson, rendered as real study-pack
  * content and aligned section-by-section. Pick any two H1 conditions (C0→C3) to
@@ -74,37 +46,30 @@ export default function ExperimentComparePage({ experimentId }: { experimentId: 
     (data?.h2_bands ?? []).find((band) => band.learner_id === bandLearner) ?? data?.h2_bands?.[0];
 
   const h1Options = h1Codes.map((code) => ({ value: code, label: code }));
-  const bandOptions = (data?.h2_bands ?? []).map((band) => ({
-    value: band.learner_id,
-    label: BAND_LABEL[band.band] ?? band.band,
-  }));
+  const bandOptions = [...(data?.h2_bands ?? [])]
+    .sort((a, b) => a.learner_id.localeCompare(b.learner_id))
+    .map((band) => ({
+      value: band.learner_id,
+      label: `${band.learner_id} · ${BAND_LABEL[band.band] ?? band.band}`,
+    }));
 
   return (
-    <div className="space-y-6">
-      <p className="pt-2 text-sm text-(--muted)">
-        Same lesson, compared section-by-section — C0→C4 grounding, and each band&apos;s base (P0)
-        vs personalised (P1) pack.
-      </p>
+    <div className="space-y-6 py-6">
 
       {isError ? <p className="mb-4 text-sm text-(--danger)">Couldn&apos;t load the comparison.</p> : null}
       {isLoading ? <p className="text-sm text-(--muted)">Loading packs…</p> : null}
 
       {data ? (
         <div className="space-y-10">
-          <section className="space-y-3">
-            <div className="flex items-center gap-2">
-              <h2 className="text-lg font-semibold text-(--ink)">H1 · Curriculum-alignment ablation</h2>
-              <Badge variant="outline">class-level base pack · no learner</Badge>
-            </div>
+          <Section title="Class revision notes">
             {h1Codes.length === 0 ? (
-              <p className="text-sm text-(--muted)">No H1 execution found for this lesson.</p>
+              <p className="text-sm text-(--muted)">None for this lesson.</p>
             ) : (
               <>
-                <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-(--line) bg-(--surface) p-3">
-                  <span className="text-xs font-semibold text-(--muted)">Compare</span>
-                  <Pills options={h1Options} value={h1Left} onChange={setH1Left} />
-                  <span className="text-xs text-(--muted)">vs</span>
-                  <Pills options={h1Options} value={h1Right} onChange={setH1Right} />
+                <div className="flex flex-wrap items-center gap-3">
+                  <Choices options={h1Options} value={h1Left} onChange={setH1Left} />
+                  <span className="text-sm text-(--muted)">vs</span>
+                  <Choices options={h1Options} value={h1Right} onChange={setH1Right} />
                 </div>
                 <SectionCompare
                   leftLabel={H1_LABEL[h1Left] ?? h1Left}
@@ -114,25 +79,19 @@ export default function ExperimentComparePage({ experimentId }: { experimentId: 
                 />
               </>
             )}
-          </section>
+          </Section>
 
-          <section className="space-y-3">
-            <div className="flex items-center gap-2">
-              <h2 className="text-lg font-semibold text-(--ink)">H2 · Personalisation by band</h2>
-              <Badge variant="outline">base (P0) vs personalised (P1)</Badge>
-            </div>
+          <Section title="Learner revision notes" aside="P0 against P1, one learner per band">
             {bandOptions.length === 0 || !activeBand ? (
-              <p className="text-sm text-(--muted)">No H2 execution found for this lesson.</p>
+              <p className="text-sm text-(--muted)">None for this lesson.</p>
             ) : (
               <>
-                <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-(--line) bg-(--surface) p-3">
-                  <span className="text-xs font-semibold text-(--muted)">Band</span>
-                  <Pills
+                <div className="flex flex-wrap items-center gap-3">
+                  <Choices
                     options={bandOptions}
                     value={activeBand.learner_id}
                     onChange={setBandLearner}
                   />
-                  <span className="text-[11px] text-(--muted)">{activeBand.learner_id}</span>
                 </div>
                 <SectionCompare
                   leftLabel="Base (P0)"
@@ -143,7 +102,7 @@ export default function ExperimentComparePage({ experimentId }: { experimentId: 
                 />
               </>
             )}
-          </section>
+          </Section>
         </div>
       ) : null}
     </div>

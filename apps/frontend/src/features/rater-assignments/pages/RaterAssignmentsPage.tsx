@@ -46,29 +46,16 @@ export function RaterAssignmentsPage({ experimentId }: { experimentId: string })
     );
   }
 
-  const heading = experiment?.lesson_title ?? experiment?.experiment_code ?? "this experiment";
-  const eyebrowCode = experiment?.experiment_code;
-
   return (
-    <main className="flex w-full flex-col gap-6 py-8">
-      <header className="space-y-1">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent)">
-          Admin · Assign raters{eyebrowCode ? ` · ${eyebrowCode}` : ""}
-        </p>
-        <h1 className="text-2xl font-semibold text-(--ink)">
-          Rater assignments for {heading}
-        </h1>
-        <p className="text-sm text-(--muted)" hidden={experiment?.lifecycle_status === "ended"}>
-          Three protocol-bounded sections: H1 covers the lesson (≤3 raters), H2
-          covers every focal learner (≤3 each), audit covers every source-grounding
-          item (2 raters + 1 adjudicator).
-        </p>
-      </header>
-
+    <main className="flex w-full flex-col gap-8 py-6">
       {experiment?.lifecycle_status === "ended" ? (
         <ConcludedRaters experiment={experiment} view={view} />
       ) : (
         <>
+          <p className="text-sm text-(--muted)">
+            Up to 3 raters for the lesson and for each focal learner; each audit item takes 2
+            raters and an adjudicator.
+          </p>
           <BundleSection experimentId={experimentId} raters={raters ?? []} />
           <BlindingKeySection experimentId={experimentId} />
           <H1Section

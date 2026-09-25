@@ -1,6 +1,7 @@
 import type { AssignedRater } from "../types";
 
-export const SECTION_CLASS = "space-y-3 border border-(--line) bg-(--surface) p-5";
+/** A quiet block of the live assignment page, set apart by space rather than a box. */
+export const SECTION_CLASS = "space-y-3";
 const PILL_CLASS =
   "inline-flex items-center gap-1 border border-(--line-2) bg-(--bg) px-2 py-0.5 text-xs text-(--ink-2)";
 

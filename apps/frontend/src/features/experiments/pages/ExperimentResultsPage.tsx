@@ -1,9 +1,7 @@
-import type { ReactNode } from "react";
-
+import { Section } from "@/shared/components/ui/Section";
 import { StudyLessonResults } from "@/features/study-ratings/StudyLessonResults";
 import { useStudyRatingsTally } from "@/features/study-ratings/useStudyRatings";
 
-import { ConcludedGeneration } from "../components/ConcludedGeneration";
 import { ExperimentStatistics } from "../components/ExperimentStatistics";
 import { EvaluationCharts } from "../components/charts/EvaluationCharts";
 import { OfflineRatingImport } from "../components/OfflineRatingImport";
@@ -12,16 +10,6 @@ import { ResearchResultsSummary } from "../components/ResearchResultsSummary";
 import { SyntheticProxyCard } from "../components/SyntheticProxyCard";
 import { useExperiment } from "../hooks/useExperiments";
 import { useExperimentRatings, useExperimentStatistics } from "../hooks/useExperimentResults";
-
-/** A labelled sub-section inside the Results tab. */
-function ResultsBlock({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="space-y-2">
-      <h3 className="text-sm font-semibold uppercase tracking-wide text-(--muted)">{title}</h3>
-      {children}
-    </div>
-  );
-}
 
 /**
  * Results tab: what the run produced, split by provenance. The Expert zone (reported)
@@ -56,20 +44,22 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
     );
   }
 
-  return (
-    <div className="space-y-6 py-4">
-      <ResultsBlock title="Generation summary">
-        {concluded && experiment ? (
-          <ConcludedGeneration experiment={experiment} />
-        ) : (
-          <ResearchResultsSummary execution={experiment?.executions?.[0]} />
-        )}
-      </ResultsBlock>
+  if (concluded && studyTally && planVersionId) {
+    return (
+      <div className="space-y-8 py-6">
+        <StudyLessonResults planVersionId={planVersionId} />
+      </div>
+    );
+  }
 
-      <ResultsBlock title="Expert evaluation · reported">
-        {studyTally && planVersionId ? (
-          <StudyLessonResults planVersionId={planVersionId} />
-        ) : hasExpert ? (
+  return (
+    <div className="space-y-8 py-6">
+      <Section title="Generation summary">
+        <ResearchResultsSummary execution={experiment?.executions?.[0]} />
+      </Section>
+
+      <Section title="Expert evaluation · reported">
+        {hasExpert ? (
           <div className="space-y-6">
             <ResearchRatingsProgress ratings={ratings} isLoading={ratingsQuery.isLoading} />
             <ExperimentStatistics
@@ -87,24 +77,24 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
             </p>
           </div>
         )}
-      </ResultsBlock>
+      </Section>
 
       {hasCharts ? (
-        <ResultsBlock title="Charts">
+        <Section title="Charts">
           <EvaluationCharts statistics={stats} variant="full" />
-        </ResultsBlock>
+        </Section>
       ) : null}
 
       {ratings?.synthetic ? (
-        <ResultsBlock title="Synthetic rehearsal · proxy">
+        <Section title="Synthetic rehearsal · proxy">
           <SyntheticProxyCard synthetic={ratings.synthetic} />
-        </ResultsBlock>
+        </Section>
       ) : null}
 
       {concluded ? null : (
-        <ResultsBlock title="Add expert ratings (offline import)">
+        <Section title="Add expert ratings (offline import)">
           <OfflineRatingImport />
-        </ResultsBlock>
+        </Section>
       )}
     </div>
   );
