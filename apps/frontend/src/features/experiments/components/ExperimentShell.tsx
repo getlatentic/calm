@@ -3,6 +3,7 @@ import { Link } from "@/shared/router";
 import { usePathname } from "@/shared/router";
 
 import { Button } from "@/shared/components/ui/Button";
+import { TabBar } from "@/shared/components/ui/TabBar";
 
 import { EndStudyControl } from "./EndStudyControl";
 import { useExperiment } from "../hooks/useExperiments";
@@ -274,36 +275,16 @@ export function ExperimentShell({
         </div>
       </div>
 
-      {/* Tab bar — horizontally scrollable on narrow viewports to avoid the
-          double-underline shadow flex-wrap produced before. */}
-      <nav
-        className="-mx-1 overflow-x-auto border-b border-(--line)"
-        aria-label="Experiment workspace"
-      >
-        <div className="flex min-w-max px-1">
-          {tabs.map((tab, index) => {
-            const active = tab.slug === activeSlug;
-            // A little more space where the lifecycle moves on: setup, execute, evaluate, report.
-            const newStage = index > 0 && tabs[index - 1].stage !== tab.stage;
-            return (
-              <Link
-                key={tab.slug}
-                href={base + tab.slug}
-                title={tab.hint}
-                className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition ${
-                  newStage ? "ml-4" : ""
-                } ${
-                  active
-                    ? "border-(--accent) text-(--ink)"
-                    : "border-transparent text-(--muted) hover:text-(--ink)"
-                }`}
-              >
-                {tab.label}
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
+      <TabBar
+        label="Experiment workspace"
+        tabs={tabs.map((tab, index) => ({
+          href: base + tab.slug,
+          label: tab.label,
+          hint: tab.hint,
+          active: tab.slug === activeSlug,
+          gapBefore: index > 0 && tabs[index - 1].stage !== tab.stage,
+        }))}
+      />
 
       <div className="min-w-0">{children}</div>
     </div>

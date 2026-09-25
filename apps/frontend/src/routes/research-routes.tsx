@@ -13,7 +13,9 @@ import ExperimentResultsPage from "@/features/experiments/pages/ExperimentResult
 import ExperimentRunPage from "@/features/experiments/pages/ExperimentRunPage";
 import { ExperimentsPage } from "@/features/experiments/pages/ExperimentsPage";
 import ExperimentStoryPage from "@/features/experiments/pages/ExperimentStoryPage";
-import InvestigationDetailPage from "@/features/experiments/pages/InvestigationDetailPage";
+import { InvestigationShell } from "@/features/experiments/components/InvestigationShell";
+import InvestigationOverviewPage from "@/features/experiments/pages/InvestigationOverviewPage";
+import InvestigationResultsPage from "@/features/experiments/pages/InvestigationResultsPage";
 import { LessonPlanPreviewPage } from "@/features/experiments/pages/LessonPlanPreviewPage";
 import { NewExperimentPage } from "@/features/experiments/pages/NewExperimentPage";
 import NewInvestigationPage from "@/features/experiments/pages/NewInvestigationPage";
@@ -82,9 +84,22 @@ function LearnerPackCompareRoute() {
   return <LearnerPackComparePage experimentId={experimentId} learnerId={learnerId} />;
 }
 
-function InvestigationDetailRoute() {
+function InvestigationLayout() {
   const { investigationId = "" } = useParams();
-  return <InvestigationDetailPage investigationId={investigationId} />;
+  return (
+    <InvestigationShell investigationId={investigationId}>
+      <Outlet />
+    </InvestigationShell>
+  );
+}
+
+function InvestigationParamRoute({
+  render,
+}: {
+  render: (investigationId: string) => React.ReactElement;
+}) {
+  const { investigationId = "" } = useParams();
+  return render(investigationId);
 }
 
 function SchoolSetupSectionRoute({ section }: { section: "details" | "classes" | "learners" }) {
@@ -116,7 +131,28 @@ export const researchRoutes: RouteObject[] = [
   { index: true, element: <ResearchHome /> },
   { path: "investigations", element: <ResearchLandingPage /> },
   { path: "investigations/new", element: <NewInvestigationPage /> },
-  { path: "investigations/:investigationId", element: <InvestigationDetailRoute /> },
+  {
+    path: "investigations/:investigationId",
+    element: <InvestigationLayout />,
+    children: [
+      {
+        index: true,
+        element: (
+          <InvestigationParamRoute
+            render={(id) => <InvestigationOverviewPage investigationId={id} />}
+          />
+        ),
+      },
+      {
+        path: "results",
+        element: (
+          <InvestigationParamRoute
+            render={(id) => <InvestigationResultsPage investigationId={id} />}
+          />
+        ),
+      },
+    ],
+  },
   {
     path: "experiments",
     element: (
