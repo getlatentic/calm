@@ -16,12 +16,14 @@ from app.domains.artefacts.types.lesson_plan.api.schemas import (
     PlanManualEditRequest,
     PlanVersionSummary,
 )
-from app.domains.artefacts.types.lesson_plan.application.service import (
-    LessonPlanApplicationService,
+from app.domains.artefacts.types.lesson_plan.application.errors import (
     PlanLookupNotFoundError,
     PlanNotOwnedByTeacherError,
     PlanValidationError,
     SessionNotFoundError,
+)
+from app.domains.artefacts.types.lesson_plan.application.service import (
+    LessonPlanApplicationService,
 )
 from app.domains.artefacts.types.lesson_plan.deps import (
     get_content_specifications,

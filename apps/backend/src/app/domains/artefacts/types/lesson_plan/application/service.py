@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import logging
 import uuid
-from dataclasses import dataclass
 from typing import Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,10 +17,15 @@ from app.domains.artefacts.types.lesson_plan.api.schemas import (
     PlanGenerateResponse,
     PlanVersionSummary,
 )
-from app.domains.artefacts.types.lesson_plan.application.manual_entry import (
-    assemble_manual_session_plan,
-    curriculum_mapping_issues,
+from app.domains.artefacts.types.lesson_plan.application.errors import (
+    GenerationFailedError,
+    PlanLookupNotFoundError,
+    PlanNotOwnedByTeacherError,
+    PlanValidationError,
+    PlanVersionNotFoundError,
+    SessionNotFoundError,
 )
+from app.domains.artefacts.types.lesson_plan.application.manual_check import check_manual_plan
 from app.domains.artefacts.types.lesson_plan.application.payload_builder import (
     SessionContextPayloadBuilder,
 )
@@ -56,32 +60,6 @@ from app.shared.json_types import JsonObject
 from app.shared.readers import reader_for
 
 logger = logging.getLogger(__name__)
-
-
-class SessionNotFoundError(Exception):
-    pass
-
-
-# Not frozen: Python sets __traceback__ on an exception as it passes through a context manager.
-@dataclass(eq=False)
-class PlanValidationError(Exception):
-    detail: object
-
-
-class PlanVersionNotFoundError(Exception):
-    pass
-
-
-class PlanNotOwnedByTeacherError(Exception):
-    """The approving teacher does not teach this plan's class + subject + term."""
-
-
-class PlanLookupNotFoundError(Exception):
-    pass
-
-
-class GenerationFailedError(Exception):
-    pass
 
 
 class DiagnosticGenerator(Protocol):
@@ -433,27 +411,11 @@ class LessonPlanApplicationService:
             )
             if not owns:
                 raise PlanNotOwnedByTeacherError(session_id)
-        payloads = self._payload_builder.build(session_context)
-        curriculum_objectives = payloads.curriculum_scope.curriculum_objectives
-        if not curriculum_objectives:
-            raise PlanValidationError(
-                {"curriculum_mapping": "this lesson has no curriculum objectives to map to"}
-            )
-
-        session_plan = assemble_manual_session_plan(
-            session_context, curriculum_objectives, session_plan_content
-        )
-        mapping_issues = curriculum_mapping_issues(session_plan, curriculum_objectives)
-        if mapping_issues:
-            raise PlanValidationError({"curriculum_mapping": mapping_issues})
-
-        validation_result = self._validator.validate(
-            session_plan, payloads.validation_scope.model_dump(mode="json")
-        )
-        if validation_result.schema_errors:
-            raise PlanValidationError({"errors": validation_result.schema_errors})
-        if validation_result.context_errors:
-            raise PlanValidationError({"context_errors": validation_result.context_errors})
+        check = check_manual_plan(session_context, session_plan_content, self._validator)
+        if not check.passes:
+            first = next(iter(check.issues))
+            raise PlanValidationError({first: check.issues[first]})
+        session_plan = check.session_plan
 
         try:
             plan_version = await persist_plan_version(
