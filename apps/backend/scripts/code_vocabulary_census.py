@@ -44,8 +44,8 @@ DEBT_CEILINGS = {
     "domain_wide_port_modules": 2,
     "application_to_infrastructure_exemptions": 114,
     "application_to_transport_exemptions": 11,
-    "application_signatures_returning_orm": 278,
-    "duplicated_reader_signatures": 16,
+    "application_signatures_returning_orm": 276,
+    "duplicated_reader_signatures": 15,
     "artefact_types_under_a_sorting_dir": 2,
 }
 

@@ -6,6 +6,7 @@ import { LessonContentCard } from "@/features/content/components/LessonContentCa
 
 import { ExperimentAssessmentGate } from "../components/ExperimentAssessmentGate";
 import { ExperimentBasePackGate } from "../components/ExperimentBasePackGate";
+import { ExperimentLessonNoteGate } from "../components/ExperimentLessonNoteGate";
 import { ExperimentPlanGate } from "../components/ExperimentPlanGate";
 import { LessonPrepChecklist } from "../components/LessonPrepChecklist";
 import { useAssessmentStatus } from "../hooks/useAssessmentStatus";
@@ -76,6 +77,7 @@ export function TeacherLessonPrepPage({ experimentId }: { experimentId: string }
               baselineApprovedBy={experiment.baseline_approved_by}
               navigateToReviewOnAuthor
             />
+            <ExperimentLessonNoteGate experiment={experiment} />
             <ExperimentBasePackGate experiment={experiment} />
             <ExperimentAssessmentGate experiment={experiment} assessment={assessment} />
           </Card>

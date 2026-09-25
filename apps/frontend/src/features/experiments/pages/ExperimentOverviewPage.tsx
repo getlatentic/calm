@@ -99,6 +99,9 @@ function unmetPreconditions(
   if (!readiness) return [];
   const missing: string[] = [];
   if (!readiness.lesson_approved) missing.push("lesson plan not approved");
+  if (hypothesis === "h1" && !readiness.lesson_note_approved) {
+    missing.push("lesson note not approved");
+  }
   if (!readiness.baseline_selected) missing.push("baseline version not chosen");
   if (hypothesis === "h2") {
     if (!readiness.h2_base_approved) missing.push("first-draw C3 pack not ready");

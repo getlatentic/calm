@@ -11,12 +11,19 @@ from sqlalchemy.orm import joinedload
 
 from app.domains.artefacts.core.domain.types import (
     ArtefactReviewStatus,
+    ArtefactType,
 )
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
     LessonPlan,
     PlanVersion,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.grounding import (
+    ApprovedLessonNote,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_notes import (
+    SqlAlchemyApprovedLessonNotes,
 )
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.evaluation.infrastructure.models import (
@@ -30,6 +37,7 @@ from app.domains.experiments.application.evaluation_scope import (
     EvaluationFocalCaseScope,
 )
 from app.domains.experiments.application.filters import ExperimentListFilters
+from app.domains.experiments.application.lesson_notes import LessonNoteState
 from app.domains.experiments.domain.records import (
     ExperimentAdministrationRecord,
     ExperimentPlanBindingRecord,
@@ -340,6 +348,10 @@ class ExperimentRepository:
             )
         )
         return cast(list[tuple[PlanVersion, LessonPlan]], list(result.all()))
+
+    async def approved_lesson_note(self, plan_version_id: str) -> ApprovedLessonNote | None:
+        """The plan version's newest approved lesson note, as the conditions read it."""
+        return await SqlAlchemyApprovedLessonNotes().latest(self._db, plan_version_id)
 
     async def get_plan_version(
         self,
@@ -1037,6 +1049,27 @@ class ExperimentRepository:
             # that student's latest submission.
             latest.setdefault(row.student_id, row)
         return latest
+
+    async def latest_lesson_notes(
+        self, plan_version_ids: Sequence[str]
+    ) -> dict[str, LessonNoteState]:
+        """Each plan version's newest lesson note, and whether it is approved."""
+        ids = [plan_version_id for plan_version_id in plan_version_ids if plan_version_id]
+        if not ids:
+            return {}
+        result = await self._db.execute(
+            select(Artefact)
+            .where(Artefact.artefact_type == ArtefactType.LESSON_NOTE.value)
+            .where(Artefact.plan_version_id.in_(ids))
+            .order_by(Artefact.created_at.asc(), Artefact.id.asc())
+        )
+        return {
+            artefact.plan_version_id: LessonNoteState(
+                artefact_id=artefact.artefact_id,
+                approved=artefact.review_status == ArtefactReviewStatus.APPROVED,
+            )
+            for artefact in result.scalars().all()
+        }
 
     async def current_artefacts_by_condition_run(
         self,

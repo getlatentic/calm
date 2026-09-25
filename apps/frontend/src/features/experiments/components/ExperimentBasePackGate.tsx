@@ -12,7 +12,7 @@ import type { ExperimentSummary } from "../lib/experiments";
  * accepts it. Accepting unlocks the personalised student revision notes (this is
  * the "C4" teacher-validation gate, but no internal codes surface to the teacher).
  *
- * States: nothing until the plan is accepted; a "Create" action while no note
+ * States: nothing until the plan and its lesson note are accepted; a "Create" action while no note
  * exists; a "preparing" note while the build runs; the review link once it's
  * ready; nothing once accepted (so the lesson advances).
  */
@@ -26,8 +26,8 @@ export function ExperimentBasePackGate({ experiment }: { experiment: ExperimentS
   const buildFailed = /fail/i.test(experiment.h1_summary.latest_execution_status ?? "");
   const create = useCreateReviewNote(experiment.experiment_id);
 
-  // Only relevant after the plan is accepted; nothing to do once it's accepted.
-  if (!planFrozen || readiness.base_pack_approved) return null;
+  // Relevant once the plan and its lesson note are accepted; nothing to do once it's accepted.
+  if (!planFrozen || !readiness.lesson_note_approved || readiness.base_pack_approved) return null;
 
   // Not generated yet (or the last attempt failed) and nothing in flight → the
   // teacher's explicit create / re-create step.
@@ -44,8 +44,9 @@ export function ExperimentBasePackGate({ experiment }: { experiment: ExperimentS
           </p>
         ) : (
           <p className="text-sm text-(--ink)">
-            Create the class revision note from your accepted lesson. You&apos;ll review and
-            accept it next, before your students&apos; personalised notes are built from it.
+            Create the class revision note from your accepted plan and lesson note. You&apos;ll
+            review and accept it next, before your students&apos; personalised notes are built
+            from it.
           </p>
         )}
         {create.isError ? (

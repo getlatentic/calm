@@ -53,7 +53,11 @@ export function useGenerateContent(planVersionId: string | null) {
   return useMutation({
     mutationFn: ({ type, sources }: { type: ContentTypeSlug; sources?: ExpertSources }) =>
       generateContent(planVersionId as string, type, "class", sources),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["content"] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["content"] });
+      void queryClient.invalidateQueries({ queryKey: ["experiment"] });
+      void queryClient.invalidateQueries({ queryKey: ["experiments"] });
+    },
   });
 }
 
@@ -72,6 +76,7 @@ export function useApproveContent(contentId: string) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["content"] });
       void queryClient.invalidateQueries({ queryKey: ["assessmentStatus"] });
+      void queryClient.invalidateQueries({ queryKey: ["experiment"] });
       void queryClient.invalidateQueries({ queryKey: ["experiments"] });
     },
   });

@@ -22,6 +22,7 @@ from ..condition_runs.records import (
     CompletedConditionRun,
     FailedConditionRun,
     FocalLearnerSubject,
+    recorded_grounding,
 )
 from ..condition_runs.store import record_condition_runs
 from ..conditions.profiles import condition_codes, profile_for
@@ -130,6 +131,9 @@ class H2Experiment:
                 subject=_subject(learner),
                 result=pack,
                 plan_version_id=run.plan_version_id,
+                artefact_refs=recorded_grounding(
+                    Hypothesis.H2, condition, experiment.lesson.grounding
+                ),
             )
             for learner, packs in cohort_packs
             if is_successful(packs)

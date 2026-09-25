@@ -375,19 +375,19 @@ Population — how much of each shape exists:
 | Census key | Count | What it counts |
 | --- | --- | --- |
 | `store_protocols` | 12 | `*Store` protocols; `commit`/`rollback` restricted to these by test |
-| `reader_protocols` | 41 | `*Reader` protocols |
-| `bare_name_protocols` | 77 | application protocols carrying no role suffix |
+| `reader_protocols` | 46 | `*Reader` protocols |
+| `bare_name_protocols` | 87 | application protocols carrying no role suffix |
 | `port_modules` | 9 | modules ending `ports.py` |
 
 Debt — what the vocabulary has not finished:
 
 | Census key | Count | What it counts | Gap |
 | --- | --- | --- | --- |
-| `application_signatures_returning_orm` | 278 | public application callables naming an ORM type in their return annotation — a floor, not a total | `APP-003E` |
+| `application_signatures_returning_orm` | 276 | public application callables naming an ORM type in their return annotation — a floor, not a total | `APP-003E` |
 | `application_to_infrastructure_exemptions` | 114 | `application/` importing `infrastructure/` | `APP-003C` |
 | `port_suffixed_references` | 67 | references to `Port`-suffixed names | `LANG-001` |
 | `port_suffixed_files` | 25 | files holding those references | `LANG-001` |
-| `duplicated_reader_signatures` | 16 | read signatures repeated across 3+ readers in one domain | `APP-003D` |
+| `duplicated_reader_signatures` | 15 | read signatures repeated across 3+ readers in one domain | `APP-003D` |
 | `application_to_transport_exemptions` | 11 | `application/` importing `api/` | `APP-002H` |
 | `port_suffixed_names` | 8 | classes still carrying the `Port` suffix | `LANG-001` |
 | `artefact_types_under_a_sorting_dir` | 2 | artefact kinds filed under `artefacts/types/` rather than named directly | `ART-003` |

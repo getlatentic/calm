@@ -106,6 +106,7 @@ class SqlAlchemyConditionRuns:
                 learner_id=record.student_id,
                 result=record.result,
                 requires_teacher_review=record.profile.teacher_validation.enabled,
+                artefact_refs=record.artefact_refs,
             )
         )
 

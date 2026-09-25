@@ -90,14 +90,14 @@ def experiment_view_query(
     repository: ExperimentRepository = Depends(experiment_repository),
 ) -> ExperimentViewQuery:
     """Compose the experiment header/detail read model from narrow roles."""
-    return ExperimentViewQuery(repository, repository)
+    return ExperimentViewQuery(repository, repository, repository)
 
 
 def experiment_list_query(
     repository: ExperimentRepository = Depends(experiment_repository),
 ) -> ExperimentListQuery:
-    """Compose the batched dashboard-list query from its three read roles."""
-    return ExperimentListQuery(repository, repository, repository)
+    """Compose the batched dashboard-list query from its four read roles."""
+    return ExperimentListQuery(repository, repository, repository, repository)
 
 
 def experiment_execution_view_query(

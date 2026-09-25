@@ -52,6 +52,19 @@ def declared_regions(
     return declared
 
 
+def reads_lesson_note(policy: ReviewPackGenerationPolicy) -> bool:
+    """Whether a condition's generation reads each step's lesson note.
+
+    ``for_step`` states the same test inline: its source is part of the evaluated pipeline's
+    fingerprint, so it is not rewritten to call this. A test holds the two to one answer.
+    """
+    return policy.retrieval.enabled and policy.retrieval.evidence_scope in {
+        "objective",
+        "step",
+        "unit",
+    }
+
+
 class SourceEvidenceProjector:
     """Build source evidence and attached figures under the retrieval policy."""
 

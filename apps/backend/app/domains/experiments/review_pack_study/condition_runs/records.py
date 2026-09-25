@@ -7,14 +7,18 @@ one pack for the class; H2 produces one per focal learner.
 """
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import ClassVar
 
 from app.domains.artefacts.core.domain.types import ArtefactScope
+from app.domains.artefacts.types.post_class_review_pack.application.request.evidence import (
+    reads_lesson_note,
+)
 from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_pack import (
     GeneratedReviewPack,
 )
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
+from app.shared.json_types import JsonObject
 
 from ..conditions.policies import ConditionProfile
 from ..conditions.profiles import profile_for
@@ -89,6 +93,16 @@ class CompletedConditionRun(_ConditionRun):
 
     result: GeneratedReviewPack
     plan_version_id: str
+    #: The lesson note the pack read, where its condition reads one.
+    artefact_refs: JsonObject = field(default_factory=dict)
+
+
+def recorded_grounding(
+    hypothesis: Hypothesis, condition: ConditionCode, lesson_grounding: JsonObject
+) -> JsonObject:
+    """What a condition's pack records of the lesson's grounding: only a note it read."""
+    policy = profile_for(hypothesis, condition).generation_policy()
+    return dict(lesson_grounding) if reads_lesson_note(policy) else {}
 
 
 @dataclass(frozen=True)

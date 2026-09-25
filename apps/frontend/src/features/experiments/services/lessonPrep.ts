@@ -27,6 +27,8 @@ export function buildLessonPrepSteps(
   const readiness = experiment.readiness;
   const planAuthored = Boolean(experiment.plan_version_id);
   const planApproved = Boolean(experiment.baseline_approved_by);
+  const lessonNoteId = readiness.lesson_note_artefact_id;
+  const lessonNoteApproved = Boolean(readiness.lesson_note_approved);
   const noteReady = Boolean(readiness.base_pack_ready);
   const noteApproved = Boolean(readiness.base_pack_approved);
   const someSubmitted = Boolean(readiness.learner_evidence_ready);
@@ -52,11 +54,25 @@ export function buildLessonPrepSteps(
       href: planAuthored && !planApproved ? planReviewHref : undefined,
     },
     {
+      title: "Create the lesson note",
+      detail: "Generate the note for each step of your accepted plan: what you teach in it.",
+      status: lessonNoteId ? "done" : planApproved ? "current" : "upcoming",
+    },
+    {
+      title: "Review & accept the lesson note",
+      detail: "Read it through, refine it, and accept it. The class revision note is built from it.",
+      status: lessonNoteApproved ? "done" : lessonNoteId ? "current" : "upcoming",
+      href:
+        lessonNoteId && !lessonNoteApproved
+          ? `/research/teacher/content/${lessonNoteId}`
+          : undefined,
+    },
+    {
       title: "Create the class revision note",
-      detail: "Generate the revision note for your class from your accepted plan.",
+      detail: "Generate the revision note for your class from your accepted plan and lesson note.",
       status: noteReady
         ? "done"
-        : !planApproved
+        : !planApproved || !lessonNoteApproved
           ? "upcoming"
           : noteBuildStarted
             ? "auto"

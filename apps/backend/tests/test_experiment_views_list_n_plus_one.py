@@ -33,6 +33,7 @@ from app.domains.experiments.application.experiment_views.experiment import (
     ExperimentEvaluationModeReader,
 )
 from app.domains.experiments.application.filters import ExperimentListFilters
+from app.domains.experiments.application.lesson_notes import LessonNotesReader
 from app.domains.experiments.application.service import ExperimentApplicationQueries
 from app.domains.experiments.domain import Hypothesis
 from app.domains.experiments.infrastructure.models import (
@@ -109,6 +110,10 @@ class _FakeRepo:
         self._tick("current_artefacts_by_condition_run")
         return {}
 
+    async def latest_lesson_notes(self, plan_version_ids: Sequence[str]) -> dict[str, Any]:
+        self._tick("latest_lesson_notes")
+        return {}
+
     # ----- Old per-experiment methods — ANY call here is a regression -----
     async def get_workspace(self, workspace_id: uuid.UUID) -> Any:
         self._tick("get_workspace__NPLUSONE_REGRESSION")
@@ -176,6 +181,7 @@ async def test_list_experiment_views_is_constant_queries(n_experiments: int) -> 
         cast(ExperimentApplicationQueries, repo),
         cast(ExperimentListReader, repo),
         cast(ExperimentEvaluationModeReader, repo),
+        cast(LessonNotesReader, repo),
         filters=ExperimentListFilters(limit=200),
     )
 
@@ -203,6 +209,7 @@ async def test_list_experiment_views_is_constant_queries(n_experiments: int) -> 
     assert repo.calls.get("count_diagnostics_per_class_plan") == 1
     assert repo.calls.get("list_executions_for_experiments") == 1
     assert repo.calls.get("list_condition_runs_for_executions") == 1
+    assert repo.calls.get("latest_lesson_notes") == 1
     # list_lesson_periods_by_ids is also called exactly once (with an empty
     # list when no plan_version_plans returned, but still issued once).
     assert repo.calls.get("list_lesson_periods_by_ids") == 1
@@ -265,6 +272,7 @@ async def test_list_experiment_views_focal_learner_calls_bounded(
         cast(ExperimentApplicationQueries, repo),
         cast(ExperimentListReader, repo),
         cast(ExperimentEvaluationModeReader, repo),
+        cast(LessonNotesReader, repo),
         filters=ExperimentListFilters(limit=200),
     )
 

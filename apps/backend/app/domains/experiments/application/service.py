@@ -63,6 +63,8 @@ class ExperimentApplicationQueries(Protocol):
 
     async def get_plan_version(self, plan_version_id: str) -> PlanStatusRecord | None: ...
 
+    async def approved_lesson_note(self, plan_version_id: str) -> object | None: ...
+
     async def get_plan_version_plan(
         self, *, plan_version_id: str
     ) -> tuple[object, PlanIdentity] | None: ...
@@ -404,10 +406,10 @@ class ExperimentApplicationService:
 
         Runs the H1 build (the research conditions + the class revision note the
         teacher reviews) in the background. Requires the plan to be authored +
-        accepted first; the owning teacher (or a research manager) may trigger
-        it. The execution guard rejects a duplicate in-flight/succeeded run, so
-        re-clicking is safe. Errors surface to the caller (unlike the old
-        best-effort auto-trigger) because this is now a deliberate button.
+        accepted, and its lesson note approved, first; the owning teacher (or a
+        research manager) may trigger it. The execution guard rejects a duplicate
+        in-flight/succeeded run, so re-clicking is safe. Errors surface to the caller,
+        because this is a deliberate button.
         """
         experiment = await self.repository.get_experiment(experiment_id)
         if experiment is None:
@@ -420,6 +422,10 @@ class ExperimentApplicationService:
             raise ExperimentApplicationError(404, "plan_version_not_found")
         if plan_version.status != PlanVersionStatus.APPROVED:
             raise ExperimentApplicationError(409, "accept_the_plan_first")
+        # The note-reading conditions are grounded in the teacher's lesson note, as the
+        # study's were, so the class note waits until the teacher has approved one.
+        if await self.repository.approved_lesson_note(plan_version_id) is None:
+            raise ExperimentApplicationError(409, "approve_the_lesson_note_first")
         if actor.role == ROLE_TEACHER and actor.teacher_id is not None:
             from app.domains.artefacts.types.lesson_plan.application.ownership import (
                 teacher_owns_plan_version,

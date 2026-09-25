@@ -40,6 +40,7 @@ from app.domains.experiments.application.experiment_list_assembly import (
     BatchedRows,
     loaded_experiment,
 )
+from app.domains.experiments.application.lesson_notes import LessonNotesReader, LessonNoteState
 from app.domains.experiments.domain.types import ConditionCode
 
 if TYPE_CHECKING:
@@ -225,6 +226,7 @@ class _BatchedReads:
     """
 
     repository: ExperimentListReader
+    notes: LessonNotesReader
     experiments: Sequence[Experiment]
 
     async def workspaces(self) -> dict[uuid.UUID, TeacherWorkspace]:
@@ -277,6 +279,9 @@ class _BatchedReads:
         ]
         return await self.repository.current_artefacts_by_condition_run(run_ids)
 
+    async def lesson_notes(self) -> dict[str, LessonNoteState]:
+        return await self.notes.latest_lesson_notes(list(plan_version_ids(self.experiments)))
+
     async def focal_rosters(self, workspaces: Workspaces) -> dict[uuid.UUID, list[LearnerProfile]]:
         """One roster read per class holding a focal selection."""
         return {
@@ -301,6 +306,7 @@ class _BatchedReads:
 async def load_experiment_list(
     *,
     repository: ExperimentListReader,
+    lesson_notes: LessonNotesReader,
     experiments: Sequence[Experiment],
 ) -> list[LoadedExperiment]:
     """Load every experiment's view inputs in a constant number of queries.
@@ -309,7 +315,7 @@ async def load_experiment_list(
     is what the LIST view does instead of failing the whole call — so the
     result may be shorter than ``experiments``.
     """
-    rows = await _read_all(repository=repository, experiments=experiments)
+    rows = await _read_all(repository=repository, notes=lesson_notes, experiments=experiments)
     return [
         loaded
         for experiment in experiments
@@ -320,6 +326,7 @@ async def load_experiment_list(
 async def _read_all(
     *,
     repository: ExperimentListReader,
+    notes: LessonNotesReader,
     experiments: Sequence[Experiment],
 ) -> BatchedRows:
     """Issue every batched read once, in dependency order.
@@ -327,7 +334,7 @@ async def _read_all(
     One line per round-trip: the lesson periods key off the plans, the condition
     runs off the executions, and the packs off the runs.
     """
-    read = _BatchedReads(repository=repository, experiments=experiments)
+    read = _BatchedReads(repository=repository, notes=notes, experiments=experiments)
     workspaces = await read.workspaces()
     plans = await read.plans()
     lesson_periods = await read.lesson_periods(plans)
@@ -336,6 +343,7 @@ async def _read_all(
     executions = await read.executions()
     condition_runs = await read.condition_runs(executions)
     c4_packs = await read.c4_packs(condition_runs)
+    lesson_notes = await read.lesson_notes()
     rosters = await read.focal_rosters(workspaces)
     diagnostics = await read.focal_diagnostics(workspaces)
 
@@ -348,6 +356,7 @@ async def _read_all(
         executions_by_experiment=group_by(executions, lambda row: row.experiment_db_id),
         condition_runs_by_execution=group_by(condition_runs, lambda row: row.execution_db_id),
         artefacts_by_condition_run=c4_packs,
+        lesson_notes_by_plan=lesson_notes,
         learners_by_class=rosters,
         diagnostic_by_student_plan=diagnostics,
     )
