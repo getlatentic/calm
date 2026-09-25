@@ -1,6 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { getStudyInstrument, getStudyRatings, getStudyRatingsTally } from "./api";
+import {
+  getStudyInstrument,
+  getStudyRatedSets,
+  getStudyRatings,
+  getStudyRatingsTally,
+} from "./api";
 
 export function useStudyRatings(noteId: string | undefined) {
   return useQuery({
@@ -15,6 +20,14 @@ export function useStudyRatingsTally(planVersionIds: string[]) {
     queryKey: ["studyRatingsTally", planVersionIds],
     queryFn: () => getStudyRatingsTally(planVersionIds),
     enabled: planVersionIds.length > 0,
+  });
+}
+
+export function useStudyRatedSets(planVersionId: string | null | undefined) {
+  return useQuery({
+    queryKey: ["studyRatedSets", planVersionId],
+    queryFn: () => getStudyRatedSets(planVersionId as string),
+    enabled: Boolean(planVersionId),
   });
 }
 

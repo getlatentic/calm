@@ -1,4 +1,4 @@
-"""The MSc study's ratings of one revision note, as its raters recorded them."""
+"""The MSc study's ratings of its revision notes, as its raters recorded them."""
 
 from __future__ import annotations
 
@@ -77,9 +77,29 @@ class StudyRatingsTally:
     raters: int
 
 
+@dataclass(frozen=True)
+class RatedSet:
+    """One rating document a study rater returned for a lesson: whom it rated, and how fully."""
+
+    #: 1 scored one class note; 2 compared one learner's two notes.
+    part: int
+    rater: str
+    rater_name: str
+    packet: str
+    note_id: str
+    #: The learner's other note, for Part 2.
+    other_note_id: str | None
+    #: The learner whose notes a Part 2 set compared.
+    learner_id: str | None
+    state: str
+    date_completed: str | None
+
+
 class StudyRatingsReader(Protocol):
     async def for_note(self, db: AsyncSession, note_id: str) -> StudyRatings: ...
 
     async def tally(
         self, db: AsyncSession, plan_version_ids: list[str]
     ) -> list[StudyRatingsTally]: ...
+
+    async def sets_of_lesson(self, db: AsyncSession, plan_version_id: str) -> list[RatedSet]: ...

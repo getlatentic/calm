@@ -1,4 +1,4 @@
-"""GET the MSc study's ratings of one revision note."""
+"""GET the MSc study's ratings: of one revision note, per lesson, and the instrument."""
 
 from __future__ import annotations
 
@@ -68,6 +68,18 @@ class RatingDocumentResponse(BaseModel):
     closing_comment: str | None
 
 
+class RatedSetResponse(BaseModel):
+    part: int
+    rater: str
+    rater_name: str
+    packet: str
+    note_id: str
+    other_note_id: str | None
+    learner_id: str | None
+    state: str
+    date_completed: str | None
+
+
 class StudyRatingsResponse(BaseModel):
     scores: list[CriterionScoreResponse]
     judgements: list[ComparativeJudgementResponse]
@@ -127,6 +139,20 @@ async def study_ratings_tally(
     """How many study ratings each lesson's notes hold; a lesson with none is left out."""
     tallies = await reader.tally(db, plan_version_id)
     return [StudyRatingsTallyResponse(**asdict(tally)) for tally in tallies]
+
+
+@router.get("/sets", response_model=list[RatedSetResponse])
+async def study_rated_sets(
+    plan_version_id: str = Query(..., min_length=1),
+    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
+    reader: StudyRatingsReader = Depends(study_ratings_reader),
+    db: AsyncSession = Depends(get_db),
+) -> list[RatedSetResponse]:
+    """Who rated the lesson in the study: every set returned, and the note or learner it rated."""
+    return [
+        RatedSetResponse(**asdict(rated))
+        for rated in await reader.sets_of_lesson(db, plan_version_id)
+    ]
 
 
 @router.get("", response_model=StudyRatingsResponse)

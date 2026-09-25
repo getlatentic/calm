@@ -289,6 +289,26 @@ async def test_a_notes_ratings_read_back_from_either_side_of_a_comparison(
 
 
 @pytest.mark.asyncio
+async def test_a_lessons_rated_sets_name_the_rater_and_the_note_or_learner_each_rated(
+    db: AsyncSession, release: ReleasedStudy
+) -> None:
+    await seed_curriculum(db)
+    await import_study(db, release)
+    reader = SqlAlchemyStudyRatings()
+
+    part_1 = await reader.sets_of_lesson(db, "LPV-STUDY-t3-w05")
+    part_2 = await reader.sets_of_lesson(db, "LPV-STUDY-t3-w02")
+
+    assert [(s.part, s.rater_name, s.packet, s.note_id, s.learner_id) for s in part_1] == [
+        (1, "Study rater 2", "h1-pkt-010", "AT-STUDY-t3-w05-C2-d3", None)
+    ]
+    assert [(s.part, s.rater_name, s.other_note_id, s.learner_id, s.state) for s in part_2] == [
+        (2, "Study rater 4", "AT-STUDY-t3-w02-student-07-P0", "ST-STUDY-07", "untouched")
+    ]
+    assert await reader.sets_of_lesson(db, "LPV-STUDY-t3-w06") == []
+
+
+@pytest.mark.asyncio
 async def test_a_learners_classwork_is_kept_as_marked_and_read_back(
     db: AsyncSession, release: ReleasedStudy
 ) -> None:

@@ -12,6 +12,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 from app.domains.evaluation.application.study_ratings import (
     ComparativeJudgement,
     CriterionScore,
+    RatedSet,
     RatingDocument,
     StudyRatings,
     StudyRatingsTally,
@@ -150,4 +151,30 @@ class SqlAlchemyStudyRatings:
             )
             for version in plan_version_ids
             if version in counts
+        ]
+
+    async def sets_of_lesson(self, db: AsyncSession, plan_version_id: str) -> list[RatedSet]:
+        """Every rating document returned for the lesson's notes, by part, rater and packet."""
+        rows = await db.execute(
+            select(StudyRatingDocument, EvaluationRater.display_name, Artefact.student_id)
+            .join(EvaluationRater, EvaluationRater.id == StudyRatingDocument.rater_db_id)
+            .join(Artefact, Artefact.artefact_id == StudyRatingDocument.artefact_a_id)
+            .where(Artefact.plan_version_id == plan_version_id)
+            .order_by(
+                StudyRatingDocument.part, StudyRatingDocument.rater, StudyRatingDocument.packet
+            )
+        )
+        return [
+            RatedSet(
+                part=row.part,
+                rater=row.rater,
+                rater_name=rater_name,
+                packet=row.packet,
+                note_id=row.artefact_a_id,
+                other_note_id=row.artefact_b_id,
+                learner_id=student_id if row.part == 2 else None,
+                state=row.state,
+                date_completed=row.date_completed,
+            )
+            for row, rater_name, student_id in rows.all()
         ]

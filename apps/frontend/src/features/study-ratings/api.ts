@@ -1,6 +1,6 @@
 import { apiFetch } from "@/shared/api/client";
 
-import { StudyInstrument, StudyRatings, StudyRatingsTally } from "./types";
+import { RatedSet, StudyInstrument, StudyRatings, StudyRatingsTally } from "./types";
 
 /** Every study rating of one revision note. */
 export const getStudyRatings = (noteId: string): Promise<StudyRatings> =>
@@ -12,6 +12,12 @@ export const getStudyRatingsTally = (planVersionIds: string[]): Promise<StudyRat
     `/evaluation/study-ratings/tally?${planVersionIds
       .map((id) => `plan_version_id=${encodeURIComponent(id)}`)
       .join("&")}`
+  );
+
+/** Who rated the lesson in the study: every set returned, and the note or learner it rated. */
+export const getStudyRatedSets = (planVersionId: string): Promise<RatedSet[]> =>
+  apiFetch<RatedSet[]>(
+    `/evaluation/study-ratings/sets?plan_version_id=${encodeURIComponent(planVersionId)}`
   );
 
 /** The rating instrument the study's raters used. */

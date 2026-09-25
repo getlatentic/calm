@@ -21,11 +21,12 @@ from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.domain.types import ContentType, Level
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.wiring import build_content_service
+from app.domains.evaluation.infrastructure.models import RaterAssignment
 from app.domains.experiments.domain.types import ExperimentLifecycleStatus
 from app.domains.experiments.infrastructure.lesson_conclusions import (
     SqlAlchemyLessonConclusions,
 )
-from app.domains.experiments.infrastructure.models import Experiment
+from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
 from app.shared.concluded import ConcludedLessonError
 
 CONCLUDED, OPEN = "LPV-CONCLUDED", "LPV-OPEN"
@@ -204,6 +205,64 @@ async def test_a_lesson_concludes_when_no_experiment_on_it_is_still_active(db) -
 
     assert await is_concluded(db, OPEN)
     assert not await is_concluded(db, "LPV-SHARED")
+
+
+async def _ended_experiment_on(db: AsyncSession, plan_version_id: str) -> Experiment:
+    """An ended experiment on the lesson, written before the lesson concluded."""
+    experiment = _experiment(plan_version_id, ExperimentLifecycleStatus.ENDED)
+    db.add(experiment)
+    await db.flush()
+    await SqlAlchemyLessonConclusions(db).conclude_where_no_experiment_is_active([plan_version_id])
+    await db.flush()
+    return experiment
+
+
+def _assignment(experiment: Experiment) -> RaterAssignment:
+    return RaterAssignment(
+        assignment_id=f"RA-{uuid.uuid4().hex[:8]}",
+        experiment_db_id=experiment.id,
+        rater_db_id=uuid.uuid4(),
+        hypothesis="H2",
+        scope_id="EFC-1",
+    )
+
+
+@pytest.mark.asyncio
+async def test_an_experiment_on_a_concluded_lesson_takes_no_raters_runs_or_learners(db) -> None:  # type: ignore[no-untyped-def]
+    for change in ("assign a rater", "run it again", "pick its learners"):
+        await _seed(db)
+        experiment = await _ended_experiment_on(db, OPEN)
+        if change == "assign a rater":
+            db.add(_assignment(experiment))
+        elif change == "run it again":
+            db.add(
+                ExperimentExecution(
+                    execution_id=f"EX-{uuid.uuid4().hex[:8]}",
+                    experiment_db_id=experiment.id,
+                    hypothesis="H2",
+                    attempt_number=2,
+                )
+            )
+        else:
+            experiment.focal_learner_ids = ["ST-1"]
+        with pytest.raises(ConcludedLessonError):
+            await db.flush()
+        await db.rollback()
+
+
+@pytest.mark.asyncio
+async def test_an_open_lesson_takes_raters_and_an_ended_experiment_stays_ended(db) -> None:  # type: ignore[no-untyped-def]
+    await _seed(db)
+    db.add(_version("LPV-ACTIVE", "P-ACTIVE"))
+    active = _experiment("LPV-ACTIVE", ExperimentLifecycleStatus.ACTIVE)
+    db.add(active)
+    await db.flush()
+    db.add(_assignment(active))
+    await db.flush()
+
+    concluded = await _ended_experiment_on(db, OPEN)
+    concluded.ended_by = "researcher"
+    await db.flush()
 
 
 @pytest.mark.asyncio

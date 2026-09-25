@@ -11,6 +11,8 @@ import {
   useExperimentAssignments,
   useRaters,
 } from "../hooks/useRaterAssignments";
+import { ConcludedRaters } from "../components/ConcludedRaters";
+import { RaterChips, SECTION_CLASS } from "../components/RaterChips";
 import type {
   AssignedRater,
   AuditAssignmentSlot,
@@ -19,9 +21,6 @@ import type {
   RaterOption,
 } from "../types";
 
-const SECTION_CLASS = "space-y-3 border border-(--line) bg-(--surface) p-5";
-const PILL_CLASS =
-  "inline-flex items-center gap-1 border border-(--line-2) bg-(--bg) px-2 py-0.5 text-xs text-(--ink-2)";
 const SELECT_CLASS =
   "h-9 min-w-48 border border-(--line-2) bg-(--surface) px-3 text-sm text-(--ink) outline-none focus:border-(--accent)";
 const ASSIGN_BTN_CLASS =
@@ -59,30 +58,36 @@ export function RaterAssignmentsPage({ experimentId }: { experimentId: string })
         <h1 className="text-2xl font-semibold text-(--ink)">
           Rater assignments for {heading}
         </h1>
-        <p className="text-sm text-(--muted)">
+        <p className="text-sm text-(--muted)" hidden={experiment?.lifecycle_status === "ended"}>
           Three protocol-bounded sections: H1 covers the lesson (≤3 raters), H2
           covers every focal learner (≤3 each), audit covers every source-grounding
           item (2 raters + 1 adjudicator).
         </p>
       </header>
 
-      <BundleSection experimentId={experimentId} raters={raters ?? []} />
-      <BlindingKeySection experimentId={experimentId} />
-      <H1Section
-        experimentId={experimentId}
-        slot={view.h1}
-        raters={raters ?? []}
-      />
-      <H2Section
-        experimentId={experimentId}
-        slots={view.h2}
-        raters={raters ?? []}
-      />
-      <AuditSection
-        experimentId={experimentId}
-        slots={view.audit}
-        raters={raters ?? []}
-      />
+      {experiment?.lifecycle_status === "ended" ? (
+        <ConcludedRaters experiment={experiment} view={view} />
+      ) : (
+        <>
+          <BundleSection experimentId={experimentId} raters={raters ?? []} />
+          <BlindingKeySection experimentId={experimentId} />
+          <H1Section
+            experimentId={experimentId}
+            slot={view.h1}
+            raters={raters ?? []}
+          />
+          <H2Section
+            experimentId={experimentId}
+            slots={view.h2}
+            raters={raters ?? []}
+          />
+          <AuditSection
+            experimentId={experimentId}
+            slots={view.audit}
+            raters={raters ?? []}
+          />
+        </>
+      )}
     </main>
   );
 }
@@ -462,26 +467,6 @@ function AuditSlotRow({
         />
       </div>
     </div>
-  );
-}
-
-function RaterChips({ raters }: { raters: AssignedRater[] }) {
-  if (raters.length === 0) {
-    return <p className="text-xs italic text-(--muted)">No raters yet.</p>;
-  }
-  return (
-    <ul className="flex flex-wrap gap-1.5">
-      {raters.map((rater) => (
-        <li key={rater.assignment_id} className={PILL_CLASS}>
-          <span className="font-medium text-(--ink)">{rater.display_name}</span>
-          {rater.is_adjudicator ? (
-            <span className="text-[10px] uppercase tracking-wide text-(--accent)">
-              · adjudicator
-            </span>
-          ) : null}
-        </li>
-      ))}
-    </ul>
   );
 }
 

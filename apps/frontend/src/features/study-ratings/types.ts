@@ -42,6 +42,20 @@ export type RatingDocument = {
   closing_comment: string | null;
 };
 
+/** One rating document a study rater returned for a lesson, and the note or learner it rated. */
+export type RatedSet = {
+  /** 1 scored one class note; 2 compared one learner's two notes. */
+  part: 1 | 2;
+  rater: string;
+  rater_name: string;
+  packet: string;
+  note_id: string;
+  other_note_id: string | null;
+  learner_id: string | null;
+  state: "complete" | "partial" | "untouched";
+  date_completed: string | null;
+};
+
 export type StudyRatings = {
   scores: CriterionScore[];
   judgements: ComparativeJudgement[];
