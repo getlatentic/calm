@@ -1,13 +1,28 @@
 ---
 # ── Code delivery: clone/pull from origin ───────────────────────────────────
 # The server pulls the code straight from git (needs a read-only deploy key on
-# the box for a private repo). Push to the branch, then deploy — no copying
+# the box for a private repo). Push the branch or tag, then deploy — no copying
 # from the control machine.
+- name: Look up the release tag on origin
+  ansible.builtin.command:
+    argv: [git, ls-remote, --exit-code, "{{ repo_url }}", "refs/tags/{{ release_tag }}"]
+  become_user: "{{ app_user }}"
+  register: release_tag_lookup
+  changed_when: false
+  failed_when: false
+  when: release_tag | length > 0
+
+- name: Release tag exists on origin
+  ansible.builtin.assert:
+    that: release_tag_lookup.rc == 0
+    fail_msg: "Tag {{ release_tag }} is not on {{ repo_url }}. Push it first: git push origin {{ release_tag }}"
+  when: release_tag | length > 0
+
 - name: Checkout / pull repository
   ansible.builtin.git:
     repo: "{{ repo_url }}"
     dest: "{{ app_root }}"
-    version: "{{ repo_branch }}"
+    version: "{{ deploy_ref }}"
     force: true # always match origin; the server is a mirror, not an editing copy
   become_user: "{{ app_user }}"
   notify:
@@ -42,28 +57,20 @@
     name: "{{ item }}"
     state: stopped
     enabled: false
-  loop:
-    - ptt-worker
-    - ptt-flower
-    - ptt-relay.timer
-    - ptt-relay
+  loop: "{{ retired_units }}"
   failed_when: false
 
 - name: Retired unit files removed
   ansible.builtin.file:
     path: "/etc/systemd/system/{{ item }}"
     state: absent
-  loop:
-    - ptt-worker.service
-    - ptt-flower.service
-    - ptt-relay.service
-    - ptt-relay.timer
-  register: retired_units
+  loop: "{{ retired_units }}"
+  register: retired_unit_files
 
 - name: Systemd reloaded after removing retired units
   ansible.builtin.systemd:
     daemon_reload: true
-  when: retired_units.changed
+  when: retired_unit_files.changed
 
 # ── Schema + one-time data ──────────────────────────────────────────────────
 - name: Database migrations (alembic upgrade head)
@@ -117,14 +124,14 @@
 - name: API unit (it runs the background jobs too)
   ansible.builtin.template:
     src: ptt-api.service.j2
-    dest: /etc/systemd/system/ptt-api.service
+    dest: "/etc/systemd/system/{{ api_service }}.service"
     mode: "0644"
   notify:
     - Restart api
 
 - name: API service enabled and started
   ansible.builtin.systemd:
-    name: ptt-api
+    name: "{{ api_service }}"
     state: started
     enabled: true
     daemon_reload: true
