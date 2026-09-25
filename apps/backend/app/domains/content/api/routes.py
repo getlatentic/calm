@@ -34,6 +34,10 @@ from app.domains.content.infrastructure.wiring import (
     build_content_catalogue,
     build_content_service,
 )
+from app.domains.content.jobs import generation_subject
+from app.domains.jobs.api.schemas import JobAccepted
+from app.infra.jobs.kinds import GENERATE_CONTENT
+from app.infra.jobs.queue import JobQueue
 from app.shared.auth import ROLE_TEACHER, Actor
 from app.shared.authz import requires
 
@@ -158,27 +162,42 @@ async def get_spec(
     return SpecResponse.of(spec)
 
 
-@router.post("", response_model=ContentResponse, status_code=201)
+@router.post("", response_model=JobAccepted, status_code=202)
 async def generate_content(
     body: GenerateContentRequest,
     actor: Actor = Depends(requires(obj="content:*", act="create")),
     db: AsyncSession = Depends(get_db),
-) -> ContentResponse:
-    """Generate content from a frozen plan version. It stays pending until approved."""
+) -> JobAccepted:
+    """Queue the content's generation from a frozen plan version; follow the job it returns.
+
+    What generation would refuse outright is refused here, at once. The content, when made,
+    stays pending until approved.
+    """
     await _assert_owns(actor, db, body.plan_version_id)
+    choices = GenerationChoices(
+        pipeline=body.pipeline, sources=body.sources.value if body.sources else None
+    )
     try:
-        item = await build_content_service().generate(
+        await build_content_service().check_generation(
             db,
             plan_version_id=body.plan_version_id,
             type=body.type,
             level=body.level,
-            choices=GenerationChoices(
-                pipeline=body.pipeline, sources=body.sources.value if body.sources else None
-            ),
+            choices=choices,
         )
     except ContentError as error:
         _raise(error)
-    return _item(item)
+    job_id = await JobQueue(db).ensure(
+        GENERATE_CONTENT,
+        body.plan_version_id,
+        body.type.value,
+        body.level.value,
+        choices.pipeline,
+        choices.sources,
+        subject=generation_subject(body.plan_version_id, body.type, body.level),
+        requested_by=actor.auth_id,
+    )
+    return JobAccepted(job_id=job_id)
 
 
 @router.get("", response_model=list[ContentSummary])

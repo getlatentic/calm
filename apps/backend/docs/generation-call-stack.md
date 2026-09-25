@@ -21,21 +21,20 @@ is shaped this way) and
 
 ```
 POST /experiments/{experiment_id}/executions          api/routes.py :: create_experiment_execution
-  └─ start_execution(...)                             application/execution_launch.py
+  └─ LaunchExecution(...)                             application/execution_launch.py
        ├─ launch_policy                               the rules: is this experiment runnable
        ├─ create_execution(...)                       the ExperimentExecution row (status QUEUED)
-       └─ dispatch_conditioned_execution(...)         application/execution_dispatch.py
-            └─ enqueue_task("experiments.run_conditioned_execution", [execution_id])
-                                                      → Redis "artefacts" queue
+       └─ jobs.add("experiments.run_conditioned_execution", execution_id)
+                                                      → a jobs row, in the same commit
 ─────────────────────────────── process boundary ───────────────────────────────
-Celery worker picks the message up:
-  run_conditioned_execution(execution_id)             experiments/tasks.py
+The API's job runner claims the row and runs it in a process of its own:
+  run_job(...)                                        app/infra/jobs/process.py
     └─ run_in_worker(conduct_conditioned_execution(execution_id, redelivered=...))
 ```
 
-`redelivered` comes from `self.request.delivery_info` and is what entitles the worker to
-claim an execution already marked RUNNING — a first delivery finding RUNNING is a
-duplicate dispatch, not a crash to recover.
+`redelivered` is true when an earlier run of the job was cut short, and it is what entitles
+the job to claim an execution already marked RUNNING — a first run finding RUNNING is a
+duplicate, not a crash to recover.
 
 ### CLI — the research harness
 
@@ -45,7 +44,7 @@ uv run python -m experiments.h1_condition_eval.runner --lessons ... --conditions
        └─ asyncio.run(run_evaluation(RunConfig(...)))
 ```
 
-The harness skips Celery and the execution row entirely and drives the same workflow
+The harness skips the job queue and the execution row entirely and drives the same workflow
 objects in-process. What it varies is the **composition**, not the workflow's inputs:
 `--generator`, `--signatures`, `--model`, `--repeats` and `--temperature` decide which
 collaborators `generator_arms.py` builds, exactly where `deps.py` builds the live ones for
@@ -58,7 +57,7 @@ code.
 
 ---
 
-## 2. Worker → the hypothesis use case
+## 2. Job → the hypothesis use case
 
 ```
 conduct_conditioned_execution(execution_id)           application/conditioned_execution.py

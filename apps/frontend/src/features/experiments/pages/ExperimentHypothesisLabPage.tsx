@@ -152,6 +152,8 @@ export function ExperimentHypothesisLabPage({
           baseHref={baseHref}
           isGenerating={launchMutation.isPending}
           isExporting={exportMutation.isPending}
+          exportedPackets={exportMutation.data?.packet_count ?? null}
+          exportFailed={exportMutation.isError}
           liveProgress={liveProgress}
           failedConditions={failedConditions}
           onGenerate={generate}
@@ -193,6 +195,7 @@ export function ExperimentHypothesisLabPage({
             retryingCode={retryMutation.isPending ? retryMutation.variables : null}
             onExportPack={(artefactId) => packDownload.mutate(artefactId)}
             exportingArtefactId={packDownload.isPending ? packDownload.variables : null}
+            c4Approved={experiment.readiness.base_pack_approved}
           />
         </Section>
       ) : null}

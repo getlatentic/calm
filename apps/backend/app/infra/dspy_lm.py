@@ -1,7 +1,7 @@
 """Build the shared DSPy LM: one model, one endpoint, one set of quirks.
 
-Centralised so the API process (``app.main``), the Celery worker
-(``app.infra.celery_app``) and the experiments construct identical LMs instead of
+Centralised so the API process (``app.main``), each job's process
+(``app.infra.jobs.process``) and the experiments construct identical LMs instead of
 drifting ``dspy.LM(...)`` call sites.
 
 Which model each role runs, where it is served, and what it cannot be sent are declared
@@ -19,11 +19,11 @@ import dspy
 from app.infra.llm_models import for_role, host_of, recorded
 
 # Per-LLM-call wall-clock cap (seconds). litellm's default is 6000s (100 min), so without
-# this one hung provider request would pin the single ``--pool=solo`` Celery worker for that
-# long, and a multi-call H1/H2 generation could exceed the broker ``visibility_timeout`` and
-# be redelivered (a duplicate run). 300s is far above a healthy call (~15–30s), so it bounds
-# the pathological case without failing legitimate generations: worst-case task wall-time is
-# now ~timeout × calls (a few thousand seconds), comfortably under the 6h visibility_timeout.
+# this one hung provider request would hold a job's slot for that long, and a multi-call
+# H1/H2 generation could run past the job time limit and be stopped. 300s is far above a
+# healthy call (~15–30s), so it bounds the pathological case without failing legitimate
+# generations: worst-case job wall-time is ~timeout × calls (a few thousand seconds),
+# comfortably under the 2h job time limit.
 LLM_REQUEST_TIMEOUT_SECONDS = 300
 
 # gpt-oss-120b is served to us through a shared upstream pool that 429s with
@@ -200,8 +200,8 @@ def build_dspy_lm() -> dspy.LM:
     kwargs: dict[str, Any] = {
         "timeout": LLM_REQUEST_TIMEOUT_SECONDS,
         "num_retries": LLM_RATE_LIMIT_RETRIES,
-        **custom_endpoint("generator", model),
     }
+    kwargs.update(custom_endpoint("generator", model))
     known = recorded(model)
     if known and known.speaks_responses_api and _USE_RESPONSES_API:
         # No output ceiling here, and that is a decision with a measurement behind it.

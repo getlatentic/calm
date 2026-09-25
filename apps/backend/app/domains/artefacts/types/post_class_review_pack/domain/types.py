@@ -2,7 +2,7 @@
 
 ``StudentPackGenerationStatus`` is the lifecycle of one *generation attempt* for a
 learner's pack — distinct from ``ArtefactReviewStatus`` (the teacher approval gate on
-the produced pack). Generation is an async Celery job that may be queued, running,
+the produced pack). Generation is a background job that may be queued, running,
 or have failed before any pack exists; the review gate only applies once a pack is
 produced. Mirrors ``ExecutionStatus`` for experiment executions.
 """

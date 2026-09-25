@@ -1,6 +1,6 @@
 """Synthetic LLM students that answer a lesson's exit diagnostic from a profile.
 
-Shared core for the CLI script + the browser-triggered Celery task: picks N class
+Shared core for the CLI script + the browser-triggered job: picks N class
 learners without a submission, gives each an ability profile, and has a DSPy "student"
 answer every MCQ without seeing the key. Each student's answers go through the REAL
 submit path (submit_exit_assessment) — so grading, the objective-indexed learner state,
@@ -131,7 +131,7 @@ async def answer_diagnostic(
     )
     query = select(LearnerProfile)
     if class_id:
-        # ``class_id`` arrives as a str (Celery args / HTTP). The column is a UUID
+        # ``class_id`` arrives as a str (job args / HTTP). The column is a UUID
         # (CHAR(32) on MySQL) whose bind processor calls ``.hex`` — a bare str
         # raised "'str' object has no attribute 'hex'" on MySQL (Postgres' driver
         # coerced it for us). Coerce explicitly so the filter is dialect-agnostic.

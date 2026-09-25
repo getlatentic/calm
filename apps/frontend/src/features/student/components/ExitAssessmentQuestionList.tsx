@@ -45,6 +45,8 @@ export function ExitAssessmentQuestionList({
                       >
                         <input
                           type="radio"
+                          name={field.name}
+                          value={key}
                           className="mt-1"
                           checked={field.value === key}
                           onChange={() => field.onChange(key)}

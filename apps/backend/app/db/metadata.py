@@ -88,6 +88,8 @@ from app.domains.teaching.models import (
     TeacherWorkspace,
 )
 from app.domains.users.models import User
+from app.infra.jobs.models import Job, JobRunner
+from app.infra.progress import ProgressEvent
 
 __all__ = [
     "AcademicYear",
@@ -119,6 +121,9 @@ __all__ = [
     "ExitTicketSubmission",
     "GenerationEvent",
     "GradeLevel",
+    "Job",
+    "JobRunner",
+    "ProgressEvent",
     "School",
     "KnowledgeComponent",
     "LearnerProfile",

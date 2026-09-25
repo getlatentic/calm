@@ -14,9 +14,6 @@ from app.domains.artefacts.core.infrastructure.wiring import build_artefact_serv
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.artefacts.types.post_class_review_pack.application import student_pack_service
-from app.domains.artefacts.types.post_class_review_pack.application.generation_job_service import (
-    StudentPackGenerationJobService,
-)
 from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (
     StudentPackGenerationError,
     StudentPackGenerationService,
@@ -27,6 +24,8 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.models im
 from app.domains.assessments.application.service import AssessmentApplicationService
 from app.domains.assessments.schemas import ExitAssessmentSurveyAttachRequest
 from app.domains.learners.models import LearnerProfile
+from app.infra.jobs.kinds import GENERATE_STUDENT_PACK
+from app.infra.jobs.models import Job
 
 _OBJECTIVES = {
     "lesson_plan_objectives": [{"lesson_objective_id": "lop01", "objective_text": "Add"}]
@@ -38,16 +37,15 @@ _RESULTS = {
 }
 
 
-@pytest.fixture
-def dispatched(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    """The learners whose generation reached the worker queue."""
-    sent: list[str] = []
-
-    async def _dispatch(self: object, db: AsyncSession, job: StudentPackGeneration) -> None:
-        sent.append(job.student_id)
-
-    monkeypatch.setattr(StudentPackGenerationJobService, "_dispatch", _dispatch)
-    return sent
+async def _queued(db: AsyncSession, plan: str) -> list[str]:
+    """The learners whose generation has the job that runs it."""
+    statement = (
+        select(StudentPackGeneration.student_id)
+        .join(Job, Job.subject == StudentPackGeneration.generation_id)
+        .where(StudentPackGeneration.plan_version_id == plan, Job.kind == GENERATE_STUDENT_PACK)
+        .order_by(StudentPackGeneration.student_id)
+    )
+    return list((await db.execute(statement)).scalars())
 
 
 async def _lesson(db: AsyncSession, plan: str, *students: str) -> Artefact:
@@ -106,42 +104,42 @@ async def _jobs(db: AsyncSession, plan: str) -> list[str]:
 
 @pytest.mark.asyncio
 async def test_a_submission_before_approval_waits_and_approval_generates_it(
-    db: AsyncSession, dispatched: list[str]
+    db: AsyncSession,
 ) -> None:
     class_pack = await _lesson(db, "LPV-G1", "ST-G1a", "ST-G1b")
 
     await _submit(db, "LPV-G1", "ST-G1a")
     await _submit(db, "LPV-G1", "ST-G1b")
-    assert dispatched == []
+    assert await _queued(db, "LPV-G1") == []
     assert await _jobs(db, "LPV-G1") == []
 
     await _approve(db, class_pack)
 
-    assert sorted(dispatched) == ["ST-G1a", "ST-G1b"]
+    assert await _queued(db, "LPV-G1") == ["ST-G1a", "ST-G1b"]
     assert await _jobs(db, "LPV-G1") == ["ST-G1a", "ST-G1b"]
 
 
 @pytest.mark.asyncio
 async def test_a_submission_after_approval_generates_at_once(
-    db: AsyncSession, dispatched: list[str]
+    db: AsyncSession,
 ) -> None:
     class_pack = await _lesson(db, "LPV-G2", "ST-G2")
     await _approve(db, class_pack)
-    assert dispatched == []
+    assert await _queued(db, "LPV-G2") == []
 
     await _submit(db, "LPV-G2", "ST-G2")
 
-    assert dispatched == ["ST-G2"]
+    assert await _queued(db, "LPV-G2") == ["ST-G2"]
 
 
 @pytest.mark.asyncio
 async def test_a_learner_whose_survey_is_due_waits_for_it_even_after_approval(
-    db: AsyncSession, dispatched: list[str]
+    db: AsyncSession,
 ) -> None:
     class_pack = await _lesson(db, "LPV-G3", "ST-G3")
     diagnostic_id = await _submit(db, "LPV-G3", "ST-G3", survey_pending=True)
     await _approve(db, class_pack)
-    assert dispatched == []
+    assert await _queued(db, "LPV-G3") == []
 
     await AssessmentApplicationService().attach_exit_assessment_survey(
         db=db,
@@ -150,7 +148,7 @@ async def test_a_learner_whose_survey_is_due_waits_for_it_even_after_approval(
         payload=ExitAssessmentSurveyAttachRequest(survey=[], session_survey=None),
     )
 
-    assert dispatched == ["ST-G3"]
+    assert await _queued(db, "LPV-G3") == ["ST-G3"]
 
 
 @pytest.mark.asyncio

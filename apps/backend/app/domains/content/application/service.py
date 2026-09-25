@@ -37,6 +37,14 @@ class ContentService:
         if await self._records.concluded(db, plan_version_id):
             raise ContentError(409, ConcludedLessonError.detail)
 
+    async def _refuse_a_second_class_pack(
+        self, db: AsyncSession, plan_version_id: str, type: ContentType, level: Level
+    ) -> None:
+        if type is not ContentType.REVISION_NOTE or level is not Level.CLASS:
+            return
+        if await self._records.class_pack_awaits_its_experiment(db, plan_version_id):
+            raise ContentError(409, "class_revision_note_is_made_by_the_lessons_experiment")
+
     async def record(self, db: AsyncSession, content_id: str) -> ContentRecord:
         found = await self._records.get(db, content_id)
         if found is None:
@@ -69,16 +77,46 @@ class ContentService:
         level: Level,
         choices: GenerationChoices,
     ) -> ContentItem:
-        if choices.made() and type is not ContentType.REVISION_NOTE:
-            raise ContentError(422, "generation_choices_apply_to_the_revision_note_only")
-        await self._refuse_if_concluded(db, plan_version_id)
-        generator = self._generators.get(type)
-        if generator is None:
-            raise ContentError(422, f"{type.value}_is_not_generated_from_a_plan_version")
+        generator = await self._generator_for(
+            db, plan_version_id=plan_version_id, type=type, level=level, choices=choices
+        )
         content_id = await generator.generate(
             db, plan_version_id=plan_version_id, level=level, choices=choices
         )
         return await self.get(db, content_id)
+
+    async def check_generation(
+        self,
+        db: AsyncSession,
+        *,
+        plan_version_id: str,
+        type: ContentType,
+        level: Level,
+        choices: GenerationChoices,
+    ) -> None:
+        """Refuse now what generation would refuse before its first model call."""
+        await self._generator_for(
+            db, plan_version_id=plan_version_id, type=type, level=level, choices=choices
+        )
+
+    async def _generator_for(
+        self,
+        db: AsyncSession,
+        *,
+        plan_version_id: str,
+        type: ContentType,
+        level: Level,
+        choices: GenerationChoices,
+    ) -> ContentGenerator:
+        if choices.made() and type is not ContentType.REVISION_NOTE:
+            raise ContentError(422, "generation_choices_apply_to_the_revision_note_only")
+        await self._refuse_if_concluded(db, plan_version_id)
+        await self._refuse_a_second_class_pack(db, plan_version_id, type, level)
+        generator = self._generators.get(type)
+        if generator is None:
+            raise ContentError(422, f"{type.value}_is_not_generated_from_a_plan_version")
+        generator.check(level, choices)
+        return generator
 
     async def approve(
         self,

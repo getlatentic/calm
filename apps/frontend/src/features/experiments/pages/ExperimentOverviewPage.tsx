@@ -144,9 +144,12 @@ function teacherStreamStatus(
 
 function auditStreamStatus(
   audit: SourceAuditDescriptives | undefined,
+  packsMade: boolean,
 ): { status: StreamStatus; detail: string } {
   if (!audit || audit.n_items === 0) {
-    return { status: "blocked", detail: "Awaiting C2/C3 packs to sample from" };
+    return packsMade
+      ? { status: "blocked", detail: "C2/C3 packs made · no excerpts sampled yet" }
+      : { status: "blocked", detail: "Awaiting C2/C3 packs to sample from" };
   }
   if (audit.n_ratings === 0) {
     return { status: "ready", detail: `${audit.n_items} items queued · 0 ratings` };
@@ -216,7 +219,10 @@ function FourStreams({
     c3Available,
     Boolean(experiment.readiness.base_pack_approved),
   );
-  const audit = auditStreamStatus(stats?.source_audit);
+  const audit = auditStreamStatus(
+    stats?.source_audit,
+    experiment.h1_summary.latest_execution_status === "succeeded",
+  );
   return (
     <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
       <StreamCard

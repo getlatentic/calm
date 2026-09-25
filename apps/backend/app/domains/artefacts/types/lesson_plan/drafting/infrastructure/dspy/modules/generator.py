@@ -428,12 +428,15 @@ class LessonGenerationModule(dspy.Module):
                     theme=request.curriculum.theme,
                     entry_behaviour=request.curriculum.entry_behaviour,
                     instructional_materials=request.curriculum.instructional_materials,
+                    curriculum_objectives=request.curriculum_objective_payloads(),
                 )
             except ValueError:
                 # No grounded curated objective -> fall back to LLM planning.
                 return self._llm_plan(request)
             return curated_artifacts_to_kc_planning_result(
-                curated, scope_context=request.scope_payload()
+                curated,
+                scope_context=request.scope_payload(),
+                curriculum_objectives=request.curriculum_objective_payloads(),
             )
         return self._llm_plan(request)
 

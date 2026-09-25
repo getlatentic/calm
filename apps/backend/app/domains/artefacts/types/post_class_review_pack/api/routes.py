@@ -11,7 +11,6 @@ from app.domains.artefacts.core.api.schemas import (
     ApprovePackRequest,
     ArtefactExportResponse,
     ArtefactResponse,
-    BasePackEnsureRequest,
     MissingPackStudentResponse,
     RegenerateStudentPackRequest,
     RegenerateStudentPackResponse,
@@ -35,12 +34,8 @@ from app.domains.artefacts.types.lesson_plan.application.ownership import (
     teacher_owned_plan_version_ids,
     teacher_owns_plan_version,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (
-    StudentPackGenerationError,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
-    CURRENT_PIPELINE,
-    ReviewPackPipeline,
+from app.domains.artefacts.types.post_class_review_pack.application.learner_names import (
+    learner_names,
 )
 from app.domains.artefacts.types.post_class_review_pack.domain.reading import for_reading
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring import (
@@ -82,7 +77,7 @@ async def _assert_owns_plan(actor: Actor, db: AsyncSession, plan_version_id: str
         )
 
 
-def _artefact_response(artefact: Artefact) -> ArtefactResponse:
+def _artefact_response(artefact: Artefact, learner_name: str | None = None) -> ArtefactResponse:
     return ArtefactResponse(
         artefact_id=artefact.artefact_id,
         artefact_type=ArtefactType(artefact.artefact_type),
@@ -90,6 +85,7 @@ def _artefact_response(artefact: Artefact) -> ArtefactResponse:
         plan_version_id=artefact.plan_version_id,
         artefact_plan_id=artefact.source_artefact_plan_id,
         learner_id=artefact.student_id,
+        learner_name=learner_name,
         manifest=for_reading(artefact.manifest),
         artefact_refs=artefact.artefact_refs,
         review_status=artefact.review_status,
@@ -123,29 +119,14 @@ async def list_pending_review_packs(
         limit=limit,
         owned_plan_version_ids=owned_plan_version_ids,
     )
-    return [_artefact_response(artefact) for artefact in artefacts]
+    return await _named_responses(db, artefacts)
 
 
-@router.post("/base", response_model=ArtefactResponse)
-async def ensure_base_review_pack(
-    payload: BasePackEnsureRequest,
-    pipeline: ReviewPackPipeline = CURRENT_PIPELINE,
-    actor: Actor = Depends(requires(obj="pack:*", act="create")),
-    db: AsyncSession = Depends(get_db),
-) -> ArtefactResponse:
-    """Ensure the lesson's class-level base pack exists (generate as pending if.
-
-    missing) and return it for teacher review/revision/approval (step 4a).
-    ``pipeline`` names the generation code path by date; ``2026-08-25`` generated Part 1.
-    """
-    await _assert_owns_plan(actor, db, payload.plan_version_id)
-    try:
-        artefact = await build_student_pack_service(pipeline).ensure_base_artefact(
-            db=db, plan_version_id=payload.plan_version_id
-        )
-    except StudentPackGenerationError as error:
-        raise HTTPException(status_code=404, detail=str(error)) from error
-    return _artefact_response(artefact)
+async def _named_responses(db: AsyncSession, artefacts: list[Artefact]) -> list[ArtefactResponse]:
+    names = await learner_names(db, [a.student_id for a in artefacts if a.student_id])
+    return [
+        _artefact_response(artefact, names.get(artefact.student_id or "")) for artefact in artefacts
+    ]
 
 
 @router.get("/missing", response_model=list[MissingPackStudentResponse])
@@ -256,7 +237,7 @@ async def get_review_pack(
         artefact = await manager.get_artefact(db=db, artefact_id=artefact_id)
     except ArtefactLifecycleError as error:
         _raise_http_error(error)
-    return _artefact_response(artefact)
+    return (await _named_responses(db, [artefact]))[0]
 
 
 @router.post("/{artefact_id}/approve", response_model=ArtefactResponse)

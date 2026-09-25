@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/shared/api/client";
+import { runJob, type JobAccepted } from "@/shared/api/jobs";
 import { approveLessonPlan, generateContent } from "@/features/content/api/content";
 import { FormValues } from "../schemas";
 
@@ -79,15 +80,21 @@ export const usePlanGenerator = (initialPlanId?: string) => {
     enabled: !!activePlanId,
   });
 
+  // Drafting runs as a job for its minutes; asking again for the same lesson while it runs
+  // follows the same job. The plan it made is then read as any saved plan is.
   const generateMutation = useMutation({
-    mutationFn: (payload: FormValues) =>
-      apiFetch<PlanGenerationResponse>("/artefacts/lesson-plans/generate", {
-        method: "POST",
-        body: JSON.stringify({
-          session_id: payload.session_id,
-          teacher_id: payload.teacher_id,
+    mutationFn: async (payload: FormValues) => {
+      const drafted = await runJob<{ plan_id: string }>(() =>
+        apiFetch<JobAccepted>("/artefacts/lesson-plans/generate", {
+          method: "POST",
+          body: JSON.stringify({
+            session_id: payload.session_id,
+            teacher_id: payload.teacher_id,
+          }),
         }),
-      }),
+      );
+      return apiFetch<PlanGenerationResponse>(`/artefacts/lesson-plans/${drafted.plan_id}`);
+    },
     onSuccess: (data) => {
       // Pre-populate the cache for the new plan so it's ready upon redirect
       queryClient.setQueryData(["plan", data.plan_id], data);
@@ -96,7 +103,7 @@ export const usePlanGenerator = (initialPlanId?: string) => {
 
   const approveMutation = useMutation({
     // The approver is the signed-in teacher, read server-side. A plan made here gets its class
-    // test drafted on approval; if that fails the teacher can still create it from the lesson.
+    // test queued on approval; if that fails the teacher can still create it from the lesson.
     mutationFn: async (versionId: string) => {
       const plan = await approveLessonPlan(versionId);
       await generateContent(versionId, "class-test").catch(() => undefined);

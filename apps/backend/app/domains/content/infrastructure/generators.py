@@ -49,13 +49,23 @@ def _class_level_only(level: Level, type: ContentType) -> None:
 class RevisionPackGenerator:
     """The class-level pack; each learner's pack is made from their submitted work."""
 
+    def check(self, level: Level, choices: GenerationChoices) -> None:
+        self._chosen(level, choices)
+
+    def _chosen(
+        self, level: Level, choices: GenerationChoices
+    ) -> tuple[ReviewPackPipeline, ExpertSources]:
+        if level is not Level.CLASS:
+            raise ContentError(422, "learner_packs_are_made_from_a_learners_submitted_work")
+        return (
+            _chosen(ReviewPackPipeline, choices.pipeline, CURRENT_PIPELINE, "pipeline"),
+            _chosen(ExpertSources, choices.sources, ExpertSources.LESSON_NOTE, "sources"),
+        )
+
     async def generate(
         self, db: AsyncSession, *, plan_version_id: str, level: Level, choices: GenerationChoices
     ) -> str:
-        if level is not Level.CLASS:
-            raise ContentError(422, "learner_packs_are_made_from_a_learners_submitted_work")
-        pipeline = _chosen(ReviewPackPipeline, choices.pipeline, CURRENT_PIPELINE, "pipeline")
-        expert = _chosen(ExpertSources, choices.sources, ExpertSources.LESSON_NOTE, "sources")
+        pipeline, expert = self._chosen(level, choices)
         try:
             artefact = await build_student_pack_service(pipeline).ensure_base_artefact(
                 db=db, plan_version_id=plan_version_id, expert=expert
@@ -68,10 +78,13 @@ class RevisionPackGenerator:
 class ClassTestGenerator:
     """Writes the questions for grading and the class test's record beside them."""
 
+    def check(self, level: Level, choices: GenerationChoices) -> None:
+        _class_level_only(level, ContentType.CLASS_TEST)
+
     async def generate(
         self, db: AsyncSession, *, plan_version_id: str, level: Level, choices: GenerationChoices
     ) -> str:
-        _class_level_only(level, ContentType.CLASS_TEST)
+        self.check(level, choices)
         service = AssessmentApplicationService(diagnostic_service=build_diagnostic_service())
         try:
             await service.generate_diagnostic(db=db, plan_version_id=plan_version_id)
@@ -90,10 +103,13 @@ class ClassTestGenerator:
 class LessonNoteGenerator:
     """Drafts the lesson note from the plan, for the teacher to check."""
 
+    def check(self, level: Level, choices: GenerationChoices) -> None:
+        _class_level_only(level, ContentType.LESSON_NOTE)
+
     async def generate(
         self, db: AsyncSession, *, plan_version_id: str, level: Level, choices: GenerationChoices
     ) -> str:
-        _class_level_only(level, ContentType.LESSON_NOTE)
+        self.check(level, choices)
         try:
             note = await build_lesson_note_service().draft(db=db, plan_version_id=plan_version_id)
         except LessonNoteError as error:

@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 load_dotenv(override=False)
 
 # Disable background logging/telemetry to prevent Uvicorn hang on shutdown
+import asyncio  # noqa: E402
 import logging  # noqa: E402
 import os  # noqa: E402
 
@@ -59,6 +60,7 @@ from app.domains.experiments.api.record_routes import (  # noqa: E402
 from app.domains.experiments.api.routes import router as experiments_router  # noqa: E402
 from app.domains.expert_content.api.routes import router as expert_content_router  # noqa: E402
 from app.domains.figures.api.routes import router as figures_router  # noqa: E402
+from app.domains.jobs.api.routes import router as jobs_router  # noqa: E402
 from app.domains.learners.api.routes import router as learners_router  # noqa: E402
 from app.domains.ops.api.routes import router as ops_router  # noqa: E402
 from app.domains.replay.api.routes import router as replay_router  # noqa: E402
@@ -67,8 +69,9 @@ from app.domains.school.api.routes import router as school_router  # noqa: E402
 from app.domains.teaching.api.routes import router as teaching_router  # noqa: E402
 from app.domains.tutor.api.routes import router as tutor_router  # noqa: E402
 from app.domains.users.api.routes import router as auth_router  # noqa: E402
-from app.infra.celery_dispatch import BrokerUnavailableError  # noqa: E402
 from app.infra.dspy_lm import build_dspy_lm  # noqa: E402
+from app.infra.jobs.claims import JobClaims, this_runner  # noqa: E402
+from app.infra.jobs.runner import Runner  # noqa: E402
 from app.shared.concluded import ConcludedLessonError  # noqa: E402
 
 lesson_plan_callbacks = list(getattr(dspy.settings, "callbacks", []) or [])
@@ -103,8 +106,16 @@ if CONFIG.lesson_plan.rlm_verbose:
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     async with AsyncSessionLocal() as db:
         await ensure_runtime_schema(session=db)
+    # Background work runs beside the API: the runner claims queued jobs and runs each in a
+    # process of its own, so a long generation never holds up a request.
+    claims = JobClaims(
+        AsyncSessionLocal, runner=this_runner(), lease_seconds=CONFIG.jobs.lease_seconds
+    )
+    runner = Runner(claims, CONFIG.jobs)
+    running = asyncio.create_task(runner.run())
     yield
-    # Shutdown logic if any
+    runner.stop()
+    await running
 
 
 app = FastAPI(title="Backend API", version="0.1.0", lifespan=lifespan)
@@ -127,15 +138,6 @@ app.add_middleware(
 # this mount, falling back to the original URL if a local copy is missing.
 _STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
-
-
-@app.exception_handler(BrokerUnavailableError)
-async def _broker_unavailable_handler(
-    _request: Request, exc: BrokerUnavailableError
-) -> JSONResponse:
-    """A task couldn't be enqueued because the broker is down → 503 (try again)."""
-    logging.getLogger(__name__).warning("broker unavailable enqueuing %s", exc.task_name)
-    return JSONResponse(status_code=503, content={"detail": "broker_unavailable"})
 
 
 @app.exception_handler(ConcludedLessonError)
@@ -163,6 +165,7 @@ app.include_router(expert_content_router)
 app.include_router(investigation_router)
 app.include_router(experiments_router)
 app.include_router(experiment_record_router)
+app.include_router(jobs_router)
 app.include_router(learners_router)
 app.include_router(ops_router)
 app.include_router(replay_router)

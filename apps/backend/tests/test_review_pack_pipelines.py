@@ -115,17 +115,10 @@ def test_a_pack_records_its_specification_revision_and_pipeline() -> None:
     }
 
 
-def test_the_route_takes_the_pipeline_version() -> None:
-    from fastapi.routing import APIRoute
+def test_the_content_route_takes_the_pipeline_version() -> None:
+    from app.domains.content.api.schemas import GenerateContentRequest
 
-    from app.main import app
-
-    route = next(
-        r
-        for r in app.routes
-        if isinstance(r, APIRoute) and r.path == "/artefacts/post-class-review-packs/base"
-    )
-    assert "pipeline" in {param.name for param in route.dependant.query_params}
+    assert "pipeline" in GenerateContentRequest.model_fields
 
 
 def test_the_pipelines_render_without_a_model() -> None:

@@ -17,14 +17,14 @@ grounded in real textbook excerpts → blinded expert rating → results
 
 - **Frontend** — Vite + React (react-router) SPA, TypeScript, Tailwind. Static
   build, deployed to Cloudflare Pages.
-- **Backend** — FastAPI + DSPy (LLM pipeline) + Celery, MySQL, Redis,
-  Casbin RBAC. `uv` for Python deps.
+- **Backend** — FastAPI + DSPy (LLM pipeline), MySQL (data, background jobs and live
+  progress), Casbin RBAC. `uv` for Python deps.
 
 ## Repo layout
 
 ```
 apps/frontend/      Vite/React SPA            (deploys to Cloudflare Pages)
-apps/backend/       FastAPI + Celery + DSPy   (deploys to an Ubuntu server)
+apps/backend/       FastAPI + DSPy            (deploys to an Ubuntu server)
 dataset/processed/  Seed corpus (curriculum, textbook, AO-linkage) — committed,
                     required by the seed chain. dataset/raw/ (source PDFs) is not.
                     The same files are published on Hugging Face at the versions in
@@ -35,8 +35,8 @@ deploy/ansible/     One-command server provisioning + deploy (see its README)
 
 ## Local development
 
-Prerequisites: Node 20+, `uv`, and MySQL 8 + Redis. Bring those up natively
-(`brew install mysql redis && brew services start mysql redis`), then create
+Prerequisites: Node 20+, `uv`, and MySQL 9. Bring it up natively
+(`brew install mysql && brew services start mysql`), then create
 the app database + user (case-sensitive collation, matching the app):
 
 ```bash
@@ -52,7 +52,7 @@ Set `DATABASE_URL=mysql+pymysql://lpcg:lpcg@localhost:3306/lpcg` in
 
 ```bash
 npm install
-npm run dev           # frontend (:3000) + backend (:8000) + worker
+npm run dev           # frontend (:3000) + backend (:8000), which runs the background jobs
 ```
 
 First run on a fresh DB needs the schema + seed data — one command does the
@@ -69,7 +69,7 @@ schema-within-a-database to manage.
 ## Deployment
 
 - **Backend** — `deploy/ansible/` provisions an Ubuntu server end to end
-  (MySQL, Redis, the API + Celery under systemd, nginx, TLS via certbot) and
+  (MySQL, the API and its background jobs under systemd, nginx, TLS via certbot) and
   works on a **dedicated or a shared host**. Full instructions:
   [`deploy/ansible/README.md`](deploy/ansible/README.md).
 - **Frontend** — Cloudflare Pages from this repo: build `npm run build`, output

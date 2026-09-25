@@ -40,7 +40,8 @@ from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
 
 
-@dataclass(frozen=True)
+# Not frozen: Python sets __traceback__ on an exception as it passes through a context manager.
+@dataclass(eq=False)
 class AssessmentApplicationError(Exception):
     status_code: int
     detail: str
@@ -157,10 +158,9 @@ class AssessmentApplicationService:
         if plan_version is None:
             raise AssessmentApplicationError(404, "plan_version_not_found")
         session_plan = SessionPlanView.model_validate(plan_version.session_plan or {})
-        objective_text = {
-            obj.lesson_objective_id: obj.objective_text
-            for obj in session_plan.lesson_plan_objectives
-        }
+        plan_objectives = session_plan.lesson_plan_objectives
+        objective_text = {obj.lesson_objective_id: obj.objective_text for obj in plan_objectives}
+        in_plan_order = {obj.lesson_objective_id: i for i, obj in enumerate(plan_objectives)}
 
         items = await self.repository.get_exit_ticket_items(db, plan_version_id)
         grouped: OrderedDict[str, list[JsonObject]] = OrderedDict()
@@ -181,7 +181,10 @@ class AssessmentApplicationService:
                 objective_text=objective_text.get(objective_id),
                 items=item_list,
             )
-            for objective_id, item_list in grouped.items()
+            for objective_id, item_list in sorted(
+                grouped.items(),
+                key=lambda group: in_plan_order.get(group[0], len(in_plan_order)),
+            )
         ]
         return ExitAssessmentQuestionsResponse(
             plan_version_id=plan_version_id,

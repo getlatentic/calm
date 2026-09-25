@@ -23,13 +23,13 @@ def start_capture(stream_to: Path | None = None) -> None:
     Streaming rather than only accumulating: a run killed an hour in used to lose every
     trace it had taken, along with the rows they explain. One line per entry, appended
     from the harness's single event loop, so an interrupted run leaves a readable file
-    of everything that had finished.
+    of everything that had finished — and a resumed one adds to it rather than erasing it.
     """
     global _SINK, _STREAM  # noqa: PLW0603 — one harness process, one capture window
     _SINK, _STREAM = [], stream_to
     if stream_to is not None:
         stream_to.parent.mkdir(parents=True, exist_ok=True)
-        stream_to.write_text("", encoding="utf-8")
+        stream_to.touch()
 
 
 def drain() -> list[dict[str, Any]]:

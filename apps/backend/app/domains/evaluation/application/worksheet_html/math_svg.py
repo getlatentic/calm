@@ -35,7 +35,7 @@ if TYPE_CHECKING:
     from matplotlib.transforms import Bbox
 
 # matplotlib's mathtext parser is not guaranteed thread-safe (shared global parse
-# state); serialise rendering so the Celery worker's threads cannot interleave.
+# state); serialise rendering so concurrent requests' threads cannot interleave.
 _RENDER_LOCK = threading.Lock()
 
 # Internal font size for the path geometry. The output is rescaled to ``em`` by

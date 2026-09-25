@@ -38,7 +38,13 @@ class AssessmentRepository:
         plan_version_id: str,
     ) -> list[ExitTicketItem]:
         result = await db.execute(
-            select(ExitTicketItem).filter(ExitTicketItem.plan_version_id == plan_version_id)
+            select(ExitTicketItem)
+            .filter(ExitTicketItem.plan_version_id == plan_version_id)
+            .order_by(
+                ExitTicketItem.lesson_objective_id,
+                ExitTicketItem.created_at,
+                ExitTicketItem.id,
+            )
         )
         return list(result.scalars().all())
 

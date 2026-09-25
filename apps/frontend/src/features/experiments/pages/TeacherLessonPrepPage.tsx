@@ -14,6 +14,11 @@ import { useExperimentSummary } from "../hooks/useExperiments";
 import { usePendingStudentNotes } from "../hooks/usePendingStudentNotes";
 import { experimentTitle } from "../lib/experiments";
 
+/** The class revision note of an experiment's lesson is its C4 pack, which step 5 builds. */
+const MADE_BY_THE_JOURNEY = {
+  "revision-note": "Made by “Create the class revision note” above, once your lesson note is accepted.",
+} as const;
+
 /**
  * One lesson's preparation workspace: the full step-by-step checklist plus the
  * action card for whichever step is current (author/accept the plan, review the
@@ -82,7 +87,10 @@ export function TeacherLessonPrepPage({ experimentId }: { experimentId: string }
             <ExperimentAssessmentGate experiment={experiment} assessment={assessment} />
           </Card>
           {experiment.plan_version_id && experiment.baseline_approved_by ? (
-            <LessonContentCard planVersionId={experiment.plan_version_id} />
+            <LessonContentCard
+              planVersionId={experiment.plan_version_id}
+              madeElsewhere={MADE_BY_THE_JOURNEY}
+            />
           ) : null}
         </>
       )}

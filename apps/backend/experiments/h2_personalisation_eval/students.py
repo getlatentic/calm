@@ -2,8 +2,8 @@
 
 The XML lives beside the transcriptions it projects, in the dataset repository —
 never here. It holds identifiable work by minors, so this module reads it at
-runtime from the researcher's machine and nothing derived from it is committed:
-the run directories this experiment writes are ignored by git.
+runtime from the researcher's machine. What a run derives from it, pseudonymous and
+without any pupil's working, is versioned by DVC outside git.
 """
 
 from __future__ import annotations
@@ -76,13 +76,21 @@ def load(lesson: str) -> Classwork:
     return parse(tree.getroot(), lesson)
 
 
+def _number(element: etree._Element) -> int:
+    """A question's or response's ``n``, which every one of them carries."""
+    n = element.get("n")
+    if n is None:
+        raise ValueError(f"<{element.tag}> has no n")
+    return int(n)
+
+
 def parse(root: etree._Element, lesson: str) -> Classwork:
     """One lesson's classwork from its XML, read as written."""
     questions = {}
     for q in root.findall("question"):
         answer = q.find("answer")
-        questions[int(q.get("n"))] = Question(
-            n=int(q.get("n")),
+        questions[_number(q)] = Question(
+            n=_number(q),
             objective=str(q.get("objective")),
             text=str(q.findtext("text") or "").strip(),
             answer=answer.text.strip() if answer is not None and answer.text else None,
@@ -96,7 +104,7 @@ def parse(root: etree._Element, lesson: str) -> Classwork:
             coded = r.find("misconception")
             responses.append(
                 Response(
-                    n=int(r.get("n")),
+                    n=_number(r),
                     mark=str(r.get("mark")),
                     uncertain=r.get("uncertain") == "true",
                     working=str(r.findtext("working") or "").strip(),

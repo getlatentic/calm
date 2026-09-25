@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -89,6 +89,8 @@ async def recorded_grounding(
     if not isinstance(recorded, str):
         return None
     note_ref = (refs or {}).get("lesson_note")
-    note_id = note_ref.get("id") if isinstance(note_ref, Mapping) else None
+    note_id = (
+        cast(Mapping[str, object], note_ref).get("id") if isinstance(note_ref, Mapping) else None
+    )
     note = await notes.get(db, note_id) if isinstance(note_id, str) else None
     return Grounding(ExpertSources(recorded), note)

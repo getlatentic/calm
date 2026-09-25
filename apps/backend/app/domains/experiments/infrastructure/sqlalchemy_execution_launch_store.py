@@ -9,11 +9,12 @@ from app.domains.experiments.application.launch_policy import (
     PlanApprovalReader,
 )
 from app.domains.experiments.application.launch_ports import (
-    LaunchEvents,
     LaunchExecutions,
     LaunchExperiments,
+    LaunchJobs,
 )
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
+from app.infra.jobs.queue import JobQueue
 
 
 class SqlAlchemyExecutionLaunchStore:
@@ -40,8 +41,8 @@ class SqlAlchemyExecutionLaunchStore:
         return self._repository
 
     @property
-    def launch_events(self) -> LaunchEvents:
-        return self._repository
+    def jobs(self) -> LaunchJobs:
+        return JobQueue(self._session)
 
     async def commit(self) -> None:
         await self._session.commit()

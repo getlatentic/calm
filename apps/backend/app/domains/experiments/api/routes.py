@@ -14,6 +14,7 @@ from app.domains.assessments.classwork_schemas import (
 )
 from app.domains.experiments.api.deps import (
     execution_identity_reader,
+    execution_launch_store,
     experiment_access_reader,
     experiment_administration_store,
     experiment_application_queries,
@@ -26,7 +27,6 @@ from app.domains.experiments.api.deps import (
     experiment_workflow_query,
     experiment_workspace_catalogue_reader,
     launch_execution,
-    launch_experiments,
     packet_export_store,
     synthetic_student_context_query,
 )
@@ -94,9 +94,7 @@ from app.domains.experiments.application.experiment_views import (
     render_evaluation_packet_response,
 )
 from app.domains.experiments.application.filters import ExperimentListFilters
-from app.domains.experiments.application.launch_ports import (
-    LaunchExperiments,
-)
+from app.domains.experiments.application.launch_ports import ExecutionLaunchStore
 from app.domains.experiments.application.lookups import (
     ExecutionIdentityReader,
     execution_or_error,
@@ -115,7 +113,16 @@ from app.domains.experiments.application.workflow_query import (
     ExperimentWorkflowQuery,
 )
 from app.domains.experiments.domain.types import Hypothesis
-from app.infra.celery_dispatch import enqueue_task
+from app.domains.jobs.api.schemas import JobAccepted
+from app.infra.jobs.deps import job_queue
+from app.infra.jobs.kinds import (
+    AUTHOR_EXPERIMENT_PLAN,
+    SYNTHETIC_LOOP,
+    SYNTHETIC_RATE,
+    SYNTHETIC_STUDENTS,
+    SYNTHETIC_TEACHER,
+)
+from app.infra.jobs.queue import JobQueue
 from app.shared.auth import (
     ROLE_ADMIN,
     Actor,
@@ -218,32 +225,29 @@ async def create_experiment(
     return view.response
 
 
-@router.post("/{experiment_id}/plan", response_model=ExperimentResponse)
+@router.post("/{experiment_id}/plan", response_model=JobAccepted, status_code=202)
 async def author_experiment_plan(
     experiment_id: str,
     db: AsyncSession = Depends(get_db),
     queries: ExperimentApplicationQueries = Depends(experiment_application_queries),
-    view_query: ExperimentViewQuery = Depends(experiment_view_query),
-    authoring_store: ExperimentAuthoringStore = Depends(experiment_authoring_store),
     actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
-) -> ExperimentResponse:
-    """Author the experiment's OWN plan — the assigned teacher's action.
+) -> JobAccepted:
+    """Queue the experiment's OWN plan draft — the assigned teacher's action.
 
-    Mints a fresh plan on the experiment's lesson (separate from production), gated
-    to a teacher who teaches the class (a research-manager bypasses).
+    The draft mints a fresh plan on the experiment's lesson (separate from production) and
+    binds it; follow the job it returns. Gated to a teacher who teaches the class (a
+    research-manager bypasses), refused at once when it could not be drafted.
     """
-    service = ExperimentApplicationService(queries)
     try:
-        experiment = await service.author_experiment_plan(
-            db=db,
-            authoring_store=authoring_store,
-            experiment_id=experiment_id,
-            actor=actor,
+        await ExperimentApplicationService(queries).check_plan_authoring(
+            db=db, experiment_id=experiment_id, actor=actor
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    view = await view_query.build_view(experiment=experiment)
-    return view.response
+    job_id = await JobQueue(db).ensure(
+        AUTHOR_EXPERIMENT_PLAN, experiment_id, subject=experiment_id, requested_by=actor.auth_id
+    )
+    return JobAccepted(job_id=job_id)
 
 
 @router.post("/{experiment_id}/plan/manual", response_model=ExperimentResponse)
@@ -611,7 +615,7 @@ async def create_experiment_execution(
     queries: ExperimentApplicationQueries = Depends(experiment_application_queries),
     launch: LaunchExecution = Depends(launch_execution),
     execution_reader: ExperimentExecutionViewReader = Depends(experiment_execution_view_reader),
-    _actor: Actor = Depends(requires(obj="execution:*", act="create")),
+    actor: Actor = Depends(requires(obj="execution:*", act="create")),
 ) -> ExperimentExecutionResponse:
     """Start a new execution for an experiment + return the resolved execution DTO."""
     service = ExperimentApplicationService(queries)
@@ -622,6 +626,7 @@ async def create_experiment_execution(
                 experiment_id=experiment_id,
                 hypothesis=payload.hypothesis,
                 runtime_snapshot=payload.runtime_snapshot,
+                requested_by=actor.auth_id,
             )
         )
         return await execution_payload(
@@ -641,7 +646,7 @@ async def retry_experiment_condition(
     experiment_id: str,
     condition_code: str,
     queries: ExperimentApplicationQueries = Depends(experiment_application_queries),
-    experiments: LaunchExperiments = Depends(launch_experiments),
+    store: ExecutionLaunchStore = Depends(execution_launch_store),
     execution_reader: ExperimentExecutionViewReader = Depends(experiment_execution_view_reader),
     _actor: Actor = Depends(requires(obj="execution:*", act="retry")),
 ) -> ExperimentExecutionResponse:
@@ -653,7 +658,7 @@ async def retry_experiment_condition(
     try:
         experiment = await service.get_experiment(experiment_id=experiment_id)
         execution = await retry_condition(
-            experiments,
+            store,
             experiment_id=experiment_id,
             condition_code=condition_code,
         )
@@ -675,6 +680,7 @@ async def trigger_synthetic_students(
     n: int = Query(default=6, ge=1, le=30),
     access: ExperimentAccessReader = Depends(experiment_access_reader),
     context_query: SyntheticStudentContextQuery = Depends(synthetic_student_context_query),
+    jobs: JobQueue = Depends(job_queue),
     _actor: Actor = Depends(requires(obj="synthetic:*", act="trigger")),
 ) -> JsonObject:
     """Queue N synthetic LLM students to answer this lesson's diagnostic (seeds H2)."""
@@ -684,9 +690,7 @@ async def trigger_synthetic_students(
     except ExperimentApplicationError as error:
         _raise_http_error(error)
 
-    enqueue_task(
-        "assessments.synthetic_students", args=[plan_version_id, n, class_id, experiment_id]
-    )
+    await jobs.submit(SYNTHETIC_STUDENTS, plan_version_id, n, class_id, experiment_id)
     return {"status": "queued", "plan_version_id": plan_version_id, "n": n}
 
 
@@ -694,6 +698,7 @@ async def trigger_synthetic_students(
 async def trigger_synthetic_rate(
     experiment_id: str,
     access: ExperimentAccessReader = Depends(experiment_access_reader),
+    jobs: JobQueue = Depends(job_queue),
     _actor: Actor = Depends(requires(obj="synthetic:*", act="trigger")),
 ) -> JsonObject:
     """Queue synthetic expert-teacher raters to score every packet of this experiment."""
@@ -702,7 +707,7 @@ async def trigger_synthetic_rate(
     except ExperimentApplicationError as error:
         _raise_http_error(error)
 
-    enqueue_task("evaluation.synthetic_rate", args=[experiment_id])
+    await jobs.submit(SYNTHETIC_RATE, experiment_id)
     return {"status": "queued"}
 
 
@@ -711,6 +716,7 @@ async def trigger_synthetic_teacher(
     experiment_id: str,
     max_rounds: int = Query(default=2, ge=0, le=5),
     access: ExperimentAccessReader = Depends(experiment_access_reader),
+    jobs: JobQueue = Depends(job_queue),
     _actor: Actor = Depends(requires(obj="synthetic:*", act="trigger")),
 ) -> JsonObject:
     """Queue the synthetic teacher to review/approve every pending pack of this experiment."""
@@ -719,7 +725,7 @@ async def trigger_synthetic_teacher(
     except ExperimentApplicationError as error:
         _raise_http_error(error)
 
-    enqueue_task("evaluation.synthetic_teacher", args=[experiment_id, max_rounds])
+    await jobs.submit(SYNTHETIC_TEACHER, experiment_id, max_rounds)
     return {"status": "queued"}
 
 
@@ -728,6 +734,7 @@ async def trigger_synthetic_loop(
     experiment_id: str,
     max_rounds: int = Query(default=2, ge=0, le=5),
     access: ExperimentAccessReader = Depends(experiment_access_reader),
+    jobs: JobQueue = Depends(job_queue),
     _actor: Actor = Depends(requires(obj="synthetic:*", act="trigger")),
 ) -> JsonObject:
     """Queue the full synthetic evaluation loop: teacher-review -> export packets -> rate."""
@@ -736,7 +743,7 @@ async def trigger_synthetic_loop(
     except ExperimentApplicationError as error:
         _raise_http_error(error)
 
-    enqueue_task("evaluation.synthetic_loop", args=[experiment_id, max_rounds])
+    await jobs.submit(SYNTHETIC_LOOP, experiment_id, max_rounds)
     return {"status": "queued"}
 
 

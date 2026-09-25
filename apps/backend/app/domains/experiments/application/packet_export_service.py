@@ -12,7 +12,7 @@ Per-hypothesis emit policy:
 - **H2**: two packets per ``ExperimentFocalCase``, one for P0 (reuse) and one
   for P1 (personalised). Both must be fully generated before export.
 
-Distinct from execution lifecycle (creation + Celery dispatch), C4 governance
+Distinct from execution lifecycle (creation + job queueing), C4 governance
 (decision recording + summary), and results summary (read-only DTO). Depends
 only on ``PacketExportStore`` and the condition registry in
 ``review_pack_study.conditions.profiles``.

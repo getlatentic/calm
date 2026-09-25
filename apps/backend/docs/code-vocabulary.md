@@ -49,14 +49,14 @@ instead of naming what they do, which is the directory form of a `services/` buc
 it; until then every path in these docs is the real one.
 Governed by `domain-architecture-baseline.md`.
 
-**Transport** — a mechanism that carries a request in and a response out: HTTP, a Celery
+**Transport** — a mechanism that carries a request in and a response out: HTTP, a job
 message, CLI arguments. It parses and authenticates its own envelope, invokes one use case,
 and renders the result. It is not where a use case is sequenced, and it never decides when to
 commit.
 Governed by `application-boundaries.md`.
 
 **Composition root** — the one place a transport's concrete collaborators are constructed and
-handed to a use case: `api/deps.py` for HTTP, worker wiring for Celery, `main()` for a CLI, a
+handed to a use case: `api/deps.py` for HTTP, the job's process for a job, `main()` for a CLI, a
 fixture for tests. It is not a service locator, and nothing below it selects an
 implementation.
 Governed by `application-boundaries.md`.
@@ -113,7 +113,7 @@ them. Which layer a thing lives in and which ports it depends on stay independen
 ## What crosses a boundary
 
 Two kinds of immutable record cross the seams, and the split is by reason to change, not by
-shape. Both are frozen dataclasses naming no SQLAlchemy, FastAPI, Celery, or DSPy type.
+shape. Both are frozen dataclasses naming no SQLAlchemy, FastAPI, or DSPy type.
 
 **Application record** — a use case's input or output. Shaped by the operation's contract, it
 changes when that contract changes. It is not an ORM row and not a Pydantic response model.
@@ -211,7 +211,7 @@ transport            parses its own envelope, authenticates, maps to an input
   └─ use case        sequences the work and decides when to commit
        ├─ domain     answers what is allowed, on plain values
        └─ port       Reader for what it reads, Store for what it commits
-            └─ adapter   SQLAlchemy, Celery, DSPy — chosen at the composition root
+            └─ adapter   SQLAlchemy, DSPy — chosen at the composition root
 ```
 
 Each box below carries this codebase's name with the standard name beneath it, and the layer
@@ -374,16 +374,16 @@ Population — how much of each shape exists:
 
 | Census key | Count | What it counts |
 | --- | --- | --- |
-| `store_protocols` | 12 | `*Store` protocols; `commit`/`rollback` restricted to these by test |
+| `store_protocols` | 11 | `*Store` protocols; `commit`/`rollback` restricted to these by test |
 | `reader_protocols` | 46 | `*Reader` protocols |
-| `bare_name_protocols` | 87 | application protocols carrying no role suffix |
+| `bare_name_protocols` | 85 | application protocols carrying no role suffix |
 | `port_modules` | 9 | modules ending `ports.py` |
 
 Debt — what the vocabulary has not finished:
 
 | Census key | Count | What it counts | Gap |
 | --- | --- | --- | --- |
-| `application_signatures_returning_orm` | 276 | public application callables naming an ORM type in their return annotation — a floor, not a total | `APP-003E` |
+| `application_signatures_returning_orm` | 275 | public application callables naming an ORM type in their return annotation — a floor, not a total | `APP-003E` |
 | `application_to_infrastructure_exemptions` | 112 | `application/` importing `infrastructure/` | `APP-003C` |
 | `port_suffixed_references` | 67 | references to `Port`-suffixed names | `LANG-001` |
 | `port_suffixed_files` | 25 | files holding those references | `LANG-001` |

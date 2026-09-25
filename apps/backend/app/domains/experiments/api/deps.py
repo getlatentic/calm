@@ -43,7 +43,6 @@ from app.domains.experiments.application.investigation_service import Investigat
 from app.domains.experiments.application.investigation_store import InvestigationStore
 from app.domains.experiments.application.launch_ports import (
     ExecutionLaunchStore,
-    LaunchExperiments,
 )
 from app.domains.experiments.application.lookups import ExecutionIdentityReader
 from app.domains.experiments.application.packet_export_store import PacketExportStore
@@ -133,13 +132,6 @@ def launch_execution(
 ) -> LaunchExecution:
     """The finished launch operation; HTTP, worker and CLI all receive this."""
     return LaunchExecution(store)
-
-
-def launch_experiments(
-    store: ExecutionLaunchStore = Depends(execution_launch_store),
-) -> LaunchExperiments:
-    """Retry needs the launch reads without the transaction they normally wrap."""
-    return store.experiments
 
 
 def experiment_execution_view_reader(

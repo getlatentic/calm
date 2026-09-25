@@ -11,9 +11,9 @@ Rows / links that fail are reported and skipped, never silently dropped.
 
 Usage:
     cd apps/backend
-    # offline structural check, no DB / Docker needed:
+    # offline structural check, no DB needed:
     uv run python scripts/seed_ao_textbook_linkage.py --validate-only
-    # seed everything (Docker up, textbook records already seeded):
+    # seed everything (MySQL up, textbook records already seeded):
     uv run python scripts/seed_ao_textbook_linkage.py
     # seed a single subtopic:
     uv run python scripts/seed_ao_textbook_linkage.py --subtopic <subtopic_id>

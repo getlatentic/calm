@@ -96,7 +96,7 @@ class ExperimentApplicationService:
         and variants) are first-class, so this is not idempotent. The parent study
         is required; the experiment is created against the lesson it studies, and
         its own plan is authored + frozen by the assigned teacher afterwards
-        (``author_experiment_plan`` / ``freeze_experiment_plan``), which is what
+        (``draft_experiment_plan`` / ``freeze_experiment_plan``), which is what
         triggers C0–C3.
         """
         investigation = await self.repository.get_investigation(investigation_id)
@@ -137,20 +137,13 @@ class ExperimentApplicationService:
         await db.refresh(experiment)
         return experiment
 
-    async def author_experiment_plan(
-        self,
-        *,
-        db: AsyncSession,
-        authoring_store: ExperimentAuthoringStore,
-        experiment_id: str,
-        actor: Actor,
-    ) -> Experiment:
-        """Author the experiment's OWN plan — the assigned teacher's action.
+    async def check_plan_authoring(
+        self, *, db: AsyncSession, experiment_id: str, actor: Actor
+    ) -> None:
+        """Refuse now what drafting the experiment's plan would refuse.
 
-        Mints a FRESH ``LessonPlan`` + ``PlanVersion`` (marked
-        ``source_type="experiment_generated"``) on the experiment's lesson, via the
-        same drafting pipeline the teacher uses in production, then binds it. The
-        teacher may only do this for a class + subject they teach (manager bypasses).
+        The draft itself runs as a job; only an experiment with a lesson, authored by a
+        teacher of that class (a manager bypasses), is ever queued.
         """
         experiment = await self.repository.get_experiment(experiment_id)
         if experiment is None:
@@ -160,6 +153,25 @@ class ExperimentApplicationService:
         await self._assert_actor_owns_lesson(
             db, actor=actor, lesson_period_id=experiment.lesson_period_id
         )
+
+    async def draft_experiment_plan(
+        self,
+        *,
+        db: AsyncSession,
+        authoring_store: ExperimentAuthoringStore,
+        experiment_id: str,
+    ) -> str:
+        """Draft the experiment's OWN plan and bind it; returns the new plan version's id.
+
+        Mints a FRESH ``LessonPlan`` + ``PlanVersion`` (marked
+        ``source_type="experiment_generated"``) on the experiment's lesson, via the same
+        drafting pipeline the teacher uses in production, then binds it.
+        """
+        experiment = await self.repository.get_experiment(experiment_id)
+        if experiment is None:
+            raise ExperimentApplicationError(404, "experiment_not_found")
+        if experiment.lesson_period_id is None:
+            raise ExperimentApplicationError(409, "experiment_lesson_missing")
 
         from app.domains.artefacts.types.lesson_plan.api.schemas import PlanGenerateRequest
         from app.domains.artefacts.types.lesson_plan.deps import (
@@ -176,7 +188,7 @@ class ExperimentApplicationService:
             experiment_id=experiment_id,
             plan_version_id=result.version_id,
         )
-        return await self.get_experiment(experiment_id=experiment_id)
+        return result.version_id
 
     async def author_experiment_plan_manual(
         self,
@@ -190,7 +202,7 @@ class ExperimentApplicationService:
     ) -> Experiment:
         """Author the experiment's OWN plan from hand-entered content (FD-01).
 
-        The manual counterpart of :meth:`author_experiment_plan`: instead of the
+        The manual counterpart of :meth:`draft_experiment_plan`: instead of the
         LLM drafting pipeline, the teacher/researcher supplies the plan content,
         which is validated against ``SessionPlan`` and bound to the experiment.
         Ownership is asserted here (a research-manager bypasses), so the inner
@@ -442,6 +454,7 @@ class ExperimentApplicationService:
                 experiment_id=experiment.experiment_id,
                 hypothesis=Hypothesis.H1,
                 runtime_snapshot={"trigger": "teacher_create_review_note"},
+                requested_by=actor.auth_id,
             )
         )
         return experiment
