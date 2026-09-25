@@ -111,7 +111,7 @@
   environment:
     PYTHONPATH: "."
   register: requeued
-  changed_when: requeued.stdout is search(': [1-9]')
+  changed_when: "requeued.stdout is search(': [1-9]')"
 
 # ── Services ────────────────────────────────────────────────────────────────
 - name: API unit (it runs the background jobs too)
