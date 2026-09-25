@@ -15,6 +15,8 @@ the deterministic curated structure is authoritative.
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
+
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.kc_compression import (
     build_lesson_structure_from_kcs,
 )
@@ -28,20 +30,10 @@ def curated_artifacts_to_kc_planning_result(
     artifacts: CuratedPlanningArtifacts,
     *,
     scope_context: JsonObject,
+    curriculum_objectives: Sequence[Mapping[str, object]],
 ) -> KCPlanningResult:
     """Build a KCPlanningResult from curated planning artifacts (no LLM)."""
     topic_key, subtopic_id = derive_scope_keys(scope_context)
-
-    # build_lesson_structure_from_kcs requires a curriculum objective per KC; the
-    # curated atomic objectives carry exactly that mapping.
-    curriculum_objectives = [
-        {
-            "curriculum_objective_id": objective.curriculum_objective_id,
-            "objective_text": objective.objective_text,
-            "objective_order": objective.objective_order,
-        }
-        for objective in artifacts.atomic_objectives
-    ]
     lesson_structure = build_lesson_structure_from_kcs(
         artifacts.resolved_kcs,
         curriculum_objectives=curriculum_objectives,
