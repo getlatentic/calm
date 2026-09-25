@@ -26,6 +26,7 @@ class FakeLaunchStore:
         self.events: list[str] = []
         self.staged: list[Any] = []
         self.jobs_added: list[tuple[str, tuple[Any, ...], str | None]] = []
+        self.requesters: list[str | None] = []
 
     @property
     def experiments(self) -> FakeLaunchStore:
@@ -76,13 +77,18 @@ class FakeLaunchStore:
             raise IntegrityError("INSERT", {}, RuntimeError("duplicate attempt"))
         return execution
 
-    def add(self, kind: str, *args: Any, subject: str | None = None) -> str:
+    def add(
+        self, kind: str, *args: Any, subject: str | None = None, requested_by: str | None = None
+    ) -> str:
         self.jobs_added.append((kind, args, subject))
+        self.requesters.append(requested_by)
         self.events.append("stage_job")
         return f"JOB-{len(self.jobs_added)}"
 
-    async def submit(self, kind: str, *args: Any, subject: str | None = None) -> str:
-        job_id = self.add(kind, *args, subject=subject)
+    async def submit(
+        self, kind: str, *args: Any, subject: str | None = None, requested_by: str | None = None
+    ) -> str:
+        job_id = self.add(kind, *args, subject=subject, requested_by=requested_by)
         self.events.append("commit")
         return job_id
 

@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import { useRouter } from "@/shared/router";
+
 import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
 
@@ -117,6 +119,7 @@ function History({ contentId }: { contentId: string }) {
 
 /** Any content, read and decided on in one place: approve it, or revise it with feedback. */
 export function ContentReviewPage({ contentId }: { contentId: string }) {
+  const router = useRouter();
   const query = useContent(contentId);
   const item = query.data;
 
@@ -135,6 +138,13 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
   return (
     <main className="mx-auto grid w-full max-w-[78rem] gap-6 p-6 md:grid-cols-[minmax(0,1fr)_22rem] md:p-8">
       <div className="space-y-4">
+        <button
+          type="button"
+          onClick={router.back}
+          className="text-sm text-(--accent-deep) hover:underline"
+        >
+          ← Back
+        </button>
         <header className="space-y-1">
           <p className="text-sm uppercase tracking-wide text-(--accent-deep)">
             {TITLES[item.type]}

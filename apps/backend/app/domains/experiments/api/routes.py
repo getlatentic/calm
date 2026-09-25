@@ -615,7 +615,7 @@ async def create_experiment_execution(
     queries: ExperimentApplicationQueries = Depends(experiment_application_queries),
     launch: LaunchExecution = Depends(launch_execution),
     execution_reader: ExperimentExecutionViewReader = Depends(experiment_execution_view_reader),
-    _actor: Actor = Depends(requires(obj="execution:*", act="create")),
+    actor: Actor = Depends(requires(obj="execution:*", act="create")),
 ) -> ExperimentExecutionResponse:
     """Start a new execution for an experiment + return the resolved execution DTO."""
     service = ExperimentApplicationService(queries)
@@ -626,6 +626,7 @@ async def create_experiment_execution(
                 experiment_id=experiment_id,
                 hypothesis=payload.hypothesis,
                 runtime_snapshot=payload.runtime_snapshot,
+                requested_by=actor.auth_id,
             )
         )
         return await execution_payload(

@@ -38,6 +38,8 @@ class LaunchExecutionInput:
     experiment_id: str
     hypothesis: Hypothesis
     runtime_snapshot: JsonObject | None
+    #: Who started it, so they may follow its job.
+    requested_by: str | None = None
 
 
 @dataclass(frozen=True)
@@ -87,7 +89,10 @@ class LaunchExecution:
         execution.status = ExecutionStatus.QUEUED
         execution.updated_at = utc_now()
         store.jobs.add(
-            RUN_CONDITIONED_EXECUTION, execution.execution_id, subject=execution.execution_id
+            RUN_CONDITIONED_EXECUTION,
+            execution.execution_id,
+            subject=execution.execution_id,
+            requested_by=request.requested_by,
         )
         await store.commit()
         return _to_output(execution)

@@ -42,9 +42,21 @@ class LaunchExecutions(Protocol):
 class LaunchJobs(Protocol):
     """Queue a generation: with the launch's transaction, or as a transaction of its own."""
 
-    def add(self, kind: str, *args: JsonValue, subject: str | None = None) -> str: ...
+    def add(
+        self,
+        kind: str,
+        *args: JsonValue,
+        subject: str | None = None,
+        requested_by: str | None = None,
+    ) -> str: ...
 
-    async def submit(self, kind: str, *args: JsonValue, subject: str | None = None) -> str: ...
+    async def submit(
+        self,
+        kind: str,
+        *args: JsonValue,
+        subject: str | None = None,
+        requested_by: str | None = None,
+    ) -> str: ...
 
 
 class ExecutionLaunchStore(Protocol):

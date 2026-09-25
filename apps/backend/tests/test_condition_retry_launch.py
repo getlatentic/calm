@@ -42,7 +42,9 @@ class _FakeRepo:
     async def list_executions_for_experiment(self, experiment_db_id: uuid.UUID) -> list[Any]:
         return self._executions
 
-    async def submit(self, kind: str, *args: Any, subject: str | None = None) -> str:
+    async def submit(
+        self, kind: str, *args: Any, subject: str | None = None, requested_by: str | None = None
+    ) -> str:
         if self._queued_already:
             raise JobAlreadyQueuedError(kind, subject)
         self.submitted.append((kind, args, subject))

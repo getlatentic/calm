@@ -169,6 +169,9 @@ export const createExperiment = async (payload: ExperimentCreateRequest) =>
 /** The job kind that drafts an experiment's own plan, as the server names it. */
 export const AUTHOR_EXPERIMENT_PLAN = "experiments.author_plan";
 
+/** The job kind that runs one execution (H1's build of the class note, or H2); its subject is the execution. */
+export const RUN_CONDITIONED_EXECUTION = "experiments.run_conditioned_execution";
+
 /**
  * Queue the experiment's OWN plan draft (the assigned teacher; mints a fresh plan). Answers
  * with the job drafting it, or the one already drafting it; its subject is the experiment.

@@ -24,6 +24,9 @@ type ExperimentGenerationPanelProps = {
   baseHref: string;
   isGenerating: boolean;
   isExporting: boolean;
+  /** How many packets the last export made ready for raters; null before one finishes. */
+  exportedPackets?: number | null;
+  exportFailed?: boolean;
   /** Live generation progress over the websocket (latest per-condition event). */
   liveProgress?: SyntheticProgressEvent | null;
   /** Condition codes that failed with no succeeded run — drives partial messaging. */
@@ -61,6 +64,8 @@ export function ExperimentGenerationPanel({
   baseHref,
   isGenerating,
   isExporting,
+  exportedPackets = null,
+  exportFailed = false,
   liveProgress,
   failedConditions = [],
   onGenerate,
@@ -205,6 +210,14 @@ export function ExperimentGenerationPanel({
             <Button onClick={onExport} isLoading={isExporting} variant="secondary" size="sm">
               Export packets
             </Button>
+            {exportedPackets != null ? (
+              <span className="text-xs text-(--muted)">
+                {exportedPackets} {exportedPackets === 1 ? "packet" : "packets"} ready for raters
+              </span>
+            ) : null}
+            {exportFailed ? (
+              <span className="text-xs text-(--danger-ink)">Couldn&apos;t export — try again.</span>
+            ) : null}
             {/* H2 isn't frozen — re-personalising is legitimate. H1's C0–C3 are
                 frozen for reproducibility, so no re-generate is offered there. */}
             {hypothesis === "H2" ? (

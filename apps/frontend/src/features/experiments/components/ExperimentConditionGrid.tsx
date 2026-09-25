@@ -19,6 +19,8 @@ type ExperimentConditionGridProps = {
   onExportPack?: (artefactId: string) => void;
   /** The artefact currently exporting (its button shows a spinner/disabled). */
   exportingArtefactId?: string | null;
+  /** Whether the teacher has approved C4's pack, which ends its gate. */
+  c4Approved?: boolean;
 };
 
 /** Conditions whose pack has a dedicated researcher preview route. */
@@ -26,8 +28,8 @@ const PREVIEWABLE = new Set(["C0", "C1", "C2", "C3"]);
 
 const isSucceeded = (status: string) => /succeed|complete|done/i.test(status);
 
-const chipClass = (status: string, isC4: boolean): string => {
-  if (isC4) return "bg-(--warning-tint) text-(--warning-ink)";
+const chipClass = (status: string, gated: boolean): string => {
+  if (gated) return "bg-(--warning-tint) text-(--warning-ink)";
   const value = status.toLowerCase();
   if (value.includes("fail")) return "bg-(--danger-tint) text-(--danger-ink)";
   if (value.includes("succeed") || value.includes("complete")) {
@@ -60,6 +62,7 @@ export function ExperimentConditionGrid({
   retryingCode,
   onExportPack,
   exportingArtefactId,
+  c4Approved = false,
 }: ExperimentConditionGridProps) {
   const byCode = new Map<string, ExperimentConditionRun>();
   for (const run of runs) {
@@ -98,6 +101,7 @@ export function ExperimentConditionGrid({
             const code = run.condition_code;
             const isC4 = code.toUpperCase() === "C4";
             const isFailed = run.status.toLowerCase().includes("fail");
+            const atTheGate = isC4 && !isFailed && !c4Approved;
             const previewHref = PREVIEWABLE.has(code.toUpperCase())
               ? `${experimentBaseHref}/${code.toLowerCase()}${draw ? `?draw=${draw}` : ""}`
               : null;
@@ -106,9 +110,9 @@ export function ExperimentConditionGrid({
                 <td className="px-2 py-4 font-semibold text-(--ink)">{code}</td>
                 <td className="px-2 py-4">
                   <span
-                    className={`inline-flex rounded-none px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] ${chipClass(run.status, isC4)}`}
+                    className={`inline-flex rounded-none px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] ${chipClass(run.status, atTheGate)}`}
                   >
-                    {isC4 && !isFailed ? "Teacher gate" : run.status}
+                    {atTheGate ? "Teacher gate" : isC4 && c4Approved ? "Teacher approved" : run.status}
                   </span>
                   {isFailed ? (
                     <div className="mt-1.5 max-w-[36ch] text-[11px] text-(--danger-ink)">

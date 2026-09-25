@@ -3,7 +3,7 @@ import { Link } from "@/shared/router";
 import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
 
-import { useCreateReviewNote } from "../hooks/useExperiments";
+import { useCreateReviewNote, useFollowReviewNoteBuild } from "../hooks/useExperiments";
 import type { ExperimentSummary } from "../lib/experiments";
 
 /**
@@ -25,6 +25,11 @@ export function ExperimentBasePackGate({ experiment }: { experiment: ExperimentS
   // build, so a failed run must offer it again rather than spin forever.
   const buildFailed = /fail/i.test(experiment.h1_summary.latest_execution_status ?? "");
   const create = useCreateReviewNote(experiment.experiment_id);
+  const building = buildStarted && !buildFailed && !readiness.base_pack_ready;
+  useFollowReviewNoteBuild(
+    experiment.experiment_id,
+    building ? (experiment.h1_summary.latest_execution_id ?? null) : null,
+  );
 
   // Relevant once the plan and its lesson note are accepted; nothing to do once it's accepted.
   if (!planFrozen || !readiness.lesson_note_approved || readiness.base_pack_approved) return null;
@@ -67,8 +72,8 @@ export function ExperimentBasePackGate({ experiment }: { experiment: ExperimentS
           Class revision note · preparing
         </p>
         <p className="text-sm text-(--muted)">
-          The revision note for your class is being prepared from your accepted lesson.
-          It will appear here for your review shortly — refresh in a moment.
+          The revision note for your class is being prepared from your accepted lesson. It
+          will appear here for your review when it is ready, in a minute or two.
         </p>
       </Card>
     );

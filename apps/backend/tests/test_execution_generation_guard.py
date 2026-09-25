@@ -105,3 +105,21 @@ async def test_attempt_conflict_rolls_back_and_commits_nothing() -> None:
     assert exc.value.status_code == 409
     assert exc.value.detail == "generation_already_in_progress"
     assert store.events == ["stage", "rollback"]
+
+
+@pytest.mark.asyncio
+async def test_the_launched_job_names_who_started_it_so_they_can_follow_it() -> None:
+    store = FakeLaunchStore()
+    launch = LaunchExecution(store)  # type: ignore[arg-type]
+
+    await launch(
+        LaunchExecutionInput(
+            experiment_id="EXP-test",
+            hypothesis=Hypothesis.H1,
+            runtime_snapshot=None,
+            requested_by="code|teacher-1",
+        )
+    )
+
+    assert [kind for kind, _args, _subject in store.jobs_added] == [RUN_CONDITIONED_EXECUTION]
+    assert store.requesters == ["code|teacher-1"]

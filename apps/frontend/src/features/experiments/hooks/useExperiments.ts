@@ -6,6 +6,7 @@ import { followedJobKey, useFollowJob } from "@/shared/hooks/useFollowJob";
 
 import {
   AUTHOR_EXPERIMENT_PLAN,
+  RUN_CONDITIONED_EXECUTION,
   authorExperimentPlan,
   createExperiment,
   createReviewNote,
@@ -175,6 +176,19 @@ export const useFreezeExperimentPlan = (experimentId: string) => {
  * Invalidates the experiment + list + pending-notes queries so the lesson-prep
  * checklist advances once generation is queued.
  */
+/**
+ * Follow the build of the class revision note while it runs, so the lesson page moves on to
+ * its review as soon as it is ready. `executionId` is null when no build is running.
+ */
+export const useFollowReviewNoteBuild = (experimentId: string, executionId: string | null) => {
+  const queryClient = useQueryClient();
+  return useFollowJob(RUN_CONDITIONED_EXECUTION, executionId, () => {
+    void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
+    void queryClient.invalidateQueries({ queryKey: ["experiments"] });
+    void queryClient.invalidateQueries({ queryKey: ["content"] });
+  });
+};
+
 export const useCreateReviewNote = (experimentId: string) => {
   const queryClient = useQueryClient();
   return useMutation({

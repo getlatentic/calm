@@ -454,6 +454,7 @@ class ExperimentApplicationService:
                 experiment_id=experiment.experiment_id,
                 hypothesis=Hypothesis.H1,
                 runtime_snapshot={"trigger": "teacher_create_review_note"},
+                requested_by=actor.auth_id,
             )
         )
         return experiment
