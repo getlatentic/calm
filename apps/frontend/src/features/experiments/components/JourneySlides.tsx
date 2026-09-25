@@ -51,26 +51,41 @@ function StepList({
 export function JourneySlides({
   slides,
   controls,
+  index: shown,
+  onIndexChange,
 }: {
   slides: JourneySlide[];
   controls?: ReactNode;
+  /** The step to show, when a parent keeps it (in the URL, say); else the deck keeps its own. */
+  index?: number;
+  onIndexChange?: (index: number) => void;
 }) {
-  const [index, setIndex] = useState(0);
-  const current = Math.min(index, Math.max(slides.length - 1, 0));
+  const [own, setOwn] = useState(0);
+  const current = Math.min(shown ?? own, Math.max(slides.length - 1, 0));
   const slide = slides[current];
+  const go = (to: number) => {
+    const next = Math.min(Math.max(to, 0), slides.length - 1);
+    setOwn(next);
+    onIndexChange?.(next);
+  };
 
   useEffect(() => {
+    const move = (to: number) => {
+      const next = Math.min(Math.max(to, 0), slides.length - 1);
+      setOwn(next);
+      onIndexChange?.(next);
+    };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "ArrowRight") setIndex((i) => Math.min(i + 1, slides.length - 1));
-      if (event.key === "ArrowLeft") setIndex((i) => Math.max(i - 1, 0));
+      if ((event.target as HTMLElement | null)?.closest("input, select, textarea")) return;
+      if (event.key === "ArrowRight") move(current + 1);
+      if (event.key === "ArrowLeft") move(current - 1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [slides.length]);
+  }, [current, slides.length, onIndexChange]);
 
   if (!slide) return <p className="text-sm text-(--muted)">Nothing to walk through yet.</p>;
 
-  const go = (to: number) => setIndex(Math.min(Math.max(to, 0), slides.length - 1));
   return (
     <div className="grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
       <aside className="flex flex-wrap items-end gap-4 lg:sticky lg:top-4 lg:block lg:space-y-6 lg:self-start">

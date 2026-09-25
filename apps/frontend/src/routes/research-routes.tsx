@@ -16,6 +16,7 @@ import ExperimentStoryPage from "@/features/experiments/pages/ExperimentStoryPag
 import { InvestigationShell } from "@/features/experiments/components/InvestigationShell";
 import InvestigationOverviewPage from "@/features/experiments/pages/InvestigationOverviewPage";
 import InvestigationResultsPage from "@/features/experiments/pages/InvestigationResultsPage";
+import WalkthroughPage from "@/features/walkthrough/WalkthroughPage";
 import { LessonPlanPreviewPage } from "@/features/experiments/pages/LessonPlanPreviewPage";
 import { NewExperimentPage } from "@/features/experiments/pages/NewExperimentPage";
 import NewInvestigationPage from "@/features/experiments/pages/NewInvestigationPage";
@@ -149,6 +150,12 @@ export const researchRoutes: RouteObject[] = [
           <InvestigationParamRoute
             render={(id) => <InvestigationResultsPage investigationId={id} />}
           />
+        ),
+      },
+      {
+        path: "walkthrough",
+        element: (
+          <InvestigationParamRoute render={(id) => <WalkthroughPage investigationId={id} />} />
         ),
       },
     ],

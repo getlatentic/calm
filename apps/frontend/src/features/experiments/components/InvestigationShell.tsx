@@ -10,6 +10,8 @@ const TABS = [
   { slug: "", label: "Overview" },
   { slug: "/results", label: "Results" },
 ];
+/** An ended study can be walked through for an audience, on examples switched as it goes. */
+const ENDED_TABS = [...TABS, { slug: "/walkthrough", label: "Walkthrough" }];
 
 /**
  * One study's frame: the breadcrumb, its title, the end-study action while it runs, and its
@@ -69,7 +71,7 @@ export function InvestigationShell({
       </header>
       <TabBar
         label="Study"
-        tabs={TABS.map((tab) => ({
+        tabs={(isEnded ? ENDED_TABS : TABS).map((tab) => ({
           href: base + tab.slug,
           label: tab.label,
           active: tab.slug === "" ? pathname === base : pathname.startsWith(base + tab.slug),
