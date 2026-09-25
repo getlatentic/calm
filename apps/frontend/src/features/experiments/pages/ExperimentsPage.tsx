@@ -1,8 +1,6 @@
 import { Link } from "@/shared/router";
 import { useMemo, useState } from "react";
 
-import { Button } from "@/shared/components/ui/Button";
-import { Card } from "@/shared/components/ui/Card";
 import { Modal } from "@/shared/components/ui/Modal";
 
 import { ExperimentFilterBar } from "../components/ExperimentFilterBar";
@@ -12,22 +10,15 @@ import { ExperimentFilters, Hypothesis } from "../lib/experiments";
 
 type ExperimentsPageProps = {
   title?: string;
-  description?: string;
   hypothesis?: Hypothesis;
-  actionLabel?: string;
   actionPathPrefix?: string;
-  /** Appended after the experiment id, e.g. "/results" to open the synthetic harness. */
-  actionPathSuffix?: string;
 };
 
 /** Renders the researcher experiment list with label-driven filters. */
 export function ExperimentsPage({
-  title = "Experiments, executions, and result drilldown.",
-  description = "Track lesson-scoped experiments by school, workspace, and approved baseline instead of raw internal IDs.",
+  title = "Experiments",
   hypothesis,
-  actionLabel,
   actionPathPrefix,
-  actionPathSuffix = "",
 }: ExperimentsPageProps) {
   const initialFilters = useMemo<ExperimentFilters>(
     () => ({
@@ -38,7 +29,7 @@ export function ExperimentsPage({
       hypothesis: hypothesis ?? "",
       status: "",
     }),
-    [hypothesis]
+    [hypothesis],
   );
   const [filters, setFilters] = useState<ExperimentFilters>(initialFilters);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -57,25 +48,26 @@ export function ExperimentsPage({
   ].filter(Boolean).length;
 
   return (
-    <main className="flex w-full flex-col gap-4 py-4">
-      <header className="max-w-3xl space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--ink)]">
-          {hypothesis ? `${title} · ${hypothesis} lane` : title}
-        </h1>
-        <p className="text-sm text-[color:var(--muted)]">{description}</p>
-      </header>
+    <main className="flex w-full flex-col gap-6 py-8">
+      <h1 className="text-2xl font-semibold text-(--ink)">
+        {hypothesis ? `${title} · ${hypothesis}` : title}
+      </h1>
 
-      <Card padding="md" className="space-y-3">
+      <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <input
             value={filters.query ?? ""}
             onChange={(event) => setFilters({ ...filters, query: event.target.value })}
             placeholder="Search lesson, school, teacher…"
-            className="min-w-[12rem] flex-1 rounded-none border border-[color:var(--line)] bg-white px-4 py-2 text-sm text-[color:var(--ink)] outline-none focus:border-[color:var(--accent)]"
+            className="h-9 min-w-[12rem] flex-1 border border-(--line-2) bg-(--surface) px-3 text-sm text-(--ink) outline-none focus:border-(--ink)"
           />
-          <Button variant="secondary" size="sm" onClick={() => setFiltersOpen(true)}>
+          <button
+            type="button"
+            onClick={() => setFiltersOpen(true)}
+            className="text-sm text-(--muted) hover:text-(--ink)"
+          >
             Filters{activeFilterCount ? ` (${activeFilterCount})` : ""}
-          </Button>
+          </button>
           <span className="ml-auto text-sm text-[color:var(--muted)]">
             {experiments.length} {experiments.length === 1 ? "result" : "results"}
           </span>
@@ -88,41 +80,25 @@ export function ExperimentsPage({
           <p className="text-sm text-(--danger-ink)">Failed to load experiments.</p>
         )}
         {!experimentsQuery.isLoading && experiments.length === 0 && (
-          <div className="rounded-3xl border border-dashed border-[color:var(--line)] bg-(--surface) p-8 text-center">
-            <h3 className="text-lg font-semibold text-[color:var(--ink)]">No experiments yet.</h3>
-            <p className="mt-2 text-sm text-[color:var(--muted)]">
-              Start with school setup, then choose a workspace lesson and an approved baseline.
-            </p>
-            <div className="mt-4 flex justify-center gap-3">
-              <Link
-                className="text-sm font-semibold text-[color:var(--accent-deep)] hover:underline"
-                href="/research/setup"
-              >
-                Open school setup
-              </Link>
-              <Link
-                className="text-sm font-semibold text-[color:var(--accent-deep)] hover:underline"
-                href="/research/experiments/new"
-              >
-                New experiment
-              </Link>
-            </div>
-          </div>
+          <p className="text-sm text-(--muted)">
+            No experiments.{" "}
+            <Link className="text-(--accent-deep) hover:underline" href="/research/experiments/new">
+              New experiment
+            </Link>
+          </p>
         )}
 
         {experiments.length > 0 && (
           <ExperimentTable
-            actionLabel={actionLabel}
             experiments={experiments}
             openHref={
               actionPathPrefix
-                ? (experiment) =>
-                    `${actionPathPrefix}/${experiment.experiment_id}${actionPathSuffix}`
+                ? (experiment) => `${actionPathPrefix}/${experiment.experiment_id}`
                 : undefined
             }
           />
         )}
-      </Card>
+      </div>
 
       <Modal
         isOpen={filtersOpen}

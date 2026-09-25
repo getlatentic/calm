@@ -120,13 +120,7 @@ export const researchRoutes: RouteObject[] = [
   {
     path: "experiments",
     element: (
-      <ExperimentsPage
-        actionLabel="Open →"
-        actionPathPrefix="/research/experiments"
-        actionPathSuffix="/results"
-        description="Every lesson-scoped experiment, synthetic or live. Open one to reach its results dashboard — the synthetic test harness with the run steps."
-        title="Experiments"
-      />
+      <ExperimentsPage actionPathPrefix="/research/experiments" title="Experiments" />
     ),
   },
   { path: "experiments/new", element: <NewExperimentPage /> },
@@ -177,9 +171,7 @@ export const researchRoutes: RouteObject[] = [
     path: "h1",
     element: (
       <ExperimentsPage
-        actionLabel="Open H1 lab"
         actionPathPrefix="/research/h1"
-        description="Track only the curriculum-alignment lane, where approved baselines are measured across C0–C4."
         hypothesis="H1"
         title="H1 curriculum-alignment experiments"
       />
@@ -190,9 +182,7 @@ export const researchRoutes: RouteObject[] = [
     path: "h2",
     element: (
       <ExperimentsPage
-        actionLabel="Open H2 lab"
         actionPathPrefix="/research/h2"
-        description="Track only the personalization lane, where learner evidence and focal cases drive P0/P1 comparisons."
         hypothesis="H2"
         title="H2 personalization experiments"
       />
