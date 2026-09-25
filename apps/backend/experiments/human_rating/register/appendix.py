@@ -13,8 +13,8 @@ from typing import Any
 from scipy import stats
 
 from . import judgements, models
-from .exact import signed_rank_two_sided
-from .part1 import LCA
+from .exact import signed_rank, signed_rank_two_sided
+from .part1 import CONTRASTS, LCA, PRINTED, contrast, objective_scores
 from .record import Printed, Result
 from .sources import Row, Sources
 
@@ -27,6 +27,7 @@ def results(sources: Sources) -> list[Result]:
     ratings = [r for r in sources.sheet(RAW) if r["response_status"] == "answered"]
     return [
         *_omnibus(sources, ratings),
+        *_confirmatory_family(sources, ratings),
         *models.results(sources),
         *_procedures(sources, ratings),
         *_length(sources, ratings),
@@ -95,6 +96,37 @@ def _omnibus(sources: Sources, ratings: list[Row]) -> list[Result]:
             ),
             **common,
         ),
+    ]
+
+
+#: Holm-adjusted one-sided p for H1a, H1b and H1c, as Appendix D prints them.
+CONFIRMATORY_HOLM = {"H1a": ".2520", "H1b": ".0700", "H1c": ".0408"}
+
+
+def _confirmatory_family(sources: Sources, ratings: list[Row]) -> list[Result]:
+    """Holm's correction across H1a–H1c on the primary endpoint, at the objective level."""
+    scores, lesson_of = objective_scores(ratings)
+    objectives = sorted(lesson_of)
+    raw = [
+        signed_rank([contrast(scores, o, arms) for o in objectives])[0]
+        for _label, arms in CONTRASTS.values()
+    ]
+    unadjusted = dict(zip(CONTRASTS, raw, strict=True))
+    adjusted = dict(zip(CONTRASTS, _holm(raw), strict=True))
+    return [
+        _row(
+            id=f"D-O4-{name}",
+            question="Omnibus and corrected family",
+            quantity=f"{name}: {label}, one-sided p before and after Holm across H1a–H1c",
+            estimate=Printed(PRINTED[name][1], unadjusted[name]),
+            p=Printed(CONFIRMATORY_HOLM[name], adjusted[name]),
+            sidedness="one-sided",
+            test="exact Wilcoxon signed-rank, Holm step-down",
+            unit=f"objective (n = {len(objectives)}), lesson-context alignment",
+            location=sources.where("app:omnibus"),
+            computed_from=RAW,
+        )
+        for name, (label, _arms) in CONTRASTS.items()
     ]
 
 
