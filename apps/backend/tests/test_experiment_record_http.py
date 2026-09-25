@@ -88,6 +88,13 @@ async def test_a_researcher_reads_an_imported_lessons_record(http) -> None:  # t
         study["objectives"][0]["objective_text"] == "identify properties of cylinders and spheres"
     )
     assert [(c["favoured"], c["count"]) for c in study["part_2"]] == [("P1", 1)]
+    transcripts = (await client.get(f"{LESSON}/transcripts")).json()
+    assert [t["kind"] for t in transcripts] == ["teacher_record", "teacher_cleaned", "cleaning_log"]
+    design = (await client.get(f"/experiments/investigations/{INVESTIGATION_ID}/design")).json()
+    t3_w05 = next(row for row in design["lessons"] if row["experiment_id"] == "EXP-STUDY-t3-w05")
+    assert (t3_w05["objectives"], t3_w05["part_1_sets"], t3_w05["part_2_sets"]) == (2, 1, 0)
+    assert design["conditions"] == ["C0", "C1", "C2", "C3"]
+    assert (design["draws"], design["raters"]) == (3, 3)
 
 
 @pytest.mark.asyncio

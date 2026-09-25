@@ -34,6 +34,7 @@ from app.domains.experiments.infrastructure.models import (
 )
 from app.domains.experiments.infrastructure.study_import_models import StudyImport
 from app.domains.experiments.infrastructure.study_record import SqlAlchemyStudyRecord
+from app.domains.experiments.infrastructure.study_transcript_models import StudyTranscript
 from app.domains.learners.models import LearnerProfile
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork
 from app.shared.concluded import ConcludedLessonError
@@ -348,6 +349,39 @@ async def test_an_imported_lessons_provenance_names_its_release_and_what_wrote_i
         ("H2", "2026-09-02", 9),
     ]
     assert {r.model_name for r in provenance.generation} == {"openai/deepseek-v4-flash"}
+
+
+@pytest.mark.asyncio
+async def test_each_lessons_transcripts_are_kept_as_published_with_their_pages(
+    db: AsyncSession, release: ReleasedStudy
+) -> None:
+    await seed_curriculum(db)
+    report = await import_study(db, release)
+    rows = (await db.execute(select(StudyTranscript))).scalars().all()
+    by_path = {row.source_path.removeprefix("transcripts/"): row for row in rows}
+
+    assert report.transcripts == 4
+    assert set(by_path) == {
+        "t3-w05/teacher.md",
+        "t3-w05/teacher-cleaned.md",
+        "t3-w05/_cleaning-log.md",
+        "t2-w09/student-01.md",
+    }
+    teacher = by_path["t3-w05/teacher.md"]
+    assert (teacher.kind, teacher.plan_version_id) == ("teacher_record", "LPV-STUDY-t3-w05")
+    assert teacher.pages == [
+        {"file": "lesson-plan-01.jpeg", "role": "plan_header"},
+        {"file": "lesson-plan-02.jpeg", "role": "step_i"},
+    ]
+    assert teacher.body == "Objectives: (iii) calculate capacity\n"
+    assert by_path["t3-w05/teacher-cleaned.md"].header["cleaned"][0]["change"] == "dropped (iii)"
+    script = by_path["t2-w09/student-01.md"]
+    assert (script.kind, script.student_id) == ("learner_script", "ST-STUDY-01")
+    assert script.pages == [{"file": "classwork-01.jpeg", "role": "script"}]
+    assert script.header["teacher_mark_date"] == "2026-05-21"
+    script.body = "edited"
+    with pytest.raises(ConcludedLessonError):
+        await db.flush()
 
 
 @pytest.mark.asyncio

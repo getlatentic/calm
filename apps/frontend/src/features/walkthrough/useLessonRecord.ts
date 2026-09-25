@@ -1,4 +1,5 @@
 import { useExperiment } from "@/features/experiments/hooks/useExperiments";
+import { useExperimentStory } from "@/features/experiments/hooks/useExperimentStory";
 import type {
   ExperimentConditionRun,
   ExperimentExecution,
@@ -51,3 +52,12 @@ export function useLessonRecord(experimentId: string | undefined) {
 }
 
 export type LessonRecord = ReturnType<typeof useLessonRecord>;
+
+/** The lesson's objectives as the study's plan states them. */
+export function useLessonObjectives(experimentId: string | undefined) {
+  const story = useExperimentStory(experimentId).data;
+  return story?.lesson_plan?.lesson_plan_objectives?.map((objective) => ({
+    id: objective.lesson_objective_id ?? "",
+    text: objective.objective_text ?? "",
+  })) ?? (story ? [] : undefined);
+}

@@ -13,8 +13,10 @@ import {
   RatedNoteStep,
   RatersStep,
 } from "./lessonSteps";
-import { ProvenanceStep, ResultsStep, StudyStep } from "./studySteps";
+import { CleanedStep, PagesStep, ScriptStep, TranscribedStep } from "./dataSteps";
+import { DesignStep, ProvenanceStep, ResultsStep } from "./studySteps";
 import { useLessonRecord } from "./useLessonRecord";
+import { useLessonTranscripts, useStudyDesign } from "./useStudyData";
 import { useWalkthroughState } from "./useWalkthroughState";
 
 const NotInPart2 = () => (
@@ -45,6 +47,8 @@ export default function WalkthroughPage({ investigationId }: { investigationId: 
     lessons.find((each) => inPart2(each.plan_version_id)) ??
     lessons[0];
   const record = useLessonRecord(lesson?.experiment_id);
+  const transcripts = useLessonTranscripts(lesson?.experiment_id).data;
+  const design = useStudyDesign(investigationId).data;
   const learner =
     record.learners.find((each) => each.learner_id === state.learner) ?? record.learners[0];
   const draw = record.draws.includes(state.draw) ? state.draw : (record.draws[0] ?? 1);
@@ -55,46 +59,85 @@ export default function WalkthroughPage({ investigationId }: { investigationId: 
   const learnerStep = (body: ReactElement) => (learner ? body : <NotInPart2 />);
   const slides: JourneySlide[] = [
     {
-      title: "The study",
-      subtitle: "Its lessons, and what was rated in each",
-      body: <StudyStep investigation={investigation} tallies={tallies} />,
+      chapter: "The study",
+      title: "Design",
+      subtitle: "Its scope, its two parts, and each lesson's share",
+      body: <DesignStep investigation={investigation} design={design} />,
     },
     {
-      title: "The lesson",
-      subtitle: "As the teacher planned it",
+      chapter: "From classroom to data",
+      title: "Pages captured",
+      subtitle: "What was photographed in the classroom",
+      body: <PagesStep transcripts={transcripts} />,
+    },
+    {
+      chapter: "From classroom to data",
+      title: "Transcribed as written",
+      subtitle: "The teacher's pages word for word; this record is never edited",
+      body: <TranscribedStep transcripts={transcripts} />,
+    },
+    {
+      chapter: "From classroom to data",
+      title: "Cleaned, with reasons",
+      subtitle: "What changed in the copy the study used, and what licensed each change",
+      body: <CleanedStep transcripts={transcripts} />,
+    },
+    {
+      chapter: "From classroom to data",
+      title: "The structured plan",
+      subtitle: "The cleaned pages as the lesson plan every note was written from",
       body: <LessonStep experimentId={lesson.experiment_id} />,
     },
     {
+      chapter: "Part 1 · H1",
       title: "Grounding",
-      subtitle: `H1 · a less grounded note beside C3, draw ${draw}`,
+      subtitle: `A less grounded note beside C3, draw ${draw}`,
       body: lessonStep(<GroundingStep record={record} draw={draw} />),
     },
     {
+      chapter: "Part 1 · H1",
       title: "A class note, rated",
-      subtitle: `H1 · C3, draw ${draw}, objective by objective`,
+      subtitle: `C3, draw ${draw}, objective by objective`,
       body: lessonStep(<RatedNoteStep record={record} draw={draw} />),
     },
     {
-      title: "The learner",
-      subtitle: "H2 · their band on each objective, and their class work",
+      chapter: "Part 2 · H2",
+      title: "A learner's class work",
+      subtitle: "Their script as written, and as marked by objective",
+      body: learnerStep(
+        <ScriptStep
+          record={record}
+          transcripts={transcripts}
+          learnerId={learner?.learner_id ?? ""}
+        />,
+      ),
+    },
+    {
+      chapter: "Part 2 · H2",
+      title: "The learner's bands",
+      subtitle: "Their band on each objective, read from the marked work",
       body: learnerStep(<LearnerStep record={record} learnerId={learner?.learner_id ?? ""} />),
     },
     {
+      chapter: "Part 2 · H2",
       title: "P0 beside P1, rated",
-      subtitle: "H2 · the two notes as the raters compared them",
+      subtitle: "The two notes as the raters compared them",
       body: learnerStep(<ComparedStep record={record} learnerId={learner?.learner_id ?? ""} />),
     },
     {
+      chapter: "Findings",
       title: "Across the study",
       subtitle: "Every lesson pooled; each objective a data point",
       body: <ResultsStep investigationId={investigationId} />,
     },
     {
+      chapter: "Findings",
       title: "How it was rated",
       subtitle: "Who rated what, and in which order",
       body: lessonStep(<RatersStep record={record} />),
     },
     {
+      chapter: "Findings",
       title: "Provenance and limits",
       subtitle: "Where the record came from, and what it does not cover",
       body: <ProvenanceStep investigation={investigation} tallies={tallies} record={record} />,

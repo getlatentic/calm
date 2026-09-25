@@ -50,6 +50,7 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentExecution,
     ExperimentFocalCase,
 )
+from app.domains.experiments.infrastructure.study_transcript_models import StudyTranscript
 from app.shared.concluded import ConcludedLessonError
 
 #: Rows that carry the plan version they belong to.
@@ -61,6 +62,7 @@ _BY_PLAN_VERSION = (
     StudyClassworkQuestion,
     StudyClassworkScript,
     StudyClassworkAnswer,
+    StudyTranscript,
 )
 
 

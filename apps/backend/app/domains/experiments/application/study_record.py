@@ -96,6 +96,40 @@ class RaterSchedule:
     compared_lessons: list[ComparedLesson]
 
 
+@dataclass(frozen=True)
+class Transcript:
+    """One published transcript of a lesson: what it records, the pages it came from, its text."""
+
+    kind: str
+    student_id: str | None
+    pages: list[dict[str, str]]
+    header: dict[str, object]
+    body: str
+    source_path: str
+
+
+@dataclass(frozen=True)
+class LessonDesign:
+    """One lesson's share of the study: its objectives, notes, learners and rating sets."""
+
+    experiment_id: str
+    objectives: int
+    class_notes: int
+    learners: int
+    part_1_sets: int
+    part_2_sets: int
+
+
+@dataclass(frozen=True)
+class StudyDesign:
+    """The study's shape, counted from its record rather than stated."""
+
+    lessons: list[LessonDesign]
+    conditions: list[str]
+    draws: int
+    raters: int
+
+
 class StudyRecordReader(Protocol):
     async def provenance(
         self, *, experiment_db_id: uuid.UUID, investigation_db_id: uuid.UUID
@@ -106,6 +140,10 @@ class StudyRecordReader(Protocol):
     async def results(self, plan_version_id: str) -> LessonResults: ...
 
     async def study_results(self, investigation_id: str) -> StudyResults | None: ...
+
+    async def transcripts(self, plan_version_id: str) -> list[Transcript]: ...
+
+    async def design(self, investigation_id: str) -> StudyDesign | None: ...
 
 
 class StudyRecordQuery:
@@ -140,3 +178,15 @@ class StudyRecordQuery:
         if results is None:
             raise ExperimentApplicationError(404, "investigation_not_found")
         return results
+
+    async def transcripts(self, *, actor: Actor, experiment_id: str) -> list[Transcript]:
+        experiment = await self._authorization.load_and_authorize_experiment(
+            actor=actor, experiment_id=experiment_id
+        )
+        return await self._reader.transcripts(experiment.plan_version_id or "")
+
+    async def design(self, *, investigation_id: str) -> StudyDesign:
+        design = await self._reader.design(investigation_id)
+        if design is None:
+            raise ExperimentApplicationError(404, "investigation_not_found")
+        return design

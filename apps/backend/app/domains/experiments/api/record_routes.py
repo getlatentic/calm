@@ -101,6 +101,31 @@ class StudyWideResultsResponse(BaseModel):
     part_2: list[ChoiceCountResponse]
 
 
+class TranscriptResponse(BaseModel):
+    kind: str
+    student_id: str | None
+    pages: list[dict[str, str]]
+    header: dict[str, object]
+    body: str
+    source_path: str
+
+
+class LessonDesignResponse(BaseModel):
+    experiment_id: str
+    objectives: int
+    class_notes: int
+    learners: int
+    part_1_sets: int
+    part_2_sets: int
+
+
+class StudyDesignResponse(BaseModel):
+    lessons: list[LessonDesignResponse]
+    conditions: list[str]
+    draws: int
+    raters: int
+
+
 def _raise_http_error(error: ExperimentApplicationError) -> NoReturn:
     raise HTTPException(status_code=error.status_code, detail=error.detail)
 
@@ -164,3 +189,32 @@ async def get_study_wide_results(
     except ExperimentApplicationError as error:
         _raise_http_error(error)
     return StudyWideResultsResponse.model_validate(asdict(results))
+
+
+@router.get("/{experiment_id}/transcripts", response_model=list[TranscriptResponse])
+async def get_transcripts(
+    experiment_id: str,
+    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
+    actor: Actor = Depends(get_actor),
+    query: StudyRecordQuery = Depends(study_record_query),
+) -> list[TranscriptResponse]:
+    """How the lesson became data: its published transcripts, with the pages each came from."""
+    try:
+        transcripts = await query.transcripts(actor=actor, experiment_id=experiment_id)
+    except ExperimentApplicationError as error:
+        _raise_http_error(error)
+    return [TranscriptResponse.model_validate(asdict(transcript)) for transcript in transcripts]
+
+
+@router.get("/investigations/{investigation_id}/design", response_model=StudyDesignResponse)
+async def get_study_design(
+    investigation_id: str,
+    _actor: Actor = Depends(requires(obj="study:*", act="read")),
+    query: StudyRecordQuery = Depends(study_record_query),
+) -> StudyDesignResponse:
+    """The study's shape, counted from its record: lessons, objectives, notes, learners, raters."""
+    try:
+        design = await query.design(investigation_id=investigation_id)
+    except ExperimentApplicationError as error:
+        _raise_http_error(error)
+    return StudyDesignResponse.model_validate(asdict(design))

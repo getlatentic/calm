@@ -31,7 +31,7 @@ RELEASE: tuple[PinnedDataset, ...] = (
         LESSON_PLANS,
         revision="12db93ae9f164f2c8f502c77d05970259b2caa3b",
         provenance_sha256="f6fbde6bc5939322b25e0e3c76fc67b994741318ddeaac691a06421dcd2b667f",
-        reads=("PROVENANCE.json", "notes/**", "transcripts/*/classwork.xml"),
+        reads=("PROVENANCE.json", "notes/**", "transcripts/*/classwork.xml", "transcripts/*/*.md"),
     ),
     PinnedDataset(
         RATINGS,

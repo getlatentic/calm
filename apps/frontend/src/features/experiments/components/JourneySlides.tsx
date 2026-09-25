@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 
 import { Picker } from "@/shared/components/ui/Picker";
 
@@ -6,6 +6,8 @@ import { Picker } from "@/shared/components/ui/Picker";
 export type JourneySlide = {
   title: string;
   subtitle?: string;
+  /** The part of the journey the step belongs to, headed once above its first step. */
+  chapter?: string;
   body: ReactNode;
   /** Optional per-step drill-down (e.g. "how this was generated") shown below the body. */
   trace?: ReactNode;
@@ -24,6 +26,11 @@ function StepList({
     <ol className="hidden text-sm lg:block">
       {slides.map((item, i) => (
         <li key={item.title}>
+          {item.chapter && item.chapter !== slides[i - 1]?.chapter ? (
+            <p className={`pb-1 text-xs font-medium text-(--muted) ${i > 0 ? "pt-4" : ""}`}>
+              {item.chapter}
+            </p>
+          ) : null}
           <button
             type="button"
             aria-current={i === current ? "step" : undefined}
@@ -69,20 +76,26 @@ export function JourneySlides({
     onIndexChange?.(next);
   };
 
+  // Presses land faster than renders, so each moves from the step the last press reached.
+  const reached = useRef(current);
   useEffect(() => {
-    const move = (to: number) => {
-      const next = Math.min(Math.max(to, 0), slides.length - 1);
+    reached.current = current;
+  }, [current]);
+  useEffect(() => {
+    const move = (by: number) => {
+      const next = Math.min(Math.max(reached.current + by, 0), slides.length - 1);
+      reached.current = next;
       setOwn(next);
       onIndexChange?.(next);
     };
     const onKey = (event: KeyboardEvent) => {
       if ((event.target as HTMLElement | null)?.closest("input, select, textarea")) return;
-      if (event.key === "ArrowRight") move(current + 1);
-      if (event.key === "ArrowLeft") move(current - 1);
+      if (event.key === "ArrowRight") move(1);
+      if (event.key === "ArrowLeft") move(-1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [current, slides.length, onIndexChange]);
+  }, [slides.length, onIndexChange]);
 
   if (!slide) return <p className="text-sm text-(--muted)">Nothing to walk through yet.</p>;
 
@@ -108,7 +121,7 @@ export function JourneySlides({
       <section className="min-w-0 self-start border border-(--line) bg-(--surface)">
         <header className="border-b border-(--line) px-6 py-4">
           <p className="text-xs text-(--muted)">
-            Step {current + 1} of {slides.length}
+            {slide.chapter ? `${slide.chapter} · ` : ""}Step {current + 1} of {slides.length}
           </p>
           <h2 className="text-lg font-semibold text-(--ink)">{slide.title}</h2>
           {slide.subtitle ? <p className="text-sm text-(--muted)">{slide.subtitle}</p> : null}

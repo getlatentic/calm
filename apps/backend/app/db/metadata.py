@@ -57,6 +57,7 @@ from app.domains.experiments.infrastructure import (
     ExperimentFocalCase,
 )
 from app.domains.experiments.infrastructure.study_import_models import StudyImport
+from app.domains.experiments.infrastructure.study_transcript_models import StudyTranscript
 from app.domains.expert_content.models import (
     AoTextbookLinkage,
     AoTextbookLinkageSeedRun,
@@ -136,6 +137,7 @@ __all__ = [
     "StudyClassworkScript",
     "StudyRatingDocument",
     "StudyImport",
+    "StudyTranscript",
     "Figure",
     "Subject",
     "User",

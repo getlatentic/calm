@@ -58,6 +58,8 @@ CENSUS: dict[str, str] = {
     "get_rater_schedule": "StudyRecordQuery.schedule",
     "get_study_results": "StudyRecordQuery.results",
     "get_study_wide_results": "StudyRecordQuery.study_results",
+    "get_transcripts": "StudyRecordQuery.transcripts",
+    "get_study_design": "StudyRecordQuery.design",
     "create_experiment_execution": "LaunchExecution",
     "retry_experiment_condition": "retry_condition",
     "trigger_synthetic_students": "none",
@@ -104,6 +106,7 @@ PERSISTENCE_READING_HARNESSES = {
     #: The study import writes the concluded study's rows, as the seed writes the curriculum.
     Path("experiments/study_import/importer.py"),
     Path("experiments/study_import/runs.py"),
+    Path("experiments/study_import/transcript_rows.py"),
     Path("experiments/study_import/withdraw.py"),
 }
 

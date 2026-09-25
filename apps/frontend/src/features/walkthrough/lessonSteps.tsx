@@ -8,13 +8,11 @@ import { useExperimentStory } from "@/features/experiments/hooks/useExperimentSt
 import { objectiveStates } from "@/features/experiments/lib/learnerState";
 import { ConcludedRaters } from "@/features/rater-assignments/components/ConcludedRaters";
 import { useExperimentAssignments } from "@/features/rater-assignments/hooks/useRaterAssignments";
-import { ClassworkByObjective } from "@/features/study-classwork/ClassworkByObjective";
-import { useLearnerClasswork } from "@/features/study-classwork/useLearnerClasswork";
 import { Part1Review } from "@/features/study-review/Part1Review";
 import { Part2Review } from "@/features/study-review/Part2Review";
 import { usePackManifest } from "@/features/study-review/usePackManifest";
 
-import { LessonRecord } from "./useLessonRecord";
+import { LessonRecord, useLessonObjectives } from "./useLessonRecord";
 
 const Waiting = () => <p className="text-sm text-(--muted)">Loading…</p>;
 
@@ -79,25 +77,16 @@ export function RatedNoteStep({ record, draw }: { record: LessonRecord; draw: nu
   return <Part1Review planVersionId={planVersionId} noteId={noteId} />;
 }
 
-/** The chosen learner: their band on each objective, and the class work it came from. */
+/** The chosen learner's band on each objective, read from their marked class work. */
 export function LearnerStep({ record, learnerId }: { record: LessonRecord; learnerId: string }) {
-  const planVersionId = record.experiment?.plan_version_id ?? null;
-  const classwork = useLearnerClasswork(planVersionId, learnerId).data;
-  const story = useExperimentStory(record.experiment?.experiment_id).data;
+  const objectives = useLessonObjectives(record.experiment?.experiment_id);
   const focalCase = record.learners.find((learner) => learner.learner_id === learnerId);
-  if (!classwork || !story) return <Waiting />;
-  const objectives = (story.lesson_plan?.lesson_plan_objectives ?? []).map((objective) => ({
-    id: objective.lesson_objective_id ?? "",
-    text: objective.objective_text ?? "",
-  }));
+  if (!objectives) return <Waiting />;
   return (
-    <div className="space-y-8">
-      <LearnerStateTable
-        states={objectiveStates(focalCase?.learner_state_snapshot)}
-        objectives={objectives}
-      />
-      <ClassworkByObjective classwork={classwork} objectives={objectives} />
-    </div>
+    <LearnerStateTable
+      states={objectiveStates(focalCase?.learner_state_snapshot)}
+      objectives={objectives}
+    />
   );
 }
 

@@ -26,19 +26,24 @@ from app.domains.experiments.application.study_record import (
     ComparedLesson,
     DatasetRelease,
     GenerationRecord,
+    LessonDesign,
     Provenance,
     RatedSet,
     RaterSchedule,
+    StudyDesign,
     StudySource,
+    Transcript,
 )
 from app.domains.experiments.domain.study_release import hub_repo
 from app.domains.experiments.infrastructure.models import (
     Experiment,
     ExperimentConditionRun,
     ExperimentExecution,
+    ExperimentFocalCase,
     Investigation,
 )
 from app.domains.experiments.infrastructure.study_import_models import StudyImport
+from app.domains.experiments.infrastructure.study_transcript_models import StudyTranscript
 
 #: A note's condition and draw, through the run that wrote it.
 _RUN = (
@@ -48,6 +53,9 @@ _RUN = (
 _DRAW = (ExperimentExecution, ExperimentExecution.id == ExperimentConditionRun.execution_db_id)
 #: The experiment, and so the lesson, a draw belongs to.
 _EXPERIMENT = (Experiment, Experiment.id == ExperimentExecution.experiment_db_id)
+
+
+_TRANSCRIPT_STAGES = ("teacher_record", "teacher_cleaned", "cleaning_log", "learner_script")
 
 
 class SqlAlchemyStudyRecord:
@@ -248,4 +256,97 @@ class SqlAlchemyStudyRecord:
                 texts,
             ),
             part_2=part_2_counts(await self._study_judgements(investigation)),
+        )
+
+    async def transcripts(self, plan_version_id: str) -> list[Transcript]:
+        """The lesson's published transcripts, in the order they were made, then each script."""
+        rows = await self._db.execute(
+            select(StudyTranscript).where(StudyTranscript.plan_version_id == plan_version_id)
+        )
+        ordered = sorted(
+            rows.scalars(), key=lambda row: (_TRANSCRIPT_STAGES.index(row.kind), row.source_path)
+        )
+        return [
+            Transcript(row.kind, row.student_id, row.pages, row.header, row.body, row.source_path)
+            for row in ordered
+        ]
+
+    async def _h1_runs(self, investigation: uuid.UUID) -> list[tuple[str, int, str]]:
+        """Each class note of the study: its lesson, draw and condition."""
+        rows = await self._db.execute(
+            select(
+                Experiment.experiment_id,
+                ExperimentExecution.attempt_number,
+                ExperimentConditionRun.condition_code,
+            )
+            .select_from(ExperimentConditionRun)
+            .join(*_DRAW)
+            .join(*_EXPERIMENT)
+            .where(Experiment.investigation_db_id == investigation)
+            .where(ExperimentExecution.hypothesis == "H1")
+        )
+        return list(rows.tuples())
+
+    async def _learners(self, investigation: uuid.UUID) -> dict[str, int]:
+        """How many focal learners each of the study's lessons has."""
+        rows = await self._db.execute(
+            select(Experiment.experiment_id, func.count())
+            .select_from(ExperimentFocalCase)
+            .join(
+                ExperimentExecution, ExperimentExecution.id == ExperimentFocalCase.execution_db_id
+            )
+            .join(*_EXPERIMENT)
+            .where(Experiment.investigation_db_id == investigation)
+            .group_by(Experiment.experiment_id)
+        )
+        return {experiment_id: int(count) for experiment_id, count in rows.tuples()}
+
+    async def _rating_sets(self, investigation: uuid.UUID) -> list[tuple[str, int, str]]:
+        """Each returned rating set of the study: its lesson, part and rater."""
+        rows = await self._db.execute(
+            select(Experiment.experiment_id, StudyRatingDocument.part, StudyRatingDocument.rater)
+            .select_from(StudyRatingDocument)
+            .join(Artefact, Artefact.artefact_id == StudyRatingDocument.artefact_a_id)
+            .join(*_RUN)
+            .join(*_DRAW)
+            .join(*_EXPERIMENT)
+            .where(Experiment.investigation_db_id == investigation)
+        )
+        return list(rows.tuples())
+
+    async def design(self, investigation_id: str) -> StudyDesign | None:
+        """The study's shape: each lesson's objectives, notes, learners and rating sets."""
+        investigation = await self._db.scalar(
+            select(Investigation.id).where(Investigation.investigation_id == investigation_id)
+        )
+        if investigation is None:
+            return None
+        lessons = await self._db.execute(
+            select(Experiment.experiment_id, PlanVersion.session_plan)
+            .join(PlanVersion, PlanVersion.version_id == Experiment.plan_version_id)
+            .where(Experiment.investigation_db_id == investigation)
+            .order_by(Experiment.experiment_code)
+        )
+        runs = await self._h1_runs(investigation)
+        learners = await self._learners(investigation)
+        sets = await self._rating_sets(investigation)
+
+        def sets_of(experiment_id: str, part: int) -> int:
+            return sum(1 for row in sets if row[0] == experiment_id and row[1] == part)
+
+        return StudyDesign(
+            lessons=[
+                LessonDesign(
+                    experiment_id=experiment_id,
+                    objectives=len((plan or {}).get("lesson_plan_objectives") or []),
+                    class_notes=sum(1 for run in runs if run[0] == experiment_id),
+                    learners=learners.get(experiment_id, 0),
+                    part_1_sets=sets_of(experiment_id, 1),
+                    part_2_sets=sets_of(experiment_id, 2),
+                )
+                for experiment_id, plan in lessons.tuples()
+            ],
+            conditions=sorted({condition for _, _, condition in runs}),
+            draws=max((draw for _, draw, _ in runs), default=0),
+            raters=len({rater for _, _, rater in sets}),
         )

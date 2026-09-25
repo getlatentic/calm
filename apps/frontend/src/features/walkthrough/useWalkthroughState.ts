@@ -9,7 +9,7 @@ export type WalkthroughState = {
 
 /**
  * Where the walkthrough is, kept in the URL: the lesson (by its code), draw, learner and step.
- * A bookmark opens on the example it was saved at, and the browser's back button retraces it.
+ * A bookmark opens on the example it was saved at.
  */
 export function useWalkthroughState(): [
   WalkthroughState,
