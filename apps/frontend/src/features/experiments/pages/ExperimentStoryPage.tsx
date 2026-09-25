@@ -11,6 +11,7 @@ import { JourneyDiagnostic } from "../components/JourneyDiagnostic";
 import { JourneyPack } from "../components/JourneyPack";
 import { JourneySlide, JourneySlides } from "../components/JourneySlides";
 import { LearnerStateTable } from "../components/LearnerStateTable";
+import { SectionCompare } from "../components/SectionCompare";
 import { StoryLessonPlan } from "../components/StoryLessonPlan";
 import { StoryRatings } from "../components/StoryRatings";
 import { StoryStepTrace } from "../components/StoryStepTrace";
@@ -31,9 +32,9 @@ const BAND_LABEL: Record<string, string> = {
 /**
  * The Experiment Story: one learner's way through the experiment, a step at a time —
  * scheme of work, lesson plan, the learner's evidence (their marked class work, or the
- * exit diagnostic), how they stood on each objective, the class note, their personalised
- * note, and the ratings — each rendered from the real artefacts. A step the app generated
- * can replay the generation log behind it.
+ * exit diagnostic), how they stood on each objective, the class note beside their
+ * personalised note, and the ratings — each rendered from the real artefacts. A step the
+ * app generated can replay the generation log behind it.
  */
 export default function ExperimentStoryPage({ experimentId }: { experimentId: string }) {
   const experimentQuery = useExperiment(experimentId);
@@ -131,18 +132,33 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
         <p className="text-sm text-(--muted)">No focal learner for this lesson.</p>
       ),
     },
-    {
-      title: "Class note (P0)",
-      subtitle: "The class revision note every learner starts from",
-      trace: traceFor("base"),
-      body: <JourneyPack manifest={band?.base ?? null} />,
-    },
-    {
-      title: "Personalised note (P1)",
-      subtitle: `Adapted for ${band?.learner_id ?? "the learner"} · ${bandLabel}`,
-      trace: traceFor("personalised"),
-      body: <JourneyPack manifest={band?.personalised ?? null} />,
-    },
+    band?.base && band.personalised
+      ? {
+          title: "Class and personalised notes",
+          subtitle: `P0 beside P1 for ${band.learner_id} · ${bandLabel}`,
+          trace: (
+            <>
+              {traceFor("base")}
+              {traceFor("personalised")}
+            </>
+          ),
+          body: (
+            <SectionCompare
+              leftLabel="P0 · class note"
+              rightLabel="P1 · personalised"
+              rightBadge={bandLabel}
+              left={band.base}
+              right={band.personalised}
+              onSurface
+            />
+          ),
+        }
+      : {
+          title: "Class note",
+          subtitle: "The class revision note every learner starts from",
+          trace: traceFor("base"),
+          body: <JourneyPack manifest={band?.base ?? null} />,
+        },
     {
       title: "Ratings",
       subtitle: "From the blinded evaluation",
