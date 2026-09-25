@@ -1,11 +1,12 @@
 import Markdown from "react-markdown";
-import rehypeKatex from "rehype-katex";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 
 import { splitFigures } from "@/shared/utils/figures";
+import { tidyMathMarkdown } from "@/shared/utils/mathMarkdown";
 
+import { mathRehypePlugins, remarkNoIndentedCode } from "./mathPlugins";
 import { TikzFigure } from "./TikzFigure";
 
 /**
@@ -28,6 +29,7 @@ export function RichText({
     ...(tables ? [remarkGfm] : []),
     ...(breaks ? [remarkBreaks] : []),
     remarkMath,
+    remarkNoIndentedCode,
   ];
   return (
     <>
@@ -38,9 +40,9 @@ export function RichText({
           <Markdown
             key={index}
             remarkPlugins={remarkPlugins}
-            rehypePlugins={[rehypeKatex]}
+            rehypePlugins={mathRehypePlugins}
           >
-            {prepare(part.text)}
+            {tidyMathMarkdown(prepare(part.text))}
           </Markdown>
         ) : null
       )}

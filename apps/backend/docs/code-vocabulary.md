@@ -384,7 +384,7 @@ Debt — what the vocabulary has not finished:
 | Census key | Count | What it counts | Gap |
 | --- | --- | --- | --- |
 | `application_signatures_returning_orm` | 276 | public application callables naming an ORM type in their return annotation — a floor, not a total | `APP-003E` |
-| `application_to_infrastructure_exemptions` | 114 | `application/` importing `infrastructure/` | `APP-003C` |
+| `application_to_infrastructure_exemptions` | 112 | `application/` importing `infrastructure/` | `APP-003C` |
 | `port_suffixed_references` | 67 | references to `Port`-suffixed names | `LANG-001` |
 | `port_suffixed_files` | 25 | files holding those references | `LANG-001` |
 | `duplicated_reader_signatures` | 15 | read signatures repeated across 3+ readers in one domain | `APP-003D` |

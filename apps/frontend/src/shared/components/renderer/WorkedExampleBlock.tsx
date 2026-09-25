@@ -1,6 +1,6 @@
 import { WorkedExampleBlock as WorkedExampleBlockType } from "@/shared/types/lesson-schema";
+import { stripSourceCitations } from "@/shared/utils/strip-source-citations";
 
-import { prepareBlockMarkdown } from "./prepareBlockMarkdown";
 import { RichText } from "./RichText";
 
 export function WorkedExampleBlock({
@@ -14,7 +14,7 @@ export function WorkedExampleBlock({
         Worked Example
       </div>
       <div className="prose prose-sm mb-4 font-medium text-ink">
-        <RichText text={block.problem} prepare={prepareBlockMarkdown} />
+        <RichText text={block.problem} prepare={stripSourceCitations} />
       </div>
 
       <div className="space-y-3">
@@ -24,7 +24,7 @@ export function WorkedExampleBlock({
               {idx + 1}
             </div>
             <div className="prose prose-sm text-muted-ink">
-              <RichText text={step.content} prepare={prepareBlockMarkdown} />
+              <RichText text={step.content} prepare={stripSourceCitations} />
             </div>
           </div>
         ))}
@@ -33,7 +33,7 @@ export function WorkedExampleBlock({
       <div className="mt-4 border-t border-line pt-3">
         <span className="font-bold text-ink">Answer: </span>
         <div className="inline-block font-mono text-accent-deep align-middle prose prose-sm max-w-none">
-          <RichText text={block.final_answer} prepare={prepareBlockMarkdown} />
+          <RichText text={block.final_answer} prepare={stripSourceCitations} />
         </div>
       </div>
     </div>

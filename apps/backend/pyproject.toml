@@ -522,9 +522,7 @@ ignore_imports = [
     "app.domains.experiments.application.execution_launch -> app.domains.experiments.infrastructure.models",
     "app.domains.experiments.application.execution_lifecycle -> app.domains.experiments.infrastructure.models",
     "app.domains.experiments.application.execution_progress -> app.domains.experiments.infrastructure.models",
-    "app.domains.experiments.application.h1_execution -> app.domains.artefacts.types.lesson_plan.infrastructure.models.plans",
     "app.domains.experiments.application.h1_execution -> app.domains.experiments.infrastructure.models",
-    "app.domains.experiments.application.h2_execution -> app.domains.artefacts.types.lesson_plan.infrastructure.models.plans",
     "app.domains.experiments.application.h2_execution -> app.domains.experiments.infrastructure.models",
     "app.domains.experiments.application.launch_policy -> app.domains.experiments.infrastructure.models",
     # APP-002F replaces these with named queries over persistence-neutral records.

@@ -71,6 +71,23 @@ def test_clean_latex_decodes_escaped_newlines_and_delimiters():
     assert _clean_latex(raw) == "Digits: $1,000,000,000,000$\nWords: one trillion"
 
 
+def test_clean_latex_keeps_commands_that_begin_like_an_escaped_newline():
+    r"""``\newline`` came out as a line break and ``ewline``, and ``\neq`` as ``eq``."""
+    raw = "$$\n\\begin{array}{r}\n4\\newline\n7\n\\end{array}\n$$ and $x \\neq y$"
+
+    assert _clean_latex(raw) == raw
+
+
+def test_clean_latex_does_not_display_an_environment_that_is_displayed_already():
+    """An environment after ``\\require`` inside ``$$`` was wrapped in a second ``$$`` pair."""
+    raw = (
+        "$$\n\\require{enclose}\n\\begin{array}{r}\n4\\\\\n"
+        "7 \\enclose{longdiv}{30}\n\\end{array}\n$$"
+    )
+
+    assert _clean_latex(raw) == raw
+
+
 def test_normalize_session_plan_payload_normalizes_saved_steps():
     session_plan = cast(
         JsonObject,
@@ -612,7 +629,7 @@ def test_lesson_plan_generator_runs_staged_flow(monkeypatch, tmp_path):
     assert explanation_block.content == (
         "A fraction like $\\frac{1}{2}$ can be written as a decimal.\n\n$$\n"
         "\\begin{array}{|c|c|}\\hline \\text{t} & \\text{u} \\\\ \\hline 1 & 0 "
-        "\\\\ \\hline \\end{array}\n$$\n\n"
+        "\\\\ \\hline \\end{array}\n$$\n"
     )
     assert worked_example_block.problem == "Convert $\\frac{1}{2}$ to a decimal."
     assert worked_example_block.final_answer == "$0.5$"

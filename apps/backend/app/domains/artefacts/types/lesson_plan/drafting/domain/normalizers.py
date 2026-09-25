@@ -5,50 +5,39 @@ from copy import deepcopy
 from typing import cast
 
 from app.shared.json_types import JsonObject, JsonValue
+from app.shared.llm_markup import reader_ready
 
 GroundedImage = dict[str, str]
 
 
+#: An environment whose rows a ``\\hline`` separates.
+_TABULAR_RE = re.compile(
+    r"\\begin\{(array|matrix|pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix|aligned|cases)\}.*?\\end\{\1\}",
+    flags=re.DOTALL,
+)
+#: A lone ``\`` (a control space) where a ``\\`` row break was meant: before ``\hline`` or the end.
+_UNBROKEN_ROW_RE = re.compile(
+    r"(?<!\\)\\(?!\\)\s*(?=\\hline|\\end\{(?:array|matrix|pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix"
+    r"|aligned|cases)\})"
+)
+#: The LaTeX delimiters, not a ``\\`` line break followed by a bracket.
+_DISPLAY_RE = re.compile(r"(?<!\\)\\\[(.*?)(?<!\\)\\\]", flags=re.DOTALL)
+_INLINE_RE = re.compile(r"(?<!\\)\\\((.*?)(?<!\\)\\\)", flags=re.DOTALL)
+
+
 def clean_latex(text: str) -> str:
+    """A drafted field as a reader is shown it, its maths delimited the way plans keep it.
+
+    The model's string goes through the one repair chain every reader-facing string does;
+    then its display maths goes on lines of its own, where markdown reads it as a block.
+    """
     if not text:
         return text
-
-    array_env_pattern = re.compile(
-        r"\\begin\{(array|matrix|pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix|aligned|cases)\}.*?\\end\{\1\}",
-        flags=re.DOTALL,
-    )
-
-    def repair_array_environment(match: re.Match[str]) -> str:
-        environment = match.group(0)
-        environment = re.sub(r"(?<!\\)\\(?!\\)\s*(?=\\hline)", r"\\\\ ", environment)
-        environment = re.sub(
-            r"(?<!\\)\\(?!\\)\s*(?=\\end\{(?:array|matrix|pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix|aligned|cases)\})",
-            r"\\\\ ",
-            environment,
-        )
-        return environment
-
-    text = text.replace(r"\n", "\n")
-    text = re.sub(r"\\\\(?=[A-Za-z()[\]])", r"\\", text)
-    text = text.replace(r"\[", "$$")
-    text = text.replace(r"\]", "$$")
-    text = text.replace(r"\(", "$")
-    text = text.replace(r"\)", "$")
-    text = array_env_pattern.sub(repair_array_environment, text)
-    text = re.sub(
-        r"\$\$\s*(\\begin\{(?:array|matrix|pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix|aligned|cases)\}.*?\\end\{(?:array|matrix|pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix|aligned|cases)\})\s*\$\$",
-        lambda match: match.group(1).strip(),
-        text,
-        flags=re.DOTALL,
-    )
-    text = re.sub(
-        r"(\\begin\{(?:array|matrix|pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix|aligned|cases)\}.*?\\end\{(?:array|matrix|pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix|aligned|cases)\})",
-        lambda match: f"\n$$\n{match.group(1).strip()}\n$$\n",
-        text,
-        flags=re.DOTALL,
-    )
-    text = re.sub(r"\n{3,}(?=\$\$)", "\n\n", text)
-    return text
+    text = reader_ready(text)
+    text = _TABULAR_RE.sub(lambda match: _UNBROKEN_ROW_RE.sub(r"\\\\ ", match.group(0)), text)
+    text = _DISPLAY_RE.sub(lambda match: f"\n$$\n{match.group(1).strip()}\n$$\n", text)
+    text = _INLINE_RE.sub(lambda match: f"${match.group(1)}$", text)
+    return re.sub(r"\n{3,}", "\n\n", text)
 
 
 def collect_grounded_image_assets(evidence_bundle: list[JsonObject]) -> list[GroundedImage]:

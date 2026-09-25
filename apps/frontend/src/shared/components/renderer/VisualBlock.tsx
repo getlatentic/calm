@@ -1,12 +1,8 @@
-import Markdown from "react-markdown";
-import remarkBreaks from "remark-breaks";
-import remarkMath from "remark-math";
-import rehypeKatex from "rehype-katex";
-
 import { VisualBlock as VisualBlockType } from "@/shared/types/lesson-schema";
 import { localFigureSrc } from "@/shared/utils/figure-url";
+import { stripSourceCitations } from "@/shared/utils/strip-source-citations";
 
-import { prepareBlockMarkdown } from "./prepareBlockMarkdown";
+import { RichText } from "./RichText";
 import { TikzFigure } from "./TikzFigure";
 
 export function VisualBlock({ block }: { block: VisualBlockType }) {
@@ -32,9 +28,7 @@ export function VisualBlock({ block }: { block: VisualBlockType }) {
       ) : null}
       {/* TODO: Implement Clock/NumberLine diagrams */}
       <div className="mt-2 text-sm text-[color:var(--muted)] italic prose prose-sm max-w-none">
-        <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeKatex]}>
-          {prepareBlockMarkdown(block.caption || "")}
-        </Markdown>
+        <RichText text={block.caption || ""} prepare={stripSourceCitations} />
       </div>
     </div>
   );
