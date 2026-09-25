@@ -54,7 +54,7 @@ class LessonNoteRevisionExecutor:
         self, db: AsyncSession, refs: JsonObject | None
     ) -> ContentSpecification:
         """The revision a generated note was written against; the current one otherwise."""
-        kind = ArtefactType.LESSON_NOTE
+        kind = ArtefactType.LESSON_NOTE.value
         recorded = (refs or {}).get("specification")
         revision = recorded.get("revision") if isinstance(recorded, dict) else None
         if self._specifications is None:

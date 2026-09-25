@@ -54,7 +54,7 @@ from app.main import app
 from app.shared import authz
 from app.shared.auth import Actor, get_actor
 from migrations.data.casbin_policy_seed import _CAPABILITY_POLICIES
-from migrations.data.content_specification_seed import seed_content_specifications
+from migrations.data.content_registry_seed import seed_content_registry
 from tests.queued_jobs import run_queued_job
 
 PLAN = "LPV-HTTP-1"
@@ -202,7 +202,7 @@ async def client(db, monkeypatch) -> AsyncIterator[tuple[AsyncClient, _Caller]]:
     )
     await db.flush()
     connection = await db.connection()
-    await connection.run_sync(seed_content_specifications)
+    await connection.run_sync(seed_content_registry)
 
     caller = _Caller(_actor(TEACHER, "teacher"))
 

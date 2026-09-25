@@ -25,7 +25,7 @@ def revision_pack_spec(
     ``specification`` is the stored revision the app read from the database. Without one
     the seed revision is used — the brief the evaluated study sent, word for word.
     """
-    pack = specification or seed_specification(ArtefactType.POST_CLASS_REVIEW_PACK)
-    if pack.kind is not ArtefactType.POST_CLASS_REVIEW_PACK:
-        raise ValueError(f"not_a_revision_pack_specification:{pack.kind.value}")
+    pack = specification or seed_specification(ArtefactType.POST_CLASS_REVIEW_PACK.value)
+    if pack.kind != ArtefactType.POST_CLASS_REVIEW_PACK.value:
+        raise ValueError(f"not_a_revision_pack_specification:{pack.kind}")
     return pack.brief(reader_for(grade_level))

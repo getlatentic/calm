@@ -77,7 +77,7 @@ def _payloads(generator: _Draws, reader: _Reader | None = None) -> list[dict[str
     service = DiagnosticGenerationService(generator=generator, reader=reader)  # type: ignore[arg-type]
     return asyncio.run(
         service._build_item_payloads(
-            specification=seed_specification(ArtefactType.DIAGNOSTIC),
+            specification=seed_specification(ArtefactType.DIAGNOSTIC.value),
             objectives=[LessonPlanObjectiveView(lesson_objective_id="lop01", objective_text="x")],
             subtopic_id="sub",
             plan_version_id="LPV-1",

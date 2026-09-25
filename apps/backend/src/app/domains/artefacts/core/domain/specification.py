@@ -12,7 +12,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
+from app.domains.artefacts.core.domain.parts import PartSchema, Unit
+from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.shared.json_types import JsonObject
 
 
@@ -36,10 +37,11 @@ class ContentSpecification:
 
     ``audience`` may name the reader through ``{reader}``, filled from the lesson's grade
     when a request is built. ``adaptable`` empty means the kind is never adapted to a
-    learner, and then ``levels`` must be class level only.
+    learner, and then ``levels`` must be class level only. ``unit`` and ``parts`` are set
+    together, for a kind the content engine builds part by part.
     """
 
-    kind: ArtefactType
+    kind: str
     #: Which stored revision of this kind's specification this is. Every artefact records
     #: the revision it was generated against.
     revision: int
@@ -55,36 +57,47 @@ class ContentSpecification:
     requirements: tuple[str, ...]
     #: D — the only dimensions adaptation may change.
     adaptable: tuple[str, ...] = ()
+    #: What one part covers, for engine-built content.
+    unit: Unit | None = None
+    #: F as a checked schema, for engine-built content.
+    parts: PartSchema | None = None
 
     def __post_init__(self) -> None:
-        """Refuse a specification whose levels and adaptable dimensions disagree."""
+        """Refuse a specification whose levels, adaptation or parts disagree."""
         if not self.levels:
-            raise ValueError(f"{self.kind.value}: content is produced at some level")
+            raise ValueError(f"{self.kind}: content is produced at some level")
         if ArtefactScope.LEARNER_LEVEL in self.levels and not self.adaptable:
             raise ValueError(
-                f"{self.kind.value}: learner-level content must declare what adaptation may change"
+                f"{self.kind}: learner-level content must declare what adaptation may change"
             )
         if self.adaptable and ArtefactScope.LEARNER_LEVEL not in self.levels:
-            raise ValueError(f"{self.kind.value}: only learner-level content is adapted")
+            raise ValueError(f"{self.kind}: only learner-level content is adapted")
+        if (self.unit is None) != (self.parts is None):
+            raise ValueError(f"{self.kind}: unit and parts are set together")
 
     @classmethod
     def from_record(cls, record: Mapping[str, Any]) -> ContentSpecification:
         """Read a stored specification: a database row or a seed-file entry."""
+        unit, parts = record.get("unit"), record.get("parts")
+        schema = PartSchema.from_record(parts) if parts is not None else None
+        structure = tuple(record.get("structure") or ())
         return cls(
-            kind=ArtefactType(record["kind"]),
+            kind=str(record["kind"]),
             revision=int(record["revision"]),
             material=str(record["material"]),
             audience=str(record["audience"]),
             levels=frozenset(ArtefactScope(level) for level in record["levels"]),
-            structure=tuple(record["structure"]),
+            structure=structure or (schema.summary() if schema is not None else ()),
             requirements=tuple(record["requirements"]),
             adaptable=tuple(record.get("adaptable") or ()),
+            unit=Unit(unit) if unit is not None else None,
+            parts=schema,
         )
 
     def to_record(self) -> dict[str, Any]:
         """The specification as it is stored."""
         return {
-            "kind": self.kind.value,
+            "kind": self.kind,
             "revision": self.revision,
             "material": self.material,
             "audience": self.audience,
@@ -92,6 +105,8 @@ class ContentSpecification:
             "structure": list(self.structure),
             "requirements": list(self.requirements),
             "adaptable": list(self.adaptable),
+            "unit": self.unit.value if self.unit is not None else None,
+            "parts": self.parts.to_record() if self.parts is not None else None,
         }
 
     def audience_for(self, reader: str) -> str:
@@ -111,7 +126,7 @@ def specification_ref(specification: ContentSpecification) -> JsonObject:
     """What an artefact records about the specification it was generated against."""
     return {
         "specification": {
-            "kind": specification.kind.value,
+            "kind": specification.kind,
             "revision": specification.revision,
         }
     }

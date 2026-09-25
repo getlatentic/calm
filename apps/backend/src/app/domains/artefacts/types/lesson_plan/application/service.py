@@ -179,7 +179,7 @@ class LessonPlanApplicationService:
             raise SessionNotFoundError(payload.session_id)
 
         generation_payloads = self._payload_builder.build(session_context)
-        specification = await self._specifications.current(self._db, ArtefactType.LESSON_PLAN)
+        specification = await self._specifications.current(self._db, ArtefactType.LESSON_PLAN.value)
 
         try:
             with replay_context(

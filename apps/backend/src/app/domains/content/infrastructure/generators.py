@@ -27,7 +27,7 @@ from app.domains.assessments.application.service import (
 from app.domains.assessments.infrastructure.wiring import build_diagnostic_service
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.generation import GenerationChoices
-from app.domains.content.domain.types import ContentType, Level
+from app.domains.content.domain.types import BuiltIn, Level
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 
 E = TypeVar("E", bound=Enum)
@@ -41,7 +41,7 @@ def _chosen(kind: type[E], value: str | None, default: E, name: str) -> E:
         raise ContentError(422, f"unknown_{name}:{value}") from error
 
 
-def _class_level_only(level: Level, type: ContentType) -> None:
+def _class_level_only(level: Level, type: BuiltIn) -> None:
     if level is not Level.CLASS:
         raise ContentError(422, f"{type.value}_is_class_level_only")
 
@@ -63,7 +63,13 @@ class RevisionPackGenerator:
         )
 
     async def generate(
-        self, db: AsyncSession, *, plan_version_id: str, level: Level, choices: GenerationChoices
+        self,
+        db: AsyncSession,
+        *,
+        plan_version_id: str,
+        type: str,
+        level: Level,
+        choices: GenerationChoices,
     ) -> str:
         pipeline, expert = self._chosen(level, choices)
         try:
@@ -79,10 +85,16 @@ class ClassTestGenerator:
     """Writes the questions for grading and the class test's record beside them."""
 
     def check(self, level: Level, choices: GenerationChoices) -> None:
-        _class_level_only(level, ContentType.CLASS_TEST)
+        _class_level_only(level, BuiltIn.CLASS_TEST)
 
     async def generate(
-        self, db: AsyncSession, *, plan_version_id: str, level: Level, choices: GenerationChoices
+        self,
+        db: AsyncSession,
+        *,
+        plan_version_id: str,
+        type: str,
+        level: Level,
+        choices: GenerationChoices,
     ) -> str:
         self.check(level, choices)
         service = AssessmentApplicationService(diagnostic_service=build_diagnostic_service())
@@ -93,7 +105,7 @@ class ClassTestGenerator:
         records = await SqlAlchemyContentRecords().find(
             db,
             plan_version_id=plan_version_id,
-            type=ContentType.CLASS_TEST,
+            type=BuiltIn.CLASS_TEST.value,
             level=None,
             student_id=None,
         )
@@ -104,10 +116,16 @@ class LessonNoteGenerator:
     """Drafts the lesson note from the plan, for the teacher to check."""
 
     def check(self, level: Level, choices: GenerationChoices) -> None:
-        _class_level_only(level, ContentType.LESSON_NOTE)
+        _class_level_only(level, BuiltIn.LESSON_NOTE)
 
     async def generate(
-        self, db: AsyncSession, *, plan_version_id: str, level: Level, choices: GenerationChoices
+        self,
+        db: AsyncSession,
+        *,
+        plan_version_id: str,
+        type: str,
+        level: Level,
+        choices: GenerationChoices,
     ) -> str:
         self.check(level, choices)
         try:

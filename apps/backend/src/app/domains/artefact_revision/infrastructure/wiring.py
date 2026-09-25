@@ -25,11 +25,15 @@ from app.domains.artefacts.lesson_note.infrastructure.dspy.write_note_step impor
     DSPyLessonNoteReviser,
 )
 from app.domains.artefacts.lesson_note.infrastructure.repository import SqlAlchemyLessonNotes
+from app.domains.content.infrastructure.catalogue import build_content_catalogue
+from app.domains.content.infrastructure.wiring import build_content_engine
+from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
+from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
 from app.infra.dspy_lm import build_dspy_lm
 
 
 def build_artefact_revision_service() -> ArtefactRevisionService:
-    """The revision conversation, with one executor per artefact type."""
+    """The revision conversation: one executor per built-in type, and the engine for the rest."""
     from app.domains.artefact_revision.application.lesson_plan_executor import (
         LessonPlanRevisionExecutor,
     )
@@ -44,5 +48,8 @@ def build_artefact_revision_service() -> ArtefactRevisionService:
                 DSPyLessonNoteReviser(lm=build_dspy_lm()),
                 SqlAlchemyContentSpecifications(),
             ),
-        )
+        ),
+        fallback=EngineRevisionExecutor(
+            build_content_engine(), SqlAlchemyEngineContent(), build_content_catalogue()
+        ),
     )

@@ -119,8 +119,8 @@ class DraftLessonNote:
         lesson, steps = note_inputs(plan)
         if not steps:
             raise ValueError("plan_has_no_steps")
-        if specification.kind is not ArtefactType.LESSON_NOTE:
-            raise ValueError(f"not_a_lesson_note_specification:{specification.kind.value}")
+        if specification.kind != ArtefactType.LESSON_NOTE.value:
+            raise ValueError(f"not_a_lesson_note_specification:{specification.kind}")
         brief = specification.brief(reader_for(lesson.grade))
         with replay_context(
             kind="lesson_note", correlation_id=plan_version_id, plan_version_id=plan_version_id

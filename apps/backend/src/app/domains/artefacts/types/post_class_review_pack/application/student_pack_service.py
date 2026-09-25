@@ -148,8 +148,8 @@ class StudentPackGenerationService:
     async def _specification(self, db: AsyncSession) -> ContentSpecification:
         """The pack's current stored specification; the seed revision when none is wired."""
         if self.specifications is None:
-            return seed_specification(ArtefactType.POST_CLASS_REVIEW_PACK)
-        return await self.specifications.current(db, ArtefactType.POST_CLASS_REVIEW_PACK)
+            return seed_specification(ArtefactType.POST_CLASS_REVIEW_PACK.value)
+        return await self.specifications.current(db, ArtefactType.POST_CLASS_REVIEW_PACK.value)
 
     async def generate_for_student(
         self, *, db: AsyncSession, student_id: str, plan_version_id: str

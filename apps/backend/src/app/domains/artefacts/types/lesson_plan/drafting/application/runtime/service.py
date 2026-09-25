@@ -47,7 +47,7 @@ StageResultT = TypeVar("StageResultT")
 
 def seeded_brief(grade: str) -> ArtefactSpec:
     """The lesson-plan spec as seeded, for a generation no caller briefed."""
-    return seed_specification(ArtefactType.LESSON_PLAN).brief(reader_for(grade))
+    return seed_specification(ArtefactType.LESSON_PLAN.value).brief(reader_for(grade))
 
 
 class _UnsupportedGenerationPayloadError(Exception):

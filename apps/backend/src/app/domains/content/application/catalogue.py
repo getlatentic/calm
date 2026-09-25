@@ -1,4 +1,4 @@
-"""The content types and the revisions of each type's spec."""
+"""The registered content types and the revisions of each type's spec."""
 
 from __future__ import annotations
 
@@ -9,50 +9,111 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.artefacts.core.application.specifications import ContentSpecifications
 from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.content.application.errors import ContentError
-from app.domains.content.domain.types import ContentType
+from app.domains.content.application.type_registry import ContentTypes
+from app.domains.content.domain.types import Audience, ContentTypeDefinition, Engine
 
 
 class ContentCatalogue:
-    """Reads and adds spec revisions. A revision is added, never edited."""
+    """Reads the types, and reads and adds spec revisions. A revision is added, never edited."""
 
-    def __init__(self, specifications: ContentSpecifications) -> None:
+    def __init__(self, types: ContentTypes, specifications: ContentSpecifications) -> None:
+        self._types = types
         self._specifications = specifications
 
-    async def types(self, db: AsyncSession) -> list[tuple[ContentType, ContentSpecification]]:
-        """Every type with its current spec, in the order a lesson makes them."""
-        current = await self._specifications.all_current(db)
-        typed = [(ContentType.of(spec.kind.value), spec) for spec in current]
-        return sorted(typed, key=lambda pair: list(ContentType).index(pair[0]))
+    async def type(self, db: AsyncSession, slug: str) -> ContentTypeDefinition:
+        found = await self._types.get(db, slug)
+        if found is None:
+            raise ContentError(404, f"unknown_content_type:{slug}")
+        return found
 
-    async def current(self, db: AsyncSession, type: ContentType) -> ContentSpecification:
+    async def type_of_kind(self, db: AsyncSession, kind: str) -> ContentTypeDefinition:
+        found = await self._types.by_kind(db, kind)
+        if found is None:
+            raise ContentError(404, f"unknown_content_kind:{kind}")
+        return found
+
+    async def types(
+        self, db: AsyncSession
+    ) -> list[tuple[ContentTypeDefinition, ContentSpecification]]:
+        """Every type with its current spec, in position order."""
+        current = {spec.kind: spec for spec in await self._specifications.all_current(db)}
+        return [
+            (definition, current[definition.kind])
+            for definition in await self._types.all(db)
+            if definition.kind in current
+        ]
+
+    async def current(self, db: AsyncSession, slug: str) -> ContentSpecification:
+        definition = await self.type(db, slug)
         try:
-            return await self._specifications.current(db, type.stored_as)
+            return await self._specifications.current(db, definition.kind)
         except LookupError as error:
             raise ContentError(404, str(error)) from error
 
-    async def history(self, db: AsyncSession, type: ContentType) -> list[ContentSpecification]:
-        return await self._specifications.history(db, type.stored_as)
+    async def history(self, db: AsyncSession, slug: str) -> list[ContentSpecification]:
+        return await self._specifications.history(db, (await self.type(db, slug)).kind)
 
-    async def revision(
-        self, db: AsyncSession, type: ContentType, revision: int
-    ) -> ContentSpecification:
+    async def revision(self, db: AsyncSession, slug: str, revision: int) -> ContentSpecification:
+        definition = await self.type(db, slug)
         try:
-            return await self._specifications.revision(db, type.stored_as, revision)
+            return await self._specifications.revision(db, definition.kind, revision)
         except LookupError as error:
             raise ContentError(404, str(error)) from error
+
+    async def register(
+        self,
+        db: AsyncSession,
+        *,
+        slug: str,
+        label: str,
+        audience: Audience,
+        made_from_a_plan_version: bool,
+        spec_fields: Mapping[str, object],
+        created_by: str | None,
+    ) -> tuple[ContentTypeDefinition, ContentSpecification]:
+        """Register an engine type with its first spec. It can be generated at once."""
+        kind = ContentTypeDefinition.kind_for(slug)
+        if await self._types.get(db, slug) is not None or await self._types.by_kind(db, kind):
+            raise ContentError(409, f"content_type_exists:{slug}")
+        try:
+            definition = ContentTypeDefinition(
+                slug=slug,
+                kind=kind,
+                label=label,
+                audience=audience,
+                engine=Engine.MCP,
+                made_from_a_plan_version=made_from_a_plan_version,
+                position=0,
+            )
+        except ValueError as error:
+            raise ContentError(422, f"invalid_content_type:{error}") from error
+        specification = specification_for(definition, {**spec_fields, "kind": kind, "revision": 0})
+        await self._types.add(db, definition, created_by)
+        stored = await self._specifications.add_revision(db, specification, created_by)
+        return await self.type(db, slug), stored
 
     async def add(
         self,
         db: AsyncSession,
-        type: ContentType,
+        slug: str,
         fields: Mapping[str, object],
         created_by: str | None,
     ) -> ContentSpecification:
         """Store the fields as the type's next spec revision, if they form a valid spec."""
-        try:
-            specification = ContentSpecification.from_record(
-                {**fields, "kind": type.stored_as.value, "revision": 0}
-            )
-        except (KeyError, TypeError, ValueError) as error:
-            raise ContentError(422, f"invalid_spec:{error}") from error
+        definition = await self.type(db, slug)
+        specification = specification_for(
+            definition, {**fields, "kind": definition.kind, "revision": 0}
+        )
         return await self._specifications.add_revision(db, specification, created_by)
+
+
+def specification_for(
+    definition: ContentTypeDefinition, record: Mapping[str, object]
+) -> ContentSpecification:
+    """The spec ``record`` describes, if it is valid and fits the type."""
+    try:
+        specification = ContentSpecification.from_record(record)
+        definition.check(specification)
+    except (KeyError, TypeError, ValueError) as error:
+        raise ContentError(422, f"invalid_spec:{error}") from error
+    return specification

@@ -27,7 +27,7 @@ BOTH = frozenset({ArtefactScope.CLASS_LEVEL, ArtefactScope.LEARNER_LEVEL})
 
 def _spec(**overrides: object) -> ContentSpecification:
     fields: dict[str, object] = {
-        "kind": ArtefactType.LESSON_NOTE,
+        "kind": ArtefactType.LESSON_NOTE.value,
         "revision": 1,
         "material": "a lesson note",
         "audience": "{reader}",
@@ -43,10 +43,10 @@ def test_the_seed_holds_every_kind_at_its_current_revision() -> None:
     seeded = seed_specifications()
 
     assert seeded.kinds() == (
-        ArtefactType.POST_CLASS_REVIEW_PACK,
-        ArtefactType.DIAGNOSTIC,
-        ArtefactType.LESSON_NOTE,
-        ArtefactType.LESSON_PLAN,
+        ArtefactType.POST_CLASS_REVIEW_PACK.value,
+        ArtefactType.DIAGNOSTIC.value,
+        ArtefactType.LESSON_NOTE.value,
+        ArtefactType.LESSON_PLAN.value,
     )
     # The plan spec's revision 2 asks exactly what the study's own lesson plans did.
     assert {kind: seeded.specification(kind).revision for kind in seeded.kinds()} == {
@@ -68,7 +68,7 @@ def test_the_seeded_pack_brief_is_the_one_the_evaluated_study_sent() -> None:
 def test_the_brief_is_read_from_the_specification_it_is_given() -> None:
     edited = ContentSpecification.from_record(
         {
-            **seed_specification(ArtefactType.POST_CLASS_REVIEW_PACK).to_record(),
+            **seed_specification(ArtefactType.POST_CLASS_REVIEW_PACK.value).to_record(),
             "revision": 2,
             "requirements": ["Only this."],
         }
@@ -76,11 +76,11 @@ def test_the_brief_is_read_from_the_specification_it_is_given() -> None:
 
     assert revision_pack_spec("JSS1", edited).requirements == ["Only this."]
     with pytest.raises(ValueError, match="not_a_revision_pack_specification"):
-        revision_pack_spec("JSS1", seed_specification(ArtefactType.DIAGNOSTIC))
+        revision_pack_spec("JSS1", seed_specification(ArtefactType.DIAGNOSTIC.value))
 
 
 def test_a_record_round_trips_and_the_ref_names_kind_and_revision() -> None:
-    pack = seed_specification(ArtefactType.POST_CLASS_REVIEW_PACK)
+    pack = seed_specification(ArtefactType.POST_CLASS_REVIEW_PACK.value)
 
     assert ContentSpecification.from_record(pack.to_record()) == pack
     assert specification_ref(pack) == {
@@ -104,7 +104,7 @@ def test_a_kind_registers_once_and_an_unknown_kind_is_refused() -> None:
     with pytest.raises(ValueError, match="content_already_registered:lesson_note"):
         registry.register(_spec())
     with pytest.raises(ValueError, match="unknown_content:post_class_review_pack"):
-        registry.specification(ArtefactType.POST_CLASS_REVIEW_PACK)
+        registry.specification(ArtefactType.POST_CLASS_REVIEW_PACK.value)
 
 
 def test_the_listing_route_is_mounted() -> None:
@@ -141,7 +141,7 @@ def test_the_app_wires_the_database_store_into_class_test_generation() -> None:
 
 
 async def _seed(db):  # type: ignore[no-untyped-def]
-    from migrations.data.content_specification_seed import seed_content_specifications
+    from migrations.data.content_registry_seed import seed_content_specifications
 
     connection = await db.connection()
     return await connection.run_sync(seed_content_specifications)
@@ -159,9 +159,7 @@ async def test_seeding_is_idempotent_and_the_store_serves_the_seed(db) -> None:
 
     for kind in seed_specifications().kinds():
         assert await store.current(db, kind) == seed_specification(kind)
-    assert [s.kind for s in await store.all_current(db)] == sorted(
-        seed_specifications().kinds(), key=lambda kind: kind.value
-    )
+    assert [s.kind for s in await store.all_current(db)] == sorted(seed_specifications().kinds())
 
 
 @pytest.mark.asyncio
@@ -172,7 +170,7 @@ async def test_a_later_revision_becomes_current_and_the_first_stays_readable(db)
     )
 
     await _seed(db)
-    first = seed_specification(ArtefactType.DIAGNOSTIC)
+    first = seed_specification(ArtefactType.DIAGNOSTIC.value)
     db.add(
         ContentSpecificationRecord(
             **{**first.to_record(), "revision": 2, "requirements": ["Three items per objective."]}
@@ -181,8 +179,8 @@ async def test_a_later_revision_becomes_current_and_the_first_stays_readable(db)
     await db.flush()
     store = SqlAlchemyContentSpecifications()
 
-    assert (await store.current(db, ArtefactType.DIAGNOSTIC)).revision == 2
-    assert await store.revision(db, ArtefactType.DIAGNOSTIC, 1) == first
+    assert (await store.current(db, ArtefactType.DIAGNOSTIC.value)).revision == 2
+    assert await store.revision(db, ArtefactType.DIAGNOSTIC.value, 1) == first
 
 
 @pytest.mark.asyncio

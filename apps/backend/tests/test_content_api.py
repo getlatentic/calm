@@ -12,22 +12,22 @@ from sqlalchemy import select, text
 from app.domains.artefact_revision.application.service import RevisionRecord
 from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.core.infrastructure.specifications import (
-    SqlAlchemyContentSpecifications,
-)
+from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
-from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.generation import GenerationChoices
+from app.domains.content.application.kinds import ArtefactContent
 from app.domains.content.application.service import ContentService
-from app.domains.content.domain.types import ContentType, Level
+from app.domains.content.domain.types import BuiltIn, Level
+from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
+from app.domains.content.infrastructure.review import LifecycleApprover
 from app.domains.content.infrastructure.wiring import content_kinds
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.experiments.domain.types import ExperimentLifecycleStatus
 from app.domains.experiments.infrastructure.models import Experiment
-from migrations.data.content_specification_seed import seed_content_specifications
+from migrations.data.content_registry_seed import seed_content_registry, seed_content_types
 
 PLAN = "LPV-M1"
 
@@ -41,7 +41,7 @@ class _Generator:
         """Every level and choice is one this fake makes."""
 
     async def generate(
-        self, db, *, plan_version_id: str, level: Level, choices: GenerationChoices
+        self, db, *, plan_version_id: str, type: str, level: Level, choices: GenerationChoices
     ) -> str:  # type: ignore[no-untyped-def]
         self.calls.append((plan_version_id, level, choices))
         return self.content_id
@@ -67,9 +67,12 @@ def _service(
     generator = generator or _Generator("AT-pack")
     records = SqlAlchemyContentRecords()
     return ContentService(
+        catalogue=build_content_catalogue(),
         records=records,
         kinds=content_kinds(records),
-        generators={t: generator for t in ContentType if t is not ContentType.LESSON_PLAN},
+        generators={t.value: generator for t in BuiltIn if t is not BuiltIn.LESSON_PLAN},
+        engine_kind=ArtefactContent(LifecycleApprover(), ArtefactRepository()),
+        engine_generator=generator,
         revisions=revisions or _Revisions(),
     )
 
@@ -90,6 +93,7 @@ def _artefact(
 
 
 async def _seed(db) -> None:  # type: ignore[no-untyped-def]
+    await (await db.connection()).run_sync(seed_content_types)
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
     db.add_all(
         [
@@ -135,7 +139,7 @@ async def test_find_returns_content_only_and_filters_by_type_level_and_learner(d
     service = _service()
 
     everything = {r.content_id for r in await service.find(db, plan_version_id=PLAN)}
-    packs = await service.find(db, plan_version_id=PLAN, type=ContentType.REVISION_NOTE)
+    packs = await service.find(db, plan_version_id=PLAN, type=BuiltIn.REVISION_NOTE.value)
     learners = await service.find(db, plan_version_id=PLAN, level=Level.LEARNER, student_id="ST-1")
 
     assert everything == {"AT-pack", "AT-learner", "AT-test", "AT-note", "P-M1"}
@@ -156,7 +160,7 @@ async def test_a_class_tests_content_is_its_questions(db) -> None:
 
     item = await _service().get(db, "AT-test")
 
-    assert item.record.type is ContentType.CLASS_TEST
+    assert item.record.type == BuiltIn.CLASS_TEST.value
     assert [item["stem"] for item in item.content["items"]] == ["2 + 3 × 4 = ?"]
 
 
@@ -168,7 +172,11 @@ async def test_generation_goes_to_the_types_generator_with_the_revision_notes_ch
     choices = GenerationChoices(pipeline="2026-08-25", sources="textbook")
 
     made = await service.generate(
-        db, plan_version_id=PLAN, type=ContentType.REVISION_NOTE, level=Level.CLASS, choices=choices
+        db,
+        plan_version_id=PLAN,
+        type=BuiltIn.REVISION_NOTE.value,
+        level=Level.CLASS,
+        choices=choices,
     )
 
     assert made.record.content_id == "AT-pack"
@@ -178,7 +186,7 @@ async def test_generation_goes_to_the_types_generator_with_the_revision_notes_ch
             await service.generate(
                 db,
                 plan_version_id=PLAN,
-                type=ContentType.CLASS_TEST,
+                type=BuiltIn.CLASS_TEST.value,
                 level=Level.CLASS,
                 choices=choice,
             )
@@ -204,7 +212,7 @@ async def _generate_class_note(db, service: ContentService):  # type: ignore[no-
     return await service.generate(
         db,
         plan_version_id=PLAN,
-        type=ContentType.REVISION_NOTE,
+        type=BuiltIn.REVISION_NOTE.value,
         level=Level.CLASS,
         choices=GenerationChoices(),
     )
@@ -290,28 +298,28 @@ async def test_a_class_test_already_sent_to_students_is_not_revised(db) -> None:
 @pytest.mark.asyncio
 async def test_a_spec_revision_is_added_as_the_next_and_an_invalid_one_is_refused(db) -> None:
     connection = await db.connection()
-    await connection.run_sync(seed_content_specifications)
-    catalogue = ContentCatalogue(SqlAlchemyContentSpecifications())
-    current = await catalogue.current(db, ContentType.LESSON_NOTE)
+    await connection.run_sync(seed_content_registry)
+    catalogue = build_content_catalogue()
+    current = await catalogue.current(db, BuiltIn.LESSON_NOTE.value)
 
     added = await catalogue.add(
         db,
-        ContentType.LESSON_NOTE,
+        BuiltIn.LESSON_NOTE.value,
         {**current.to_record(), "requirements": ["Keep it to one page per step."]},
         "Researcher",
     )
 
     assert added.revision == 2
-    assert (await catalogue.current(db, ContentType.LESSON_NOTE)).revision == 2
-    assert [spec.revision for spec in await catalogue.history(db, ContentType.LESSON_NOTE)] == [
+    assert (await catalogue.current(db, BuiltIn.LESSON_NOTE.value)).revision == 2
+    assert [spec.revision for spec in await catalogue.history(db, BuiltIn.LESSON_NOTE.value)] == [
         1,
         2,
     ]
-    assert [t for t, _ in await catalogue.types(db)] == list(ContentType)
+    assert [t.slug for t, _ in await catalogue.types(db)] == [t.value for t in BuiltIn]
     with pytest.raises(ContentError) as invalid:
         await catalogue.add(
             db,
-            ContentType.LESSON_NOTE,
+            BuiltIn.LESSON_NOTE.value,
             {**current.to_record(), "levels": ["class_level", "learner_level"], "adaptable": []},
             "Researcher",
         )
@@ -344,7 +352,7 @@ async def test_research_condition_runs_are_not_a_lessons_content_but_c4_is(db) -
     await db.flush()
     service = _service()
 
-    packs = {r.content_id for r in await service.find(db, type=ContentType.REVISION_NOTE)}
+    packs = {r.content_id for r in await service.find(db, type=BuiltIn.REVISION_NOTE.value)}
 
     assert "AT-c4" in packs and "AT-c0" not in packs
     with pytest.raises(ContentError):
@@ -353,6 +361,7 @@ async def test_research_condition_runs_are_not_a_lessons_content_but_c4_is(db) -
 
 async def _plan_versions(db, *statuses: PlanVersionStatus) -> None:  # type: ignore[no-untyped-def]
     """Plan P-LP: a teacher's first version, then revisions, created a minute apart."""
+    await (await db.connection()).run_sync(seed_content_types)
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
     for number, status in enumerate(statuses, start=1):
         db.add(
@@ -377,7 +386,7 @@ async def test_a_lesson_plan_is_content_found_through_any_of_its_versions(db) ->
     await _plan_versions(db, PlanVersionStatus.APPROVED, PlanVersionStatus.DRAFT)
     service = _service()
 
-    found = await service.find(db, plan_version_id="LPV-LP1", type=ContentType.LESSON_PLAN)
+    found = await service.find(db, plan_version_id="LPV-LP1", type=BuiltIn.LESSON_PLAN.value)
     plan = await service.get(db, "P-LP")
 
     assert [record.content_id for record in found] == ["P-LP"]
@@ -420,7 +429,7 @@ async def test_a_lesson_plan_is_revised_as_a_plan_and_not_generated_from_a_versi
         await service.generate(
             db,
             plan_version_id="LPV-LP1",
-            type=ContentType.LESSON_PLAN,
+            type=BuiltIn.LESSON_PLAN.value,
             level=Level.CLASS,
             choices=GenerationChoices(),
         )

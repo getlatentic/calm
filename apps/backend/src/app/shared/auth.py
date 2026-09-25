@@ -54,10 +54,15 @@ async def get_actor(
     A missing header (or an unknown code) yields an anonymous actor rather than
     silently defaulting to a privileged identity, so gated routes fail closed.
     """
-    if not x_teacher_code:
+    return await actor_for_code(db, x_teacher_code)
+
+
+async def actor_for_code(db: AsyncSession, code: str | None) -> Actor:
+    """The caller an access code names; anonymous for no code or an unknown one."""
+    if not code:
         return Actor(role=ROLE_ANONYMOUS, auth_id="anonymous")
 
-    auth_id = f"code|{x_teacher_code}"
+    auth_id = f"code|{code}"
     user = await UserApplicationService().get_user_by_auth_id(db=db, auth_id=auth_id)
     if not user:
         return Actor(role=ROLE_ANONYMOUS, auth_id=auth_id)

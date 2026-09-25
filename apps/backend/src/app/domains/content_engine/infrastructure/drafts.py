@@ -1,0 +1,69 @@
+"""Drafts in the ``content_drafts`` table."""
+
+from __future__ import annotations
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.artefacts.core.domain.parts import Unit
+from app.domains.content_engine.domain.draft import Draft, DraftStatus
+from app.domains.content_engine.domain.lesson import LessonUnit
+from app.domains.content_engine.infrastructure.models import ContentDraftRecord
+from app.shared.ids import PublicIdPrefix, new_public_id
+
+
+def _draft(row: ContentDraftRecord) -> Draft:
+    return Draft(
+        draft_id=row.draft_id,
+        type=row.type,
+        kind=row.kind,
+        spec_revision=row.spec_revision,
+        plan_version_id=row.plan_version_id,
+        unit=Unit(row.unit),
+        units=tuple(LessonUnit(unit["unit_id"], unit["label"]) for unit in row.units),
+        parts=dict(row.parts),
+        status=DraftStatus(row.status),
+        content_id=row.content_id,
+        created_by=row.created_by,
+    )
+
+
+class SqlAlchemyDrafts:
+    def new_id(self) -> str:
+        return new_public_id(PublicIdPrefix.CONTENT_DRAFT)
+
+    async def add(self, db: AsyncSession, draft: Draft) -> None:
+        db.add(
+            ContentDraftRecord(
+                draft_id=draft.draft_id,
+                type=draft.type,
+                kind=draft.kind,
+                spec_revision=draft.spec_revision,
+                plan_version_id=draft.plan_version_id,
+                unit=draft.unit.value,
+                units=[{"unit_id": u.unit_id, "label": u.label} for u in draft.units],
+                parts=draft.parts,
+                status=draft.status.value,
+                content_id=draft.content_id,
+                created_by=draft.created_by,
+            )
+        )
+        await db.flush()
+
+    async def get(self, db: AsyncSession, draft_id: str, *, for_update: bool) -> Draft | None:
+        query = select(ContentDraftRecord).where(ContentDraftRecord.draft_id == draft_id)
+        if for_update:
+            query = query.with_for_update().execution_options(populate_existing=True)
+        row = await db.scalar(query)
+        return _draft(row) if row is not None else None
+
+    async def save(self, db: AsyncSession, draft: Draft) -> None:
+        row = await db.scalar(
+            select(ContentDraftRecord).where(ContentDraftRecord.draft_id == draft.draft_id)
+        )
+        if row is None:
+            raise LookupError(f"content_draft_not_found:{draft.draft_id}")
+        row.parts = dict(draft.parts)
+        row.status = draft.status.value
+        row.content_id = draft.content_id
+        await db.flush()

@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
+from app.domains.artefacts.core.domain.parts import Unit
 from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import ExpertSources
-from app.domains.content.domain.types import Audience, ContentType, Level
+from app.domains.content.domain.types import Audience, ContentTypeDefinition, Engine, Level
 from app.shared.json_types import JsonObject
 from app.shared.schema_base import StrictRequest, UtcDatetime
 
@@ -17,9 +18,14 @@ class SpecBody(StrictRequest):
     material: str = Field(..., min_length=1)
     audience: str = Field(..., min_length=1)
     levels: list[Level] = Field(..., min_length=1)
-    structure: list[str] = Field(..., min_length=1)
+    #: F in words. An engine type may leave it out: its part schema says it.
+    structure: list[str] = Field(default_factory=list)
     requirements: list[str] = Field(..., min_length=1)
     adaptable: list[str] = Field(default_factory=list)
+    #: What one part covers, for an engine type.
+    unit: Unit | None = None
+    #: The fields of one part, for an engine type: name, description, type, required, fields.
+    parts: list[JsonObject] | None = None
 
     def as_fields(self) -> dict[str, object]:
         return {
@@ -29,6 +35,8 @@ class SpecBody(StrictRequest):
             "structure": self.structure,
             "requirements": self.requirements,
             "adaptable": self.adaptable,
+            "unit": self.unit.value if self.unit is not None else None,
+            "parts": self.parts,
         }
 
 
@@ -40,6 +48,10 @@ class SpecResponse(BaseModel):
     structure: list[str]
     requirements: list[str]
     adaptable: list[str]
+    unit: Unit | None
+    parts: list[JsonObject] | None
+    #: The JSON Schema every part is checked against, for an engine type.
+    part_schema: JsonObject | None
 
     @classmethod
     def of(cls, spec: ContentSpecification) -> SpecResponse:
@@ -53,30 +65,46 @@ class SpecResponse(BaseModel):
             structure=list(spec.structure),
             requirements=list(spec.requirements),
             adaptable=list(spec.adaptable),
+            unit=spec.unit,
+            parts=spec.parts.to_record() if spec.parts is not None else None,
+            part_schema=spec.parts.json_schema() if spec.parts is not None else None,
         )
 
 
 class ContentTypeResponse(BaseModel):
-    type: ContentType
+    type: str
     label: str
     audience: Audience
+    engine: Engine
     made_from_a_plan_version: bool
     spec: SpecResponse
 
     @classmethod
-    def of(cls, type: ContentType, spec: ContentSpecification) -> ContentTypeResponse:
+    def of(cls, type: ContentTypeDefinition, spec: ContentSpecification) -> ContentTypeResponse:
         return cls(
-            type=type,
+            type=type.slug,
             label=type.label,
             audience=type.audience,
+            engine=type.engine,
             made_from_a_plan_version=type.made_from_a_plan_version,
             spec=SpecResponse.of(spec),
         )
 
 
+class RegisterTypeRequest(StrictRequest):
+    """A new content type for the engine to build, with its first spec."""
+
+    #: The slug, such as `worked-examples`.
+    type: str = Field(..., min_length=1, max_length=64)
+    label: str = Field(..., min_length=1, max_length=120)
+    audience: Audience
+    made_from_a_plan_version: bool = True
+    spec: SpecBody
+
+
 class GenerateContentRequest(StrictRequest):
     plan_version_id: str = Field(..., min_length=1)
-    type: ContentType
+    type: str = Field(..., min_length=1)
     level: Level = Level.CLASS
     #: The revision note's pipeline version, by date; the latest when omitted.
     pipeline: str | None = None
@@ -86,7 +114,7 @@ class GenerateContentRequest(StrictRequest):
 
 class ContentSummary(BaseModel):
     id: str
-    type: ContentType
+    type: str
     level: Level
     plan_version_id: str
     student_id: str | None

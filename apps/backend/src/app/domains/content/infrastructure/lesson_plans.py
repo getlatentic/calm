@@ -13,13 +13,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.application.ports import Approval
+from app.domains.artefacts.core.domain.types import ArtefactType
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     approve_plan_version,
 )
 from app.domains.content.application.records import ContentRecord
-from app.domains.content.domain.types import ContentType, Level
+from app.domains.content.domain.types import BuiltIn, Level
 
 #: Who made a plan, by how its first version was written.
 _ORIGIN = {
@@ -36,7 +37,8 @@ def _record(versions: list[PlanVersion]) -> ContentRecord:
     origin = _ORIGIN.get(first.source_type)
     return ContentRecord(
         content_id=latest.plan_id,
-        type=ContentType.LESSON_PLAN,
+        type=BuiltIn.LESSON_PLAN.value,
+        kind=ArtefactType.LESSON_PLAN.value,
         level=Level.CLASS,
         plan_version_id=latest.version_id,
         student_id=None,

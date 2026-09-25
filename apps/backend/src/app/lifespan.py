@@ -16,8 +16,8 @@ from app.infra.jobs.runner import Runner
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
-    """Make sure the default school exists, then run queued jobs beside the API until it stops.
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+    """Make sure the default school exists, then run queued jobs and MCP sessions until it stops.
 
     The runner claims each job and runs it in a process of its own, so requests are served
     while a long generation runs.
@@ -29,6 +29,7 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
     )
     runner = Runner(claims, CONFIG.jobs)
     running = asyncio.create_task(runner.run())
-    yield
+    async with app.state.content_mcp.session_manager.run():
+        yield
     runner.stop()
     await running

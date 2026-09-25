@@ -39,8 +39,8 @@ class LessonNoteService:
     async def _specification(self, db: AsyncSession) -> ContentSpecification:
         """The note's current stored specification; the seed when none is wired."""
         if self._specifications is None:
-            return seed_specification(ArtefactType.LESSON_NOTE)
-        return await self._specifications.current(db, ArtefactType.LESSON_NOTE)
+            return seed_specification(ArtefactType.LESSON_NOTE.value)
+        return await self._specifications.current(db, ArtefactType.LESSON_NOTE.value)
 
     async def draft(self, *, db: AsyncSession, plan_version_id: str) -> StoredLessonNote:
         """Draft a note from the plan and store it pending. The model runs with no write open."""

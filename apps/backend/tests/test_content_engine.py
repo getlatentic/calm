@@ -1,0 +1,214 @@
+"""The content engine end to end in process: register a type, build it and revise it
+through the real MCP server, and store it as content like every other type.
+
+Only the model is stood in for, by a writer that calls the same MCP tools a model does.
+"""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+from mcp import Client
+from mcp.shared.exceptions import MCPError
+
+from app.domains.content.application.errors import ContentError
+from app.domains.content.application.generation import GenerationChoices
+from app.domains.content.domain.types import Audience, BuiltIn, Engine, Level
+from app.domains.content.infrastructure.catalogue import build_content_catalogue
+from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
+from app.domains.content_engine.domain.draft import DraftError
+from app.domains.content_engine.infrastructure.engine import (
+    EngineIncompleteError,
+    EngineRefusedError,
+)
+from app.domains.content_engine.infrastructure.generator import EngineGenerator
+from app.domains.content_engine.infrastructure.wiring import build_drafting_service
+from app.domains.content_engine.mcp.caller import as_the_app
+from tests.content_engine_support import (
+    NOTE_S1,
+    PLAN,
+    SPEC,
+    TYPE,
+    ScriptedWriter,
+    engine_over,
+    part,
+    seed_lesson,
+    server_over,
+)
+
+pytestmark = pytest.mark.asyncio
+
+
+async def test_a_registered_type_is_listed_with_its_part_schema(db) -> None:  # type: ignore[no-untyped-def]
+    await seed_lesson(db)
+
+    types = await build_content_catalogue().types(db)
+
+    assert [t.slug for t, _ in types] == [*(b.value for b in BuiltIn), TYPE]
+    definition, spec = types[-1]
+    assert (definition.kind, definition.engine, definition.audience) == (
+        "worked_examples",
+        Engine.MCP,
+        Audience.LEARNER,
+    )
+    assert spec.unit is not None and spec.unit.value == "plan_step"
+    assert spec.structure[0] == "title: A heading for the learner"
+
+
+@pytest.mark.parametrize(
+    ("slug", "fields", "status"),
+    [
+        (TYPE, SPEC, 409),
+        ("lesson-note", SPEC, 409),
+        ("Bad Slug", SPEC, 422),
+        ("no-parts", {**SPEC, "unit": None, "parts": None, "structure": ["x"]}, 422),
+        ("learner-level", {**SPEC, "levels": ["learner_level"], "adaptable": ["depth"]}, 422),
+    ],
+)
+async def test_a_type_that_cannot_be_built_is_refused(db, slug, fields, status) -> None:  # type: ignore[no-untyped-def]
+    await seed_lesson(db)
+
+    with pytest.raises(ContentError) as refused:
+        await build_content_catalogue().register(
+            db,
+            slug=slug,
+            label="Anything",
+            audience=Audience.LEARNER,
+            made_from_a_plan_version=True,
+            spec_fields=fields,
+            created_by="Researcher",
+        )
+
+    assert refused.value.status_code == status
+
+
+async def test_a_built_in_type_takes_no_part_schema(db) -> None:  # type: ignore[no-untyped-def]
+    await seed_lesson(db)
+    catalogue = build_content_catalogue()
+    note = await catalogue.current(db, BuiltIn.LESSON_NOTE.value)
+
+    with pytest.raises(ContentError, match="built-in type's spec has no parts"):
+        await catalogue.add(
+            db,
+            BuiltIn.LESSON_NOTE.value,
+            {**note.to_record(), "unit": "plan_step", "parts": SPEC["parts"]},
+            "Researcher",
+        )
+
+
+async def test_the_app_builds_a_type_through_mcp_and_stores_it_as_pending_content(db) -> None:  # type: ignore[no-untyped-def]
+    await seed_lesson(db)
+    writer = ScriptedWriter(
+        {"s1": [{"title": "No examples"}, part("Same bottom")], "s2": [part("Mixed")]}
+    )
+
+    built = await engine_over(db, writer).build(type=TYPE, plan_version_id=PLAN)
+
+    assert writer.refusals == [
+        "Error executing tool add_part: the part does not match the schema: "
+        "examples: Field required"
+    ]
+    assert [unit["unit_id"] for unit in writer.seen["draft"]["units"]] == ["s1", "s2"]
+    assert writer.seen["draft"]["brief"]["audience"].endswith("revising at home")
+    assert [step["lesson_note"] for step in writer.seen["lesson"]["steps"]] == [NOTE_S1, ""]
+    record = await SqlAlchemyContentRecords().get(db, built.content_id)
+    assert record is not None
+    assert (record.type, record.kind, record.review_status, record.version) == (
+        TYPE,
+        "worked_examples",
+        "pending",
+        1,
+    )
+    assert record.provenance["specification"] == {"kind": "worked_examples", "revision": 1}
+    assert [s["part"]["title"] for s in record.manifest["sections"]] == ["Same bottom", "Mixed"]
+
+
+async def test_a_revision_reopens_the_parts_and_stores_the_next_version(db) -> None:  # type: ignore[no-untyped-def]
+    await seed_lesson(db)
+    first = await engine_over(db, ScriptedWriter({"s1": [part("A")], "s2": [part("B")]})).build(
+        type=TYPE, plan_version_id=PLAN
+    )
+    reviser = ScriptedWriter({"s2": [part("B, simpler")]}, revise=True)
+
+    revised = await engine_over(db, reviser).build(
+        type=TYPE, plan_version_id=PLAN, content_id=first.content_id, feedback="Simpler s2."
+    )
+
+    assert revised.content_id == first.content_id
+    assert reviser.seen["feedback"] == "Simpler s2."
+    assert all(unit["has_part"] for unit in reviser.seen["draft"]["units"])
+    record = await SqlAlchemyContentRecords().get(db, first.content_id)
+    assert record is not None
+    assert (record.version, record.review_status) == (2, "pending")
+    assert [s["part"]["title"] for s in record.manifest["sections"]] == ["A", "B, simpler"]
+
+
+async def test_a_draft_the_writer_leaves_unfinished_is_never_submitted(db) -> None:  # type: ignore[no-untyped-def]
+    await seed_lesson(db)
+
+    with pytest.raises(EngineIncompleteError, match="s2"):
+        await engine_over(db, ScriptedWriter({"s1": [part("Only one")]})).build(
+            type=TYPE, plan_version_id=PLAN
+        )
+
+    assert (
+        await SqlAlchemyContentRecords().find(
+            db, plan_version_id=PLAN, type=TYPE, level=None, student_id=None
+        )
+        == []
+    )
+
+
+async def test_a_concluded_lesson_takes_no_draft(db) -> None:  # type: ignore[no-untyped-def]
+    await seed_lesson(db, concluded=True)
+
+    with pytest.raises(EngineRefusedError, match="concluded"):
+        await engine_over(db, ScriptedWriter({})).build(type=TYPE, plan_version_id=PLAN)
+
+
+async def test_the_engine_builds_only_engine_types(db) -> None:  # type: ignore[no-untyped-def]
+    await seed_lesson(db)
+
+    with pytest.raises(EngineRefusedError, match="generator of its own"):
+        await engine_over(db, ScriptedWriter({})).build(
+            type=BuiltIn.LESSON_NOTE.value, plan_version_id=PLAN
+        )
+
+
+async def test_the_content_service_generates_an_engine_type_at_class_level_only(db) -> None:  # type: ignore[no-untyped-def]
+    await seed_lesson(db)
+    generator = EngineGenerator(
+        engine_over(db, ScriptedWriter({"s1": [part("A")], "s2": [part("B")]}))
+    )
+
+    content_id = await generator.generate(
+        db, plan_version_id=PLAN, type=TYPE, level=Level.CLASS, choices=GenerationChoices()
+    )
+
+    assert content_id.startswith("AT-")
+    with pytest.raises(ContentError, match="class_level_only"):
+        generator.check(Level.LEARNER, GenerationChoices())
+
+
+async def test_an_outside_client_without_an_access_code_is_refused(db) -> None:  # type: ignore[no-untyped-def]
+    await seed_lesson(db)
+
+    async with Client(server_over(db)) as client:
+        started = await client.call_tool("start_draft", {"type": TYPE, "plan_version_id": PLAN})
+        with pytest.raises(MCPError, match="Sign in"):
+            await client.read_resource("content-types://?engine=mcp")
+
+    assert started.is_error
+    assert "Sign in" in started.content[0].text  # type: ignore[union-attr]
+
+
+async def test_a_draft_belongs_to_whoever_started_it(db) -> None:  # type: ignore[no-untyped-def]
+    await seed_lesson(db)
+    with as_the_app():
+        async with Client(server_over(db)) as client:
+            started = await client.call_tool("start_draft", {"type": TYPE, "plan_version_id": PLAN})
+    draft_id = json.loads(started.content[0].text)["draft_id"]  # type: ignore[union-attr]
+
+    with pytest.raises(DraftError, match="no draft"):
+        await build_drafting_service().read(db, draft_id=draft_id, by="code|someone-else")
