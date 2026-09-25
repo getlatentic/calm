@@ -1,7 +1,7 @@
 """Global application config (non-secret tunables).
 
-Secrets stay in the environment (API keys, DB credentials — litellm reads
-OPENROUTER_API_KEY from env, DB creds via app/db/config.py). Everything else —
+Secrets stay in the environment (API keys, DB credentials — the LLM keys are
+named in app/infra/llm_models.py, DB creds via app/db/config.py). Everything else —
 model name, generation modes, loop bounds, paths — lives here in code so the
 environment stays small and config is discoverable in one place.
 

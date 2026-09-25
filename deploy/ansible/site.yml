@@ -18,7 +18,8 @@
         that:
           - vault_file is file
           - db_password != 'CHANGE_ME'
-        fail_msg: "Create {{ vault_file }} with db_password and the other secrets (README: Configure)."
+          - bedrock_mantle_api_key != 'CHANGE_ME'
+        fail_msg: "Put db_password, bedrock_mantle_api_key and the other secrets in {{ vault_file }} (README: Configure)."
 
     - name: Production deploys a release tag
       ansible.builtin.assert:

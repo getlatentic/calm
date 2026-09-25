@@ -81,9 +81,10 @@ db_password: CHANGE_ME # put the real value in an ansible-vault file
 db_port: 3306
 
 
-# ── LLM provider (copy real values from apps/backend/.env) ──────────────────
-openrouter_api_key: CHANGE_ME # vault this too
-dspy_model: CHANGE_ME
+# ── LLM provider ─────────────────────────────────────────────────────────────
+# The generator's key on Bedrock mantle (HOSTS in src/app/infra/llm_models.py).
+# The models themselves are set in code. Vault it.
+bedrock_mantle_api_key: CHANGE_ME
 
 # ── Hugging Face (the seed chain fetches the gated MSc study datasets) ──────
 # A read token from an account granted access to tosinamuda/ng-jss1-math-*. Vault it.

@@ -69,8 +69,7 @@ The play loads the file for the host, and stops if the file is missing.
 | Variable | Value |
 | --- | --- |
 | `db_password` | The password of the instance database user. Use a different password for each instance. |
-| `openrouter_api_key` | Copy it from `apps/backend/.env`. |
-| `dspy_model` | Copy it from `apps/backend/.env`. |
+| `bedrock_mantle_api_key` | The generator key. Copy `BEDROCK_MANTLE_API_KEY` from `apps/backend/.env`. The API does not start without it. |
 | `hf_token` | A Hugging Face read token with access to the gated `tosinamuda/ng-jss1-math-*` datasets |
 | `cors_allowed_origins` | The frontend origins of the instance (see [CORS](#cors)) |
 | `db_backup_deploy_key` | Only with `db_backup_git_repo` (see [Database backups](#database-backups)) |
@@ -86,8 +85,7 @@ ansible-vault view greencloud-staging.vault.yml --vault-password-file ~/.config/
 ```yaml
 # greencloud-staging.vault.yml
 db_password: "..."            # openssl rand -hex 24
-openrouter_api_key: "..."
-dspy_model: "..."
+bedrock_mantle_api_key: "..."
 hf_token: "..."
 cors_allowed_origins: "https://*.lpcg.pages.dev"
 ```

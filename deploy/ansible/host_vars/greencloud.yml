@@ -6,7 +6,7 @@
 # touches the other sites.
 #
 # Production deploys a release tag only: -e release_tag=vYYYY.MM.DD.
-# Secrets (db_password, openrouter_api_key, dspy_model, hf_token,
+# Secrets (db_password, bedrock_mantle_api_key, hf_token,
 # cors_allowed_origins) are in greencloud.vault.yml (gitignored), which the
 # play loads for this host.
 
