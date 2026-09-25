@@ -1,7 +1,7 @@
 """Bake-off runner: execute strategy cells over the frozen eval set and report.
 
 Implements the measurement protocol from
-`docs/lesson-plan-strategy-experiment-preregistration.md`:
+`planning/backend/lesson-plan-strategy-experiment-preregistration.md`:
 
   * loads the frozen eval_set.json (stratified subtopics → LessonPeriod ids);
   * builds the SAME generation payloads production uses

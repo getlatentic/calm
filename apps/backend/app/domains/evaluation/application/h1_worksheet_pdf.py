@@ -3,12 +3,9 @@
 **FROZEN FALLBACK — do not grow.** The active rater-pack renderer is WeasyPrint
 (``worksheet_html/renderer.py``); this reportlab implementation is kept as a
 fallback for environments without the WeasyPrint native libs (Pango, cairo,
-gdk-pixbuf, fontconfig, HarfBuzz — see ``apps/backend/AGENTS.md``). The 1000+
-LOC reflect reportlab's flow-element verbosity, not application complexity.
-
-Per the audit-remediation todo P2.7: this module is **explicitly fenced from the
-~400 LOC trip-wire**. New rater-pack work goes in the WeasyPrint renderer; only
-bug fixes that keep WeasyPrint + reportlab outputs in parity belong here.
+gdk-pixbuf, fontconfig, HarfBuzz — see ``worksheet_html/README.md``). New rater-pack
+work goes in the WeasyPrint renderer; only bug fixes that keep WeasyPrint + reportlab
+outputs in parity belong here.
 """
 
 from __future__ import annotations

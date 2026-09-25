@@ -7,7 +7,7 @@ survey) into exactly the `results` the personalisation pipeline consumes:
                      "confidence?","perceived_difficulty?","misconception_code?"}, ...]}
 
 This is the bridge from the student-facing exit assessment to ObjectiveLearnerState
-(LearnerStateService) -> SectionPersonalisationPolicy -> P1 personalisation.
+(LearnerStateService) -> the SectionPersonalisation signature -> P1 personalisation.
 """
 
 from __future__ import annotations

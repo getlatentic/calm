@@ -12,16 +12,11 @@ DEFAULT_SCHOOL_CODE = "DEFAULT"
 DEFAULT_SCHOOL_NAME = "Plan-to-Tutor Default School"
 
 
-async def ensure_runtime_schema(
+async def ensure_default_school(
     *,
     session: AsyncSession,
 ) -> None:
-    """Runtime **seed** only — the schema is owned by Alembic.
-
-    Run ``alembic upgrade head`` to create/upgrade tables (the migration chain is
-    self-sufficient from the squashed baseline). This step only backfills the
-    default school/class identity for the demo/dev environment.
-    """
+    """Make sure the default school and its class exist, for a new or development database."""
     await _backfill_school_and_class_identity(session)
 
 

@@ -16,7 +16,7 @@ uv run pytest                          # the tests (one run at a time: they shar
 | `app/main.py` | The entry point: prepares the environment and builds the app. |
 | `app/server.py` | The HTTP app: CORS, static files, error mapping, the router. |
 | `app/router.py` | Every route, gathered from the domains in one list. |
-| `app/lifespan.py` | Startup and shutdown: the schema check and the job runner. |
+| `app/lifespan.py` | Startup and shutdown: the default school and the job runner. |
 | `app/dspy_setup.py` | The model client and the callbacks on every model call. |
 | `app/config.py` | Every tunable and path, in code. Only secrets come from the environment. |
 | `app/domains/<domain>/` | One folder per domain: `api/` (routes), `application/` (use cases), `domain/` (rules), `infrastructure/` (database, model calls). |

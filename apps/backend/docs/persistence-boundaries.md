@@ -1,106 +1,103 @@
-# Backend Persistence Boundaries
+# Backend persistence boundaries
 
-This is the canonical rule for persistence-facing code under `apps/backend/`.
+How data access and transactions cross the layers under `app/domains/`. Store and reader
+naming lives in [`application-boundaries.md`](application-boundaries.md#stores-and-readers).
 
 ## Rule
 
-Application use cases receive persistence **capabilities**, never a raw database mechanism.
-An `AsyncSession` is created at a composition root, bound to SQLAlchemy adapters there, and
-kept inside those adapters for the lifetime of one unit of work.
+A use case receives persistence **capabilities**: readers and stores. It never receives an
+`AsyncSession`.
 
 ```text
-API dependency or worker composition root
-  -> open a SQLAlchemy-backed store
-  -> pass a narrow reader port or the store to the use case
-  -> use case names the business transaction boundary
-  -> store commits explicitly; context rolls back on error
+composition root (api/deps.py, a job's wiring)
+  -> open a SQLAlchemy-backed store on one session
+  -> pass a reader or the store to the use case
+  -> the use case decides when the business transaction commits
+  -> the store commits; on error, the store's context rolls back
 ```
 
-## Read and write contracts
+## Read-only use cases receive readers
 
-### Read-only use cases receive narrow ports
-
-A read-only use case receives the smallest role interface that describes the reads it
-needs. It must not receive commit or rollback capability.
+A read-only use case receives the smallest protocol that describes its reads. It gets no
+`commit` and no `rollback`.
 
 ```python
-class H1InputsReader(Protocol):
-    async def experiment_for_execution(self, execution_id: str) -> ExperimentRecord | None: ...
-
-    async def plan_version(self, plan_version_id: str) -> PlanVersionRecord | None: ...
+class PlanApprovalReader(Protocol):
+    async def get_plan_version(self, plan_version_id: str) -> LaunchPlanRecord | None: ...
 
 
-async def load_h1_experiment(
-    inputs: H1InputsReader,
-    execution_id: str,
-) -> H1ExperimentInput:
-    ...
+async def ensure_plan_is_approved(reader: PlanApprovalReader, experiment: Experiment) -> None: ...
 ```
 
-### Transactional use cases receive a store
+Source: `app/domains/experiments/application/launch_policy.py`.
 
-An operation that must make several writes atomic receives a unit-of-work/store exposing
-only the participating capabilities plus explicit `commit` and `rollback` operations.
+## Transactional use cases receive a store
+
+An operation whose writes must be atomic receives a store. The store exposes only the
+capabilities in that transaction, plus `commit` and `rollback`.
 
 ```python
 class ExecutionLaunchStore(Protocol):
     @property
-    def executions(self) -> ExecutionLifecycle: ...
+    def experiments(self) -> LaunchExperiments: ...
 
     @property
-    def outbox(self) -> ExecutionOutbox: ...
+    def executions(self) -> LaunchExecutions: ...
+
+    @property
+    def jobs(self) -> LaunchJobs: ...
 
     async def commit(self) -> None: ...
 
     async def rollback(self) -> None: ...
 ```
 
-The application use case decides **when** its business transaction commits. The store owns
-**how** that commit happens. Store context managers roll back on error and never auto-commit;
-an omitted commit must not silently persist data.
+Source: `app/domains/experiments/application/launch_ports.py`.
 
-## Repository and port size
+The use case decides **when** to commit. The store decides **how**.
 
-Ports are role-specific, not mirrors of a database, ORM repository, table, or domain folder.
+- A store context rolls back on error and never commits on its own. If nobody calls
+  `commit`, nothing persists. `tests/test_experiment_persistence_boundaries.py` holds
+  `open_experiment_store` to this.
+- Opening a store opens the transaction. H1 opens two stores, so that minutes of model calls
+  hold no transaction open.
 
-- Group methods that change for the same use case or business responsibility.
-- Do not accumulate unrelated workspace, plan, execution, learner, packet, and artefact
-  operations in one application port.
-- Do not create one protocol or implementation class per method.
-- One SQLAlchemy adapter may structurally satisfy several narrow protocols.
-- Split the concrete adapter only when its persistence responsibilities, read model, or
-  resource lifecycle genuinely differ.
+## Background jobs
 
-File size is evidence to investigate, not the decision rule. The test is whether a caller
-can name the single role it depends on without gaining unrelated capabilities.
+A job is a row in the MySQL `jobs` table (`app/infra/jobs/models.py`).
+
+- Queue a job in the same transaction as the change that asks for it: `store.jobs.add(...)`,
+  or `JobQueue.add` on the request session (`app/infra/jobs/deps.py`).
+- The job and the change then commit together, or neither commits.
+- Use `JobQueue.submit` only when the job is the whole transaction.
+- Use `JobQueue.ensure` to follow an unfinished job of the same kind and subject.
+
+## Repositories and ports
+
+- A repository runs reads and stages writes. It never commits a transaction that a wider use
+  case owns. `tests/test_experiment_repository_commit_census.py` holds `ExperimentRepository`
+  to this.
+- Some repositories outside `experiments` commit. Do not copy them.
+
+- A port describes one caller role. It never mirrors a table, an ORM repository or a domain
+  directory.
+- Group the methods that change for the same use case.
+- Write no protocol or class per method.
+- One SQLAlchemy adapter may satisfy many role protocols. Split the adapter only when its
+  persistence duties, read model or resource lifecycle differ.
+
+The test is whether a caller can name the one role it depends on without gaining unrelated
+capabilities.
 
 ## Boundary constraints
 
-- `AsyncSession`, SQLAlchemy statements, `commit`, `flush`, and `rollback` implementation
-  details stay in composition roots and infrastructure adapters.
-- Application and domain signatures use internal records, identifiers, and domain values;
-  new ORM-row crossings are forbidden.
-- Repositories run reads and stage writes. They do not independently commit a
-  transaction owned by a wider use case.
-- Cross-domain writes that must be atomic are exposed through capabilities bound to the same
-  store/session; do not pass the session across a domain boundary.
-- Queue publication coupled to a database state transition uses a transactional outbox;
-  `commit()` followed by direct broker publication is not an atomic handoff.
-- FastAPI dependency functions and worker wiring are composition roots. Routes and task use
-  cases receive finished ports/stores rather than forwarding `AsyncSession` through the call
-  chain.
+- `AsyncSession`, SQLAlchemy statements, `commit`, `flush` and `rollback` stay in composition
+  roots and `infrastructure/` adapters.
+- Application and domain signatures use internal records, identifiers and domain values.
+  The census row `application_signatures_returning_orm` holds ORM-row signatures to a
+  falling ceiling.
 
-## Review check
-
-Before accepting persistence-related backend code, answer all of these:
-
-1. Can the use case be tested with fake ports or a fake store and no SQLAlchemy session?
-2. Does a read-only function lack commit capability?
-3. Is one business transaction represented by one store, with an explicit commit?
-4. Do ORM rows stop at the infrastructure boundary?
-5. Does each port describe one caller role instead of reproducing a large repository API?
-6. Can one existing adapter satisfy multiple role protocols without wrapper classes?
-7. If database state triggers asynchronous work, can a crash between commit and publish be
-   recovered from the outbox?
-
-If any answer is no, the persistence boundary is incomplete even when a `Protocol` exists.
+- Writes in two domains that must be atomic go through capabilities bound to one store and
+  one session. A use case never passes the session across a domain boundary.
+- FastAPI dependency functions and job wiring are composition roots. Routes and job handlers
+  receive finished readers and stores.

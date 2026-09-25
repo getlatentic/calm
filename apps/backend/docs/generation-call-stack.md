@@ -1,392 +1,315 @@
-# How a pack gets generated: entry point → DSPy call
+# Generation call stack
 
-One question this answers: **when I run C2, which model call happens, with what in it, and
-who decided?** Follow it top to bottom without searching the repository.
+This document traces a revision pack from the HTTP request to the DSPy call.
+To run an evaluation, see [`experiments/h1_condition_eval/HANDOFF.md`](../experiments/h1_condition_eval/HANDOFF.md).
 
-The short version: **the code path is identical for C0–C3.** No branch anywhere says
-`if condition == "C2"`. A condition is a data record — a `ConditionProfile` — and it
-changes the pack by changing what the *request builder* is allowed to put in the request
-and whether the *finalise* step runs. C4 and P0 make no model call at all.
+- Every generation runs as a job, in a process of its own.
+- C0–C3 take one code path, and no branch tests a condition label.
+- A condition is data: a `ConditionProfile`. Its `generation_policy()` sets the request contents and the validation.
+- C4 and P0 make no model call.
 
-Companion to `.internal/docs/h1-story-refactor-handoff.md` (untracked) (why the code
-is shaped this way) and
-[`experiments/h1_condition_eval/HANDOFF.md`](../experiments/h1_condition_eval/HANDOFF.md)
-(how to run an evaluation).
+Path legend:
 
----
+| Path starts with | Relative to |
+| --- | --- |
+| `app/`, `experiments/h1_condition_eval/`, `tests/` | `apps/backend/` |
+| `application/`, `infrastructure/`, `domain/` | `app/domains/artefacts/types/post_class_review_pack/` |
+| anything else | `app/domains/` |
 
-## 1. The two entry points
+## 1. Jobs
 
-### API — a researcher clicks "run"
-
-```
-POST /experiments/{experiment_id}/executions          api/routes.py :: create_experiment_execution
-  └─ LaunchExecution(...)                             application/execution_launch.py
-       ├─ launch_policy                               the rules: is this experiment runnable
-       ├─ create_execution(...)                       the ExperimentExecution row (status QUEUED)
-       └─ jobs.add("experiments.run_conditioned_execution", execution_id)
-                                                      → a jobs row, in the same commit
-─────────────────────────────── process boundary ───────────────────────────────
-The API's job runner claims the row and runs it in a process of its own:
-  run_job(...)                                        app/infra/jobs/process.py
-    └─ run_in_worker(conduct_conditioned_execution(execution_id, redelivered=...))
-```
-
-`redelivered` is true when an earlier run of the job was cut short, and it is what entitles
-the job to claim an execution already marked RUNNING — a first run finding RUNNING is a
-duplicate, not a crash to recover.
-
-### CLI — the research harness
-
-```
-uv run python -m experiments.h1_condition_eval.runner --lessons ... --conditions C0 C1 C2 C3
-  └─ main()                                           experiments/h1_condition_eval/runner.py
-       └─ asyncio.run(run_evaluation(RunConfig(...)))
+```text
+route handler
+  └─ JobQueue(db).add / submit / ensure(kind, *args, subject=...)    app/infra/jobs/queue.py
+       └─ one row in the `jobs` table, QUEUED, committed with the caller's transaction
+─────────────────────────────── API process ───────────────────────────────
+lifespan()                                                            app/lifespan.py
+  └─ Runner(JobClaims(...), CONFIG.jobs).run()                        app/infra/jobs/runner.py
+       └─ every poll_seconds: JobClaims.claim() → RUNNING, attempts + 1   app/infra/jobs/claims.py
+            └─ multiprocessing "spawn" → Process(target=run_job)
+─────────────────────────────── job process ───────────────────────────────
+run_job(claimed, kind, config, runner_pid)                            app/infra/jobs/process.py
+  ├─ _prepare_process()          logging, dspy.configure(lm=build_dspy_lm())
+  ├─ _keep_claim thread          renews the lease; exits when the claim or the runner is gone
+  ├─ run_in_worker(handler(*args[, redelivered=...]))                app/infra/worker_async.py
+  └─ _record(SUCCEEDED | FAILED)
 ```
 
-The harness skips the job queue and the execution row entirely and drives the same workflow
-objects in-process. What it varies is the **composition**, not the workflow's inputs:
-`--generator`, `--signatures`, `--model`, `--repeats` and `--temperature` decide which
-collaborators `generator_arms.py` builds, exactly where `deps.py` builds the live ones for
-production. The first two decide which signature reaches the model — see §3.
-Neither path can reach a treatment the other cannot express through those constructors,
-and the arms that change what the model is shown are typed (`ContractMode`,
-`FigureSource`) rather than passed as loose strings. **Everything below the workflow
-boundary is shared**, so a harness result and a production result come out of the same
-code.
+Queue:
 
----
+- `KINDS` in `app/infra/jobs/kinds.py` maps each kind to a `module:function` handler.
+- `JobQueue.ensure()` returns the unfinished job for the same `(kind, subject)`, or queues one.
+- A client follows a job with `GET /jobs/{job_id}`, or `GET /jobs?kind=...&subject=...`.
 
-## 2. Job → the hypothesis use case
+Runner:
 
+- `JobsConfig` in `app/config.py` sets `slots` (4), the poll interval, the lease, the heartbeat and the time limit.
+- A process that ends with no recorded outcome goes back to QUEUED, up to the `runs` of its kind.
+- A job with a lapsed lease is claimable again.
+- `redelivered` goes only to kinds with `told_of_rerun=True`. It is true from the second run.
+
+| Job kind | Queued by | Handler |
+| --- | --- | --- |
+| `experiments.run_conditioned_execution` | `LaunchExecution` (`POST /experiments/{id}/executions`) | `experiments/application/conditioned_execution.py:conduct_conditioned_execution` |
+| `experiments.retry_condition_run` | `retry_condition` (`POST /experiments/{id}/conditions/{code}/retry`) | `experiments/application/condition_retry.py:retry_failed_condition` |
+| `content.generate` | `POST /content` | `content/jobs.py:generate_content` |
+| `assessments.generate_student_pack` | `LearnerPackGate` via `StudentPackGenerationJobService.enqueue` | `assessments/jobs.py:generate_student_pack` |
+| `lesson_plans.generate` | `POST /artefacts/lesson-plans/generate` | `artefacts/types/lesson_plan/jobs.py:generate_lesson_plan` |
+| `experiments.author_plan` | `POST /experiments/{id}/plan` | `experiments/jobs.py:draft_experiment_plan` |
+
+The synthetic kinds (`assessments.synthetic_students`, `evaluation.synthetic_*`) also run through this queue.
+
+## 2. Experiment launch
+
+```text
+POST /experiments/{experiment_id}/executions         experiments/api/routes.py :: create_experiment_execution
+  └─ LaunchExecution(store)(LaunchExecutionInput)    experiments/application/execution_launch.py
+       ├─ ensure_plan_is_approved, ensure_no_generation_in_flight,
+       │  ensure_h1_conditions_unfrozen (H1)          experiments/application/launch_policy.py
+       ├─ create_execution(...)                      the ExperimentExecution row, set to QUEUED
+       ├─ store.jobs.add(RUN_CONDITIONED_EXECUTION, execution_id, subject=execution_id)
+       └─ store.commit()                             the row and its job in one commit
 ```
-conduct_conditioned_execution(execution_id)           application/conditioned_execution.py
-  ├─ open_execution_context()                         infrastructure/execution_context.py
-  │    └─ one AsyncSession → ExperimentStore + ExcerptsPort
-  ├─ claim_execution(store, id, redelivered)           QUEUED/redelivered-RUNNING → RUNNING
-  ├─ run_hypothesis(...)
-  │    └─ hypothesis_run(...)                          match on execution.hypothesis
-  │         ├─ H1 → run_h1_execution(store, excerpts, execution, config, runner=build_h1_experiment())
-  │         └─ H2 → run_h2_execution(store, excerpts, execution, config, runner=build_h2_experiment())
+
+The job process then runs the handler:
+
+```text
+conduct_conditioned_execution(execution_id, redelivered=...)   experiments/application/conditioned_execution.py
+  ├─ open_execution_context()                        experiments/infrastructure/execution_context.py
+  ├─ claim_execution(store, id, redelivered)         experiments/application/execution_lifecycle.py
+  ├─ progress_publisher(...)                         live progress for the experiment
+  ├─ run_hypothesis(...) → hypothesis_run(...)       match on execution.hypothesis
+  │    ├─ H1 → run_h1_execution(..., runner=build_h1_experiment())
+  │    └─ H2 → run_h2_execution(..., runner=build_h2_experiment())
   └─ asyncio.shield(_finalize(execution_id, completion))
 ```
 
-Two details worth knowing:
+- `claim_execution` skips a terminal row. It skips a RUNNING row unless `redelivered` is true.
+- `hypothesis_run` builds only the selected hypothesis. It builds the runner only when `conduct()` runs, because the build opens a language model.
+- `_finalize` writes the terminal status through a new session, under `asyncio.shield`. A failed or cancelled attempt still leaves a terminal row.
 
-- **Only the selected hypothesis is built**, and its runner only when `conduct()` runs —
-  `build_h1_experiment()` constructs the DSPy modules, and constructing one opens a
-  language model.
-- **`_finalize` runs outside the attempt's own unit of work**, on a fresh session and
-  under `asyncio.shield`. If the attempt's session is poisoned, the terminal write must
-  still land, or the row stays RUNNING and nothing ever retries it.
+## 3. H1: C0 to C4
 
----
-
-## 3. H1: C0 → C4
-
-```
-run_h1_execution(...)                                 application/h1_execution.py
-  ├─ load_h1_experiment(...)  → H1ExperimentInput(run, lesson, design)
-  └─ H1Experiment.run(experiment=...)                 experiments/review_pack_study/h1/experiment.py
-       │
-       ├─ OUTER LOOP — one condition at a time, awaited before the next
-       │  for condition in design.conditions_to_generate():        # C0, C1, C2, C3
-       │     └─ self._generate(experiment, condition)              # wrapped in a Result
-       │          └─ GenerateBaseReviewPack.generate(profile=profile_for(H1, condition), ...)
-       │               └─ INNER LOOP — every unit of THIS condition, concurrently
-       │
-       ├─ _forked_packs(packs, design.conditions_to_fork())        # C4 ← C3's pack OBJECT
-       └─ record_condition_runs(...)                               # 5 rows, one atomic batch
+```text
+run_h1_execution(...)                                experiments/application/h1_execution.py
+  ├─ load_h1_experiment(...) → H1ExperimentInput(run, lesson, design)
+  └─ H1Experiment.run(experiment=...)                experiments/review_pack_study/h1/experiment.py
+       ├─ for condition in design.conditions_to_generate():      # C0, C1, C2, C3, one at a time
+       │    └─ _generate(...) → Result
+       │         └─ GenerateBaseReviewPack.generate(
+       │                policy=profile_for(H1, condition).generation_policy(), ...)
+       ├─ _forked_packs(packs, design.conditions_to_fork())      # C4 gets C3's pack object
+       └─ _save_condition_runs(...) → record_condition_runs(...) # one atomic batch
 ```
 
-**Two nested loops, and they run differently.** The outer one is sequential — a condition's
-pack is complete before the next condition starts, so C0…C3 are four separate passes over
-the lesson. The inner one is an `asyncio.gather`, so a condition's sections are written
-concurrently, one model call per unit. A six-objective lesson under C0–C3 is therefore four
-rounds of six concurrent generation calls, not twenty-four at once — plus C3's critic and
-repair passes on top of its own round.
+- The outer loop is sequential, and the inner loop (below) gathers the units of one condition.
+- `conditions_to_generate()` and `conditions_to_fork()` read `generated_by` on each profile. C4 has `generated_by=ConditionCode.C3`.
+- Each condition returns a `Result`, so one failure keeps the other packs (`AllConditionsGenerated | SomeConditionsFailed`).
+- The harness (`experiments/h1_condition_eval/execution.py`) uses no job. It gathers all (lesson, condition) cells behind `asyncio.Semaphore(6)`.
 
-The harness is the exception: it gathers every (lesson × condition) cell at once behind
-`asyncio.Semaphore(6)`, so there the outer loop fans out too. Nothing below the cell
-changes — each still gathers its own units.
+### The path all four conditions take
 
-`conditions_to_generate()` / `conditions_to_fork()` are derived from each profile's
-`generated_by` field, not from a hardcoded list. C4's profile says
-`generated_by=ConditionCode.C3`, which is the whole reason it forks.
-
-Each condition is wrapped in a `Result`, so **one condition failing does not lose its
-siblings** — the verdict is `AllConditionsGenerated | SomeConditionsFailed`.
-
-### The one path all four conditions take
-
-```
-GenerateBaseReviewPack.generate(...)                   post_class_review_pack/application/generate_base.py
-  ├─ BaseReviewPackRequestBuilder.build(profile=..., session_plan=..., sources=...)
-  │     └─► the profile decides WHAT GOES IN the request        ← the only place conditions differ
-  │
-  ├─ capture_prompt_provenance()                      records every signature used
-  ├─ asyncio.gather(                                  ← THE INNER LOOP: all sections concurrently
-  │     SectionGenerator.generate_section(request=request, unit=unit)   ← a PORT, not a class
-  │     for unit in request.units
-  │  )
-  └─ FinaliseReviewPack.finalise(profile=..., request=..., sections=...)
+```text
+GenerateBaseReviewPack.generate(session_plan, policy, sources, specification)
+                                                     application/generate_base.py
+  ├─ BaseReviewPackRequestBuilder.build(...)         the policy decides what goes in the request
+  └─ with capture_prompt_provenance():
+       ├─ asyncio.gather(generator.generate_section(request, unit) for unit in request.units)
+       └─ FinaliseReviewPack.finalise(policy, request, sections)
 ```
 
-### Why that call appears twice
+`generator` is a `SectionGenerator`, a `Protocol` in `application/section_generation.py`.
+These classes implement it:
 
-`SectionGenerator.generate_section` and `GenerateSection.generate_section` are the same call
-seen from either side of one seam — the port and the thing plugged into it:
+| Class | Where it is used |
+| --- | --- |
+| `ComposeSection` (`infrastructure/dspy/compose_section.py`) | Production, and the harness arms `compose`, `compose-v2`, `compose-read` |
+| `GenerateSection` (`infrastructure/dspy/generate_section.py`) | The harness arm `packed` |
+| `GenerateSectionFromSources` | The harness arms `agentic*` |
+| `EchoModel` (`tests/condition_leakage_support.py`) | Tests, with no provider |
 
-- **`SectionGenerator`** (`application/section_generation.py`) is a `Protocol`. It is what the workflow
-  depends on and all it knows: one unit in, one section out.
-- **`GenerateSection`** (`infrastructure/dspy/generate_section.py`) is the live `dspy.Module` that
-  satisfies it, and the only one production wires (`deps.py`).
+`infrastructure/generation_wiring.py` builds the production collaborators:
 
-The seam exists because everything behind it needs a language model: constructing one of
-these opens a provider client, so a test could not run the workflow at all without a way to
-answer the call offline. It also carries the `--generator` arms — `ComposeSection` and
-`GenerateSectionFromSources` implement the same protocol, which is how an arm swaps the whole
-generation strategy without `GenerateBaseReviewPack` knowing an arm exists. `EchoModel` in
-`tests/condition_leakage_support.py` is the fourth implementation.
+- `generator`: `ComposeSection(contract_mode="leveled", loop=dspy.ReActV2, pipeline=...)`
+- `repairer`: `RepairGeneratedSection`
+- `critic`: `CritiqueSections`
+- `personaliser`: `PersonaliseSection`
+- `reviser`: none, so validation never takes the `edit` strategy in production
 
-So: read `SectionGenerator` wherever the workflow calls it, and `GenerateSection` when you
-want to know what actually happens on the wire — the next section.
+The harness default is the same arm: `--generator compose-v2 --signatures leveled`.
+[`HARNESS-DECISION.md`](../experiments/h1_condition_eval/HARNESS-DECISION.md) records why.
 
-### …and the model call itself
+### The model call
 
-```
-GenerateSection.generate_section(request, unit)       infrastructure/dspy/generate_section.py
-  └─ with dspy.settings.context(lm=self.lm):
-       └─ self.acall(...) → aforward(...)
-            │
-            ├─ contract_mode == "shared"   (production default)
-            │    record_prompt("base_generation", WriteSection)
-            │    dspy.ChainOfThought(WriteSection).acall(**shared_inputs(request, unit))
-            │
-            └─ contract_mode == "leveled"  (harness --signatures leveled)
-                 signature = signature_for(profile)          contracts/write_section.py
-                    profile.retrieval.enabled → WriteGroundedSection
-                    otherwise                 → WriteObjectiveSection
-                 dspy.ChainOfThought(signature).acall(**leveled_inputs(...))
-       ▼
-     section_from_draft(result.section, unit) → ReviewPackSection
+```text
+ComposeSection.generate_section(request, unit)       infrastructure/dspy/compose_section.py
+  └─ aforward(...)
+       ├─ contract = composition_contract(signature_for(request.generation_policy))
+       ├─ tools = composition_tools(draft, pipeline)                 infrastructure/dspy/tools/section_draft.py
+       ├─ agent = dspy.ReActV2(contract, tools=tools, max_iters=16)
+       ├─ record_prompt(f"composition.{contract.__name__}", contract)
+       └─ run_agent_loop(agent, lm, inputs) → draft.to_section()
 ```
 
-### Which signature each condition actually uses
+- The model writes the section through tool calls on a `SectionDraft`. One unit is one agent loop of up to 16 turns.
+- `composition_contract` replaces the `section` output with a `done` flag and adds `COMPOSITION_INSTRUCTIONS`.
+- The pipeline version selects the tool descriptions. See [`pipeline-versions.md`](pipeline-versions.md).
 
-Two contract modes exist, and they answer this differently. Production always runs `shared`
-(`deps.py` builds `GenerateSection(lm=lm)` and takes the default); `leveled` is reachable
-only through the harness's `--signatures leveled`.
+### Signatures by condition
 
-| condition | `shared` — production | `leveled` — harness only | input fields of the leveled contract                                      |
-| --------- | --------------------- | ------------------------ | ------------------------------------------------------------------------- |
-| **C0**    | `WriteSection`        | `WriteObjectiveSection`  | `artefact_spec`, `lesson_context`, `unit_context`                          |
-| **C1**    | `WriteSection`        | `WriteObjectiveSection`  | `artefact_spec`, `lesson_context`, `unit_context`                          |
-| **C2**    | `WriteSection`        | `WriteGroundedSection`   | + `lesson_content`                                                        |
-| **C3**    | `WriteSection`        | `WriteGroundedSection`   | + `lesson_content`                                                        |
-| **C4**    | — no generation call: forks C3's pack | — | — |
+`signature_for(policy)` in `infrastructure/dspy/contracts/write_section.py` selects the level from
+`policy.retrieval.enabled`. It never reads the condition label.
 
-So in shared mode **all four conditions send the same signature**: one instruction text and
-the same five input fields (`artefact_spec`, `policy`, `lesson_context`, `unit_context`,
-`source_evidence`). What a condition changes is the *values* — C0 and C1 are handed an empty
-`source_evidence` list, C0 also an objective-only `unit_context`. In leveled mode the split
-is by evidence and nothing else: C0/C1 get the objective contract, C2/C3 the grounded one,
-which adds one field and states the same task (`LESSON_PLAN_FIELD_CONTRACT` is appended to
-every level, C0 included, so no level carries instructional-design prose another lacks).
+| Condition | Leveled signature (production) | Input fields |
+| --- | --- | --- |
+| C0 | `WriteObjectiveSection` | `artefact_spec`, `lesson_context`, `unit_context` |
+| C1 | `WriteObjectiveSection` | as C0 |
+| C2 | `WriteGroundedSection` | as C0, plus `lesson_content` |
+| C3 | `WriteGroundedSection` | as C2 |
+| C4 | none: C4 forks C3's pack | none |
 
-`signature_for` is chosen **by what the profile provides, never by condition label** —
-`profile.retrieval.enabled` — which is the property that keeps the ladder honest. C2 and C3
-share a signature because they share `_SCOPED_RETRIEVAL`; C3 differs after generation, not
-in it.
+- `lesson_plan_field_contract(context)` in `infrastructure/dspy/contracts/lesson_context.py` appends a codebook for the plan fields that the condition receives. C0 receives no plan fields and gets no codebook.
+- The task text before the codebook is identical for C0 and C1.
+- `grounded_lesson_content()` in `infrastructure/dspy/prompt_projection.py` raises when a grounded contract has no evidence. It does not send an empty `lesson_content`.
+- The `shared` mode (`WriteSection`, five fields including `policy` and `source_evidence`) is reachable only with `--signatures shared`.
 
-Both columns assume the `packed` generator — `GenerateSection`, the only one production
-wires. The harness's `--generator` arms replace the contract again, so the table above is
-the answer for production and for `--generator packed` only. **Arms that send the same
-signature are not doing the same thing**: what varies down the last two groups is how the
-teacher's note reaches the model, which is the treatment those arms exist to compare.
+The provenance component on each condition run shows the path that ran:
 
-| `--generator`      | how the note reaches the model                          | signature sent                                    | provenance          |
-| ------------------ | ------------------------------------------------------- | ------------------------------------------------- | ------------------- |
-| `packed`           | serialised into the prompt, section returned in one shot | as the table above                                 | `base_generation[.<Name>]` |
-| `compose`          | in the prompt; section built through tools, **prompt-parsed `ReAct`** | `composition_contract(<that signature>)` — `section` output replaced by a `done` flag | `composition.Compose<Name>` |
-| `compose-v2`       | as `compose`, but **native tool calling (`ReActV2`)**     | same                                              | same                |
-| `compose-read`     | read with tools instead of being sent                    | `composition_contract(WriteGroundedSectionFromSources)`, when the profile enables retrieval | same |
-| `agentic`          | read with tools over the in-memory note, `ReAct`         | `WriteSectionFromSources` — no evidence field at all | `source_reading`   |
-| `agentic2`         | as `agentic`, `ReActV2`                                  | same                                              | same                |
-| `agentic-file`     | one note **file per step**, read off disk                | same                                              | same                |
-| `agentic-notebook` | one note **per lesson**, read off disk                   | same                                              | same                |
+| `prompt_provenance.components` key | Path |
+| --- | --- |
+| `composition.ComposeWriteObjectiveSection`, `composition.ComposeWriteGroundedSection` | A compose arm, leveled |
+| `composition.ComposeWriteSection` | A compose arm, shared |
+| `base_generation.WriteObjectiveSection`, `base_generation.WriteGroundedSection` | `packed`, leveled |
+| `base_generation` | `packed`, shared |
+| `source_reading` | An `agentic*` arm |
 
-Two of those pairs are a dspy upgrade rather than a design: `compose`/`agentic` run the
-prompt-parsed `ReAct` loop, which on this workload failed 5 of 6 cells, against `ReActV2`'s
-0 of 6 (`experiments/h1_condition_eval/STATUS.md` §3.1). `compose` is kept as that finding's
-control and must not be used to generate anything — every `compose` number predating
-2026-08-04 is self-selected.
+### What each condition changes
 
-**Which arm the reported results came from — not this one.** Every retained run in
-`experiments/h1_condition_eval/runs/` was generated with `--generator compose-v2
---signatures leveled`, including the 2026-08-11 blind review. Production is `packed` +
-`shared`. So the two tables above describe two real paths, and the evaluated path is the
-right-hand column of the first table plus the `compose-v2` row of the second — not what a
-teacher clicking "run" gets. Anything read off a run's numbers is a statement about that
-arm.
+| Condition | `ConditionProfile` field that differs | Effect on the call |
+| --- | --- | --- |
+| C0 | `context=ContextPolicy(generation_unit="objective")` | Units are objectives. The context carries no plan design. |
+| C1 | `context=_FULL_LESSON_PLAN_CONTEXT` | Adds entry behaviour, materials, step order, Gagné events, tasks and questions. |
+| C2 | `+ retrieval=_SCOPED_RETRIEVAL` | Adds the teacher's note as evidence, and the grounded signature. |
+| C3 | `+ validation=_FULL_VALIDATION` | The same generation call, then `FinaliseReviewPack` validates and repairs. |
+| C4 | `+ teacher_validation=TeacherValidationPolicy(enabled=True)` | No call. It forks C3's pack. The artefact is written PENDING. |
 
-To read the answer off a *finished* run rather than off any of these tables, look at the
-condition run's `prompt_provenance.components` key, per the right-hand column:
-`base_generation` means shared mode, `base_generation.WriteGroundedSection` (or
-`.WriteObjectiveSection`) means leveled, and `composition.*` means a compose arm.
+The profiles are in `experiments/review_pack_study/conditions/profiles.py`.
 
-Two consumers read the retrieval policy independently, and `grounded_lesson_content` is
-what stops them disagreeing quietly: `signature_for` branches on `retrieval.enabled`, while
-the request builder fills evidence under `retrieval.provides_evidence` and the scope.
-A grounded contract with an empty `lesson_content` raises instead of sending — it would
-otherwise teach from nothing while claiming to teach only from evidence, and read back as
-a weak evidence condition rather than a broken one. A step with no note therefore fails
-its condition in leveled mode; shared mode tolerates empty evidence by contract
-(`WriteSection`: *"May be empty — then do not cite any sources"*).
+### C3 validation and repair
 
-### What each rung actually changes
+For C0–C2, `policy.validation.enabled` is false, and `finalise` returns at once. For C3:
 
-| rung   | `ConditionProfile` field that differs                      | effect on the model call                                                                 |
-| ------ | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| **C0** | `context=ContextPolicy(generation_unit="objective")`       | units are objectives; `lesson_context`/`unit_context` carry no plan design                |
-| **C1** | `context=_FULL_LESSON_PLAN_CONTEXT`                        | + entry behaviour, materials, step order, Gagné events, tasks and questions               |
-| **C2** | `+ retrieval=_SCOPED_RETRIEVAL`                            | + `source_evidence` populated from the teacher's note (and the grounded contract in leveled mode)   |
-| **C3** | `+ validation=_FULL_VALIDATION`                            | **same generation call**, then `FinaliseReviewPack` runs — extra calls, see below          |
-| **C4** | `+ teacher_validation=TeacherValidationPolicy(enabled=True)` | **no call at all** — forks C3's pack object; the artefact is written PENDING              |
-
-> The prompt text is the same across C0–C3 in shared mode. The rule the ladder rests on,
-> quoted from `contracts/write_section.py`: *"a condition's prompt may differ ONLY in the
-> data it is entitled to. Anything said to one condition and not another is a confound
-> wearing the costume of a task description."*
-
-### C3's extra calls — the evidence step
-
-For C0–C2 `profile.validation.enabled` is false and `FinaliseReviewPack.finalise` returns
-immediately. For C3:
-
-```
-FinaliseReviewPack.finalise(...)                       application/revision/finalise_pack.py
+```text
+FinaliseReviewPack.finalise(...)                     application/revision/finalise_pack.py
   ├─ _validate(...)
-  │    ├─ ReviewPackStructuralValidator.validate(...)      pure Python, no model
-  │    └─ CritiqueSections.review(...)                    ← MODEL CALL
-  │         dspy.ChainOfThought(SectionCritique)          record_prompt("quality_critique")
-  │
-  └─ while evaluate_revision(...) says "revise":          bounded by profile.validation.max_retries
-       └─ per section, select_repair_strategy(...) → one of:
-            preserve     — untouched, no call
-            regenerate   — GenerateSection again, objective_text carrying the findings   ← MODEL CALL
-                           whichever signature the table above gives this condition
-            edit         — EditSection.revise(...)                                      ← MODEL CALL
-                           dspy.ChainOfThought(ResolveSectionFindings)  ("section_editing")
-            repair       — RepairGeneratedSection.repair_section(...)                    ← MODEL CALL
-                           dspy.ChainOfThought(RepairSectionContract)   ("section_repair")
+  │    ├─ ReviewPackStructuralValidator.validate(...)   no model
+  │    └─ CritiqueSections.review(...)                  MODEL CALL, one per section, gathered
+  │         dspy.ChainOfThought(critique_contract(pipeline))   provenance "quality_critique"
+  └─ while evaluate_revision(...) says "revise":        at most policy.validation.max_retries (2)
+       └─ per section, select_repair_strategy(...) →    application/revision/decisions.py
+            preserve    section not implicated, or no unit: no call
+            regenerate  findings > max_patchable_findings (3): the generator again,   MODEL CALL
+                        with the findings appended to objective_text
+            edit        a reviser is wired: EditSection, "section_editing"           MODEL CALL
+            repair      otherwise: RepairGeneratedSection, "section_repair"          MODEL CALL
 ```
 
-So C3 = C2 + a critic pass + a bounded repair loop. That is the step the 2026-08-11 blind
-review found actually separates the arms: C3 topped all four rubric dimensions and was the
-only arm with no mathematical error in any pack.
+- Production wires no reviser. A flagged section gets `regenerate` or `repair`.
+- The harness wires `EditSection` with `--repair edit`.
 
-Which means the full set of signatures a condition can reach is: C0–C2 exactly one (the
-generation contract), C3 up to four (generation, `SectionCritique`, and per flagged section
-one of the three repair strategies above). Every one is recorded under its own
-`prompt_provenance` component, so a run says which of them it actually used.
+### C4: the teacher's revision
 
-### C4 later: the teacher's revision
+C4 generates nothing in H1. The teacher revises the PENDING pack later:
 
-C4 generates nothing during H1. Its lifecycle finishes in a different code path, when the
-teacher acts on the PENDING artefact:
-
-```
-ArtefactRevisionService.apply(...)                    artefact_revision/application/service.py
-  └─ ReviewPackRevisionExecutor                        artefact_revision/application/review_pack_executor.py
-       └─ ReviseReviewPack                             infrastructure/dspy/revise_review_pack.py ← MODEL CALL
-            dspy.ChainOfThought(ApplyReviewPackFeedback)
+```text
+ArtefactRevisionService.submit_turn(...)             artefact_revision/application/service.py
+  └─ ReviewPackRevisionExecutor                      artefact_revision/application/review_pack_executor.py
+       └─ ReviseReviewPack                           infrastructure/dspy/revise_review_pack.py
+            dspy.ChainOfThought(ApplyReviewPackFeedback)                           MODEL CALL
 ```
 
-Four generations happen across H1; five condition runs are recorded.
-
----
+H1 makes four generations and records five condition runs.
 
 ## 4. H2: P0 and P1
 
-```
-run_h2_execution(...)                                 application/h2_execution.py
-  └─ H2Experiment.run(experiment=...)                 experiments/review_pack_study/h2/experiment.py
-       ├─ OUTER LOOP — one learner at a time
-       │  for learner in experiment.learners:
+```text
+run_h2_execution(...)                                experiments/application/h2_execution.py
+  └─ H2Experiment.run(experiment=...)                experiments/review_pack_study/h2/experiment.py
+       ├─ for learner in experiment.learners:        one learner at a time
        │    └─ _learner_packs(...) → Result[LearnerPacks, str]
-       │         ├─ P0 = _copy_base_pack(...)         NO model call — copies approved base sections
-       │         │        …but still builds its own request: the rater-visible manifest
-       │         │        is projected from it (condition_run_artefact.py)
+       │         ├─ P0 = _copy_base_pack(...)        no model call: copies the approved base sections
        │         └─ P1 = await _personalise_pack(...)
-       │              └─ INNER LOOP — one section at a time, NOT gathered
-       └─ record_condition_runs(...)                  one atomic batch, then verdict_for(...)
+       └─ _save_condition_runs(...) → record_condition_runs(...)   one atomic batch
 ```
 
-The same two-level shape as H1 — learners where H1 has conditions — with one difference:
-H2's inner loop is sequential. `PersonaliseReviewPack` awaits each section before starting
-the next, where `GenerateBaseReviewPack` gathers them, so a cohort of five learners over six
-objectives is thirty calls end to end.
+- P0 builds its own request under the P0 profile. The rater-visible manifest comes from that request.
+- `experiments/review_pack_study/condition_runs/records.py` takes each `condition_profile` from `profile_for(hypothesis, condition_code)`.
+- Each learner returns a `Result` (`AllLearnersPersonalised | SomeLearnersFailed`).
+- A partial cohort ends the execution FAILED. A failed learner fails at both P0 and P1.
 
-Each learner is wrapped in a `Result`, so **one learner failing does not lose the cohort** —
-the verdict is `AllLearnersPersonalised | SomeLearnersFailed`, and a partial cohort ends the
-execution FAILED. A failed learner is recorded as failed at *both* conditions: the
-observation H2 makes is the pair, so a base copy with no personalisation beside it is not
-one.
-
-The condition run's `condition_profile` is **not** read off that request — `records.py`
-derives it from `profile_for(hypothesis, condition_code)`, never a caller's copy. P0 builds
-a request because every pack carries one and the manifest is projected from it; building it
-under P0's own profile keeps that record describing what the reuse arm was given.
-
-```
-PersonaliseReviewPack.personalise(...)               post_class_review_pack/application/personalise.py
-  ├─ PersonalisedReviewPackRequestBuilder.build(...)             base_pack_id, learner_states, sources
-  └─ for base_section in base_sections:               → (section, PersonalisationOutcome)
-       ├─ no learner state for this objective → keep the base section, no call
-       │                                        NO_LEARNER_STATE
-       └─ else:
-            scope_unit_evidence(unit, base_section)
-            PersonaliseSection.personalise_section(...)                                  ← MODEL CALL
-              dspy.ChainOfThought(<contract>)  record_prompt(f"personalisation.{contract}")
-            ├─ wrote a learner-facing block    → PERSONALISED
-            └─ nothing but visuals             → keep the base section, EMPTY_RESULT
-  └─ FinaliseReviewPack.finalise(profile=P1, ..., base_sections=base_sections)
-       checks: objective_preservation, source_refs_valid, learner_facing_register
-       retry_on_failure=True, max_retries=1                                              ← MODEL CALLS
+```text
+PersonaliseReviewPack.personalise(...)               application/personalise.py
+  ├─ build_request(...)                              base_pack_id, learner_states, sources
+  ├─ for base_section in base_sections:              sequential, one section at a time
+  │    ├─ no learner state for the objective → keep the base section, NO_LEARNER_STATE
+  │    └─ else:
+  │         scope_unit_evidence(unit, base_section)
+  │         PersonaliseSection.personalise_section(...)                            MODEL CALL
+  │           provenance f"personalisation.{contract.__name__}"
+  │         ├─ wrote a non-visual block → PERSONALISED
+  │         └─ only visuals             → keep the base section, EMPTY_RESULT
+  └─ FinaliseReviewPack.finalise(policy=P1, ..., base_sections=base_sections)
+       checks objective_preservation, source_refs_valid, learner_facing_register;
+       max_retries=1                                                              MODEL CALLS
 ```
 
-P1 passes `base_sections` into `finalise`, which C0–C3 never do — that is what lets
-`objective_preservation` compare the personalised pack against what it started from, and
-what routes repair through `unit_for_p1_repair`.
+- P1 passes `base_sections` to `finalise`. `objective_preservation` compares against them, and repair uses `unit_for_personalisation_repair`.
+- The pack holds a `PersonalisationOutcome` per section (`domain/section/personalisation.py`). `experiments/infrastructure/generated_review_pack_record.py` persists it.
 
-Both fallbacks keep a base section whose prose is indistinguishable from an adapted one, in
-the arm whose whole measurement is personalisation. So each section's outcome is recorded on
-the pack (`section/personalisation.py`) and persisted by `generated_pack_record`: analysis
-reads which sections P1 actually adapted rather than inferring it, and `EMPTY_RESULT` also
-logs a warning where it happens.
+## 5. Everyday packs
 
----
+The teacher's flow uses the same workflow classes with fixed policies from
+`domain/generation_policy.py`.
 
-## 5. Where to look when the answer isn't here
+```text
+POST /content {type: revision-note, level: class}    content/api/routes.py :: generate_content
+  └─ JobQueue.ensure(GENERATE_CONTENT, ...) → 202 {job_id}
+       ... job process ...
+generate_content(plan_version_id, type, level, pipeline, sources)   content/jobs.py
+  └─ ContentService.generate(...) → RevisionPackGenerator            content/infrastructure/generators.py
+       └─ build_student_pack_service(pipeline).ensure_base_artefact(...)
+            └─ GenerateBaseReviewPack.generate(policy=BASE_REVIEW_PACK_POLICY, ...)   → PENDING class pack
+```
 
-| question                                     | file                                                                     |
-| -------------------------------------------- | ------------------------------------------------------------------------ |
-| what a condition **is**                       | `experiments/review_pack_study/conditions/profiles.py` — the executable spec |
-| what actually reached the prompt              | `experiments/h1_condition_eval/C0-C1-INPUTS.md` (dumped from the real fields) |
-| which signature a run used                    | `post_class_review_pack/infrastructure/dspy/prompt_fingerprint.py` → provenance on the run row |
-| product model wiring                          | `post_class_review_pack/infrastructure/generation_wiring.py`               |
-| experiment orchestration wiring               | `experiments/review_pack_study/wiring.py`                                  |
-| why the shape is like this                    | `docs/h1-story-refactor-handoff.md`                                       |
+```text
+LearnerPackGate.request / after_approval             application/learner_pack_gate.py
+  └─ StudentPackGenerationJobService.enqueue(...) → JobQueue.add(GENERATE_STUDENT_PACK, generation_id)
+       ... job process ...
+generate_student_pack(generation_id)                 assessments/jobs.py
+  └─ build_student_pack_service(pipeline_that_wrote(class_pack)).generate_for_student(...)
+       └─ PersonaliseReviewPack.personalise(policy=PERSONALISED_REVIEW_PACK_POLICY, ...)
+```
 
-**One rule to keep**: the DSPy modules carry no condition logic. If you find yourself
-adding `if condition ==` inside the review-pack product, the change belongs in the pure
-`ConditionProfile -> ReviewPackGenerationPolicy` mapping instead.
+- The gate queues a learner pack only when the class pack is approved and the learner's evidence is complete.
+- A learner pack uses the pipeline version that wrote its class pack.
 
-CI holds both halves of that rule, so neither depends on a reader remembering it:
+## 6. Where to look
 
-| the rule                                       | what enforces it                                                          |
-| ---------------------------------------------- | ------------------------------------------------------------------------- |
-| review-pack generation names no condition label | import-linter forbids the product from importing experiments at all |
-| the prompt text is identical across C0–C3       | `test_level_signatures.py::test_c0_and_c1_are_told_exactly_the_same_thing`, `test_prompt_instructions.py::test_the_two_h1a_arms_are_told_the_same_thing`, `::test_the_lesson_plan_codebook_is_identical_across_signatures` |
-| only permitted fields reach the wire            | `test_condition_wire_leakage.py` — asserts on the bytes each arm sent      |
+| Question | File |
+| --- | --- |
+| What a condition is | `experiments/review_pack_study/conditions/profiles.py` |
+| What reached the prompt | `experiments/h1_condition_eval/C0-C1-INPUTS.md` |
+| Which signature a run used | `infrastructure/dspy/prompt_fingerprint.py`, and the provenance of the run |
+| Product model wiring | `infrastructure/generation_wiring.py` |
+| Experiment wiring | `experiments/review_pack_study/wiring.py` |
+| Job kinds and handlers | `app/infra/jobs/kinds.py` |
+
+The DSPy modules carry no condition logic. Put a condition difference in the
+`ConditionProfile → ReviewPackGenerationPolicy` mapping. CI enforces the rule:
+
+| Rule | Check |
+| --- | --- |
+| Review-pack generation names no condition label | import-linter contract "post-class review-pack does not import experiments" (`pyproject.toml`) |
+| C0 and C1 get the same task | `tests/test_level_signatures.py::test_c0_and_c1_are_told_exactly_the_same_thing`, `tests/test_prompt_instructions.py::test_the_two_h1a_arms_are_asked_the_same_task` |
+| A condition is told only about its own fields | `tests/test_prompt_instructions.py::test_a_condition_is_told_only_about_the_fields_it_carries` |
+| Only permitted fields reach the wire | `tests/test_condition_wire_leakage.py` |

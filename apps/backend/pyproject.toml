@@ -417,7 +417,7 @@ forbidden_modules = [
 # composition root (``api/deps.py`` per domain, ``experiments/infrastructure/
 # execution_context.py`` for a job).
 #
-# The list below is a BASELINE, not an allowance: 107 direct imports that predate the rule.
+# The list below is a BASELINE of the direct imports that predate the rule.
 # It may only shrink. ``unmatched_ignore_imports_alerting`` defaults to ERROR, so once you
 # fix one, lint-imports fails until its line is deleted — which is what stops the list
 # rotting and what makes every fix permanent.

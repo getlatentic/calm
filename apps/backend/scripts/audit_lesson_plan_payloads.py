@@ -18,8 +18,8 @@ if str(BASE_DIR) not in sys.path:
     sys.path.append(str(BASE_DIR))
 
 
-DEFAULT_AUDIT_PATH = Path("docs/data-migrations/lesson_plan_payload_audit.json")
-DEFAULT_REPAIRS_PATH = Path("docs/data-migrations/lesson_plan_payload_repairs.jsonl")
+DEFAULT_AUDIT_PATH = Path("migrations/data/records/lesson_plan_payload_audit.json")
+DEFAULT_REPAIRS_PATH = Path("migrations/data/records/lesson_plan_payload_repairs.jsonl")
 
 
 def _json_object(value: object) -> JsonObject:
