@@ -70,7 +70,9 @@ class _Dataset:
     def __init__(self, root: Path) -> None:
         provenance = json.loads((root / "PROVENANCE.json").read_text(encoding="utf-8"))
         self._root = root
-        self._sha256 = {entry["path"]: entry["sha256"] for entry in provenance["files"]}
+        self._sha256: dict[str, str] = {
+            entry["path"]: entry["sha256"] for entry in provenance["files"]
+        }
 
     def read_bytes(self, path: str) -> bytes:
         recorded = self._sha256.get(path)

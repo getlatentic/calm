@@ -172,7 +172,7 @@ def _configure_model(config: RunConfig) -> None:
     # which endpoint carried it.
     on_dspy = harness_for(config.generator).recorded().get("framework") == "dspy"
     if on_dspy:
-        dspy.configure(adapter=transport_for(config.model))
+        dspy.configure(adapter=transport_for(config.model or ""))
     else:
         set_responses_api(False)
 

@@ -106,13 +106,12 @@ def parse(root: etree._Element, lesson: str) -> Classwork:
                     ),
                 )
             )
-        responses = tuple(responses)
         students.append(
             StudentScript(
                 id=str(s.get("id")),
                 teacher_total=str(s.get("teacher-total")),
                 capture_complete=s.get("capture-complete") == "true",
-                responses=responses,
+                responses=tuple(responses),
             )
         )
     return Classwork(

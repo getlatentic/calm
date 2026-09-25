@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import inspect, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import instance_state
 
 from app.domains.artefacts.core.infrastructure.models import Artefact, ContentApproval
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
@@ -71,7 +72,10 @@ _BY_EXPERIMENT = (RaterAssignment, ExperimentExecution, C4GovernanceDecision)
 #: Rows that carry the execution they belong to.
 _BY_EXECUTION = (ExperimentFocalCase, ExperimentConditionRun, EvaluationPacket, EvaluationAuditItem)
 #: Ratings, by the column naming what they rate and the row that carries its execution.
-_RATED_IN_AN_EXECUTION: dict[type, tuple[str, type]] = {
+#: A row that carries the execution its ratings rate.
+_RatedOwner = type[EvaluationPacket] | type[EvaluationAuditItem]
+
+_RATED_IN_AN_EXECUTION: dict[type, tuple[str, _RatedOwner]] = {
     EvaluationRating: ("evaluation_packet_db_id", EvaluationPacket),
     EvaluationAuditRating: ("audit_item_db_id", EvaluationAuditItem),
 }
@@ -80,7 +84,7 @@ _ENDING = {"lifecycle_status", "ended_at", "ended_by"}
 
 
 def _changed(row: object) -> set[str]:
-    return {attr.key for attr in inspect(row).attrs if attr.history.has_changes()}
+    return {attr.key for attr in instance_state(row).attrs if attr.history.has_changes()}
 
 
 def _only_ending(experiment: Experiment) -> bool:
@@ -130,7 +134,7 @@ def _experiments_versions(
         return {version for version in found if version}
 
 
-def _rated_executions(session: Session, rated: dict[type, set[object]]) -> set[object]:
+def _rated_executions(session: Session, rated: dict[_RatedOwner, set[object]]) -> set[object]:
     """The executions whose packets or audit items the touched ratings rate."""
     found: set[object] = set()
     with session.no_autoflush:
@@ -171,7 +175,7 @@ class _Touched:
     artefact_ids: set[str] = field(default_factory=set)
     experiment_ids: set[object] = field(default_factory=set)
     execution_ids: set[object] = field(default_factory=set)
-    rated: dict[type, set[object]] = field(default_factory=dict)
+    rated: dict[_RatedOwner, set[object]] = field(default_factory=dict)
 
     def add(self, row: object) -> None:
         if not (self._lesson_row(row) or self._experiment_row(row)):
