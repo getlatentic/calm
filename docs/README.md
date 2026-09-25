@@ -18,6 +18,7 @@ How Plan-to-Tutor works now. Internal plans and the research design are in [`pla
 |---|---|
 | [curriculum-model.md](curriculum-model.md) | Topics, objectives, and knowledge components |
 | [textbook-curriculum-linkage.md](textbook-curriculum-linkage.md) | How objectives link to textbook records |
+| [content-types.md](content-types.md) | The content types, registering a new one, and the MCP content engine |
 | [revision-note-generation.md](revision-note-generation.md) | How the class and student revision notes are made |
 | [learner-model.md](learner-model.md) | The learner state that personalises a revision note |
 
