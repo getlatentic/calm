@@ -26,10 +26,12 @@ commit always names exactly the files that commit relied on.
 
 ### Setting up a checkout
 
-The remote and the cache are per machine, in `.dvc/config.local` (not committed):
+The remote and the cache are per machine, in `.dvc/config.local` (not committed). The
+remote is a folder inside the thesis directory, which Google Drive syncs, so the store is
+backed up with the thesis:
 
 ```bash
-uv run dvc remote add -d --local drive "$HOME/Library/CloudStorage/GoogleDrive-<account>/My Drive/plan-to-tutor-runs"
+uv run dvc remote add -d --local thesis "$HOME/Documents/Unilag/Masters/Thesis/plan-to-tutor-runs"
 uv run dvc cache dir --local "$HOME/.cache/dvc/plan-to-tutor"
 ```
 
