@@ -24,11 +24,10 @@ def _earlier(folder: Path) -> list[Skill]:
     return sorted(earlier, key=lambda skill: skill.revision)
 
 
-@cache
-def seed_skills() -> tuple[Skill, ...]:
-    """Every shipped revision of every skill, by slug and then revision."""
+def read_skills(root: Path) -> tuple[Skill, ...]:
+    """Every revision of every skill under ``root``, by slug and then revision."""
     shipped: list[Skill] = []
-    for folder in sorted(SKILLS_PATH.iterdir()):
+    for folder in sorted(root.iterdir()):
         if (folder / "SKILL.md").is_file():
             current = Skill.from_markdown(folder.name, (folder / "SKILL.md").read_text("utf-8"))
             earlier = _earlier(folder)
@@ -36,3 +35,9 @@ def seed_skills() -> tuple[Skill, ...]:
                 raise SkillError(f"{folder.name}: SKILL.md is the latest revision")
             shipped.extend([*earlier, current])
     return tuple(shipped)
+
+
+@cache
+def seed_skills() -> tuple[Skill, ...]:
+    """Every shipped revision of every skill."""
+    return read_skills(SKILLS_PATH)

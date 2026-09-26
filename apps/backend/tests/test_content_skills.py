@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 from mcp import Client
@@ -13,7 +14,7 @@ from app.domains.artefacts.core.domain.skill_refs import SkillRef, SkillRefError
 from app.domains.content.application.errors import ContentError
 from app.domains.content.domain.skills import Skill, SkillError
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
-from app.domains.content.skill_seed import seed_skills
+from app.domains.content.skill_seed import read_skills, seed_skills
 from app.domains.content_engine.infrastructure.writer import text_of
 from app.domains.content_engine.mcp.caller import as_the_app
 from tests.content_engine_support import PLAN, SPEC, TYPE, seed_lesson, server_over
@@ -49,12 +50,38 @@ def test_a_skill_a_writer_could_not_use_is_refused(slug: str, text: str, problem
         Skill.from_markdown(slug, text)
 
 
-def test_every_shipped_skill_reads_with_its_earlier_revisions() -> None:
+def test_every_shipped_skill_reads() -> None:
     shipped = [(skill.slug, skill.revision) for skill in seed_skills()]
 
-    assert ("state-the-content", 1) in shipped
-    assert ("show-the-working", 1) in shipped and ("show-the-working", 2) in shipped
+    assert ("state-the-content", 1) in shipped and ("show-the-working", 1) in shipped
     assert len(shipped) == len(set(shipped))
+
+
+def _write(path: Path, revision: int) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(SKILL_MD.replace("revision: 2", f"revision: {revision}"), encoding="utf-8")
+
+
+def test_a_skill_ships_its_earlier_revisions_beside_the_current_one(tmp_path: Path) -> None:
+    _write(tmp_path / "working" / "SKILL.md", 3)
+    _write(tmp_path / "working" / "revisions" / "1.md", 1)
+    _write(tmp_path / "working" / "revisions" / "2.md", 2)
+
+    assert [skill.revision for skill in read_skills(tmp_path)] == [1, 2, 3]
+
+
+@pytest.mark.parametrize(
+    ("revision_file", "revision", "problem"),
+    [("2.md", 1, "2.md holds revision 1"), ("3.md", 3, "SKILL.md is the latest revision")],
+)
+def test_a_revision_history_that_contradicts_itself_is_refused(
+    tmp_path: Path, revision_file: str, revision: int, problem: str
+) -> None:
+    _write(tmp_path / "working" / "SKILL.md", 3)
+    _write(tmp_path / "working" / "revisions" / revision_file, revision)
+
+    with pytest.raises(SkillError, match=problem):
+        read_skills(tmp_path)
 
 
 def test_a_reference_names_a_skill_and_the_revision_it_pins() -> None:
