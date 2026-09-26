@@ -116,6 +116,10 @@ def lesson_material(plan: SessionPlanView, note_sections: Mapping[str, str]) -> 
                 "title": step.title or "",
                 "content": step.content or "",
                 "activities": list(step.activities),
+                "blocks": [
+                    {k: v for k, v in block.items() if k not in ("id", "source_refs")}
+                    for block in step.blocks
+                ],
                 "lesson_note": note_sections.get(step.step_id, ""),
             }
             for step in plan.steps
