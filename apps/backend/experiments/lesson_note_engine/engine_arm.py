@@ -193,6 +193,21 @@ def _figures(part: JsonObject) -> list[str]:
     return shown
 
 
+def _constructions(part: JsonObject) -> list[str]:
+    """Each construction: its title, its numbered procedure, then the drawing the app made."""
+    shown = []
+    for number, item in enumerate(_entries(part.get("constructions")), start=1):
+        made = item.get("construction")
+        if not isinstance(made, dict):
+            continue
+        procedure = made.get("procedure")
+        lines = procedure if isinstance(procedure, list) else []
+        steps = "\n".join(f"{index}. {line}" for index, line in enumerate(lines, start=1))
+        heading = reader_ready(f"**Construction {number}.** {item['title']}\n\n{steps}")
+        shown.append(f"{heading}\n\n\\begin{{center}}\n{made['drawing']}\n\\end{{center}}")
+    return shown
+
+
 def note_markdown(part: JsonObject) -> str:
     """One step's note: explanation, figures, worked examples with solutions, then classwork.
 
@@ -213,4 +228,4 @@ def note_markdown(part: JsonObject) -> str:
         )
     tidied = [reader_ready(block) for block in text]
     lead = tidied[:1] if part.get("explanation") else []
-    return "\n\n".join([*lead, *_figures(part), *tidied[len(lead) :]])
+    return "\n\n".join([*lead, *_figures(part), *_constructions(part), *tidied[len(lead) :]])
