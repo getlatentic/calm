@@ -42,8 +42,25 @@ from app.shared.session_plan_view import SessionPlanView
 CANDIDATE = json.loads((Path(__file__).with_name("candidate.json")).read_text(encoding="utf-8"))
 
 
+def without_blocks(plan: SessionPlanView) -> SessionPlanView:
+    """The plan with each step's blocks taken out, leaving its title, summary and activities."""
+    return plan.model_copy(
+        update={"steps": [step.model_copy(update={"blocks": []}) for step in plan.steps]}
+    )
+
+
 class PlanOnlyLessons(SqlAlchemyLessons):
-    """The lesson without its approved note, which arm A never reads either."""
+    """The lesson without its approved note, which arm A never reads either.
+
+    With ``blocks`` false the plan's steps lose their blocks too, as arm A's do.
+    """
+
+    def __init__(self, *, blocks: bool = True) -> None:
+        self._blocks = blocks
+
+    async def plan(self, db: AsyncSession, plan_version_id: str) -> SessionPlanView | None:
+        plan = await super().plan(db, plan_version_id)
+        return plan if plan is None or self._blocks else without_blocks(plan)
 
     async def approved_note_sections(
         self, db: AsyncSession, plan_version_id: str
@@ -66,7 +83,7 @@ async def _rolled_back() -> AsyncIterator[AsyncSession]:
             await outer.rollback()
 
 
-def _server(db: AsyncSession) -> MCPServer:
+def _server(db: AsyncSession, *, blocks: bool) -> MCPServer:
     @asynccontextmanager
     async def same_session() -> AsyncIterator[AsyncSession]:
         yield db
@@ -76,7 +93,7 @@ def _server(db: AsyncSession) -> MCPServer:
         return DraftingService(
             catalogue=build_content_catalogue(),
             drafts=SqlAlchemyDrafts(),
-            lessons=PlanOnlyLessons(),
+            lessons=PlanOnlyLessons(blocks=blocks),
             planning=LessonPlanning(),
             content=content,
             destinations={},
@@ -118,25 +135,35 @@ async def _writable(db: AsyncSession, plan_version_id: str) -> str:
 
 
 async def engine_notes(
-    plan: SessionPlanView, plan_version_id: str, lm: dspy.BaseLM
+    plan: SessionPlanView,
+    plan_version_id: str,
+    lm: dspy.BaseLM,
+    *,
+    candidate: JsonObject | None = None,
+    blocks: bool = True,
 ) -> dict[str, str]:
-    """Each step's note as markdown, by step ID, rendered as arm A renders its own."""
+    """Each step's note as markdown, by step ID, written with ``candidate``'s type and spec."""
+    chosen = candidate or CANDIDATE
     async with _rolled_back() as db:
         await build_content_catalogue().register(
             db,
-            slug=CANDIDATE["type"],
-            label=CANDIDATE["label"],
-            audience=Audience(CANDIDATE["audience"]),
+            slug=str(chosen["type"]),
+            label=str(chosen["label"]),
+            audience=Audience(str(chosen["audience"])),
             made_from_a_plan_version=True,
-            spec_fields=CANDIDATE["spec"],
+            spec_fields=chosen["spec"],
             created_by="lesson-note-comparison",
         )
         with replay_context(
             kind="lesson_note_comparison", arm="engine", correlation_id=plan_version_id
         ):
             writable = await _writable(db, plan_version_id)
-            engine = Engine(lambda: _server(db), lambda: EngineWriter(lm), lambda: PartChecker(lm))
-            built = await engine.build(Request(CANDIDATE["type"], plan_version_id=writable))
+            engine = Engine(
+                lambda: _server(db, blocks=blocks),
+                lambda: EngineWriter(lm),
+                lambda: PartChecker(lm),
+            )
+            built = await engine.build(Request(str(chosen["type"]), plan_version_id=writable))
     sections = built.content["sections"]
     assert isinstance(sections, list)
     return {

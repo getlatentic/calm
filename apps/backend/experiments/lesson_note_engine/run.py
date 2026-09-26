@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+from dataclasses import dataclass
 from pathlib import Path
 
 import dspy
@@ -16,7 +17,7 @@ from app.infra.dspy_lm import build_dspy_lm
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanStepView, SessionPlanView
 from experiments.lesson_note_engine.current_arm import current_notes
-from experiments.lesson_note_engine.engine_arm import engine_notes
+from experiments.lesson_note_engine.engine_arm import engine_notes, without_blocks
 from experiments.lesson_note_engine.review import blinded
 from experiments.lesson_note_engine.teacher_arm import teacher_notes
 from experiments.run_folders import add_run_arguments, open_run
@@ -47,6 +48,18 @@ def _step(plan: SessionPlanView, step: SessionPlanStepView) -> JsonObject:
     }
 
 
+@dataclass(frozen=True)
+class Condition:
+    """What a run changes: the engine's candidate, the plan's blocks, and arm A's source."""
+
+    #: An earlier run whose arm A notes this run reuses, when arm A is unchanged.
+    earlier: Path | None = None
+    #: The engine's candidate type and spec; the package's own when not given.
+    candidate: JsonObject | None = None
+    #: Whether both arms read the plan's blocks.
+    blocks: bool = True
+
+
 async def _current(
     plan: SessionPlanView, plan_version_id: str, lm: dspy.BaseLM, earlier: Path | None
 ) -> JsonObject:
@@ -57,16 +70,20 @@ async def _current(
     return json.loads(written.read_text(encoding="utf-8"))["notes"]["current"]
 
 
-async def _lesson(plan_version_id: str, folder: Path, earlier: Path | None) -> JsonObject:
+async def _lesson(plan_version_id: str, folder: Path, condition: Condition) -> JsonObject:
     """Both arms' notes for one lesson, kept in the run folder so a resumed run skips it."""
     done = folder / f"{plan_version_id}.json"
     if done.exists():
         return json.loads(done.read_text(encoding="utf-8"))
-    plan = await _plan(plan_version_id)
+    full = await _plan(plan_version_id)
+    plan = full if condition.blocks else without_blocks(full)
     lm = build_dspy_lm()
+    engine = await engine_notes(
+        plan, plan_version_id, lm, candidate=condition.candidate, blocks=condition.blocks
+    )
     notes: JsonObject = {
-        "engine": {**await engine_notes(plan, plan_version_id, lm)},
-        "current": await _current(plan, plan_version_id, lm, earlier),
+        "engine": {**engine},
+        "current": await _current(plan, plan_version_id, lm, condition.earlier),
     }
     if teacher := await teacher_notes(plan_version_id):
         notes["teacher"] = {**teacher}
@@ -76,19 +93,19 @@ async def _lesson(plan_version_id: str, folder: Path, earlier: Path | None) -> J
         "context": {"subject": plan.subject, "grade": plan.grade, "topic": plan.topic},
         "steps": [_step(plan, step) for step in plan.steps],
         "notes": notes,
-        "current_from": earlier.name if earlier is not None else None,
+        "current_from": condition.earlier.name if condition.earlier is not None else None,
+        "blocks": condition.blocks,
     }
     done.write_text(json.dumps(lesson, indent=1, ensure_ascii=False), encoding="utf-8")
     return lesson
 
 
-async def main(label: str, resume: str | None, current_from: str | None, frozen: str) -> None:
+async def main(label: str, resume: str | None, frozen: str, condition: Condition) -> None:
     plan_version_ids = json.loads((HERE / frozen).read_text())["plan_version_ids"]
     run_label, folder = open_run(HERE / "runs", stem=label, resume=resume)
-    earlier = HERE / "runs" / current_from if current_from else None
     lessons = []
     for plan_version_id in plan_version_ids:
-        lessons.append(await _lesson(plan_version_id, folder, earlier))
+        lessons.append(await _lesson(plan_version_id, folder, condition))
         print(f"{plan_version_id}: both arms written", flush=True)
     items, key = blinded(lessons, SEED)
     (folder / "review.json").write_text(json.dumps(items, indent=1, ensure_ascii=False))
@@ -114,9 +131,20 @@ if __name__ == "__main__":
         default="frozen_set.json",
         help="The lesson set to run, e.g. frozen_set_study.json for the teachers' own lessons",
     )
-    arguments = parser.parse_args()
-    asyncio.run(
-        main(
-            arguments.label or "compare", arguments.resume, arguments.current_from, arguments.frozen
-        )
+    parser.add_argument("--candidate", help="The engine's candidate file, in this package")
+    parser.add_argument(
+        "--without-blocks",
+        action="store_true",
+        help="Hide the plan's blocks from both arms, so neither sees content the plan carries",
     )
+    arguments = parser.parse_args()
+    condition = Condition(
+        earlier=HERE / "runs" / arguments.current_from if arguments.current_from else None,
+        candidate=(
+            json.loads((HERE / arguments.candidate).read_text(encoding="utf-8"))
+            if arguments.candidate
+            else None
+        ),
+        blocks=not arguments.without_blocks,
+    )
+    asyncio.run(main(arguments.label or "compare", arguments.resume, arguments.frozen, condition))
