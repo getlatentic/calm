@@ -109,6 +109,8 @@ def lesson_material(plan: SessionPlanView, note_sections: Mapping[str, str]) -> 
             {
                 "step_id": step.step_id,
                 "step_kind": step.step_kind,
+                "kc_type": step.kc_type,
+                "instructional_type": step.instructional_type,
                 "lesson_objective_id": step.lesson_objective_id,
                 "objective": objectives.get(step.lesson_objective_id or "", ""),
                 "title": step.title or "",

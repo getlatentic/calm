@@ -157,7 +157,7 @@ def _solution(example: JsonObject) -> str:
 
 def note_markdown(part: JsonObject) -> str:
     """One step's note: the explanation, each worked example with its solution, then classwork."""
-    blocks = [str(part["explanation"])]
+    blocks = [str(part["explanation"])] if part.get("explanation") else []
     for number, example in enumerate(_entries(part.get("worked_examples")), start=1):
         blocks.append(
             f"#### Example {number}.\n\n{example['problem']}\n\n"
