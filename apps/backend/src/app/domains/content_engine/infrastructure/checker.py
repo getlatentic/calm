@@ -24,9 +24,11 @@ class CheckPart(dspy.Signature):
     read every drawing's TikZ against its caption. List only real errors: a false statement,
     a wrong line of working or answer, a construction step that cannot work as written, a
     drawing that does not show what its caption says, or a reference to a diagram, figure or
-    picture ("as shown") that the part does not draw. Say where each one is and what is
-    right instead. Do not list matters of style, wording or layout. Return an empty list when
-    the part has no errors.
+    picture ("as shown") that the part does not draw. List also each place the part does not
+    follow a skill the brief gives, where the skill applies: name the skill and say what to
+    change, such as content the skill puts in a particular field written somewhere else. Say
+    where each one is and what is right instead. Do not list matters of style, wording or
+    layout. Return an empty list when the part has no errors.
     """
 
     brief: dict[str, object] = dspy.InputField(

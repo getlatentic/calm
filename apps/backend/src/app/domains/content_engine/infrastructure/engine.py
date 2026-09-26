@@ -7,7 +7,7 @@ tools, checks and schema an outside client is.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -21,8 +21,9 @@ from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.replay.application.recorder import replay_context
 from app.shared.json_types import JsonObject
 
-#: How many times a writer that stops with work left is run again on its draft.
-RESUMES = 2
+#: How many times a writer that stops with work left is run again on its draft: enough to
+#: write units it left out, correct what the checker finds, and correct what a recheck finds.
+RESUMES = 3
 
 
 class EngineRefusedError(ValueError):
@@ -157,15 +158,14 @@ class Engine:
         missing, issues the draft reports, and then errors the checker finds in its parts.
         """
         writer, feedback = self._writer(), request.feedback
-        summary = await writer.write(client, draft, lesson, feedback=feedback)
+        summary = await _resumable(writer.write(client, draft, lesson, feedback=feedback))
         for _ in range(RESUMES):
             state = await tool_json(client, "read_draft", {"draft_id": draft["draft_id"]})
             left = _still_to_do(state) or await self._errors(state, lesson, request)
             if not left:
                 break
-            summary = await writer.write(
-                client, state, lesson, feedback="\n\n".join((feedback, left)).strip()
-            )
+            told = "\n\n".join((feedback, left)).strip()
+            summary = await _resumable(writer.write(client, state, lesson, feedback=told))
         return summary
 
     async def _errors(self, state: JsonObject, lesson: JsonObject, request: Request) -> str:
@@ -190,6 +190,14 @@ class Engine:
             if found
             else ""
         )
+
+
+async def _resumable(writing: Awaitable[str]) -> str:
+    """The writer's summary; a writer that ran out of turns is resumed on its draft instead."""
+    try:
+        return await writing
+    except WriterStoppedError:
+        return ""
 
 
 def _still_to_do(state: JsonObject) -> str:

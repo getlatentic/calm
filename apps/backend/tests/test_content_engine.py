@@ -27,7 +27,7 @@ from app.domains.content_engine.infrastructure.engine import (
 )
 from app.domains.content_engine.infrastructure.generator import EngineGenerator
 from app.domains.content_engine.infrastructure.wiring import build_drafting_service
-from app.domains.content_engine.infrastructure.writer import EngineWriter
+from app.domains.content_engine.infrastructure.writer import EngineWriter, WriterStoppedError
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.content_engine.mcp.viewer import VIEWER_URI
 from app.shared.tikz_svg import tikz_available
@@ -177,11 +177,23 @@ async def test_a_writer_that_stops_early_is_resumed_on_its_draft(db) -> None:  #
     assert [s["part"]["title"] for s in record.manifest["sections"]] == ["A", "B"]
 
 
+async def test_a_writer_that_runs_out_of_turns_is_resumed_on_its_draft(db) -> None:  # type: ignore[no-untyped-def]
+    await seed_lesson(db)
+    writer = _StopsAfterOnePart(out_of_turns=True)
+
+    built = await engine_over(db, writer).build(Request(type=TYPE, plan_version_id=PLAN))  # type: ignore[arg-type]
+
+    record = await SqlAlchemyContentRecords().get(db, built.saved_as)
+    assert record is not None
+    assert [s["part"]["title"] for s in record.manifest["sections"]] == ["A", "B"]
+
+
 class _StopsAfterOnePart:
     """Writes the first unit still missing each time it runs, as a model that stops early."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, out_of_turns: bool = False) -> None:
         self.feedback: list[str] = []
+        self.out_of_turns = out_of_turns
 
     async def write(self, client, draft, lesson, *, feedback):  # type: ignore[no-untyped-def]
         self.feedback.append(feedback)
@@ -190,6 +202,8 @@ class _StopsAfterOnePart:
         await client.call_tool(
             "add_part", {"draft_id": draft["draft_id"], "unit_id": missing[0], "part": part(title)}
         )
+        if self.out_of_turns:
+            raise WriterStoppedError("the writer stopped: max_iters")
         return "Wrote one part."
 
 
