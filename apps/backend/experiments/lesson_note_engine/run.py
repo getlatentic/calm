@@ -7,6 +7,7 @@ import asyncio
 import json
 from pathlib import Path
 
+import dspy
 from sqlalchemy import select
 
 from app.db.session import AsyncSessionLocal
@@ -33,7 +34,17 @@ async def _plan(plan_version_id: str) -> SessionPlanView:
     return SessionPlanView.model_validate(stored)
 
 
-async def _lesson(plan_version_id: str, folder: Path) -> JsonObject:
+async def _current(
+    plan: SessionPlanView, plan_version_id: str, lm: dspy.BaseLM, earlier: Path | None
+) -> JsonObject:
+    """Arm A's notes: written now, or taken from an earlier run of the same generator."""
+    if earlier is None:
+        return {**await current_notes(plan, plan_version_id, lm)}
+    lesson = json.loads((earlier / f"{plan_version_id}.json").read_text(encoding="utf-8"))
+    return lesson["notes"]["current"]
+
+
+async def _lesson(plan_version_id: str, folder: Path, earlier: Path | None) -> JsonObject:
     """Both arms' notes for one lesson, kept in the run folder so a resumed run skips it."""
     done = folder / f"{plan_version_id}.json"
     if done.exists():
@@ -45,20 +56,22 @@ async def _lesson(plan_version_id: str, folder: Path) -> JsonObject:
         "title": plan.title or plan.topic or plan_version_id,
         "steps": [{"step_id": step.step_id, "title": step.title or ""} for step in plan.steps],
         "notes": {
-            "engine": await engine_notes(plan, plan_version_id, lm),
-            "current": await current_notes(plan, plan_version_id, lm),
+            "engine": {**await engine_notes(plan, plan_version_id, lm)},
+            "current": await _current(plan, plan_version_id, lm, earlier),
         },
+        "current_from": earlier.name if earlier is not None else None,
     }
     done.write_text(json.dumps(lesson, indent=1, ensure_ascii=False), encoding="utf-8")
     return lesson
 
 
-async def main(label: str, resume: str | None) -> None:
+async def main(label: str, resume: str | None, current_from: str | None) -> None:
     plan_version_ids = json.loads((HERE / "frozen_set.json").read_text())["plan_version_ids"]
     run_label, folder = open_run(HERE / "runs", stem=label, resume=resume)
+    earlier = HERE / "runs" / current_from if current_from else None
     lessons = []
     for plan_version_id in plan_version_ids:
-        lessons.append(await _lesson(plan_version_id, folder))
+        lessons.append(await _lesson(plan_version_id, folder, earlier))
         print(f"{plan_version_id}: both arms written", flush=True)
     items, key = blinded(lessons, SEED)
     (folder / "review.json").write_text(json.dumps(items, indent=1, ensure_ascii=False))
@@ -75,5 +88,9 @@ if __name__ == "__main__":
     configure_dspy()
     parser = argparse.ArgumentParser(description=__doc__)
     add_run_arguments(parser, stem_help="What this run compares, e.g. pre.")
+    parser.add_argument(
+        "--current-from",
+        help="A run whose current-generator notes to reuse, when only the engine arm changed",
+    )
     arguments = parser.parse_args()
-    asyncio.run(main(arguments.label or "compare", arguments.resume))
+    asyncio.run(main(arguments.label or "compare", arguments.resume, arguments.current_from))
