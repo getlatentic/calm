@@ -164,6 +164,34 @@ async def test_a_draft_the_writer_leaves_unfinished_is_never_submitted(db) -> No
     )
 
 
+async def test_a_writer_that_stops_early_is_resumed_on_its_draft(db) -> None:  # type: ignore[no-untyped-def]
+    await seed_lesson(db)
+    writer = _StopsAfterOnePart()
+
+    built = await engine_over(db, writer).build(Request(type=TYPE, plan_version_id=PLAN))  # type: ignore[arg-type]
+
+    assert writer.feedback[1] == "Write the parts still missing, for the units: ['s2']."
+    record = await SqlAlchemyContentRecords().get(db, built.saved_as)
+    assert record is not None
+    assert [s["part"]["title"] for s in record.manifest["sections"]] == ["A", "B"]
+
+
+class _StopsAfterOnePart:
+    """Writes the first unit still missing each time it runs, as a model that stops early."""
+
+    def __init__(self) -> None:
+        self.feedback: list[str] = []
+
+    async def write(self, client, draft, lesson, *, feedback):  # type: ignore[no-untyped-def]
+        self.feedback.append(feedback)
+        missing = [unit["unit_id"] for unit in draft["units"] if not unit["has_part"]]
+        title = {"s1": "A", "s2": "B"}[missing[0]]
+        await client.call_tool(
+            "add_part", {"draft_id": draft["draft_id"], "unit_id": missing[0], "part": part(title)}
+        )
+        return "Wrote one part."
+
+
 async def test_a_concluded_lesson_takes_no_draft(db) -> None:  # type: ignore[no-untyped-def]
     await seed_lesson(db, concluded=True)
 

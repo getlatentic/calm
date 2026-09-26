@@ -29,8 +29,10 @@ class WriteContent(dspy.Signature):
     keep its content in its own words and order, objectives included. Leave out an optional
     field the source says nothing about, and add only the least the schema and the
     requirements need where it leaves something out. Without one, write from the lesson only.
-    Call add_part once for each unit that has no part yet. When a tool reports an error or
-    an issue, correct the part it names and send it again with revise_part. With feedback
+    Write one unit's part per turn: think about that unit alone, write its part in full,
+    and read the tool's reply before you start the next. Call add_part once for each unit
+    that has no part yet. When a tool reports an error or an issue, correct the part it names
+    and send it again with revise_part. With feedback
     from the teacher, change the parts it concerns with revise_part. Finish when no unit is
     missing and no issue is left.
     """

@@ -76,7 +76,10 @@ def _request(**lesson: str) -> Request:
 
 
 class _SectionWriter:
-    """Writes the plan's parts as a model would, then revises the ones a check refused."""
+    """Writes the plan's parts as a model would, then revises the ones a check refused.
+
+    It writes on its first run only, so when the engine resumes it nothing changes.
+    """
 
     def __init__(self, first: dict[str, JsonObject], fixes: dict[str, JsonObject]) -> None:
         self.first, self.fixes = first, fixes
@@ -87,6 +90,8 @@ class _SectionWriter:
     async def write(
         self, client: Client, draft: JsonObject, lesson: JsonObject, *, feedback: str
     ) -> str:
+        if self.draft:
+            return "Nothing more to write."
         self.draft, self.lesson = draft, lesson
         for tool, parts in (("add_part", self.first), ("revise_part", self.fixes)):
             for unit_id, part in parts.items():

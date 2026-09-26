@@ -20,6 +20,9 @@ from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.replay.application.recorder import replay_context
 from app.shared.json_types import JsonObject
 
+#: How many times a writer that stops with work left is run again on its draft.
+RESUMES = 2
+
 
 class EngineRefusedError(ValueError):
     """The engine refused the request before any writing: the message says why."""
@@ -121,12 +124,42 @@ class Engine:
             session_id=request.session_id,
             content_type=request.type,
         ):
-            summary = await self._writer().write(client, draft, lesson, feedback=request.feedback)
+            summary = await self._write(client, draft, lesson, request.feedback)
         saved_as = await _submit(client, str(draft["draft_id"]))
         if request.plan_version_id is None:
             return Built(saved_as, summary, {})
         stored = await _resource(client, f"content://{saved_as}")
         return Built(saved_as, summary, _object(stored.get("content"), saved_as))
+
+    async def _write(
+        self, client: Client, draft: JsonObject, lesson: JsonObject, feedback: str
+    ) -> str:
+        """Have the writer fill the draft, resuming it while units or issues are left.
+
+        A writer can end its loop early, and the draft keeps every part it wrote, so the
+        writer is run again on the draft as it stands, told what is still to do.
+        """
+        writer = self._writer()
+        summary = await writer.write(client, draft, lesson, feedback=feedback)
+        for _ in range(RESUMES):
+            state = await tool_json(client, "read_draft", {"draft_id": draft["draft_id"]})
+            left = _still_to_do(state)
+            if not left:
+                break
+            summary = await writer.write(
+                client, state, lesson, feedback="\n\n".join((feedback, left)).strip()
+            )
+        return summary
+
+
+def _still_to_do(state: JsonObject) -> str:
+    """What a resumed writer is told is left; empty when nothing is."""
+    lines = []
+    if state["missing"]:
+        lines.append(f"Write the parts still missing, for the units: {state['missing']}.")
+    if state["issues"]:
+        lines.append(f"Fix these issues with revise_part: {state['issues']}.")
+    return " ".join(lines)
 
 
 async def _submit(client: Client, draft_id: str) -> str:
