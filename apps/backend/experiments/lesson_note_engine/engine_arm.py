@@ -119,24 +119,26 @@ def _entries(value: JsonValue) -> list[JsonObject]:
     return [entry for entry in value if isinstance(entry, dict)] if isinstance(value, list) else []
 
 
+def _solution(example: JsonObject) -> str:
+    lines = [
+        f"{step['working']}  \n*{step['commentary']}*" for step in _entries(example.get("solution"))
+    ]
+    return "\n\n".join([*lines, f"**Answer:** {example['answer']}"])
+
+
 def note_markdown(part: JsonObject) -> str:
-    """One step's note in the conventions arm A's notes use: headed parts, marked solutions."""
-    facts = part.get("key_facts")
-    blocks = [f"#### {part['title']}", str(part["subject_matter"])]
-    if isinstance(facts, list):
-        blocks.append("#### Key facts\n\n" + "\n".join(f"- {fact}" for fact in facts))
+    """One step's note: the explanation, each worked example with its solution, then classwork."""
+    blocks = [str(part["explanation"])]
     for number, example in enumerate(_entries(part.get("worked_examples")), start=1):
         blocks.append(
             f"#### Example {number}.\n\n{example['problem']}\n\n"
-            f"**Solution**\n\n{example['solution']}"
+            f"**Solution**\n\n{_solution(example)}"
         )
-    exercises = _entries(part.get("exercises"))
-    if exercises:
-        blocks.append("#### Questions for the class")
+    classwork = _entries(part.get("classwork"))
+    if classwork:
+        blocks.append("#### Classwork")
         blocks.extend(
-            f"**Question {number}.**\n\n{item['question']}\n\n"
-            f"*Expected answer:*\n\n{item['answer']}"
-            for number, item in enumerate(exercises, start=1)
+            f"**Question {number}.**\n\n{item['question']}\n\n*Answer:*\n\n{item['answer']}"
+            for number, item in enumerate(classwork, start=1)
         )
-    blocks.append(f"#### On the board\n\n{part['board_summary']}")
     return reader_ready("\n\n".join(blocks))
