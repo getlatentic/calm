@@ -14,9 +14,12 @@ from pathlib import Path
 
 import dspy
 from mcp.server import MCPServer
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.db.concluded_record import is_concluded
 from app.db.session import engine as db_engine
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.content.domain.types import Audience
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.wiring import build_content_service
@@ -86,6 +89,31 @@ def _server(db: AsyncSession) -> MCPServer:
     )
 
 
+async def _writable(db: AsyncSession, plan_version_id: str) -> str:
+    """The plan version the engine may draft against: itself, or a copy of a concluded one.
+
+    A concluded lesson's record takes no new content, even in a transaction that is rolled
+    back, so the engine drafts against an open copy of its plan that the rollback removes.
+    """
+    if not await is_concluded(db, plan_version_id):
+        return plan_version_id
+    source = await db.scalar(select(PlanVersion).where(PlanVersion.version_id == plan_version_id))
+    assert source is not None
+    copy_id = f"{plan_version_id}-COPY"
+    await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
+    db.add(
+        PlanVersion(
+            version_id=copy_id,
+            plan_id=f"{source.plan_id}-COPY",
+            source_type=source.source_type,
+            session_plan=source.session_plan,
+            status=source.status,
+        )
+    )
+    await db.flush()
+    return copy_id
+
+
 async def engine_notes(
     plan: SessionPlanView, plan_version_id: str, lm: dspy.BaseLM
 ) -> dict[str, str]:
@@ -103,8 +131,9 @@ async def engine_notes(
         with replay_context(
             kind="lesson_note_comparison", arm="engine", correlation_id=plan_version_id
         ):
+            writable = await _writable(db, plan_version_id)
             built = await Engine(lambda: _server(db), lambda: EngineWriter(lm)).build(
-                Request(CANDIDATE["type"], plan_version_id=plan_version_id)
+                Request(CANDIDATE["type"], plan_version_id=writable)
             )
     sections = built.content["sections"]
     assert isinstance(sections, list)
