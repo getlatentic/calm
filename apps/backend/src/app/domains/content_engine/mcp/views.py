@@ -12,6 +12,11 @@ from app.shared.json_types import JsonObject
 Payload = dict[str, object]
 
 
+def as_payload(value: JsonObject) -> Payload:
+    """JSON the app built, as the plain object an MCP tool returns."""
+    return {**value}
+
+
 def type_json(definition: ContentTypeDefinition, spec: ContentSpecification) -> JsonObject:
     return {
         "type": definition.slug,

@@ -1,7 +1,7 @@
 """The app's own writer: a model that fills a draft through the same MCP tools anyone uses.
 
 It writes and revises parts; it never submits. The engine checks the draft is complete and
-submits it, so what reaches a teacher is assembled by code, not by the model.
+submits it, so what reaches a teacher is put together by code, not by the model.
 """
 
 from __future__ import annotations
@@ -24,23 +24,31 @@ WRITER_TOOLS = ("add_part", "revise_part", "read_draft")
 class WriteContent(dspy.Signature):
     """Write every part of the draft with the tools: one part for each unit.
 
-    Write from the lesson only, for the audience in the brief, and meet every requirement
-    in the brief. Each part must match the part schema exactly. Call add_part once for each
-    unit that has no part yet. When a tool reports an error, correct the part and call it
-    again. With feedback from the teacher, change the parts it concerns with revise_part.
-    Call read_draft to check that no unit is missing before you finish.
+    Write for the audience in the brief and meet every requirement in it. Each part must
+    match the part schema for its unit exactly. With a source, write from the source only:
+    keep its content in its own words and order, objectives included. Leave out an optional
+    field the source says nothing about, and add only the least the schema and the
+    requirements need where it leaves something out. Without one, write from the lesson only.
+    Call add_part once for each unit that has no part yet. When a tool reports an error or
+    an issue, correct the part it names and send it again with revise_part. With feedback
+    from the teacher, change the parts it concerns with revise_part. Finish when no unit is
+    missing and no issue is left.
     """
 
     draft_id: str = dspy.InputField(desc="The draft every tool call names.")
     brief: dict[str, object] = dspy.InputField(
         desc="What to write, who it is for, and the requirements every part must meet."
     )
-    part_schema: dict[str, object] = dspy.InputField(desc="The JSON Schema each part must match.")
-    units: list[dict[str, object]] = dspy.InputField(
-        desc="The units that each need one part; has_part says which are written."
+    part_schemas: dict[str, object] = dspy.InputField(
+        desc="The JSON Schema a unit's part must match, by the kind of unit."
     )
-    lesson: dict[str, object] = dspy.InputField(
-        desc="What the lesson teaches. Write only from this."
+    units: list[dict[str, object]] = dspy.InputField(
+        desc="The units that each need one part, with the kind of each; has_part says which "
+        "are written."
+    )
+    lesson: dict[str, object] = dspy.InputField(desc="What the lesson is and teaches.")
+    source: str = dspy.InputField(
+        desc="The teacher's document to write from; empty when writing from the lesson."
     )
     feedback: str = dspy.InputField(desc="The teacher's feedback to apply; empty for a new draft.")
     summary: str = dspy.OutputField(desc="One or two sentences on what you wrote or changed.")
@@ -108,6 +116,8 @@ class EngineWriter:
     ) -> str:
         """Fill the draft through ``client``. Returns the writer's summary of what it did."""
         units = draft["units"]
+        if not isinstance(units, list):
+            raise WriterStoppedError("the draft names no units")
         result = await run_tool_agent(
             client,
             self._lm,
@@ -116,12 +126,13 @@ class EngineWriter:
             {
                 "draft_id": draft["draft_id"],
                 "brief": draft["brief"],
-                "part_schema": draft["part_schema"],
+                "part_schemas": draft["part_schemas"],
                 "units": units,
                 "lesson": lesson,
+                "source": draft.get("source", ""),
                 "feedback": feedback,
             },
-            max_iters=2 * len(units) + 4,
+            max_iters=2 * len(units) + 6,
             loop=self._loop,
         )
         return str(getattr(result, "summary", "") or "")

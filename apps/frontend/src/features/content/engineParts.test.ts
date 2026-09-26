@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { fieldTitle, fieldsOf } from "./engineParts";
-import { PartField } from "./types";
+import { fieldTitle, fieldsOf, kindOf, partsFor } from "./engineParts";
+import { PartField, Spec } from "./types";
 
 const PARTS: PartField[] = [
   { name: "title", description: "A heading", type: "text", required: true },
@@ -10,7 +10,14 @@ const PARTS: PartField[] = [
     description: "Examples",
     type: "items",
     required: true,
-    fields: [{ name: "problem", description: "The problem", type: "markdown", required: true }],
+    fields: [
+      {
+        name: "problem",
+        description: "The problem",
+        type: "markdown",
+        required: true,
+      },
+    ],
   },
 ];
 
@@ -28,5 +35,25 @@ describe("engine content fields", () => {
       ["title", "markdown"],
       ["tips", "list"],
     ]);
+  });
+
+  it("draws the lesson's section from the lesson's own schema", () => {
+    const lesson: PartField[] = [
+      { name: "intro", description: "d", type: "group", required: true },
+    ];
+    const spec = { parts: PARTS, lesson_parts: lesson } as Spec;
+    const section = { unit_id: "lesson", label: "L", part: {} };
+    expect(partsFor({ ...section, unit: "lesson" }, spec)).toBe(lesson);
+    expect(partsFor({ ...section, unit_id: "c1", unit: "curriculum_objective" }, spec)).toBe(PARTS);
+    expect(partsFor(section, null)).toBeNull();
+  });
+
+  it("finds the kind an item of a mixed list is", () => {
+    const kinds = [
+      { name: "explanation", description: "d", fields: [] },
+      { name: "practice", description: "d", fields: [] },
+    ];
+    expect(kindOf({ kind: "practice" }, kinds)?.name).toBe("practice");
+    expect(kindOf({ kind: "table" }, kinds)).toBeUndefined();
   });
 });

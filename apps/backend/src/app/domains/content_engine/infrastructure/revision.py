@@ -17,6 +17,7 @@ from app.domains.content_engine.infrastructure.engine import (
     Engine,
     EngineIncompleteError,
     EngineRefusedError,
+    Request,
 )
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError
 from app.shared.json_types import JsonObject
@@ -68,10 +69,12 @@ class EngineRevisionExecutor:
             raise LookupError("artefact_not_found")
         try:
             built = await self._engine.build(
-                type=definition.slug,
-                plan_version_id=stored.plan_version_id,
-                content_id=subject_id,
-                feedback=_feedback(instruction, highlight, conversation_summary),
+                Request(
+                    type=definition.slug,
+                    plan_version_id=stored.plan_version_id,
+                    content_id=subject_id,
+                    feedback=_feedback(instruction, highlight, conversation_summary),
+                )
             )
         except EngineRefusedError as error:
             raise ValueError(str(error)) from error
@@ -79,7 +82,7 @@ class EngineRevisionExecutor:
             raise RuntimeError(str(error)) from error
         return RevisionExecutionOutcome(
             base_version_id=subject_id,
-            result_version_id=built.content_id,
+            result_version_id=built.saved_as,
             session_plan=built.content,
             change_summary=built.summary,
             validation_passed=True,

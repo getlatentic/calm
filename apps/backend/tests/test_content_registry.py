@@ -49,14 +49,25 @@ def test_the_seed_holds_every_kind_at_its_current_revision() -> None:
         ArtefactType.LESSON_PLAN.value,
         "exam_questions",
     )
-    # The plan spec's revision 2 asks exactly what the study's own lesson plans did.
     assert {kind: seeded.specification(kind).revision for kind in seeded.kinds()} == {
         ArtefactType.POST_CLASS_REVIEW_PACK: 1,
         ArtefactType.DIAGNOSTIC: 1,
         ArtefactType.LESSON_NOTE: 1,
-        ArtefactType.LESSON_PLAN: 2,
+        ArtefactType.LESSON_PLAN: 3,
         "exam_questions": 1,
     }
+
+
+def test_the_plan_spec_asks_its_generator_what_the_study_s_plans_were_asked() -> None:
+    """Revision 3 adds only the parts a plan is drafted in; its brief is revision 2's."""
+    record = seed_specifications().specification(ArtefactType.LESSON_PLAN.value).to_record()
+    brief = {
+        name: record[name]
+        for name in ("material", "audience", "levels", "structure", "requirements", "adaptable")
+    }
+    digest = hashlib.sha256(json.dumps(brief, sort_keys=True).encode()).hexdigest()[:12]
+
+    assert digest == "eb8c3cec2264"
 
 
 def test_the_seeded_pack_brief_is_the_one_the_evaluated_study_sent() -> None:

@@ -4,16 +4,29 @@ export type ContentTypeSlug = string;
 /** How content of a type is built: its own generator, or the content engine over MCP. */
 export type Engine = "builtin" | "mcp";
 
-/** What one part of engine-built content covers. */
-export type Unit = "lesson" | "lesson_objective" | "plan_step";
+/** What one part of drafted content covers. */
+export type Unit = "lesson" | "curriculum_objective" | "lesson_objective" | "plan_step";
 
-/** One field of an engine type's part. An `items` field lists objects with fields of its own. */
+/** One shape an item of a mixed list may take, named by the item's `kind`. */
+export type PartKind = {
+  name: string;
+  description: string;
+  fields: PartField[];
+};
+
+/**
+ * One field of a part. A `group` holds one object with `fields`; an `items` field lists
+ * objects with `fields`, or with the fields of one of its `kinds` each.
+ */
 export type PartField = {
   name: string;
   description: string;
-  type: "text" | "markdown" | "list" | "items";
+  type: "text" | "markdown" | "whole_number" | "yes_no" | "list" | "group" | "items";
   required: boolean;
   fields?: PartField[];
+  kinds?: PartKind[];
+  options?: string[];
+  min_items?: number;
 };
 
 export type Level = "class" | "learner";
@@ -27,9 +40,11 @@ export type Spec = {
   structure: string[];
   requirements: string[];
   adaptable: string[];
-  /** Set for an engine type: what one part covers, and the fields of a part. */
+  /** Set for a type drafted part by part: what one part covers, and the fields of a part. */
   unit: Unit | null;
   parts: PartField[] | null;
+  /** The fields of the part written once for the whole lesson, when there is one. */
+  lesson_parts: PartField[] | null;
 };
 
 /** Teaching content is for the teacher; learning material is for learners. */
@@ -106,5 +121,13 @@ export type EngineManifest = {
   content_type: ContentTypeSlug;
   plan_version_id: string;
   unit: Unit;
-  sections: { unit_id: string; label: string; part: Record<string, unknown> }[];
+  sections: EngineSection[];
+};
+
+export type EngineSection = {
+  unit_id: string;
+  /** Which kind of unit the section is for; content stored before it was recorded has none. */
+  unit?: Unit;
+  label: string;
+  part: Record<string, unknown>;
 };

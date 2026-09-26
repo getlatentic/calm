@@ -29,7 +29,7 @@ from app.domains.assessments.models.study_classwork import (
 )
 from app.domains.attachments.models import Attachment
 from app.domains.content.infrastructure.models import ContentTypeRecord
-from app.domains.content_engine.infrastructure.models import ContentDraftRecord, PlanDraftRecord
+from app.domains.content_engine.infrastructure.models import ContentDraftRecord
 from app.domains.curriculum.models.curriculum import (
     ClassSession,
     CurriculumSubtopic,
@@ -98,7 +98,6 @@ __all__ = [
     "ArtefactPlan",
     "ContentApproval",
     "ContentDraftRecord",
-    "PlanDraftRecord",
     "ContentSpecificationRecord",
     "ContentTypeRecord",
     "Attachment",

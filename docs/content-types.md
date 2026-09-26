@@ -12,6 +12,8 @@ Each type has a spec: what the content is, who reads it, and what it must do.
 
 Every type is stored, listed, revised and approved the same way. A teacher approves content in the app before anyone else sees it.
 
+A lesson plan has its own generator. To write a plan from a teacher's document, the app uses the same MCP tools as for an `mcp` type.
+
 ## Register a type
 
 A researcher registers a type with its first spec. A teacher can generate it at once.
@@ -49,10 +51,23 @@ curl -X POST "$API/content/types" \
 
 | Spec field | Meaning |
 | --- | --- |
-| `unit` | What one part covers: `lesson`, `lesson_objective` or `plan_step`. The content has one part for each unit of the lesson. |
-| `parts` | The fields of one part. A field type is `text`, `markdown`, `list` or `items`. An `items` field has fields of its own. |
-| `levels` | `["class"]`. The engine builds class-level content only. |
-| `structure` | Optional. The app writes it from `parts` when it is left out. |
+| `unit` | What one part covers: `lesson`, `curriculum_objective`, `lesson_objective` or `plan_step`. The content has one part for each unit of the lesson. |
+| `parts` | The fields of one part. |
+| `lesson_parts` | Optional. The fields of one more part, written once for the whole lesson before the other parts. |
+| `levels` | `["class"]`. Content drafted part by part is class level only. |
+| `structure` | Optional. The app writes it from `parts` and `lesson_parts` when it is left out. |
+
+| Field type | Holds |
+| --- | --- |
+| `text` | One line of text. `options` limits it to a list of values. |
+| `markdown` | Text with markdown and maths. |
+| `whole_number` | A number such as minutes. |
+| `yes_no` | `true` or `false`. |
+| `list` | A list of text. |
+| `group` | One object with `fields` of its own. |
+| `items` | A list of objects with `fields` of their own. With `kinds` instead, each item is one of several shapes, named by its `kind`. |
+
+A field is required unless it has `"required": false`. A `list` or `items` field holds one entry or more; `"min_items": 0` lets it be empty. Groups and items nest at most 4 deep.
 
 - The API refuses a slug that is already used, and a spec with no `unit` and `parts`.
 - `POST /content/types/{type}/specs` adds the next spec revision. Content keeps the revision it was built with.
@@ -72,21 +87,23 @@ The API serves MCP at `/mcp` over streamable HTTP. Sign in with an access code, 
 
 | Tool | Does |
 | --- | --- |
-| `start_draft(type, plan_version_id, content_id?)` | Opens a draft. Returns the brief, the units and the part schema. With `content_id`, it opens that content to revise it. |
-| `add_part(draft_id, unit_id, part)` | Stores the part for a unit. |
-| `revise_part(draft_id, unit_id, part)` | Replaces the part for a unit. |
-| `read_draft(draft_id)` | Returns the draft and the units still without a part. |
-| `submit_draft(draft_id)` | Stores the content, pending review. |
+| `start_draft(type, plan_version_id or session_id, source?, content_id?)` | Opens a draft. A type made from a plan version takes `plan_version_id`. A lesson plan takes the lesson period's `session_id`. `source` is a document to write from. With `content_id`, the draft opens that content to revise it. Returns the brief, the units, the part schema for each kind of unit, and `lesson_uri`. |
+| `add_part(draft_id, unit_id, part)` | Stores the part for a unit. Returns the units still missing. When no unit is missing, it also returns the issues that stop the draft being saved. |
+| `revise_part(draft_id, unit_id, part)` | Replaces the part for a unit. Returns the same as `add_part`. |
+| `read_draft(draft_id)` | Returns the draft, the units still missing and the issues. |
+| `submit_draft(draft_id)` | Saves the draft for the teacher's review. Returns what it is saved as. |
+| `show_draft(draft_id)` | Returns what the draft saves as so far. A host with MCP Apps shows it as a page. |
 | `show_content(content_id)` | Returns the content. A host with MCP Apps shows it as a page (`ui://content/viewer.html`) drawn for its type: a plan's steps, a class test's questions and key, a note's sections, a revision note's practice with its answers. |
 
 | Resource | Returns |
 | --- | --- |
-| `content-types://?engine=mcp` | The types the engine builds, each with its spec. |
-| `content-type://{type}` | One type, its current spec and its part schema. |
-| `lesson://{plan_version_id}` | What a writer may read about a lesson. |
+| `content-types://` | Every type, each with its spec. `?engine=mcp` lists the engine types only. |
+| `content-type://{type}` | One type, its current spec and its part schemas. |
+| `lesson://{plan_version_id}` | What a writer may read about a planned lesson. |
+| `lesson-period://{session_id}` | A lesson period that has no plan yet: its subject, topic and curriculum objectives. |
 | `content://{content_id}` | Content and its review status. |
 
-A teacher works only on the plan versions of their own classes. A draft belongs to whoever started it.
+A teacher works only on the lessons of their own classes. A draft belongs to whoever started it.
 
 ## Import a lesson plan from a document
 
@@ -99,26 +116,25 @@ curl -X POST "$API/plan-imports" -H "x-teacher-code: teacher-1" \
 
 The request queues a job and returns its `job_id`. The job's result names the new `plan_version_id`. Add `-F experiment_id=<id>` to make the plan the experiment's plan.
 
-The writer works on the plan as one JSON document, like a file:
+The job drafts the plan with the tools above: `start_draft("lesson-plan", session_id=..., source=...)`. The lesson plan's spec (revision 3) gives it two kinds of part:
 
-| Tool | Does |
+| Unit | The part holds |
 | --- | --- |
-| `start_plan_import(session_id, document)` | Opens an empty plan. Returns the lesson, its curriculum objectives, the rules, the plan's JSON Schema and the document. |
-| `write_plan_draft(draft_id, plan)` | Replaces the whole plan. Returns the issues that still stop it being saved. |
-| `edit_plan_draft(draft_id, path, value)` | Sets one place, named by a JSON pointer such as `/steps/2/content`. `/-` adds to a list. |
-| `read_plan_draft(draft_id)` | Returns the plan, the brief and the issues. |
-| `submit_plan_draft(draft_id)` | Saves the plan as a draft plan version when it has no issues. |
-| `show_plan_draft(draft_id)` | Shows the plan so far as a lesson plan in an MCP App host. |
+| `lesson` | The introduction and the evaluation steps, and the entry behaviour, materials, misconceptions, references and assessments. |
+| Each `curriculum_objective` | The lesson objectives that teach it. Each has its core step and the questions that check it in the evaluation. An empty list means the lesson does not teach it. |
 
-The issues are the same checks a teacher's own plan passes: curriculum mapping, the plan schema, the drafting rules, the lesson context and the plan model.
+The app puts the parts together into the plan. Every ID, and every link from an objective to the steps that teach and check it, comes from where a part sits. The writer does not write an ID.
+
+The issues are the same checks a teacher's own plan passes: the plan schema, the drafting rules, the lesson context and the plan model. Each issue names the part and the place in it, for example `the cur_obj01 part, at lesson_objectives.0.core_step`.
 
 ## Code
 
 | Part | Path |
 | --- | --- |
 | Types and specs | `apps/backend/src/app/domains/content/` |
-| The part schema | `apps/backend/src/app/domains/artefacts/core/domain/parts.py` |
+| The part schema | `apps/backend/src/app/domains/artefacts/core/domain/parts.py`, `part_fields.py`, `part_check.py` |
 | Drafts and the engine | `apps/backend/src/app/domains/content_engine/` |
 | The MCP server | `apps/backend/src/app/domains/content_engine/mcp/server.py` |
-| Plan import | `apps/backend/src/app/domains/content_engine/mcp/plan_tools.py`, `application/plan_importing.py` |
+| Where a finished draft is saved | `apps/backend/src/app/domains/content_engine/application/content_destination.py`, `plan_destination.py` |
+| A plan put together from its parts | `apps/backend/src/app/domains/artefacts/types/lesson_plan/domain/plan_sections.py` |
 | Engine content in the app | `apps/frontend/src/features/content/components/EngineContentView.tsx` |

@@ -38,7 +38,8 @@ class ContentSpecification:
     ``audience`` may name the reader through ``{reader}``, filled from the lesson's grade
     when a request is built. ``adaptable`` empty means the kind is never adapted to a
     learner, and then ``levels`` must be class level only. ``unit`` and ``parts`` are set
-    together, for a kind the content engine builds part by part.
+    together, for a kind drafted part by part; ``lesson_parts`` adds one part written once
+    for the whole lesson, before the part for each unit.
     """
 
     kind: str
@@ -59,8 +60,10 @@ class ContentSpecification:
     adaptable: tuple[str, ...] = ()
     #: What one part covers, for engine-built content.
     unit: Unit | None = None
-    #: F as a checked schema, for engine-built content.
+    #: F as a checked schema: the part written for each unit.
     parts: PartSchema | None = None
+    #: The part written once for the whole lesson, when there is one besides each unit's.
+    lesson_parts: PartSchema | None = None
 
     def __post_init__(self) -> None:
         """Refuse a specification whose levels, adaptation or parts disagree."""
@@ -74,24 +77,36 @@ class ContentSpecification:
             raise ValueError(f"{self.kind}: only learner-level content is adapted")
         if (self.unit is None) != (self.parts is None):
             raise ValueError(f"{self.kind}: unit and parts are set together")
+        if self.lesson_parts is not None and self.unit in (None, Unit.LESSON):
+            raise ValueError(f"{self.kind}: lesson_parts sit beside the parts of a smaller unit")
+
+    def schema_for(self, unit: Unit) -> PartSchema:
+        """The fields of the part a unit of this kind takes."""
+        if unit is Unit.LESSON and self.lesson_parts is not None:
+            return self.lesson_parts
+        if unit is not self.unit or self.parts is None:
+            raise ValueError(f"{self.kind} has no part for a {unit.value.replace('_', ' ')}")
+        return self.parts
 
     @classmethod
     def from_record(cls, record: Mapping[str, Any]) -> ContentSpecification:
         """Read a stored specification: a database row or a seed-file entry."""
-        unit, parts = record.get("unit"), record.get("parts")
-        schema = PartSchema.from_record(parts) if parts is not None else None
-        structure = tuple(record.get("structure") or ())
+        unit = Unit(record["unit"]) if record.get("unit") is not None else None
+        schema = _schema(record.get("parts"))
+        lesson_schema = _schema(record.get("lesson_parts"))
+        structure = tuple(record.get("structure") or ()) or _structure(unit, schema, lesson_schema)
         return cls(
             kind=str(record["kind"]),
             revision=int(record["revision"]),
             material=str(record["material"]),
             audience=str(record["audience"]),
             levels=frozenset(ArtefactScope(level) for level in record["levels"]),
-            structure=structure or (schema.summary() if schema is not None else ()),
+            structure=structure,
             requirements=tuple(record["requirements"]),
             adaptable=tuple(record.get("adaptable") or ()),
-            unit=Unit(unit) if unit is not None else None,
+            unit=unit,
             parts=schema,
+            lesson_parts=lesson_schema,
         )
 
     def to_record(self) -> dict[str, Any]:
@@ -107,6 +122,9 @@ class ContentSpecification:
             "adaptable": list(self.adaptable),
             "unit": self.unit.value if self.unit is not None else None,
             "parts": self.parts.to_record() if self.parts is not None else None,
+            "lesson_parts": (
+                self.lesson_parts.to_record() if self.lesson_parts is not None else None
+            ),
         }
 
     def audience_for(self, reader: str) -> str:
@@ -120,6 +138,25 @@ class ContentSpecification:
             audience=self.audience_for(reader),
             requirements=list(self.requirements),
         )
+
+
+def _schema(record: object) -> PartSchema | None:
+    return PartSchema.from_record(record) if record is not None else None
+
+
+def _structure(
+    unit: Unit | None, parts: PartSchema | None, lesson_parts: PartSchema | None
+) -> tuple[str, ...]:
+    """F in words, from the part schemas, for a spec that does not state it."""
+    if parts is None or unit is None:
+        return ()
+    if lesson_parts is None:
+        return parts.summary()
+    each = unit.value.replace("_", " ")
+    return (
+        *(f"for the lesson: {line}" for line in lesson_parts.summary()),
+        *(f"for each {each}: {line}" for line in parts.summary()),
+    )
 
 
 def specification_ref(specification: ContentSpecification) -> JsonObject:

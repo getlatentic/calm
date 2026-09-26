@@ -18,7 +18,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.deps import get_session_pl
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     build_session_context,
 )
-from app.domains.content_engine.application.plan_import_ports import PlanLesson, PlanRefusedError
+from app.domains.content_engine.application.planning_ports import PlanLesson, PlanRefusedError
 from app.shared.json_types import JsonObject
 
 #: How a plan written from a teacher's document is recorded among plan versions.
@@ -40,6 +40,7 @@ class LessonPlanning:
                 "week": context.week,
                 "topic": context.topic,
                 "subtopic": context.subtopic,
+                "duration_minutes": context.duration_minutes,
             },
             curriculum_objectives=list(curriculum.curriculum_objectives),
         )

@@ -26,6 +26,7 @@ def _specification(row: ContentSpecificationRecord) -> ContentSpecification:
             "adaptable": row.adaptable,
             "unit": row.unit,
             "parts": row.parts,
+            "lesson_parts": row.lesson_parts,
         }
     )
 

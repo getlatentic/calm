@@ -244,7 +244,7 @@ async def test_a_teacher_generates_revises_and_approves_content_over_http(
         "class-test": 1,
         "exam-questions": 1,
         "lesson-note": 1,
-        "lesson-plan": 2,
+        "lesson-plan": 3,
         "revision-note": 1,
     }
 

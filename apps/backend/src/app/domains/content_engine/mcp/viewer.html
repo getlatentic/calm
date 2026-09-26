@@ -272,7 +272,7 @@
     const header = element("header");
     header.append(
       element("h1", "", title(item.type)),
-      element("div", "meta", `Version ${item.version} · ${item.review_status}`)
+      element("div", "meta", `${item.version ? "Version " + item.version : "Draft"} · ${item.review_status}`)
     );
     root.append(header);
     const content = item.content || {};

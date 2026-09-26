@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from pydantic import ValidationError
+from pydantic_core import ErrorDetails
 
 from app.domains.artefacts.types.lesson_plan.application.manual_entry import (
     assemble_manual_session_plan,
@@ -23,7 +24,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
 from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_service import (
     SessionPlanValidationResult,
 )
-from app.shared.json_types import JsonObject
+from app.shared.json_types import JsonObject, JsonValue
 
 
 class PlanValidator(Protocol):
@@ -57,15 +58,40 @@ def check_manual_plan(
     if not curriculum:
         issues["curriculum_mapping"] = "this lesson has no curriculum objectives to map to"
     elif mapping := curriculum_mapping_issues(session_plan, curriculum):
-        issues["curriculum_mapping"] = mapping
+        issues["curriculum_mapping"] = [*mapping]
     result = validator.validate(session_plan, payloads.validation_scope.model_dump(mode="json"))
     if result.schema_errors:
-        issues["errors"] = result.schema_errors
+        issues["errors"] = [
+            {"path": [*issue["path"]], "message": issue["message"]}
+            for issue in result.schema_errors
+        ]
     if result.context_errors:
-        issues["context_errors"] = result.context_errors
+        issues["context_errors"] = [
+            {
+                "field": found["field"],
+                "expected": _scalar(found["expected"]),
+                "actual": _scalar(found["actual"]),
+            }
+            for found in result.context_errors
+        ]
     if model_issues := _model_issues(session_plan):
-        issues["plan"] = model_issues
+        issues["plan"] = [*model_issues]
     return ManualPlanCheck(session_plan, issues)
+
+
+def _scalar(value: object) -> JsonValue:
+    """A value the lesson's context holds, as JSON: itself, or its text."""
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    return str(value)
+
+
+def _message(problem: ErrorDetails) -> str:
+    """The model's own words for a check it raised, without pydantic's "Value error, " prefix."""
+    raised = problem.get("ctx", {}).get("error")
+    return (
+        str(raised) if problem["type"] == "value_error" and raised is not None else problem["msg"]
+    )
 
 
 def _model_issues(session_plan: JsonObject) -> list[str]:
@@ -74,7 +100,7 @@ def _model_issues(session_plan: JsonObject) -> list[str]:
         SessionPlan.model_validate(session_plan)
     except ValidationError as error:
         return [
-            f"{'.'.join(str(step) for step in problem['loc'])}: {problem['msg']}"
+            f"{'.'.join(str(step) for step in problem['loc'])}: {_message(problem)}"
             for problem in error.errors()
         ]
     return []

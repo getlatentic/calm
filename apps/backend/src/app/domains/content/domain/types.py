@@ -65,17 +65,15 @@ class ContentTypeDefinition:
         """Refuse a spec this type cannot be built from.
 
         The engine builds a type part by part at class level only, so its spec declares
-        the unit and parts; a built-in type's own generator reads neither.
+        the unit and parts. A built-in type's generator reads neither; its spec declares them
+        when it is also drafted part by part, as a lesson plan is from a teacher's document.
         """
         if spec.kind != self.kind:
             raise ValueError(f"{self.slug}: a spec of {spec.kind} is not this type's")
-        if self.engine is Engine.MCP:
-            if spec.parts is None:
-                raise ValueError(f"{self.slug}: an engine type's spec declares unit and parts")
-            if spec.levels != frozenset({ArtefactScope.CLASS_LEVEL}):
-                raise ValueError(f"{self.slug}: an engine type is class level only")
-        elif spec.parts is not None:
-            raise ValueError(f"{self.slug}: a built-in type's spec has no parts")
+        if self.engine is Engine.MCP and spec.parts is None:
+            raise ValueError(f"{self.slug}: an engine type's spec declares unit and parts")
+        if spec.parts is not None and spec.levels != frozenset({ArtefactScope.CLASS_LEVEL}):
+            raise ValueError(f"{self.slug}: content drafted part by part is class level only")
 
     @staticmethod
     def kind_for(slug: str) -> str:

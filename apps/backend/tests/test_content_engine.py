@@ -23,6 +23,7 @@ from app.domains.content_engine.infrastructure.engine import Engine as ContentEn
 from app.domains.content_engine.infrastructure.engine import (
     EngineIncompleteError,
     EngineRefusedError,
+    Request,
 )
 from app.domains.content_engine.infrastructure.generator import EngineGenerator
 from app.domains.content_engine.infrastructure.wiring import build_drafting_service
@@ -87,16 +88,16 @@ async def test_a_type_that_cannot_be_built_is_refused(db, slug, fields, status) 
     assert refused.value.status_code == status
 
 
-async def test_a_built_in_type_takes_no_part_schema(db) -> None:  # type: ignore[no-untyped-def]
+async def test_content_drafted_part_by_part_is_class_level_only(db) -> None:  # type: ignore[no-untyped-def]
     await seed_lesson(db)
     catalogue = build_content_catalogue()
-    note = await catalogue.current(db, BuiltIn.LESSON_NOTE.value)
+    revision_note = await catalogue.current(db, BuiltIn.REVISION_NOTE.value)
 
-    with pytest.raises(ContentError, match="built-in type's spec has no parts"):
+    with pytest.raises(ContentError, match="class level only"):
         await catalogue.add(
             db,
-            BuiltIn.LESSON_NOTE.value,
-            {**note.to_record(), "unit": "plan_step", "parts": SPEC["parts"]},
+            BuiltIn.REVISION_NOTE.value,
+            {**revision_note.to_record(), "unit": "plan_step", "parts": SPEC["parts"]},
             "Researcher",
         )
 
@@ -107,16 +108,15 @@ async def test_the_app_builds_a_type_through_mcp_and_stores_it_as_pending_conten
         {"s1": [{"title": "No examples"}, part("Same bottom")], "s2": [part("Mixed")]}
     )
 
-    built = await engine_over(db, writer).build(type=TYPE, plan_version_id=PLAN)
+    built = await engine_over(db, writer).build(Request(type=TYPE, plan_version_id=PLAN))
 
     assert writer.refusals == [
-        "Error executing tool add_part: the part does not match the schema: "
-        "examples: is required"
+        "Error executing tool add_part: the part does not match its schema: examples: is required"
     ]
     assert [unit["unit_id"] for unit in writer.seen["draft"]["units"]] == ["s1", "s2"]
     assert writer.seen["draft"]["brief"]["audience"].endswith("revising at home")
     assert [step["lesson_note"] for step in writer.seen["lesson"]["steps"]] == [NOTE_S1, ""]
-    record = await SqlAlchemyContentRecords().get(db, built.content_id)
+    record = await SqlAlchemyContentRecords().get(db, built.saved_as)
     assert record is not None
     assert (record.type, record.kind, record.review_status, record.version) == (
         TYPE,
@@ -131,18 +131,18 @@ async def test_the_app_builds_a_type_through_mcp_and_stores_it_as_pending_conten
 async def test_a_revision_reopens_the_parts_and_stores_the_next_version(db) -> None:  # type: ignore[no-untyped-def]
     await seed_lesson(db)
     first = await engine_over(db, ScriptedWriter({"s1": [part("A")], "s2": [part("B")]})).build(
-        type=TYPE, plan_version_id=PLAN
+        Request(type=TYPE, plan_version_id=PLAN)
     )
     reviser = ScriptedWriter({"s2": [part("B, simpler")]}, revise=True)
 
     revised = await engine_over(db, reviser).build(
-        type=TYPE, plan_version_id=PLAN, content_id=first.content_id, feedback="Simpler s2."
+        Request(TYPE, plan_version_id=PLAN, content_id=first.saved_as, feedback="Simpler s2.")
     )
 
-    assert revised.content_id == first.content_id
+    assert revised.saved_as == first.saved_as
     assert reviser.seen["feedback"] == "Simpler s2."
     assert all(unit["has_part"] for unit in reviser.seen["draft"]["units"])
-    record = await SqlAlchemyContentRecords().get(db, first.content_id)
+    record = await SqlAlchemyContentRecords().get(db, first.saved_as)
     assert record is not None
     assert (record.version, record.review_status) == (2, "pending")
     assert [s["part"]["title"] for s in record.manifest["sections"]] == ["A", "B, simpler"]
@@ -153,7 +153,7 @@ async def test_a_draft_the_writer_leaves_unfinished_is_never_submitted(db) -> No
 
     with pytest.raises(EngineIncompleteError, match="s2"):
         await engine_over(db, ScriptedWriter({"s1": [part("Only one")]})).build(
-            type=TYPE, plan_version_id=PLAN
+            Request(type=TYPE, plan_version_id=PLAN)
         )
 
     assert (
@@ -168,15 +168,15 @@ async def test_a_concluded_lesson_takes_no_draft(db) -> None:  # type: ignore[no
     await seed_lesson(db, concluded=True)
 
     with pytest.raises(EngineRefusedError, match="concluded"):
-        await engine_over(db, ScriptedWriter({})).build(type=TYPE, plan_version_id=PLAN)
+        await engine_over(db, ScriptedWriter({})).build(Request(type=TYPE, plan_version_id=PLAN))
 
 
 async def test_the_engine_builds_only_engine_types(db) -> None:  # type: ignore[no-untyped-def]
     await seed_lesson(db)
 
-    with pytest.raises(EngineRefusedError, match="generator of its own"):
+    with pytest.raises(EngineRefusedError, match="is not drafted"):
         await engine_over(db, ScriptedWriter({})).build(
-            type=BuiltIn.LESSON_NOTE.value, plan_version_id=PLAN
+            Request(type=BuiltIn.LESSON_NOTE.value, plan_version_id=PLAN)
         )
 
 
@@ -221,14 +221,14 @@ async def test_a_draft_belongs_to_whoever_started_it(db) -> None:  # type: ignor
 async def test_the_viewer_tool_is_bound_to_its_page_and_returns_the_content(db) -> None:  # type: ignore[no-untyped-def]
     await seed_lesson(db)
     built = await engine_over(db, ScriptedWriter({"s1": [part("A")], "s2": [part("B")]})).build(
-        type=TYPE, plan_version_id=PLAN
+        Request(type=TYPE, plan_version_id=PLAN)
     )
 
     with as_the_app():
         async with Client(server_over(db)) as client:
             tools = {tool.name: tool for tool in (await client.list_tools()).tools}
             page = await client.read_resource(VIEWER_URI)
-            shown = await client.call_tool("show_content", {"content_id": built.content_id})
+            shown = await client.call_tool("show_content", {"content_id": built.saved_as})
 
     assert tools["show_content"].meta["ui"] == {"resourceUri": VIEWER_URI}  # type: ignore[index]
     assert page.contents[0].mime_type == "text/html;profile=mcp-app"
@@ -236,6 +236,23 @@ async def test_the_viewer_tool_is_bound_to_its_page_and_returns_the_content(db) 
     item = json.loads(shown.content[0].text)  # type: ignore[union-attr]
     assert (item["type"], item["review_status"]) == (TYPE, "pending")
     assert [s["part"]["title"] for s in item["content"]["sections"]] == ["A", "B"]
+
+
+async def test_a_draft_is_shown_as_it_would_save_so_far(db) -> None:  # type: ignore[no-untyped-def]
+    await seed_lesson(db)
+    with as_the_app():
+        async with Client(server_over(db)) as client:
+            started = await client.call_tool("start_draft", {"type": TYPE, "plan_version_id": PLAN})
+            draft_id = json.loads(started.content[0].text)["draft_id"]  # type: ignore[union-attr]
+            added = await client.call_tool(
+                "add_part", {"draft_id": draft_id, "unit_id": "s1", "part": part("A")}
+            )
+            shown = await client.call_tool("show_draft", {"draft_id": draft_id})
+
+    assert json.loads(added.content[0].text)["missing"] == ["s2"]  # type: ignore[union-attr]
+    item = json.loads(shown.content[0].text)  # type: ignore[union-attr]
+    assert (item["type"], item["version"], item["review_status"]) == (TYPE, None, "missing s2")
+    assert [s["unit_id"] for s in item["content"]["sections"]] == ["s1"]
 
 
 async def test_the_real_writer_fills_a_draft_through_the_real_tools(db) -> None:  # type: ignore[no-untyped-def]
@@ -260,11 +277,11 @@ async def test_the_real_writer_fills_a_draft_through_the_real_tools(db) -> None:
         ]
 
     built = await ContentEngine(lambda: server_over(db), lambda: _Scripted(script)).build(
-        type=TYPE, plan_version_id=PLAN
+        Request(type=TYPE, plan_version_id=PLAN)
     )
 
     assert built.summary == "Wrote both steps."
-    record = await SqlAlchemyContentRecords().get(db, built.content_id)
+    record = await SqlAlchemyContentRecords().get(db, built.saved_as)
     assert record is not None
     assert [s["part"]["title"] for s in record.manifest["sections"]] == ["A", "B"]
 

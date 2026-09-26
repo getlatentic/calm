@@ -1,4 +1,4 @@
-"""What plan importing reads and writes, as the ports its adapters implement."""
+"""The lesson-plan side a plan draft is saved through, as the port its adapter implements."""
 
 from __future__ import annotations
 
@@ -7,28 +7,15 @@ from typing import Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.content_engine.domain.plan_draft import PlanDraft
 from app.shared.json_types import JsonObject
-
-
-class PlanDrafts(Protocol):
-    def new_id(self) -> str: ...
-
-    async def add(self, db: AsyncSession, draft: PlanDraft) -> None: ...
-
-    async def get(
-        self, db: AsyncSession, draft_id: str, *, for_update: bool
-    ) -> PlanDraft | None: ...
-
-    async def save(self, db: AsyncSession, draft: PlanDraft) -> None: ...
 
 
 @dataclass(frozen=True)
 class PlanLesson:
-    """The lesson a plan is written for, as a writer needs it."""
+    """A lesson period, as a writer of its plan needs it."""
 
     session_id: str
-    #: Subject, grade, term, week, topic and subtopic.
+    #: Subject, grade, term, week, topic, subtopic and the lesson's length in minutes.
     facts: JsonObject
     #: The curriculum objectives a lesson objective maps to, with their IDs.
     curriculum_objectives: list[JsonObject]
@@ -43,7 +30,7 @@ class PlanRefusedError(ValueError):
 
 
 class Planning(Protocol):
-    """The lesson-plan side: the lesson, the checks a plan must pass, and saving it."""
+    """The lesson, the checks a plan must pass, and saving it as the teacher's plan."""
 
     async def lesson(self, db: AsyncSession, session_id: str) -> PlanLesson | None: ...
 

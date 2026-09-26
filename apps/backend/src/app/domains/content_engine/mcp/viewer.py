@@ -16,11 +16,11 @@ from app.domains.content_engine.mcp.views import Payload
 VIEWER_URI = "ui://content/viewer.html"
 _VIEWER_HTML = Path(__file__).with_name("viewer.html").read_text(encoding="utf-8")
 
-#: Reads one item as the caller may see it: content, or a plan draft.
+#: Reads one item as the caller may see it: content, or a draft.
 Read = Callable[[str, Context], Awaitable[Payload]]
 
 
-def content_viewer(read_content: Read, read_plan_draft: Read) -> Apps:
+def content_viewer(read_content: Read, read_draft: Read) -> Apps:
     apps = Apps()
 
     @apps.tool(resource_uri=VIEWER_URI, name="show_content", title="Show content")
@@ -28,10 +28,10 @@ def content_viewer(read_content: Read, read_plan_draft: Read) -> Apps:
         """Show content and its review status; hosts with MCP Apps draw it as a page."""
         return await read_content(content_id, ctx)
 
-    @apps.tool(resource_uri=VIEWER_URI, name="show_plan_draft", title="Show plan draft")
-    async def show_plan_draft(draft_id: str, ctx: Context) -> Payload:
-        """Show a lesson plan being written; hosts with MCP Apps draw it as the plan."""
-        return await read_plan_draft(draft_id, ctx)
+    @apps.tool(resource_uri=VIEWER_URI, name="show_draft", title="Show draft")
+    async def show_draft(draft_id: str, ctx: Context) -> Payload:
+        """Show a draft as it would save so far; hosts with MCP Apps draw it as its type."""
+        return await read_draft(draft_id, ctx)
 
     apps.add_html_resource(
         VIEWER_URI,

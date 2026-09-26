@@ -1,4 +1,4 @@
-"""Register content types as rows, and give a spec the unit and part schema the engine builds by.
+"""Register content types as rows, and give a spec the unit and part schemas it is drafted by.
 
 Revision ID: 0026_content_types
 Revises: 0025_job_results
@@ -36,9 +36,7 @@ def upgrade() -> None:
             sa.Column("made_from_a_plan_version", sa.Boolean(), nullable=False),
             sa.Column("position", sa.Integer(), nullable=False),
             sa.Column("created_by", sa.String(128), nullable=True),
-            sa.Column(
-                "created_at", sa.DateTime(), server_default=sa.text("now()"), nullable=False
-            ),
+            sa.Column("created_at", sa.DateTime(), server_default=sa.text("now()"), nullable=False),
             sa.UniqueConstraint("slug", name="uq_content_types_slug"),
             sa.UniqueConstraint("kind", name="uq_content_types_kind"),
         )
@@ -46,12 +44,14 @@ def upgrade() -> None:
         op.add_column(_SPECIFICATIONS, sa.Column("unit", sa.String(32), nullable=True))
     if not has_column(_SPECIFICATIONS, "parts"):
         op.add_column(_SPECIFICATIONS, sa.Column("parts", JSON(), nullable=True))
+    if not has_column(_SPECIFICATIONS, "lesson_parts"):
+        op.add_column(_SPECIFICATIONS, sa.Column("lesson_parts", JSON(), nullable=True))
 
 
 def downgrade() -> None:
     from app.db.migration_utils import has_column, has_table
 
-    for column in ("parts", "unit"):
+    for column in ("lesson_parts", "parts", "unit"):
         if has_column(_SPECIFICATIONS, column):
             op.drop_column(_SPECIFICATIONS, column)
     if has_table(_TYPES):

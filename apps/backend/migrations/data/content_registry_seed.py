@@ -40,6 +40,7 @@ _SPECIFICATIONS = sa.table(
     sa.column("adaptable", sa.JSON),
     sa.column("unit"),
     sa.column("parts", sa.JSON),
+    sa.column("lesson_parts", sa.JSON),
     sa.column("created_by"),
 )
 

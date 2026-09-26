@@ -9,16 +9,13 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Protocol
 
 from mcp import Client
 from mcp.server import MCPServer
 from mcp.types import TextResourceContents
 
-from app.domains.content_engine.infrastructure.writer import (
-    EngineWriter,
-    WriterStoppedError,
-    text_of,
-)
+from app.domains.content_engine.infrastructure.writer import WriterStoppedError, text_of
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.replay.application.recorder import replay_context
 from app.shared.json_types import JsonObject
@@ -29,14 +26,15 @@ class EngineRefusedError(ValueError):
 
 
 class EngineIncompleteError(RuntimeError):
-    """The writer finished without a part for every unit."""
+    """The writer finished without a part for every unit, or with issues left."""
 
 
 @dataclass(frozen=True)
 class Built:
-    content_id: str
+    #: What the draft was saved as: a content ID, or a plan version ID for a lesson plan.
+    saved_as: str
     summary: str
-    #: The content as stored, read back through the server.
+    #: Content made from a plan version, as stored, read back through the server.
     content: JsonObject
 
 
@@ -45,7 +43,7 @@ async def tool_json(client: Client, name: str, arguments: JsonObject) -> JsonObj
     result = await client.call_tool(name, arguments)
     if result.is_error:
         raise EngineRefusedError(text_of(result))
-    return json.loads(text_of(result))
+    return _object(json.loads(text_of(result)), name)
 
 
 async def _resource(client: Client, uri: str) -> JsonObject:
@@ -53,60 +51,89 @@ async def _resource(client: Client, uri: str) -> JsonObject:
     first = result.contents[0]
     if not isinstance(first, TextResourceContents):
         raise EngineRefusedError(f"{uri} is not text")
-    return json.loads(first.text)
+    return _object(json.loads(first.text), uri)
+
+
+def _object(loaded: object, source: str) -> JsonObject:
+    if not isinstance(loaded, dict):
+        raise EngineRefusedError(f"{source} did not answer with a JSON object")
+    return {str(key): value for key, value in loaded.items()}
+
+
+@dataclass(frozen=True)
+class Request:
+    """What to write: a type, what it is made from, and what to write it from."""
+
+    type: str
+    plan_version_id: str | None = None
+    session_id: str | None = None
+    source: str = ""
+    #: The content to revise, with the teacher's feedback.
+    content_id: str | None = None
+    feedback: str = ""
+
+    def opening(self) -> JsonObject:
+        """The arguments that open the draft."""
+        fields: JsonObject = {
+            "type": self.type,
+            "plan_version_id": self.plan_version_id,
+            "session_id": self.session_id,
+            "source": self.source or None,
+            "content_id": self.content_id,
+        }
+        return {name: value for name, value in fields.items() if value is not None}
+
+
+class Writer(Protocol):
+    """Fills an open draft through the client's tools. Returns a summary of what it did."""
+
+    async def write(
+        self, client: Client, draft: JsonObject, lesson: JsonObject, *, feedback: str
+    ) -> str: ...
 
 
 class Engine:
-    def __init__(self, server: Callable[[], MCPServer], writer: Callable[[], EngineWriter]) -> None:
+    def __init__(self, server: Callable[[], MCPServer], writer: Callable[[], Writer]) -> None:
         self._server = server
         self._writer = writer
 
-    async def build(
-        self,
-        *,
-        type: str,
-        plan_version_id: str,
-        content_id: str | None = None,
-        feedback: str = "",
-    ) -> Built:
-        """Write new content of ``type``, or revise ``content_id`` with ``feedback``."""
-        opening: JsonObject = {"type": type, "plan_version_id": plan_version_id}
-        if content_id is not None:
-            opening["content_id"] = content_id
-        with as_the_app():
+    async def build(self, request: Request, *, for_teacher: str | None = None) -> Built:
+        """Write the requested content, as the app acting for ``for_teacher``."""
+        with as_the_app(for_teacher):
             async with Client(self._server()) as client:
                 # Raised inside the client's task group, a failure would leave as an
                 # exception group, so it is kept and raised once the client has closed.
                 try:
-                    outcome: Built | Exception = await self._run(
-                        client, opening, plan_version_id, type, feedback
-                    )
+                    outcome: Built | Exception = await self._run(client, request)
                 except (EngineRefusedError, EngineIncompleteError, WriterStoppedError) as error:
                     outcome = error
         if isinstance(outcome, Exception):
             raise outcome
         return outcome
 
-    async def _run(
-        self, client: Client, opening: JsonObject, plan_version_id: str, type: str, feedback: str
-    ) -> Built:
-        draft = await tool_json(client, "start_draft", opening)
-        lesson = await _resource(client, f"lesson://{plan_version_id}")
+    async def _run(self, client: Client, request: Request) -> Built:
+        draft = await tool_json(client, "start_draft", request.opening())
+        lesson = await _resource(client, str(draft["lesson_uri"]))
         with replay_context(
             kind="engine_content",
             correlation_id=draft["draft_id"],
-            plan_version_id=plan_version_id,
-            content_type=type,
+            plan_version_id=request.plan_version_id,
+            session_id=request.session_id,
+            content_type=request.type,
         ):
-            summary = await self._writer().write(client, draft, lesson, feedback=feedback)
-        content_id = await _submit(client, draft["draft_id"])
-        stored = await _resource(client, f"content://{content_id}")
-        return Built(content_id, summary, stored["content"])
+            summary = await self._writer().write(client, draft, lesson, feedback=request.feedback)
+        saved_as = await _submit(client, str(draft["draft_id"]))
+        if request.plan_version_id is None:
+            return Built(saved_as, summary, {})
+        stored = await _resource(client, f"content://{saved_as}")
+        return Built(saved_as, summary, _object(stored.get("content"), saved_as))
 
 
 async def _submit(client: Client, draft_id: str) -> str:
     state = await tool_json(client, "read_draft", {"draft_id": draft_id})
     if state["missing"]:
         raise EngineIncompleteError(f"the writer left units without a part: {state['missing']}")
+    if state["issues"]:
+        raise EngineIncompleteError(f"the writer left issues: {state['issues']}")
     submitted = await tool_json(client, "submit_draft", {"draft_id": draft_id})
-    return str(submitted["content_id"])
+    return str(submitted["saved_as"])

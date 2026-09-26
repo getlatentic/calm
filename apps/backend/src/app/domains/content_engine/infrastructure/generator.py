@@ -11,6 +11,7 @@ from app.domains.content_engine.infrastructure.engine import (
     Engine,
     EngineIncompleteError,
     EngineRefusedError,
+    Request,
 )
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError
 
@@ -34,7 +35,7 @@ class EngineGenerator:
     ) -> str:
         self.check(level, choices)
         try:
-            built = await self._engine.build(type=type, plan_version_id=plan_version_id)
+            built = await self._engine.build(Request(type=type, plan_version_id=plan_version_id))
         except EngineRefusedError as error:
             raise ContentError(422, str(error)) from error
         except (EngineIncompleteError, WriterStoppedError) as error:
@@ -42,4 +43,4 @@ class EngineGenerator:
         # The engine stores the content in sessions of its own. Ending this session's
         # transaction lets its next read see the new row under repeatable read.
         await db.commit()
-        return built.content_id
+        return built.saved_as

@@ -21,12 +21,13 @@ from app.domains.artefacts.lesson_note.domain.note import NoteStepDraft
 from app.domains.content.domain.types import Audience
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.wiring import build_content_service
+from app.domains.content_engine.application.content_destination import ContentDestination
 from app.domains.content_engine.application.drafting import DraftingService
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.drafts import SqlAlchemyDrafts
-from app.domains.content_engine.infrastructure.engine import Engine
+from app.domains.content_engine.infrastructure.engine import Engine, Request
 from app.domains.content_engine.infrastructure.lessons import SqlAlchemyLessons
-from app.domains.content_engine.infrastructure.wiring import build_plan_import_service
+from app.domains.content_engine.infrastructure.planning import LessonPlanning
 from app.domains.content_engine.infrastructure.writer import EngineWriter
 from app.domains.content_engine.mcp.server import build_content_mcp
 from app.domains.replay.application.recorder import replay_context
@@ -64,16 +65,22 @@ def _server(db: AsyncSession) -> MCPServer:
     async def same_session() -> AsyncIterator[AsyncSession]:
         yield db
 
-    return build_content_mcp(
-        drafting=lambda: DraftingService(
+    def drafting() -> DraftingService:
+        content = SqlAlchemyEngineContent()
+        return DraftingService(
             catalogue=build_content_catalogue(),
             drafts=SqlAlchemyDrafts(),
             lessons=PlanOnlyLessons(),
-            content=SqlAlchemyEngineContent(),
-        ),
+            planning=LessonPlanning(),
+            content=content,
+            destinations={},
+            engine_destination=ContentDestination(content),
+        )
+
+    return build_content_mcp(
+        drafting=drafting,
         content=build_content_service,
         catalogue=build_content_catalogue,
-        importing=build_plan_import_service,
         sessions=same_session,
     )
 
@@ -96,7 +103,7 @@ async def engine_notes(
             kind="lesson_note_comparison", arm="engine", correlation_id=plan_version_id
         ):
             built = await Engine(lambda: _server(db), lambda: EngineWriter(lm)).build(
-                type=CANDIDATE["type"], plan_version_id=plan_version_id
+                Request(CANDIDATE["type"], plan_version_id=plan_version_id)
             )
     return {
         section["unit_id"]: NoteStepDraft.model_validate(section["part"]).as_markdown()

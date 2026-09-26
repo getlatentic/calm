@@ -7,6 +7,7 @@ from typing import Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.content_engine.domain.draft import Draft
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
@@ -60,4 +61,20 @@ class ContentStore(Protocol):
 
     async def replace(self, db: AsyncSession, content_id: str, manifest: JsonObject) -> None:
         """Store a revised version, pending review again."""
+        ...
+
+
+class Destination(Protocol):
+    """Where a type's finished draft is saved, and what stops it being saved there."""
+
+    async def issues(self, db: AsyncSession, draft: Draft) -> list[str]:
+        """What stops the finished draft being saved; empty when nothing does."""
+        ...
+
+    def preview(self, draft: Draft) -> JsonObject:
+        """What the draft would save as, from the parts written so far."""
+        ...
+
+    async def save(self, db: AsyncSession, draft: Draft, spec: ContentSpecification) -> str:
+        """Save the finished draft. Returns what it is saved as."""
         ...

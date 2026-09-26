@@ -12,13 +12,13 @@ import { ContentItem, EngineManifest, LessonNoteManifest } from "../types";
 import { EngineContentView } from "./EngineContentView";
 import { LessonNoteView } from "./LessonNoteView";
 
-/** Engine-built content, drawn from the part schema of the spec revision it was built with. */
+/** Engine-built content, drawn from the part schemas of the spec revision it was built with. */
 function EngineContent({ item }: { item: ContentItem }) {
   const spec = useSpec(item.type, item.provenance.specification?.revision);
   return (
     <EngineContentView
       manifest={item.content as unknown as EngineManifest}
-      parts={spec.data?.parts ?? null}
+      spec={spec.data ?? null}
     />
   );
 }

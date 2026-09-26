@@ -1,17 +1,46 @@
-import { fieldTitle, fieldsOf } from "../engineParts";
-import { EngineManifest, PartField } from "../types";
+import { fieldTitle, fieldsOf, kindOf, partsFor } from "../engineParts";
+import { EngineManifest, PartField, Spec } from "../types";
 import { NoteText } from "./NoteText";
 
+type Row = Record<string, unknown>;
+
+function Fields({ fields, row }: { fields: PartField[]; row: Row }) {
+  return (
+    <>
+      {fields.map((field) => (
+        <Field key={field.name} field={field} value={row[field.name]} />
+      ))}
+    </>
+  );
+}
+
+function Item({ field, item }: { field: PartField; item: Row }) {
+  const kind = field.kinds ? kindOf(item, field.kinds) : undefined;
+  return (
+    <li className="space-y-2 rounded-xl border border-(--line) p-3">
+      {kind && (
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--ink-2)">
+          {fieldTitle(kind.name)}
+        </p>
+      )}
+      <Fields fields={kind?.fields ?? field.fields ?? []} row={item} />
+    </li>
+  );
+}
+
 function FieldValue({ field, value }: { field: PartField; value: unknown }) {
+  if (field.type === "group" && value && typeof value === "object") {
+    return (
+      <div className="space-y-2 border-l-2 border-(--line) pl-3">
+        <Fields fields={field.fields ?? []} row={value as Row} />
+      </div>
+    );
+  }
   if (field.type === "items" && Array.isArray(value)) {
     return (
       <ol className="space-y-3">
         {value.map((item, index) => (
-          <li key={index} className="space-y-2 rounded-xl border border-(--line) p-3">
-            {(field.fields ?? []).map((sub) => (
-              <Field key={sub.name} field={sub} value={(item as Record<string, unknown>)[sub.name]} />
-            ))}
-          </li>
+          <Item key={index} field={field} item={item as Row} />
         ))}
       </ol>
     );
@@ -27,6 +56,8 @@ function FieldValue({ field, value }: { field: PartField; value: unknown }) {
       </ul>
     );
   }
+  if (field.type === "yes_no")
+    return <p className="text-sm text-(--ink)">{value ? "Yes" : "No"}</p>;
   return <NoteText text={String(value)} />;
 }
 
@@ -40,13 +71,13 @@ function Field({ field, value }: { field: PartField; value: unknown }) {
   );
 }
 
-/** Engine-built content: one section per unit, each drawn from its spec's part schema. */
+/** Content drafted part by part: one section per unit, each drawn from its unit's schema. */
 export function EngineContentView({
   manifest,
-  parts,
+  spec,
 }: {
   manifest: EngineManifest;
-  parts: PartField[] | null;
+  spec: Spec | null;
 }) {
   return (
     <ol className="space-y-5">
@@ -58,9 +89,7 @@ export function EngineContentView({
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
             {section.label}
           </p>
-          {fieldsOf(section.part, parts).map((field) => (
-            <Field key={field.name} field={field} value={section.part[field.name]} />
-          ))}
+          <Fields fields={fieldsOf(section.part, partsFor(section, spec))} row={section.part} />
         </li>
       ))}
     </ol>

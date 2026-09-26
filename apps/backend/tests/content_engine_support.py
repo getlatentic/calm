@@ -18,10 +18,7 @@ from app.domains.content.domain.types import Audience
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.wiring import build_content_service
 from app.domains.content_engine.infrastructure.engine import Engine
-from app.domains.content_engine.infrastructure.wiring import (
-    build_drafting_service,
-    build_plan_import_service,
-)
+from app.domains.content_engine.infrastructure.wiring import build_drafting_service
 from app.domains.content_engine.mcp.server import build_content_mcp
 from app.shared.json_types import JsonObject
 from migrations.data.content_registry_seed import seed_content_registry
@@ -125,7 +122,6 @@ def server_over(db: AsyncSession) -> MCPServer:
         drafting=build_drafting_service,
         content=build_content_service,
         catalogue=build_content_catalogue,
-        importing=build_plan_import_service,
         sessions=same_session,
     )
 

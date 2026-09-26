@@ -1,7 +1,7 @@
-"""Writing a lesson plan from a teacher's document, through the real MCP tools and checks.
+"""Writing a lesson plan from a teacher's document with the same draft tools as any content.
 
-The lesson is held in memory and saving is recorded; the checks a plan must pass, the tools,
-the drafts table and the writer's tool handling are the real ones.
+The plan is drafted one curriculum objective at a time, with a part for the whole lesson, and
+saved through the real checks. Only the lesson's lookup and the plan's saving are in memory.
 """
 
 from __future__ import annotations
@@ -13,185 +13,266 @@ import json
 import pytest
 from dspy.utils import DummyLM
 from mcp import Client
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.application.manual_check import check_manual_plan
+from app.domains.artefacts.types.lesson_plan.domain.plan_sections import (
+    ObjectiveSection,
+    assemble_plan,
+    issue_lines,
+)
 from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_service import (
     SessionPlanValidatorService,
 )
-from app.domains.content_engine.domain.draft import DraftError
-from app.domains.content_engine.domain.plan_draft import set_at
 from app.domains.content_engine.infrastructure.documents import (
     DocumentUnreadableError,
     document_text,
 )
-from app.domains.content_engine.infrastructure.engine import EngineIncompleteError
-from app.domains.content_engine.infrastructure.plan_engine import PlanImportEngine
-from app.domains.content_engine.infrastructure.plan_writer import PlanWriter
+from app.domains.content_engine.infrastructure.engine import (
+    Engine,
+    EngineIncompleteError,
+    EngineRefusedError,
+    Request,
+    Writer,
+)
+from app.domains.content_engine.infrastructure.writer import EngineWriter, text_of
 from app.shared.json_types import JsonObject
-from tests.plan_import_support import CONTEXT, DOCUMENT, LESSON, PLAN, InMemoryPlanning, plan_server
+from tests.plan_import_support import (
+    CONTEXT,
+    DOCUMENT,
+    LESSON,
+    PLAN_TYPE,
+    SECTIONS,
+    InMemoryPlanning,
+    plan_server,
+    seed_types,
+)
+
+pytestmark = pytest.mark.asyncio
+OBJECTIVE = "cur_obj01"
+OBJECTIVE_TEXT = "add fractions with a common denominator"
 
 
-def test_a_pointer_replaces_a_field_and_appends_to_a_list() -> None:
-    plan = {"steps": [{"title": "A"}]}
-
-    edited = set_at(plan, "/steps/0/title", "B")
-    appended = set_at(edited, "/steps/-", {"title": "C"})
-
-    assert plan == {"steps": [{"title": "A"}]}
-    assert appended == {"steps": [{"title": "B"}, {"title": "C"}]}
-    with pytest.raises(DraftError, match="does not name a place"):
-        set_at(plan, "/steps/5/title", "x")
-    with pytest.raises(DraftError, match="JSON pointer"):
-        set_at(plan, "steps", "x")
+def _plan(sections: dict[str, JsonObject]) -> JsonObject:
+    objective = ObjectiveSection(OBJECTIVE, OBJECTIVE_TEXT, sections[OBJECTIVE])
+    return assemble_plan(sections["lesson"], [objective]).content
 
 
-def test_the_check_passes_a_complete_plan_and_reports_the_model_s_own_refusals() -> None:
-    validator = SessionPlanValidatorService()
-    without_ids = copy.deepcopy(PLAN)
-    for step in without_ids["steps"]:
-        for block in step["blocks"]:
-            block.pop("id")
-
-    assert check_manual_plan(CONTEXT, PLAN, validator).passes
-    issues = check_manual_plan(CONTEXT, without_ids, validator).issues
-    assert list(issues) == ["plan"]
-    assert "steps.1.blocks.0.explanation.id: Field required" in issues["plan"]
+def _as_concept() -> dict[str, JsonObject]:
+    """The fixture's objective taught as a concept, which a worked example contradicts."""
+    sections = copy.deepcopy(SECTIONS)
+    objectives = sections[OBJECTIVE]["lesson_objectives"]
+    assert isinstance(objectives, list) and isinstance(objectives[0], dict)
+    objectives[0]["kc_type"] = "concept"
+    return sections
 
 
-class _ScriptedPlanWriter:
-    """Writes as a model would: a first attempt the checks refuse, then an edit that fixes it."""
+def _engine(db: AsyncSession, planning: InMemoryPlanning, writer: Writer) -> Engine:
+    return Engine(lambda: plan_server(db, planning), lambda: writer)
 
-    def __init__(self, attempt: JsonObject, fixes: list[tuple[str, object]]) -> None:
-        self.attempt = attempt
-        self.fixes = fixes
-        self.seen: dict[str, object] = {}
 
-    async def write(self, client: Client, draft: JsonObject) -> str:
-        self.seen["draft"] = draft
-        written = await client.call_tool(
-            "write_plan_draft", {"draft_id": draft["draft_id"], "plan": self.attempt}
-        )
-        self.seen["after_write"] = json.loads(written.content[0].text)  # type: ignore[union-attr]
-        for path, value in self.fixes:
-            await client.call_tool(
-                "edit_plan_draft", {"draft_id": draft["draft_id"], "path": path, "value": value}
-            )
+def _request(**lesson: str) -> Request:
+    return Request(PLAN_TYPE, **(lesson or {"session_id": LESSON}), source=DOCUMENT)
+
+
+class _SectionWriter:
+    """Writes the plan's parts as a model would, then revises the ones a check refused."""
+
+    def __init__(self, first: dict[str, JsonObject], fixes: dict[str, JsonObject]) -> None:
+        self.first, self.fixes = first, fixes
+        self.draft: JsonObject = {}
+        self.lesson: JsonObject = {}
+        self.results: list[JsonObject] = []
+
+    async def write(
+        self, client: Client, draft: JsonObject, lesson: JsonObject, *, feedback: str
+    ) -> str:
+        self.draft, self.lesson = draft, lesson
+        for tool, parts in (("add_part", self.first), ("revise_part", self.fixes)):
+            for unit_id, part in parts.items():
+                result = await client.call_tool(
+                    tool, {"draft_id": draft["draft_id"], "unit_id": unit_id, "part": part}
+                )
+                self.results.append(json.loads(text_of(result)))
         return "Wrote the plan from the document."
 
 
-def _missing_the_evaluation_type() -> JsonObject:
-    attempt = copy.deepcopy(PLAN)
-    attempt["steps"][2].pop("instructional_type")
-    return attempt
+async def test_the_sections_make_a_plan_the_checks_pass() -> None:
+    plan = _plan(SECTIONS)
 
-
-@pytest.mark.asyncio
-async def test_a_plan_is_written_fixed_and_saved_through_the_tools(db) -> None:  # type: ignore[no-untyped-def]
-    planning = InMemoryPlanning()
-    writer = _ScriptedPlanWriter(
-        _missing_the_evaluation_type(), [("/steps/2/instructional_type", "check")]
+    assert check_manual_plan(CONTEXT, plan, SessionPlanValidatorService()).passes
+    steps = plan["steps"]
+    assert isinstance(steps, list)
+    assert [step["step_id"] for step in steps if isinstance(step, dict)] == [
+        "intro",
+        "core1",
+        "evaluation",
+    ]
+    objectives = plan["lesson_plan_objectives"]
+    assert isinstance(objectives, list) and isinstance(objectives[0], dict)
+    assert objectives[0]["objective_text"] == "Add fractions that share a denominator"
+    assert objectives[0]["curriculum_objective_text"] == OBJECTIVE_TEXT
+    core, evaluation = steps[1], steps[2]
+    assert isinstance(core, dict) and isinstance(evaluation, dict)
+    assert (core["lesson_objective_id"], core["kc_type"], core["instructional_type"]) == (
+        "lo1",
+        "procedure",
+        "explain_example_practice",
     )
-
-    imported = await PlanImportEngine(
-        lambda: plan_server(db, planning), lambda: writer
-    ).import_plan(session_id=LESSON, document=DOCUMENT, for_teacher="teacher-7")
-
-    brief = writer.seen["draft"]
-    assert brief["source"] == DOCUMENT  # type: ignore[index]
-    assert brief["curriculum_objectives"][0]["curriculum_objective_id"] == "cur_obj01"  # type: ignore[index]
-    assert "curriculum_objectives" not in brief["plan_schema"]["properties"]  # type: ignore[index]
-    assert writer.seen["after_write"]["issues"] == {  # type: ignore[index]
-        "errors": [
-            {
-                "path": ["steps", "eval"],
-                "message": "evaluation steps must use instructional_type='check'",
-            }
-        ]
-    }
-    assert imported.plan_version_id == "LPV-IMPORTED-1"
-    assert planning.saved == [(LESSON, PLAN, "teacher-7")]
+    assert evaluation["blocks"] == [
+        {
+            "id": "evaluation-b1",
+            "type": "practice",
+            "question": "3/8 + 2/8",
+            "answer": "5/8",
+            "lesson_objective_id": "lo1",
+        }
+    ]
 
 
-@pytest.mark.asyncio
-async def test_a_plan_with_issues_left_is_never_saved(db) -> None:  # type: ignore[no-untyped-def]
+async def test_a_check_s_finding_names_the_section_and_the_place_in_it() -> None:
+    concept = _as_concept()
+    plan = assemble_plan(concept["lesson"], [ObjectiveSection(OBJECTIVE, "", concept[OBJECTIVE])])
+
+    issues = check_manual_plan(CONTEXT, plan.content, SessionPlanValidatorService()).issues
+
+    assert (
+        "the cur_obj01 part, at lesson_objectives.0.core_step: "
+        "concept core steps must not include worked_example blocks"
+    ) in issue_lines(issues, plan.places)
+
+
+async def test_a_plan_is_drafted_fixed_and_saved_through_the_shared_tools(
+    db: AsyncSession,
+) -> None:
+    await seed_types(db)
     planning = InMemoryPlanning()
-    writer = _ScriptedPlanWriter(_missing_the_evaluation_type(), [])
+    writer = _SectionWriter(_as_concept(), {OBJECTIVE: SECTIONS[OBJECTIVE]})
 
-    with pytest.raises(EngineIncompleteError, match="instructional_type"):
-        await PlanImportEngine(lambda: plan_server(db, planning), lambda: writer).import_plan(
-            session_id=LESSON, document=DOCUMENT, for_teacher=None
-        )
+    built = await _engine(db, planning, writer).build(_request(), for_teacher="teacher-7")
+
+    units = writer.draft["units"]
+    assert isinstance(units, list)
+    assert [unit["unit_id"] for unit in units if isinstance(unit, dict)] == ["lesson", OBJECTIVE]
+    assert writer.draft["source"] == DOCUMENT.strip()
+    assert writer.lesson["subtopic"] == "Addition of fractions"
+    refused, fixed = writer.results[1], writer.results[2]
+    assert refused["missing"] == []
+    assert refused["issues"] == [
+        "the cur_obj01 part, at lesson_objectives.0.core_step: "
+        "concept core steps must not include worked_example blocks"
+    ]
+    assert fixed["issues"] == []
+    assert built.saved_as == "LPV-IMPORTED-1"
+    assert planning.saved == [(LESSON, _plan(SECTIONS), "teacher-7")]
+
+
+async def test_a_plan_with_issues_left_is_never_saved(db: AsyncSession) -> None:
+    await seed_types(db)
+    planning = InMemoryPlanning()
+
+    with pytest.raises(EngineIncompleteError, match="concept core steps"):
+        await _engine(db, planning, _SectionWriter(_as_concept(), {})).build(_request())
 
     assert planning.saved == []
 
 
-@pytest.mark.asyncio
-async def test_the_real_plan_writer_uses_the_plan_tools(db) -> None:  # type: ignore[no-untyped-def]
-    """The writer's own tool handling, with only the model's replies scripted."""
+async def test_a_curriculum_objective_the_lesson_does_not_teach_takes_an_empty_list(
+    db: AsyncSession,
+) -> None:
+    await seed_types(db)
+    writer = _SectionWriter(
+        {"lesson": SECTIONS["lesson"], OBJECTIVE: {"lesson_objectives": []}}, {}
+    )
+
+    with pytest.raises(EngineIncompleteError, match="curriculum objective parts, at lesson_obj"):
+        await _engine(db, InMemoryPlanning(), writer).build(_request())
+
+    assert writer.results[1]["part"] == {"lesson_objectives": []}
+
+
+async def test_the_real_writer_drafts_a_plan_with_the_shared_tools(db: AsyncSession) -> None:
+    """ReActV2 over the in-memory client, with only the model's replies scripted."""
+    await seed_types(db)
     planning = InMemoryPlanning()
 
+    def turn(name: str, args: JsonObject) -> JsonObject:
+        return {
+            "next_thought": f"Call {name}.",
+            "tool_calls": {"tool_calls": [{"name": name, "args": args}]},
+        }
+
     class _Scripted:
-        async def write(self, client, draft):  # type: ignore[no-untyped-def]
+        async def write(
+            self, client: Client, draft: JsonObject, lesson: JsonObject, *, feedback: str
+        ) -> str:
             draft_id = draft["draft_id"]
             replies = [
-                {
-                    "next_thought": "Write the plan.",
-                    "tool_calls": {
-                        "tool_calls": [
-                            {
-                                "name": "write_plan_draft",
-                                "args": {
-                                    "draft_id": draft_id,
-                                    "plan": _missing_the_evaluation_type(),
-                                },
-                            }
-                        ]
-                    },
-                },
-                {
-                    "next_thought": "Fix the evaluation step.",
-                    "tool_calls": {
-                        "tool_calls": [
-                            {
-                                "name": "edit_plan_draft",
-                                "args": {
-                                    "draft_id": draft_id,
-                                    "path": "/steps/2/instructional_type",
-                                    "value": "check",
-                                },
-                            }
-                        ]
-                    },
-                },
-                {
-                    "next_thought": "Done.",
-                    "tool_calls": {
-                        "tool_calls": [{"name": "submit", "args": {"summary": "Plan written."}}]
-                    },
-                },
+                turn(
+                    "add_part",
+                    {"draft_id": draft_id, "unit_id": "lesson", "part": SECTIONS["lesson"]},
+                ),
+                turn(
+                    "add_part",
+                    {"draft_id": draft_id, "unit_id": OBJECTIVE, "part": _as_concept()[OBJECTIVE]},
+                ),
+                turn(
+                    "revise_part",
+                    {"draft_id": draft_id, "unit_id": OBJECTIVE, "part": SECTIONS[OBJECTIVE]},
+                ),
+                turn("submit", {"summary": "Plan written."}),
             ]
-            return await PlanWriter(DummyLM(replies)).write(client, draft)
+            writer = EngineWriter(DummyLM(replies))
+            return await writer.write(client, draft, lesson, feedback=feedback)
 
-    imported = await PlanImportEngine(
-        lambda: plan_server(db, planning), lambda: _Scripted()
-    ).import_plan(session_id=LESSON, document=DOCUMENT, for_teacher=None)
+    built = await _engine(db, planning, _Scripted()).build(_request())
 
-    assert imported.summary == "Plan written."
-    assert planning.saved[0][1] == PLAN
+    assert built.summary == "Plan written."
+    assert planning.saved[0][1] == _plan(SECTIONS)
 
 
-@pytest.mark.asyncio
-async def test_an_outside_client_without_an_access_code_cannot_start_a_plan(db) -> None:  # type: ignore[no-untyped-def]
+async def test_an_outside_client_without_an_access_code_cannot_start_a_plan(
+    db: AsyncSession,
+) -> None:
+    await seed_types(db)
     async with Client(plan_server(db, InMemoryPlanning())) as client:
         started = await client.call_tool(
-            "start_plan_import", {"session_id": LESSON, "document": DOCUMENT}
+            "start_draft", {"type": PLAN_TYPE, "session_id": LESSON, "source": DOCUMENT}
         )
 
     assert started.is_error
-    assert "Sign in" in started.content[0].text  # type: ignore[union-attr]
+    assert "Sign in" in text_of(started)
 
 
-def test_a_document_s_text_is_read_from_text_word_and_pdf() -> None:
+async def test_a_plan_is_made_from_its_lesson_period(db: AsyncSession) -> None:
+    await seed_types(db)
+
+    with pytest.raises(EngineRefusedError, match="give session_id"):
+        await _engine(db, InMemoryPlanning(), _SectionWriter({}, {})).build(
+            _request(plan_version_id="LPV-1")
+        )
+
+
+async def test_the_writer_is_shown_no_id_or_link_it_could_get_wrong(db: AsyncSession) -> None:
+    await seed_types(db)
+    writer = _SectionWriter({}, {})
+
+    with pytest.raises(EngineIncompleteError):
+        await _engine(db, InMemoryPlanning(), writer).build(_request())
+
+    schemas = writer.draft["part_schemas"]
+    assert isinstance(schemas, dict) and set(schemas) == {"lesson", "curriculum_objective"}
+    shown = json.dumps(schemas)
+    for linked in (
+        "lesson_objective_id",
+        "step_id",
+        "curriculum_objective_id",
+        "instructional_type",
+    ):
+        assert linked not in shown
+
+
+async def test_a_document_s_text_is_read_from_text_word_and_pdf() -> None:
     from docx import Document
 
     word = Document()
@@ -237,15 +318,3 @@ def _one_line_pdf(text: str) -> bytes:
         b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objects) + 1, xref)
     )
     return out.getvalue()
-
-
-def test_the_writer_s_schema_names_every_field_as_the_rules_do() -> None:
-    from app.domains.content_engine.application.plan_importing import content_schema
-
-    definitions = content_schema()["$defs"]
-    objective = definitions["LessonPlanObjective"]["properties"]
-    step = definitions["PlanStep"]["properties"]
-
-    assert set(PLAN["lesson_plan_objectives"][0]) <= set(objective)
-    assert all(set(fixture) <= set(step) for fixture in PLAN["steps"] if "blocks" in fixture)
-    assert not {"knowledge_type", "knowledge_focus", "step_role"} & (set(objective) | set(step))

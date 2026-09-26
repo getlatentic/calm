@@ -19,12 +19,17 @@ def _draft(row: ContentDraftRecord) -> Draft:
         kind=row.kind,
         spec_revision=row.spec_revision,
         plan_version_id=row.plan_version_id,
+        session_id=row.session_id,
         unit=Unit(row.unit),
-        units=tuple(LessonUnit(unit["unit_id"], unit["label"]) for unit in row.units),
+        units=tuple(
+            LessonUnit(unit["unit_id"], unit["label"], Unit(unit["unit"])) for unit in row.units
+        ),
+        source=row.source,
         parts=dict(row.parts),
         status=DraftStatus(row.status),
-        content_id=row.content_id,
+        saved_as=row.saved_as,
         created_by=row.created_by,
+        author=row.author,
     )
 
 
@@ -40,12 +45,18 @@ class SqlAlchemyDrafts:
                 kind=draft.kind,
                 spec_revision=draft.spec_revision,
                 plan_version_id=draft.plan_version_id,
+                session_id=draft.session_id,
+                source=draft.source,
                 unit=draft.unit.value,
-                units=[{"unit_id": u.unit_id, "label": u.label} for u in draft.units],
+                units=[
+                    {"unit_id": u.unit_id, "label": u.label, "unit": u.unit.value}
+                    for u in draft.units
+                ],
                 parts=draft.parts,
                 status=draft.status.value,
-                content_id=draft.content_id,
+                saved_as=draft.saved_as,
                 created_by=draft.created_by,
+                author=draft.author,
             )
         )
         await db.flush()
@@ -65,5 +76,5 @@ class SqlAlchemyDrafts:
             raise LookupError(f"content_draft_not_found:{draft.draft_id}")
         row.parts = dict(draft.parts)
         row.status = draft.status.value
-        row.content_id = draft.content_id
+        row.saved_as = draft.saved_as
         await db.flush()

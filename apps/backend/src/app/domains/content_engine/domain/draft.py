@@ -1,7 +1,7 @@
-"""A draft: content of one type being built for one lesson, one checked part per unit.
+"""A draft: content of one type being written for one lesson, one checked part per unit.
 
-A part is stored only once it matches the spec's part schema, and a draft is submitted only
-once every unit has a part, so submitted content always has the shape its spec declares.
+A part is stored only once it matches the spec's schema for its unit, and a draft is saved
+only once every unit has a part, so what is saved always has the shape its spec declares.
 """
 
 from __future__ import annotations
@@ -9,9 +9,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
 
-from app.domains.artefacts.core.domain.parts import PartInvalidError, PartSchema, Unit
+from app.domains.artefacts.core.domain.part_fields import PartInvalidError
+from app.domains.artefacts.core.domain.parts import Unit
+from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.content_engine.domain.lesson import LessonUnit
-from app.shared.json_types import JsonObject
+from app.shared.json_types import JsonObject, JsonValue
 
 
 class DraftStatus(str, Enum):
@@ -26,38 +28,53 @@ class DraftError(ValueError):
 @dataclass
 class Draft:
     draft_id: str
-    #: The slug of the type being built.
+    #: The slug of the type being written.
     type: str
     kind: str
     spec_revision: int
-    plan_version_id: str
+    #: What it is made from: a frozen plan version, or else a lesson period.
+    plan_version_id: str | None
+    session_id: str | None
     unit: Unit
     units: tuple[LessonUnit, ...]
+    #: A document the draft is written from, such as a teacher's own plan.
+    source: str = ""
     #: The part for each unit that has one, by unit ID.
     parts: dict[str, JsonObject] = field(default_factory=dict)
     status: DraftStatus = DraftStatus.OPEN
-    #: The content the draft revises, or the content it became once submitted.
-    content_id: str | None = None
+    #: What the draft is saved as: the content it revises, or what it became once submitted.
+    saved_as: str | None = None
     #: Who started it; only they work on it.
     created_by: str = ""
+    #: The teacher whose work it is, recorded as the author of what it saves.
+    author: str | None = None
 
-    def put(self, unit_id: str, part: object, schema: PartSchema, *, replace: bool) -> JsonObject:
-        """Store the unit's part, checked against ``schema``. Returns the part as stored."""
+    def put(
+        self, unit_id: str, part: object, spec: ContentSpecification, *, replace: bool
+    ) -> JsonObject:
+        """Store the unit's part, checked against its schema. Returns the part as stored."""
         self._refuse_if_submitted()
-        if unit_id not in self.unit_ids():
-            raise DraftError(
-                f"unknown unit {unit_id!r}; the units are: {', '.join(self.unit_ids())}"
-            )
+        unit = self._unit(unit_id)
         if replace and unit_id not in self.parts:
             raise DraftError(f"unit {unit_id!r} has no part yet; add it with add_part")
         if not replace and unit_id in self.parts:
             raise DraftError(f"unit {unit_id!r} already has a part; change it with revise_part")
         try:
+            schema = spec.schema_for(unit.unit)
+        except ValueError as error:
+            raise DraftError(str(error)) from error
+        try:
             stored = schema.validate(part)
         except PartInvalidError as error:
-            raise DraftError(f"the part does not match the schema: {error}") from error
+            raise DraftError(f"the part does not match its schema: {error}") from error
         self.parts[unit_id] = stored
         return stored
+
+    def _unit(self, unit_id: str) -> LessonUnit:
+        for unit in self.units:
+            if unit.unit_id == unit_id:
+                return unit
+        raise DraftError(f"unknown unit {unit_id!r}; the units are: {', '.join(self.unit_ids())}")
 
     def unit_ids(self) -> list[str]:
         return [unit.unit_id for unit in self.units]
@@ -66,31 +83,34 @@ class Draft:
         """The units still without a part, in order."""
         return [unit_id for unit_id in self.unit_ids() if unit_id not in self.parts]
 
-    def manifest(self) -> JsonObject:
-        """The content the draft becomes: every unit's part, in the lesson's order."""
+    def written(self) -> list[tuple[LessonUnit, JsonObject]]:
+        """Each unit that has a part, with it, in order."""
+        return [
+            (unit, self.parts[unit.unit_id]) for unit in self.units if unit.unit_id in self.parts
+        ]
+
+    def sections(self) -> list[JsonValue]:
+        """The parts written so far, one section per unit, in the lesson's order."""
+        return [
+            {"unit_id": unit.unit_id, "unit": unit.unit.value, "label": unit.label, "part": part}
+            for unit, part in self.written()
+        ]
+
+    def refuse_if_incomplete(self) -> None:
         missing = self.missing()
         if missing:
             raise DraftError(f"every unit needs a part first; missing: {', '.join(missing)}")
-        return {
-            "content_type": self.type,
-            "plan_version_id": self.plan_version_id,
-            "unit": self.unit.value,
-            "sections": [
-                {"unit_id": unit.unit_id, "label": unit.label, "part": self.parts[unit.unit_id]}
-                for unit in self.units
-            ],
-        }
 
-    def submit(self) -> JsonObject:
-        """Close the draft. Returns the manifest to store."""
+    def submitted(self, saved_as: str) -> None:
+        """Close the draft as saved."""
         self._refuse_if_submitted()
-        manifest = self.manifest()
+        self.refuse_if_incomplete()
         self.status = DraftStatus.SUBMITTED
-        return manifest
+        self.saved_as = saved_as
 
     def _refuse_if_submitted(self) -> None:
         if self.status is DraftStatus.SUBMITTED:
-            raise DraftError(f"draft {self.draft_id} is already submitted as {self.content_id}")
+            raise DraftError(f"draft {self.draft_id} is already saved as {self.saved_as}")
 
 
 def parts_of(manifest: JsonObject) -> dict[str, JsonObject]:
@@ -100,6 +120,7 @@ def parts_of(manifest: JsonObject) -> dict[str, JsonObject]:
         raise DraftError("the content has no sections to revise")
     parts: dict[str, JsonObject] = {}
     for section in sections:
-        if isinstance(section, dict) and isinstance(section.get("part"), dict):
-            parts[str(section["unit_id"])] = section["part"]
+        part = section.get("part") if isinstance(section, dict) else None
+        if isinstance(section, dict) and isinstance(part, dict):
+            parts[str(section.get("unit_id"))] = part
     return parts

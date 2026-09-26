@@ -4,11 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from app.domains.artefacts.core.domain.parts import (
-    PartInvalidError,
-    PartSchema,
-    PartSchemaError,
-)
+from app.domains.artefacts.core.domain.part_fields import PartInvalidError, PartSchemaError
+from app.domains.artefacts.core.domain.parts import PartSchema, Unit
 from app.domains.artefacts.core.domain.specification import ContentSpecification
 
 WORKED_EXAMPLES = [
@@ -93,7 +90,7 @@ def test_a_part_that_is_not_an_object_or_has_an_empty_list_is_refused() -> None:
                 {"name": "t", "description": "d", "type": "text"},
                 {"name": "t", "description": "d", "type": "text"},
             ],
-            "repeats field names: t",
+            "repeats names: t",
         ),
         ([{"name": "t", "description": "d", "type": "text", "required": False}], "required"),
     ],
@@ -101,6 +98,172 @@ def test_a_part_that_is_not_an_object_or_has_an_empty_list_is_refused() -> None:
 def test_a_schema_a_writer_could_not_follow_is_refused(fields: list, problem: str) -> None:
     with pytest.raises(PartSchemaError, match=problem):
         PartSchema.from_record(fields)
+
+
+STEP = [
+    {"name": "title", "description": "The step's title", "type": "text"},
+    {"name": "minutes", "description": "How long it takes", "type": "whole_number"},
+    {
+        "name": "who",
+        "description": "Who leads it",
+        "type": "text",
+        "options": ["teacher", "student"],
+    },
+    {"name": "graded", "description": "Whether it is marked", "type": "yes_no", "required": False},
+    {
+        "name": "blocks",
+        "description": "What it teaches",
+        "type": "items",
+        "min_items": 0,
+        "kinds": [
+            {
+                "name": "explanation",
+                "description": "Something explained",
+                "fields": [{"name": "content", "description": "The words", "type": "markdown"}],
+            },
+            {
+                "name": "worked_example",
+                "description": "A problem solved",
+                "fields": [
+                    {"name": "problem", "description": "The problem", "type": "markdown"},
+                    {
+                        "name": "steps",
+                        "description": "The working",
+                        "type": "items",
+                        "fields": [{"name": "content", "description": "One step", "type": "text"}],
+                    },
+                ],
+            },
+        ],
+    },
+]
+PLAN = [
+    {
+        "name": "core_step",
+        "description": "The step that teaches it",
+        "type": "group",
+        "fields": STEP,
+    }
+]
+
+
+def test_a_part_holds_numbers_choices_groups_and_mixed_lists() -> None:
+    schema = PartSchema.from_record(PLAN)
+    part = {
+        "core_step": {
+            "title": " Same bottoms ",
+            "minutes": 20,
+            "who": "teacher",
+            "graded": False,
+            "blocks": [
+                {"kind": "explanation", "content": "Add the tops."},
+                {"kind": "worked_example", "problem": "1/4 + 2/4", "steps": [{"content": "3/4"}]},
+            ],
+        }
+    }
+
+    stored = schema.validate(part)
+
+    assert stored["core_step"] == {**part["core_step"], "title": "Same bottoms"}
+    assert schema.validate({"core_step": {**part["core_step"], "blocks": []}})
+
+
+def test_a_part_that_misses_the_new_types_says_where() -> None:
+    schema = PartSchema.from_record(PLAN)
+
+    with pytest.raises(PartInvalidError) as invalid:
+        schema.validate(
+            {
+                "core_step": {
+                    "title": "T",
+                    "minutes": -1,
+                    "who": "pupil",
+                    "graded": "no",
+                    "blocks": [{"kind": "table"}, {"kind": "explanation"}],
+                }
+            }
+        )
+
+    assert invalid.value.problems == [
+        "core_step.minutes: must be a whole number",
+        "core_step.who: must be one of: teacher, student",
+        "core_step.graded: must be true or false",
+        "core_step.blocks.0.kind: must be one of: explanation, worked_example",
+        "core_step.blocks.1.content: is required",
+    ]
+
+
+def test_a_mixed_list_is_shown_as_one_of_its_kinds() -> None:
+    step = PartSchema.from_record(PLAN).json_schema()["properties"]["core_step"]
+
+    assert step["properties"]["who"]["enum"] == ["teacher", "student"]
+    assert step["properties"]["minutes"]["type"] == "integer"
+    blocks = step["properties"]["blocks"]
+    assert blocks["minItems"] == 0
+    first, second = blocks["items"]["oneOf"]
+    assert first["properties"]["kind"] == {"const": "explanation"}
+    assert first["required"] == ["kind", "content"]
+    assert second["properties"]["steps"]["items"]["required"] == ["content"]
+
+
+@pytest.mark.parametrize(
+    ("field", "problem"),
+    [
+        ({"name": "t", "description": "d", "type": "markdown", "options": ["a"]}, "options"),
+        ({"name": "t", "description": "d", "type": "text", "min_items": 0}, "how many"),
+        ({"name": "t", "description": "d", "type": "group"}, "needs fields"),
+        (
+            {
+                "name": "t",
+                "description": "d",
+                "type": "items",
+                "kinds": [
+                    {
+                        "name": "k",
+                        "description": "d",
+                        "fields": [{"name": "kind", "description": "d", "type": "text"}],
+                    }
+                ],
+            },
+            "cannot have a field named kind",
+        ),
+    ],
+)
+def test_a_field_the_new_types_cannot_hold_is_refused(field: dict, problem: str) -> None:
+    with pytest.raises(PartSchemaError, match=problem):
+        PartSchema.from_record([field])
+
+
+def test_a_part_nested_deeper_than_a_writer_can_follow_is_refused() -> None:
+    field: dict = {"name": "leaf", "description": "d", "type": "text"}
+    for depth in range(5):
+        field = {"name": f"g{depth}", "description": "d", "type": "group", "fields": [field]}
+
+    with pytest.raises(PartSchemaError, match="at most 4 deep"):
+        PartSchema.from_record([field])
+
+
+def test_a_spec_with_a_lesson_part_takes_that_part_for_the_lesson() -> None:
+    spec = ContentSpecification.from_record(
+        {
+            "kind": "k",
+            "revision": 1,
+            "material": "m",
+            "audience": "a",
+            "levels": ["class_level"],
+            "requirements": ["r"],
+            "unit": "curriculum_objective",
+            "parts": WORKED_EXAMPLES,
+            "lesson_parts": PLAN,
+        }
+    )
+
+    assert spec.schema_for(Unit.LESSON).fields[0].name == "core_step"
+    assert spec.schema_for(Unit.CURRICULUM_OBJECTIVE).fields[0].name == "title"
+    assert spec.structure[0].startswith("for the lesson: core_step")
+    assert ContentSpecification.from_record(spec.to_record()) == spec
+    with pytest.raises(ValueError, match="no part for a plan step"):
+        spec.schema_for(Unit.PLAN_STEP)
 
 
 def test_an_engine_spec_states_its_structure_from_its_parts_unless_given() -> None:

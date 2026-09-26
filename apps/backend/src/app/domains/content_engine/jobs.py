@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from app.db.session import AsyncSessionLocal
-from app.domains.content.infrastructure.wiring import build_plan_import_engine
+from app.domains.content.domain.types import BuiltIn
+from app.domains.content.infrastructure.wiring import build_content_engine
+from app.domains.content_engine.infrastructure.engine import Request
 from app.domains.experiments.application.experiment_authoring import bind_experiment_plan_version
 from app.domains.experiments.infrastructure.sqlalchemy_experiment_store import (
     SqlAlchemyExperimentStore,
@@ -21,14 +23,15 @@ async def import_lesson_plan(
 
     Says where the plan is.
     """
-    imported = await build_plan_import_engine().import_plan(
-        session_id=session_id, document=document, for_teacher=for_teacher
+    imported = await build_content_engine().build(
+        Request(type=BuiltIn.LESSON_PLAN.value, session_id=session_id, source=document),
+        for_teacher=for_teacher,
     )
     if experiment_id is not None:
         async with AsyncSessionLocal() as db:
             await bind_experiment_plan_version(
                 SqlAlchemyExperimentStore(db),
                 experiment_id=experiment_id,
-                plan_version_id=imported.plan_version_id,
+                plan_version_id=imported.saved_as,
             )
-    return {"plan_version_id": imported.plan_version_id, "summary": imported.summary}
+    return {"plan_version_id": imported.saved_as, "summary": imported.summary}

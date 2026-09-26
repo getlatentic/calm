@@ -26,6 +26,8 @@ class SpecBody(StrictRequest):
     unit: Unit | None = None
     #: The fields of one part, for an engine type: name, description, type, required, fields.
     parts: list[JsonObject] | None = None
+    #: The fields of a part written once for the whole lesson, besides each unit's.
+    lesson_parts: list[JsonObject] | None = None
 
     def as_fields(self) -> dict[str, object]:
         return {
@@ -37,6 +39,7 @@ class SpecBody(StrictRequest):
             "adaptable": self.adaptable,
             "unit": self.unit.value if self.unit is not None else None,
             "parts": self.parts,
+            "lesson_parts": self.lesson_parts,
         }
 
 
@@ -52,6 +55,9 @@ class SpecResponse(BaseModel):
     parts: list[JsonObject] | None
     #: The JSON Schema every part is checked against, for an engine type.
     part_schema: JsonObject | None
+    lesson_parts: list[JsonObject] | None
+    #: The JSON Schema the lesson's own part is checked against, when there is one.
+    lesson_part_schema: JsonObject | None
 
     @classmethod
     def of(cls, spec: ContentSpecification) -> SpecResponse:
@@ -68,6 +74,8 @@ class SpecResponse(BaseModel):
             unit=spec.unit,
             parts=spec.parts.to_record() if spec.parts is not None else None,
             part_schema=spec.parts.json_schema() if spec.parts is not None else None,
+            lesson_parts=lessons.to_record() if (lessons := spec.lesson_parts) else None,
+            lesson_part_schema=lessons.json_schema() if lessons else None,
         )
 
 
