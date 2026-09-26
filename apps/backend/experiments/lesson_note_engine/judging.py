@@ -24,6 +24,8 @@ HERE = Path(__file__).parent
 SOURCES = ("teacher", "current", "engine")
 LABELS = ("A", "B", "C")
 _HEADING = re.compile(r"\A####[^\n]*\n+")
+#: A teacher's figure number, in a caption or a reference: "fig-06".
+_FIG = re.compile(r"\bfig-(\d+)\b")
 
 RUBRIC = """\
 Score each note from 1 (poor) to 5 (excellent) on:
@@ -71,8 +73,15 @@ def _comparable(folder: Path) -> list[JsonObject]:
 
 
 def _note(source: str, text: str) -> str:
-    """The current generator heads its note with the step title; the reader has it already."""
-    return _HEADING.sub("", text, count=1) if source == "current" else text
+    """A note as a judge reads it, with nothing that tells its source apart but the note.
+
+    The current generator heads its note with the step title, which the reader has already.
+    A teacher numbers figures through the lesson ("fig-06"), so they are numbered from 1 in
+    each note, as the generated notes number theirs.
+    """
+    text = _HEADING.sub("", text, count=1) if source == "current" else text
+    order = {number: index for index, number in enumerate(dict.fromkeys(_FIG.findall(text)), 1)}
+    return _FIG.sub(lambda found: f"Figure {order[found.group(1)]}", text)
 
 
 def _item_text(number: int, item: JsonObject, order: list[str]) -> str:
