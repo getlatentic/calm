@@ -91,7 +91,7 @@ export function LessonPlanPreviewPage({ experimentId }: { experimentId: string }
       </div>
 
       <SessionPlanView sessionPlan={plan.session_plan} />
-      <LessonNoteSection planVersionId={planVersionId} />
+      <LessonNoteSection planVersionId={planVersionId} steps={plan.session_plan.steps} />
     </main>
   );
 }

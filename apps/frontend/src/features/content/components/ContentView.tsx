@@ -7,6 +7,8 @@ import {
   SessionPlanView,
 } from "@/features/lesson-plan/components/SessionPlanView";
 
+import { usePlanVersion } from "@/features/lesson-plan/hooks/usePlanVersion";
+
 import { useSpec } from "../hooks/useContent";
 import { ContentItem, EngineManifest, LessonNoteManifest } from "../types";
 import { EngineContentView } from "./EngineContentView";
@@ -19,6 +21,17 @@ function EngineContent({ item }: { item: ContentItem }) {
     <EngineContentView
       manifest={item.content as unknown as EngineManifest}
       spec={spec.data ?? null}
+    />
+  );
+}
+
+/** A lesson note beside its plan's steps, so it can be read as the teacher prepares it. */
+function LessonNoteContent({ item }: { item: ContentItem }) {
+  const plan = usePlanVersion(item.plan_version_id);
+  return (
+    <LessonNoteView
+      manifest={item.content as unknown as LessonNoteManifest}
+      steps={plan.data?.session_plan.steps}
     />
   );
 }
@@ -38,9 +51,7 @@ export function ContentView({ item }: { item: ContentItem }) {
     case "lesson-plan":
       return <SessionPlanView sessionPlan={item.content as unknown as SessionPlanData} />;
     case "lesson-note":
-      return (
-        <LessonNoteView manifest={item.content as unknown as LessonNoteManifest} />
-      );
+      return <LessonNoteContent item={item} />;
     default:
       return <EngineContent item={item} />;
   }
