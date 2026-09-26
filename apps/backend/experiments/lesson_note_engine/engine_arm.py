@@ -25,8 +25,10 @@ from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.wiring import build_content_service
 from app.domains.content_engine.application.content_destination import ContentDestination
 from app.domains.content_engine.application.drafting import DraftingService
+from app.domains.content_engine.infrastructure.checker import PartChecker
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.drafts import SqlAlchemyDrafts
+from app.domains.content_engine.infrastructure.drawings import TexDrawings
 from app.domains.content_engine.infrastructure.engine import Engine, Request
 from app.domains.content_engine.infrastructure.lessons import SqlAlchemyLessons
 from app.domains.content_engine.infrastructure.planning import LessonPlanning
@@ -79,6 +81,7 @@ def _server(db: AsyncSession) -> MCPServer:
             content=content,
             destinations={},
             engine_destination=ContentDestination(content),
+            drawings=TexDrawings(),
         )
 
     return build_content_mcp(
@@ -132,9 +135,8 @@ async def engine_notes(
             kind="lesson_note_comparison", arm="engine", correlation_id=plan_version_id
         ):
             writable = await _writable(db, plan_version_id)
-            built = await Engine(lambda: _server(db), lambda: EngineWriter(lm)).build(
-                Request(CANDIDATE["type"], plan_version_id=writable)
-            )
+            engine = Engine(lambda: _server(db), lambda: EngineWriter(lm), lambda: PartChecker(lm))
+            built = await engine.build(Request(CANDIDATE["type"], plan_version_id=writable))
     sections = built.content["sections"]
     assert isinstance(sections, list)
     return {
@@ -155,19 +157,33 @@ def _solution(example: JsonObject) -> str:
     return "\n\n".join([*lines, f"**Answer:** {example['answer']}"])
 
 
+def _figures(part: JsonObject) -> list[str]:
+    """Each drawing under its caption: the caption is tidied, the TikZ stays as it was drawn."""
+    shown = []
+    for number, figure in enumerate(_entries(part.get("figures")), start=1):
+        caption = reader_ready(f"**Figure {number}.** {figure['caption']}")
+        shown.append(f"{caption}\n\n\\begin{{center}}\n{figure['drawing']}\n\\end{{center}}")
+    return shown
+
+
 def note_markdown(part: JsonObject) -> str:
-    """One step's note: the explanation, each worked example with its solution, then classwork."""
-    blocks = [str(part["explanation"])] if part.get("explanation") else []
+    """One step's note: explanation, figures, worked examples with solutions, then classwork.
+
+    Only the text is tidied for the reader; a drawing is TikZ and goes out as it was checked.
+    """
+    text = [str(part["explanation"])] if part.get("explanation") else []
     for number, example in enumerate(_entries(part.get("worked_examples")), start=1):
-        blocks.append(
+        text.append(
             f"#### Example {number}.\n\n{example['problem']}\n\n"
             f"**Solution**\n\n{_solution(example)}"
         )
     classwork = _entries(part.get("classwork"))
     if classwork:
-        blocks.append("#### Classwork")
-        blocks.extend(
+        text.append("#### Classwork")
+        text.extend(
             f"**Question {number}.**\n\n{item['question']}\n\n*Answer:*\n\n{item['answer']}"
             for number, item in enumerate(classwork, start=1)
         )
-    return reader_ready("\n\n".join(blocks))
+    tidied = [reader_ready(block) for block in text]
+    lead = tidied[:1] if part.get("explanation") else []
+    return "\n\n".join([*lead, *_figures(part), *tidied[len(lead) :]])

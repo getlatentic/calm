@@ -51,10 +51,10 @@ async def _current(
     plan: SessionPlanView, plan_version_id: str, lm: dspy.BaseLM, earlier: Path | None
 ) -> JsonObject:
     """Arm A's notes: written now, or taken from an earlier run of the same generator."""
-    if earlier is None:
+    written = earlier / f"{plan_version_id}.json" if earlier is not None else None
+    if written is None or not written.exists():
         return {**await current_notes(plan, plan_version_id, lm)}
-    lesson = json.loads((earlier / f"{plan_version_id}.json").read_text(encoding="utf-8"))
-    return lesson["notes"]["current"]
+    return json.loads(written.read_text(encoding="utf-8"))["notes"]["current"]
 
 
 async def _lesson(plan_version_id: str, folder: Path, earlier: Path | None) -> JsonObject:
