@@ -14,7 +14,7 @@ from __future__ import annotations
 from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
-DOMAINS = BACKEND_DIR / "app" / "domains"
+DOMAINS = BACKEND_DIR / "src" / "app" / "domains"
 
 # The layers named by `domain-architecture-baseline.md`, each present at any nesting depth.
 LAYERS = ("api", "application", "domain", "infrastructure")

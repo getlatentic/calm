@@ -149,7 +149,7 @@ export type EvaluationReviewPack = {
  * Per-objective learner-state row carried by the H2 packet payload.
  *
  * Mirrors the backend's `objective_states_payload` in
- * `apps/backend/app/domains/evaluation/application/packet_payloads.py` —
+ * `apps/backend/src/app/domains/evaluation/application/packet_payloads.py` —
  * one row per lesson objective, with the assigned band, confidence,
  * perceived difficulty, and any recorded misconception.
  */

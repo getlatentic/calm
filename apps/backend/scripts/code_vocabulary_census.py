@@ -98,7 +98,7 @@ def _protocols_by_suffix() -> dict[str, int]:
 def orm_model_names() -> set[str]:
     """Every SQLAlchemy model class name, from the `models` modules that may define them."""
     names: set[str] = set()
-    for path in _python_files(BACKEND_DIR / "app"):
+    for path in _python_files(BACKEND_DIR / "src" / "app"):
         if "models" not in path.parts and path.stem != "models":
             continue
         names.update(node.name for node in ast.walk(_parse(path)) if isinstance(node, ast.ClassDef))
@@ -159,7 +159,7 @@ def duplicated_reader_signatures() -> int:
 def port_suffixed_class_names() -> set[str]:
     return {
         node.name
-        for path in _python_files(BACKEND_DIR / "app")
+        for path in _python_files(BACKEND_DIR / "src" / "app")
         for node in ast.walk(_parse(path))
         if isinstance(node, ast.ClassDef) and node.name.endswith("Port")
     }
@@ -171,7 +171,7 @@ def _port_suffix_reach() -> tuple[int, int]:
         return 0, 0
     references = 0
     files = 0
-    for root in ("app", "tests", "scripts", "experiments"):
+    for root in ("src/app", "tests", "scripts", "experiments"):
         for path in _python_files(BACKEND_DIR / root):
             hits = len(pattern.findall(path.read_text(encoding="utf-8")))
             if hits:

@@ -22,7 +22,7 @@ from tests.mechanism_types import MECHANISM_LAYER, import_origins, mechanism_typ
 pytestmark = pytest.mark.architecture
 
 CENSUS_DOCUMENT = Path("docs/experiments-entrypoint-census.md")
-APPLICATION = Path("app/domains/experiments/application")
+APPLICATION = Path("src/app/domains/experiments/application")
 SQLALCHEMY = "from sqlalchemy"
 
 # The rule names four injected roles as the point where a route is assembling the use case.

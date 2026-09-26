@@ -11,6 +11,7 @@ from sqlalchemy import text
 from app.domains.artefact_revision.application.lesson_note_executor import (
     LessonNoteRevisionExecutor,
 )
+from app.domains.artefact_revision.application.service import ArtefactRevisionService
 from app.domains.artefacts.core.application.service import ArtefactApplicationError
 from app.domains.artefacts.core.domain.specification import ArtefactSpec
 from app.domains.artefacts.core.domain.types import (
@@ -40,6 +41,7 @@ from app.domains.artefacts.specifications.seed import seed_specification
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.shared.session_plan_view import SessionPlanView
+from tests.replay_tags import active_replay_tags
 
 TEACHERS_NOTE = "Her own words: BODMAS means brackets first."
 SESSION_PLAN = {
@@ -82,17 +84,20 @@ def _part(title: str) -> NoteStepDraft:
 class _Writer:
     def __init__(self) -> None:
         self.calls: list[tuple[ArtefactSpec, NoteStepInput]] = []
+        self.tags: list[dict[str, object]] = []
 
     async def write(
         self, *, brief: ArtefactSpec, lesson: NoteLesson, step: NoteStepInput
     ) -> NoteStepDraft:
         self.calls.append((brief, step))
+        self.tags.append(active_replay_tags())
         return _part(step.title)
 
 
 class _Reviser:
     def __init__(self, reorder: bool = False) -> None:
         self.reorder = reorder
+        self.tags: list[dict[str, object]] = []
 
     async def revise(
         self,
@@ -102,6 +107,7 @@ class _Reviser:
         highlighted_section: str,
         instruction: str,
     ) -> tuple[list[NoteSection], str]:
+        self.tags.append(active_replay_tags())
         revised = list(current_sections)
         revised[0] = revised[0].model_copy(update={"body": f"{revised[0].body}\n\n{instruction}"})
         return (revised[::-1] if self.reorder else revised), "Added the instruction to step 1."
@@ -137,6 +143,9 @@ def test_one_markdown_section_per_step_is_written_against_the_registered_brief()
     assert [(section.step_id, section.body) for section in note.sections] == [
         ("s1", _part("Brackets").as_markdown()),
         ("s2", _part("Multiplication").as_markdown()),
+    ]
+    assert writer.tags == 2 * [
+        {"kind": "lesson_note", "correlation_id": "LPV-N1", "plan_version_id": "LPV-N1"}
     ]
 
 
@@ -231,6 +240,32 @@ async def test_a_drafted_note_is_stored_pending_revised_in_place_and_approved(db
             db=db, artefact_id=note_id, reviewed_by="Teacher", expected_version=2
         )
     assert stale.value.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_a_revision_turn_s_model_calls_are_tagged_with_its_thread(db) -> None:
+    await _seed_plan(db, "LPV-N5")
+    notes = SqlAlchemyLessonNotes()
+    created = await LessonNoteService(notes, DraftLessonNote(_Writer())).draft(
+        db=db, plan_version_id="LPV-N5"
+    )
+    reviser = _Reviser()
+    service = ArtefactRevisionService((LessonNoteRevisionExecutor(notes, reviser),))
+    thread = await service.get_or_create_thread(
+        db=db, artefact_type="lesson_note", subject_id=created.artefact_id, created_by="T"
+    )
+
+    await service.submit_turn(
+        db=db, thread_id=thread.revision_thread_id, instruction="Box it.", highlight=None
+    )
+
+    assert reviser.tags == [
+        {
+            "kind": "lesson_note_revision",
+            "correlation_id": thread.revision_thread_id,
+            "subject_id": created.artefact_id,
+        }
+    ]
 
 
 @pytest.mark.asyncio

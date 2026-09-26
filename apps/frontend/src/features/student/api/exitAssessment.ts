@@ -96,6 +96,8 @@ export type ExitAssessmentSubmissionRow = {
   student_id: string;
   plan_version_id: string;
   created_at?: string | null;
+  /** The answers are in and the survey is still to come. */
+  survey_pending?: boolean;
 };
 
 /** The exit-assessments a student has submitted (which lessons are done). */

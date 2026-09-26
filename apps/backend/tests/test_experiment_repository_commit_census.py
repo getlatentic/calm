@@ -5,7 +5,7 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-EXPERIMENT_REPOSITORY_PATH = Path("app/domains/experiments/infrastructure/repository.py")
+EXPERIMENT_REPOSITORY_PATH = Path("src/app/domains/experiments/infrastructure/repository.py")
 DEAD_WRITE_APIS = {
     "save_experiment",
     "save_execution",

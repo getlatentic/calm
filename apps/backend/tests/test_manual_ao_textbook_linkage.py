@@ -31,9 +31,7 @@ ATOMIC_OBJECTIVES_PATH = (
 TEXTBOOK_RECORDS_PATH = (
     REPO_ROOT / "dataset" / "processed" / "textbook" / "jsonl" / "linked" / "records.jsonl"
 )
-PROMPT_TEMPLATE_PATH = (
-    REPO_ROOT / "docs" / "archive" / "version-april-2026" / "manual_ao_textbook_linkage_prompt.md"
-)
+PROMPT_TEMPLATE_PATH = REPO_ROOT / "apps/backend/scripts/manual_ao_textbook_linkage_prompt.md"
 MANUAL_LINKAGE_DIR = REPO_ROOT / "dataset" / "processed" / "ao_textbook_linkage" / "manual"
 MANIFEST_PATH = MANUAL_LINKAGE_DIR / "manifest.json"
 REVIEW_TRIAGE_PATH = MANUAL_LINKAGE_DIR / "review_triage.json"

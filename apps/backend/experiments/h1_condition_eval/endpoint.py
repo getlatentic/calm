@@ -62,7 +62,7 @@ def offered(base: str = "") -> list[str]:
     if not endpoint.get("api_base") or not endpoint.get("api_key"):
         raise SystemExit(
             "No endpoint configured. Set LLM_API_BASE and LLM_API_KEY — see "
-            "app/infra/dspy_lm.custom_endpoint."
+            "src/app/infra/dspy_lm.custom_endpoint."
         )
     url = endpoint["api_base"].rstrip("/") + "/models"
     request = urllib.request.Request(
