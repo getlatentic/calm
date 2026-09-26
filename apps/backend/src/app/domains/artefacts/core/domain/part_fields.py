@@ -18,6 +18,8 @@ KIND_KEY = "kind"
 class FieldType(str, Enum):
     TEXT = "text"
     MARKDOWN = "markdown"
+    #: A drawing: one ``tikzpicture`` environment, drawn to check it before it is saved.
+    TIKZ = "tikz"
     WHOLE_NUMBER = "whole_number"
     YES_NO = "yes_no"
     LIST = "list"

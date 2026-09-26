@@ -22,6 +22,7 @@ from app.domains.content_engine.application.drafting_ports import (
     ContentStore,
     Destination,
     Drafts,
+    Drawings,
     Lessons,
     StoredContent,
 )
@@ -70,6 +71,7 @@ class DraftingService:
         content: ContentStore,
         destinations: Mapping[str, Destination],
         engine_destination: Destination,
+        drawings: Drawings,
     ) -> None:
         """``destinations`` saves the built-in types drafted by slug; engine types use the other."""
         self._catalogue = catalogue
@@ -79,6 +81,7 @@ class DraftingService:
         self._content = content
         self._destinations = destinations
         self._engine_destination = engine_destination
+        self._drawings = drawings
 
     async def start(
         self,
@@ -188,9 +191,20 @@ class DraftingService:
         return {**lesson.facts, "curriculum_objectives": [*lesson.curriculum_objectives]}
 
     async def _issues(self, db: AsyncSession, draft: Draft) -> list[str]:
+        """What stops a finished draft being saved: drawings that will not draw, then the rest."""
         if draft.missing():
             return []
-        return await (await self._destination_of(db, draft)).issues(db, draft)
+        spec = await self._draft_spec(db, draft)
+        drawings = await self._drawing_issues(draft, spec)
+        return [*drawings, *await (await self._destination_of(db, draft)).issues(db, draft)]
+
+    async def _drawing_issues(self, draft: Draft, spec: ContentSpecification) -> list[str]:
+        found: list[str] = []
+        for unit, part in draft.written():
+            for path, source in spec.schema_for(unit.unit).drawings(part):
+                if problem := await self._drawings.problem(source):
+                    found.append(f"the {unit.unit_id} part, at {path}: it does not draw: {problem}")
+        return found
 
     async def _view(
         self, db: AsyncSession, draft: Draft, spec: ContentSpecification, frame: LessonFrame

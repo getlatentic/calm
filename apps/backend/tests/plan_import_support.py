@@ -31,6 +31,7 @@ from app.domains.content_engine.application.plan_destination import PlanDestinat
 from app.domains.content_engine.application.planning_ports import PlanLesson, PlanRefusedError
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.drafts import SqlAlchemyDrafts
+from app.domains.content_engine.infrastructure.drawings import TexDrawings
 from app.domains.content_engine.infrastructure.lessons import SqlAlchemyLessons
 from app.domains.content_engine.mcp.server import build_content_mcp
 from app.shared.json_types import JsonObject
@@ -111,6 +112,7 @@ def drafting_over(planning: InMemoryPlanning) -> DraftingService:
         content=content,
         destinations={PLAN_TYPE: PlanDestination(planning)},
         engine_destination=ContentDestination(content),
+        drawings=TexDrawings(),
     )
 
 

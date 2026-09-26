@@ -15,6 +15,7 @@ from mcp import Client
 from mcp.server import MCPServer
 from mcp.types import TextResourceContents
 
+from app.domains.content_engine.infrastructure.checker import unit_context
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError, text_of
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.replay.application.recorder import replay_context
@@ -95,10 +96,25 @@ class Writer(Protocol):
     ) -> str: ...
 
 
+class Checker(Protocol):
+    """Reads a finished part again and lists its real errors; empty when it has none."""
+
+    async def errors(
+        self, brief: JsonObject, unit: dict[str, object], part: JsonObject
+    ) -> list[str]: ...
+
+
 class Engine:
-    def __init__(self, server: Callable[[], MCPServer], writer: Callable[[], Writer]) -> None:
+    def __init__(
+        self,
+        server: Callable[[], MCPServer],
+        writer: Callable[[], Writer],
+        checker: Callable[[], Checker] | None = None,
+    ) -> None:
+        """``checker`` reads each finished part again before it is saved, when given."""
         self._server = server
         self._writer = writer
+        self._checker = checker
 
     async def build(self, request: Request, *, for_teacher: str | None = None) -> Built:
         """Write the requested content, as the app acting for ``for_teacher``."""
@@ -124,7 +140,7 @@ class Engine:
             session_id=request.session_id,
             content_type=request.type,
         ):
-            summary = await self._write(client, draft, lesson, request.feedback)
+            summary = await self._write(client, draft, lesson, request)
         saved_as = await _submit(client, str(draft["draft_id"]))
         if request.plan_version_id is None:
             return Built(saved_as, summary, {})
@@ -132,24 +148,48 @@ class Engine:
         return Built(saved_as, summary, _object(stored.get("content"), saved_as))
 
     async def _write(
-        self, client: Client, draft: JsonObject, lesson: JsonObject, feedback: str
+        self, client: Client, draft: JsonObject, lesson: JsonObject, request: Request
     ) -> str:
-        """Have the writer fill the draft, resuming it while units or issues are left.
+        """Have the writer fill the draft, resuming it while work or errors are left.
 
         A writer can end its loop early, and the draft keeps every part it wrote, so the
-        writer is run again on the draft as it stands, told what is still to do.
+        writer is run again on the draft as it stands, told what is still to do: units still
+        missing, issues the draft reports, and then errors the checker finds in its parts.
         """
-        writer = self._writer()
+        writer, feedback = self._writer(), request.feedback
         summary = await writer.write(client, draft, lesson, feedback=feedback)
         for _ in range(RESUMES):
             state = await tool_json(client, "read_draft", {"draft_id": draft["draft_id"]})
-            left = _still_to_do(state)
+            left = _still_to_do(state) or await self._errors(state, lesson, request)
             if not left:
                 break
             summary = await writer.write(
                 client, state, lesson, feedback="\n\n".join((feedback, left)).strip()
             )
         return summary
+
+    async def _errors(self, state: JsonObject, lesson: JsonObject, request: Request) -> str:
+        """What the checker finds wrong in the finished parts; empty when nothing is.
+
+        Content written from a teacher's own document is not checked: it keeps the
+        teacher's content, and correcting it is the teacher's call.
+        """
+        if self._checker is None or request.source:
+            return ""
+        checker, parts, brief = self._checker(), state["parts"], state["brief"]
+        if not isinstance(parts, dict) or not isinstance(brief, dict):
+            return ""
+        found: list[str] = []
+        for unit in state["units"] if isinstance(state["units"], list) else []:
+            part = parts.get(str(unit.get("unit_id"))) if isinstance(unit, dict) else None
+            if isinstance(unit, dict) and isinstance(part, dict):
+                errors = await checker.errors(brief, unit_context(lesson, unit), part)
+                found.extend(f"the {unit['unit_id']} part: {error}" for error in errors)
+        return (
+            f"A second reader found these errors; correct each with revise_part: {found}."
+            if found
+            else ""
+        )
 
 
 def _still_to_do(state: JsonObject) -> str:

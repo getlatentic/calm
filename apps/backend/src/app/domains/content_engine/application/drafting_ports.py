@@ -64,6 +64,12 @@ class ContentStore(Protocol):
         ...
 
 
+class Drawings(Protocol):
+    async def problem(self, source: str) -> str | None:
+        """Why a drawing will not draw; ``None`` when it draws."""
+        ...
+
+
 class Destination(Protocol):
     """Where a type's finished draft is saved, and what stops it being saved there."""
 

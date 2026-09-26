@@ -302,3 +302,24 @@ def test_unit_and_parts_are_set_together() -> None:
                 "parts": WORKED_EXAMPLES,
             }
         )
+
+
+def test_a_drawing_is_a_tikzpicture_and_is_found_wherever_it_sits() -> None:
+    schema = PartSchema.from_record(
+        [
+            {"name": "title", "description": "A title", "type": "text"},
+            {
+                "name": "figures",
+                "description": "Drawings",
+                "type": "items",
+                "fields": [{"name": "drawing", "description": "One stage", "type": "tikz"}],
+            },
+        ]
+    )
+    picture = "\\begin{tikzpicture}\\draw (0,0) -- (1,0);\\end{tikzpicture}"
+
+    stored = schema.validate({"title": "T", "figures": [{"drawing": picture}]})
+
+    assert schema.drawings(stored) == [("figures.0.drawing", picture)]
+    with pytest.raises(PartInvalidError, match="must be a tikzpicture environment"):
+        schema.validate({"title": "T", "figures": [{"drawing": "a line from A to B"}]})

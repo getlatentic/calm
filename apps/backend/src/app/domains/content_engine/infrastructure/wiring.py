@@ -9,6 +9,7 @@ from app.domains.content_engine.application.drafting import DraftingService
 from app.domains.content_engine.application.plan_destination import PlanDestination
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.drafts import SqlAlchemyDrafts
+from app.domains.content_engine.infrastructure.drawings import TexDrawings
 from app.domains.content_engine.infrastructure.lessons import SqlAlchemyLessons
 from app.domains.content_engine.infrastructure.planning import LessonPlanning
 
@@ -23,4 +24,5 @@ def build_drafting_service() -> DraftingService:
         content=content,
         destinations={BuiltIn.LESSON_PLAN.value: PlanDestination(planning)},
         engine_destination=ContentDestination(content),
+        drawings=TexDrawings(),
     )

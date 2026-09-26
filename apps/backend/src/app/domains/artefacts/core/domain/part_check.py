@@ -12,6 +12,8 @@ from app.domains.artefacts.core.domain.part_fields import (
 )
 from app.shared.json_types import JsonObject, JsonValue
 
+TIKZ_BEGIN = "\\begin{tikzpicture}"
+
 
 def _at(where: str, name: str | int) -> str:
     return f"{where}.{name}" if where else str(name)
@@ -30,6 +32,12 @@ class _Check:
         if field.options and raw.strip() not in field.options:
             self.problems.append(f"{where}: must be one of: {', '.join(field.options)}")
         return raw.strip()
+
+    def drawing(self, raw: object, field: PartField, where: str) -> str | None:
+        source = self.text(raw, field, where)
+        if source is not None and TIKZ_BEGIN not in source:
+            self.problems.append(f"{where}: must be a tikzpicture environment")
+        return source
 
     def whole_number(self, raw: object, where: str) -> int | None:
         if isinstance(raw, bool) or not isinstance(raw, int) or raw < 0:
@@ -52,6 +60,8 @@ class _Check:
     def field(self, raw: object, field: PartField, where: str) -> JsonValue:
         if field.type in (FieldType.TEXT, FieldType.MARKDOWN):
             return self.text(raw, field, where)
+        if field.type is FieldType.TIKZ:
+            return self.drawing(raw, field, where)
         if field.type is FieldType.WHOLE_NUMBER:
             return self.whole_number(raw, where)
         if field.type is FieldType.YES_NO:

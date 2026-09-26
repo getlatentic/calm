@@ -30,6 +30,7 @@ from app.domains.content_engine.infrastructure.wiring import build_drafting_serv
 from app.domains.content_engine.infrastructure.writer import EngineWriter
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.content_engine.mcp.viewer import VIEWER_URI
+from app.shared.tikz_svg import tikz_available
 from tests.content_engine_support import (
     NOTE_S1,
     PLAN,
@@ -190,6 +191,78 @@ class _StopsAfterOnePart:
             "add_part", {"draft_id": draft["draft_id"], "unit_id": missing[0], "part": part(title)}
         )
         return "Wrote one part."
+
+
+async def test_errors_a_second_reader_finds_go_back_to_the_writer(db) -> None:  # type: ignore[no-untyped-def]
+    await seed_lesson(db)
+    checker = _FindsOneError()
+    writer = _Fixer()
+
+    built = await ContentEngine(lambda: server_over(db), lambda: writer, lambda: checker).build(
+        Request(type=TYPE, plan_version_id=PLAN)
+    )
+
+    assert writer.feedback[1] == (
+        "A second reader found these errors; correct each with revise_part: "
+        "['the s2 part: 1/4 + 2/4 is 3/4, not 3/8.']."
+    )
+    assert checker.checked == 4
+    record = await SqlAlchemyContentRecords().get(db, built.saved_as)
+    assert record is not None
+    assert [s["part"]["title"] for s in record.manifest["sections"]] == ["A", "B fixed"]
+
+
+class _FindsOneError:
+    """Finds one error in s2 until the writer has revised it."""
+
+    def __init__(self) -> None:
+        self.checked = 0
+
+    async def errors(self, brief, unit, part):  # type: ignore[no-untyped-def]
+        self.checked += 1
+        wrong = unit["unit"]["unit_id"] == "s2" and part["title"] == "B"
+        return ["1/4 + 2/4 is 3/4, not 3/8."] if wrong else []
+
+
+class _Fixer:
+    """Writes both parts, then revises s2 when told of its error."""
+
+    def __init__(self) -> None:
+        self.feedback: list[str] = []
+
+    async def write(self, client, draft, lesson, *, feedback):  # type: ignore[no-untyped-def]
+        self.feedback.append(feedback)
+        draft_id = draft["draft_id"]
+        if not feedback:
+            for unit_id, title in (("s1", "A"), ("s2", "B")):
+                await client.call_tool(
+                    "add_part", {"draft_id": draft_id, "unit_id": unit_id, "part": part(title)}
+                )
+        else:
+            await client.call_tool(
+                "revise_part", {"draft_id": draft_id, "unit_id": "s2", "part": part("B fixed")}
+            )
+        return "Wrote."
+
+
+@pytest.mark.skipif(not tikz_available(), reason="TeX draws the figure")
+async def test_a_drawing_that_will_not_draw_stops_the_draft_being_saved(db) -> None:  # type: ignore[no-untyped-def]
+    await seed_lesson(db)
+    figured = {
+        **SPEC,
+        "parts": [
+            *SPEC["parts"],  # type: ignore[misc]
+            {"name": "figure", "description": "A drawing", "type": "tikz"},
+        ],
+    }
+    await build_content_catalogue().add(db, TYPE, figured, "Researcher")
+    broken = {**part("A"), "figure": "\\begin{tikzpicture}\\draw (0,0) -- (1,1)\\end{tikzpicture}"}
+    drawn = {**part("B"), "figure": "\\begin{tikzpicture}\\draw (0,0) -- (1,1);\\end{tikzpicture}"}
+
+    with pytest.raises(EngineIncompleteError, match="the s1 part, at figure: it does not draw"):
+        await engine_over(db, ScriptedWriter({"s1": [broken], "s2": [drawn]})).build(
+            Request(type=TYPE, plan_version_id=PLAN)
+        )
 
 
 async def test_a_concluded_lesson_takes_no_draft(db) -> None:  # type: ignore[no-untyped-def]
