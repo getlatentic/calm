@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 sys.path.append(str(Path(__file__).resolve().parents[1]))
 
-from app.db.bootstrap_schema import ensure_runtime_schema
+from app.db.default_school import ensure_default_school
 from app.db.metadata import target_metadata  # noqa: F401
 from app.shared.ids import PublicIdPrefix, new_public_id
 
@@ -885,7 +885,7 @@ async def main() -> None:
     from app.db.session import AsyncSessionLocal
 
     async with AsyncSessionLocal() as db:
-        await ensure_runtime_schema(session=db)
+        await ensure_default_school(session=db)
         await seed_jss1(db)
 
 

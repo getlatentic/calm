@@ -105,7 +105,7 @@
 # existed, or left by a run the deploy cut short, is given its job here. Idempotent.
 - name: Unfinished work queued as jobs (every deploy)
   ansible.builtin.command:
-    cmd: /usr/local/bin/uv run python -m data_migrations.requeue_unfinished_work
+    cmd: /usr/local/bin/uv run python -m migrations.data.requeue_unfinished_work
     chdir: "{{ app_root }}/apps/backend"
   become_user: "{{ app_user }}"
   environment:

@@ -1,53 +1,37 @@
-# Experiments Entrypoint Census
+# Experiments entrypoint census
 
-Every entrypoint into the experiments domain, and the use case it invokes.
+This census lists every entrypoint into the experiments domain and the use case it calls.
 
-The rule is [`application-boundaries.md`](application-boundaries.md). The guards that hold
-this census to the code are `tests/test_experiment_entrypoint_boundaries.py`; its baselines
-are exact sets, so a new entrypoint must be classified here before it can merge, and a
-repaired one must be struck from the baseline in the same change.
+- The rule: [`application-boundaries.md`](application-boundaries.md).
+- The guard: `tests/test_experiment_entrypoint_boundaries.py`.
+- The guard baselines are exact sets. Classify a new entrypoint here in the same change that adds it.
+- When you fix a gap, remove it from the baseline in the same change.
 
-## What the census found
+## Summary
 
-31 HTTP handlers and 3 job kinds start an experiments use case. One of them — the
-execution route — now calls an operation shaped as one input to one output; the rest do not
-yet.
+- 37 HTTP handlers and 3 job kinds start an experiments use case.
+- One use case, `LaunchExecution`, has the operation shape (see [Operation shape](#operation-shape)).
 
-Four gaps recur, in the order they need fixing:
+| Gap | Count | Meaning |
+| --- | --- | --- |
+| session | 7 | The handler receives the request session. The transaction boundary is outside the operation. |
+| assembly | 3 | The handler receives four or more roles and sequences the use case itself. |
+| dispatch | 4 | The handler queues a job from its body. It calls no use case. |
+| transport-only | 2 | The handler needs no use case. It returns static configuration or relays a progress channel. |
 
-1. **Seven transports receive the request session** and pass it down, so the transaction
-   boundary is decided below the operation rather than inside it. `EXP-003A` removed the
-   eighth by giving launch its own store.
-2. **Three transports receive four or more application roles** and sequence the use case
-   themselves. `create_experiment_review_note` still builds a launch closure in the route
-   body; `EXP-003B` and `APP-002E` remove it.
-3. ~~**The launch operation returns an ORM row.**~~ Closed by `EXP-003B`: `LaunchExecution`
-   takes `LaunchExecutionInput`, returns `LaunchExecutionOutput`, and binds its store at
-   construction, so a CLI or worker can call it with no session in sight.
-4. **Four synthetic-trigger routes call no use case at all.** Each resolves the
-   experiment and queues a job from the handler body, so the trigger's rules live
-   in the transport. `get_research_defaults` and `synthetic_progress_ws` also have no
-   operation behind them, but correctly so: one returns static configuration and the other
-   relays a progress channel, and neither is a use case.
+## Scripts and harnesses
 
-### Non-HTTP callers
-
-No script and no research harness invokes an experiments use case. They import
-domain types, condition profiles, and — in three files — ORM models directly:
+No script or research harness calls an experiments use case. These files import
+`app.domains.experiments.infrastructure` directly:
 
 - `experiments/p1_evidence_prompt/runner.py`
 - `experiments/p1_prompt_eval/dataset.py`
 - `scripts/seed_jss1_curriculum.py`
-
-That is the CLI half of the same problem: with no transport-neutral operation to call, a
-script has nothing to reach for except persistence. `EXP-003B` gives launch one, and these
-three files are the ratchet's baseline until they follow.
+- `experiments/study_import/`: `importer.py`, `runs.py`, `transcript_rows.py`, `withdraw.py`. They write the rows of the concluded study.
 
 ## The census
 
-`session` marks a transport holding the request session. `assembly` marks four or more
-injected roles. `dispatch` marks a use case run from the handler body. `transport-only`
-marks a handler that correctly needs no use case.
+The Gap column uses the four codes from the summary table.
 
 | Route or job kind | Handler | Use case | Gap |
 | --- | --- | --- | --- |
@@ -92,23 +76,26 @@ marks a handler that correctly needs no use case.
 | `experiments.run_conditioned_execution` | `conduct_conditioned_execution` | `conduct_conditioned_execution` | |
 | `experiments.author_plan` | `draft_experiment_plan` | `ExperimentApplicationService.draft_experiment_plan` | |
 
-## What the ratchet recognizes
+## Operation shape
 
-A use case is recognized when it takes one per-call input, returns an explicit
-output, and names no framework or infrastructure type in either — collaborators having been
-bound when it was constructed:
+The ratchet recognizes a use case that has these properties:
+
+- It takes one per-call input.
+- It returns an explicit output.
+- Neither type names a framework or infrastructure type.
+- Its collaborators are bound at construction.
 
 ```python
 class LaunchExecution:
-    def __init__(self, store: ExecutionLaunchStore, clock: Clock) -> None: ...
+    def __init__(self, store: ExecutionLaunchStore) -> None: ...
 
     async def __call__(self, request: LaunchExecutionInput) -> LaunchExecutionOutput: ...
 ```
 
-One operation satisfies it today:
+`LaunchExecution` in `src/app/domains/experiments/application/execution_launch.py` is the only
+recognized operation. The guard also checks these launch-path callables. None of them has the shape:
 
-`LaunchExecution` is the first entry in that set. `EXP-003A` removed its `AsyncSession`
-parameter by giving launch its own store; `EXP-003B` replaced the remaining parameters with
-one input and the ORM row with an output. The remaining launch-path callables — `retry_condition`,
-`create_execution`, `retry_failed_condition`, `conduct_conditioned_execution` — are still
-pinned with the reasons they fail.
+- `retry_condition`
+- `create_execution`
+- `retry_failed_condition`
+- `conduct_conditioned_execution`

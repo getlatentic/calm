@@ -16,7 +16,7 @@ from __future__ import annotations
 import sys
 
 from app.db.session import sync_engine
-from data_migrations.p56_plan_version_objectives_backfill import (
+from migrations.data.p56_plan_version_objectives_backfill import (
     backfill_plan_version_objectives,
 )
 

@@ -2,7 +2,7 @@
 
 Compares generation strategies (baseline / dspy.Refine / dspy.ReAct+verify /
 monolithic / RLM) under the pre-registered protocol in
-`docs/lesson-plan-strategy-experiment-preregistration.md`.
+`planning/backend/lesson-plan-strategy-experiment-preregistration.md`.
 
 Integrity backbone (see `check_split`): the deterministic semantic checks are
 split into an OPT set (drives self-correction / GEPA) and a HELD-OUT set

@@ -14,7 +14,7 @@ from __future__ import annotations
 import sys
 
 from app.db.session import sync_engine
-from data_migrations.experiment_investigation_backfill import (
+from migrations.data.experiment_investigation_backfill import (
     backfill_experiment_investigation,
 )
 

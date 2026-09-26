@@ -13,7 +13,7 @@ import { clearAuthCode, setAuthCode } from "@/shared/lib/auth";
  * role-appropriate workspace. If the caller is already authenticated, we jump
  * straight there — there's nothing to do on this page.
  *
- * Visual cues are borrowed from ``docs/source-of-truth/design-system.html`` —
+ * Visual cues are borrowed from ``docs/design-system.html`` —
  * eyebrow → display headline → lede on the left, sign-in card on the right, a
  * single editorial serif line for the research-grade voice, sharp 0px corners
  * and hairline framing throughout (no shadows, no gradients).

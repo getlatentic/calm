@@ -14,7 +14,7 @@ from __future__ import annotations
 import sys
 
 from app.db.session import sync_engine
-from data_migrations.rater_user_link import link_raters_to_users
+from migrations.data.rater_user_link import link_raters_to_users
 
 
 def main() -> int:

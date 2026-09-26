@@ -133,7 +133,7 @@ def rubric_markdown() -> str:
         "",
         "- The comparative instrument was published 2026-09-04; all ratings used it",
         "  (`rubric_version = h2_comparative_2026-09-04`).",
-        "- The pre-registration at `docs/source-of-truth/eval.md` (frozen 2026-07-26) covers",
+        "- The pre-registration at `planning/research/eval.md` (frozen 2026-07-26) covers",
         "  **H1** and names C1 vs C0 as the central comparison. It does **not** specify any",
         "  Part 2 attainment-stratum analysis.",
         "- **The attainment-stratum contrast was chosen after seeing the ratings.** It is",

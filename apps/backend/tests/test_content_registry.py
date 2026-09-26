@@ -141,7 +141,7 @@ def test_the_app_wires_the_database_store_into_class_test_generation() -> None:
 
 
 async def _seed(db):  # type: ignore[no-untyped-def]
-    from data_migrations.content_specification_seed import seed_content_specifications
+    from migrations.data.content_specification_seed import seed_content_specifications
 
     connection = await db.connection()
     return await connection.run_sync(seed_content_specifications)

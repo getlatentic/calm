@@ -53,8 +53,8 @@ from app.infra.jobs.models import Job
 from app.main import app
 from app.shared import authz
 from app.shared.auth import Actor, get_actor
-from data_migrations.casbin_policy_seed import _CAPABILITY_POLICIES
-from data_migrations.content_specification_seed import seed_content_specifications
+from migrations.data.casbin_policy_seed import _CAPABILITY_POLICIES
+from migrations.data.content_specification_seed import seed_content_specifications
 from tests.queued_jobs import run_queued_job
 
 PLAN = "LPV-HTTP-1"
