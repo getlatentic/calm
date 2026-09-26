@@ -49,6 +49,7 @@ tmp/
 apps/frontend/cypress_output_*.txt
 apps/frontend/.ruff_cache
 apps/frontend/cypress/screenshots
+apps/frontend/cypress/fixtures/e2e-run.json
 .turbo/
 !apps/backend/docs/
 !apps/backend/docs/data-migrations/

@@ -13,6 +13,26 @@ npm run build         # the static build in dist/
 
 The app calls the API at `VITE_API_BASE_URL`. The default is `http://localhost:8000`.
 
+## End-to-end tests
+
+The two Cypress specs drive the real app, API, database, job runner and model.
+`everyday_path` takes a new lesson from no plan to a student reading their own revision note.
+`research_path` then runs H2, exports the packets, and has a rater score one.
+
+```bash
+npm run e2e    # both specs; about 7 minutes and 41 model calls
+```
+
+Start the backend and the app first.
+The specs sign in with the seeded codes `teacher-1`, `researcher`, `rater-1` and `student-1` to `student-3`.
+
+| Variable | Sets | Default |
+| --- | --- | --- |
+| `CYPRESS_BASE_URL` | The app address | `http://localhost:3000` |
+| `CYPRESS_API_URL` | The API address | `http://localhost:8010` |
+| `CYPRESS_LESSON_ID` | The lesson for `everyday_path` | A random lesson that no experiment studies |
+| `CYPRESS_EXPERIMENT_ID` | The experiment for `research_path` | The experiment that `everyday_path` made |
+
 ## Files
 
 ```

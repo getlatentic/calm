@@ -88,6 +88,7 @@ from tests.condition_leakage_support import (
     fuzz_seeds,
     stand_in_collaborators,
 )
+from tests.replay_tags import active_replay_tags
 
 _CREATED_AT = datetime(2026, 8, 10, tzinfo=timezone.utc)
 _MUTATION_MARK = "SCRIBBLED-BY-P1"
@@ -368,6 +369,45 @@ async def test_h2_runs_never_share_base_section_objects(
     }
     assert bands_by_code[ConditionCode.P0] == bands_by_code[ConditionCode.P1]
     assert set(bands_by_code[ConditionCode.P0]) == {"remediate"}
+
+
+@pytest.mark.asyncio
+async def test_h2_p1_model_calls_are_tagged_with_the_execution_and_learner() -> None:
+    class _TagRecorder:
+        def __init__(self) -> None:
+            self._real = build_review_pack_personaliser(stand_in_collaborators(EchoModel()))
+            self.tags: list[dict[str, Any]] = []
+
+        def build_request(self, **kwargs: Any) -> Any:
+            return self._real.build_request(**kwargs)
+
+        async def personalise(self, **kwargs: Any) -> Any:
+            self.tags.append(active_replay_tags())
+            return await self._real.personalise(**kwargs)
+
+    plan = build_canary_plan(random.Random(83))
+    base_sections = await _base_sections(plan)
+    personaliser = _TagRecorder()
+    experiment = H2Experiment(
+        personaliser=personaliser,
+        open_store=_RecordingStoreFactory(_RecordingStore()),
+    )
+
+    await experiment.run(
+        experiment=_h2_input(plan, base_sections, learners=(_learner_ctx(base_sections, "STU-A"),)),
+    )
+
+    assert personaliser.tags == [
+        {
+            "kind": "experiment_condition",
+            "correlation_id": "EXE-1",
+            "experiment_id": "EXP-1",
+            "plan_version_id": "LPV-1",
+            "hypothesis": "H2",
+            "condition_code": "P1",
+            "student_id": "STU-A",
+        }
+    ]
 
 
 @pytest.mark.asyncio
