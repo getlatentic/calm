@@ -28,27 +28,7 @@ function Item({ field, item }: { field: PartField; item: Row }) {
   );
 }
 
-/** A construction the app checked: its numbered procedure, then the drawing it made. */
-function Construction({ value }: { value: Row }) {
-  const procedure = Array.isArray(value.procedure) ? value.procedure.map(String) : [];
-  return (
-    <div className="space-y-2">
-      <ol className="list-decimal space-y-1 pl-5 text-sm text-(--ink)">
-        {procedure.map((line, index) => (
-          <li key={index}>
-            <NoteText text={line} />
-          </li>
-        ))}
-      </ol>
-      {typeof value.drawing === "string" && <NoteText text={value.drawing} />}
-    </div>
-  );
-}
-
 function FieldValue({ field, value }: { field: PartField; value: unknown }) {
-  if (field.type === "construction" && value && typeof value === "object") {
-    return <Construction value={value as Row} />;
-  }
   if (field.type === "group" && value && typeof value === "object") {
     return (
       <div className="space-y-2 border-l-2 border-(--line) pl-3">

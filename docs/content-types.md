@@ -62,7 +62,6 @@ curl -X POST "$API/content/types" \
 | --- | --- |
 | `text` | One line of text. `options` limits it to a list of values. |
 | `tikz` | One `tikzpicture` environment. The app draws it with TeX before the draft is saved, and reports a drawing that does not draw as an issue. |
-| `construction` | A ruler, compasses and set-square construction, as steps and the results it claims. The app runs the steps, checks the results and draws the construction. See [Constructions](#constructions). |
 | `markdown` | Text with markdown and maths. |
 | `whole_number` | A number such as minutes. |
 | `yes_no` | `true` or `false`. |
@@ -89,39 +88,6 @@ A skill is know-how a writer applies, such as "show the working" or "state the c
 ```bash
 curl "$API/content/skills" -H "x-teacher-code: researcher"
 ```
-
-## Constructions
-
-The writer gives a construction's steps and results. The app finds where each point falls, so the stored procedure and drawing always agree.
-
-| Step | Example |
-| --- | --- |
-| Place a point | `{"say": "", "point": "A", "at": [0, 0]}` |
-| Mark a point on a line | `{"say": "Mark C on AB.", "point": "C", "on": ["A", "B"]}` |
-| Draw an arc | `{"say": "With centre C, draw an arc.", "arc": "a1", "centre": "C", "radius": 2}` |
-| Find where two arcs or lines meet | `{"say": "", "point": "F", "meet": ["a2", "a3"], "side": "above"}` |
-| Rule a line | `{"say": "Join CF.", "line": ["C", "F"]}` |
-| Use a set square | `{"say": "", "parallel": "l", "to": ["A", "B"], "through": "P"}` |
-| Construct an angle of 60°, 90° or 120° | `{"say": "Construct 60° at B.", "angle": 60, "arm": ["B", "A"], "point": "C", "side": "above"}` |
-| Bisect an angle or a line | `{"say": "Bisect angle ABC.", "bisect": ["A", "B", "C"], "point": "F"}`, `{"bisect": ["A", "B"], "point": "M"}` |
-
-The last two rows are constructions the class already knows, done in one step. The app draws all their arcs. A 30° angle, for example, is a 60° angle and then its bisection.
-
-| Result | Example |
-| --- | --- |
-| An angle's size | `{"angle": ["F", "C", "B"], "is": 90}` |
-| Equal lengths or equal angles | `{"equal": [["A", "M"], ["M", "B"]]}`, `{"equal": [["A", "B", "F"], ["F", "B", "C"]]}` |
-| Parallel lines | `{"parallel": [["A", "B"], "l"]}` |
-
-The app refuses a construction, with the reason, when:
-
-- A step cannot be done, for example arcs that meet only at a point already there.
-- A meeting can fall in two places and `side` does not pick one.
-- A result is not true of the figure.
-- A result names only points placed by hand.
-- Two lines placed by hand make an angle of a set size, such as 60°, that the class constructs.
-
-The `constructions` skill tells the writer how to use the field.
 
 ## How the engine builds content
 
@@ -189,7 +155,6 @@ The issues are the same checks a teacher's own plan passes: the plan schema, the
 | --- | --- |
 | Types and specs | `apps/backend/src/app/domains/content/` |
 | The part schema | `apps/backend/src/app/domains/artefacts/core/domain/parts.py`, `part_fields.py`, `part_check.py` |
-| Constructions | `apps/backend/src/app/domains/artefacts/core/domain/construction/` |
 | Drafts and the engine | `apps/backend/src/app/domains/content_engine/` |
 | The MCP server | `apps/backend/src/app/domains/content_engine/mcp/server.py` |
 | Where a finished draft is saved | `apps/backend/src/app/domains/content_engine/application/content_destination.py`, `plan_destination.py` |

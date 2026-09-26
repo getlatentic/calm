@@ -20,8 +20,6 @@ class FieldType(str, Enum):
     MARKDOWN = "markdown"
     #: A drawing: one ``tikzpicture`` environment, drawn to check it before it is saved.
     TIKZ = "tikz"
-    #: A ruler-and-compasses construction: steps that are run to check them, then drawn.
-    CONSTRUCTION = "construction"
     WHOLE_NUMBER = "whole_number"
     YES_NO = "yes_no"
     LIST = "list"
