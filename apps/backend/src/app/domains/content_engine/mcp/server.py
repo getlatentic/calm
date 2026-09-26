@@ -38,6 +38,9 @@ Write content of a registered type for one lesson, one part per unit.
    issues that stop the draft being saved.
 4. submit_draft saves it for the teacher to review. A teacher approves it in the app.
 5. show_draft(draft_id) and show_content(content_id) show it; hosts with MCP Apps draw a page.
+
+A type's spec pins the skills its content is written with, and a draft's brief carries them.
+Read skills:// for every skill (skills://?search=working to narrow it), and skill://{slug} for one.
 """
 
 
@@ -198,6 +201,29 @@ def _add_resources(
                 for t, spec in await catalogue().types(db)
                 if engine is None or t.engine.value == engine
             ]
+
+    @server.resource("skills://{?search}", mime_type="application/json")
+    async def skills(ctx: Context, search: str | None = None) -> list[Payload]:
+        """Every skill at its latest revision, with its name and when to use it.
+
+        ``?search=`` keeps the skills whose name or description holds the words.
+        """
+        async with sessions() as db:
+            await refusing(permit(db, await _signed_in(db, ctx), "read"), ResourceError)
+            words = (search or "").lower()
+            return [
+                as_payload(s.summary())
+                for s in await catalogue().skills.skills(db)
+                if words in f"{s.name} {s.description}".lower()
+            ]
+
+    @server.resource("skill://{slug}", mime_type="application/json")
+    async def skill(slug: str, ctx: Context) -> Payload:
+        """One skill at its latest revision, with its instructions."""
+        async with sessions() as db:
+            await refusing(permit(db, await _signed_in(db, ctx), "read"), ResourceError)
+            found = await refusing(catalogue().skills.skill(db, slug), ResourceError)
+            return as_payload({**found.summary(), "instructions": found.instructions})
 
     @server.resource("content-type://{type}", mime_type="application/json")
     async def content_type(type: str, ctx: Context) -> Payload:

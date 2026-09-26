@@ -13,6 +13,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.domains.artefacts.core.domain.parts import PartSchema, Unit
+from app.domains.artefacts.core.domain.skill_refs import SkillRef
 from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.shared.json_types import JsonObject
 
@@ -64,6 +65,8 @@ class ContentSpecification:
     parts: PartSchema | None = None
     #: The part written once for the whole lesson, when there is one besides each unit's.
     lesson_parts: PartSchema | None = None
+    #: The skills its content is written with, each pinned at a revision.
+    skills: tuple[SkillRef, ...] = ()
 
     def __post_init__(self) -> None:
         """Refuse a specification whose levels, adaptation or parts disagree."""
@@ -107,6 +110,7 @@ class ContentSpecification:
             unit=unit,
             parts=schema,
             lesson_parts=lesson_schema,
+            skills=tuple(SkillRef.from_record(ref) for ref in record.get("skills") or ()),
         )
 
     def to_record(self) -> dict[str, Any]:
@@ -125,6 +129,7 @@ class ContentSpecification:
             "lesson_parts": (
                 self.lesson_parts.to_record() if self.lesson_parts is not None else None
             ),
+            "skills": [ref.to_record() for ref in self.skills],
         }
 
     def audience_for(self, reader: str) -> str:

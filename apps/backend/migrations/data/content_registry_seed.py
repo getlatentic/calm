@@ -1,8 +1,8 @@
-"""Seed the built-in content types and revision 1 of every kind's specification.
+"""Seed the built-in content types, the shipped skills, and every kind's seed specification.
 
-Idempotent: a type or a (kind, revision) already stored is left as it is, so a type or a
-revision a researcher added later is never overwritten and re-running adds only what is
-missing.
+Idempotent: a type, a (skill, revision) or a (kind, revision) already stored is left as it
+is, so what a researcher added later is never overwritten and re-running adds only what is
+missing. Skills are seeded before specifications, which pin them.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ import sqlalchemy as sa
 
 from app.domains.artefacts.specifications.seed import seed_specifications
 from app.domains.content.seed import seed_types
+from app.domains.content.skill_seed import seed_skills
 
 _TYPES = sa.table(
     "content_types",
@@ -41,8 +42,43 @@ _SPECIFICATIONS = sa.table(
     sa.column("unit"),
     sa.column("parts", sa.JSON),
     sa.column("lesson_parts", sa.JSON),
+    sa.column("skills", sa.JSON),
     sa.column("created_by"),
 )
+
+
+_SKILLS = sa.table(
+    "content_skills",
+    sa.column("id", sa.Uuid),
+    sa.column("slug"),
+    sa.column("revision", sa.Integer),
+    sa.column("name"),
+    sa.column("description"),
+    sa.column("instructions"),
+    sa.column("created_by"),
+)
+
+
+def seed_content_skills(conn: sa.Connection) -> int:
+    """Insert every shipped skill revision not already stored. Returns how many were added."""
+    stored = set(conn.execute(sa.select(_SKILLS.c.slug, _SKILLS.c.revision)).tuples())
+    added = 0
+    for skill in seed_skills():
+        if (skill.slug, skill.revision) in stored:
+            continue
+        conn.execute(
+            _SKILLS.insert().values(
+                id=uuid.uuid4(),
+                slug=skill.slug,
+                revision=skill.revision,
+                name=skill.name,
+                description=skill.description,
+                instructions=skill.instructions,
+                created_by="seed",
+            )
+        )
+        added += 1
+    return added
 
 
 def seed_content_types(conn: sa.Connection) -> int:
@@ -88,6 +124,6 @@ def seed_content_specifications(conn: sa.Connection) -> int:
     return added
 
 
-def seed_content_registry(conn: sa.Connection) -> tuple[int, int]:
-    """Seed the types, then their specifications. Returns how many of each were added."""
-    return seed_content_types(conn), seed_content_specifications(conn)
+def seed_content_registry(conn: sa.Connection) -> tuple[int, int, int]:
+    """Seed the types, the skills, then the specifications. Returns how many of each were added."""
+    return seed_content_types(conn), seed_content_skills(conn), seed_content_specifications(conn)

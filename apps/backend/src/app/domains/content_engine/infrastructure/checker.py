@@ -29,7 +29,9 @@ class CheckPart(dspy.Signature):
     the part has no errors.
     """
 
-    brief: dict[str, object] = dspy.InputField(desc="What the part is for and must meet.")
+    brief: dict[str, object] = dspy.InputField(
+        desc="What the part is for and must meet, with the skills it is written with."
+    )
     unit: dict[str, object] = dspy.InputField(
         desc="The unit the part covers, as the lesson has it."
     )

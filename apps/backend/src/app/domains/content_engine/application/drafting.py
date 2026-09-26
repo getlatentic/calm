@@ -209,7 +209,10 @@ class DraftingService:
     async def _view(
         self, db: AsyncSession, draft: Draft, spec: ContentSpecification, frame: LessonFrame
     ) -> DraftView:
-        brief = spec.brief(reader_for(frame.grade)).model_dump()
+        brief: JsonObject = spec.brief(reader_for(frame.grade)).model_dump()
+        skills = await self._catalogue.skills_of(db, spec)
+        if skills:
+            brief["skills"] = [skill.for_writer() for skill in skills]
         return DraftView(draft, spec, brief, await self._issues(db, draft))
 
     async def _draftable(self, db: AsyncSession, slug: str) -> ContentTypeDefinition:

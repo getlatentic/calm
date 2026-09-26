@@ -9,16 +9,28 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.artefacts.core.application.specifications import ContentSpecifications
 from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.content.application.errors import ContentError
+from app.domains.content.application.skill_library import SkillLibrary
 from app.domains.content.application.type_registry import ContentTypes
+from app.domains.content.domain.skills import Skill
 from app.domains.content.domain.types import Audience, ContentTypeDefinition, Engine
 
 
 class ContentCatalogue:
-    """Reads the types, and reads and adds spec revisions. A revision is added, never edited."""
+    """Reads the types, and reads and adds spec revisions. A revision is added, never edited.
 
-    def __init__(self, types: ContentTypes, specifications: ContentSpecifications) -> None:
+    A spec may pin skills; it is stored only when every skill it pins is in ``skills``.
+    """
+
+    def __init__(
+        self, types: ContentTypes, specifications: ContentSpecifications, skills: SkillLibrary
+    ) -> None:
         self._types = types
         self._specifications = specifications
+        self.skills = skills
+
+    async def skills_of(self, db: AsyncSession, spec: ContentSpecification) -> list[Skill]:
+        """The skills a spec is written with, each at the revision it pins."""
+        return await self.skills.pinned(db, spec.skills)
 
     async def type(self, db: AsyncSession, slug: str) -> ContentTypeDefinition:
         found = await self._types.get(db, slug)
@@ -88,6 +100,7 @@ class ContentCatalogue:
         except ValueError as error:
             raise ContentError(422, f"invalid_content_type:{error}") from error
         specification = specification_for(definition, {**spec_fields, "kind": kind, "revision": 0})
+        await self.skills_of(db, specification)
         await self._types.add(db, definition, created_by)
         stored = await self._specifications.add_revision(db, specification, created_by)
         return await self.type(db, slug), stored
@@ -104,6 +117,7 @@ class ContentCatalogue:
         specification = specification_for(
             definition, {**fields, "kind": definition.kind, "revision": 0}
         )
+        await self.skills_of(db, specification)
         return await self._specifications.add_revision(db, specification, created_by)
 
 

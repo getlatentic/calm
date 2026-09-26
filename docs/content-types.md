@@ -56,10 +56,12 @@ curl -X POST "$API/content/types" \
 | `lesson_parts` | Optional. The fields of one more part, written once for the whole lesson before the other parts. |
 | `levels` | `["class"]`. Content drafted part by part is class level only. |
 | `structure` | Optional. The app writes it from `parts` and `lesson_parts` when it is left out. |
+| `skills` | Optional. The skills the content is written with, each as `{"skill": slug, "revision": n}`. |
 
 | Field type | Holds |
 | --- | --- |
 | `text` | One line of text. `options` limits it to a list of values. |
+| `tikz` | One `tikzpicture` environment. The app draws it with TeX before the draft is saved, and reports a drawing that does not draw as an issue. |
 | `markdown` | Text with markdown and maths. |
 | `whole_number` | A number such as minutes. |
 | `yes_no` | `true` or `false`. |
@@ -70,14 +72,30 @@ curl -X POST "$API/content/types" \
 A field is required unless it has `"required": false`. A `list` or `items` field holds one entry or more; `"min_items": 0` lets it be empty. Groups and items nest at most 4 deep.
 
 - The API refuses a slug that is already used, and a spec with no `unit` and `parts`.
+- The API refuses a spec that pins a skill revision the library does not hold.
 - `POST /content/types/{type}/specs` adds the next spec revision. Content keeps the revision it was built with.
+
+## Skills
+
+A skill is know-how a writer applies, such as "show the working" or "state the content". Any type can use it. A skill is a `SKILL.md` file: front matter with its `name`, a `description` that says when to use it, and its `revision`, then the instructions.
+
+- The app seeds the skills in `apps/backend/src/app/domains/content/skills/`, one folder each.
+- A spec pins each skill it uses at a revision. Content records the spec revision, so it records the skills too.
+- `POST /content/skills` adds a skill's next revision. A spec adopts it in its next revision.
+- The writer and the second reader get the pinned skills in the draft's brief.
+
+```bash
+curl "$API/content/skills" -H "x-teacher-code: researcher"
+```
 
 ## How the engine builds content
 
 1. `POST /content` with the type queues a generation job, as for every type.
 2. The job opens a draft and reads the lesson: the plan fields and the approved lesson note.
 3. The writer model adds one part for each unit, and the app checks each part against the spec.
-4. When every unit has a part, the app submits the draft for the teacher's review.
+4. When every unit has a part, the app draws each drawing to check it.
+5. A second reader works each part through and lists real errors. The writer corrects them, at most twice.
+6. The app submits the draft for the teacher's review.
 
 A revision reopens the content as a draft with its parts. The writer changes the parts that the teacher's feedback is about. The content goes back to pending review.
 
@@ -102,6 +120,8 @@ The API serves MCP at `/mcp` over streamable HTTP. Sign in with an access code, 
 | `lesson://{plan_version_id}` | What a writer may read about a planned lesson. |
 | `lesson-period://{session_id}` | A lesson period that has no plan yet: its subject, topic and curriculum objectives. |
 | `content://{content_id}` | Content and its review status. |
+| `skills://` | Every skill with its name and when to use it. `?search=` narrows the list. |
+| `skill://{slug}` | One skill with its instructions. |
 
 A teacher works only on the lessons of their own classes. A draft belongs to whoever started it.
 

@@ -28,6 +28,8 @@ class SpecBody(StrictRequest):
     parts: list[JsonObject] | None = None
     #: The fields of a part written once for the whole lesson, besides each unit's.
     lesson_parts: list[JsonObject] | None = None
+    #: The skills its content is written with: ``{"skill": slug, "revision": n}`` each.
+    skills: list[JsonObject] = Field(default_factory=list)
 
     def as_fields(self) -> dict[str, object]:
         return {
@@ -40,6 +42,7 @@ class SpecBody(StrictRequest):
             "unit": self.unit.value if self.unit is not None else None,
             "parts": self.parts,
             "lesson_parts": self.lesson_parts,
+            "skills": self.skills,
         }
 
 
@@ -58,6 +61,8 @@ class SpecResponse(BaseModel):
     lesson_parts: list[JsonObject] | None
     #: The JSON Schema the lesson's own part is checked against, when there is one.
     lesson_part_schema: JsonObject | None
+    #: The skills its content is written with, each pinned at a revision.
+    skills: list[JsonObject]
 
     @classmethod
     def of(cls, spec: ContentSpecification) -> SpecResponse:
@@ -76,6 +81,7 @@ class SpecResponse(BaseModel):
             part_schema=spec.parts.json_schema() if spec.parts is not None else None,
             lesson_parts=lessons.to_record() if (lessons := spec.lesson_parts) else None,
             lesson_part_schema=lessons.json_schema() if lessons else None,
+            skills=[ref.to_record() for ref in spec.skills],
         )
 
 

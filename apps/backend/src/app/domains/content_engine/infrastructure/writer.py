@@ -24,7 +24,8 @@ WRITER_TOOLS = ("add_part", "revise_part", "read_draft")
 class WriteContent(dspy.Signature):
     """Write every part of the draft with the tools: one part for each unit.
 
-    Write for the audience in the brief and meet every requirement in it. Each part must
+    Write for the audience in the brief and meet every requirement in it, and follow every
+    skill the brief gives, each where its use_when says it applies. Each part must
     match the part schema for its unit exactly. With a source, write from the source only:
     keep its content in its own words and order, objectives included. Leave out an optional
     field the source says nothing about, and add only the least the schema and the

@@ -32,6 +32,7 @@ def type_json(definition: ContentTypeDefinition, spec: ContentSpecification) -> 
             "structure": list(spec.structure),
             "unit": spec.unit.value if spec.unit is not None else None,
             "part_schema": spec.parts.json_schema() if spec.parts is not None else None,
+            "skills": [ref.to_record() for ref in spec.skills],
         },
     }
 

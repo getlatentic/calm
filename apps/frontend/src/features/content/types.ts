@@ -45,6 +45,8 @@ export type Spec = {
   parts: PartField[] | null;
   /** The fields of the part written once for the whole lesson, when there is one. */
   lesson_parts: PartField[] | null;
+  /** The skills its content is written with, each pinned at a revision. */
+  skills: { skill: string; revision: number }[];
 };
 
 /** Teaching content is for the teacher; learning material is for learners. */

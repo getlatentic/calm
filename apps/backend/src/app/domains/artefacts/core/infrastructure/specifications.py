@@ -27,6 +27,7 @@ def _specification(row: ContentSpecificationRecord) -> ContentSpecification:
             "unit": row.unit,
             "parts": row.parts,
             "lesson_parts": row.lesson_parts,
+            "skills": row.skills,
         }
     )
 
