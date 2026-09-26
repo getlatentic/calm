@@ -21,7 +21,16 @@ export type PartKind = {
 export type PartField = {
   name: string;
   description: string;
-  type: "text" | "markdown" | "tikz" | "whole_number" | "yes_no" | "list" | "group" | "items";
+  type:
+    | "text"
+    | "markdown"
+    | "tikz"
+    | "construction"
+    | "whole_number"
+    | "yes_no"
+    | "list"
+    | "group"
+    | "items";
   required: boolean;
   fields?: PartField[];
   kinds?: PartKind[];

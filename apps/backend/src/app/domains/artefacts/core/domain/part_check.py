@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from app.domains.artefacts.core.domain.construction.field import construct
 from app.domains.artefacts.core.domain.part_fields import (
     KIND_KEY,
     FieldType,
@@ -39,6 +40,11 @@ class _Check:
             self.problems.append(f"{where}: must be a tikzpicture environment")
         return source
 
+    def construction(self, raw: object, where: str) -> JsonObject:
+        stored, wrong = construct(raw)
+        self.problems.extend(f"{where}: {problem}" for problem in wrong)
+        return stored
+
     def whole_number(self, raw: object, where: str) -> int | None:
         if isinstance(raw, bool) or not isinstance(raw, int) or raw < 0:
             self.problems.append(f"{where}: must be a whole number")
@@ -62,6 +68,8 @@ class _Check:
             return self.text(raw, field, where)
         if field.type is FieldType.TIKZ:
             return self.drawing(raw, field, where)
+        if field.type is FieldType.CONSTRUCTION:
+            return self.construction(raw, where)
         if field.type is FieldType.WHOLE_NUMBER:
             return self.whole_number(raw, where)
         if field.type is FieldType.YES_NO:

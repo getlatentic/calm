@@ -93,6 +93,10 @@ def _collect(
         inner, at = value.get(field.name), f"{where}.{field.name}" if where else field.name
         if field.type is FieldType.TIKZ and isinstance(inner, str):
             found.append((at, inner))
+        elif field.type is FieldType.CONSTRUCTION and isinstance(inner, dict):
+            drawing = inner.get("drawing")
+            if isinstance(drawing, str):
+                found.append((f"{at}.drawing", drawing))
         elif field.type is FieldType.GROUP:
             _collect(inner, field.fields, at, found)
         elif field.type is FieldType.ITEMS and isinstance(inner, list):
