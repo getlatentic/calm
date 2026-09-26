@@ -46,6 +46,9 @@ export const useEvaluationPacket = (
     queryKey: ["evaluationPacket", hypothesis, packetId ?? "empty", raterId ?? "empty"],
     queryFn: () => getEvaluationPacket(hypothesis, packetId ?? "", raterId ?? ""),
     enabled: Boolean(packetId && raterId),
+    // A packet outside the rater's queue stays outside it; only transient failures retry.
+    retry: (failures, error) =>
+      failures < 3 && !(error instanceof Error && error.message.includes("_not_found")),
   });
 
 /** Saves one H1 or H2 packet rating. */

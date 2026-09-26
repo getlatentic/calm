@@ -40,7 +40,7 @@ certbot_email: "{{ lookup('env', 'PTT_CERTBOT_EMAIL') | default('CHANGE_ME', tru
 acme_webroot: /var/www/letsencrypt
 
 # ── CORS ────────────────────────────────────────────────────────────────────
-# Comma/whitespace-separated origin PATTERNS the API allows (app/cors.py).
+# Comma/whitespace-separated origin PATTERNS the API allows (src/app/cors.py).
 # Each is an exact origin or a `*` wildcard, e.g.
 #   "https://app.example.com, https://*.example.pages.dev, http://localhost:*"
 # `*` matches one or more non-slash chars; a scheme-less pattern matches http

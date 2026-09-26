@@ -92,7 +92,7 @@ class LaunchExecution:
     async def __call__(self, request: LaunchExecutionInput) -> LaunchExecutionOutput: ...
 ```
 
-`LaunchExecution` in `app/domains/experiments/application/execution_launch.py` is the only
+`LaunchExecution` in `src/app/domains/experiments/application/execution_launch.py` is the only
 recognized operation. The guard also checks these launch-path callables. None of them has the shape:
 
 - `retry_condition`

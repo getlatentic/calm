@@ -15,7 +15,7 @@ This document defines the words this codebase uses for its own code shapes. Each
 
 ## Where code lives
 
-**Business domain**: a top-level folder under `app/domains/`, for example `experiments`. It owns one
+**Business domain**: a top-level folder under `src/app/domains/`, for example `experiments`. It owns one
 product area: transport, use cases, business rules and persistence.
 
 **Domain layer**: the `domain/` folder inside a business domain, for example `experiments/domain/`.

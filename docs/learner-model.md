@@ -126,9 +126,9 @@ approved class revision note ─────────────────
 
 | Concern | Path |
 |---|---|
-| State models | `apps/backend/app/domains/learner_state/domain/models.py` |
-| Band thresholds, state building | `apps/backend/app/domains/learner_state/application/service.py` |
-| Scoring and survey levels | `apps/backend/app/domains/assessments/application/scoring.py` |
-| State as the model reads it | `apps/backend/app/domains/artefacts/types/post_class_review_pack/application/learner_state_input.py` |
-| Personalization instructions | `apps/backend/app/domains/artefacts/types/post_class_review_pack/infrastructure/dspy/contracts/personalise_section.py` |
+| State models | `apps/backend/src/app/domains/learner_state/domain/models.py` |
+| Band thresholds, state building | `apps/backend/src/app/domains/learner_state/application/service.py` |
+| Scoring and survey levels | `apps/backend/src/app/domains/assessments/application/scoring.py` |
+| State as the model reads it | `apps/backend/src/app/domains/artefacts/types/post_class_review_pack/application/learner_state_input.py` |
+| Personalization instructions | `apps/backend/src/app/domains/artefacts/types/post_class_review_pack/infrastructure/dspy/contracts/personalise_section.py` |
 | Survey screen | `apps/frontend/src/features/student/components/ExitAssessmentObjectiveCard.tsx` |

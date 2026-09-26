@@ -80,8 +80,8 @@ repository and returns has moved the work, not decomposed it.
 
 - A use-case constructor takes its collaborators as required arguments. A default such as
   `repo or ConcreteRepo()` would import `infrastructure/`, which the import-linter contract forbids.
-- Keep volatile libraries behind one adapter. `app/infra/dspy_lm.py` builds every DSPy LM,
-  and `app/infra/llm_models.py` declares each model's quirks.
+- Keep volatile libraries behind one adapter. `src/app/infra/dspy_lm.py` builds every DSPy LM,
+  and `src/app/infra/llm_models.py` declares each model's quirks.
 
 - Separate the ports, injected once, from the per-call data, passed in one input dataclass.
 - Never call another object's private members.
@@ -168,7 +168,7 @@ The application layer has two shapes. Keep one shape per file.
 - In review-pack generation, `infrastructure/dspy/` is the model boundary. Inside it,
   `contracts/` holds what the model must return and `tools/` holds what an agent may do.
 
-- `app/domains/experiments/` is production code. The top-level `experiments/` directory is a
+- `src/app/domains/experiments/` is production code. The top-level `experiments/` directory is a
   research harness. The harness may import production code. Production never imports the harness.
 
 **Check.** Can you explain the siblings at each directory level as one coherent set?

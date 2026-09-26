@@ -85,7 +85,7 @@ The drafter picks a grounding mode for each subtopic:
 
 ### Image cache
 
-- The backend keeps a copy of the textbook images in `apps/backend/app/static/figures/`. It serves them at `/static/figures/<file>`.
+- The backend keeps a copy of the textbook images in `apps/backend/src/app/static/figures/`. It serves them at `/static/figures/<file>`.
 - `captions.json` in the same folder holds a written caption for each of the 57 images.
 - The frontend rewrites a textbook image URL to the local copy. If the copy is missing, it loads the remote URL.
 
@@ -99,11 +99,11 @@ The drafter picks a grounding mode for each subtopic:
 
 | Concern | Path |
 |---|---|
-| Linkage models | `apps/backend/app/domains/expert_content/models/ao_textbook_linkage.py` |
-| Textbook models | `apps/backend/app/domains/expert_content/models/textbook.py` |
+| Linkage models | `apps/backend/src/app/domains/expert_content/models/ao_textbook_linkage.py` |
+| Textbook models | `apps/backend/src/app/domains/expert_content/models/textbook.py` |
 | Linkage seed | `apps/backend/scripts/seed_ao_textbook_linkage.py` |
 | Linkage source files | `dataset/processed/ao_textbook_linkage/manual/` |
-| Grounding mode and linked records | `apps/backend/app/domains/artefacts/types/lesson_plan/infrastructure/repository.py` |
-| Curated planning | `apps/backend/app/domains/artefacts/types/lesson_plan/drafting/application/precompute/curated_planning.py` |
-| Reference resolution | `apps/backend/app/domains/expert_content/application/excerpt_resolver.py` |
+| Grounding mode and linked records | `apps/backend/src/app/domains/artefacts/types/lesson_plan/infrastructure/repository.py` |
+| Curated planning | `apps/backend/src/app/domains/artefacts/types/lesson_plan/drafting/application/precompute/curated_planning.py` |
+| Reference resolution | `apps/backend/src/app/domains/expert_content/application/excerpt_resolver.py` |
 | Figure URL rewrite | `apps/frontend/src/shared/utils/figure-url.ts` |

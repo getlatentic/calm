@@ -29,7 +29,7 @@ The versions differ only in prompt text:
 | Repair block schema | The same markdown sentence | `infrastructure/dspy/contracts/repair_section.py`, `evaluated_revision.py` |
 | Critic instructions | Acceptance of a "fig-NN" figure citation | `infrastructure/dspy/contracts/critique_sections.py` |
 
-The paths are under `app/domains/artefacts/types/post_class_review_pack/`.
+The paths are under `src/app/domains/artefacts/types/post_class_review_pack/`.
 
 ## How the tests hold each version
 
@@ -45,4 +45,4 @@ its material. The records are in `tests/snapshots/prompts/evaluated/`.
 - Part 2's run wrote no fingerprint. Its record depends on the commit and the time of the run.
 - Identical prompts do not give identical material. The decoding settings changed after the study, and the model is not deterministic.
 
-`app/domains/artefacts/types/post_class_review_pack/domain/pipeline.py` defines the versions.
+`src/app/domains/artefacts/types/post_class_review_pack/domain/pipeline.py` defines the versions.

@@ -12,9 +12,9 @@ Path legend:
 
 | Path starts with | Relative to |
 | --- | --- |
-| `app/`, `experiments/h1_condition_eval/`, `tests/` | `apps/backend/` |
-| `application/`, `infrastructure/`, `domain/` | `app/domains/artefacts/types/post_class_review_pack/` |
-| anything else | `app/domains/` |
+| `src/app/`, `experiments/h1_condition_eval/`, `tests/` | `apps/backend/` |
+| `application/`, `infrastructure/`, `domain/` | `src/app/domains/artefacts/types/post_class_review_pack/` |
+| anything else | `src/app/domains/` |
 
 ## 1. Jobs
 
@@ -37,13 +37,13 @@ run_job(claimed, kind, config, runner_pid)                            app/infra/
 
 Queue:
 
-- `KINDS` in `app/infra/jobs/kinds.py` maps each kind to a `module:function` handler.
+- `KINDS` in `src/app/infra/jobs/kinds.py` maps each kind to a `module:function` handler.
 - `JobQueue.ensure()` returns the unfinished job for the same `(kind, subject)`, or queues one.
 - A client follows a job with `GET /jobs/{job_id}`, or `GET /jobs?kind=...&subject=...`.
 
 Runner:
 
-- `JobsConfig` in `app/config.py` sets `slots` (4), the poll interval, the lease, the heartbeat and the time limit.
+- `JobsConfig` in `src/app/config.py` sets `slots` (4), the poll interval, the lease, the heartbeat and the time limit.
 - A process that ends with no recorded outcome goes back to QUEUED, up to the `runs` of its kind.
 - A job with a lapsed lease is claimable again.
 - `redelivered` goes only to kinds with `told_of_rerun=True`. It is true from the second run.
@@ -302,7 +302,7 @@ generate_student_pack(generation_id)                 assessments/jobs.py
 | Which signature a run used | `infrastructure/dspy/prompt_fingerprint.py`, and the provenance of the run |
 | Product model wiring | `infrastructure/generation_wiring.py` |
 | Experiment wiring | `experiments/review_pack_study/wiring.py` |
-| Job kinds and handlers | `app/infra/jobs/kinds.py` |
+| Job kinds and handlers | `src/app/infra/jobs/kinds.py` |
 
 The DSPy modules carry no condition logic. Put a condition difference in the
 `ConditionProfile → ReviewPackGenerationPolicy` mapping. CI enforces the rule:

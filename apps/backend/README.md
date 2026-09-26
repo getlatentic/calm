@@ -9,21 +9,21 @@ uv run pytest                          # the tests (one run at a time: they shar
 
 ## Where to look
 
-**`app/` is the application.** Everything the API runs is in it.
+**`src/app/` is the application.** Everything the API runs is in it.
 
 | Path | What it is |
 |---|---|
-| `app/main.py` | The entry point: prepares the environment and builds the app. |
-| `app/server.py` | The HTTP app: CORS, static files, error mapping, the router. |
-| `app/router.py` | Every route, gathered from the domains in one list. |
-| `app/lifespan.py` | Startup and shutdown: the default school and the job runner. |
-| `app/dspy_setup.py` | The model client and the callbacks on every model call. |
-| `app/config.py` | Every tunable and path, in code. Only secrets come from the environment. |
-| `app/domains/<domain>/` | One folder per domain: `api/` (routes), `application/` (use cases), `domain/` (rules), `infrastructure/` (database, model calls). |
-| `app/infra/` | Shared plumbing: the job queue, progress events, model clients. |
-| `app/db/` | Engine, sessions and the ORM model registry. |
-| `app/shared/` | Small types and helpers the domains share. |
-| `app/static/` | Local copies of textbook figures, served at `/static`. |
+| `src/app/main.py` | The entry point: prepares the environment and builds the app. |
+| `src/app/server.py` | The HTTP app: CORS, static files, error mapping, the router. |
+| `src/app/router.py` | Every route, gathered from the domains in one list. |
+| `src/app/lifespan.py` | Startup and shutdown: the default school and the job runner. |
+| `src/app/dspy_setup.py` | The model client and the callbacks on every model call. |
+| `src/app/config.py` | Every tunable and path, in code. Only secrets come from the environment. |
+| `src/app/domains/<domain>/` | One folder per domain: `api/` (routes), `application/` (use cases), `domain/` (rules), `infrastructure/` (database, model calls). |
+| `src/app/infra/` | Shared plumbing: the job queue, progress events, model clients. |
+| `src/app/db/` | Engine, sessions and the ORM model registry. |
+| `src/app/shared/` | Small types and helpers the domains share. |
+| `src/app/static/` | Local copies of textbook figures, served at `/static`. |
 
 **Everything else supports the application:**
 

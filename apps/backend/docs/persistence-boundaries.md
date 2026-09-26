@@ -1,6 +1,6 @@
 # Backend persistence boundaries
 
-How data access and transactions cross the layers under `app/domains/`. Store and reader
+How data access and transactions cross the layers under `src/app/domains/`. Store and reader
 naming lives in [`application-boundaries.md`](application-boundaries.md#stores-and-readers).
 
 ## Rule
@@ -29,7 +29,7 @@ class PlanApprovalReader(Protocol):
 async def ensure_plan_is_approved(reader: PlanApprovalReader, experiment: Experiment) -> None: ...
 ```
 
-Source: `app/domains/experiments/application/launch_policy.py`.
+Source: `src/app/domains/experiments/application/launch_policy.py`.
 
 ## Transactional use cases receive a store
 
@@ -52,7 +52,7 @@ class ExecutionLaunchStore(Protocol):
     async def rollback(self) -> None: ...
 ```
 
-Source: `app/domains/experiments/application/launch_ports.py`.
+Source: `src/app/domains/experiments/application/launch_ports.py`.
 
 The use case decides **when** to commit. The store decides **how**.
 
@@ -64,10 +64,10 @@ The use case decides **when** to commit. The store decides **how**.
 
 ## Background jobs
 
-A job is a row in the MySQL `jobs` table (`app/infra/jobs/models.py`).
+A job is a row in the MySQL `jobs` table (`src/app/infra/jobs/models.py`).
 
 - Queue a job in the same transaction as the change that asks for it: `store.jobs.add(...)`,
-  or `JobQueue.add` on the request session (`app/infra/jobs/deps.py`).
+  or `JobQueue.add` on the request session (`src/app/infra/jobs/deps.py`).
 - The job and the change then commit together, or neither commits.
 - Use `JobQueue.submit` only when the job is the whole transaction.
 - Use `JobQueue.ensure` to follow an unfinished job of the same kind and subject.

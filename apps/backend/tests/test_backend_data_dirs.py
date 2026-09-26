@@ -15,7 +15,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.diagno
 
 def test_the_backend_dir_is_the_project_root() -> None:
     assert (BACKEND_DIR / "pyproject.toml").is_file()
-    assert (BACKEND_DIR / "app" / "config.py").is_file()
+    assert (BACKEND_DIR / "src" / "app" / "config.py").is_file()
 
 
 def test_diagnostics_and_the_infrastructure_cache_sit_at_the_backend_root() -> None:
@@ -23,4 +23,4 @@ def test_diagnostics_and_the_infrastructure_cache_sit_at_the_backend_root() -> N
     cache_dir = CONFIG.lesson_plan.infrastructure_cache_dir
     assert cache_dir == BACKEND_DIR / ".cache" / "lesson-plan-infrastructure"
     assert InfrastructureArtifactCache()._dir == cache_dir
-    assert Path(BACKEND_DIR / "app") not in cache_dir.parents
+    assert Path(BACKEND_DIR / "src" / "app") not in cache_dir.parents

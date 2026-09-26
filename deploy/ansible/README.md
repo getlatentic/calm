@@ -177,7 +177,7 @@ curl http://<server_name>:8085/api/auth/me -H "x-teacher-code: <code>"   # the u
 A stop or restart stops the running jobs and queues them again.
 The ops panel shows each job, its runs, and its last error.
 
-The job runner settings are in `JobsConfig` in [`apps/backend/app/config.py`](../../apps/backend/app/config.py):
+The job runner settings are in `JobsConfig` in [`apps/backend/src/app/config.py`](../../apps/backend/src/app/config.py):
 
 | Setting | Value | Effect |
 | --- | --- | --- |
@@ -192,7 +192,7 @@ Each slot adds one process that loads the app, so add slots only when the server
 ## CORS
 
 The frontend calls the API from a different origin.
-`cors_allowed_origins` goes into `CORS_ALLOWED_ORIGINS` in `.env`, and [`app/cors.py`](../../apps/backend/app/cors.py) reads it.
+`cors_allowed_origins` goes into `CORS_ALLOWED_ORIGINS` in `.env`, and [`app/cors.py`](../../apps/backend/src/app/cors.py) reads it.
 
 - Separate the patterns with commas or spaces.
 - Each pattern is an exact origin or contains `*`. The `*` matches one or more characters other than `/`.

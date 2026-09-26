@@ -55,19 +55,19 @@ pytestmark = pytest.mark.architecture
 # that it has no write calls and will keep it that way.
 VIEW_SERVICE_FILES = (
     # experiments domain
-    "app/domains/experiments/application/experiment_views/execution.py",
-    "app/domains/experiments/application/experiment_views/experiment.py",
-    "app/domains/experiments/application/experiment_views/experiment_response.py",
-    "app/domains/experiments/application/experiment_views/options.py",
-    "app/domains/experiments/application/experiment_views/readiness.py",
-    "app/domains/experiments/application/experiment_views/synthetic_students.py",
-    "app/domains/experiments/application/experiment_context_service.py",
-    "app/domains/experiments/application/experiment_story_service.py",
-    "app/domains/experiments/application/results_summary_query.py",
+    "src/app/domains/experiments/application/experiment_views/execution.py",
+    "src/app/domains/experiments/application/experiment_views/experiment.py",
+    "src/app/domains/experiments/application/experiment_views/experiment_response.py",
+    "src/app/domains/experiments/application/experiment_views/options.py",
+    "src/app/domains/experiments/application/experiment_views/readiness.py",
+    "src/app/domains/experiments/application/experiment_views/synthetic_students.py",
+    "src/app/domains/experiments/application/experiment_context_service.py",
+    "src/app/domains/experiments/application/experiment_story_service.py",
+    "src/app/domains/experiments/application/results_summary_query.py",
     # evaluation domain
-    "app/domains/evaluation/application/reporting_queries.py",
-    "app/domains/evaluation/application/dataset_queries.py",
-    "app/domains/evaluation/application/packet_payloads.py",
+    "src/app/domains/evaluation/application/reporting_queries.py",
+    "src/app/domains/evaluation/application/dataset_queries.py",
+    "src/app/domains/evaluation/application/packet_payloads.py",
 )
 
 # Patterns that constitute a "write" — repository methods that mutate state
