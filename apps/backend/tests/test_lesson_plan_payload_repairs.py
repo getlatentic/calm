@@ -19,7 +19,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
 from app.domains.artefacts.types.lesson_plan.infrastructure import repository
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.shared.json_types import JsonObject
-from data_migrations.lesson_plan_payload_repairs import (
+from migrations.data.lesson_plan_payload_repairs import (
     PlanVersionPayloadSnapshot,
     apply_payload_repairs,
     build_audit_report,
@@ -27,8 +27,8 @@ from data_migrations.lesson_plan_payload_repairs import (
 )
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
-REPAIR_JSONL_PATH = BACKEND_DIR / "docs/data-migrations/lesson_plan_payload_repairs.jsonl"
-AUDIT_JSON_PATH = BACKEND_DIR / "docs/data-migrations/lesson_plan_payload_audit.json"
+REPAIR_JSONL_PATH = BACKEND_DIR / "migrations/data/records/lesson_plan_payload_repairs.jsonl"
+AUDIT_JSON_PATH = BACKEND_DIR / "migrations/data/records/lesson_plan_payload_audit.json"
 LEGACY_TOP_LEVEL_KEYS = {"objectives", "anticipated_misconceptions", "assignment"}
 LEGACY_STEP_KEYS = {"type", "items"}
 

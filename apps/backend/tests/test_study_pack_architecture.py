@@ -49,9 +49,9 @@ from app.domains.experiments.review_pack_study.condition_runs.store import Condi
 pytestmark = pytest.mark.architecture
 
 BACKEND_ROOT = Path(__file__).parents[1]
-PRODUCT_ROOT = BACKEND_ROOT / "app/domains/artefacts/types/post_class_review_pack"
-OLD_STUDY_PACK_ROOT = BACKEND_ROOT / "app/domains/experiments/study_pack"
-STUDY_ROOT = BACKEND_ROOT / "app/domains/experiments/review_pack_study"
+PRODUCT_ROOT = BACKEND_ROOT / "src/app/domains/artefacts/types/post_class_review_pack"
+OLD_STUDY_PACK_ROOT = BACKEND_ROOT / "src/app/domains/experiments/study_pack"
+STUDY_ROOT = BACKEND_ROOT / "src/app/domains/experiments/review_pack_study"
 
 
 def test_each_section_generation_method_is_one_dspy_module() -> None:

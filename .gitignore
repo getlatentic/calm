@@ -49,6 +49,7 @@ tmp/
 apps/frontend/cypress_output_*.txt
 apps/frontend/.ruff_cache
 apps/frontend/cypress/screenshots
+apps/frontend/cypress/fixtures/e2e-run.json
 .turbo/
 !apps/backend/docs/
 !apps/backend/docs/data-migrations/
@@ -86,3 +87,6 @@ apps/backend/experiments/h1_condition_eval/runs/*/blind-separability.json
 # The run record, the packets and the judgments are committed; these are not.
 apps/backend/experiments/h1_condition_eval/runs/*/workspace/
 apps/backend/experiments/h1_condition_eval/runs/*/sessions/
+
+# Playwright CLI output: page snapshots and downloads from browser sessions.
+.playwright-cli/

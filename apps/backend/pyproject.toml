@@ -67,6 +67,14 @@ harness = [
     "deepseek-harness-sdk>=0.1.0rc7",
 ]
 
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# uv installs the package in editable mode, so ``app`` imports from anywhere.
+[tool.hatch.build.targets.wheel]
+packages = ["src/app"]
+
 [tool.pytest.ini_options]
 markers = [
     # The structural guards. `uv run pytest -m architecture` is the whole set, so a new
@@ -76,6 +84,7 @@ markers = [
 
 [tool.ruff]
 line-length = 100
+src = ["src", "."]
 target-version = "py310"
 # The analyses that produced the reported Part 2 estimates, kept byte-for-byte so a
 # reader can reproduce a retracted number and see why it was retracted. Formatting them
@@ -139,16 +148,16 @@ extend-immutable-calls = [
 "tests/**" = ["ANN", "BLE", "C901", "D", "PLR0912", "PLR0915"]
 "scripts/**" = ["ANN", "BLE", "C901", "D", "PLR0912", "PLR0915"]
 "experiments/**" = ["ANN", "BLE", "C901", "D", "PLR0912", "PLR0915"]
-"data_migrations/**" = ["C901", "D", "PLR0912", "PLR0915"]
-"alembic/**" = ["C901", "D", "PLR0912", "PLR0915"]
+"migrations/data/**" = ["C901", "D", "PLR0912", "PLR0915"]
+"migrations/schema/**" = ["C901", "D", "PLR0912", "PLR0915"]
 # --- Existing complexity debt in product code: BURN DOWN per docs/audit.md. ---
 # The gate stays enabled repo-wide so new/other functions are caught; these
 # specific files house the known-complex functions pending refactor.
-"app/domains/experiments/application/service.py" = ["C901", "PLR0912", "PLR0915"]
-"app/domains/artefacts/types/lesson_plan/infrastructure/repository.py" = ["C901", "PLR0912", "PLR0915"]
-"app/domains/artefacts/types/lesson_plan/drafting/application/runtime/diagnostics.py" = ["C901", "PLR0912", "PLR0915"]
-"app/domains/artefacts/types/lesson_plan/drafting/schemas/session_plan.py" = ["C901", "PLR0912", "PLR0915"]
-"app/domains/learners/application/service.py" = ["C901", "PLR0912", "PLR0915"]
+"src/app/domains/experiments/application/service.py" = ["C901", "PLR0912", "PLR0915"]
+"src/app/domains/artefacts/types/lesson_plan/infrastructure/repository.py" = ["C901", "PLR0912", "PLR0915"]
+"src/app/domains/artefacts/types/lesson_plan/drafting/application/runtime/diagnostics.py" = ["C901", "PLR0912", "PLR0915"]
+"src/app/domains/artefacts/types/lesson_plan/drafting/schemas/session_plan.py" = ["C901", "PLR0912", "PLR0915"]
+"src/app/domains/learners/application/service.py" = ["C901", "PLR0912", "PLR0915"]
 
 # --- mypy: gradual. dspy/litellm/weasyprint ship no stubs; start lenient on
 # untyped defs and tighten per-module as the burn-down proceeds. (ty is also
@@ -171,7 +180,7 @@ plugins = ["returns.contrib.mypy.returns_plugin"]
 # bake-offs with type debt of their own; `p1_prompt_eval` is the one still live and not
 # yet clean. `scripts` needs its `__init__.py`: without it mypy sees one file under two
 # module names (`prompt_snapshots.arms` and `scripts.prompt_snapshots.arms`) and refuses.
-files = ["app", "experiments/h1_condition_eval", "scripts"]
+files = ["src/app", "experiments/h1_condition_eval", "scripts"]
 ignore_missing_imports = true
 check_untyped_defs = true
 warn_redundant_casts = true
@@ -196,17 +205,17 @@ extra_checks = true
 module = ["dspy.*", "litellm.*", "weasyprint.*", "reportlab.*", "krippendorff.*"]
 ignore_missing_imports = true
 
-# --- ty: Astral's pre-release type checker. Scoped to `app/` to match mypy's
-# `files = ["app"]` so the two checkers look at the same world. ty is run
+# --- ty: Astral's pre-release type checker. Scoped to `src/app/` to match mypy's
+# `files` so the two checkers look at the same world. ty is run
 # advisorily via `npm run type-check`; the load-bearing gate is mypy through
 # `make quality`. Revisit scope when ty hits GA.
 [tool.ty.src]
-include = ["app"]
+include = ["src/app"]
 
 # --- coverage.py with branch coverage (line coverage alone lies on branchy code) ---
 [tool.coverage.run]
 branch = true
-source = ["app"]
+source = ["src/app"]
 
 [tool.coverage.report]
 show_missing = true
@@ -215,7 +224,7 @@ skip_covered = false
 
 # --- bandit: scan product code only; annotate true findings with `# nosec <id>` ---
 [tool.bandit]
-exclude_dirs = ["tests", "scripts", "experiments", ".venv", "alembic"]
+exclude_dirs = ["tests", "scripts", "experiments", ".venv", "migrations"]
 # B311: `random` is used for synthetic research data, never crypto.
 # B406: `xml.sax.saxutils.escape` escapes text for the reportlab PDF fallback; it does
 # not parse untrusted XML.
@@ -225,7 +234,7 @@ skips = ["B311", "B406"]
 # handlers named by path, Pydantic validators, SQLAlchemy) cause false positives, so keep the
 # confidence high and curate an allowlist (vulture_allowlist.py) over time. ---
 [tool.vulture]
-paths = ["app"]
+paths = ["src/app"]
 min_confidence = 80
 ignore_decorators = ["@app.*", "@router.*", "@field_validator", "@model_validator", "@abstractmethod"]
 ignore_names = ["settings_cls", "env_settings", "dotenv_settings", "file_secret_settings",
@@ -251,8 +260,8 @@ ignore-paths = [
     "^tests/.*$",
     "^scripts/.*$",
     "^experiments/.*$",
-    "^alembic/.*$",
-    "^data_migrations/.*$",
+    "^migrations/schema/.*$",
+    "^migrations/data/.*$",
 ]
 # C-extension / dynamic-attribute libraries: pylint can't introspect their
 # runtime-built objects from source, so without this every `dspy.X`, `litellm.Y`,
@@ -417,7 +426,7 @@ forbidden_modules = [
 # composition root (``api/deps.py`` per domain, ``experiments/infrastructure/
 # execution_context.py`` for a job).
 #
-# The list below is a BASELINE, not an allowance: 107 direct imports that predate the rule.
+# The list below is a BASELINE of the direct imports that predate the rule.
 # It may only shrink. ``unmatched_ignore_imports_alerting`` defaults to ERROR, so once you
 # fix one, lint-imports fails until its line is deleted — which is what stops the list
 # rotting and what makes every fix permanent.

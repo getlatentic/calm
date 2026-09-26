@@ -1,21 +1,20 @@
-# Backend Application Boundaries
+# Backend application boundaries
 
-This is the canonical rule for transport-facing use cases under `apps/backend/`.
-It answers one question: **what is the stable callable that HTTP, CLI, workers, and tests
-invoke?**
+The callable that HTTP, jobs, CLI scripts and tests invoke, and the size rules for packages,
+files, classes and functions.
 
-[`domain-architecture-baseline.md`](domain-architecture-baseline.md) defines layer meanings.
-[`persistence-boundaries.md`](persistence-boundaries.md) defines transaction ownership.
-[`code-vocabulary.md`](code-vocabulary.md) defines the terms both use. This
-document defines the interface between a transport and one application use case, plus the
-granularity rules inside `application/`, `domain/`, and `infrastructure/`.
+- Layer meanings: [`domain-architecture-baseline.md`](domain-architecture-baseline.md)
+- Transaction ownership: [`persistence-boundaries.md`](persistence-boundaries.md)
+- Terms: [`code-vocabulary.md`](code-vocabulary.md)
+- Per-route classification for `experiments`: [`experiments-entrypoint-census.md`](experiments-entrypoint-census.md)
 
 ## The callable boundary
 
-The reusable operation lives in `application/`, not in `api/` or a CLI module.
+The reusable operation lives in `application/`. Each transport parses its own envelope, calls
+the operation, and renders the result.
 
 ```text
-HTTP request                     CLI arguments                    worker message
+HTTP request                     CLI arguments                    job row
      |                                |                                |
      +-------- transport-specific parsing and authentication ----------+
                                       |
@@ -27,16 +26,14 @@ HTTP request                     CLI arguments                    worker message
                                       |
      +---------- transport-specific rendering and error mapping -------+
      |                                |                                |
-HTTP response                    stdout/exit code                 acknowledgement
+HTTP response                    stdout/exit code                 recorded job outcome
 ```
 
-The use case is the common interface. HTTP and CLI inputs are not the common
-interface: FastAPI/Pydantic and argparse/Typer are transport mechanisms and may change
-independently.
-
-### Contract shape
-
-Use one immutable input and one explicit output for each public operation:
+- Give each public operation one immutable input and one explicit output.
+- Name the operation for the business verb: `LaunchExecution`, `DraftLessonNote`,
+  `PersonaliseReviewPack`. Add no `Service`, `Manager`, `Handler` or `Command` suffix.
+- Write a function when the operation has no injected collaborators.
+- Write a callable class when the operation needs an injected store, reader, adapter or other role.
 
 ```python
 @dataclass(frozen=True)
@@ -44,110 +41,110 @@ class LaunchExecutionInput:
     experiment_id: str
     hypothesis: Hypothesis
     runtime_snapshot: JsonObject | None
+    requested_by: str | None = None
 
 
 @dataclass(frozen=True)
 class LaunchExecutionOutput:
     execution_id: str
     status: ExecutionStatus
+    ...
 
 
 class LaunchExecution:
-    def __init__(self, store: ExecutionLaunchStore, clock: Clock) -> None:
+    def __init__(self, store: ExecutionLaunchStore) -> None:
         self._store = store
-        self._clock = clock
 
-    async def __call__(self, request: LaunchExecutionInput) -> LaunchExecutionOutput:
-        ...
+    async def __call__(self, request: LaunchExecutionInput) -> LaunchExecutionOutput: ...
 ```
 
-The exact operation name is the business verb. Do not add `Service`, `Manager`, `Handler`,
-or `Command` when `LaunchExecution`, `AuthorExperimentPlan`, or `ListExperiments` names the
-work directly.
-
-Use a function when the operation is pure or has no injected collaborators. Use a callable
-class when adapters, a store, a clock, an identifier source, or another application role
-must be injected. Do not introduce a class merely to hold one stateless function.
+Source: `src/app/domains/experiments/application/execution_launch.py`.
 
 ## Where each contract lives
 
 | Contract | Owner | Examples |
 | --- | --- | --- |
-| HTTP request/response | `api/` | Pydantic body, query parameters, HTTP response schema |
-| CLI arguments/rendering | CLI adapter | argparse/Typer options, terminal table, exit code |
-| Job envelope | the job queue | job arguments, how an interrupted run is run again |
-| Use-case input/output | `application/` | frozen dataclass — an application record |
-| Business value/rule | `domain/` | `Hypothesis`, status transition, freeze policy |
-| External mechanism | `infrastructure/` | SQLAlchemy store, job queue, DSPy adapter |
+| HTTP request and response | `api/` | Pydantic body, query parameters, response model |
+| CLI arguments and output | the script's `main()` | argparse options, terminal table, exit code |
+| Job envelope | `src/app/infra/jobs/kinds.py` | job kind, handler path, number of runs |
+| Use-case input and output | `application/` | frozen dataclass (an application record) |
+| Business value or rule | `domain/` | `Hypothesis`, a status transition, a freeze policy |
+| External mechanism | `infrastructure/` | SQLAlchemy store, DSPy module, file cache |
 
-An application output is not an ORM row and not an HTTP response model. It contains the
-information every transport may use. A transport may enrich its own response through a
-separate application query, but it must not reach into a repository to do so.
+Two kinds of immutable record cross these seams:
 
-Two kinds of immutable record cross these seams, and they are not interchangeable because
-they change for different reasons. An **application record** is a use-case input or output;
-it is shaped by the operation's contract and changes when the operation's contract changes.
-A **persistence-neutral record** is what a store or reader returns; it is shaped by what the
-read can produce and changes when the read does. One frequently feeds the other, and where
-a use case returns a loaded record unchanged the same class may serve both — but the reason
-to change still differs, so a record that must follow the read does not also get to define
-the use case's output. Both are frozen dataclasses naming no SQLAlchemy, FastAPI, or
-DSPy type, and both are what `types.py` means by *internal typed record*: that phrase is the
-location rule for the file, not a third kind of record.
+| Record | Shape comes from | Returned by |
+| --- | --- | --- |
+| Application record | the operation's contract | a use case |
+| Persistence-neutral record | what the read can produce | a store or a reader |
+
+- Both are frozen dataclasses that name no SQLAlchemy, FastAPI or DSPy type.
+- `types.py` holds both. "Internal typed record" names that file rule, not a third kind.
+- One class may serve both roles when a use case returns a loaded record unchanged.
+- An application output carries only plain values that every transport can use.
+- A transport that needs more data calls a second application query. It never reads a repository.
 
 ### Read-side queries
 
-A query is a use case too: one input, one output, collaborators bound at
-composition. Its output is an application record that `api/` maps to a response model —
-`application/` does not import Pydantic schemas from `api/`.
+- A query is a use case: one input, one output, collaborators bound at composition.
+- Its output is an application record. `api/` maps that record to a response model.
 
-One exception, for aggregate reads whose whole job is shaping. When a query assembles
-several sources into one payload, its application record can mirror the response almost
-exactly, and a separate type would be transcription. The test is the mapping function: if
-`to_http_response` contains any conditional, the two types have different reasons to change
-and earn their separation; if it is field-for-field, one type is enough — and that one type
-lives in `application/`, with `api/` re-exporting or validating it.
+- `application/` never imports `api/`. The import-linter contract
+  `application does not import api transport` enforces this against a shrink-only exemption list.
+- One exception: when `to_http_response` would copy field for field, use one type.
+  That type lives in `application/`, and `api/` returns it or validates it.
 
-Application failures use application/domain errors or explicit failure outcomes. The API
-maps them to HTTP status codes; a CLI maps them to messages and exit codes. `HTTPException`
-and CLI exit behavior do not cross into `application/`.
+### Errors
+
+- A use case raises its domain's application error, for example `ExperimentApplicationError`
+  in `experiments/application/errors.py`.
+- `api/` maps the error to an HTTP status. A CLI maps it to a message and an exit code.
+- `HTTPException` and exit codes stay in the transport.
 
 ## Dependency injection and composition
 
-Concrete infrastructure is selected at a composition root:
+A composition root builds the use case with its collaborators. The transport receives the
+finished callable and passes only the per-call input.
 
-- FastAPI: `api/deps.py`
-- CLI: `main()` or a dedicated CLI wiring module
-- job: the job kind and its process
-- tests: the test fixture
-
-The composition root constructs the use case with its collaborators. The
-transport receives the finished callable and passes only the per-call input.
+| Transport | Composition root |
+| --- | --- |
+| HTTP | `api/deps.py`, or the package's `deps.py` |
+| Job | the handler that `src/app/infra/jobs/kinds.py` names, which builds through `infrastructure/wiring.py` or `experiments/infrastructure/execution_context.py` |
+| CLI | the script's `main()` |
+| Test | the test fixture |
 
 ```python
+# api/deps.py
 def launch_execution(
-    db: AsyncSession = Depends(get_db),
+    store: ExecutionLaunchStore = Depends(execution_launch_store),
 ) -> LaunchExecution:
-    return LaunchExecution(SqlAlchemyExecutionLaunchStore(db), utc_clock)
+    return LaunchExecution(store)
 
 
+# api/routes.py
 @router.post("/{experiment_id}/executions")
-async def create_execution(
-    payload: ExecutionRequest,
+async def create_experiment_execution(
+    experiment_id: str,
+    payload: ExperimentExecutionCreateRequest,
     launch: LaunchExecution = Depends(launch_execution),
-) -> ExecutionResponse:
-    result = await launch(to_application_input(payload))
-    return to_http_response(result)
+    ...
+) -> ExperimentExecutionResponse:
+    execution = await launch(LaunchExecutionInput(experiment_id=experiment_id, ...))
 ```
 
-The route does not receive four repository roles and assemble the workflow itself. The
-use case does not construct SQLAlchemy, DSPy, or HTTP objects.
-Dependencies are bound once; per-call data travels through the input value.
+- The use case constructs no SQLAlchemy, DSPy or HTTP object.
+- Bind collaborators once. Per-call data travels in the input value.
+- The import-linter contract `application does not import infrastructure directly` enforces the
+  first rule for the packages it lists. Each exemption names the backlog story that deletes it.
+- `tests/test_import_contract_ceilings.py` fails when an exemption list grows or when a fix
+  leaves its entry behind.
+- `tests/test_experiment_entrypoint_boundaries.py` fails an `experiments` transport that
+  receives the request session, names a concrete adapter, or takes more than three injected roles.
 
 ## Stores and readers
 
-A **store** is the unit of work: one object owning one transaction, exposing the capability
-groups that operate inside it.
+A **store** is the unit of work: one object that owns one transaction and exposes the
+capabilities that act inside it.
 
 ```python
 rating = await store.ratings.find(...)
@@ -155,106 +152,67 @@ await store.ratings.stage(rating)
 await store.commit()
 ```
 
-Three things are true of a store, and each rules something out:
+- Only a store has `commit` and `rollback`. A protocol with either one must end in `Store`
+  and have both (`test_transaction_capability_is_exposed_only_by_stores`).
 
-- **It owns exactly one transaction.** `commit` and `rollback` live on it and nowhere else.
-  A repository that can commit is not a repository.
-- **It is scoped to a transaction, not to a domain.** `ExperimentStore` invites everything
-  experiment-shaped and grows to sixty-five methods. A store named for what one workflow
-  commits holds two or three capabilities and cannot grow past them without someone noticing
-  the workflow changed.
-- **It is an application-layer protocol.** One concrete implementation may satisfy several
-  transaction-specific protocols, but no caller sees the concrete type and none can reach a
-  raw repository through it.
+- Scope a store to the transaction one workflow commits: `ExecutionLaunchStore`. A store scoped
+  to a whole domain collects every method of that domain.
+- A store is an application-layer protocol. One concrete adapter may satisfy more than one
+  store protocol. No caller sees the concrete type.
 
-A store is not a repository: a repository defines queries, a store owns the boundary those
-queries run inside. The nesting keeps them separate — `store.ratings` is the repository,
-`store` is the transaction. It is not a service: it coordinates nothing and decides nothing.
-It is not a session wrapper for its own sake; `AsyncSession` is itself a unit of work, and
-wrapping one earns its place by hiding SQLAlchemy from the workflow and guaranteeing the
-repositories share a session.
+- Call it `store`. Public application names never contain `uow`, `unitofwork` or
+  `transaction` (`test_public_application_vocabulary_uses_store_not_transaction_jargon`).
 
-`UnitOfWork` and `uow` name the pattern rather than the role. `Transaction` describes only
-the commit half. `store.ratings.stage(...)` reads as English without knowing either.
+A **reader** is the read-only counterpart. It serves **one operation**.
 
-A **reader** is the read-only counterpart, and it is scoped to **one operation**. Two
-operations needing similar reads get two readers, not a shared one: a reader that serves
-several callers accumulates their union of methods and becomes the read-side mega-port.
-Name it for the operation it serves, not the entity it reads — `PlanApprovalReader`, not
-`ExperimentReader`.
+- Name a reader for the operation it serves: `PlanApprovalReader`, not `ExperimentReader`.
+- Two operations with similar reads get two readers.
 
-A command takes readers as well as its store, and isolation draws the line. A read whose
-result the write decision depends on must see the same snapshot as the write, so it belongs to
-a store capability. A read that only supplies reference data has no such requirement and comes
-from a reader injected alongside the store. Adding every read to the store instead is the
-pressure that turns a workflow-scoped store back into a domain-scoped one.
+- A read that the write decision depends on must see the write's snapshot. Put it on a store
+  capability.
+- A read that only supplies reference data comes from a reader injected beside the store.
 
-A store is self-limiting: it is scoped to one transaction, so it cannot grow a method
-without someone noticing the workflow changed. A reader has no such ceiling, and
-one-per-operation trades the mega-port for unbounded proliferation. The pressure valve is
-the capability package, not a shared reader. When three or more readers in one domain
-declare the same method against the same records, the duplication is evidence that their
-operations share a collaborator set — which is already the trigger for a capability package,
-whose `<capability>_ports.py` those siblings may then share. Merging the *readers* while the
-operations stay apart is the mega-port arriving under a new name; merging the *operations* is
-the fix.
+- A reader carries the `Reader` suffix. A capability reached through a store has a bare name,
+  and the property supplies the context: `store.jobs`, `store.ratings`.
+- An application protocol has at most ten public members
+  (`test_application_protocols_have_a_ten_member_ceiling`).
 
-Stores and readers return persistence-neutral records, not ORM rows. That is what lets a
-pure rule live in `domain/` instead of being stranded in `application/` by its parameter
-types, and what lets an application output stop being a database row.
+When three or more readers in one domain declare the same method, their operations share a
+collaborator set. Merge the operations into a capability package with one
+`<capability>_ports.py`. Do not merge the readers. The census row
+`duplicated_reader_signatures` in [`code-vocabulary.md`](code-vocabulary.md) counts these.
 
-A reader and a store capability are the same protocol shape; only reachability separates
-them. A reader is injected into a query directly and carries the `Reader` suffix. A
-capability is reached through a store, so its name is bare and the property that returns it
-supplies the context — `store.ratings`. Nothing mechanical enforces that split today, so
-when a role could be reached either way, name it for how the caller actually gets it.
+Stores and readers return persistence-neutral records, not ORM rows. A pure rule can then live
+in `domain/`. The census row `application_signatures_returning_orm` holds the remaining ORM
+signatures to a ceiling that only falls.
 
-## How application logic reaches domain and infrastructure
-
-The direction is deterministic:
+## How a use case reaches domain and infrastructure
 
 ```text
 transport adapter
   -> use case
-       -> load persistence-neutral records through an injected reader/store
+       -> load persistence-neutral records through an injected reader or store
        -> construct domain values
        -> invoke pure domain rules and transitions
-       -> stage resulting state through the store
+       -> stage the resulting state through the store
        -> commit at the business transaction boundary
        -> return an application output
   -> transport response
 ```
 
-Use `domain/` when the code expresses business meaning and can execute with plain values:
+| Layer | Put here |
+| --- | --- |
+| `domain/` | invariants, allowed transitions, calculations, classifications, policies with no I/O, business values, persistence-neutral records |
+| `application/` | which records to load, which rules run and in what order, authorization, transaction timing, coordination of domains and external capabilities, mapping to the output |
+| `infrastructure/` | SQLAlchemy statements and ORM mapping, the transaction implementation, the job queue, files, network, DSPy and third-party calls, translation of external payloads |
 
-- invariants and allowed state transitions
-- calculations and classifications
-- policies whose answer does not depend on performing I/O
-- business values and persistence-neutral records
-
-Use `application/` when the code expresses a use-case sequence:
-
-- which records must be loaded
-- which domain rules run and in what order
-- authorization at the use-case boundary
-- transaction timing
-- coordination of multiple domain or external capabilities
-- mapping the result into an application output
-
-Use `infrastructure/` when the code performs an external mechanism:
-
-- SQLAlchemy statements and ORM mapping
-- database transaction implementation
-- broker, filesystem, network, DSPy, or third-party calls
-- translation between external payloads and application/domain records
-
-A pure helper currently sitting in `application/` is not automatically worth moving. Move
-it to `domain/` when it names a stable business rule, is reusable independently of the use
-case, or protects an invariant. Do not create a domain layer for CRUD with no domain rules.
+Move a pure helper from `application/` to `domain/` when it names a stable business rule,
+serves callers outside one use case, or protects an invariant. CRUD with no rules gets no
+`domain/` layer.
 
 ## Package and file granularity
 
-Organize the repository by business domain first, then by layer inside that domain:
+Organize by business domain first, then by layer inside the domain:
 
 ```text
 domains/experiments/
@@ -264,15 +222,14 @@ domains/experiments/
   infrastructure/
 ```
 
-Within a layer, organize by business capability rather than framework mechanism. A flat
-folder is acceptable while its siblings remain a coherent set. Introduce a capability
-package when either condition is true:
+Inside a layer, organize by business capability. A flat directory is correct while its
+siblings form one coherent set. Make a capability package when either condition is true:
 
-- three or more modules repeat the same business prefix; or
-- two or more public operations share a collaborator set, transaction boundary, or policy
-  vocabulary that other operations do not share.
+- three or more modules repeat the same business prefix
+- two or more public operations share collaborators, a transaction or a policy vocabulary
+  that no other operation uses
 
-Example after the execution-launch capability earns a package:
+A capability package has this shape:
 
 ```text
 experiments/application/execution_launch/
@@ -282,70 +239,50 @@ experiments/application/execution_launch/
   launch_ports.py  # ports shared by launch and retry only
 ```
 
-Do not create `services/`, `managers/`, or `handlers/`. A port belongs beside its caller,
-declared in the module that uses it.
+- Do not create `services/`, `managers/` or `handlers/` directories.
+- Declare a port in the module that uses it.
 
-The one shared-port module is named for its capability — `launch_ports.py`,
-`rating_ports.py` — and is earned only when multiple sibling operations in that capability
-genuinely share the port. What is banned is the bare domain-wide `ports.py`: a module whose
-scope is a whole domain sorts unrelated caller roles into one bucket, which is the mega-port
-with a directory instead of a class. The suffix is the same in both cases; the prefix is what
-says whether a boundary or a filing cabinet is being named.
+- Name a shared port module for its capability: `launch_ports.py`, `rating_ports.py`.
+  `test_every_other_port_module_names_its_capability` enforces the suffix.
+- A bare, domain-wide `ports.py` sorts unrelated roles into one bucket.
+  `test_only_the_grandfathered_domain_wide_port_buckets_exist` allows only the two that exist
+  in `artefacts/core/application/` and `artefacts/types/lesson_plan/application/`.
 
-### File rule
+- No `application/` module or class name contains `helper`
+  (`test_application_modules_and_classes_are_not_named_helper`).
 
-One file owns one public operation or one tightly coupled operation family. Keeping a
-protocol, its input/output records, the operation, and small private helpers together is
-cohesive. Split the file when its public operations have different actors, collaborators,
-transaction boundaries, outputs, or reasons to change.
+### Files
 
-File size is a signal, not the rule. A 70-line pass-through can still be an empty layer; a
-250-line policy table may still have one reason to change.
+- One file owns one public operation, or one tightly coupled family of operations.
+- A protocol, its input and output records, the operation and its private helpers belong
+  together.
+- Split the file when its operations differ in actor, collaborators, transaction boundary,
+  output or reason to change.
+- File size is a signal, not the rule. A 70-line pass-through can be an empty layer.
+  A 250-line policy table can have one reason to change.
 
-### Class rule
+### Classes
 
-Create a class for one of these reasons:
+Create a class only for one of these reasons:
 
-- injected collaborators or configuration must be retained;
-- an object protects state or a lifecycle;
-- multiple implementations vary behind a named strategy.
+- it keeps injected collaborators or configuration
+- it protects state or a lifecycle
+- it is one implementation of a named strategy
 
-Otherwise prefer a function or immutable record. A class must not become a namespace for
-unrelated methods.
+Otherwise write a function or an immutable record. A class never groups unrelated methods.
 
-### Function rule
+### Functions
 
-The public application function or `__call__` reads as orchestration. Private functions own
-one policy decision, transformation, or translation. Extracting every line into a helper is
-not decomposition; helpers must make the public sequence easier to read and be named for
-the decision they hide.
+- The public function or `__call__` reads as orchestration.
+- Each private function owns one decision, transformation or translation, and carries its name.
 
-### Internal ordering
+### Order inside a module
 
-Use this default order when it fits:
-
-1. module documentation and imports
-2. immutable input/output records
+1. module docstring and imports
+2. immutable input and output records
 3. caller-owned role protocols
-4. public operation
-5. private policies, transformations, and mappers
+4. the public operation
+5. private policies, transformations and mappers
 
-Constants stay near the rule that gives them meaning. Move them to a shared module only
-when multiple sibling operations own the same contract.
-
-## Review checklist
-
-1. Can HTTP, CLI, a worker, and a unit test call the same use case?
-2. Does the public operation accept one application input and return one explicit output?
-3. Are collaborators injected at a composition root rather than passed as per-call data?
-4. Are FastAPI, CLI, SQLAlchemy, and DSPy types absent from the application
-   input/output contract?
-5. Does the use case own sequencing and transaction timing?
-6. Are pure invariants expressed as domain rules rather than persistence branches?
-7. Does each file have one actor, collaborator set, transaction boundary, and reason to
-   change?
-8. Does every class justify its state, lifecycle, or strategy role?
-9. Do package names describe business capabilities rather than framework categories?
-
-If a caller must know which repository methods to invoke, when to commit, or how to combine
-several roles, the application boundary is incomplete.
+Keep a constant beside the rule that gives it meaning. Move it to a shared module only when
+sibling operations own the same contract.

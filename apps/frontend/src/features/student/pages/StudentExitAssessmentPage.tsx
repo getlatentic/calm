@@ -49,6 +49,8 @@ export default function StudentExitAssessmentPage() {
     lessonsQuery,
     questionsQuery,
     answeredByObjective,
+    alreadySubmitted,
+    isCheckingSubmission,
     selectLesson,
     submit,
     isSubmitting,
@@ -100,7 +102,7 @@ export default function StudentExitAssessmentPage() {
           {/* Screen 1 — the test: one flat numbered list, objective tags stay
               backend metadata. Submitting grades the answers server-side; the
               survey only appears AFTER, so it can't colour the test. */}
-          {hasItems && phase === "questions" && (
+          {hasItems && !isCheckingSubmission && phase === "questions" && (
             <>
               <ExitAssessmentQuestionList
                 objectives={objectives}
@@ -149,6 +151,7 @@ export default function StudentExitAssessmentPage() {
             <ExitAssessmentSubmittedPanel
               objectives={objectives}
               answeredByObjective={answeredByObjective}
+              alreadySubmitted={alreadySubmitted}
             />
           )}
           {hasError && (

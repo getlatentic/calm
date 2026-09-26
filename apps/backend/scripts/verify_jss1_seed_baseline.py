@@ -13,7 +13,7 @@ from sqlalchemy import select
 
 sys.path.append(str(Path(__file__).resolve().parents[1]))
 
-from app.db.bootstrap_schema import ensure_runtime_schema
+from app.db.default_school import ensure_default_school
 from app.db.metadata import target_metadata  # noqa: F401
 from app.db.session import AsyncSessionLocal
 from app.domains.curriculum.models.curriculum import CurriculumSubtopic, CurriculumTopic
@@ -74,7 +74,7 @@ def canonical_period_map() -> dict[str, dict[int, list[str]]]:
 
 async def verify_baseline(*, repair: bool) -> int:
     async with AsyncSessionLocal() as db:
-        await ensure_runtime_schema(session=db)
+        await ensure_default_school(session=db)
         if repair:
             await seed_jss1(db)
 

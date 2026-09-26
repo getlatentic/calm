@@ -133,7 +133,7 @@ async def test_2026_08_25_with_the_stored_spec_sends_part_1s_first_turn(db) -> N
     from app.domains.artefacts.core.infrastructure.specifications import (
         SqlAlchemyContentSpecifications,
     )
-    from data_migrations.content_specification_seed import seed_content_specifications
+    from migrations.data.content_specification_seed import seed_content_specifications
 
     connection = await db.connection()
     await connection.run_sync(seed_content_specifications)

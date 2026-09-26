@@ -14,7 +14,7 @@ from pathlib import Path
 HTTP_METHODS = frozenset({"get", "post", "put", "patch", "delete", "websocket"})
 AUTHENTICATION_DEPENDENCIES = frozenset({"requires", "get_actor"})
 
-EXPERIMENTS_API = Path("app/domains/experiments/api")
+EXPERIMENTS_API = Path("src/app/domains/experiments/api")
 EXPERIMENTS = "app.domains.experiments"
 
 
@@ -141,7 +141,7 @@ def job_entrypoints(package: str) -> list[Entrypoint]:
         module, function = job.handler.split(":")
         if not module.startswith(package):
             continue
-        path = Path(module.replace(".", "/") + ".py")
+        path = Path("src", module.replace(".", "/") + ".py")
         _tree, functions = _functions(path)
         node = next(node for node in functions if node.name == function)
         found.append(

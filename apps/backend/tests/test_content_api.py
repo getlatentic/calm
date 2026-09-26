@@ -27,7 +27,7 @@ from app.domains.content.infrastructure.wiring import content_kinds
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.experiments.domain.types import ExperimentLifecycleStatus
 from app.domains.experiments.infrastructure.models import Experiment
-from data_migrations.content_specification_seed import seed_content_specifications
+from migrations.data.content_specification_seed import seed_content_specifications
 
 PLAN = "LPV-M1"
 

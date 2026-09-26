@@ -1,29 +1,45 @@
 # Runs
 
-One directory per run, named by its label and start time. `RUNS_DIR / label` is how the code addresses
-them — nothing globs this directory, so a new name here is inert until something asks for
-it by name.
+The run folders of `h1_condition_eval`, one for each run, and the reports on them.
+[`MANIFEST.md`](MANIFEST.md) sorts every run into tiers.
+
+## Folders
+
+- A new run writes `<label>-<UTC start>`, for example `pre-20260925T183005Z` ([`run_folders.py`](../../run_folders.py)).
+- `--resume <folder>` is the only way that a run writes into a folder that exists.
+- The code finds a run at `RUNS_DIR / <folder>` ([`config.py`](../config.py)).
+- `metrics.py` scores every `*/run.json` on disk, and the dataset export takes every file that git holds here.
+- DVC versions each folder, and git holds its `<folder>.dvc` pointer ([Runs](../../README.md#runs)).
+- `c0c3-prism-objective`, the study's Part 1 run, stays in git, because the tests and the dataset export read it.
 
 ## A label is not a draw
 
-Generation is stochastic even at temperature zero. Two runs of one label, on one
-fingerprint, return different documents: `c0c3-worksheet` was run three times on
-2026-08-11 and 110 to 115 of its 147 files differ between each pair.
+Generation is stochastic at temperature 0, the default in `config.py`.
+`c0c3-worksheet-2026-08-11T1538` and `c0c3-worksheet-2026-08-11T1603` are two runs of `c0c3-worksheet` with one fingerprint.
+58 of their 72 rating packets differ.
+The three `c0c3-worksheet` folders share one `run.json`, so read each draw from its `rating/packets/`.
+The packets of `c0c3-worksheet` match those of `…T1538`.
 
-So every run gets a folder of its own, `<label>-<UTC start>`, and `--resume <folder>` is
-the only way a run writes into one that exists. The older folders named by label alone
-predate this; `c0c3-worksheet-2026-08-11T1538` and `…T1603` are two draws recovered from
-working copies, beside the one `c0c3-worksheet` holds.
+## What a run holds
 
-## What is versioned and what is not
+```
+<folder>/
+├── run.json            # the run record and the generated documents
+├── fingerprint.json    # a hash of each input, to compare runs
+├── traces.jsonl        # the LLM calls
+├── inputs/             # the prompts that each condition sends (inputs.py)
+└── rating/
+    ├── packets/        # the blinded candidates for the judge
+    ├── worksheets/     # each packet as a PDF
+    ├── _key.json       # candidate id to condition
+    ├── judgments.json  # the judge's scores
+    └── RATING-RESULTS.md
+```
 
-Each run folder is versioned by DVC (see `experiments/README.md`): its `<label>.dvc`
-pointer is committed, the folder's files live in the DVC remote. Only `c0c3-prism-objective`,
-the study's Part 1 run, is committed to git itself, because tests and the dataset export
-read it. A run holds `run.json`, `fingerprint.json`, the rating packets and worksheets, the
-judge's `judgments.json` and `RATING-RESULTS.md`, and `traces.jsonl`.
+Git and DVC both ignore these paths, so they stay on the local machine:
 
-Left out of both, by the repository root's `.gitignore` and `.dvcignore`: `workspace/` and
-`sessions/` (agent scratch a run recreates, megabytes per draw),
-`prompt-response-pairs/` and `blind-separability.json` (derived, regenerable from
-`run.json` and the frozen eval set).
+| Path | Why |
+| --- | --- |
+| `workspace/`, `sessions/` | Agent scratch that the harness arm writes again on each run |
+| `prompt-response-pairs/` | `uv run python -m scripts.prompt_snapshots.pairing <label>` writes it again from `run.json` |
+| `blind-separability.json` | The output of `blind_separability.py` |

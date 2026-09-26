@@ -12,7 +12,7 @@ from __future__ import annotations
 import sys
 
 from app.db.session import sync_engine
-from data_migrations.content_specification_seed import seed_content_specifications
+from migrations.data.content_specification_seed import seed_content_specifications
 
 
 def main() -> int:

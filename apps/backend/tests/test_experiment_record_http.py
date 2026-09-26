@@ -18,10 +18,10 @@ from app.domains.experiments.infrastructure.study_import_models import StudyImpo
 from app.main import app
 from app.shared import authz
 from app.shared.auth import Actor, get_actor
-from data_migrations.casbin_policy_seed import _CAPABILITY_POLICIES
 from experiments.study_import.dataset import ReleasedStudy
 from experiments.study_import.importer import import_study
 from experiments.study_import.runs import INVESTIGATION_ID
+from migrations.data.casbin_policy_seed import _CAPABILITY_POLICIES
 from tests.study_release import seed_curriculum, write_release
 
 RESEARCHER = uuid.UUID(int=801)

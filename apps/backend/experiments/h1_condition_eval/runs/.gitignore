@@ -1,5 +1,5 @@
-# Each run folder is versioned by DVC, not git: its <label>.dvc pointer beside it is
-# committed, the folder itself is not. See experiments/README.md, "Versioning runs".
+# Run folders are versioned by DVC: each has its committed <label>.dvc pointer beside it.
+# See experiments/README.md, "Versioning runs".
 /*/
 # The study's Part 1 run stays in git: tests and the dataset export read it.
 !/c0c3-prism-objective/
