@@ -49,11 +49,12 @@ def test_a_skill_a_writer_could_not_use_is_refused(slug: str, text: str, problem
         Skill.from_markdown(slug, text)
 
 
-def test_every_shipped_skill_reads() -> None:
-    slugs = [skill.slug for skill in seed_skills()]
+def test_every_shipped_skill_reads_with_its_earlier_revisions() -> None:
+    shipped = [(skill.slug, skill.revision) for skill in seed_skills()]
 
-    assert "state-the-content" in slugs and "show-the-working" in slugs
-    assert len(slugs) == len(set(slugs))
+    assert ("state-the-content", 1) in shipped
+    assert ("show-the-working", 1) in shipped and ("show-the-working", 2) in shipped
+    assert len(shipped) == len(set(shipped))
 
 
 def test_a_reference_names_a_skill_and_the_revision_it_pins() -> None:
