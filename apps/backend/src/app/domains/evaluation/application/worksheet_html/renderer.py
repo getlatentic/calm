@@ -24,7 +24,7 @@ In the Docker image install the matching apt packages (see this module's README)
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from functools import lru_cache
 from html import escape, unescape
 from pathlib import Path
@@ -331,6 +331,68 @@ def _step(step: Mapping[str, object]) -> dict[str, object]:
     return {"title": title, "blocks": instruction}
 
 
+def _explanation(block: Mapping[str, object], numbered: bool) -> dict[str, object] | None:
+    return {
+        "type": "explanation",
+        "content_html": _render_markdown(_text_or_none(block.get("content")) or ""),
+    }
+
+
+def _worked_example(block: Mapping[str, object], numbered: bool) -> dict[str, object] | None:
+    return {
+        "type": "worked_example",
+        "problem_html": _render_markdown(_text_or_none(block.get("problem")) or ""),
+        "steps_html": [
+            _render_markdown(_worked_step_text(cast(Mapping[str, object], step)))
+            for step in _sequence(block.get("steps"))
+            if isinstance(step, Mapping)
+        ],
+        "final_answer_html": _render_markdown(_text_or_none(block.get("final_answer")) or ""),
+    }
+
+
+def _practice(block: Mapping[str, object], numbered: bool) -> dict[str, object] | None:
+    hints = _string_list(block.get("hints"))
+    answer = _text_or_none(block.get("answer"))
+    question = _text_or_none(block.get("question")) or ""
+    if numbered:
+        question = under_supplied_number(question)
+        answer = under_supplied_number(answer) if answer else None
+    return {
+        "type": "practice",
+        "question_html": _render_markdown(question),
+        "hints_html": [_render_markdown(hint) for hint in hints],
+        "answer_html": _render_markdown(answer) if answer else None,
+    }
+
+
+def _visual(block: Mapping[str, object], numbered: bool) -> dict[str, object] | None:
+    caption = _text_or_none(block.get("caption"))
+    # The prose cites the figure by its label — "as fig-01 shows" — so the label
+    # is printed with it, in the form the teacher's own note writes it.
+    if caption and (label := _text_or_none(block.get("figure_ref"))):
+        caption = f"**{label}.** {caption}"
+    url = _text_or_none(block.get("url"))
+    drawing = _drawing(block)
+    if not (caption or url or drawing):
+        return None
+    return {
+        "type": "visual",
+        "url": url,
+        "svg": drawing,
+        "caption": caption,
+        "caption_html": _render_markdown(caption) if caption else None,
+    }
+
+
+_BLOCKS: dict[str, Callable[[Mapping[str, object], bool], dict[str, object] | None]] = {
+    "explanation": _explanation,
+    "worked_example": _worked_example,
+    "practice": _practice,
+    "visual": _visual,
+}
+
+
 def _block(block: Mapping[str, object], *, numbered: bool = False) -> dict[str, object] | None:
     """One manifest block, rendered.
 
@@ -338,53 +400,8 @@ def _block(block: Mapping[str, object], *, numbered: bool = False) -> dict[str, 
     the answer key do, every other surface labels the item instead ("Question:"). Only
     a caller that supplies a number can know that a number in the text duplicates it.
     """
-    block_type = _text_or_none(block.get("type")) or ""
-    if block_type == "explanation":
-        return {
-            "type": "explanation",
-            "content_html": _render_markdown(_text_or_none(block.get("content")) or ""),
-        }
-    if block_type == "worked_example":
-        return {
-            "type": "worked_example",
-            "problem_html": _render_markdown(_text_or_none(block.get("problem")) or ""),
-            "steps_html": [
-                _render_markdown(_worked_step_text(cast(Mapping[str, object], step)))
-                for step in _sequence(block.get("steps"))
-                if isinstance(step, Mapping)
-            ],
-            "final_answer_html": _render_markdown(_text_or_none(block.get("final_answer")) or ""),
-        }
-    if block_type == "practice":
-        hints = _string_list(block.get("hints"))
-        answer = _text_or_none(block.get("answer"))
-        question = _text_or_none(block.get("question")) or ""
-        if numbered:
-            question = under_supplied_number(question)
-            answer = under_supplied_number(answer) if answer else None
-        return {
-            "type": "practice",
-            "question_html": _render_markdown(question),
-            "hints_html": [_render_markdown(hint) for hint in hints],
-            "answer_html": _render_markdown(answer) if answer else None,
-        }
-    if block_type == "visual":
-        caption = _text_or_none(block.get("caption"))
-        # The prose cites the figure by its label — "as fig-01 shows" — so the label
-        # is printed with it, in the form the teacher's own note writes it.
-        if caption and (label := _text_or_none(block.get("figure_ref"))):
-            caption = f"**{label}.** {caption}"
-        url = _text_or_none(block.get("url"))
-        drawing = _drawing(block)
-        if caption or url or drawing:
-            return {
-                "type": "visual",
-                "url": url,
-                "svg": drawing,
-                "caption": caption,
-                "caption_html": _render_markdown(caption) if caption else None,
-            }
-    return None
+    render = _BLOCKS.get(_text_or_none(block.get("type")) or "")
+    return render(block, numbered) if render is not None else None
 
 
 def _drawing(block: Mapping[str, object]) -> str | None:

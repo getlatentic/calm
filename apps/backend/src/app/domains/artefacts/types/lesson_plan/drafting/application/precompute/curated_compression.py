@@ -76,43 +76,52 @@ def compress_curated_objectives(
     """
     if len(objectives) <= max_objectives:
         return objectives
+    groups = _by_curriculum_objective(objectives)
+    _collapse_largest_groups(groups, curriculum_texts, max_objectives)
+    merged = [objective for members in groups.values() for objective in members]
+    merged.sort(key=lambda objective: objective.ao_order)
+    return _merge_adjacent(merged, max_objectives)
 
+
+def _by_curriculum_objective(
+    objectives: list[CuratedObjective],
+) -> dict[str, list[CuratedObjective]]:
+    """The objectives grouped under their curriculum objective, groups in first-seen order."""
     groups: dict[str, list[CuratedObjective]] = {}
-    group_order: list[str] = []
     for objective in objectives:
-        key = objective.curriculum_objective_id or objective.ao_id
-        if key not in groups:
-            groups[key] = []
-            group_order.append(key)
-        groups[key].append(objective)
+        groups.setdefault(objective.curriculum_objective_id or objective.ao_id, []).append(
+            objective
+        )
+    return groups
 
-    def _total() -> int:
-        return sum(len(groups[key]) for key in group_order)
 
-    # Collapse the largest multi-member group fully, largest-first, until in cap.
-    while _total() > max_objectives:
+def _collapse_largest_groups(
+    groups: dict[str, list[CuratedObjective]],
+    curriculum_texts: Mapping[str, str],
+    max_objectives: int,
+) -> None:
+    """Collapse the largest multi-member group into one, largest first, until in cap."""
+    while sum(len(members) for members in groups.values()) > max_objectives:
         candidate = max(
-            (key for key in group_order if len(groups[key]) > 1),
+            (key for key, members in groups.items() if len(members) > 1),
             key=lambda key: len(groups[key]),
             default=None,
         )
         if candidate is None:
-            break  # every group is a single objective; handled by the fallback
+            return
         groups[candidate] = [
             _merge_curated_objectives(
                 groups[candidate], objective_text=curriculum_texts.get(candidate)
             )
         ]
 
-    merged = [objective for key in group_order for objective in groups[key]]
 
-    # Fallback: more distinct curriculum objectives than the cap allows. Merge
-    # adjacent objectives by order — a last resort that crosses curriculum-objective
-    # boundaries so the request can still produce a (capped) plan.
-    if len(merged) > max_objectives:
-        merged.sort(key=lambda objective: objective.ao_order)
-        while len(merged) > max_objectives:
-            merged[0:2] = [_merge_curated_objectives(merged[0:2])]
+def _merge_adjacent(merged: list[CuratedObjective], max_objectives: int) -> list[CuratedObjective]:
+    """Merge neighbours by order while there are more curriculum objectives than the cap.
 
-    merged.sort(key=lambda objective: objective.ao_order)
+    A last resort that crosses curriculum-objective boundaries, so the request can still
+    produce a capped plan.
+    """
+    while len(merged) > max_objectives:
+        merged[0:2] = [_merge_curated_objectives(merged[0:2])]
     return merged
