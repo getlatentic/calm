@@ -28,8 +28,10 @@ from app.domains.content.infrastructure.review import (
     LifecycleApprover,
     RevisionConversation,
 )
+from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.engine import Engine
 from app.domains.content_engine.infrastructure.generator import EngineGenerator
+from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
 from app.domains.content_engine.infrastructure.wiring import build_drafting_service
 from app.domains.content_engine.infrastructure.writer import EngineWriter
 from app.domains.content_engine.mcp.server import build_content_mcp
@@ -67,6 +69,13 @@ def build_content_engine() -> Engine:
     return Engine(build_content_mcp_server, lambda: EngineWriter(build_dspy_lm()))
 
 
+def build_engine_revision_executor() -> EngineRevisionExecutor:
+    """Revises content the engine built. Its model opens only when it writes."""
+    return EngineRevisionExecutor(
+        build_content_engine(), SqlAlchemyEngineContent(), build_content_catalogue()
+    )
+
+
 def build_content_service() -> ContentService:
     """Generators open a model only when they generate, so building this opens none."""
     records = SqlAlchemyContentRecords()
@@ -81,5 +90,5 @@ def build_content_service() -> ContentService:
         },
         engine_kind=ArtefactContent(LifecycleApprover(), ArtefactRepository()),
         engine_generator=EngineGenerator(build_content_engine()),
-        revisions=RevisionConversation(),
+        revisions=RevisionConversation(build_engine_revision_executor),
     )

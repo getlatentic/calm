@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.errors import ArtefactRevisionError
+from app.domains.artefact_revision.application.executor import RevisionExecutor
 from app.domains.artefact_revision.application.service import RevisionRecord
 from app.domains.artefacts.core.application.build_jobs import ArtefactLifecycleError
 from app.domains.artefacts.core.application.service import ArtefactApplicationError
@@ -51,7 +54,13 @@ class AssessmentRelease:
 
 
 class RevisionConversation:
-    """The existing revision conversation; building it opens the executors' models."""
+    """The existing revision conversation; building it opens the executors' models.
+
+    ``engine_executor`` builds the executor that revises content the engine built.
+    """
+
+    def __init__(self, engine_executor: Callable[[], RevisionExecutor]) -> None:
+        self._engine_executor = engine_executor
 
     async def revise(
         self,
@@ -66,7 +75,7 @@ class RevisionConversation:
             build_artefact_revision_service,
         )
 
-        service = build_artefact_revision_service()
+        service = build_artefact_revision_service(fallback=self._engine_executor())
         try:
             thread = await service.get_or_create_thread(
                 db=db, artefact_type=stored_type, subject_id=subject_id, created_by=requested_by

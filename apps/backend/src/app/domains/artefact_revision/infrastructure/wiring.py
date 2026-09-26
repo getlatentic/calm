@@ -10,6 +10,7 @@ from __future__ import annotations
 from app.domains.artefact_revision.application.diagnostic_executor import (
     DiagnosticRevisionExecutor,
 )
+from app.domains.artefact_revision.application.executor import RevisionExecutor
 from app.domains.artefact_revision.application.lesson_note_executor import (
     LessonNoteRevisionExecutor,
 )
@@ -25,15 +26,17 @@ from app.domains.artefacts.lesson_note.infrastructure.dspy.write_note_step impor
     DSPyLessonNoteReviser,
 )
 from app.domains.artefacts.lesson_note.infrastructure.repository import SqlAlchemyLessonNotes
-from app.domains.content.infrastructure.catalogue import build_content_catalogue
-from app.domains.content.infrastructure.wiring import build_content_engine
-from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
-from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
 from app.infra.dspy_lm import build_dspy_lm
 
 
-def build_artefact_revision_service() -> ArtefactRevisionService:
-    """The revision conversation: one executor per built-in type, and the engine for the rest."""
+def build_artefact_revision_service(
+    fallback: RevisionExecutor | None = None,
+) -> ArtefactRevisionService:
+    """The revision conversation: one executor per built-in type, ``fallback`` for the rest.
+
+    The content engine's executor is the fallback where content is revised; its wiring
+    passes it in, so this root builds no content engine of its own.
+    """
     from app.domains.artefact_revision.application.lesson_plan_executor import (
         LessonPlanRevisionExecutor,
     )
@@ -49,7 +52,5 @@ def build_artefact_revision_service() -> ArtefactRevisionService:
                 SqlAlchemyContentSpecifications(),
             ),
         ),
-        fallback=EngineRevisionExecutor(
-            build_content_engine(), SqlAlchemyEngineContent(), build_content_catalogue()
-        ),
+        fallback=fallback,
     )

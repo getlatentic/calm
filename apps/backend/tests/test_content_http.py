@@ -167,12 +167,13 @@ async def client(db, monkeypatch) -> AsyncIterator[tuple[AsyncClient, _Caller]]:
     )
     monkeypatch.setattr(
         "app.domains.artefact_revision.infrastructure.wiring.build_artefact_revision_service",
-        lambda: ArtefactRevisionService(
+        lambda fallback=None: ArtefactRevisionService(
             (
                 LessonNoteRevisionExecutor(
                     SqlAlchemyLessonNotes(), _Reviser(), SqlAlchemyContentSpecifications()
                 ),
-            )
+            ),
+            fallback=fallback,
         ),
     )
 
