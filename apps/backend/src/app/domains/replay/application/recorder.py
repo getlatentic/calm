@@ -24,6 +24,7 @@ from dspy.utils.callback import BaseCallback
 from dspy.utils.usage_tracker import UsageTracker
 
 from app.db.session import SessionLocal
+from app.domains.replay.application.spend import count
 from app.domains.replay.models.generation_event import GenerationEvent
 
 logger = logging.getLogger(__name__)
@@ -153,6 +154,7 @@ class GenerationLog:
     """
 
     def record(self, generation: Generation) -> None:
+        count(generation.token_usage)
         tags = dict(generation.tags)
         kind = str(tags.pop("kind", "lm_call"))
         correlation_id = (

@@ -14,6 +14,7 @@ from app.domains.content_engine.infrastructure.checker import PartChecker
 from app.domains.content_engine.infrastructure.engine import Engine, Request
 from app.domains.content_engine.infrastructure.writer import EngineWriter
 from app.domains.replay.application.recorder import GenerationReplayRecorder
+from app.domains.replay.application.spend import billed, metered
 from tests.content_engine_support import PLAN, TYPE, part, seed_lesson, server_over
 
 SPENT = {"prompt_tokens": 120, "completion_tokens": 30, "total_tokens": 150}
@@ -97,10 +98,23 @@ async def test_every_writer_and_checker_call_of_a_draft_is_recorded_with_its_tok
     checker_lm = MeteredLM([{"reasoning": "Both are right.", "errors": []}] * 2, name="checker")
     engine = Engine(lambda: server_over(db), _MeteredWriter, lambda: PartChecker(checker_lm))
 
-    with dspy.context(callbacks=[recorder]):
+    with dspy.context(callbacks=[recorder]), metered() as spend:
         await engine.build(Request(type=TYPE, plan_version_id=PLAN))
 
     models = [event["model"] for event in recorder.events]
     assert models == ["writer"] * 3 + ["checker"] * 2
     assert all(event["token_usage"] == SPENT for event in recorder.events)
     assert {event["kind"] for event in recorder.events} == {"engine_content"}
+    assert (spend.calls, spend.prompt_tokens, spend.completion_tokens) == (5, 600, 150)
+
+
+@pytest.mark.parametrize(
+    "usage",
+    [
+        {"prompt_tokens": 120, "completion_tokens": 30, "total_tokens": 150},
+        {"input_tokens": 120, "output_tokens": 30, "total_tokens": 150},
+        {"input": 100, "output": 10, "reasoning": 20, "cache": {"read": 20, "write": 0}},
+    ],
+)
+def test_a_call_is_billed_the_same_however_its_usage_is_reported(usage: dict[str, Any]) -> None:
+    assert billed(usage) == (120, 30)

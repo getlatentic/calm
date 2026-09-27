@@ -28,15 +28,13 @@ from app.domains.content.infrastructure.review import (
     LifecycleApprover,
     RevisionConversation,
 )
-from app.domains.content_engine.infrastructure.checker import PartChecker
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.engine import Engine
 from app.domains.content_engine.infrastructure.generator import EngineGenerator
+from app.domains.content_engine.infrastructure.harness.choice import loop_for
 from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
 from app.domains.content_engine.infrastructure.wiring import build_drafting_service
-from app.domains.content_engine.infrastructure.writer import EngineWriter
 from app.domains.content_engine.mcp.server import build_content_mcp
-from app.infra.dspy_lm import build_dspy_lm
 
 
 def content_kinds(records: ContentRecords) -> dict[str, ContentKind]:
@@ -67,11 +65,8 @@ def build_content_mcp_server() -> MCPServer:
 
 def build_content_engine() -> Engine:
     """The engine over the MCP server in memory. The writer's model opens only when it writes."""
-    return Engine(
-        build_content_mcp_server,
-        lambda: EngineWriter(build_dspy_lm()),
-        lambda: PartChecker(build_dspy_lm()),
-    )
+    loop = loop_for()
+    return Engine(build_content_mcp_server, loop.writer, loop.checker)
 
 
 def build_engine_revision_executor() -> EngineRevisionExecutor:
