@@ -21,11 +21,7 @@ export default function StudentExitAssessmentPage() {
   const { student } = useStudentAuth();
   const searchParams = useSearchParams();
   const preselectedLesson = searchParams.get("plan_version_id");
-  const assessment = useExitAssessment(
-    student?.student_id ?? null,
-    student?.grade,
-    preselectedLesson
-  );
+  const assessment = useExitAssessment(student?.student_id ?? null, preselectedLesson);
 
   if (!student) {
     return (

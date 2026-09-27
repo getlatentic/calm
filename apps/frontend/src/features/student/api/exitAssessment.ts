@@ -133,14 +133,9 @@ export const listAssessmentStatus = (planVersionIds: string[]) => {
   return apiFetch<AssessmentStatusRow[]>(`${EXIT}/status?${params.toString()}`);
 };
 
-/** List lesson-plan versions for a grade/subject (lesson selection). */
-export const listLessons = (grade?: string, subject?: string) => {
-  const params = new URLSearchParams();
-  if (grade) params.set("grade", grade);
-  if (subject) params.set("subject", subject);
-  params.set("limit", "100");
-  return apiFetch<LessonVersionSummary[]>(`/artefacts/lesson-plans?${params.toString()}`);
-};
+/** The lessons taught to the signed-in student's own class (lesson selection). */
+export const listMyClassLessons = () =>
+  apiFetch<LessonVersionSummary[]>("/artefacts/lesson-plans/for-my-class");
 
 /** Fetch the lesson's per-objective MCQ items (no answers). */
 export const getExitAssessmentQuestions = (planVersionId: string) =>

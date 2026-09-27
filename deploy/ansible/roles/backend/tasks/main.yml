@@ -108,6 +108,18 @@
   register: content_specifications
   changed_when: "'added = 0' not in content_specifications.stdout"
 
+# A new grant ships in migrations/data/casbin_policy_seed.py with the route it opens, so
+# every deploy adds whatever row is missing. Idempotent: stored rows are kept.
+- name: Authorisation policies (every deploy)
+  ansible.builtin.command:
+    cmd: /usr/local/bin/uv run python -m scripts.seed_casbin_policies
+    chdir: "{{ app_root }}/apps/backend"
+  become_user: "{{ app_user }}"
+  environment:
+    PYTHONPATH: "."
+  register: casbin_policies
+  changed_when: "casbin_policies.stdout is search('(capabilities|grants)_added\\s+= [1-9]')"
+
 # A QUEUED or RUNNING generation always has the job that runs it; one queued before jobs
 # existed, or left by a run the deploy cut short, is given its job here. Idempotent.
 - name: Unfinished work queued as jobs (every deploy)
