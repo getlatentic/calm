@@ -251,9 +251,11 @@ class LessonPlanApplicationService:
         teacher_id: str | None,
         latest_only: bool,
         limit: int,
+        class_id: uuid.UUID | None = None,
     ) -> list[PlanVersionSummary]:
         rows = await list_plan_version_rows(
             self._db,
+            class_id=class_id,
             subject=subject,
             track=track,
             grade=grade,

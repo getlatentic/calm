@@ -2,12 +2,27 @@ import uuid
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.db.deps import get_db
 from app.main import app
+from app.shared import authz
+from app.shared.auth import Actor, get_actor
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def _teacher_may_read_plans(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Reading a plan needs a signed-in reader; the permission table is tested elsewhere."""
+
+    async def _allow(*_args: object, **_kwargs: object) -> None:
+        return None
+
+    monkeypatch.setattr(authz, "enforce", _allow)
+    teacher = Actor(role="teacher", auth_id="code|t1", teacher_id=uuid.uuid4())
+    monkeypatch.setitem(app.dependency_overrides, get_actor, lambda: teacher)
 
 
 class FakeScalars:

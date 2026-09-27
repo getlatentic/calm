@@ -216,6 +216,7 @@ The roles in [`site.yml`](site.yml) run in this order:
    uv run alembic upgrade head                                   # migrations/schema
    uv run python scripts/seed_all.py --no-migrate                # only with run_seeds=true
    uv run python -m scripts.seed_content_specifications          # adds new specification revisions
+   uv run python -m scripts.seed_casbin_policies                 # adds new authorisation rows
    uv run python -m migrations.data.requeue_unfinished_work      # gives each unfinished generation a job
    ```
 
@@ -234,10 +235,9 @@ Each seed is idempotent.
 To run one seed on a live instance:
 
 ```bash
-ssh <server> "cd <app_root>/apps/backend && sudo -u <app_user> PYTHONPATH=. /usr/local/bin/uv run python scripts/seed_casbin_policies.py"
+ssh <server> "cd <app_root>/apps/backend && sudo -u <app_user> PYTHONPATH=. /usr/local/bin/uv run python scripts/seed_msc_study.py"
 ```
 
-- Run `seed_casbin_policies` when `migrations/data/casbin_policy_seed.py` changes.
 - Run `seed_msc_study` when the study pins or the importer change.
   It fetches the two gated datasets at their pinned commits and checks each file against `PROVENANCE.json`.
   It keeps a current import and replaces an older one in one transaction.

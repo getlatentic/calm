@@ -6,7 +6,7 @@ import { useForm, useWatch } from "react-hook-form";
 import {
   attachExitAssessmentSurvey,
   getExitAssessmentQuestions,
-  listLessons,
+  listMyClassLessons,
   listSubmissions,
   submitExitAssessment,
   SurveyScale,
@@ -48,7 +48,6 @@ export type AssessmentFormValues = {
  */
 export const useExitAssessment = (
   studentId: string | null,
-  grade?: string,
   initialPlanVersionId?: string | null
 ) => {
   const [step, setStep] = useState<ExitAssessmentStep>(
@@ -61,8 +60,8 @@ export const useExitAssessment = (
   const [surveyDone, setSurveyDone] = useState(false);
 
   const lessonsQuery = useQuery({
-    queryKey: ["exitAssessmentLessons", grade],
-    queryFn: () => listLessons(grade),
+    queryKey: ["exitAssessmentLessons", studentId],
+    queryFn: listMyClassLessons,
     enabled: Boolean(studentId) && step === "select",
   });
 

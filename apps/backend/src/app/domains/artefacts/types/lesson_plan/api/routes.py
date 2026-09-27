@@ -34,6 +34,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.deps import (
 from app.domains.artefacts.types.lesson_plan.jobs import drafting_subject
 from app.domains.assessments.infrastructure.wiring import build_diagnostic_service
 from app.domains.jobs.api.schemas import JobAccepted
+from app.domains.learners.infrastructure.repository import LearnerRepository
 from app.infra.jobs.kinds import GENERATE_LESSON_PLAN
 from app.infra.jobs.queue import JobQueue
 from app.shared.auth import Actor
@@ -127,6 +128,7 @@ async def list_lesson_plan_versions(
     teacher_id: str | None = None,
     latest_only: bool = False,
     limit: int = Query(50, ge=1, le=200),
+    _actor: Actor = Depends(requires(obj="lesson_plan:*", act="read")),
     service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
 ) -> list[PlanVersionSummary]:
     return await service.list_versions(
@@ -139,6 +141,34 @@ async def list_lesson_plan_versions(
         teacher_id=teacher_id,
         latest_only=latest_only,
         limit=limit,
+    )
+
+
+@router.get("/for-my-class", response_model=list[PlanVersionSummary])
+async def list_my_class_lesson_plans(
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="read_own_class")),
+    db: AsyncSession = Depends(get_db),
+    service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
+) -> list[PlanVersionSummary]:
+    """The lessons taught to the signed-in student's own class, and no other."""
+    learner = (
+        await LearnerRepository().get_learner_by_user_id(db, actor.teacher_id)
+        if actor.teacher_id
+        else None
+    )
+    if learner is None or learner.class_id is None:
+        raise HTTPException(status_code=403, detail="no_student_class_bound_to_this_user")
+    return await service.list_versions(
+        class_id=learner.class_id,
+        subject=None,
+        track=None,
+        grade=None,
+        term=None,
+        week=None,
+        session_id=None,
+        teacher_id=None,
+        latest_only=False,
+        limit=200,
     )
 
 
@@ -193,6 +223,7 @@ async def create_manual_plan(
 @router.get("/{plan_id}", response_model=PlanGenerateResponse)
 async def get_lesson_plan(
     plan_id: str,
+    _actor: Actor = Depends(requires(obj="lesson_plan:*", act="read")),
     service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
 ) -> PlanGenerateResponse:
     try:
@@ -204,6 +235,7 @@ async def get_lesson_plan(
 @router.get("/{plan_id}/lesson-plan.pdf")
 async def download_lesson_plan_pdf(
     plan_id: str,
+    _actor: Actor = Depends(requires(obj="lesson_plan:*", act="read")),
     service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
 ) -> Response:
     """Render the lesson plan to PDF (WeasyPrint), matching the pack/audit exports."""
