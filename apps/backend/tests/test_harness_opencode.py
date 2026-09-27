@@ -1,0 +1,95 @@
+"""The engine with OpenCode as its writer's and checker's loop, against a stub endpoint.
+
+OpenCode runs as a server in its own process and reaches the draft through the relay. What
+is asserted is what reaches the endpoint: the system prompt and tools, the refusal text as
+returned, and the tokens recorded for every model call.
+"""
+
+from __future__ import annotations
+
+import shutil
+from typing import Any
+
+import httpx
+import pytest
+from mcp import Client
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
+from app.domains.content_engine.infrastructure.engine import Engine, Request
+from app.domains.content_engine.infrastructure.harness.brief import CHECKER_PROMPT, WRITER_PROMPT
+from app.domains.content_engine.infrastructure.harness.opencode import (
+    OpenCodeChecker,
+    OpenCodeWriter,
+)
+from app.domains.content_engine.infrastructure.harness.opencode_server import Model
+from app.domains.content_engine.infrastructure.harness.relay import relayed
+from app.domains.content_engine.infrastructure.writer import WRITER_TOOLS
+from app.domains.content_engine.mcp.caller import as_the_app
+from app.domains.replay.application.recorder import GenerationLog
+from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over
+from tests.harness_script import SUMMARY, engine_script, tool_replies
+from tests.openai_stub import stub_model
+
+pytestmark = pytest.mark.asyncio
+
+
+class CapturingLog(GenerationLog):
+    def __init__(self) -> None:
+        self.events: list[dict[str, Any]] = []
+
+    def _persist(self, **fields: Any) -> None:
+        self.events.append(fields)
+
+
+def _system(body: dict[str, Any]) -> str:
+    return "\n".join(m["content"] for m in body["messages"] if m["role"] == "system")
+
+
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="npm i -g opencode-ai@1.18.32")
+async def test_opencode_writes_and_checks_a_draft_through_the_engine(db: AsyncSession) -> None:
+    await seed_lesson(db)
+    log = CapturingLog()
+    with stub_model(engine_script()) as (stub, base_url):
+        model = Model("stub-model", base_url, "k")
+        engine = Engine(
+            lambda: server_over(db),
+            lambda: OpenCodeWriter(model, log),
+            lambda: OpenCodeChecker(model, log),
+        )
+        built = await engine.build(Request(type=TYPE, plan_version_id=PLAN))
+
+    assert built.summary == SUMMARY
+    record = await SqlAlchemyContentRecords().get(db, built.saved_as)
+    assert record is not None
+    assert [s["part"]["title"] for s in record.manifest["sections"]] == ["A", "B"]
+    writes = [body for body in stub.requests if _system(body) == WRITER_PROMPT]
+    checks = [body for body in stub.requests if _system(body) == CHECKER_PROMPT]
+    assert (len(writes), len(checks), len(stub.requests)) == (4, 2, 6)
+    assert sorted(t["function"]["name"] for t in writes[0]["tools"]) == [
+        "engine_add_part",
+        "engine_read_draft",
+        "engine_revise_part",
+    ]
+    assert tool_replies(writes)[0].startswith("Error executing tool add_part")
+    assert "examples: is required" in tool_replies(writes)[0]
+    assert [event["token_usage"]["input"] for event in log.events] == [120] * 6
+
+
+async def test_the_relay_answers_only_its_token_and_offers_only_the_writers_tools(
+    db: AsyncSession,
+) -> None:
+    await seed_lesson(db)
+    listing = {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
+    accept = {"Accept": "application/json, text/event-stream"}
+    with as_the_app():
+        async with (
+            Client(server_over(db)) as client,
+            relayed(client, frozenset(WRITER_TOOLS)) as relay,
+        ):
+            async with httpx.AsyncClient() as http:
+                refused = await http.post(relay.url, json=listing, headers=accept)
+                listed = await http.post(relay.url, json=listing, headers=accept | relay.headers())
+
+    assert refused.status_code == 401
+    assert sorted(tool["name"] for tool in listed.json()["result"]["tools"]) == sorted(WRITER_TOOLS)

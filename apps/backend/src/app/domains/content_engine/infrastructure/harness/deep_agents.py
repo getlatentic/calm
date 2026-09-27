@@ -27,12 +27,11 @@ from langchain_openai import ChatOpenAI
 from langgraph.errors import GraphRecursionError
 from mcp import Client
 from mcp.types import Tool
-from pydantic import BaseModel, Field
 
-from app.domains.content_engine.infrastructure.checker import CheckPart
 from app.domains.content_engine.infrastructure.harness.brief import (
     CHECKER_PROMPT,
     WRITER_PROMPT,
+    Verdict,
     checker_message,
     turns_for,
     writer_message,
@@ -100,12 +99,6 @@ class DeepAgentsWriter:
             raise WriterStoppedError(f"the writer stopped: {error}") from error
         last = result["messages"][-1]
         return last.text if isinstance(last, AIMessage) else ""
-
-
-class Verdict(BaseModel):
-    errors: list[str] = Field(
-        description=str(CheckPart.output_fields["errors"].json_schema_extra["desc"])
-    )
 
 
 class DeepAgentsChecker:

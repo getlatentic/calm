@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 
 import dspy
+from pydantic import BaseModel, Field
 
 from app.domains.content_engine.infrastructure.checker import CheckPart
 from app.domains.content_engine.infrastructure.writer import WriteContent
@@ -62,3 +63,11 @@ def turns_for(draft: JsonObject) -> int:
     """How many model turns a writer has on a draft: the DSPy writer's ``max_iters``."""
     units = draft["units"]
     return 2 * len(units) + 6 if isinstance(units, list) else 6
+
+
+class Verdict(BaseModel):
+    """The checker's answer, as the DSPy checker's output field describes it."""
+
+    errors: list[str] = Field(
+        description=str(CheckPart.output_fields["errors"].json_schema_extra["desc"])
+    )
