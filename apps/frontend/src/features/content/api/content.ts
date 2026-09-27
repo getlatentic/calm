@@ -29,6 +29,10 @@ export const findContent = (
       (type ? `&type=${encodeURIComponent(type)}` : "")
   );
 
+/** Every per-student revision note the caller may read, newest first. */
+export const findLearnerRevisionNotes = (): Promise<ContentSummary[]> =>
+  apiFetch<ContentSummary[]>(`${CONTENT}?type=revision-note&level=learner`);
+
 export const getContent = (contentId: string): Promise<ContentItem> =>
   apiFetch<ContentItem>(id(contentId));
 

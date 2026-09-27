@@ -3,6 +3,9 @@ import { ExperimentSummary } from "../lib/experiments";
 /** Lifecycle state of a single lesson-preparation step. */
 export type LessonPrepStatus = "done" | "current" | "upcoming" | "auto";
 
+/** A lesson's per-student revision notes: students who have one, and those awaiting review. */
+export type StudentNoteProgress = { made: number; awaiting: number };
+
 /** One step in the teacher's lesson-preparation workflow (read-only view). */
 export type LessonPrepStep = {
   title: string;
@@ -21,7 +24,7 @@ export type LessonPrepStep = {
  */
 export function buildLessonPrepSteps(
   experiment: ExperimentSummary,
-  pendingStudentNotes = 0,
+  studentNotes: StudentNoteProgress = { made: 0, awaiting: 0 },
   assessment: { ready: boolean; sent: boolean } = { ready: false, sent: false },
 ): LessonPrepStep[] {
   const readiness = experiment.readiness;
@@ -32,7 +35,8 @@ export function buildLessonPrepSteps(
   const noteReady = Boolean(readiness.base_pack_ready);
   const noteApproved = Boolean(readiness.base_pack_approved);
   const someSubmitted = Boolean(readiness.learner_evidence_ready);
-  const studentNotesStarted = pendingStudentNotes > 0 || someSubmitted;
+  const { made, awaiting } = studentNotes;
+  const studentNotesStarted = made > 0 || awaiting > 0 || someSubmitted;
   // Whether the class revision note's background build has been kicked off.
   const noteBuildStarted = experiment.h1_summary.execution_count > 0;
 
@@ -103,16 +107,16 @@ export function buildLessonPrepSteps(
       title: "Create each student's draft revision note",
       detail:
         "A personalised draft is created for each student once the class revision note is accepted and they have submitted the assessment.",
-      status: pendingStudentNotes > 0 ? "done" : studentNotesStarted ? "auto" : "upcoming",
+      status: made > 0 ? "done" : studentNotesStarted ? "auto" : "upcoming",
     },
     {
       title: "Review, revise & accept each student's note",
       detail:
-        pendingStudentNotes > 0
-          ? `${pendingStudentNotes} awaiting you — read each one, ask for revisions if needed, and accept it before the student sees it.`
+        awaiting > 0
+          ? `${awaiting} awaiting you — read each one, ask for revisions if needed, and accept it before the student sees it.`
           : "Read each student's note, ask for revisions if needed, and accept it before they can see it.",
-      status: pendingStudentNotes > 0 ? "current" : studentNotesStarted ? "done" : "upcoming",
-      href: pendingStudentNotes > 0 ? "/research/teacher/pack-reviews" : undefined,
+      status: awaiting > 0 ? "current" : made > 0 ? "done" : "upcoming",
+      href: awaiting > 0 ? "/research/teacher/pack-reviews" : undefined,
     },
   ];
 }
