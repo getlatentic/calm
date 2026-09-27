@@ -13,7 +13,10 @@ from app.domains.assessments.application.diagnostic_generator import (
     DiagnosticMCQItem,
     GenerateDiagnosticItemsSignature,
 )
-from app.domains.assessments.application.diagnostic_service import DiagnosticGenerationService
+from app.domains.assessments.application.diagnostic_service import (
+    ClassTestLesson,
+    DiagnosticGenerationService,
+)
 from app.shared.session_plan_view import LessonPlanObjectiveView
 
 
@@ -56,9 +59,9 @@ def test_every_objective_is_generated_against_the_registered_brief() -> None:
             objectives=objectives,
             subtopic_id="sub-1",
             plan_version_id="LPV-1",
-            subject="Mathematics",
-            grade="JSS1",
-            topic="Order of operations",
+            lesson=ClassTestLesson(
+                taught="", subject="Mathematics", grade="JSS1", topic="Order of operations"
+            ),
             item_count=1,
         )
     )

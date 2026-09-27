@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+from dataclasses import dataclass
 from typing import Protocol
 
 from pydantic import ValidationError
@@ -18,6 +19,11 @@ from app.domains.artefacts.specifications.seed import seed_specification
 from app.domains.assessments.application.diagnostic_generator import (
     DiagnosticItemGenerator,
     DiagnosticMCQItem,
+)
+from app.domains.assessments.application.item_reader import (
+    ItemReader,
+    ItemToRead,
+    reads_as_keyed,
 )
 from app.domains.assessments.domain.item_checks import is_sound
 from app.domains.assessments.domain.option_order import placed
@@ -49,6 +55,22 @@ class ClassTestMaterialRecords(Protocol):
     async def ensure(self, db: AsyncSession, *, plan_version_id: str, source: str) -> object: ...
 
 
+class ApprovedLessonNotes(Protocol):
+    """The lesson's approved note, when one exists."""
+
+    async def text(self, db: AsyncSession, plan_version_id: str) -> str | None: ...
+
+
+@dataclass(frozen=True)
+class ClassTestLesson:
+    """What an objective's items are written and read against."""
+
+    taught: str
+    subject: str
+    grade: str
+    topic: str
+
+
 class DiagnosticGenerationError(Exception):
     """Raised when a diagnostic cannot be generated for a plan version."""
 
@@ -59,9 +81,13 @@ class DiagnosticGenerationService:
         generator: DiagnosticItemGenerator | None = None,
         specifications: ContentSpecifications | None = None,
         materials: ClassTestMaterialRecords | None = None,
+        reader: ItemReader | None = None,
+        lesson_notes: ApprovedLessonNotes | None = None,
     ) -> None:
         self.specifications = specifications
         self.materials = materials
+        self.reader = reader
+        self.lesson_notes = lesson_notes
         self.generator = generator or DiagnosticItemGenerator()
 
     async def generate_for_plan(
@@ -97,9 +123,12 @@ class DiagnosticGenerationService:
         except ValidationError as exc:
             raise DiagnosticGenerationError("session_plan_invalid") from exc
 
-        subject = session_plan.subject or "Mathematics"
-        grade = session_plan.grade or "JSS1"
-        topic = session_plan.topic or session_plan.subtopic or ""
+        lesson = ClassTestLesson(
+            taught=await self._taught(db, plan_version_id, session_plan),
+            subject=session_plan.subject or "Mathematics",
+            grade=session_plan.grade or "JSS1",
+            topic=session_plan.topic or session_plan.subtopic or "",
+        )
         objectives = [obj for obj in session_plan.lesson_plan_objectives if obj.lesson_objective_id]
         if not objectives:
             raise DiagnosticGenerationError("no_objectives")
@@ -117,9 +146,7 @@ class DiagnosticGenerationService:
                 objectives=objectives,
                 subtopic_id=subtopic_id,
                 plan_version_id=plan_version_id,
-                subject=subject,
-                grade=grade,
-                topic=topic,
+                lesson=lesson,
                 item_count=item_count,
             )
 
@@ -143,31 +170,74 @@ class DiagnosticGenerationService:
             return seed_specification(ArtefactType.DIAGNOSTIC)
         return await self.specifications.current(db, ArtefactType.DIAGNOSTIC)
 
+    async def _taught(
+        self, db: AsyncSession, plan_version_id: str, session_plan: SessionPlanView
+    ) -> str:
+        """The approved lesson note, or the plan's steps while the note is not approved."""
+        note = await self.lesson_notes.text(db, plan_version_id) if self.lesson_notes else None
+        if note:
+            return note
+        steps = [step.model_dump(mode="json", exclude_none=True) for step in session_plan.steps]
+        return json.dumps(steps, ensure_ascii=False)
+
+    async def _reads_as_keyed(
+        self, item: DiagnosticMCQItem, *, lesson: ClassTestLesson, objective_text: str
+    ) -> bool:
+        """True when a second reader, without the key, finds only the keyed option right."""
+        if self.reader is None:
+            return True
+        read = await self.reader.correct_options(
+            ItemToRead(
+                lesson=lesson.taught,
+                objective_text=objective_text,
+                subject=lesson.subject,
+                grade=lesson.grade,
+                stem=item.stem,
+                options=item.options,
+            )
+        )
+        if reads_as_keyed(read, item.correct_option):
+            return True
+        logger.info(
+            "class-test item dropped: keyed %s, a second reader found %s correct: %s",
+            item.correct_option,
+            sorted(read),
+            item.stem,
+        )
+        return False
+
     async def _sound_items(
         self,
         *,
         brief: ArtefactSpec,
         objective_text: str,
-        subject: str,
-        grade: str,
-        topic: str,
+        lesson: ClassTestLesson,
         item_count: int,
     ) -> list[DiagnosticMCQItem]:
-        """An objective's gradable items, drawing afresh while a draw leaves too few."""
+        """An objective's gradable items, drawing afresh while a draw leaves too few.
+
+        An item is gradable when its options can be told apart, one of them is the key, and
+        a second reader finds that option, and no other, right by the lesson.
+        """
         kept: dict[str, DiagnosticMCQItem] = {}
         for draw in range(_DRAWS):
             items = await self.generator.generate(
                 brief=brief,
                 objective_text=objective_text,
-                subject=subject,
-                grade=grade,
-                topic=topic,
+                subject=lesson.subject,
+                grade=lesson.grade,
+                topic=lesson.topic,
                 item_count=item_count,
                 draw=draw,
             )
             for item in items:
-                if is_sound(item.options, item.correct_option):
-                    kept.setdefault(item.stem.strip(), item)
+                stem = item.stem.strip()
+                if len(kept) >= item_count or stem in kept:
+                    continue
+                if is_sound(item.options, item.correct_option) and await self._reads_as_keyed(
+                    item, lesson=lesson, objective_text=objective_text
+                ):
+                    kept[stem] = item
             if len(kept) >= item_count:
                 break
         return list(kept.values())
@@ -179,9 +249,7 @@ class DiagnosticGenerationService:
         objectives: list[LessonPlanObjectiveView],
         subtopic_id: str,
         plan_version_id: str,
-        subject: str,
-        grade: str,
-        topic: str,
+        lesson: ClassTestLesson,
         item_count: int,
     ) -> list[dict[str, object]]:
         """Generate the MCQ items (LLM) and return them as insert payloads.
@@ -189,16 +257,14 @@ class DiagnosticGenerationService:
         Pure generation — no DB writes — so the caller can run it outside any
         write transaction and persist the result in one short, lock-safe commit.
         """
-        brief = specification.brief(reader_for(grade))
+        brief = specification.brief(reader_for(lesson.grade))
         payloads: list[dict[str, object]] = []
         for objective in objectives:
             with replay_context(lesson_objective_id=objective.lesson_objective_id):
                 items = await self._sound_items(
                     brief=brief,
                     objective_text=objective.objective_text or "",
-                    subject=subject,
-                    grade=grade,
-                    topic=topic,
+                    lesson=lesson,
                     item_count=item_count,
                 )
             if not items:

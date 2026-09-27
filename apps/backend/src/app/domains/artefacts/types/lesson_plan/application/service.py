@@ -152,18 +152,16 @@ class LessonPlanApplicationService:
         )
 
     async def _auto_generate_diagnostic(self, plan_version_id: str) -> None:
-        """Best-effort: generate the MCQ diagnostic on approval so it exists.
+        """Best-effort: generate the class test on approval, before students take it.
 
-        before students take the exit assessment. Never blocks approval.
+        Never blocks approval.
         """
-        # Local import keeps the lesson_plan -> assessments coupling out of module load.
-        from app.domains.assessments.application.diagnostic_service import (
-            DiagnosticGenerationService,
-        )
-
-        service = self._diagnostic_service or DiagnosticGenerationService()
+        if self._diagnostic_service is None:
+            return
         try:
-            await service.generate_for_plan(db=self._db, plan_version_id=plan_version_id)
+            await self._diagnostic_service.generate_for_plan(
+                db=self._db, plan_version_id=plan_version_id
+            )
         except Exception:  # noqa: BLE001 - diagnostic generation is best-effort
             logging.getLogger(__name__).warning(
                 "diagnostic auto-generation failed for %s", plan_version_id, exc_info=True

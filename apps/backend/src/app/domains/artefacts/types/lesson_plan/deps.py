@@ -20,6 +20,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.deps import (
 from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_service import (
     SessionPlanValidatorService,
 )
+from app.domains.assessments.infrastructure.wiring import build_diagnostic_service
 
 
 def get_content_specifications() -> ContentSpecifications:
@@ -39,5 +40,5 @@ def lesson_plan_service(
         generator=generator or get_lesson_generation_service(),
         validator=validator or get_session_plan_validator(),
         specifications=specifications or get_content_specifications(),
-        diagnostic_service=diagnostic_service,
+        diagnostic_service=diagnostic_service or build_diagnostic_service(),
     )
