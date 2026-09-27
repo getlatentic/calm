@@ -28,7 +28,7 @@
 - name: Site configuration (pre-certificate)
   ansible.builtin.template:
     src: plan-to-tutor.conf.j2
-    dest: /etc/nginx/sites-available/plan-to-tutor.conf
+    dest: "/etc/nginx/sites-available/{{ nginx_site }}.conf"
     mode: "0644"
   vars:
     tls_active: "{{ (enable_tls | bool) and (tls_cert.stat.exists | default(false)) }}"
@@ -36,8 +36,8 @@
 
 - name: Site enabled
   ansible.builtin.file:
-    src: /etc/nginx/sites-available/plan-to-tutor.conf
-    dest: /etc/nginx/sites-enabled/plan-to-tutor.conf
+    src: "/etc/nginx/sites-available/{{ nginx_site }}.conf"
+    dest: "/etc/nginx/sites-enabled/{{ nginx_site }}.conf"
     state: link
   notify: Reload nginx
 
@@ -99,7 +99,7 @@
 - name: Site configuration (post-certificate)
   ansible.builtin.template:
     src: plan-to-tutor.conf.j2
-    dest: /etc/nginx/sites-available/plan-to-tutor.conf
+    dest: "/etc/nginx/sites-available/{{ nginx_site }}.conf"
     mode: "0644"
   vars:
     tls_active: "{{ enable_tls | bool }}"

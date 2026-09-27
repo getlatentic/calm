@@ -62,18 +62,18 @@
 
 - name: Backup systemd service + timer
   ansible.builtin.template:
-    src: "{{ item }}.j2"
-    dest: "/etc/systemd/system/{{ item }}"
+    src: "db-backup.{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ db_backup_unit }}.{{ item }}"
     owner: root
     group: root
     mode: "0644"
   loop:
-    - db-backup.service
-    - db-backup.timer
+    - service
+    - timer
 
 - name: Enable + start the nightly backup timer
   ansible.builtin.systemd_service:
-    name: db-backup.timer
+    name: "{{ db_backup_unit }}.timer"
     state: started
     enabled: true
     daemon_reload: true

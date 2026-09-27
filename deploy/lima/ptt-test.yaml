@@ -1,4 +1,5 @@
-# Lima VM for testing the Plan-to-Tutor Ansible playbook locally.
+# Lima VM for a dress rehearsal of the Plan-to-Tutor Ansible playbook: both
+# instances (greencloud and greencloud-staging) deploy to this one VM.
 #
 # Usage:
 #   limactl start ./deploy/lima/ptt-test.yaml
@@ -8,13 +9,12 @@
 #
 # After starting, run:
 #   cd deploy/ansible
-#   ./lima-inventory.sh             # writes inventory.ini pointing at the VM
-#   ansible-playbook site.yml -e run_seeds=true -e "server_name=$(limactl list ptt-test --format '{{.HostAgentIP}}')"
+#   ./lima-prepare.sh               # writes .lima/ and mirrors the repository into the VM
+# Then deploy as deploy/ansible/README.md ("Test on a local VM") says.
 
 vmType: qemu           # works on Intel and Apple Silicon (Rosetta for x86 emulation)
 os: Linux
-arch: x86_64           # Ubuntu 24.04 arm64 images exist too; x86_64 matches prod
-
+arch: x86_64           # like greencloud; MySQL's APT repository has no arm64 packages
 images:
   - location: "https://cloud-images.ubuntu.com/releases/24.04/release/ubuntu-24.04-server-cloudimg-amd64.img"
     arch: x86_64
@@ -23,10 +23,11 @@ cpus: 2
 memory: "4GiB"
 disk: "20GiB"
 
-# Forward the API port so http://localhost:8085/api/... reaches nginx on the Mac
+# nginx serves both vhosts on :443 (plain http here, enable_tls=false).
+# http://localhost:8443 on the Mac reaches it; the Host header picks the instance.
 portForwards:
-  - guestPort: 8085
-    hostPort: 8085
+  - guestPort: 443
+    hostPort: 8443
 
 # SSH public-key auth only — Lima injects your ~/.ssh/id_*.pub automatically.
 # No password needed for ansible.

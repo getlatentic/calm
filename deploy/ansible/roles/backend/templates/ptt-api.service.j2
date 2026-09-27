@@ -1,5 +1,5 @@
 [Unit]
-Description=Plan-to-Tutor FastAPI (uvicorn) and its background jobs
+Description=Plan-to-Tutor FastAPI (uvicorn) and its background jobs{{ '' if deploy_env == 'production' else ' (' ~ deploy_env ~ ')' }}
 After=network.target mysql.service
 Wants=mysql.service
 

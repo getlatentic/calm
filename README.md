@@ -49,6 +49,8 @@ planning/          internal: the backlog, roadmap, research design, and archive
 
 ## Deploy
 
+`main` deploys to staging. Production deploys a release tag.
+
 - The API: [`deploy/ansible/README.md`](deploy/ansible/README.md).
 - The frontend: Cloudflare Pages builds `apps/frontend` with `npm run build`.
-  Set `VITE_API_BASE_URL=<api>/api` and `NODE_VERSION=22`.
+  See [Frontend](deploy/ansible/README.md#frontend) for the branches and `VITE_API_BASE_URL`.

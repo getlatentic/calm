@@ -6,6 +6,7 @@ db_backup_dir: "{{ app_root }}/backups/mysql" # local dated dumps live here
 db_backup_repo_dir: "{{ app_root }}/backups/repo" # working clone of the GitHub backups repo
 db_backup_retention_days: 14 # prune dumps older than this (local AND in the repo)
 db_backup_schedule: "*-*-* 02:30:00" # systemd OnCalendar (server local time)
+db_backup_unit: db-backup # <db_backup_unit>.service and .timer; one pair per instance
 
 # OPTIONAL off-host copy. Set db_backup_git_repo to an SSH URL of a PRIVATE repo
 # (the dump contains real DB rows — it MUST NOT be public) and provide a write
