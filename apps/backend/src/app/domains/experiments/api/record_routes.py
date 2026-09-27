@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import asdict
-from datetime import datetime
 from typing import NoReturn
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -14,6 +13,7 @@ from app.domains.experiments.application.errors import ExperimentApplicationErro
 from app.domains.experiments.application.study_record import StudyRecordQuery
 from app.shared.auth import Actor, get_actor
 from app.shared.authz import requires
+from app.shared.schema_base import UtcDatetime
 
 router = APIRouter(prefix="/experiments", tags=["experiments"])
 
@@ -27,7 +27,7 @@ class DatasetReleaseResponse(BaseModel):
 class StudySourceResponse(BaseModel):
     datasets: list[DatasetReleaseResponse]
     importer_sha256: str
-    imported_at: datetime
+    imported_at: UtcDatetime
 
 
 class GenerationRecordResponse(BaseModel):

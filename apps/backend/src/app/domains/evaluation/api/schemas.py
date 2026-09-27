@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
 
 from pydantic import BaseModel, Field
 
 from app.shared.experiment_enums import FocalCaseType, Hypothesis, PacketStatus
 from app.shared.json_types import JsonObject
-from app.shared.schema_base import AuditScore, LikertScore, StrictRequest
+from app.shared.schema_base import AuditScore, LikertScore, StrictRequest, UtcDatetime
 
 
 class EvaluationRaterSessionRequest(StrictRequest):
@@ -17,8 +16,8 @@ class EvaluationRaterSessionRequest(StrictRequest):
 class EvaluationRaterResponse(BaseModel):
     rater_id: str
     display_name: str
-    created_at: datetime | None = None
-    updated_at: datetime | None = None
+    created_at: UtcDatetime | None = None
+    updated_at: UtcDatetime | None = None
 
 
 class EvaluationRubricCriterionResponse(BaseModel):
@@ -125,9 +124,9 @@ class EvaluationRatingResponse(BaseModel):
     section_scores: JsonObject | None = None
     diagnostic_scores: JsonObject | None = None
     notes: JsonObject | None = None
-    created_at: datetime | None = None
-    updated_at: datetime | None = None
-    submitted_at: datetime | None = None
+    created_at: UtcDatetime | None = None
+    updated_at: UtcDatetime | None = None
+    submitted_at: UtcDatetime | None = None
 
 
 class EvaluationPacketQueueItemResponse(BaseModel):
@@ -135,7 +134,7 @@ class EvaluationPacketQueueItemResponse(BaseModel):
     packet_code: str
     hypothesis: Hypothesis
     status: PacketStatus
-    created_at: datetime | None = None
+    created_at: UtcDatetime | None = None
     rating: EvaluationRatingResponse | None = None
     # H1 blinding: the anonymous per-lesson label ("Candidate A…D") and an opaque
     # lesson-group key so the queue can render lesson blocks. None for H2.
@@ -270,7 +269,7 @@ class SourceAuditRatingResponse(BaseModel):
     faithfulness: int
     scope_correctness: int
     source_grounding_score: float
-    submitted_at: datetime | None = None
+    submitted_at: UtcDatetime | None = None
 
 
 class SourceAuditItemDetailResponse(BaseModel):

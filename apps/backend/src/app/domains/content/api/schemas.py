@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime
-
 from pydantic import BaseModel, Field
 
 from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import ExpertSources
 from app.domains.content.domain.types import Audience, ContentType, Level
 from app.shared.json_types import JsonObject
-from app.shared.schema_base import StrictRequest
+from app.shared.schema_base import StrictRequest, UtcDatetime
 
 
 class SpecBody(StrictRequest):
@@ -94,7 +92,7 @@ class ContentSummary(BaseModel):
     student_id: str | None
     version: int
     review_status: str
-    created_at: datetime | None
+    created_at: UtcDatetime | None
     provenance: JsonObject
     #: Its lesson's study has concluded: it can be read, never changed.
     read_only: bool
@@ -112,7 +110,7 @@ class RevisionResponse(BaseModel):
     turn_number: int
     feedback: str
     summary: str | None
-    created_at: datetime
+    created_at: UtcDatetime
 
 
 class ApprovalRequest(StrictRequest):
@@ -124,4 +122,4 @@ class ApprovalResponse(BaseModel):
     id: str
     approved_version: int
     approved_by: str | None
-    approved_at: datetime
+    approved_at: UtcDatetime

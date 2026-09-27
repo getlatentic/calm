@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
 
 from pydantic import BaseModel, Field
 
 from app.shared.json_types import JsonObject
+from app.shared.schema_base import UtcDatetime
 
 
 class TeachingWorkspaceResponse(BaseModel):
@@ -24,7 +24,7 @@ class TeachingWorkspaceResponse(BaseModel):
     is_primary: bool
     teacher_id: str
     settings: JsonObject | None = None
-    created_at: datetime | None = None
+    created_at: UtcDatetime | None = None
 
 
 class LessonPeriodResponse(BaseModel):
@@ -51,7 +51,7 @@ class TermClassSubjectResponse(BaseModel):
     term: str
     year: str
     weeks: list[SchemeOfWorkResponse] = Field(default_factory=list)
-    created_at: datetime | None
+    created_at: UtcDatetime | None
 
 
 class SchemeOfWorkUpdateRequest(BaseModel):

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -32,7 +31,7 @@ from app.shared.auth import (
     get_actor,
 )
 from app.shared.authz import requires
-from app.shared.schema_base import StrictRequest
+from app.shared.schema_base import StrictRequest, UtcDatetime
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -101,7 +100,7 @@ class UserSummaryResponse(BaseModel):
     email: str | None
     full_name: str | None
     role: str
-    created_at: datetime | None
+    created_at: UtcDatetime | None
     # When the user is bound to a role-specific profile, its public id is surfaced
     # here so the admin can see "this teacher login = X workspaces" at a glance
     # without another fetch (workspace count is a TODO; rater_id / student_id
