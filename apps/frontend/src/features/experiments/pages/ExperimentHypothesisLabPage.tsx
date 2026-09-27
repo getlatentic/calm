@@ -15,6 +15,7 @@ import { StudyDraws } from "../components/StudyDraws";
 import {
   useExperiment,
   useExportExperimentPackets,
+  useFollowExecution,
   useLaunchExperimentExecution,
   useRetryExperimentCondition,
   useUpdateExperimentFocalLearners,
@@ -72,8 +73,10 @@ export function ExperimentHypothesisLabPage({
   const retryMutation = useRetryExperimentCondition(experimentId);
   const packDownload = useDownloadPackPdf();
   // Live per-condition generation progress over the websocket (the same stream
-  // the Live tab uses); also auto-refreshes the experiment when generation ends.
+  // the Live tab uses). The page learns that generation ended from its job, so it
+  // refreshes even when the socket cannot connect.
   const liveProgress = useSyntheticProgress(experimentId).generation;
+  useFollowExecution(experimentId, latest?.execution_id ?? null);
   const focalMutation = useUpdateExperimentFocalLearners(experimentId);
   const selectedFocalLearnerIds = useMemo(
     () => (experiment?.selected_focal_learners ?? []).map((item) => item.learner_id),
