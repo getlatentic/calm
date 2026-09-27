@@ -108,6 +108,8 @@ describe("Everyday path: a lesson from no plan to a student's own revision note"
     cy.contains("Version 2", { timeout: GENERATION_MS }).should("be.visible");
     cy.contains("button", /^Approve$/).click();
     cy.contains("Approved version 2").should("be.visible");
+    cy.contains("Version 2").should("be.visible");
+    cy.contains("Version 3").should("not.exist");
     cy.contains("button", "← Back").click();
     cy.location("pathname").should("eq", lessonPage());
   });
@@ -145,8 +147,9 @@ describe("Everyday path: a lesson from no plan to a student's own revision note"
       });
       cy.contains("button", "Submit my answers").click();
       cy.contains("Your answers are in").should("be.visible");
+      cy.contains("button", "Send my survey").should("be.disabled");
       cy.get("main select").each(($select, question) => {
-        cy.wrap($select).select((index + question) % 5);
+        cy.wrap($select).select(String(((index + question) % 5) + 1));
       });
       cy.contains("button", "Send my survey").click();
       cy.contains("Recorded ✓").should("be.visible");
