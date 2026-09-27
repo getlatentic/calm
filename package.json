@@ -7,7 +7,7 @@
     "apps/backend"
   ],
   "scripts": {
-    "dev": "turbo dev worker flower",
+    "dev": "turbo dev",
     "build": "turbo build",
     "start": "turbo start",
     "test": "turbo test",
@@ -16,7 +16,7 @@
     "dev:frontend": "npm run dev --workspace @app/frontend",
     "dev:backend": "npm run dev --workspace @app/backend",
     "build:frontend": "npm run build --workspace @app/frontend",
-    "kill:ports": "lsof -ti:3000,8000,5555 | xargs kill -9"
+    "kill:ports": "lsof -ti:3000,8000 | xargs kill -9"
   },
   "packageManager": "npm@11.6.2",
   "devDependencies": {

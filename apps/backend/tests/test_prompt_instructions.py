@@ -16,24 +16,29 @@ import dspy
 import pytest
 from condition_plan_inputs import build_request, example_plan
 
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.generation import (
-    GenerateStudyPackSectionSignature,
-    PersonaliseStudyPackSectionSignature,
-    RepairStudyPackSectionSignature,
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    ObjectiveLearnerState,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.personalise_section import (  # noqa: E501
+    SectionPersonalisation,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.repair_section import (  # noqa: E501
+    RepairSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
+    WriteSection,
+    signature_for,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
     personalise_inputs,
     repair_inputs,
     shared_inputs,
 )
-from app.domains.experiments.study_pack.level_signatures import (
-    LESSON_PLAN_FIELD_CONTRACT,
-    signature_for,
-)
-from app.domains.experiments.study_pack.profiles import profile_for
-from app.domains.experiments.study_pack.requests import (
-    ObjectiveLearnerState,
-    StudyPackSectionOutput,
-)
+from app.domains.experiments.domain.types import ConditionCode, Hypothesis
+from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 
 # Each rule, and why removing it would matter. The reason is the point: a rule
 # with no consequence does not belong here, and one with a consequence must not
@@ -103,7 +108,7 @@ def _generate_prompt(code: ConditionCode) -> str:
     request = build_request(example_plan(), profile_for(Hypothesis.H1, code))
     return _prose(
         dspy.ChatAdapter().format(
-            GenerateStudyPackSectionSignature,
+            WriteSection,
             demos=[],
             inputs=shared_inputs(request=request, unit=request.units[0]),
         )
@@ -113,7 +118,7 @@ def _generate_prompt(code: ConditionCode) -> str:
 def _personalise_prompt() -> str:
     request = build_request(example_plan(), profile_for(Hypothesis.H2, ConditionCode.P1))
     unit = request.units[0]
-    base = StudyPackSectionOutput(
+    base = ReviewPackSection(
         section_id=unit.unit_id,
         title="t",
         lesson_objective_id=unit.lesson_objective_id,
@@ -121,7 +126,7 @@ def _personalise_prompt() -> str:
     )
     return _prose(
         dspy.ChatAdapter().format(
-            PersonaliseStudyPackSectionSignature,
+            SectionPersonalisation,
             demos=[],
             inputs=personalise_inputs(
                 request=request,
@@ -138,12 +143,12 @@ def _personalise_prompt() -> str:
 def _repair_prompt() -> str:
     request = build_request(example_plan(), profile_for(Hypothesis.H1, ConditionCode.C3))
     unit = request.units[0]
-    failed = StudyPackSectionOutput(
+    failed = ReviewPackSection(
         section_id=unit.unit_id, title="t", lesson_objective_id=unit.lesson_objective_id, blocks=[]
     )
     return _prose(
         dspy.ChatAdapter().format(
-            RepairStudyPackSectionSignature,
+            RepairSection,
             demos=[],
             inputs=repair_inputs(
                 request=request, unit=unit, failed_section=failed, issues=["scope_compliance: x"]
@@ -171,39 +176,97 @@ def test_the_repair_rules_reach_the_model(rule: str, why: str) -> None:
     assert rule in _repair_prompt(), f"the repair prompt omits {rule!r}: {why}"
 
 
-def test_the_lesson_plan_codebook_is_identical_across_signatures() -> None:
-    """What the model is told a plan field MEANS must not vary by condition.
+#: The lesson-plan fields a codebook can describe, and the context flag that
+#: delivers each. A new field fails the tests below until it is mapped here.
+FIELD_FLAGS = {
+    "entry_behaviour": "include_entry_behaviour",
+    "current_step": "include_lesson_sequence",
+    "instructional_materials": "include_materials",
+    "student_tasks": "include_student_tasks",
+    "assessment_points": "include_assessment_points",
+    "step_title": "include_step_title",
+    "step_content": "include_step_content",
+    "activities": "include_teacher_student_activities",
+}
+FIELD_NAMES = tuple(FIELD_FLAGS)
 
-    The shared signature and every per-level one append the same contract for
-    that reason. If they drifted apart, two arms would read the same field under
-    different definitions and the difference would look like a treatment effect.
+
+#: The codebook begins where the instructions first mention the plan at all —
+#: the sentence introducing the fields, not the heading below it. Slicing at the
+#: heading leaves that sentence counted as task text, which only one condition
+#: carries.
+CODEBOOK_MARKER = "lesson_context and unit_context may carry"
+
+
+def _codebook(signature: object) -> str:
+    rendered = " ".join(str(signature.instructions).split())  # type: ignore[attr-defined]
+    index = rendered.find(CODEBOOK_MARKER)
+    return rendered[index:] if index >= 0 else ""
+
+
+def _entries(codebook: str) -> dict[str, str]:
+    """Each field's definition, keyed by field name, in the order they appear."""
+    positions = sorted(
+        (codebook.index(name), name) for name in FIELD_NAMES if name + " " in codebook
+    )
+    found: dict[str, str] = {}
+    for index, (start, name) in enumerate(positions):
+        stop = positions[index + 1][0] if index + 1 < len(positions) else len(codebook)
+        found[name] = codebook[start + len(name) : stop].strip()
+    return found
+
+
+def test_a_field_means_the_same_wherever_it_is_described() -> None:
+    """A field's DEFINITION may not vary by condition.
+
+    The codebook is rendered per condition now, so the conditions no longer carry
+    identical text — a control is not briefed on a plan it will not receive. What
+    must not drift is what a field MEANS: two arms reading the same field under
+    different definitions would look like a treatment effect.
     """
-    marker = " ".join(LESSON_PLAN_FIELD_CONTRACT.split()).split(".")[0]
-    leveled = {
-        signature_for(profile_for(Hypothesis.H1, code))
-        for code in (ConditionCode.C0, ConditionCode.C1, ConditionCode.C2, ConditionCode.C3)
-    }
-    codebooks = {}
-    for signature in (GenerateStudyPackSectionSignature, *leveled):
+    seen: dict[str, set[str]] = {}
+    for code in (ConditionCode.C0, ConditionCode.C1, ConditionCode.C2, ConditionCode.C3):
+        book = _codebook(signature_for(profile_for(Hypothesis.H1, code)))
+        for name, text in _entries(book).items():
+            seen.setdefault(name, set()).add(text)
+    drifted = sorted(name for name, texts in seen.items() if len(texts) > 1)
+    assert not drifted, f"defined differently by different conditions: {drifted}"
+
+
+def test_a_condition_is_told_only_about_the_fields_it_carries() -> None:
+    """No condition is briefed on an input it cannot receive, or given one unexplained.
+
+    C0 receives no lesson plan and was told what every one of its fields means —
+    a control describing the treatment's inputs. It also meant that editing the
+    codebook moved the baseline's prompt, so the baseline was not stable.
+    """
+    for code in (ConditionCode.C0, ConditionCode.C1, ConditionCode.C2, ConditionCode.C3):
+        profile = profile_for(Hypothesis.H1, code)
+        described = set(_entries(_codebook(signature_for(profile))))
+        carried = {name for name, flag in FIELD_FLAGS.items() if getattr(profile.context, flag)}
+        assert not described - carried, (
+            f"{code.value} is told about {sorted(described - carried)}, which it never receives"
+        )
+        assert not carried - described, (
+            f"{code.value} carries {sorted(carried - described)} with nothing saying what they are"
+        )
+
+
+def test_c0_carries_no_lesson_plan_codebook() -> None:
+    assert _codebook(signature_for(profile_for(Hypothesis.H1, ConditionCode.C0))) == ""
+
+
+def test_the_two_h1a_arms_are_asked_the_same_task() -> None:
+    """C0 and C1 differ in what they are GIVEN, never in the task they are set.
+
+    Compared on the task text — the instructions with each condition's field
+    codebook removed. The codebooks differ by design; the job does not.
+    """
+
+    def task(code: ConditionCode) -> str:
+        signature = signature_for(profile_for(Hypothesis.H1, code))
         rendered = " ".join(str(signature.instructions).split())
-        assert marker in rendered, f"{signature.__name__} does not carry the codebook"
-        # Compared to EACH OTHER, not to the constant: asserting every signature
-        # matches the constant moves with the constant, so a codebook edit would
-        # satisfy the test while changing what every arm is told.
-        codebooks[signature.__name__] = rendered[rendered.index(marker) :]
-    assert len(set(codebooks.values())) == 1, (
-        f"the codebook differs between signatures: {sorted(codebooks)}"
-    )
+        book = _codebook(signature)
+        return (rendered[: rendered.index(book)] if book else rendered).strip()
 
-
-def test_the_two_h1a_arms_are_told_the_same_thing() -> None:
-    """C0 and C1 differ in what they are GIVEN, never in what they are asked.
-
-    Compared on instructions rather than the whole prompt: the inputs differ by
-    design, and that difference is the experiment.
-    """
-    c0, c1 = (
-        signature_for(profile_for(Hypothesis.H1, code))
-        for code in (ConditionCode.C0, ConditionCode.C1)
-    )
-    assert " ".join(str(c0.instructions).split()) == " ".join(str(c1.instructions).split())
+    assert task(ConditionCode.C0) == task(ConditionCode.C1)

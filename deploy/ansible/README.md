@@ -1,314 +1,390 @@
-# Plan-to-Tutor — Ubuntu API server (Ansible)
+# Plan-to-Tutor API server (Ansible)
 
-Provisions a single Ubuntu server (22.04 or 24.04) with the **backend stack
-only** — the frontend is a pure static SPA deployed separately to Cloudflare
-Pages/Workers:
+This playbook sets up the Plan-to-Tutor backend API on Ubuntu 24.04.
+One server can run more than one instance of the API.
 
-| Component  | What                                              | Listens on                |
-| ---------- | ------------------------------------------------- | ------------------------- |
-| MySQL      | 8 (utf8mb4_0900_as_cs, matches the dev stack)     | localhost:3306            |
-| Redis      | 7 (Celery broker + result backend)                | localhost:6379            |
-| Backend    | FastAPI via uvicorn (`ptt-api.service`)           | localhost:8000            |
-| Worker     | Celery `-Q compiler,artefacts` (`ptt-worker`)     | —                         |
-| Flower     | Celery monitoring (`ptt-flower`), **not proxied** | localhost:5555            |
-| nginx      | The only public listener; `/api/` proxy           | 0.0.0.0:`api_public_port` |
+- One systemd unit per instance serves the API and runs the background jobs from the MySQL `jobs` table.
+- nginx is the only public listener, and it serves nothing but `/api/`.
+- Each deploy pulls the code from git, applies the migrations, and restarts the API when the code changed.
+- A systemd timer dumps the database of each instance every night, optionally to a private GitHub repository too.
+- certbot gets the TLS certificate and renews it.
+- The frontend is a static Vite build on Cloudflare Pages, not on this server.
 
-nginx proxies `http://<server_name>:8085/api/…` to the backend with the
-`/api` prefix stripped (`api_public_port` defaults to **8085**). Everything
-else returns 404 — no frontend lives on this server.
+| Component | What | Listens on |
+| --- | --- | --- |
+| MySQL | MySQL 9.7 LTS from the MySQL APT repository, collation `utf8mb4_0900_as_cs`. All instances share it. | localhost:3306 |
+| `api_service` | FastAPI under uvicorn, with the job runner | 127.0.0.1:`backend_port` |
+| nginx | `/api/` proxy, with the `/api` prefix removed. All instances share it. | 0.0.0.0:`api_public_port` |
+| `db_backup_unit`.timer | Nightly `mysqldump` of the instance database | none |
 
-## The frontend (Cloudflare Pages/Workers)
+## Instances
 
-The SPA is a plain Vite static build — no server runtime. Deploy it to
-Cloudflare with the API base baked in at build time:
+The shared host `greencloud` (91.109.118.72) runs two instances.
+Each instance is a host in the inventory, and both hosts point at the same server.
 
-```bash
-# from the repo root (or configure the same in the Pages build settings)
-VITE_API_BASE_URL="http://<server_name>:8085/api" npm run build:frontend
-# then publish apps/frontend/dist/ (e.g. wrangler pages deploy apps/frontend/dist)
-```
+| Name | Production (`greencloud`) | Staging (`greencloud-staging`) |
+| --- | --- | --- |
+| Code | a release tag, `-e release_tag=vYYYY.MM.DD` | `main` |
+| `app_root` | `/opt/lpcg` | `/opt/lpcg-staging` |
+| `api_service` | `ptt-api` | `ptt-api-staging` |
+| `backend_port` | 8010 | 8011 |
+| `db_name`, `db_user` | `lpcg` | `lpcg_staging` |
+| `server_name` | `lpcg-api.tosinamuda.com` | `lpcg-staging-api.tosinamuda.com` |
+| `nginx_site` | `plan-to-tutor` | `plan-to-tutor-staging` |
+| TLS certificate | `/etc/letsencrypt/live/lpcg-api.tosinamuda.com/` | `/etc/letsencrypt/live/lpcg-staging-api.tosinamuda.com/` |
+| `db_backup_unit` | `db-backup`, at 02:30 | `ptt-db-backup-staging`, at 02:45 |
+| Dumps | `/opt/lpcg/backups/mysql` | `/opt/lpcg-staging/backups/mysql` |
+| `.env` | `/opt/lpcg/apps/backend/.env` | `/opt/lpcg-staging/apps/backend/.env` |
+| Logs | `journalctl -u ptt-api` | `journalctl -u ptt-api-staging` |
+| Vault | `greencloud.vault.yml` | `greencloud-staging.vault.yml` |
+| Frontend | `https://lpcg.pages.dev` | `https://main.lpcg.pages.dev` |
 
-Because the SPA now calls the API **cross-origin**, set `cors_allowed_origins`
-to the origin pattern(s) the API should allow — a **comma/whitespace-separated**
-list (an origin never contains either, so they never clash). The playbook writes
-it into the backend's `.env` (`CORS_ALLOWED_ORIGINS`); `app/cors.py` compiles it.
-Localhost on any port is always allowed.
+[`host_vars/greencloud.yml`](host_vars/greencloud.yml) and [`host_vars/greencloud-staging.yml`](host_vars/greencloud-staging.yml) set these names.
+The defaults in [`group_vars/all.yml`](group_vars/all.yml) are the production names.
 
-Each entry is an exact origin or a `*` **wildcard** — `*` matches one or more
-non-slash characters (a port, a label, or several dotted labels), and a
-scheme-less entry matches both http and https:
+The play protects each instance:
 
-```yaml
-cors_allowed_origins: "https://app.example.com, https://*.example.pages.dev, http://localhost:*"
-```
+- A run deploys one instance. Always name it with `-l`.
+- A production run stops unless `release_tag` is a tag like `v2026.09.26` or `v2026.09.26.1` that exists on origin.
+- The play loads the vault of the host that it deploys, so an instance cannot get the secrets of another instance.
+- The server tasks (packages, MySQL, nginx, certbot) only install what is missing. They do not restart MySQL.
+- Only production stops and deletes the retired units `ptt-worker`, `ptt-flower`, `ptt-relay` and `ptt-relay.timer`.
 
-`https://*.example.pages.dev` is what covers every Cloudflare Pages
-**preview/branch deploy** (`<hash>.<project>.pages.dev`) without listing each
-one. Matching is anchored (`re.fullmatch`), so a wildcard can't be suffix-
-attacked (`https://*.example.com` never matches `https://x.example.com.evil.com`).
+## Install
 
-Keep the real value in the **(gitignored) vault** rather than committed
-`host_vars`, so the project's origins aren't in the repo — it's passed via
-`-e @<host>.vault.yml`, which overrides the empty `group_vars` default.
-
-NB: the preview build must also point at the API, so set `VITE_API_BASE_URL`
-for the Pages **Preview** environment (not just Production), or previews fall
-back to `http://localhost:8000` and can't reach the backend at all.
-
-## One-time setup (control machine)
-
-Needs: ansible (Node is only needed if you build the frontend locally).
+On the control machine:
 
 ```bash
 cd deploy/ansible
 ansible-galaxy collection install -r requirements.yml
-cp inventory.example.ini inventory.ini   # fill in host + ssh user
+cp inventory.example.ini inventory.ini   # add ansible_ssh_private_key_file if you need it
 ```
 
-Secrets: don't leave real values in `group_vars/all.yml`. Override them in a
-vaulted file:
+## Configure
 
-```bash
-ansible-vault create group_vars/vault.yml
-# db_password: "..."
-# openrouter_api_key: "..."
-# dspy_model: "..."               # copy from apps/backend/.env
-# cors_allowed_origins: "https://<your-frontend>.pages.dev"
-```
+Each instance has a vault file `<host>.vault.yml` in `deploy/ansible`.
+Git ignores `*.vault.yml`. Do not commit a vault file.
+The play loads the file for the host, and stops if the file is missing.
 
-Also set `server_name` (domain or bare IP). **Code is delivered by git** — the
-server clones/pulls `repo_url`@`repo_branch` on every deploy, so push your
-branch first. For a private repo, add a **read-only deploy key** to the box:
+| Variable | Value |
+| --- | --- |
+| `db_password` | The password of the instance database user. Use a different password for each instance. |
+| `bedrock_mantle_api_key` | The generator key. Copy `BEDROCK_MANTLE_API_KEY` from `apps/backend/.env`. The API does not start without it. |
+| `hf_token` | A Hugging Face read token with access to the gated `tosinamuda/ng-jss1-math-*` datasets |
+| `cors_allowed_origins` | The frontend origins of the instance (see [CORS](#cors)) |
+| `db_backup_deploy_key` | Only with `db_backup_git_repo` (see [Database backups](#database-backups)) |
 
-```bash
-ssh <server> 'sudo -u <app_user> -H ssh-keygen -t ed25519 -f ~/.ssh/lpcg_deploy -N "" -C lpcg-deploy'
-ssh <server> 'sudo -u <app_user> -H cat ~/.ssh/lpcg_deploy.pub'   # add at GitHub → repo → Settings → Deploy keys (read-only)
-# then point git at the key:  ~/.ssh/config -> Host github.com / IdentityFile ~/.ssh/lpcg_deploy
-```
-
-### Encrypting the per-host secrets file (`<host>.vault.yml`)
-
-The deploy passes secrets via `-e @greencloud.vault.yml` (db_password, openrouter_api_key,
-cors_allowed_origins, and — if the GitHub backup copy is enabled — `db_backup_deploy_key`).
-That file is gitignored, but should also be **ansible-vault-encrypted** so the secrets aren't
-plaintext on disk. Encrypt it once on the control machine:
+Use the same vault password for all vault files:
 
 ```bash
 cd deploy/ansible
-ansible-vault encrypt greencloud.vault.yml      # prompts for a NEW vault password — remember it
-ansible-vault view greencloud.vault.yml         # confirm it still reads
-ansible-vault edit greencloud.vault.yml         # how to change values later
+ansible-vault create greencloud-staging.vault.yml --vault-password-file ~/.config/lpcg/vault_pass.txt
+ansible-vault view greencloud-staging.vault.yml --vault-password-file ~/.config/lpcg/vault_pass.txt
 ```
-
-`ansible-playbook ... -e @greencloud.vault.yml --ask-vault-pass` (the deploy commands below
-already pass `--ask-vault-pass`) decrypts it in memory at deploy time — nothing extra is needed
-on the server. To avoid the prompt, point `--vault-password-file` at a `chmod 600` file outside
-the repo. **Rotate `db_password` if the plaintext file was ever exposed.**
-
-## Deploy — first run (fresh server / fresh database)
-
-```bash
-cd deploy/ansible
-PTT_SERVER_NAME=api.plan-to-tutor.example.com \
-ansible-playbook site.yml --ask-vault-pass -e run_seeds=true
-```
-
-(`PTT_SERVER_NAME` overrides `server_name` without editing group_vars;
-omit it if you set the domain in `group_vars/all.yml` or pass `-e`.)
-
-`run_seeds=true` runs the seed chain (`scripts/seed_all.py`) once, after
-migrations.
-
-## Deploy — every update after that
-
-```bash
-cd deploy/ansible
-ansible-playbook site.yml --ask-vault-pass
-```
-
-That is the whole update story. The playbook re-syncs the code, runs
-`uv sync`, runs **migrations** (`alembic upgrade head` — safe and a no-op
-when the schema is current), and restarts the services that changed.
-
-- **Migrations: automatic on every deploy.** Never run them by hand on the
-  server unless debugging.
-- **Seeds: NOT re-run on updates** (`run_seeds` defaults to `false`) — one-time
-  bootstrap data, but every seed is **idempotent**, so re-applying on a live DB is
-  safe. When seed content changes (e.g. a new Casbin verb), run the one script, or
-  pass `-e run_seeds=true` to re-seed the whole chain:
-
-  ```bash
-  ssh <server> "cd /opt/plan-to-tutor/apps/backend && sudo -u ptt PYTHONPATH=. /usr/local/bin/uv run python scripts/seed_casbin_policies.py"
-  ```
-
-  A failed task aborts the play **before** the service restarts, so the old code
-  keeps serving — fix and re-run, or `systemctl restart ptt-api ptt-worker ptt-flower`.
-
-- **Frontend: deployed separately** — rebuild + republish to Cloudflare
-  whenever frontend code changes; no server involvement.
-
-## Deploying onto a shared host (alongside other apps)
-
-The defaults assume a dedicated box. To deploy onto a server that already runs
-other sites (without disturbing them), set these in `host_vars/<host>.yml`:
 
 ```yaml
-app_user: www-data          # run as an existing web user, not a new service user
-manage_app_user: false      # don't create/modify that user
-manage_default_site: false  # leave the existing nginx default + other vhosts alone
-backend_port: 8010          # pick a localhost port that's free (8000 may be taken)
-deploy_method: git
-server_name: api.example.com
-api_public_port: 443
-enable_tls: true
-cors_allowed_origins: "https://<your-frontend-origin>"
-db_name: myapp
-db_user: myapp
+# greencloud-staging.vault.yml
+db_password: "..."            # openssl rand -hex 24
+bedrock_mantle_api_key: "..."
+hf_token: "..."
+cors_allowed_origins: "https://*.lpcg.pages.dev"
 ```
 
-The app then runs as `www-data` under systemd, behind a **name-based** nginx
-vhost (so it coexists with other vhosts on 80/443), and the TLS bootstrap uses
-`:80` before switching to `:443 ssl` so it never collides with existing `ssl`
-vhosts. See `host_vars/greencloud.yml` for a complete worked example.
+If a plaintext copy of a vault file was ever exposed, rotate its `db_password`.
 
-## Starting / stopping the app on the server
+These variables have defaults that you can change in `host_vars/<host>.yml`:
 
-The playbook installs and enables three systemd units; they start on boot
-and restart on failure — normally you never touch them:
+| Variable | Default | Controls |
+| --- | --- | --- |
+| `deploy_env` | `production` | `production` deploys a release tag only |
+| `repo_url`, `repo_branch` | `git@github.com:tosinamuda/lpcg.git`, `main` | The code that the server pulls |
+| `release_tag` | `""` | The tag to deploy. Production requires it. On another instance, it replaces `repo_branch`. |
+| `app_user`, `app_root` | `ptt`, `/opt/plan-to-tutor` | The service user and the checkout |
+| `api_service`, `nginx_site`, `db_backup_unit` | `ptt-api`, `plan-to-tutor`, `db-backup` | The unit, vhost and backup names of the instance |
+| `db_name`, `db_user` | `plan_to_tutor` | The instance database and its user |
+| `backend_port` | `8000` | The localhost port of the API |
+| `server_name` | `$PTT_SERVER_NAME`, else `plan-to-tutor.example.com` | The DNS name or IP address of the instance |
+| `api_public_port` | `8085` | The nginx port |
+| `enable_tls`, `certbot_email` | `false`, `$PTT_CERTBOT_EMAIL` | TLS on `api_public_port` (see [TLS](#tls)) |
+| `run_seeds` | `false` | The seed chain after the migrations |
+| `retired_units` | the four Celery units | The units that the deploy stops and deletes. Set `[]` on a second instance. |
+| `manage_app_user`, `manage_default_site` | `true` | Whether the play creates the user and disables the nginx default site |
+
+### Git access on the server
+
+The server pulls `repo_url` on each deploy, so push the branch or the tag first.
+All instances on a server use the same read-only deploy key.
+To give the app user a deploy key:
 
 ```bash
-sudo systemctl status  ptt-api ptt-worker ptt-flower nginx
-sudo systemctl restart ptt-api      # FastAPI (uvicorn, localhost:8000)
-sudo systemctl restart ptt-worker   # Celery worker (generation jobs)
-sudo systemctl restart ptt-flower   # Celery monitoring (localhost:5555)
-sudo journalctl -u ptt-api -f       # tail API logs
+# On the server. <app_user> is ptt, or www-data on a shared host.
+sudo -u <app_user> -H sh -c '
+  mkdir -p -m 700 ~/.ssh
+  ssh-keygen -t ed25519 -f ~/.ssh/lpcg_deploy -N "" -C lpcg-deploy
+  printf "Host github.com\n  IdentityFile ~/.ssh/lpcg_deploy\n" >> ~/.ssh/config
+  ssh-keyscan github.com >> ~/.ssh/known_hosts
+  cat ~/.ssh/lpcg_deploy.pub'   # add this key in GitHub: repository > Settings > Deploy keys
 ```
 
-Quick health check from anywhere:
+### Add an instance
+
+1. Copy `host_vars/greencloud-staging.yml` to `host_vars/<host>.yml`.
+2. Change every name in the [Instances](#instances) table to a free value. Find the used ports with `ss -tlnH`.
+3. Add `<host>` to `inventory.ini` with the same `ansible_host`.
+4. Create `<host>.vault.yml`.
+5. Add a DNS record for `server_name`.
+
+## Deploy
+
+Run the playbook from a checkout of the ref that you deploy.
+The tasks then match the code on the server.
+Replace `VAULT` with `--vault-password-file ~/.config/lpcg/vault_pass.txt`, or use `--ask-vault-pass`.
+
+### Staging
 
 ```bash
-curl http://<server_name>:8085/api/auth/me -H "x-teacher-code: <code>"
+git switch main && git pull
+cd deploy/ansible
+ansible-playbook site.yml -l greencloud-staging VAULT
 ```
+
+On the first run, add `-e run_seeds=true`.
+
+### Release to production
+
+1. Deploy `main` to staging, and test it on `https://main.lpcg.pages.dev`.
+2. Tag the commit and push the tag:
+
+   ```bash
+   git switch main && git pull
+   TAG=v$(date +%Y.%m.%d)          # add .1, .2 for a second release on one day
+   git tag -a "$TAG" -m "Release $TAG"
+   git push origin "$TAG"
+   ```
+
+3. Deploy the API:
+
+   ```bash
+   git checkout "$TAG"
+   cd deploy/ansible
+   ansible-playbook site.yml -l greencloud -e release_tag="$TAG" VAULT
+   ```
+
+4. Deploy the frontend. Cloudflare Pages builds production from the `release` branch:
+
+   ```bash
+   git push origin "$TAG^{commit}:refs/heads/release"
+   ```
+
+5. Do a check of `https://lpcg.pages.dev` and `https://lpcg-api.tosinamuda.com/api/health`.
+6. Run `git switch main`.
+
+### Roll back production
+
+1. Find the previous tag with `git tag --list 'v*' --sort=-creatordate`, and set `PREV` to it.
+2. If the bad release added a file in `apps/backend/migrations/schema/versions`, downgrade the schema first.
+   Do this while the bad release is still on the server:
+
+   ```bash
+   git checkout "$PREV" && (cd apps/backend && uv run alembic heads)   # the revision of PREV
+   ssh root@91.109.118.72 "cd /opt/lpcg/apps/backend && sudo -u www-data /usr/local/bin/uv run alembic downgrade <revision>"
+   ```
+
+3. Deploy the previous tag:
+
+   ```bash
+   git checkout "$PREV"
+   cd deploy/ansible
+   ansible-playbook site.yml -l greencloud -e release_tag="$PREV" VAULT
+   git push --force origin "$PREV^{commit}:refs/heads/release"
+   ```
+
+For a faster frontend rollback, open the Pages project, select **Deployments**, and select **Rollback** on the previous production deployment.
+
+### What a deploy does
+
+The roles in [`site.yml`](site.yml) run in this order:
+
+1. The play checks that the run has one instance, that the vault loaded, and that production has a release tag.
+2. `common` installs git, uv, the WeasyPrint libraries, and TeX with TikZ and `dvisvgm`.
+3. `mysql` installs MySQL if it is missing, and creates the instance database and its user.
+4. `backend` checks that `release_tag` exists on origin, pulls the code, writes `apps/backend/.env`, and runs `uv sync`.
+5. `backend` stops and deletes the units in `retired_units`, if they exist.
+6. `backend` runs these commands in `apps/backend`:
+
+   ```bash
+   uv run alembic upgrade head                                   # migrations/schema
+   uv run python scripts/seed_all.py --no-migrate                # only with run_seeds=true
+   uv run python -m scripts.seed_content_specifications          # adds new specification revisions
+   uv run python -m migrations.data.requeue_unfinished_work      # gives each unfinished generation a job
+   ```
+
+7. `backend` installs and starts `api_service`. It restarts the unit when the code, `.env` or the unit file changed.
+8. `nginx` writes the vhost and, with `enable_tls: true`, gets the certificate.
+9. `db_backup` installs the backup script and its timer.
+
+A failed task stops the play before the restart.
+Fix the cause, then run the playbook again.
+
+### Seeds
+
+[`scripts/seed_all.py`](../../apps/backend/scripts/seed_all.py) runs the seeds in order and stops at the first failure.
+The last two steps are `seed_msc_study` and `seed_figures`.
+Each seed is idempotent.
+To run one seed on a live instance:
+
+```bash
+ssh <server> "cd <app_root>/apps/backend && sudo -u <app_user> PYTHONPATH=. /usr/local/bin/uv run python scripts/seed_casbin_policies.py"
+```
+
+- Run `seed_casbin_policies` when `migrations/data/casbin_policy_seed.py` changes.
+- Run `seed_msc_study` when the study pins or the importer change.
+  It fetches the two gated datasets at their pinned commits and checks each file against `PROVENANCE.json`.
+  It keeps a current import and replaces an older one in one transaction.
+- `seed_figures` draws each stored TikZ figure into SVG, and the API serves it from `/figures/<sha256>.svg`.
+  Without TeX, a figure shows its caption.
+
+## Operate
+
+```bash
+sudo systemctl status ptt-api ptt-api-staging nginx
+sudo systemctl restart ptt-api-staging     # the API and its jobs
+sudo journalctl -u ptt-api-staging -f      # API and job logs
+curl https://lpcg-staging-api.tosinamuda.com/api/health
+```
+
+A stop or restart stops the running jobs and queues them again.
+The ops panel shows each job, its runs, and its last error.
+
+The job runner settings are in `JobsConfig` in [`apps/backend/src/app/config.py`](../../apps/backend/src/app/config.py):
+
+| Setting | Value | Effect |
+| --- | --- | --- |
+| `slots` | 4 | Jobs that run at the same time, each in its own process |
+| `heartbeat_seconds` | 30 | How often a running job renews its claim |
+| `lease_seconds` | 120 | A job whose claim lapses runs again |
+| `time_limit_seconds` | 7200 | The runner stops a job that runs longer, and queues it again |
+
+A job runs again up to the number of runs that its kind allows.
+Each slot adds one process that loads the app, so add slots only when the server has the memory.
+Two instances need memory for two sets of slots.
+
+## CORS
+
+The frontend calls the API from a different origin.
+`cors_allowed_origins` goes into `CORS_ALLOWED_ORIGINS` in `.env`, and [`app/cors.py`](../../apps/backend/src/app/cors.py) reads it.
+
+- Separate the patterns with commas or spaces.
+- Each pattern is an exact origin or contains `*`. The `*` matches one or more characters other than `/`.
+- A pattern without a scheme matches http and https.
+- The API always allows `http://localhost:<port>` and `http://127.0.0.1:<port>`.
+- The API matches the whole origin, so `https://*.example.com` does not match `https://x.example.com.evil.com`.
+
+| Instance | `cors_allowed_origins` |
+| --- | --- |
+| Production | `https://lpcg.pages.dev` |
+| Staging | `https://*.lpcg.pages.dev` (the `main` branch and every preview deploy) |
+
+## Frontend
+
+Cloudflare Pages builds `apps/frontend` from git.
+Pages cannot build a tag, so production builds the `release` branch, and the release step moves `release` to the tag.
+Every other branch builds as a preview against the staging API.
+
+Set these in the Pages project `lpcg`:
+
+| Setting | Where | Value |
+| --- | --- | --- |
+| Production branch | Settings > Builds > Branch control | `release` |
+| Preview branches | Settings > Builds > Branch control | All non-production branches |
+| `VITE_API_BASE_URL`, Production | Settings > Variables and Secrets | `https://lpcg-api.tosinamuda.com/api` |
+| `VITE_API_BASE_URL`, Preview | Settings > Variables and Secrets | `https://lpcg-staging-api.tosinamuda.com/api` |
+| `NODE_VERSION`, both | Settings > Variables and Secrets | `22` |
+
+Vite puts `VITE_API_BASE_URL` into the build, so a change applies at the next build.
+The `main` branch deploys to `https://main.lpcg.pages.dev`.
+
+To build by hand:
+
+```bash
+# From the repository root
+VITE_API_BASE_URL="https://lpcg-staging-api.tosinamuda.com/api" npm run build:frontend
+wrangler pages deploy apps/frontend/dist --project-name lpcg --branch main
+```
+
+## TLS
+
+When DNS points at the server, deploy with `enable_tls: true` (both greencloud instances set it):
+
+1. nginx serves the ACME challenge for `server_name` on port 80.
+2. certbot gets the certificate with the webroot HTTP-01 challenge, unless the certificate exists.
+3. nginx serves HTTPS on `api_public_port` and redirects other port 80 requests to HTTPS.
+4. `certbot.timer` renews the certificate, and a deploy hook then reloads nginx.
+
+Port 80 must stay open to the internet, because each renewal uses it.
 
 ## Database backups
 
-The `db_backup` role installs a nightly systemd timer (`db-backup.timer`, default
-02:30) that runs a consistent `mysqldump` (`--single-transaction`), gzips it to
-`{{ app_root }}/backups/mysql/<db>-<UTC>.sql.gz`, and prunes dumps older than
-`db_backup_retention_days` (14). Local backups need no configuration.
+The `db_backup` role writes `<app_root>/backups/mysql/<db>-<UTC time>.sql.gz` each night.
+It uses `mysqldump --single-transaction` and deletes dumps older than `db_backup_retention_days` (14).
 
 ```bash
-sudo systemctl list-timers db-backup.timer    # next run
-sudo systemctl start db-backup.service        # run a backup now
-sudo journalctl -u db-backup.service -e        # last run's log
-ls -lh /opt/lpcg/backups/mysql                 # the dumps
+sudo systemctl list-timers 'db-backup.timer' 'ptt-db-backup-staging.timer'   # the next runs
+sudo systemctl start ptt-db-backup-staging.service   # a staging backup now
+sudo journalctl -u ptt-db-backup-staging.service -e  # the log of the last run
+ls -lh /opt/lpcg-staging/backups/mysql               # the dumps
+gunzip < <dump>.sql.gz | mysql <db>                  # restore into an empty database
 ```
 
-**Off-host copy to a private GitHub repo (optional).** Each dump is also committed
-+ pushed to a Git repo so a lost VPS doesn't lose the backups. To enable:
+To push each dump to GitHub too:
 
-1. Create a **private** GitHub repo (the dumps contain real DB rows — never public),
-   e.g. `lpcg-db-backups`. It can be empty.
-2. Generate a keypair (`ssh-keygen -t ed25519 -f db_backup_key -N ""`) and add the
-   **public** key as a **deploy key with write access** on that repo.
-3. Put the **private** key in the vault as `db_backup_deploy_key` (a literal block)
-   and set `db_backup_git_repo` (the repo's `git@github.com:…` SSH URL) in
-   `host_vars/greencloud.yml`. Re-run the playbook.
+1. Create a private GitHub repository, because the dumps contain real rows.
+2. Make a key pair with `ssh-keygen -t ed25519 -f db_backup_key -N ""`.
+3. Add the public key to the repository as a deploy key with write access.
+4. Put the private key in the vault file as `db_backup_deploy_key`, as a YAML literal block.
+5. Set `db_backup_git_repo` to the SSH URL of the repository in `host_vars/<host>.yml`.
+6. Run the playbook.
 
-Restore: `gunzip < <dump>.sql.gz | mysql <db>` (into an empty DB).
+## Test on a local VM
 
-## Local testing with Lima
-
-[Lima](https://lima-vm.io/) creates a real Ubuntu VM on macOS using QEMU — no Docker needed.
+[Lima](https://lima-vm.io/) runs an Ubuntu 24.04 VM on macOS.
+[`lima-prepare.sh`](lima-prepare.sh) points both instances at the VM, with their real `host_vars`.
+It writes test vault files, and mirrors the branches and tags of your clone into the VM as `repo_url`.
 
 ```bash
-# 1. Install Lima (one-time)
 brew install lima
+limactl start ./deploy/lima/ptt-test.yaml   # the first start downloads the Ubuntu image
 
-# 2. Start the test VM (first run downloads the Ubuntu 24.04 image, ~500 MB)
-limactl start ./deploy/lima/ptt-test.yaml
-
-# 3. Write inventory.ini pointing at the VM
 cd deploy/ansible
-bash lima-inventory.sh         # prints the ansible-playbook command to run next
+./lima-prepare.sh                           # set LIMA_HOME if your Lima home is not ~/.lima
 
-# 4. Run the playbook (no vault needed for a test run — use dummy secrets)
-ansible-playbook site.yml \
-  -e run_seeds=true \
-  -e "server_name=127.0.0.1" \
-  -e "db_password=testpass" \
-  -e "openrouter_api_key=test" \
-  -e "dspy_model=openrouter/openai/gpt-4o-mini" \
-  -e "cors_allowed_origins=http://localhost:5173"
+ansible-playbook -i .lima/inventory.ini site.yml -l greencloud-staging -e enable_tls=false
+ansible-playbook -i .lima/inventory.ini site.yml -l greencloud -e enable_tls=false -e release_tag=<a tag>
 
-# 5. The API answers on the forwarded port
-curl http://localhost:8085/api/experiments -H "x-teacher-code: researcher"
+curl -H "Host: lpcg-staging-api.tosinamuda.com" http://localhost:8443/api/health
+curl -H "Host: lpcg-api.tosinamuda.com" http://localhost:8443/api/health
 
-# 6. Point a local frontend at it (dev server or a Pages preview)
-VITE_API_BASE_URL="http://localhost:8085/api" npm run dev:frontend
-
-# 7. Tear down when done
 limactl stop ptt-test
-limactl delete ptt-test        # frees disk; next `start` rebuilds from scratch
+limactl delete ptt-test                     # the next start builds a new VM
 ```
 
-`lima-inventory.sh` auto-generates `inventory.ini` from `limactl show-ssh` — no manual SSH wrangling.
+The seed chain needs a real `hf_token` in `.lima/<host>.vault.yml`.
 
-## TLS (automated — certbot with auto-renewal)
+## Files
 
-By default the playbook serves plain HTTP so it works against a bare IP.
-Once DNS points at the server, TLS is one flag — the playbook does the rest:
-
-```bash
-PTT_SERVER_NAME=api.plan-to-tutor.example.com \
-PTT_CERTBOT_EMAIL=you@example.com \
-ansible-playbook site.yml --ask-vault-pass -e enable_tls=true
 ```
-
-(`server_name` / `certbot_email` can equally be set in group_vars or `-e`;
-the `PTT_*` environment variables are just the no-edit path.)
-
-What the flag does, in order:
-
-1. Renders an HTTP-only nginx config with a port-80 ACME server block.
-2. Installs certbot and obtains the certificate via a webroot HTTP-01
-   challenge (idempotent — skipped once the cert exists).
-3. Re-renders the config: the API port (`8085`) now serves **https** with
-   the Let's Encrypt cert; port 80 stays up for renewals and 301-redirects
-   everything else to https.
-4. Enables `certbot.timer` (runs `certbot renew` twice daily) and installs
-   a deploy hook that reloads nginx after each successful renewal —
-   **renewal is fully automatic from here.**
-
-Requirements: `server_name` must be a real DNS name pointing at the server,
-and **port 80 must stay reachable from the internet** (issuance and every
-renewal challenge use it).
-
-After enabling TLS, rebuild the frontend with the https API base
-(`VITE_API_BASE_URL=https://<server_name>:8085/api`) and keep
-`cors_allowed_origins` pointing at the frontend's origin.
-
-## Flower
-
-Deliberately not exposed through nginx (it has no auth here). Tunnel in:
-
-```bash
-ssh -L 5555:127.0.0.1:5555 <server>   # then open http://localhost:5555
+deploy/ansible/
+├── site.yml                          # the play: checks, then common, mysql, backend, nginx, db_backup
+├── group_vars/all.yml                # defaults for every host (production names)
+├── host_vars/greencloud.yml          # production on the shared host
+├── host_vars/greencloud-staging.yml  # staging on the same host
+├── inventory.example.ini             # copy to inventory.ini
+├── lima-prepare.sh                   # points both instances at the Lima VM
+├── requirements.yml                  # Ansible collections
+└── roles/
+    ├── common/                       # packages, WeasyPrint libraries, TeX, uv, app user
+    ├── mysql/                        # MySQL 9, the instance database and user
+    ├── backend/                      # checkout, .env, migrations, seeds, API unit
+    ├── nginx/                        # the API vhost and TLS
+    └── db_backup/                    # the nightly dump and its timer
 ```
-
-## Notes
-
-- Ports: MySQL listens on the standard 3306 (local + prod). The backend keeps
-  8000 but binds 127.0.0.1 — only nginx (`api_public_port`, default 8085) is
-  public.
-- WeasyPrint's native libraries (pango/cairo/gdk-pixbuf/harfbuzz/fontconfig)
-  are installed by the `common` role — rater worksheet and audit-pack PDF
-  downloads fail without them.
-- The worker runs `--pool=prefork --concurrency=4` (see `ptt-worker.service.j2`):
-  prefork enforces `task_time_limit` (a hung generation is SIGKILLed → redelivered →
-  poison-bounded) and runs 4 tasks at once. Local dev (`apps/backend/package.json`)
-  stays `--pool=solo` because prefork SIGSEGVs on macOS. The execution lock +
-  claim/finalize + poison-bound are concurrency-safe, so >1 child is sound;
-  `CELERY_WORKER_TERMINATE_ON_REVOKE=true` (set in `backend.env.j2`) lets a cancel
-  terminate just the running child. Raising `--concurrency` costs ~linear RAM (each
-  child loads the full litellm/dspy stack), so mind the shared VPS.

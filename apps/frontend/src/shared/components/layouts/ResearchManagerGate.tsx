@@ -1,5 +1,5 @@
 import { useForm } from "react-hook-form";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import { Button } from "@/shared/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/Card";
@@ -50,15 +50,20 @@ function describeError(error: unknown): { kind: "network" | "http"; message: str
 export function ResearchManagerGate({ children }: { children: ReactNode }) {
   const { data, isLoading, isFetching, isError, error, refetch } = useAuthMe();
   const refreshAuthMe = useRefreshAuthMe();
-  const { register, handleSubmit, formState } = useForm<CodeForm>({
+  const { register, handleSubmit, formState, reset } = useForm<CodeForm>({
     defaultValues: { code: "" },
   });
+  const isAuthenticated = Boolean(data && data.role !== "anonymous");
+
+  // The form outlives a sign-in, so a code left in it would greet the next person at sign-out.
+  useEffect(() => {
+    if (isAuthenticated) reset();
+  }, [isAuthenticated, reset]);
 
   if (isLoading) {
     return <p className="py-10 text-sm text-(--muted)">Checking research access…</p>;
   }
 
-  const isAuthenticated = Boolean(data && data.role !== "anonymous");
   if (isAuthenticated) {
     return <>{children}</>;
   }

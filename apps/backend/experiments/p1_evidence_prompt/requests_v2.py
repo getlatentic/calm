@@ -3,7 +3,7 @@
 These are EXPERIMENT-ONLY contracts. Field names are chosen for the LM (clean,
 self-describing), mirroring how production handles LM-facing naming. If v2 wins
 the comparison, the production port goes through the real request schema +
-``PersonaliseStudyPackSectionSignature`` with proper aliases — not by importing
+``SectionPersonalisation`` with proper aliases — not by importing
 from here.
 """
 
@@ -12,11 +12,13 @@ from __future__ import annotations
 import dspy
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.domains.experiments.study_pack.requests import (
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     GenerationPolicyContext,
     LessonContextForGeneration,
     SourceEvidenceItem,
-    StudyPackSectionOutput,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackSection,
 )
 
 
@@ -85,7 +87,7 @@ class SessionSignals(BaseModel):
     )
 
 
-class PersonaliseStudyPackSectionV2Signature(dspy.Signature):
+class PersonaliseReviewPackSectionV2Signature(dspy.Signature):
     """Personalise an approved base study-pack section for one focal learner.
 
     The lesson objective MUST be preserved. Adapt depth, scaffolding and examples
@@ -103,7 +105,7 @@ class PersonaliseStudyPackSectionV2Signature(dspy.Signature):
 
     policy: GenerationPolicyContext = dspy.InputField(desc="Personalisation + preservation policy.")
     lesson_context: LessonContextForGeneration = dspy.InputField()
-    base_section: StudyPackSectionOutput = dspy.InputField(desc="Approved base section.")
+    base_section: ReviewPackSection = dspy.InputField(desc="Approved base section.")
     learner_state: ObjectiveLearnerEvidence = dspy.InputField(
         desc="Objective-indexed learner state with per-question answer evidence."
     )
@@ -111,7 +113,7 @@ class PersonaliseStudyPackSectionV2Signature(dspy.Signature):
         desc="Session-level interest + end-of-lesson feeling (tone/depth modifiers)."
     )
     source_evidence: list[SourceEvidenceItem] = dspy.InputField()
-    output: StudyPackSectionOutput = dspy.OutputField(
+    output: ReviewPackSection = dspy.OutputField(
         desc=(
             "Personalised section preserving the same lesson objective. Return ALL "
             "content blocks (adapt each block's text to the learner; never return an "

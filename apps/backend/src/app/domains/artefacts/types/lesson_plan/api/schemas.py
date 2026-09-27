@@ -1,0 +1,104 @@
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+from app.domains.artefacts.core.domain.types import ArtefactType
+from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import SessionPlan
+from app.shared.schema_base import StrictRequest
+
+
+class PlanGenerateRequest(StrictRequest):
+    session_id: str = Field(..., min_length=1)
+    teacher_id: str | None = Field(default=None)
+    evidence_selection_strategy: Literal["per_kc_rlm", "global_rlm"] | None = Field(default=None)
+
+
+class PlanGenerateResponse(BaseModel):
+    artefact_type: ArtefactType = ArtefactType.LESSON_PLAN
+    plan_id: str
+    version_id: str
+    session_plan: SessionPlan
+    session_id: str | None = None
+    version_status: str = "draft"
+    status: str = "ok"
+    compiled_artefact_id: str | None = None
+    #: Where the plan breaks the lesson document or leaves the lesson-plan spec unmet.
+    unmet_requirements: list[str] = Field(default_factory=list)
+
+
+class PlanManualEditRequest(StrictRequest):
+    """A teacher's hand-edited full session plan, persisted as a new draft version.
+
+    The whole ``session_plan`` is sent back (with the teacher's text changes
+    merged in); the server forces identity/scope fields from the current version
+    and validates the rest against ``SessionPlan``.
+    """
+
+    session_plan: dict
+
+
+class PlanManualCreateRequest(StrictRequest):
+    """A teacher's hand-entered lesson plan, persisted as a new draft version.
+
+    The teacher supplies the lesson ``session_plan`` *content*; the server forces
+    lesson identity and the curriculum-objective list from the lesson's session
+    context, then validates the rest against ``SessionPlan``.
+    """
+
+    session_id: str = Field(..., min_length=1)
+    teacher_id: str | None = Field(default=None)
+    session_plan: dict
+
+
+class ManualCurriculumObjective(BaseModel):
+    curriculum_objective_id: str
+    objective_text: str
+    objective_order: int
+
+
+class ManualPlanContextResponse(BaseModel):
+    """Lesson identity + curriculum objectives a hand-entered plan maps onto."""
+
+    session_id: str
+    subject: str
+    grade: str
+    term: str
+    week: int
+    topic: str
+    subtopic: str
+    curriculum_objectives: list[ManualCurriculumObjective]
+
+
+class PlanApproveRequest(StrictRequest):
+    approved_by: str | None = Field(default=None, min_length=1)
+
+
+class PlanApproveResponse(BaseModel):
+    plan_id: str
+    version_id: str
+    status: str
+    approved_at: datetime | None
+    approved_by: str | None
+
+
+class PlanVersionSummary(BaseModel):
+    artefact_type: ArtefactType = ArtefactType.LESSON_PLAN
+    plan_id: str
+    version_id: str
+    session_id: str
+    subject: str
+    track: str
+    grade: str
+    term: str | None = None
+    week: int | None = None
+    day_index: int | None = None
+    topic: str | None = None
+    subtopic: str | None = None
+    status: str
+    approved_at: datetime | None = None
+    approved_by: str | None = None
+    created_at: datetime | None = None
+    artefact_id: str | None = None

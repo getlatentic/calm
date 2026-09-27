@@ -119,8 +119,8 @@ def _patch_loop(
         settings=SimpleNamespace(context=_ctx),
     )
     monkeypatch.setattr(st, "dspy", fake_dspy)
-    monkeypatch.setattr(st, "ArtefactRevisionService", lambda: revision)
-    monkeypatch.setattr(st, "ArtefactApplicationService", lambda: artefacts)
+    monkeypatch.setattr(st, "build_artefact_revision_service", lambda: revision)
+    monkeypatch.setattr(st, "build_artefact_service", lambda: artefacts)
 
     async def _pending(db: AsyncSession, experiment_id: str) -> list[str]:
         return ["AT-1"]

@@ -1,0 +1,226 @@
+from __future__ import annotations
+
+import re
+from typing import TYPE_CHECKING
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.deps import get_db
+from app.domains.artefacts.core.application.specifications import ContentSpecifications
+from app.domains.artefacts.types.lesson_plan.api.schemas import (
+    ManualPlanContextResponse,
+    PlanGenerateRequest,
+    PlanGenerateResponse,
+    PlanManualCreateRequest,
+    PlanManualEditRequest,
+    PlanVersionSummary,
+)
+from app.domains.artefacts.types.lesson_plan.application.service import (
+    LessonPlanApplicationService,
+    PlanLookupNotFoundError,
+    PlanNotOwnedByTeacherError,
+    PlanValidationError,
+    SessionNotFoundError,
+)
+from app.domains.artefacts.types.lesson_plan.deps import (
+    get_content_specifications,
+    lesson_plan_service,
+)
+from app.domains.artefacts.types.lesson_plan.drafting.deps import (
+    get_lesson_generation_service,
+    get_session_plan_validator,
+)
+from app.domains.artefacts.types.lesson_plan.jobs import drafting_subject
+from app.domains.assessments.infrastructure.wiring import build_diagnostic_service
+from app.domains.jobs.api.schemas import JobAccepted
+from app.infra.jobs.kinds import GENERATE_LESSON_PLAN
+from app.infra.jobs.queue import JobQueue
+from app.shared.auth import Actor
+from app.shared.authz import requires
+
+if TYPE_CHECKING:
+    from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (
+        LessonGenerationService,
+    )
+    from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_service import (
+        SessionPlanValidatorService,
+    )
+
+
+router = APIRouter(prefix="/artefacts/lesson-plans", tags=["lesson-plans"])
+
+
+def get_lesson_plan_application_service(
+    db: AsyncSession = Depends(get_db),
+    generator: LessonGenerationService = Depends(get_lesson_generation_service),
+    validator: SessionPlanValidatorService = Depends(get_session_plan_validator),
+    specifications: ContentSpecifications = Depends(get_content_specifications),
+) -> LessonPlanApplicationService:
+    return lesson_plan_service(
+        db,
+        generator=generator,
+        validator=validator,
+        specifications=specifications,
+        diagnostic_service=build_diagnostic_service(),
+    )
+
+
+@router.post("/{plan_or_version_id}/manual-edit", response_model=PlanGenerateResponse)
+async def manual_edit_plan(
+    plan_or_version_id: str,
+    payload: PlanManualEditRequest,
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
+    service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
+) -> PlanGenerateResponse:
+    """Persist a teacher's hand-edit as a new chained draft version.
+
+    Gated to a teacher who owns the lesson (research-manager bypasses). The whole
+    edited plan is validated against ``SessionPlan``; a structural break returns
+    422 with the field errors, not a 500.
+    """
+    owner_teacher_id = actor.teacher_id if actor.role == "teacher" else None
+    try:
+        return await service.manual_edit(
+            plan_or_version_id=plan_or_version_id,
+            edited_session_plan=payload.session_plan,
+            owner_teacher_id=owner_teacher_id,
+        )
+    except PlanNotOwnedByTeacherError:
+        raise HTTPException(
+            status_code=403,
+            detail="You can only edit a lesson plan for a class + subject you teach.",
+        ) from None
+    except PlanLookupNotFoundError:
+        raise HTTPException(status_code=404, detail="plan_not_found") from None
+    except PlanValidationError as error:
+        raise HTTPException(status_code=422, detail=error.detail) from None
+
+
+@router.post("/generate", response_model=JobAccepted, status_code=202)
+async def generate_plan(
+    payload: PlanGenerateRequest,
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
+    service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
+    db: AsyncSession = Depends(get_db),
+) -> JobAccepted:
+    """Queue a lesson plan's draft and return the job to follow. An author only: it spends."""
+    if not await service.has_session(payload.session_id):
+        raise HTTPException(status_code=404, detail="session not found")
+    job_id = await JobQueue(db).ensure(
+        GENERATE_LESSON_PLAN,
+        payload.model_dump(mode="json"),
+        subject=drafting_subject(payload.session_id),
+        requested_by=actor.auth_id,
+    )
+    return JobAccepted(job_id=job_id)
+
+
+@router.get("", response_model=list[PlanVersionSummary])
+async def list_lesson_plan_versions(
+    subject: str | None = None,
+    track: str | None = None,
+    grade: str | None = None,
+    term: str | None = None,
+    week: int | None = None,
+    session_id: str | None = None,
+    teacher_id: str | None = None,
+    latest_only: bool = False,
+    limit: int = Query(50, ge=1, le=200),
+    service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
+) -> list[PlanVersionSummary]:
+    return await service.list_versions(
+        subject=subject,
+        track=track,
+        grade=grade,
+        term=term,
+        week=week,
+        session_id=session_id,
+        teacher_id=teacher_id,
+        latest_only=latest_only,
+        limit=limit,
+    )
+
+
+@router.get("/manual/context", response_model=ManualPlanContextResponse)
+async def manual_plan_context(
+    session_id: str,
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
+    service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
+) -> ManualPlanContextResponse:
+    """Lesson identity + curriculum objectives for the manual-entry form (FD-01)."""
+    try:
+        return await service.manual_context(session_id=session_id)
+    except SessionNotFoundError:
+        raise HTTPException(status_code=404, detail="session not found") from None
+
+
+@router.post("/manual", response_model=PlanGenerateResponse)
+async def create_manual_plan(
+    payload: PlanManualCreateRequest,
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
+    service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
+) -> PlanGenerateResponse:
+    """Persist a teacher's hand-entered lesson plan as a new draft version (FD-01).
+
+    Gated to a teacher (or research-manager). Lesson identity and the curriculum
+    objectives are forced from the lesson's session context; the submitted plan
+    content is validated against ``SessionPlan`` and every lesson objective must
+    map to a curriculum objective of the lesson, else 422.
+    """
+    teacher_id = payload.teacher_id or (str(actor.teacher_id) if actor.teacher_id else None)
+    # A teacher may only author a plan for a lesson they own; a research-manager
+    # bypasses the check (it does the field data entry for any teacher's lesson).
+    owner_teacher_id = actor.teacher_id if actor.role == "teacher" else None
+    try:
+        return await service.create_manual(
+            session_id=payload.session_id,
+            session_plan_content=payload.session_plan,
+            teacher_id=teacher_id,
+            owner_teacher_id=owner_teacher_id,
+        )
+    except SessionNotFoundError:
+        raise HTTPException(status_code=404, detail="session not found") from None
+    except PlanNotOwnedByTeacherError:
+        raise HTTPException(
+            status_code=403,
+            detail="You can only author a lesson plan for a class + subject you teach.",
+        ) from None
+    except PlanValidationError as error:
+        raise HTTPException(status_code=422, detail=error.detail) from None
+
+
+@router.get("/{plan_id}", response_model=PlanGenerateResponse)
+async def get_lesson_plan(
+    plan_id: str,
+    service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
+) -> PlanGenerateResponse:
+    try:
+        return await service.get_plan(plan_id=plan_id)
+    except PlanLookupNotFoundError:
+        raise HTTPException(status_code=404, detail="plan not found") from None
+
+
+@router.get("/{plan_id}/lesson-plan.pdf")
+async def download_lesson_plan_pdf(
+    plan_id: str,
+    service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
+) -> Response:
+    """Render the lesson plan to PDF (WeasyPrint), matching the pack/audit exports."""
+    from app.domains.evaluation.application.worksheet_html.lesson_plan_renderer import (
+        render_lesson_plan_pdf,
+    )
+
+    try:
+        plan = await service.get_plan(plan_id=plan_id)
+    except PlanLookupNotFoundError:
+        raise HTTPException(status_code=404, detail="plan not found") from None
+    session_plan = plan.session_plan.model_dump(mode="json")
+    label = session_plan.get("subtopic") or session_plan.get("topic") or "lesson-plan"
+    pdf_bytes = render_lesson_plan_pdf(session_plan, plan_label=f"v{plan_id}")
+    slug = re.sub(r"[^a-z0-9]+", "-", str(label).lower()).strip("-") or "lesson-plan"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{slug}-lesson-plan.pdf"'},
+    )

@@ -2,7 +2,7 @@
 
 PROMOTED 2026-06-11: this arm matched most of ReAct-v2's gains at 1x cost
 (soft attributions 12 -> 6 vs ReAct's 4; targeting equal), so the rules were
-appended to the production PersonaliseStudyPackSectionSignature. Kept for the
+appended to the production SectionPersonalisation. Kept for the
 run-history trail.
 
 ReAct-v2 beat production on attribution noise (soft 4 vs 12) and targeting —

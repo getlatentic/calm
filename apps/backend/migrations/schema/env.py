@@ -1,0 +1,72 @@
+from __future__ import annotations
+
+from logging.config import fileConfig
+
+from alembic import context
+from dotenv import load_dotenv
+from sqlalchemy import engine_from_config, pool, text
+
+# override=False so an external DATABASE_URL (e.g. the test DB during pytest)
+# wins over the dev value in .env. Standard env-var precedence: ambient
+# environment beats project defaults. Production deploys set DATABASE_URL
+# explicitly anyway; .env remains the local-dev fallback.
+load_dotenv(override=False)
+
+from app.db.config import get_database_url  # noqa: E402
+from app.db.metadata import target_metadata  # noqa: E402
+
+config = context.config
+
+if config.config_file_name is not None:
+    fileConfig(config.config_file_name)
+
+config.set_main_option("sqlalchemy.url", get_database_url())
+
+
+def run_migrations_offline() -> None:
+    url = config.get_main_option("sqlalchemy.url")
+    context.configure(
+        url=url,
+        target_metadata=target_metadata,
+        literal_binds=True,
+        dialect_opts={"paramstyle": "named"},
+    )
+
+    with context.begin_transaction():
+        context.run_migrations()
+
+
+def run_migrations_online() -> None:
+    connectable = engine_from_config(
+        config.get_section(config.config_ini_section) or {},
+        prefix="sqlalchemy.",
+        poolclass=pool.NullPool,
+    )
+
+    with connectable.connect() as connection:
+        # Some revision IDs exceed 32 chars, but Alembic's auto-created
+        # ``alembic_version.version_num`` column is only ``VARCHAR(32)`` and
+        # silently rejects longer writes. Pre-create the table with a wide enough
+        # column so a fresh deploy survives the upgrade.
+        connection.execute(
+            text(
+                "CREATE TABLE IF NOT EXISTS alembic_version ("
+                "version_num VARCHAR(255) NOT NULL, "
+                "CONSTRAINT alembic_version_pkc PRIMARY KEY (version_num))"
+            )
+        )
+        connection.commit()
+
+        context.configure(
+            connection=connection,
+            target_metadata=target_metadata,
+        )
+
+        with context.begin_transaction():
+            context.run_migrations()
+
+
+if context.is_offline_mode():
+    run_migrations_offline()
+else:
+    run_migrations_online()

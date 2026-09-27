@@ -1,11 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import Markdown from "react-markdown";
-import remarkBreaks from "remark-breaks";
-import remarkMath from "remark-math";
-import rehypeKatex from "rehype-katex";
 import { PracticeBlock as PracticeBlockType } from "@/shared/types/lesson-schema";
+import { stripSourceCitations } from "@/shared/utils/strip-source-citations";
 
-import { prepareBlockMarkdown } from "./prepareBlockMarkdown";
+import { RichText } from "./RichText";
 
 declare global {
   interface Window {
@@ -47,18 +44,14 @@ export function PracticeBlock({ block }: { block: PracticeBlockType }) {
         Your Turn
       </div>
       <div className="prose prose-sm mb-4 text-[color:var(--ink)]">
-        <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeKatex]}>
-          {prepareBlockMarkdown(block.question)}
-        </Markdown>
+        <RichText text={block.question} prepare={stripSourceCitations} />
       </div>
 
       {showAnswer ? (
         <div className="rounded bg-[color:var(--accent-soft)] p-3 text-sm text-[color:var(--accent-deep)] animate-in fade-in">
           <span className="font-bold">Answer: </span>
           <div className="inline-block align-middle prose prose-sm max-w-none">
-            <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeKatex]}>
-              {prepareBlockMarkdown(block.answer)}
-            </Markdown>
+            <RichText text={block.answer} prepare={stripSourceCitations} />
           </div>
         </div>
       ) : (
@@ -79,12 +72,7 @@ export function PracticeBlock({ block }: { block: PracticeBlockType }) {
             <ul className="mt-2 list-disc pl-4 space-y-1">
               {block.hints.map((hint, idx) => (
                 <li key={idx}>
-                  <Markdown
-                    remarkPlugins={[remarkBreaks, remarkMath]}
-                    rehypePlugins={[rehypeKatex]}
-                  >
-                    {prepareBlockMarkdown(hint)}
-                  </Markdown>
+                  <RichText text={hint} prepare={stripSourceCitations} />
                 </li>
               ))}
             </ul>

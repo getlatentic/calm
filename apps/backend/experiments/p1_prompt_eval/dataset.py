@@ -24,6 +24,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import app.db.metadata  # noqa: F401  (register ORM models for standalone use)
 from app.db.session import AsyncSessionLocal
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
+from app.domains.artefacts.types.post_class_review_pack.application.request.lesson_sources import (
+    resolve_lesson_sources,
+)
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.assessments.models.student_item_response import StudentItemResponse
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
@@ -34,10 +37,10 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentExecution,
     ExperimentFocalCase,
 )
-from app.domains.expert_content.application.excerpt_resolver import resolve_reference_excerpts
 from app.domains.learner_state.application.service import LearnerStateService
 from app.domains.learner_state.domain.models import AnswerEvidence, LearnerState
 from app.domains.learners.models import LearnerProfile
+from app.shared.session_plan_view import SessionPlanView
 
 EVAL_SET_PATH = Path(__file__).parent / "eval_set.json"
 
@@ -155,7 +158,8 @@ async def build() -> Path:
             )
             if learner_state is None:
                 continue
-            references = list((plan_version.session_plan or {}).get("references") or [])
+            session_plan = SessionPlanView.model_validate(plan_version.session_plan)
+            sources = await resolve_lesson_sources(db, session_plan)
             cases.append(
                 {
                     "case_id": focal_case.experiment_focal_case_id,
@@ -165,9 +169,16 @@ async def build() -> Path:
                     "session_plan": plan_version.session_plan,
                     "base_sections": p0_run.generated_pack["sections"],
                     "learner_state": learner_state.model_dump(mode="json"),
-                    # Real textbook passages behind the plan's reference
-                    # citations — frozen so runs don't depend on the live DB.
-                    "source_excerpts": await resolve_reference_excerpts(db, references),
+                    # The plan citations and their resolved content are frozen
+                    # together so runs do not depend on the live database.
+                    "sources": [
+                        {
+                            "citation": source.citation,
+                            "content": source.content,
+                            "record_id": source.record_id,
+                        }
+                        for source in sources.items
+                    ],
                 }
             )
     EVAL_SET_PATH.write_text(json.dumps({"cases": cases}, indent=2))

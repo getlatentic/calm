@@ -1,5 +1,6 @@
-# Dependencies
-node_modules/
+# Dependencies. No trailing slash: every worktree links node_modules back to the
+# main checkout, and a symlink is not a directory to git.
+node_modules
 .pnp
 .pnp.js
 
@@ -48,6 +49,7 @@ tmp/
 apps/frontend/cypress_output_*.txt
 apps/frontend/.ruff_cache
 apps/frontend/cypress/screenshots
+apps/frontend/cypress/fixtures/e2e-run.json
 .turbo/
 !apps/backend/docs/
 !apps/backend/docs/data-migrations/
@@ -65,6 +67,8 @@ backups/
 .claude/
 .agent/
 AGENTS.md
+# Planning lives with the person doing it, not in the repo history.
+.internal/
 CLAUDE.md
 
 # Dependency source vendored for reading, not for building. Cloned at the version
@@ -72,3 +76,17 @@ CLAUDE.md
 # three failures in the ReActV2 migration came from guessing at code that was one
 # `cat` away. Refresh with the clone command in docs/ when the pin moves.
 /repos/
+
+# Prompt/response pairings are regenerated from run.json and the frozen eval set:
+# `uv run python -m scripts.prompt_snapshots.pairing <label>`. Derived, and large.
+apps/backend/experiments/h1_condition_eval/runs/*/prompt-response-pairs/
+apps/backend/experiments/h1_condition_eval/runs/*/blind-separability.json
+
+# Agent workspaces and session transcripts from the harness arm: scratch that a
+# run recreates, megabytes per draw, and duplicate copies of check_sections.py.
+# The run record, the packets and the judgments are committed; these are not.
+apps/backend/experiments/h1_condition_eval/runs/*/workspace/
+apps/backend/experiments/h1_condition_eval/runs/*/sessions/
+
+# Playwright CLI output: page snapshots and downloads from browser sessions.
+.playwright-cli/

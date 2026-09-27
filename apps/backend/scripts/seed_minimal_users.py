@@ -36,9 +36,11 @@ if str(BASE_DIR) not in sys.path:
     sys.path.append(str(BASE_DIR))
 
 from sqlalchemy import delete, select  # noqa: E402
+from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
 
 import app.db.metadata  # noqa: F401, E402  (register ORM models)
 from app.db.session import AsyncSessionLocal  # noqa: E402
+from app.domains.evaluation.infrastructure.models import EvaluationRater  # noqa: E402
 from app.domains.evaluation.infrastructure.repository import EvaluationRepository  # noqa: E402
 from app.domains.learners.models import LearnerProfile  # noqa: E402
 from app.domains.school.models.structure import Class  # noqa: E402
@@ -71,7 +73,7 @@ PERSONAS: list[tuple[str, str, str]] = [
 ]
 
 
-async def _jss1_class(db) -> Class:
+async def _jss1_class(db: AsyncSession) -> Class:
     klass = (await db.execute(select(Class))).scalars().first()
     if klass is None:
         raise SystemExit("no class found — run scripts/seed_jss1_curriculum.py first")
@@ -79,7 +81,7 @@ async def _jss1_class(db) -> Class:
 
 
 async def _replace_roster_with(
-    db, klass: Class, student_codes: list[str]
+    db: AsyncSession, klass: Class, student_codes: list[str]
 ) -> dict[str, LearnerProfile]:
     """Drop login-less roster learners; ensure one profile per student persona."""
     await db.execute(
@@ -143,11 +145,12 @@ async def main() -> None:
             # authenticates but 403s on every authz check.
             await grant_role_to_user(user_id=user.id, user_role=role)
             if role == ROLE_RATER:
-                await EvaluationRepository().create_rater_for_user(
-                    db,
-                    rater_public_id=new_public_id(PublicIdPrefix.EVALUATION_RATER),
-                    display_name=full_name,
-                    user_id=user.id,
+                await EvaluationRepository(db).stage_rater(
+                    EvaluationRater(
+                        rater_id=new_public_id(PublicIdPrefix.EVALUATION_RATER),
+                        display_name=full_name,
+                        user_id=user.id,
+                    )
                 )
             if role == ROLE_STUDENT:
                 profile = profiles[code]

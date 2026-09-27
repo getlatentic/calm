@@ -24,8 +24,10 @@ async def main(plan_version_id: str, n_students: int, class_id: str | None) -> N
         result = await answer_diagnostic(
             db, plan_version_id=plan_version_id, n_students=n_students, class_id=class_id
         )
-        for entry in result.get("students", []):
-            print(f"  {entry['student_id']}: {entry['correct']}/{entry['total']} correct")
+        students = result.get("students")
+        for entry in students if isinstance(students, list) else []:
+            if isinstance(entry, dict):
+                print(f"  {entry['student_id']}: {entry['correct']}/{entry['total']} correct")
         print(f"done — {result['created']} synthetic students answered the diagnostic")
 
 

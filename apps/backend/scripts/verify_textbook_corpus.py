@@ -10,9 +10,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
-from textbook_corpus_lib import verify_corpus
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # apps/backend root
+
+from scripts.textbook_corpus_lib import verify_corpus
 
 
 def parse_args() -> argparse.Namespace:

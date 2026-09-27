@@ -10,7 +10,7 @@ via the production legacy coercion (low -> 2, medium -> 3, high -> 4).
 
 from __future__ import annotations
 
-from app.domains.experiments.application.learner_state_mapper import (
+from app.domains.artefacts.types.post_class_review_pack.application.learner_state_input import (
     to_session_signals,
     to_spec_objective_state,
 )

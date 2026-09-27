@@ -19,6 +19,7 @@ import json
 from pathlib import Path
 
 from app.domains.evaluation.application.constants import H1_RUBRIC
+from experiments.h1_condition_eval.note_editorial import describe_note_source
 
 HERE = Path(__file__).parent
 DIMENSIONS = tuple(str(c["criterion_id"]) for c in H1_RUBRIC)
@@ -230,6 +231,24 @@ def _judgment(lesson: str, condition: str, judgments: list[dict], cids: list[str
     return lines
 
 
+def _notes_line(run_label: str) -> str:
+    """Which notes the generation read, on the face of every rating.
+
+    Both judged runs of 2026-08-11 were generated from the uncorrected transcription and
+    no report said so — the setting lived in ``fingerprint.json`` as a SHA-256, which is
+    unreadable on purpose. A rating that does not name its inputs invites the reader to
+    assume the good ones.
+    """
+    run = json.loads((HERE / "runs" / run_label / "run.json").read_text())
+    arm = run.get("arm")
+    if not arm:
+        return (
+            "- **Notes.** NOT RECORDED — this run predates run.json carrying its arm. "
+            "Read `fingerprint.json`: `arm.note_source` is sha256('raw') or sha256('clean')."
+        )
+    return f"- **Notes.** {describe_note_source(str(arm.get('note_source', '')))}"
+
+
 def _preamble(run_label: str, data: dict, conditions: list[str]) -> list[str]:
     return [
         f"# Blinded rating — run `{run_label}`\n",
@@ -238,6 +257,7 @@ def _preamble(run_label: str, data: dict, conditions: list[str]) -> list[str]:
         "teacher's plan and",
         f"one anonymous pack. It does not establish that {TREATMENT} is better; that is the expert",
         "raters' question.\n",
+        _notes_line(run_label),
         f"- **Judge.** {data['judge_model']}",
         f"- **Judgments per candidate.** {data['judges_per_candidate']}",
         f"- **Generation draw.** {data['generation_draw']}",

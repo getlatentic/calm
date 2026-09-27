@@ -14,6 +14,7 @@ import asyncio
 import json
 import os
 import re
+import sys
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from difflib import SequenceMatcher
@@ -24,15 +25,12 @@ from typing import Any
 import dspy
 from dotenv import load_dotenv
 from sqlalchemy import select
-from textbook_corpus_lib import (
-    linked_records_path,
-    linked_subtopic_catalog_path,
-    load_json,
-    load_jsonl,
-)
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # apps/backend root
 
 import app.db.metadata  # noqa: F401
 from app.db.session import AsyncSessionLocal
+from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
 from app.domains.artefacts.types.lesson_plan.drafting.application.precompute import (
     KCPlanningResult,
 )
@@ -68,6 +66,12 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     build_session_context,
 )
 from app.domains.curriculum.models.curriculum import ClassSession
+from scripts.textbook_corpus_lib import (
+    linked_records_path,
+    linked_subtopic_catalog_path,
+    load_json,
+    load_jsonl,
+)
 
 load_dotenv(override=False)
 
@@ -905,7 +909,7 @@ async def _run_final_writer_only_mode(
             core_steps=raw_core_steps,
             evidence_summaries=evidence_summaries,
             request=scaffold.inputs,
-            assessment_items=[],
+            assessment_by_objective={},
         )
         global_draft_latency_ms = round((perf_counter() - global_started_at) * 1000, 1)
 
@@ -1093,6 +1097,7 @@ async def main() -> None:
     args = parse_args()
     _ensure_lm_configured()
 
+    session_context: ComparisonContext | SessionContext
     if args.subtopic_id:
         source_type = "linked_subtopic"
         session_context = _synthetic_context(args.subtopic_id)
@@ -1101,9 +1106,10 @@ async def main() -> None:
         source_type = "session"
         session_id = await _resolve_session_id(args.session_id)
         async with AsyncSessionLocal() as db:
-            session_context = await build_session_context(db, session_id)
-            if session_context is None:
+            resolved = await build_session_context(db, session_id)
+            if resolved is None:
                 raise RuntimeError(f"Session not found: {session_id}")
+            session_context = resolved
     else:
         source_type = "linked_subtopic"
         session_context = _synthetic_context(None)

@@ -18,10 +18,10 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 import time
 import urllib.error
 import urllib.request
+from typing import Any
 
 BASE = "http://localhost:8000"
 HEADERS = {"Content-Type": "application/json", "x-teacher-code": "uncle-tosin"}
@@ -35,7 +35,7 @@ class ApiError(Exception):
         self.detail = detail
 
 
-def api(method: str, path: str, body: dict | None = None, timeout: float = 60.0) -> dict:
+def api(method: str, path: str, body: dict | None = None, timeout: float = 60.0) -> dict[str, Any]:
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(f"{BASE}{path}", data=data, method=method, headers=HEADERS)
     try:
@@ -60,7 +60,7 @@ def generate_plan_with_retry(lesson_period_id: str, attempts: int = 3) -> str:
         try:
             body = {"session_id": lesson_period_id}
             gen = api("POST", "/artefacts/lesson-plans/generate", body, timeout=900)
-            return gen["version_id"]
+            return str(gen["version_id"])
         except ApiError as exc:
             last = exc.detail
             log(f"    generate attempt {attempt}/{attempts} rejected: {exc.detail[:160]}")
@@ -79,7 +79,7 @@ def poll_execution(experiment_id: str, hypothesis: str, *, timeout: float = 1500
         detail = api("GET", f"/experiments/{experiment_id}")
         runs = [e for e in detail.get("executions", []) if e.get("hypothesis") == hypothesis]
         if runs:
-            status = runs[0].get("status", "")
+            status = str(runs[0].get("status", ""))
             if status != last:
                 log(f"      {hypothesis} execution: {status}")
                 last = status
@@ -89,18 +89,21 @@ def poll_execution(experiment_id: str, hypothesis: str, *, timeout: float = 1500
     raise SystemExit(f"  ! timed out waiting for {hypothesis} on {experiment_id}")
 
 
-def latest_succeeded(detail: dict, hypothesis: str) -> str | None:
+def latest_succeeded(detail: dict[str, Any], hypothesis: str) -> str | None:
     for e in detail.get("executions", []):
         if e.get("hypothesis") == hypothesis and e.get("status") == "succeeded":
-            return e.get("execution_id")
+            execution_id = e.get("execution_id")
+            return None if execution_id is None else str(execution_id)
     return None
 
 
-def evidence_candidates(detail: dict) -> list[dict]:
+def evidence_candidates(detail: dict[str, Any]) -> list[dict[str, Any]]:
     return [c for c in detail.get("focal_learner_candidates", []) if c.get("has_evidence")]
 
 
-def run_lesson(lesson: dict, workspace_id: str, focal_n: int, synth_n: int, dry: bool) -> str:
+def run_lesson(
+    lesson: dict[str, Any], workspace_id: str, focal_n: int, synth_n: int, dry: bool
+) -> str:
     title = lesson.get("lesson_title")
     lp = lesson["lesson_period_id"]
     log(f"\n=== Lesson: {title}  (period {lp}) — status={lesson.get('status')} ===")
@@ -113,26 +116,25 @@ def run_lesson(lesson: dict, workspace_id: str, focal_n: int, synth_n: int, dry:
         else:
             log("  [plan] generating (synchronous DSPy, may take minutes)…")
             version_id = generate_plan_with_retry(lp)
-            api(
-                "POST",
-                f"/artefacts/lesson-plans/versions/{version_id}/approve",
-                {"approved_by": "research"},
-            )
-            log(f"  [plan] approved {version_id}")
+            plans = api("GET", f"/content?plan_version_id={version_id}&type=lesson-plan")
+            plan = plans[0]  # type: ignore[index]
+            api("POST", f"/content/{plan['id']}/approvals", {"expected_version": plan["version"]})
+            api("POST", "/content", {"plan_version_id": version_id, "type": "class-test"})
+            log(f"  [plan] approved {version_id}, class test drafted")
     else:
         log(f"  [plan] approved already: {version_id}")
     if dry:
         return "(dry-run)"
 
     # 2. Experiment ----------------------------------------------------------
-    experiment_id = lesson.get("experiment_id")
+    experiment_id = str(lesson.get("experiment_id") or "")
     if not experiment_id:
         created = api(
             "POST",
             "/experiments",
             {"teacher_workspace_id": workspace_id, "plan_version_id": version_id},
         )
-        experiment_id = created["experiment_id"]
+        experiment_id = str(created["experiment_id"])
         log(f"  [experiment] created {experiment_id}")
     else:
         log(f"  [experiment] exists: {experiment_id}")
@@ -227,6 +229,6 @@ def main() -> None:
 
 if __name__ == "__main__":
     try:
-        sys.exit(main())
+        main()
     except ApiError as exc:
         raise SystemExit(f"  ! API error: {exc}") from exc

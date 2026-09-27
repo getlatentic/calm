@@ -27,7 +27,8 @@ def test_metadata_has_new_tables():
     assert "artefacts" in tables
     assert "curriculum_themes" in tables
     assert "knowledge_components" in tables
-    assert "lesson_notes" in tables
+    assert "content_specifications" in tables
+    assert "content_approvals" in tables
     assert "textbook_packets" in tables
     assert "textbook_records" in tables
     assert "textbook_record_subtopics" in tables

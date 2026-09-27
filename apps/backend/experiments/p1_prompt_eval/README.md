@@ -22,7 +22,7 @@ uv run python -m experiments.p1_prompt_eval.dataset
 uv run python -m experiments.p1_prompt_eval.runner
 
 # 3. Author the CANDIDATE prompt under experiments/ (same input/output
-#    fields as PersonaliseStudyPackSectionSignature) and run it:
+#    fields as SectionPersonalisation) and run it:
 uv run python -m experiments.p1_prompt_eval.runner \
   --variant experiments.my_prompt_idea.signature:PersonaliseV3
 

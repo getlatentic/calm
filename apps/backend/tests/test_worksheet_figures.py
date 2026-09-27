@@ -18,14 +18,16 @@ import pytest
 
 from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.domains.artefacts.types.post_class_review_pack.application import manifest_adapter
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    LessonContextForGeneration,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackSection,
+)
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.evaluation.application.worksheet_html import renderer
 from app.domains.evaluation.application.worksheet_html.renderer import render_h1_worksheet_html
-from app.domains.experiments.study_pack.requests import (
-    LessonContextForGeneration,
-    StudyPackBlock,
-    StudyPackSectionOutput,
-)
 from app.shared.tikz_svg import tikz_available, tikz_to_svg
 from experiments.h1_condition_eval.rater_packets import _manifest_steps
 
@@ -117,12 +119,12 @@ def test_a_stored_pack_keeps_its_drawing_through_the_round_trip() -> None:
     did not write it, so a pack came back from storage with a caption where a
     construction had been — and nothing downstream could ever draw it again.
     """
-    section = StudyPackSectionOutput(
+    section = ReviewPackSection(
         section_id="objective:lo-1",
         title="Parallel lines",
         lesson_objective_id="lo-1",
         blocks=[
-            StudyPackBlock(
+            ReviewPackBlock(
                 block_id="objective:lo-1:b0",
                 block_type="visual",
                 lesson_objective_id="lo-1",

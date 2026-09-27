@@ -3,6 +3,21 @@
 app_user: ptt
 app_root: /opt/plan-to-tutor
 
+# ── Instance ────────────────────────────────────────────────────────────────
+# One host can carry more than one instance (production and staging), each an
+# inventory host of its own. These names keep the instances apart on the box;
+# the defaults are production's. A second instance also sets its own app_root,
+# backend_port, server_name, db_name, db_user, db_backup_unit and
+# retired_units: [] (host_vars/greencloud-staging.yml is the example).
+deploy_env: production # production deploys a release tag only (see release_tag)
+api_service: ptt-api # the systemd unit of the API
+nginx_site: plan-to-tutor # /etc/nginx/sites-available/<nginx_site>.conf
+
+# Secrets live in <vault_file>, one encrypted file per instance (gitignored).
+# The play loads the file of the host it runs on, so an instance can never
+# receive the secrets of another.
+vault_file: "{{ playbook_dir }}/{{ inventory_hostname }}.vault.yml"
+
 # ── Shared-host safety ──────────────────────────────────────────────────────
 # Defaults assume a DEDICATED box. On a host that already runs other apps,
 # override both to false (e.g. in host_vars): the app then runs as an existing
@@ -12,11 +27,16 @@ manage_app_user: true
 manage_default_site: true
 
 # ── Code delivery (git only) ────────────────────────────────────────────────
-# The server clones/pulls repo_url on each deploy. Push the branch first, and
+# The server clones/pulls repo_url on each deploy. Push the ref first, and
 # (for a private repo) add a read-only deploy key to the box — generate one as
 # the app user and add the public key under the repo's Settings → Deploy keys.
 repo_url: git@github.com:tosinamuda/lpcg.git
 repo_branch: main
+# A tag on origin, e.g. -e release_tag=v2026.09.26. Production requires one;
+# any other instance deploys it instead of repo_branch when it is set.
+release_tag: ""
+release_tag_pattern: '^v[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$'
+deploy_ref: "{{ release_tag if release_tag | length > 0 else repo_branch }}"
 
 # ── Public entry point (API only) ───────────────────────────────────────────
 # The frontend is a separate static SPA on Cloudflare Pages/Workers — this
@@ -40,7 +60,7 @@ certbot_email: "{{ lookup('env', 'PTT_CERTBOT_EMAIL') | default('CHANGE_ME', tru
 acme_webroot: /var/www/letsencrypt
 
 # ── CORS ────────────────────────────────────────────────────────────────────
-# Comma/whitespace-separated origin PATTERNS the API allows (app/cors.py).
+# Comma/whitespace-separated origin PATTERNS the API allows (src/app/cors.py).
 # Each is an exact origin or a `*` wildcard, e.g.
 #   "https://app.example.com, https://*.example.pages.dev, http://localhost:*"
 # `*` matches one or more non-slash chars; a scheme-less pattern matches http
@@ -51,7 +71,6 @@ cors_allowed_origins: ""
 
 # ── Service ports (localhost-only; nginx is the sole public listener) ───────
 backend_port: 8000
-flower_port: 5555 # never proxied — reach it via an SSH tunnel
 
 # ── MySQL ─────────────────────────────────────────────────────────────────
 # Native install listens on 3306. The dedicated database is the namespace
@@ -61,17 +80,20 @@ db_user: plan_to_tutor
 db_password: CHANGE_ME # put the real value in an ansible-vault file
 db_port: 3306
 
-# ── Redis / Celery ──────────────────────────────────────────────────────────
-redis_url: redis://localhost:6379/0
 
-# ── LLM provider (copy real values from apps/backend/.env) ──────────────────
-openrouter_api_key: CHANGE_ME # vault this too
-dspy_model: CHANGE_ME
+# ── LLM provider ─────────────────────────────────────────────────────────────
+# The generator's key on Bedrock mantle (HOSTS in src/app/infra/llm_models.py).
+# The models themselves are set in code. Vault it.
+bedrock_mantle_api_key: CHANGE_ME
+
+# ── Hugging Face (the seed chain fetches the gated MSc study datasets) ──────
+# A read token from an account granted access to tosinamuda/ng-jss1-math-*. Vault it.
+hf_token: CHANGE_ME
 
 # ── One-time data ───────────────────────────────────────────────────────────
 # Run the fresh-DB seed chain (scripts/seed_all.py) after migrations. Leave
 # false after the first successful run; the seeds are idempotent but there is no
 # reason to re-run them on every deploy.
 # Exception: re-run scripts/seed_casbin_policies.py whenever the authz
-# matrix in data_migrations/casbin_policy_seed.py changes.
+# matrix in migrations/data/casbin_policy_seed.py changes.
 run_seeds: false

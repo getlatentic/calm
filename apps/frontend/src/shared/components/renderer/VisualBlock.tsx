@@ -1,12 +1,9 @@
-import Markdown from "react-markdown";
-import remarkBreaks from "remark-breaks";
-import remarkMath from "remark-math";
-import rehypeKatex from "rehype-katex";
-
 import { VisualBlock as VisualBlockType } from "@/shared/types/lesson-schema";
 import { localFigureSrc } from "@/shared/utils/figure-url";
+import { stripSourceCitations } from "@/shared/utils/strip-source-citations";
 
-import { prepareBlockMarkdown } from "./prepareBlockMarkdown";
+import { RichText } from "./RichText";
+import { TikzFigure } from "./TikzFigure";
 
 export function VisualBlock({ block }: { block: VisualBlockType }) {
   return (
@@ -22,6 +19,8 @@ export function VisualBlock({ block }: { block: VisualBlockType }) {
             if (block.url && image.src !== block.url) image.src = block.url;
           }}
         />
+      ) : block.variant === "diagram_tikz" && block.source_tikz ? (
+        <TikzFigure source={block.source_tikz} caption={block.caption} />
       ) : block.variant === "image" ? (
         <div className="flex h-32 w-full items-center justify-center rounded bg-(--sunken) text-(--faint)">
           No image available
@@ -29,9 +28,7 @@ export function VisualBlock({ block }: { block: VisualBlockType }) {
       ) : null}
       {/* TODO: Implement Clock/NumberLine diagrams */}
       <div className="mt-2 text-sm text-[color:var(--muted)] italic prose prose-sm max-w-none">
-        <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeKatex]}>
-          {prepareBlockMarkdown(block.caption || "")}
-        </Markdown>
+        <RichText text={block.caption || ""} prepare={stripSourceCitations} />
       </div>
     </div>
   );

@@ -251,7 +251,9 @@ def verify_corpus(packet_id: str | None = None) -> dict[str, Any]:
 
 def build_expected_snapshot(packet_id: str | None = None) -> dict[str, Any]:
     packets = iter_packets(packet_id=packet_id)
-    packet_ids = sorted(packet.get("packet_id") for packet in packets if packet.get("packet_id"))
+    packet_ids = sorted(
+        str(found_id) for packet in packets if (found_id := packet.get("packet_id"))
+    )
     record_ids: list[str] = []
     record_subtopic_pairs: set[tuple[str, str]] = set()
 

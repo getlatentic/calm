@@ -19,17 +19,15 @@ from types import SimpleNamespace
 from typing import cast
 
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.experiments.application.packet_export_service import (
     PacketExportApplicationService,
     _h1_condition_is_teacher_gated,
 )
+from app.domains.experiments.application.packet_export_store import PacketExportStore
 from app.domains.experiments.domain.types import Hypothesis
-from app.domains.experiments.infrastructure.repository import ExperimentRepository
-from app.domains.experiments.study_pack.profiles import condition_codes
+from app.domains.experiments.review_pack_study.conditions.profiles import condition_codes
 
-DB = cast(AsyncSession, object())
 H1_CODES = [code.value for code in condition_codes(Hypothesis.H1)]
 
 
@@ -39,9 +37,20 @@ class FakeRepo:
     def __init__(self) -> None:
         self.saved_packets: list[object] | None = None
 
-    async def save_packets(self, db: AsyncSession, *, packets: list[object]) -> list[object]:
+    async def save_packets(self, *, packets: list[object]) -> list[object]:
         self.saved_packets = packets
         return packets
+
+
+class FakeStore:
+    def __init__(self, packet_exports: FakeRepo) -> None:
+        self.packet_exports = packet_exports
+
+    async def commit(self) -> None:
+        return None
+
+    async def rollback(self) -> None:
+        return None
 
 
 def _run(code: str) -> SimpleNamespace:
@@ -58,7 +67,7 @@ def _pack_ids(generated: set[str]) -> dict[str, str]:
 
 def _service() -> tuple[PacketExportApplicationService, FakeRepo]:
     repo = FakeRepo()
-    service = PacketExportApplicationService(repository=cast(ExperimentRepository, repo))
+    service = PacketExportApplicationService(cast(PacketExportStore, FakeStore(repo)))
     return service, repo
 
 
@@ -73,7 +82,6 @@ async def test_export_excludes_unapproved_c4_and_ships_c0_to_c3() -> None:
     service, repo = _service()
     execution = SimpleNamespace(id=uuid.uuid4(), hypothesis="H1")
     packets = await service._export_h1_packets(
-        db=DB,
         execution=cast("object", execution),
         condition_runs=ALL_RUNS,
         pack_ids=_pack_ids({"C0", "C1", "C2", "C3", "C4"}),
@@ -89,7 +97,6 @@ async def test_export_excludes_c4_even_when_approved() -> None:
     service, _ = _service()
     execution = SimpleNamespace(id=uuid.uuid4(), hypothesis="H1")
     packets = await service._export_h1_packets(
-        db=DB,
         execution=cast("object", execution),
         condition_runs=ALL_RUNS,
         pack_ids=_pack_ids({"C0", "C1", "C2", "C3", "C4"}),

@@ -5,7 +5,7 @@ reaches the generation request or the prompt. That guarantee is worth nothing if
 the context re-enters afterwards, so this suite audits the rest of the chain:
 
     generated section -> normalise_section / _append_grounded_figures
-                      -> pack_payload           (ExperimentConditionRun.generated_pack)
+                      -> generated_pack_record           (ExperimentConditionRun.generated_pack)
                       -> review_pack_manifest   (Artefact.manifest — what raters read)
                       -> flat rating rows       (the analysis dataset)
 
@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import random
 from datetime import datetime, timezone
-from typing import Any, cast
 
 import pytest
 
@@ -28,19 +27,26 @@ from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
     review_pack_manifest_to_sections,
 )
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    ObjectiveLearnerState,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.condition_run_artefact import (  # noqa: E501  # noqa: E501
+    review_pack_manifest,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
+    build_base_review_pack_generator,
+    build_review_pack_personaliser,
+)
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.evaluation.application.export_schemas import H1RatingRow, H2RatingRow
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.artefact_projection import (
-    pack_payload,
-    review_pack_manifest,
+from app.domains.experiments.infrastructure.generated_review_pack_record import (
+    generated_pack_record,
 )
-from app.domains.experiments.study_pack.profiles import profile_for
-from app.domains.experiments.study_pack.requests import (
-    ObjectiveLearnerState,
-    StudyPackSectionOutput,
-)
-from app.domains.experiments.study_pack.service import ConditionedStudyPackService
+from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from tests.condition_leakage_support import (
     DESIGN,
     EVIDENCE,
@@ -53,10 +59,10 @@ from tests.condition_leakage_support import (
     STEP,
     CanaryPlan,
     EchoModel,
-    SilentCritic,
     build_canary_plan,
     classes_in,
     fuzz_seeds,
+    stand_in_collaborators,
 )
 
 _CREATED_AT = datetime(2026, 8, 10, tzinfo=timezone.utc)
@@ -82,20 +88,14 @@ async def _run_condition(
 ) -> tuple[dict, dict, EchoModel]:
     """Generate + project one H1 condition exactly as the runner persists it."""
     echo = model or EchoModel()
-    service = ConditionedStudyPackService(
-        generator=cast(Any, echo),
-        personaliser=cast(Any, echo),
-        critic=cast(Any, SilentCritic()),
-    )
+    generator = build_base_review_pack_generator(stand_in_collaborators(echo))
     # A forked condition (C4) never generates: it persists its source's result.
     profile = profile_for(Hypothesis.H1, code)
-    source = profile_for(Hypothesis.H1, profile.reuses_generation_from or code)
-    result = await service.generate_base(
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
+    source = profile_for(Hypothesis.H1, profile.generated_by)
+    result = await generator.generate(
         session_plan=plan.view,
-        profile=source,
-        source_excerpts=plan.source_excerpts,
+        policy=source,
+        sources=plan.sources,
     )
     manifest = review_pack_manifest(
         result,
@@ -105,7 +105,7 @@ async def _run_condition(
         student_id=None,
         created_at=_CREATED_AT,
     )
-    return pack_payload(result), manifest, echo
+    return generated_pack_record(result), manifest, echo
 
 
 @pytest.mark.asyncio
@@ -156,8 +156,8 @@ def _visual_urls(manifest: dict) -> list[str]:
     ]
 
 
-def _sections_from(payload: dict) -> list[StudyPackSectionOutput]:
-    return [StudyPackSectionOutput.model_validate(raw) for raw in payload["sections"]]
+def _sections_from(payload: dict) -> list[ReviewPackSection]:
+    return [ReviewPackSection.model_validate(raw) for raw in payload["sections"]]
 
 
 @pytest.mark.asyncio
@@ -189,14 +189,8 @@ async def test_p1_pack_carries_learner_state_but_no_extra_plan_context(seed: int
     base_sections = _sections_from(base_payload)
     objective_ids = sorted({section.lesson_objective_id for section in base_sections})
     echo = EchoModel(marker="p1-marker")
-    service = ConditionedStudyPackService(
-        generator=cast(Any, echo),
-        personaliser=cast(Any, echo),
-        critic=cast(Any, SilentCritic()),
-    )
-    result = await service.personalise(
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
+    personaliser = build_review_pack_personaliser(stand_in_collaborators(echo))
+    result = await personaliser.personalise(
         session_plan=plan.view,
         base_sections=base_sections,
         learner_states={
@@ -207,8 +201,8 @@ async def test_p1_pack_carries_learner_state_but_no_extra_plan_context(seed: int
         },
         base_pack_id="AT-C3",
         focal_learner_id="STU-1",
-        profile=profile_for(Hypothesis.H2, ConditionCode.P1),
-        source_excerpts=plan.source_excerpts,
+        policy=profile_for(Hypothesis.H2, ConditionCode.P1),
+        sources=plan.sources,
     )
     manifest = review_pack_manifest(
         result,
@@ -271,7 +265,7 @@ async def test_p1_built_from_a_manifest_recovered_base_leaks_nothing_new(seed: i
     """H2 starts from a manifest, not from a generation result.
 
     Production recovers the approved base pack out of the stored artefact
-    (``c4_governance_service``), so a leak introduced by that recovery — or a
+    (``c4_base_pack``), so a leak introduced by that recovery — or a
     context class silently gained or dropped crossing the manifest boundary —
     is invisible to a test that hands ``personalise`` the raw sections. This
     drives the real recovery.
@@ -289,14 +283,8 @@ async def test_p1_built_from_a_manifest_recovered_base_leaks_nothing_new(seed: i
 
     objective_ids = sorted({section.lesson_objective_id for section in recovered})
     echo = EchoModel(marker="p1-from-manifest")
-    service = ConditionedStudyPackService(
-        generator=cast(Any, echo),
-        personaliser=cast(Any, echo),
-        critic=cast(Any, SilentCritic()),
-    )
-    result = await service.personalise(
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
+    personaliser = build_review_pack_personaliser(stand_in_collaborators(echo))
+    result = await personaliser.personalise(
         session_plan=plan.view,
         base_sections=recovered,
         learner_states={
@@ -307,8 +295,8 @@ async def test_p1_built_from_a_manifest_recovered_base_leaks_nothing_new(seed: i
         },
         base_pack_id="AT-C3",
         focal_learner_id="STU-1",
-        profile=profile_for(Hypothesis.H2, ConditionCode.P1),
-        source_excerpts=plan.source_excerpts,
+        policy=profile_for(Hypothesis.H2, ConditionCode.P1),
+        sources=plan.sources,
     )
     manifest = review_pack_manifest(
         result,

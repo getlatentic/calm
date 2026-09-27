@@ -53,7 +53,10 @@ export const useSyntheticProgress = (experimentId: string | null) => {
       const payload = parse(event.data);
       if (!payload?.flow) return;
       setState((prev) => ({ ...prev, [payload.flow]: payload }));
-      if (payload.type === "done") {
+      // A flow ends in exactly one terminal event: "done" when it succeeded, "error"
+      // when it did not. A partially failed generation still wrote packs, so both
+      // refresh the dependent caches.
+      if (payload.type === "done" || payload.type === "error") {
         void queryClient.invalidateQueries({ queryKey: ["experimentRatings", experimentId] });
         void queryClient.invalidateQueries({ queryKey: ["experimentStatistics", experimentId] });
         void queryClient.invalidateQueries({ queryKey: ["experiment", experimentId] });

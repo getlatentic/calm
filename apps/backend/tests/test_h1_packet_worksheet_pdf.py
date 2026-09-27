@@ -8,11 +8,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.db.deps import get_db
+from app.domains.evaluation.api import routes as evaluation_routes
 from app.domains.evaluation.application.h1_worksheet_pdf import (
     _pdf_safe,
     render_h1_packet_worksheet_pdf,
 )
-from app.domains.evaluation.application.service import EvaluationApplicationService
 from app.main import app
 from app.shared import authz
 from app.shared.auth import Actor, get_actor
@@ -132,7 +132,7 @@ def test_download_h1_packet_worksheet_returns_pdf_attachment(monkeypatch) -> Non
     async def _fake_db():
         yield SimpleNamespace()
 
-    async def _fake_export(self, *, db, evaluation_packet_id, rater_id):
+    async def _fake_export(_packets, *, evaluation_packet_id, rater_id):
         return b"%PDF-1.4\n%worksheet", "EPK-TEST-worksheet.pdf"
 
     # The download route is guarded by ``requires(obj="rating:*", act="read")``;
@@ -141,11 +141,7 @@ def test_download_h1_packet_worksheet_returns_pdf_attachment(monkeypatch) -> Non
     app.dependency_overrides[get_actor] = lambda: _TEST_RATER
     monkeypatch.setattr(authz, "enforce", _noop_enforce)
     app.dependency_overrides[get_db] = _fake_db
-    monkeypatch.setattr(
-        EvaluationApplicationService,
-        "export_h1_packet_worksheet",
-        _fake_export,
-    )
+    monkeypatch.setattr(evaluation_routes, "generate_h1_worksheet", _fake_export)
 
     response = client.get(
         "/evaluation/h1/packets/EPK-TEST/worksheet.pdf",

@@ -13,7 +13,7 @@ import { clearAuthCode, setAuthCode } from "@/shared/lib/auth";
  * role-appropriate workspace. If the caller is already authenticated, we jump
  * straight there — there's nothing to do on this page.
  *
- * Visual cues are borrowed from ``docs/source-of-truth/design-system.html`` —
+ * Visual cues are borrowed from ``docs/design-system.html`` —
  * eyebrow → display headline → lede on the left, sign-in card on the right, a
  * single editorial serif line for the research-grade voice, sharp 0px corners
  * and hairline framing throughout (no shadows, no gradients).
@@ -85,29 +85,29 @@ export default function HomePage() {
               review-note quality.
             </h1>
             <p className="max-w-[60ch] text-[17px] leading-relaxed text-(--ink-2)">
-              Teachers&apos; lesson plans drive personalised review notes for each
+              Teachers&apos; lesson plans drive personalised revision notes for each
               student. This workspace is where we author the plans, generate the
               notes, route them to expert teachers for rating, and learn what makes
-              a review note useful.
+              a revision note useful.
             </p>
             <dl className="hidden max-w-[60ch] gap-x-6 gap-y-3 border-t border-(--line) pt-5 text-sm leading-relaxed text-(--ink-2) sm:grid sm:grid-cols-2">
               <div>
                 <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)">
                   Teachers
                 </dt>
-                <dd>Author lesson plans, approve the review notes for your class.</dd>
+                <dd>Author lesson plans, approve the revision notes for your class.</dd>
               </div>
               <div>
                 <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)">
                   Raters
                 </dt>
-                <dd>Rate generated review notes against rubric criteria.</dd>
+                <dd>Rate generated revision notes against rubric criteria.</dd>
               </div>
               <div>
                 <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)">
                   Students
                 </dt>
-                <dd>Take exit assessments and read your approved review notes.</dd>
+                <dd>Take exit assessments and read your approved revision notes.</dd>
               </div>
               <div>
                 <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)">

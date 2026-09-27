@@ -38,12 +38,54 @@ TITLE_TAG = re.compile(r"\s*\*\(.*?objective.*\)\*\s*$", re.IGNORECASE)
 
 
 def _frozen() -> list[dict]:
+    """The eval set with each note read as the TRANSCRIPTION wrote it.
+
+    Everything here compares the generation copy against what she was transcribed as
+    writing, so the baseline has to survive a re-freeze. Once ``eval_set.json`` is frozen
+    from the documents, ``note`` is the generation copy and comparing against it would
+    compare a file with itself — 39 visible additions become 0 and every declaration goes
+    quiet. ``note_frozen`` is the transcription, carried forward for exactly this.
+    """
     cases: list[dict] = json.loads(EVAL_SET_PATH.read_text())["cases"]
+    for case in cases:
+        for step in case["plan"]["steps"]:
+            if step.get("note_frozen"):
+                step["note"] = step["note_frozen"]
     return cases
 
 
 def note_path(lesson: str, step_id: str) -> Path:
     return CLEAN_DIR / lesson / f"{step_id}.md"
+
+
+#: What each ``--note-source`` actually is, spelled out. "clean" badly understates the
+#: second one — it is not tidied prose, it is a corrected and research-enhanced corpus —
+#: and the flag cannot be renamed without invalidating every recorded fingerprint. So the
+#: word stays and the meaning gets printed beside it, everywhere a run or a rating is
+#: reported.
+NOTE_SOURCES = {
+    "raw": (
+        "RAW — the frozen transcription, UNCORRECTED. Review commentary still in the "
+        "prose, figures as first drawn, drawings unlabelled. Not what the study intends "
+        "a condition to read."
+    ),
+    "clean": (
+        "CLEAN — notes-clean/, hand-corrected and research-enhanced: review commentary "
+        "removed, every drawing labelled and captioned, figures redrawn where they "
+        "contradicted the method, procedures completed. Each edit declared in "
+        "note_editorial.DECLARED_ADDITIONS."
+    ),
+}
+
+
+def describe_note_source(source: str) -> str:
+    """The note source in words, for anything a person reads.
+
+    Both judged runs recorded ``raw`` and nothing said so where anyone would look — the
+    fingerprint holds it as a SHA-256, which is unreadable by design. A number measured
+    on the uncorrected transcription must say so on its face.
+    """
+    return NOTE_SOURCES.get(source, f"UNKNOWN note source {source!r}")
 
 
 def export() -> int:
@@ -130,7 +172,7 @@ def _paragraphs(text: str) -> list[str]:
 
 def _cleaned_source(lesson: str) -> Path | None:
     for candidate in (
-        TRANSCRIPT / f"Dataset/transcripts/{lesson}/teacher-cleaned.md",
+        TRANSCRIPT / f"Dataset/private/study-record/transcripts/{lesson}/teacher-cleaned.md",
         TRANSCRIPT / f"Supplements/{lesson}/teacher-supplement.md",
     ):
         if candidate.exists():
@@ -242,6 +284,44 @@ DECLARED_ADDITIONS: dict[tuple[str, str], tuple[str, str]] = {
     # supplement, whose note was extracted from Siyavula 13.6; her own week-5 pages were
     # captured in 2026-08 and write the prism formula out in full, so the generation copy
     # is the note unedited.
+    #
+    # The four entries below are one edit made across four files: every drawing in the
+    # corpus can now be named. `**fig-NN.**` labels let a pack refer to a figure, and 21
+    # of the 38 drawings had none, all of them on these two lessons.
+    ("t3-w02", "step-t3w02-02"): (
+        "1c9cb46866df",
+        "fig-01 to fig-03: labels prepended to descriptions each drawing already "
+        "carried, so a pack can refer to them. Plus fig-03's parallelogram CORRECTED: "
+        "it said a double arrow on the horizontals and a single on the slanted sides, "
+        "and the drawing is the other way round — one arrowhead on each horizontal, two "
+        "on each slanted side. The arrows are what mark which pair is parallel to which, "
+        "so inverted they told the model the wrong thing about a figure it cannot see. "
+        "Pre-existing, and it survived the caption pass on this lesson.",
+    ),
+    ("t3-w02", "step-t3w02-03"): (
+        "c3cf0790ba44",
+        "fig-04: LABEL ONLY, prepended to the description of the two labelled circles "
+        "that was already there.",
+    ),
+    ("t3-w02", "step-t3w02-04"): (
+        "abe94cc2b230",
+        "fig-05 to fig-14: DESCRIPTIONS WRITTEN. These ten drawings had none — six sat "
+        "directly under their problem heading and four under a Solution marker. Each "
+        "TikZ was compiled and the rendered figure read, then described by what it "
+        "shows and what is marked on it, in the register of the captions she has "
+        "elsewhere. Nothing is inferred from the surrounding text: fig-12 says a rope "
+        "wound round an upright cylinder because that is what the drawing shows.",
+    ),
+    ("t3-w04", "step-t3w04-02"): (
+        "f74c110beb0b",
+        "fig-01 and fig-02: LABELS ONLY, prepended to the cube and cuboid descriptions "
+        "already in the file.",
+    ),
+    ("t3-w04", "step-t3w04-03"): (
+        "844150f14ee6",
+        "fig-03 to fig-07: LABELS ONLY, prepended to the four pyramid descriptions and "
+        "the cone description already in the file.",
+    ),
     ("t3-w06", "step-t3w06-04"): (
         "be31bca58ea8",
         "Bisection steps 5-6 and the midpoint label $M$. Her numbered steps end at "
@@ -251,7 +331,7 @@ DECLARED_ADDITIONS: dict[tuple[str, str], tuple[str, str]] = {
         "at $90^\\circ$. $M$ names the crossing the figure marks but never labelled.",
     ),
     ("t3-w06", "step-t3w06-02"): (
-        "5cfd2e65c93f",
+        "96ca2ceee863",
         "Captions rewritten to describe what IS drawn, dropping the sentences that "
         "recorded what the drawing fails to label — those belong in the review copy. "
         "Plus fig-03 and fig-05 REDRAWN: her set squares there have no right angle "
@@ -265,9 +345,11 @@ DECLARED_ADDITIONS: dict[tuple[str, str], tuple[str, str]] = {
         "and asserting a 45-degree hypotenuse the note never claims. fig-02's caption "
         "corrected 2026-08-09: it described the mark as the angle where the ruler's edge "
         "meets $AB$, which is what made these panels look wrong. The mark is the set "
-        "square's OWN right angle, between the edge lying along $AB$ and the edge rising "
-        "from it — nothing to do with the ruler, which is only the guide the square "
-        "slides along.",
+        "square's OWN right angle, between the edge lying along $AB$ and the edge running "
+        "DOWN from it — nothing to do with the ruler, which is only the guide the square "
+        "slides along. That 2026-08-09 wording said 'rising', and the square is drawn "
+        "below $AB$: every vertex of it has $y \\le 0$, and fig-01 describes the same edge "
+        "as running down. Corrected 2026-08-19.",
     ),
     # The perpendicular half of what used to be one merged step. When her objective (i)
     # was split into two — parallel, perpendicular — her own six-step Presentation was
@@ -275,9 +357,15 @@ DECLARED_ADDITIONS: dict[tuple[str, str], tuple[str, str]] = {
     # its parallel-line sibling: captions describing what IS drawn, and fig-09's foot
     # labelled Q, which her own item 3 names but her drawing leaves unmarked.
     ("t3-w06", "step-t3w06-03"): (
-        "e5156d230d8e",
+        "816648f33966",
         "Captions rewritten to describe what IS drawn, dropping the sentences that "
-        "recorded what the drawing fails to label — those belong in the review copy.",
+        "recorded what the drawing fails to label — those belong in the review copy. "
+        "Plus fig-08 REDRAWN, which that pass did not do: its caption named a "
+        "'right-angled triangle' and the drawn one measures 56.58/36.29/87.14, so the "
+        "caption asserted the very thing `geometry_audit/findings.md` says the figure "
+        "does not show. Steps 2 and 3 name a hypotenuse and a 'third edge', and only a "
+        "real right angle, marked, lets a reader tell them apart. The upright edge now "
+        "stands square on the base with the mark at that corner.",
     ),
     ("t3-w06", "step-t3w06-05"): (
         "f9ac0b5705b4",
@@ -288,9 +376,13 @@ DECLARED_ADDITIONS: dict[tuple[str, str], tuple[str, str]] = {
         "'on each side of the middle'.",
     ),
     ("t3-w06", "step-t3w06-06"): (
-        "935321fd2351",
+        "60a9fa49a8b6",
         "fig-14's caption, rewritten to state which arc is swung from where. The frozen "
-        "wording named neither centre, and the coordinates settle it.",
+        "wording named neither centre, and the coordinates settle it. Plus fig-14 "
+        "REDRAWN, which that pass did not do: the caption it produced says the arc is "
+        "'swung from $B$ through $X$', and as drawn it began at 5 degrees — 0.45 units "
+        "clear of the line — so it never cut $BC$ at $X$ at all. One number: the arc now "
+        "starts at 0 degrees and springs from $X$, which is what step 1 says it does.",
     ),
 }
 

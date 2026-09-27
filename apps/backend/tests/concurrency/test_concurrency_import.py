@@ -26,6 +26,9 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationRater,
     EvaluationRating,
 )
+from app.domains.evaluation.infrastructure.sqlalchemy_evaluation_store import (
+    SqlAlchemyEvaluationStore,
+)
 from app.domains.experiments.domain import PacketStatus
 
 pytestmark = pytest.mark.asyncio
@@ -61,7 +64,9 @@ async def test_concurrent_import_same_rater_and_rating_converges(
     )
 
     async def op(session, _i):
-        return await RatingImportApplicationService().import_ratings(db=session, rows=[row])
+        return await RatingImportApplicationService(
+            SqlAlchemyEvaluationStore(session)
+        ).import_ratings(rows=[row])
 
     # Every import should converge (no error expected) — the dup rater/rating races
     # resolve to the winner's rows.

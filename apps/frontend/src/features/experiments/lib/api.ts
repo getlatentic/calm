@@ -1,4 +1,7 @@
+import type { JobAccepted } from "@/shared/api/jobs";
 import { API_BASE_URL, apiFetch, apiFetchBlob } from "@/shared/api/client";
+import { approveContent, findContent } from "@/features/content/api/content";
+import type { ContentItem } from "@/features/content/types";
 
 import {
   ExperimentApprovedVersion,
@@ -163,9 +166,18 @@ export const createExperiment = async (payload: ExperimentCreateRequest) =>
     body: JSON.stringify(payload),
   });
 
-/** Author the experiment's OWN plan (the assigned teacher; mints a fresh plan). */
+/** The job kind that drafts an experiment's own plan, as the server names it. */
+export const AUTHOR_EXPERIMENT_PLAN = "experiments.author_plan";
+
+/** The job kind that runs one execution (H1's build of the class note, or H2); its subject is the execution. */
+export const RUN_CONDITIONED_EXECUTION = "experiments.run_conditioned_execution";
+
+/**
+ * Queue the experiment's OWN plan draft (the assigned teacher; mints a fresh plan). Answers
+ * with the job drafting it, or the one already drafting it; its subject is the experiment.
+ */
 export const authorExperimentPlan = async (experimentId: string) =>
-  apiFetch<ExperimentSummary>(`/experiments/${encodeURIComponent(experimentId)}/plan`, {
+  apiFetch<JobAccepted>(`/experiments/${encodeURIComponent(experimentId)}/plan`, {
     method: "POST",
   });
 
@@ -433,22 +445,12 @@ export const getExperimentStory = async (
   apiFetch<ExperimentStory>(`/experiments/${encodeURIComponent(experimentId)}/story`);
 
 /**
- * Teacher action: generate the class review note for an accepted lesson (kicks
+ * Teacher action: generate the class revision note for an accepted lesson (kicks
  * off the background build). Returns the refreshed experiment view.
  */
 export const createReviewNote = async (experimentId: string): Promise<ExperimentSummary> =>
   apiFetch<ExperimentSummary>(
     `/experiments/${encodeURIComponent(experimentId)}/review-note`,
-    { method: "POST" },
-  );
-
-/**
- * Teacher action: create the exit assessment for an accepted lesson (generates
- * the diagnostic items). Returns the count of items written.
- */
-export const createAssessment = async (planVersionId: string): Promise<{ items_written: number }> =>
-  apiFetch<{ items_written: number }>(
-    `/assessments/exit-assessment/${encodeURIComponent(planVersionId)}/generate`,
     { method: "POST" },
   );
 
@@ -473,13 +475,19 @@ export const listAssessmentStatus = async (
 };
 
 /** Teacher action: release (send) the lesson's assessment to students. */
-export const sendAssessment = async (planVersionId: string): Promise<AssessmentStatus> =>
-  apiFetch<AssessmentStatus>(
-    `/assessments/exit-assessment/${encodeURIComponent(planVersionId)}/release`,
-    { method: "POST" },
+/**
+ * Send the lesson's class test to students: approving its current version, so the approval
+ * is kept. Refused if the questions changed since they were loaded.
+ */
+export const sendAssessment = async (planVersionId: string): Promise<ContentItem> => {
+  const classTest = (await findContent(planVersionId)).find(
+    (item) => item.type === "class-test",
   );
+  if (!classTest) throw new Error("This lesson has no class test to send.");
+  return approveContent(classTest.id, classTest.version);
+};
 
-/** One per-student review note awaiting the teacher's approval (queue-count shape). */
+/** One per-student revision note awaiting the teacher's approval (queue-count shape). */
 export type PendingStudentNote = {
   artefact_id: string;
   plan_version_id: string;
@@ -487,7 +495,7 @@ export type PendingStudentNote = {
 };
 
 /**
- * The teacher's pending per-student review notes across all their lessons,
+ * The teacher's pending per-student revision notes across all their lessons,
  * scoped server-side to the classes they teach. Used to light up the per-student
  * review steps on the lesson-prep queue (grouped by plan_version_id).
  */

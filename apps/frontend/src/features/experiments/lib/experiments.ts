@@ -49,6 +49,13 @@ export type ExperimentReadiness = {
   /** The class base-pack artefact the teacher reviews + accepts (null before it
    *  has been generated). The teacher's review page links to this id. */
   base_pack_artefact_id?: string | null;
+  /** H2's base: the first draw's C3 pack, approved programmatically in C4's place. */
+  h2_base_pack_artefact_id?: string | null;
+  h2_base_approved?: boolean;
+  /** The lesson's newest lesson note, and whether the teacher has approved it. The
+   *  class revision note is grounded in it, so it waits for the approval. */
+  lesson_note_artefact_id?: string | null;
+  lesson_note_approved?: boolean;
   learner_evidence_ready: boolean;
   h2_ready: boolean;
 };
@@ -382,7 +389,6 @@ export type DiagnosticQuestions = {
 /** Execution launch payload. */
 export type ExperimentExecutionCreateRequest = {
   hypothesis: Hypothesis;
-  focal_case_count?: number;
   runtime_snapshot?: Record<string, unknown>;
 };
 
@@ -427,7 +433,11 @@ export type EvaluationPacket = {
 };
 
 /** Structured failure category set by the backend worker (null unless failed). */
-export type ExecutionErrorCategory = "inputs_missing" | "persistence" | "generation";
+export type ExecutionErrorCategory =
+  | "inputs_missing"
+  | "persistence"
+  | "generation"
+  | "cancelled";
 
 /** Execution detail shown in the experiment page. */
 export type ExperimentExecution = {
@@ -436,9 +446,8 @@ export type ExperimentExecution = {
   hypothesis: Hypothesis;
   attempt_number: number;
   status: ExecutionStatus | string;
-  focal_case_count?: number | null;
-  started_at?: string | null;
-  finished_at?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
   error_message?: string | null;
   /** Why it failed, classified server-side by exception type. */
   error_category?: ExecutionErrorCategory | string | null;

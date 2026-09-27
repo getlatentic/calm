@@ -11,9 +11,9 @@ Rows / links that fail are reported and skipped, never silently dropped.
 
 Usage:
     cd apps/backend
-    # offline structural check, no DB / Docker needed:
+    # offline structural check, no DB needed:
     uv run python scripts/seed_ao_textbook_linkage.py --validate-only
-    # seed everything (Docker up, textbook records already seeded):
+    # seed everything (MySQL up, textbook records already seeded):
     uv run python scripts/seed_ao_textbook_linkage.py
     # seed a single subtopic:
     uv run python scripts/seed_ao_textbook_linkage.py --subtopic <subtopic_id>
@@ -158,7 +158,10 @@ def validate_row_structure(payload: dict[str, Any]) -> RowReport:
 
 
 def load_row(path: Path) -> dict[str, Any]:
-    return json.loads(path.read_text(encoding="utf-8"))
+    row = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(row, dict):
+        raise ValueError(f"Expected a JSON object: {path}")
+    return row
 
 
 def run_validate_only(paths: list[Path]) -> int:
@@ -206,6 +209,7 @@ async def run_seed(paths: list[Path], source_dir: Path) -> int:
     import app.db.metadata  # noqa: F401 - register models
     from app.db.session import AsyncSessionLocal
     from app.domains.curriculum.models.curriculum import CurriculumSubtopic
+    from app.domains.expert_content.domain.types import AoTextbookLinkageSeedRunStatus
     from app.domains.expert_content.models import (
         AoTextbookLinkage,
         AoTextbookLinkageSeedRun,
@@ -337,7 +341,7 @@ async def run_seed(paths: list[Path], source_dir: Path) -> int:
             await db.rollback()
             run = await db.get(AoTextbookLinkageSeedRun, seed_run_id)
             if run is not None:
-                run.status = "failed"
+                run.status = AoTextbookLinkageSeedRunStatus.FAILED
                 run.completed_at = datetime.now(timezone.utc)
                 run.notes = f"Seed failed: {exc}"
                 await db.commit()
@@ -345,7 +349,7 @@ async def run_seed(paths: list[Path], source_dir: Path) -> int:
 
         run = await db.get(AoTextbookLinkageSeedRun, seed_run_id)
         if run is not None:
-            run.status = "completed"
+            run.status = AoTextbookLinkageSeedRunStatus.COMPLETED
             run.completed_at = datetime.now(timezone.utc)
             run.inserted_linkage_count = inserted_linkages
             run.inserted_objective_count = inserted_objectives

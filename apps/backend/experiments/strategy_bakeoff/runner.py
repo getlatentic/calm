@@ -1,7 +1,7 @@
 """Bake-off runner: execute strategy cells over the frozen eval set and report.
 
 Implements the measurement protocol from
-`docs/lesson-plan-strategy-experiment-preregistration.md`:
+`planning/backend/lesson-plan-strategy-experiment-preregistration.md`:
 
   * loads the frozen eval_set.json (stratified subtopics → LessonPeriod ids);
   * builds the SAME generation payloads production uses
@@ -47,6 +47,7 @@ from app.domains.artefacts.types.lesson_plan.application.service import (
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     build_session_context,
 )
+from app.infra.dspy_lm import active_model_name
 
 from .backends import build_scored_service
 from .generation import ScoredLessonGenerationService
@@ -61,7 +62,7 @@ def _configure_lm(*, cache: bool) -> str:
     """Configure DSPy LM + cache. Returns the model id used."""
     import os
 
-    model = os.getenv("DSPY_MODEL", "openrouter/openai/gpt-oss-120b")
+    model = os.getenv("DSPY_MODEL") or active_model_name()
     if getattr(dspy.settings, "lm", None) is None:
         dspy.configure(lm=dspy.LM(model=model))
     # Cache OFF during measurement so k repeats are genuinely independent draws.

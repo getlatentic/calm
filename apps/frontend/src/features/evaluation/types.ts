@@ -100,9 +100,13 @@ export type EvaluationReferenceSheet = {
   subtopic?: string | null;
   theme?: string | null;
   curriculum_objectives: string[];
-  /** Step-title sequence derived from the lesson plan. */
+  /** The teacher's previous-knowledge line. */
+  entry_behaviour: string[];
+  /** One line per core step: its objective, her activities in her words, the work set. */
   lesson_sequence: string[];
   instructional_materials: string[];
+  /** The questions the teacher assessed the lesson with. */
+  evaluation: string[];
   // Textbook references are not shown to H1/H2 raters — they live in the
   // separate source-grounding audit.
 };
@@ -145,7 +149,7 @@ export type EvaluationReviewPack = {
  * Per-objective learner-state row carried by the H2 packet payload.
  *
  * Mirrors the backend's `objective_states_payload` in
- * `apps/backend/app/domains/evaluation/application/packet_payloads.py` —
+ * `apps/backend/src/app/domains/evaluation/application/packet_payloads.py` —
  * one row per lesson objective, with the assigned band, confidence,
  * perceived difficulty, and any recorded misconception.
  */
@@ -211,6 +215,8 @@ export type H1PacketDetail = {
   reference_sheet: EvaluationReferenceSheet;
   candidate_pack: EvaluationReviewPack;
   rubric: EvaluationRubricCriterion[];
+  /** Shown beside the rubric on every H1 rating surface. */
+  rating_guidance?: string[];
   major_issue_flags: EvaluationMajorIssueFlag[];
   existing_rating?: EvaluationRating | null;
 };

@@ -23,11 +23,22 @@ import json
 from pathlib import Path
 from typing import Any
 
-from app.domains.evaluation.application.constants import H1_RUBRIC
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    WRITTEN_PRACTICE_FIELDS,
+)
+from app.domains.evaluation.application.constants import H1_ALIGNMENT_GUIDANCE, H1_RUBRIC
+from app.domains.evaluation.application.lesson_reference import (
+    LessonReference,
+    lesson_reference,
+    reference_sheet,
+)
 from app.domains.evaluation.application.worksheet_html.renderer import (
     render_h1_worksheet_html_pdf,
 )
-from app.shared.item_numbering import under_supplied_number
+from app.shared.item_numbering import marks_a_numbered_run, under_supplied_number
+from app.shared.llm_markup import reader_ready
+from app.shared.session_plan_view import SessionPlanView
+from experiments.h1_condition_eval.assessment_overlap import overlap
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 
 HERE = Path(__file__).parent
@@ -41,88 +52,64 @@ def candidate_id(run_label: str, lesson: str, condition: str, repeat: int) -> st
     return "cand-" + hashlib.sha256(seed.encode()).hexdigest()[:8]
 
 
-def _plan_reference(plan: dict[str, Any]) -> list[str]:
-    """What the teacher's plan specifies, as a rater needs to see it.
+def _plan_reference(reference: LessonReference) -> list[str]:
+    """The taught lesson as the judge reads it — the one reference, rendered as markdown.
 
-    ``taught_lesson_alignment`` asks whether the pack reflects the lesson's sequence,
-    emphasis, activities and depth — unratable unless the rater can see them. Her own
-    words for the activities, not their Gagné codes: the coding is the study's
-    instrument and showing it would tell the rater what to look for.
+    Her own words for the activities, not their Gagné codes: the coding is the
+    study's instrument and showing it would tell the rater what to look for. What is
+    here is exactly what the worksheet PDF and the platform drawer show, in another
+    layout; ``test_lesson_reference_surfaces`` holds the three to the same items.
     """
     lines = ["## The lesson as the teacher planned it\n"]
-    lines.append(f"**Topic.** {plan.get('topic')}  ")
-    lines.append(f"**Subtopic.** {plan.get('subtopic')}  ")
-    lines.append(f"**Class.** {plan.get('grade')}, {plan.get('term')}, week {plan.get('week')}\n")
+    lines.append(f"**Topic.** {reference.topic}  ")
+    lines.append(f"**Subtopic.** {reference.subtopic}  ")
+    lines.append(f"**Class.** {reference.grade}, {reference.term}, week {reference.week}\n")
 
     lines.append("**Objectives.** At the end of the lesson, students should be able to:\n")
-    for index, objective in enumerate(plan.get("lesson_plan_objectives") or [], start=1):
-        lines.append(f"{index}. {objective.get('objective_text')}")
-    lines.append("")
+    lines += [f"{i}. {text}" for i, text in enumerate(reference.objectives, start=1)] + [""]
 
-    if entry := [item for item in plan.get("entry_behaviour") or [] if item]:
+    if reference.entry_behaviour:
         lines.append("**Previous knowledge.** Students have been taught:\n")
-        lines += [f"- {item}" for item in entry] + [""]
+        lines += [f"- {item}" for item in reference.entry_behaviour] + [""]
 
-    if materials := [item for item in plan.get("instructional_materials") or [] if item]:
-        lines.append(f"**Instructional materials.** {'; '.join(materials)}\n")
+    if reference.instructional_materials:
+        lines.append(
+            f"**Instructional materials.** {'; '.join(reference.instructional_materials)}\n"
+        )
 
     lines.append("**Presentation.** In order:\n")
-    for index, step in enumerate(_core_steps(plan), start=1):
-        objective = _objective_text(plan, step.get("lesson_objective_id"))
-        lines.append(f"{index}. *{objective}*")
-        for activity in step.get("activities") or []:
-            lines.append(f"   - The {activity['who']} {activity['what']}.")
-        for question in _practice_questions(step):
+    for index, step in enumerate(reference.sequence, start=1):
+        lines.append(f"{index}. *{step.objective}*")
+        for activity in step.activities:
+            lines.append(f"   - The {activity[4:] if activity.startswith('the ') else activity}.")
+        for question in step.tasks_set:
             # Her activity sets are one block of numbered questions, so the newlines have
             # to be indented or the second question falls out of the list.
             indented = question.replace("\n", "\n     ")
             lines.append(f"   - Set for the students: {indented}")
     lines.append("")
 
-    if evaluation := _evaluation_questions(plan):
+    if reference.evaluation:
         lines.append("**Evaluation.** The teacher's own questions:\n")
-        lines += [f"{i}. {q}" for i, q in enumerate(evaluation, start=1)] + [""]
+        lines += [f"{i}. {q}" for i, q in enumerate(reference.evaluation, start=1)] + [""]
     return lines
 
 
-def _core_steps(plan: dict[str, Any]) -> list[dict[str, Any]]:
-    return [step for step in plan["steps"] if step["step_kind"] == "core"]
-
-
-def _objective_text(plan: dict[str, Any], objective_id: str | None) -> str:
-    for objective in plan.get("lesson_plan_objectives") or []:
-        if objective.get("lesson_objective_id") == objective_id:
-            return str(objective.get("objective_text") or "")
-    return ""
-
-
-def _practice_questions(step: dict[str, Any]) -> list[str]:
-    return [
-        str(block.get("question") or "").strip()
-        for block in step.get("blocks") or []
-        if isinstance(block, dict) and block.get("type") == "practice" and block.get("question")
-    ]
-
-
-def _evaluation_questions(plan: dict[str, Any]) -> list[str]:
-    return [
-        str(block.get("question") or "").strip()
-        for step in plan["steps"]
-        if step["step_kind"] == "evaluation"
-        for block in step.get("blocks") or []
-        if isinstance(block, dict) and block.get("question")
-    ]
-
-
-def _numbered_here(text: Any) -> str:
+def _numbered_here(text: Any, *, like: Any = None) -> str:
     """A prompt or answer for a list this function's caller numbers.
 
     The packet is markdown a judge reads as text, with no stylesheet behind it, so a
     kept run of sub-steps is lettered here rather than left to one. Any line the text
     breaks onto is indented to stay inside its item — an unindented "b." would leave
     the item and end the set.
+
+    ``like`` is the question an answer belongs to. An answer marked without seeing it
+    can letter parts the question numbered: nine items in the judged run answered
+    "1. 2. 3." with "a. b. c.", all of them C0, leaving a learner to count.
     """
-    first, *rest = under_supplied_number(str(text or "").strip(), letter_sub_steps=True).split("\n")
+    letters = like is None or not marks_a_numbered_run(str(like or ""))
+    prepared = under_supplied_number(str(text or "").strip(), letter_sub_steps=letters)
+    first, *rest = prepared.split("\n")
     return "\n".join([first, *(f"   {line}" if line else "" for line in rest)])
 
 
@@ -141,7 +128,8 @@ def _candidate(sections: list[dict[str, Any]]) -> list[str]:
             if text := (block.get("text") or "").strip():
                 lines.append(text + "\n")
             elif caption := (block.get("caption") or "").strip():
-                lines.append(f"*[figure: {caption}]*\n")
+                label = block.get("figure_ref") or "figure"
+                lines.append(f"*[{label}: {caption}]*\n")
         practice = section.get("practice") or []
         if not practice:
             continue
@@ -151,7 +139,9 @@ def _candidate(sections: list[dict[str, Any]]) -> list[str]:
         answers.append(f"**{section.get('title')}**\n")
         for index, item in enumerate(practice, start=1):
             solution = (item.get("worked_solution") or "").strip()
-            answers.append(f"{index}. {_numbered_here(item.get('answer'))}\n")
+            answers.append(
+                f"{index}. {_numbered_here(item.get('answer'), like=item.get('prompt'))}\n"
+            )
             if solution:
                 answers.append(f"   {solution}\n")
     if answers:
@@ -166,10 +156,12 @@ def _rubric() -> list[str]:
             f"- **{criterion['label']}** (`{criterion['criterion_id']}`) — "
             f"{criterion['description']}"
         )
+    lines.append("")
+    lines += [f"*{note}*" for note in H1_ALIGNMENT_GUIDANCE]
     return lines + [""]
 
 
-def _worksheet_detail(cid: str, plan: dict[str, Any], sections: list[dict[str, Any]]) -> dict:
+def _worksheet_detail(cid: str, reference: LessonReference, sections: list[dict[str, Any]]) -> dict:
     """The blinded candidate as the WORKSHEET renderer takes it.
 
     The markdown packet shows LaTeX as source — a rater reads ``\\(P = 2\\times w\\)``
@@ -181,34 +173,10 @@ def _worksheet_detail(cid: str, plan: dict[str, Any], sections: list[dict[str, A
     return {
         "packet_code": cid,
         "candidate_pack": {"manifest": {"steps": _manifest_steps(sections)}},
-        "reference_sheet": {
-            "subject": plan.get("subject"),
-            "grade": plan.get("grade"),
-            "term": plan.get("term"),
-            "week": plan.get("week"),
-            "topic": plan.get("topic"),
-            "subtopic": plan.get("subtopic"),
-            "curriculum_objectives": [
-                objective.get("objective_text")
-                for objective in plan.get("lesson_plan_objectives") or []
-            ],
-            # Her own words for what happened, which is what taught-lesson alignment is
-            # rated against. Never the Gagne codes: those are the study's instrument.
-            "lesson_sequence": _lesson_sequence(plan),
-            "instructional_materials": [i for i in plan.get("instructional_materials") or [] if i],
-        },
-        "objectives": plan.get("lesson_plan_objectives") or [],
+        "reference_sheet": reference_sheet(reference),
+        "objectives": [{"objective_text": text} for text in reference.objectives],
         "rubric": list(H1_RUBRIC),
     }
-
-
-def _lesson_sequence(plan: dict[str, Any]) -> list[str]:
-    lines = []
-    for index, step in enumerate(_core_steps(plan), start=1):
-        objective = _objective_text(plan, step.get("lesson_objective_id"))
-        acts = "; ".join(f"the {a['who']} {a['what']}" for a in step.get("activities") or [])
-        lines.append(f"{index}. {objective}" + (f" — {acts}" if acts else ""))
-    return lines
 
 
 def _manifest_steps(sections: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -243,37 +211,95 @@ def _manifest_steps(sections: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return steps
 
 
+def _reader_ready(sections: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    r"""The stored pack with the markup the model left off supplied.
+
+    Generation does this now, but every pack in a run generated before it does not,
+    and both judged runs are frozen. It also levels the packet: C0 and C1 wrote the
+    undelimited commands and the note-carrying arms wrote almost none, so a reader of
+    the raw markdown met ``4 \times side`` in one arm and typeset maths in another.
+    Both surfaces are built from the value this returns, so the markdown a judge reads
+    and the worksheet a rater reads say the same thing.
+    """
+    return [
+        {
+            **section,
+            "blocks": [
+                {**block, "text": reader_ready(block.get("text") or "")}
+                for block in section.get("blocks") or []
+            ],
+            "practice": [
+                {
+                    **item,
+                    **{key: reader_ready(item.get(key) or "") for key in WRITTEN_PRACTICE_FIELDS},
+                }
+                for item in section.get("practice") or []
+            ],
+        }
+        for section in sections
+    ]
+
+
+def rating_protocol() -> dict[str, Any]:
+    """What a judge pass was rated under, written into its header.
+
+    A pass that records only its model can be compared with another only by
+    assuming the packet was the same. This names the reference the packet carries
+    and the guidance beside the rubric, so two passes either match or visibly do
+    not.
+    """
+    return {
+        "reference": "lesson_reference",
+        "reference_carries_evaluation_questions": True,
+        "guidance": list(H1_ALIGNMENT_GUIDANCE),
+    }
+
+
+def packet(cid: str, plan: dict[str, Any], sections: list[dict[str, Any]]) -> dict[str, Any]:
+    """One blinded packet: the lesson as its teacher planned it, one pack, the rubric.
+
+    The single place a packet's text is built, so that a pack rated by the in-code judge,
+    a pack rated by a hand-dispatched one, and a pack screened in the harness bake-off are
+    all rated on the same document.
+    """
+    ready = _reader_ready(sections)
+    reference = lesson_reference(SessionPlanView.model_validate(plan))
+    body = "\n".join(
+        [
+            f"# Rating packet {cid}\n",
+            "A revision pack was produced for the lesson below. Judge the pack against",
+            "the lesson, using the rubric at the end. Nothing here tells you how the pack",
+            "was produced, and you should not speculate about it.\n",
+        ]
+        + _plan_reference(reference)
+        + _candidate(ready)
+        + _rubric()
+    )
+    return {
+        "candidate_id": cid,
+        "body": body,
+        "detail": _worksheet_detail(cid, reference, ready),
+    }
+
+
 def build(run_label: str) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
     run = json.loads((RUNS / run_label / "run.json").read_text())
     plans = {c["lesson"]: c["plan"] for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
     packets, key = [], []
     for case in run["cases"]:
         cid = candidate_id(run_label, case["lesson"], case["condition"], case["repeat"])
-        plan = plans[case["lesson"]]
-        body = "\n".join(
-            [
-                f"# Rating packet {cid}\n",
-                "A revision pack was produced for the lesson below. Judge the pack against",
-                "the lesson, using the rubric at the end. Nothing here tells you how the pack",
-                "was produced, and you should not speculate about it.\n",
-            ]
-            + _plan_reference(plan)
-            + _candidate(case["sections_json"])
-            + _rubric()
-        )
-        packets.append(
-            {
-                "candidate_id": cid,
-                "body": body,
-                "detail": _worksheet_detail(cid, plan, case["sections_json"]),
-            }
-        )
+        sections = case["sections_json"]
+        packets.append(packet(cid, plans[case["lesson"]], sections))
+        reference = lesson_reference(SessionPlanView.model_validate(plans[case["lesson"]]))
         key.append(
             {
                 "candidate_id": cid,
                 "lesson": case["lesson"],
                 "condition": case["condition"],
                 "repeat": case["repeat"],
+                # In the key, never the packet: a rater who knew reuse was measured
+                # would rate it. The analysis reads it from here.
+                "evaluation_overlap": overlap(list(reference.evaluation), sections).as_record(),
             }
         )
     return packets, key

@@ -12,17 +12,26 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
+from app.domains.artefacts.types.post_class_review_pack.application.request.artefact import (
+    learner_setting,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.policy import (
+    build_generation_policy,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    LessonContextForGeneration,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
+    BASE_REVIEW_PACK_POLICY,
+    PERSONALISED_REVIEW_PACK_POLICY,
+)
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.profiles import (
+from app.domains.experiments.review_pack_study.conditions.profiles import (
     ConditionProfile,
     condition_codes,
     profile_for,
 )
-from app.domains.experiments.study_pack.request_builder import (
-    StudyPackConditionRequestBuilder,
-    learner_setting,
-)
-from app.domains.experiments.study_pack.requests import LessonContextForGeneration
+from app.domains.experiments.review_pack_study.conditions.variants import profiles_for_variant
 
 # Each instruction sentence, and the profile question that decides whether the
 # model is told it. Read off the profile so a registry edit moves the
@@ -62,9 +71,8 @@ def test_the_two_h1a_arms_are_asked_to_write_the_same_thing() -> None:
     The instruction used to branch on unit kind, which made the primary
     comparison a task difference as well as a context one.
     """
-    builder = StudyPackConditionRequestBuilder()
-    c0 = builder._build_policy(profile_for(Hypothesis.H1, ConditionCode.C0))
-    c1 = builder._build_policy(profile_for(Hypothesis.H1, ConditionCode.C1))
+    c0 = build_generation_policy(profile_for(Hypothesis.H1, ConditionCode.C0))
+    c1 = build_generation_policy(profile_for(Hypothesis.H1, ConditionCode.C1))
     assert c0.instruction_summary == c1.instruction_summary
 
 
@@ -78,7 +86,7 @@ def test_instruction_summary_states_exactly_this_condition_rules(
     objective-only one while every request assertion still passes — a
     condition inversion that is invisible outside the prompt text.
     """
-    summary = StudyPackConditionRequestBuilder()._build_policy(profile).instruction_summary
+    summary = build_generation_policy(profile).instruction_summary
     for sentence, rule in INSTRUCTIONS:
         assert (sentence in summary) is _expects(profile, rule), (
             f"{profile.condition_code.value}: {sentence!r} should "
@@ -96,13 +104,35 @@ def test_personalisation_properties_are_not_interchangeable() -> None:
     assert p1.adapts_to_learner_state is True
 
 
+def test_production_policies_match_the_study_treatments_that_were_rated() -> None:
+    """The class note as the rated Part 1 run wrote C3 — context variant v7-full, not the
+    frozen v3 — and a learner's note as Part 2 wrote P1."""
+    rated_c3 = profiles_for_variant("v7-full")[ConditionCode.C3]
+    assert rated_c3.generation_policy() == BASE_REVIEW_PACK_POLICY
+    assert (
+        profile_for(Hypothesis.H2, ConditionCode.P1).generation_policy()
+        == PERSONALISED_REVIEW_PACK_POLICY
+    )
+
+
+def test_the_class_note_sends_the_teachers_drawings_as_part_1_did() -> None:
+    from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (  # noqa: E501
+        build_base_review_pack_generator,
+        section_collaborators,
+    )
+
+    generator = build_base_review_pack_generator(section_collaborators(object()))  # type: ignore[arg-type]
+
+    assert generator._request_builder._figures == "source"
+
+
 def test_p1_declares_retry_and_objective_preservation() -> None:
     """P1's two silent guarantees: a failed pack is repaired, the objective is kept."""
     p1 = profile_for(Hypothesis.H2, ConditionCode.P1)
     assert p1.validation.enabled is True
     assert p1.validation.retry_on_failure is True
     assert p1.personalisation.preserve_base_objectives is True
-    policy = StudyPackConditionRequestBuilder()._build_policy(p1)
+    policy = build_generation_policy(p1)
     assert policy.preserve_lesson_objective is True
 
 

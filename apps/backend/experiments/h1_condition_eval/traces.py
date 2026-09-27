@@ -8,11 +8,12 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Iterator
 
-from experiments.h1_condition_eval.runner import RUNS_DIR
+from experiments.h1_condition_eval.config import RUNS_DIR
 
 
-def _steps(trajectory: object):
+def _steps(trajectory: object) -> Iterator[tuple[int | str, str, str, str]]:
     """ReAct trajectories are flat dicts keyed thought_0/tool_name_0/...; yield per step."""
     if not isinstance(trajectory, dict):
         yield ("?", str(trajectory)[:200], "", "")

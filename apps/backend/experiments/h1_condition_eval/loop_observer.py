@@ -18,21 +18,30 @@ wrapping its methods.
 
 from __future__ import annotations
 
+import logging
 from collections import Counter
 from typing import Any
 
 from dspy.utils.callback import BaseCallback
 
-from app.domains.experiments.study_pack.tracing import COMPLETED
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tracing import COMPLETED
 
 
 class LoopObserver(BaseCallback):
     """Tallies parse failures, tool errors and non-submit loop terminations."""
 
+    #: How many failure messages to keep. A count says a model drifted off format;
+    #: it never says HOW, so a count alone cannot be acted on. Keeping the first few
+    #: is the difference between "DeepSeek had 13 parse failures" and knowing which
+    #: field it malformed.
+    KEEP = 5
+
     def __init__(self) -> None:
         self.parse_failures: Counter[str] = Counter()
+        self.abandonments: list[str] = []
         self.tool_errors: Counter[str] = Counter()
         self.terminations: Counter[str] = Counter()
+        self.samples: list[str] = []
 
     def on_adapter_parse_end(
         self,
@@ -42,6 +51,8 @@ class LoopObserver(BaseCallback):
     ) -> None:
         if exception is not None:
             self.parse_failures[type(exception).__name__] += 1
+            if len(self.samples) < self.KEEP:
+                self.samples.append(f"{type(exception).__name__}: {exception}")
 
     def on_tool_end(
         self,
@@ -67,6 +78,25 @@ class LoopObserver(BaseCallback):
         """Loops that stopped without submitting — the silently short sections."""
         return sum(n for reason, n in self.terminations.items() if reason not in COMPLETED)
 
+    def watch_the_loop(self) -> None:
+        """Capture WHY a loop gave up, which only dspy's logger is told.
+
+        ``ReActV2`` catches its own failure, logs it, and returns a Prediction carrying
+        `termination_reason` and nothing else — so the count says a loop was abandoned
+        and never says what abandoned it. Diagnosing one meant finding a traceback in a
+        run log by hand. It also catches ValueError alongside AdapterParseError and
+        calls both "parse_error", so the reason cannot even be inferred from the name.
+        """
+        observer = self
+
+        class _Capture(logging.Handler):
+            def emit(self, record: logging.LogRecord) -> None:
+                if len(observer.abandonments) < observer.KEEP:
+                    observer.abandonments.append(record.getMessage().strip())
+
+        handler = _Capture(level=logging.WARNING)
+        logging.getLogger("dspy.predict.react_v2").addHandler(handler)
+
     def summary(self) -> str:
         completed = sum(n for r, n in self.terminations.items() if r in COMPLETED)
         parts = [f"{completed} loops submitted"]
@@ -78,3 +108,18 @@ class LoopObserver(BaseCallback):
         if self.tool_errors:
             parts.append(f"tool errors {dict(self.tool_errors)}")
         return " | ".join(parts)
+
+    def detail(self) -> str:
+        """The kept failure messages, one per line, for a run that had any."""
+        parts: list[str] = []
+        if self.samples:
+            parts += [
+                f"first {len(self.samples)} parse failure(s), verbatim:",
+                *(f"  - {text}" for text in self.samples),
+            ]
+        if self.abandonments:
+            parts += [
+                f"first {len(self.abandonments)} abandonment(s), verbatim:",
+                *(f"  - {text[:1200]}" for text in self.abandonments),
+            ]
+        return "\n".join(parts)

@@ -48,19 +48,26 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.architecture
+
 # Files classified as VIEW services — their job is to assemble a DTO for a
 # specific dashboard endpoint or rollup. Adding a file here is a promise
 # that it has no write calls and will keep it that way.
 VIEW_SERVICE_FILES = (
     # experiments domain
-    "app/domains/experiments/application/experiment_views.py",
-    "app/domains/experiments/application/experiment_context_service.py",
-    "app/domains/experiments/application/experiment_story_service.py",
-    "app/domains/experiments/application/results_summary_service.py",
+    "src/app/domains/experiments/application/experiment_views/execution.py",
+    "src/app/domains/experiments/application/experiment_views/experiment.py",
+    "src/app/domains/experiments/application/experiment_views/experiment_response.py",
+    "src/app/domains/experiments/application/experiment_views/options.py",
+    "src/app/domains/experiments/application/experiment_views/readiness.py",
+    "src/app/domains/experiments/application/experiment_views/synthetic_students.py",
+    "src/app/domains/experiments/application/experiment_context_service.py",
+    "src/app/domains/experiments/application/experiment_story_service.py",
+    "src/app/domains/experiments/application/results_summary_query.py",
     # evaluation domain
-    "app/domains/evaluation/application/statistics_service.py",
-    "app/domains/evaluation/application/export_service.py",
-    "app/domains/evaluation/application/packet_payloads.py",
+    "src/app/domains/evaluation/application/reporting_queries.py",
+    "src/app/domains/evaluation/application/dataset_queries.py",
+    "src/app/domains/evaluation/application/packet_payloads.py",
 )
 
 # Patterns that constitute a "write" — repository methods that mutate state

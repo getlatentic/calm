@@ -73,12 +73,6 @@ export type ExitAssessmentSubmitResponse = {
   plan_version_id: string;
 };
 
-/** Result of generating the MCQ diagnostic for a lesson. */
-export type GenerateDiagnosticResponse = {
-  plan_version_id: string;
-  items_written: number;
-};
-
 /** A lesson-plan version summary, used for lesson selection. */
 export type LessonVersionSummary = {
   plan_id: string;
@@ -102,6 +96,8 @@ export type ExitAssessmentSubmissionRow = {
   student_id: string;
   plan_version_id: string;
   created_at?: string | null;
+  /** The answers are in and the survey is still to come. */
+  survey_pending?: boolean;
 };
 
 /** The exit-assessments a student has submitted (which lessons are done). */
@@ -145,13 +141,6 @@ export const listLessons = (grade?: string, subject?: string) => {
   params.set("limit", "100");
   return apiFetch<LessonVersionSummary[]>(`/artefacts/lesson-plans?${params.toString()}`);
 };
-
-/** Generate + persist the MCQ diagnostic for a lesson (idempotent). */
-export const generateDiagnostic = (planVersionId: string) =>
-  apiFetch<GenerateDiagnosticResponse>(
-    `${EXIT}/${encodeURIComponent(planVersionId)}/generate`,
-    { method: "POST" }
-  );
 
 /** Fetch the lesson's per-objective MCQ items (no answers). */
 export const getExitAssessmentQuestions = (planVersionId: string) =>

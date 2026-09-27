@@ -75,6 +75,7 @@ import sys
 from collections.abc import AsyncGenerator
 from pathlib import Path
 
+import pytest
 import pytest_asyncio
 import session_database
 from sqlalchemy.ext.asyncio import (
@@ -97,15 +98,61 @@ TEST_DATABASE_URL = session_database.claim(session_database.base_url())
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 
 
+#: The LLM role configuration, which no test may inherit from the developer's machine.
+#: ``import litellm`` calls ``load_dotenv()`` as an import side effect, so the real .env
+#: lands in os.environ during collection. That made the suite's result depend on a
+#: gitignored file: adding GENERATOR_MODEL to .env turned three green tests red in the
+#: full run only, while each still passed when run alone. Popping at conftest import is
+#: too early — litellm has not been imported yet — so it is done per test below.
+# Seven test modules import ``app.main``, which builds the generator LM at import
+# time and so demands a key during COLLECTION — before any fixture has run. On a
+# machine with a .env that passed silently; in a clean checkout every one of them
+# failed to collect. A default set here is in place before the first test module
+# is imported, and ``load_dotenv`` never overrides a variable that is already set,
+# so it cannot be displaced by the developer's real key either.
+os.environ.setdefault("BEDROCK_MANTLE_API_KEY", "test-key-not-a-real-one")
+
+ROLE_SETTINGS = (
+    "BEDROCK_MANTLE_API_KEY",
+    "GENERATOR_API_BASE",
+    "GENERATOR_API_KEY",
+    "GENERATOR_MODEL",
+    "GENERATOR_PROVIDER",
+    "JUDGE_API_BASE",
+    "JUDGE_API_KEY",
+    "JUDGE_MODEL",
+    "JUDGE_PROVIDER",
+    "LLM_API_BASE",
+    "LLM_API_KEY",
+    "BEDROCK_ENDPOINT",
+    "AWS_BEARER_TOKEN_BEDROCK",
+    "OPENROUTER_API_KEY",
+)
+
+
 def pytest_sessionfinish() -> None:
     """Hand this session's database back once the last test has finished."""
     session_database.release(TEST_DATABASE_URL)
 
 
+@pytest.fixture(autouse=True)
+def _no_ambient_llm_config(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every test starts with no LLM endpoint, key or model — see ``ROLE_SETTINGS``.
+
+    A test that needs one sets it with monkeypatch, which also restores it afterwards.
+    """
+    for setting in ROLE_SETTINGS:
+        monkeypatch.delenv(setting, raising=False)
+    # A stand-in for the host key. The model assignment lives in code now, so a test that
+    # builds an LM resolves a real host and is right to demand a key — but it must be this
+    # one and never the developer's. Tests about a MISSING key delete it themselves.
+    monkeypatch.setenv("BEDROCK_MANTLE_API_KEY", "test-key-not-a-real-one")
+
+
 # Load the ORM model graph in the correct order BEFORE any test module imports the
 # artefacts/experiments packages. Importing those packages "build-job first" trips a
 # pre-existing experiments<->artefacts circular import; importing metadata first
-# (which the running app also does, via celery_app) establishes the safe order.
+# (which the running app also does, via app.main) establishes the safe order.
 import app.db.metadata  # noqa: E402,F401
 from app.db.metadata import target_metadata  # noqa: E402
 

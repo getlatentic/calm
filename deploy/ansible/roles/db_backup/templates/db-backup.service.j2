@@ -1,5 +1,5 @@
 [Unit]
-Description=Plan-to-Tutor MySQL backup (local + GitHub copy)
+Description=Plan-to-Tutor MySQL backup (local + GitHub copy){{ '' if deploy_env == 'production' else ' (' ~ deploy_env ~ ')' }}
 After=mysql.service
 Wants=mysql.service
 

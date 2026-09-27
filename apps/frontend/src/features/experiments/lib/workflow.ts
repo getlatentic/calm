@@ -1,7 +1,7 @@
 /**
  * TypeScript shapes for the `/experiments/{id}/workflow` endpoint.
  *
- * Mirrors `apps/backend/app/domains/experiments/api/workflow_schemas.py`. The
+ * Mirrors `apps/backend/src/app/domains/experiments/api/workflow_schemas.py`. The
  * derivation logic that used to live in `services/workflow.ts` has moved to
  * the Python `workflow_service.py` — this file only types the wire payload.
  */

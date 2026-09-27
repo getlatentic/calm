@@ -1,157 +1,163 @@
-"""No collaborator that opens a language-model client may be defaulted.
-
-A default that constructs an LM turns a forgotten dependency into an
-authentication error at request time, far from the cause. It happened: adding a
-critic to the service silently sent every existing test to the provider, and 41
-of them failed on a 401 after eight retries with nothing pointing at the reason.
-
-So the rule is a test, not a convention — the model-backed seams are required
-arguments and only ``live_study_pack_service`` knows the live implementations.
-"""
+"""Construction boundaries for split conditioned study-pack generation."""
 
 from __future__ import annotations
 
 import inspect
 
+import dspy
 import pytest
 
-from app.domains.experiments.study_pack import service as service_module
-from app.domains.experiments.study_pack.ports import (
+from app.domains.artefacts.types.post_class_review_pack.application.generate_base import (
+    GenerateBaseReviewPack,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.personalise import (
+    PersonaliseReviewPack,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    SectionGenerationUnit,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.revision.finalise_pack import (
+    FinaliseReviewPack,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.section_generation import (
     SectionCritic,
     SectionGenerator,
     SectionPersonaliser,
     SectionReviser,
 )
-from app.domains.experiments.study_pack.requests import StudyPackGenerationUnit
-from app.domains.experiments.study_pack.service import (
-    ConditionedStudyPackService,
-    _cleared,
+from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import ReviewPackPipeline
+from app.domains.artefacts.types.post_class_review_pack.domain.section.evidence import (
+    clear_unit_fields,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure import (
+    generation_wiring as deps_module,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.critique_sections import (  # noqa: E501
+    CritiqueSections,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.generate_section import (  # noqa: E501
+    GenerateSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.personalise_section import (  # noqa: E501
+    PersonaliseSection,
 )
 
 
 class _Marker:
-    """Stands in for the LM client: identity is the whole point of it."""
+    """Identity-only stand-in for the shared LM client."""
 
 
-# The seams answered by a language model. Constructing an implementation of any
-# of these opens a client, so none may have a default.
-MODEL_BACKED = ("generator", "personaliser", "critic")
+def test_model_backed_collaborators_are_required_at_their_real_boundaries() -> None:
+    base = inspect.signature(GenerateBaseReviewPack).parameters
+    learner = inspect.signature(PersonaliseReviewPack).parameters
+    revision = inspect.signature(FinaliseReviewPack).parameters
+
+    assert base["generator"].default is inspect.Parameter.empty
+    assert base["finalise"].default is inspect.Parameter.empty
+    assert learner["personaliser"].default is inspect.Parameter.empty
+    assert learner["finalise"].default is inspect.Parameter.empty
+    assert revision["generator"].default is inspect.Parameter.empty
+    assert revision["critic"].default is inspect.Parameter.empty
 
 
-def test_the_model_backed_collaborators_have_no_defaults() -> None:
-    parameters = inspect.signature(ConditionedStudyPackService).parameters
-    for name in MODEL_BACKED:
-        assert name in parameters, f"{name} is no longer a constructor argument"
-        assert parameters[name].default is inspect.Parameter.empty, (
-            f"{name!r} has a default. Constructing one opens an LM client, so a "
-            "caller that forgets it would reach the provider instead of failing here."
-        )
-
-
-def test_forgetting_a_collaborator_fails_at_construction() -> None:
-    """The whole point: the error names the missing dependency, not a 401."""
+@pytest.mark.parametrize(
+    ("constructor", "missing"),
+    [
+        (GenerateBaseReviewPack, "generator"),
+        (PersonaliseReviewPack, "personaliser"),
+        (FinaliseReviewPack, "generator"),
+    ],
+)
+def test_forgetting_a_model_collaborator_fails_at_construction(
+    constructor: type,
+    missing: str,
+) -> None:
     with pytest.raises(TypeError) as raised:
-        ConditionedStudyPackService()  # type: ignore[call-arg]
-    message = str(raised.value)
-    for name in MODEL_BACKED:
-        assert name in message
-
-
-def test_the_pure_collaborators_keep_their_defaults() -> None:
-    """Building a request or running the validator costs nothing, so they default.
-
-    The rule is about I/O at construction, not about defaults in general —
-    stated here so the next reader does not over-apply it.
-    """
-    parameters = inspect.signature(ConditionedStudyPackService).parameters
-    for name in ("builder", "validator", "reviser"):
-        assert parameters[name].default is None
+        constructor()  # type: ignore[call-arg]
+    assert missing in str(raised.value)
 
 
 @pytest.mark.parametrize(
     "port", [SectionGenerator, SectionPersonaliser, SectionCritic, SectionReviser]
 )
-def test_every_model_backed_port_is_a_runtime_protocol_shape(port: type) -> None:
-    """Each port declares methods only — a port with state is a class in disguise."""
+def test_every_model_backed_port_declares_only_async_operations(port: type) -> None:
     members = [name for name in vars(port) if not name.startswith("_")]
-    assert members, f"{port.__name__} declares nothing"
+    assert members
     for name in members:
-        assert inspect.iscoroutinefunction(getattr(port, name)), (
-            f"{port.__name__}.{name} is not an async method; these seams are all awaited"
-        )
+        assert inspect.iscoroutinefunction(getattr(port, name))
 
 
-def test_the_composition_root_wires_each_collaborator_to_its_own_parameter(
+def test_live_composition_wires_each_collaborator_once(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The one function that constructs LM clients, and nothing checked it.
-
-    Requiring the collaborators moved the wiring here; a swap between generator
-    and personaliser would type-check, construct, and ship — the personalise
-    path would silently run the generation module. Constructors are stubbed so
-    this asserts the wiring without opening a client.
-    """
     built: dict[str, object] = {}
 
     def _stub(name: str) -> type:
         class _Stub:
-            def __init__(self, *, lm: object) -> None:
+            def __init__(self, *, lm: object, **kwargs: object) -> None:
                 built[name] = self
                 self.lm = lm
+                self.kwargs = kwargs
 
-        _Stub.__name__ = f"Stub{name}"
         return _Stub
 
     for name, attribute in (
-        ("generator", "StudyPackSectionGenerator"),
-        ("personaliser", "ExperimentStudyPackPersonaliser"),
-        ("critic", "StudyPackCritic"),
+        ("generator", "ComposeSection"),
+        ("personaliser", "PersonaliseSection"),
+        ("critic", "CritiqueSections"),
     ):
-        monkeypatch.setattr(service_module, attribute, _stub(name))
+        monkeypatch.setattr(deps_module, attribute, _stub(name))
 
-    built_service = service_module.live_study_pack_service()
+    collaborators = deps_module.live_section_collaborators()
+    condition_packs = deps_module.build_base_review_pack_generator(collaborators)
+    learner_packs = deps_module.build_review_pack_personaliser(collaborators)
 
-    assert built_service.generator is built["generator"]
-    assert built_service.personaliser is built["personaliser"]
-    assert built_service.critic is built["critic"]
-    # The pure collaborators are still constructed, and the optional one stays off.
-    assert built_service.builder is not None
-    assert built_service.validator is not None
-    assert built_service.reviser is None
+    assert condition_packs._generator is built["generator"]
+    # The generator is not a free choice: it is the harness the H1 evaluation judged,
+    # so that the evidence base describes the system that ships. Changing it means
+    # revisiting HARNESS-DECISION.md, not editing this line.
+    assert built["generator"].kwargs == {
+        "contract_mode": "leveled",
+        "loop": dspy.ReActV2,
+        "pipeline": ReviewPackPipeline.V2026_09_02,
+    }
+    assert learner_packs._personaliser is built["personaliser"]
+    assert condition_packs._finalise._critic is built["critic"]
+    assert learner_packs._finalise._critic is built["critic"]
 
 
-def test_the_composition_root_gives_every_collaborator_the_same_client(
+@pytest.mark.parametrize(
+    "program",
+    [GenerateSection, PersonaliseSection, CritiqueSections],
+)
+def test_each_model_program_is_a_real_dspy_module(program: type) -> None:
+    assert issubclass(program, dspy.Module)
+    assert "aforward" in vars(program)
+
+
+def test_live_composition_shares_one_language_model(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """One run, one LM. Three separately-built clients could disagree.
+    marker = _Marker()
+    monkeypatch.setattr(deps_module, "build_dspy_lm", lambda: marker)
 
-    The run records a single model, routing block and sampling setting for all
-    three, and the harness switches all of those per arm with process-wide
-    setters — so building a client per collaborator makes that record a claim
-    about whichever one happened to be constructed first.
-    """
-    monkeypatch.setattr(service_module, "build_dspy_lm", lambda: _Marker())
-
-    built_service = service_module.live_study_pack_service()
+    collaborators = deps_module.live_section_collaborators()
 
     clients = {
-        id(built_service.generator.lm),
-        id(built_service.personaliser.lm),
-        id(built_service.critic.lm),
+        id(collaborators.generator.lm),
+        id(collaborators.repairer.lm),
+        id(collaborators.personaliser.lm),
+        id(collaborators.critic.lm),
     }
-    assert len(clients) == 1
+    assert clients == {id(marker)}
 
 
-def test_clearing_a_field_that_does_not_exist_is_an_error() -> None:
-    """``model_copy(update=...)`` accepts unknown keys even under extra=forbid.
-
-    So the guard is the only thing standing between a renamed field and a strip
-    that silently stops stripping. It needs its own test, because a disabled
-    guard looks exactly like a working one until a rename happens.
-    """
-    unit = StudyPackGenerationUnit(unit_id="u", lesson_objective_id="o", objective_text="t")
-    with pytest.raises(AttributeError) as raised:
-        _cleared(unit, {"step_contentt": None})
-    assert "step_contentt" in str(raised.value)
-    # And a real field still clears.
-    assert _cleared(unit, {"objective_text": ""}).objective_text == ""
+def test_clearing_an_unknown_unit_field_is_an_error() -> None:
+    unit = SectionGenerationUnit(
+        unit_id="u",
+        lesson_objective_id="o",
+        objective_text="t",
+    )
+    with pytest.raises(AttributeError, match="step_contentt"):
+        clear_unit_fields(unit, {"step_contentt": None})
+    assert clear_unit_fields(unit, {"objective_text": ""}).objective_text == ""

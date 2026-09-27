@@ -1,10 +1,7 @@
-import Markdown from "react-markdown";
-import remarkBreaks from "remark-breaks";
-import remarkMath from "remark-math";
-import rehypeKatex from "rehype-katex";
 import { WorkedExampleBlock as WorkedExampleBlockType } from "@/shared/types/lesson-schema";
+import { stripSourceCitations } from "@/shared/utils/strip-source-citations";
 
-import { prepareBlockMarkdown } from "./prepareBlockMarkdown";
+import { RichText } from "./RichText";
 
 export function WorkedExampleBlock({
   block,
@@ -17,9 +14,7 @@ export function WorkedExampleBlock({
         Worked Example
       </div>
       <div className="prose prose-sm mb-4 font-medium text-ink">
-        <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeKatex]}>
-          {prepareBlockMarkdown(block.problem)}
-        </Markdown>
+        <RichText text={block.problem} prepare={stripSourceCitations} />
       </div>
 
       <div className="space-y-3">
@@ -29,12 +24,7 @@ export function WorkedExampleBlock({
               {idx + 1}
             </div>
             <div className="prose prose-sm text-muted-ink">
-              <Markdown
-                remarkPlugins={[remarkBreaks, remarkMath]}
-                rehypePlugins={[rehypeKatex]}
-              >
-                {prepareBlockMarkdown(step.content)}
-              </Markdown>
+              <RichText text={step.content} prepare={stripSourceCitations} />
             </div>
           </div>
         ))}
@@ -43,9 +33,7 @@ export function WorkedExampleBlock({
       <div className="mt-4 border-t border-line pt-3">
         <span className="font-bold text-ink">Answer: </span>
         <div className="inline-block font-mono text-accent-deep align-middle prose prose-sm max-w-none">
-          <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeKatex]}>
-            {prepareBlockMarkdown(block.final_answer)}
-          </Markdown>
+          <RichText text={block.final_answer} prepare={stripSourceCitations} />
         </div>
       </div>
     </div>

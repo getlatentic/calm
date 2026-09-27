@@ -19,8 +19,10 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from app.domains.experiments.study_pack.profiles import ConditionProfile
-from app.domains.experiments.study_pack.requests import StudyPackGenerationRequest
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    ReviewPackRequest,
+)
+from app.domains.experiments.review_pack_study.conditions.profiles import ConditionProfile
 
 # Canary token per plan slice. No token may contain another (pinned by a test),
 # so a substring hit identifies exactly one class.
@@ -33,6 +35,7 @@ TEACHER_ACTIVITY = "CNRYTEACHERACT"
 STUDENT_ACTIVITY = "CNRYSTUDENTACT"
 MATERIAL = "CNRYMATERIAL"
 ASSESSMENT = "CNRYASSESSPOINT"
+ASSESSMENT_FIGURE = "CNRYASSESSFIG"
 REFERENCE = "CNRYREFERENCE"
 FIGURE = "CNRYFIGURE"
 BLOCK_ASIDE = "CNRYBLOCKASIDE"
@@ -134,6 +137,16 @@ def _provides_step_figures(profile: ConditionProfile) -> bool:
     return _generates_per_step(profile) and profile.retrieval.provides_evidence
 
 
+def _carries_assessment_figures(profile: ConditionProfile) -> bool:
+    # The drawing rides INSIDE the assessment question, so the question has to
+    # travel before the figure can: both gates open, or neither delivers.
+    return (
+        _generates_per_step(profile)
+        and profile.context.include_assessment_points
+        and profile.context.include_assessment_figures
+    )
+
+
 def _carries_student_tasks(profile: ConditionProfile) -> bool:
     return _generates_per_step(profile) and profile.context.include_student_tasks
 
@@ -221,6 +234,18 @@ CANARY_CLASSES: tuple[CanaryClass, ...] = (
         step_scoped=True,
         note="Attached per lesson-step unit; an objective unit has nowhere to carry them.",
     ),
+    CanaryClass(
+        name="assessment_figures",
+        needles=(ASSESSMENT_FIGURE,),
+        allows=_carries_assessment_figures,
+        gate="include_assessment_figures",
+        note=(
+            "The drawing an assessment question depends on. Stripped, the question "
+            "keeps its node labels and loses its geometry, which is not the same "
+            "question — so this token sits outside any node and travels only with "
+            "the whole source."
+        ),
+    ),
     _context_gated("entry_behaviour", (ENTRY_BEHAVIOUR,), "include_entry_behaviour"),
     CanaryClass(
         name="lesson_sequence",
@@ -279,7 +304,7 @@ CANARY_CLASSES: tuple[CanaryClass, ...] = (
 )
 
 
-def request_probe(request: StudyPackGenerationRequest, probe: Probe) -> str:
+def request_probe(request: ReviewPackRequest, probe: Probe) -> str:
     """The serialised slice of the request a canary class is judged on."""
     if probe == "lesson_context":
         return request.lesson_context.model_dump_json()

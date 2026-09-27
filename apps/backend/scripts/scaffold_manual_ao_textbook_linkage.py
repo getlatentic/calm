@@ -27,7 +27,7 @@ if str(BASE_DIR) not in sys.path:
 
 
 def main() -> int:
-    from app.domains.expert_content.application.manual_ao_textbook_linkage import (
+    from app.domains.expert_content.application.linkage_inference import (
         flatten_atomic_objectives,
         load_reduced_subtopic_textbook_records,
         load_subtopic_atomic_objective_source,

@@ -9,46 +9,68 @@ from __future__ import annotations
 
 import json
 from copy import deepcopy
+from dataclasses import replace
 from typing import get_args
 
 import pytest
 
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.critic import CONTENT_CHECKS
-from app.domains.experiments.study_pack.generation import (
-    GenerateStudyPackSectionSignature,
-    RepairStudyPackSectionSignature,
-    prompt_lesson,
-    section_from_draft,
+from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
+    BaseReviewPackRequestBuilder,
 )
-from app.domains.experiments.study_pack.level_signatures import (
-    GroundedSectionSignature,
-    ReadGroundedSectionSignature,
-    SectionSignature,
+from app.domains.artefacts.types.post_class_review_pack.application.request.evidence import (
+    EVIDENCE_LABEL,
 )
-from app.domains.experiments.study_pack.profiles import (
-    H1_CONDITION_PROFILES,
-    H2_CONDITION_PROFILES,
+from app.domains.artefacts.types.post_class_review_pack.application.request.policy import (
+    instruction_summary,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+    LessonSources,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.validation.structural import (
+    ReviewPackStructuralValidator,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import (
+    ExpertSources,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
     PROSE_CHECKS,
     STRUCTURAL_CHECKS,
     ValidationCheck,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.assembly import (
+    section_from_draft,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    DraftSection,
+    ReviewPackBlock,
+    ReviewPackPracticeItem,
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.repair_section import (  # noqa: E501
+    RepairSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
+    WriteGroundedSection,
+    WriteGroundedSectionFromSources,
+    WriteObjectiveSection,
+    WriteSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.critique_sections import (  # noqa: E501
+    CONTENT_CHECKS,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
+    prompt_lesson,
+)
+from app.domains.experiments.domain.types import ConditionCode, Hypothesis
+from app.domains.experiments.review_pack_study.conditions.profiles import (
+    H1_CONDITION_PROFILES,
+    H2_CONDITION_PROFILES,
     profile_for,
 )
-from app.domains.experiments.study_pack.request_builder import (
-    EVIDENCE_LABEL,
-    StudyPackConditionRequestBuilder,
-)
-from app.domains.experiments.study_pack.requests import (
-    DraftSection,
-    PracticeItem,
-    StudyPackBlock,
-    StudyPackSectionOutput,
-)
-from app.domains.experiments.study_pack.study_design import (
+from app.domains.experiments.review_pack_study.conditions.study_design import (
     PILOT_ONE_LESSON_CONFIG,
     PUBLICATION_CONFIG,
 )
-from app.domains.experiments.study_pack.validator import StudyPackValidator
 from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 
@@ -97,15 +119,14 @@ SESSION_PLAN_DICT = {
 
 SESSION_PLAN = SessionPlanView.model_validate(SESSION_PLAN_DICT)
 
-BUILDER = StudyPackConditionRequestBuilder()
+BUILDER = BaseReviewPackRequestBuilder()
 
 
 def _h1_request(condition: ConditionCode):
-    return BUILDER.build_h1_request(
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
+    return BUILDER.build(
         session_plan=SESSION_PLAN,
-        profile=profile_for(Hypothesis.H1, condition),
+        policy=profile_for(Hypothesis.H1, condition),
+        sources=LessonSources.unresolved(SESSION_PLAN.references),
     )
 
 
@@ -210,11 +231,11 @@ def test_c1_carries_the_evaluation_question_but_never_its_answer() -> None:
             "lesson_objective_id": "lop01",
         }
     ]
-    request = BUILDER.build_h1_request(
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
-        session_plan=SessionPlanView.model_validate(plan),
-        profile=profile_for(Hypothesis.H1, ConditionCode.C1),
+    session_plan = SessionPlanView.model_validate(plan)
+    request = BUILDER.build(
+        session_plan=session_plan,
+        policy=profile_for(Hypothesis.H1, ConditionCode.C1),
+        sources=LessonSources.unresolved(session_plan.references),
     )
     points = [point for unit in request.units for point in unit.assessment_points]
     assert points == ["Find the area of a 6cm by 4cm rectangle."]
@@ -281,9 +302,9 @@ def test_c4_forks_c3_rather_than_regenerating() -> None:
     # C4 is a teacher-validation gate over C3's pack, not a fresh generation: it reuses
     # C3's generation result. C0-C3 each own their generation (no reuse).
     c4 = profile_for(Hypothesis.H1, ConditionCode.C4)
-    assert c4.reuses_generation_from == ConditionCode.C3
+    assert c4.generated_by == ConditionCode.C3
     for code in (ConditionCode.C0, ConditionCode.C1, ConditionCode.C2, ConditionCode.C3):
-        assert profile_for(Hypothesis.H1, code).reuses_generation_from is None
+        assert profile_for(Hypothesis.H1, code).generated_by == code
 
 
 def test_h2_p0_reuse_p1_personalises() -> None:
@@ -292,14 +313,14 @@ def test_h2_p0_reuse_p1_personalises() -> None:
     assert H2_CONDITION_PROFILES[ConditionCode.P1].validation.enabled is True
 
 
-def _good_sections() -> list[StudyPackSectionOutput]:
+def _good_sections() -> list[ReviewPackSection]:
     return [
-        StudyPackSectionOutput(
+        ReviewPackSection(
             section_id=f"sec-{obj}",
             title=f"Section {obj}",
             lesson_objective_id=obj,
             blocks=[
-                StudyPackBlock(
+                ReviewPackBlock(
                     block_id=f"b-{obj}",
                     block_type="explanation",
                     text="...",
@@ -307,7 +328,9 @@ def _good_sections() -> list[StudyPackSectionOutput]:
                     source_refs=["REF-1"],
                 )
             ],
-            practice=[PracticeItem(item_id=f"p-{obj}", prompt="Find the area.", answer="15")],
+            practice=[
+                ReviewPackPracticeItem(item_id=f"p-{obj}", prompt="Find the area.", answer="15")
+            ],
             source_refs=["REF-1"],
         )
         for obj in ("lop01", "lop02")
@@ -316,8 +339,8 @@ def _good_sections() -> list[StudyPackSectionOutput]:
 
 def test_validator_passes_on_good_c3_pack() -> None:
     request = _h1_request(ConditionCode.C3)
-    result = StudyPackValidator().validate(
-        profile=profile_for(Hypothesis.H1, ConditionCode.C3),
+    result = ReviewPackStructuralValidator().validate(
+        policy=profile_for(Hypothesis.H1, ConditionCode.C3),
         sections=_good_sections(),
         request=request,
     )
@@ -334,8 +357,8 @@ def test_validator_passes_on_good_c3_pack() -> None:
 def test_validator_fails_on_missing_objective() -> None:
     request = _h1_request(ConditionCode.C3)
     sections = _good_sections()[:1]  # drop lop02
-    result = StudyPackValidator().validate(
-        profile=profile_for(Hypothesis.H1, ConditionCode.C3),
+    result = ReviewPackStructuralValidator().validate(
+        policy=profile_for(Hypothesis.H1, ConditionCode.C3),
         sections=sections,
         request=request,
     )
@@ -349,8 +372,8 @@ def test_validator_fails_on_invalid_source_ref() -> None:
     sections = _good_sections()
     sections[0].blocks[0].source_refs = ["REF-99"]
     sections[0].source_refs = ["REF-99"]
-    result = StudyPackValidator().validate(
-        profile=profile_for(Hypothesis.H1, ConditionCode.C3),
+    result = ReviewPackStructuralValidator().validate(
+        policy=profile_for(Hypothesis.H1, ConditionCode.C3),
         sections=sections,
         request=request,
     )
@@ -362,8 +385,8 @@ def test_validator_objective_preservation_for_p1() -> None:
     request = _h1_request(ConditionCode.C3)  # reuse units for objectives
     base = _good_sections()
     candidate = _good_sections()[:1]  # personalisation dropped lop02
-    result = StudyPackValidator().validate(
-        profile=profile_for(Hypothesis.H2, ConditionCode.P1),
+    result = ReviewPackStructuralValidator().validate(
+        policy=profile_for(Hypothesis.H2, ConditionCode.P1),
         sections=candidate,
         request=request,
         base_sections=base,
@@ -394,8 +417,10 @@ def test_artefact_adapter_produces_valid_review_pack_manifest() -> None:
     from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
         sections_to_review_pack_manifest,
     )
+    from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+        LessonContextForGeneration,
+    )
     from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
-    from app.domains.experiments.study_pack.requests import LessonContextForGeneration
 
     manifest = sections_to_review_pack_manifest(
         sections=_good_sections(),
@@ -441,29 +466,30 @@ _PLAN_WITH_NOTE = SessionPlanView.model_validate(
         "steps": [
             {
                 **SESSION_PLAN_DICT["steps"][0],
-                "blocks": [
-                    {
-                        "id": "s1:b1",
-                        "type": "explanation",
-                        "content": "A rectangle has four sides.",
-                    },
-                    {
-                        "id": "s1:b2",
-                        "type": "worked_example",
-                        "problem": "Find the area of a 6cm by 4cm rectangle.",
-                        "steps": [
-                            {"label": "Solution", "content": "6 x 4 = 24 square centimetres."}
-                        ],
-                        "final_answer": "24 square centimetres",
-                    },
-                ],
+                "note": (
+                    "A rectangle has four sides.\n\n"
+                    "#### Example 1.\n\nFind the area of a 6cm by 4cm rectangle.\n\n"
+                    "**Solution**\n\n6 x 4 = 24 square centimetres."
+                ),
             },
+            {**SESSION_PLAN_DICT["steps"][1], "note": "Gardens are rectangles too."},
+            SESSION_PLAN_DICT["steps"][2],
+        ],
+    }
+)
+
+#: The same lesson as the app drafts it: typed blocks in each step, and no lesson note.
+_PLAN_WITHOUT_NOTE = SessionPlanView.model_validate(
+    {
+        **SESSION_PLAN_DICT,
+        "steps": [
             {
-                **SESSION_PLAN_DICT["steps"][1],
+                **SESSION_PLAN_DICT["steps"][0],
                 "blocks": [
-                    {"id": "s2:b1", "type": "explanation", "content": "Gardens are rectangles too."}
+                    {"id": "s1:b1", "type": "explanation", "content": "A rectangle has four sides."}
                 ],
             },
+            SESSION_PLAN_DICT["steps"][1],
             SESSION_PLAN_DICT["steps"][2],
         ],
     }
@@ -471,12 +497,30 @@ _PLAN_WITH_NOTE = SessionPlanView.model_validate(
 
 
 def _note_units(condition: ConditionCode):
-    return BUILDER.build_h1_request(
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
+    return BUILDER.build(
         session_plan=_PLAN_WITH_NOTE,
-        profile=profile_for(Hypothesis.H1, condition),
+        policy=profile_for(Hypothesis.H1, condition),
+        sources=LessonSources.unresolved(_PLAN_WITH_NOTE.references),
     ).units
+
+
+def _evidence_refs(expert: ExpertSources) -> list[str]:
+    units = BUILDER.build(
+        session_plan=_PLAN_WITH_NOTE,
+        policy=profile_for(Hypothesis.H1, ConditionCode.C2),
+        sources=replace(LessonSources.unresolved(_PLAN_WITH_NOTE.references), expert=expert),
+    ).units
+    return [item.source_ref for item in units[0].source_evidence]
+
+
+def test_textbook_grounds_a_step_in_the_references_though_it_has_a_note() -> None:
+    assert _evidence_refs(ExpertSources.TEXTBOOK) == ["REF-1", "REF-2"]
+
+
+def test_both_grounds_a_step_in_its_note_then_the_references() -> None:
+    note = _evidence_refs(ExpertSources.LESSON_NOTE)
+    assert note and "REF-1" not in note
+    assert _evidence_refs(ExpertSources.BOTH) == [*note, "REF-1", "REF-2"]
 
 
 def test_c1_never_sees_the_note_even_when_the_plan_carries_one() -> None:
@@ -497,14 +541,23 @@ def test_c2_evidence_is_the_step_s_own_note_and_nothing_else() -> None:
 
 
 def test_c2_evidence_keeps_a_worked_example_s_working() -> None:
-    """A worked example holds its working in ``steps[].content``, not ``content``.
-
-    Reading only ``content`` passed the problem statement and dropped every solution —
-    on the field data that reduced ten worked perimeter examples to ten bare questions.
-    """
+    """The note reaches the model whole: a worked example's working as well as its problem."""
     excerpt = _note_units(ConditionCode.C2)[0].source_evidence[0].excerpt
+    assert "Find the area of a 6cm by 4cm rectangle." in excerpt
     assert "6 x 4 = 24 square centimetres." in excerpt
-    assert "24 square centimetres" in excerpt
+
+
+def test_a_step_without_a_lesson_note_is_grounded_in_the_plan_s_references() -> None:
+    """A plan's own blocks are the plan, not a lesson note, so they never stand in for one."""
+    units = BUILDER.build(
+        session_plan=_PLAN_WITHOUT_NOTE,
+        policy=profile_for(Hypothesis.H1, ConditionCode.C2),
+        sources=LessonSources.unresolved(_PLAN_WITHOUT_NOTE.references),
+    ).units
+
+    evidence = units[0].source_evidence
+    assert [item.source_ref for item in evidence] == ["REF-1", "REF-2"]
+    assert all("four sides" not in item.excerpt for item in evidence)
 
 
 _VERBATIM_NOTE = (
@@ -538,11 +591,10 @@ def test_c2_evidence_is_the_note_with_drawings_as_references() -> None:
             ],
         }
     )
-    units = BUILDER.build_h1_request(
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
+    units = BUILDER.build(
         session_plan=plan,
-        profile=profile_for(Hypothesis.H1, ConditionCode.C2),
+        policy=profile_for(Hypothesis.H1, ConditionCode.C2),
+        sources=LessonSources.unresolved(plan.references),
     ).units
     excerpt = units[0].source_evidence[0].excerpt
     assert "**Procedures:**" in excerpt and "**fig-10.** The line segment $AB$." in excerpt
@@ -568,19 +620,17 @@ def test_her_drawings_ride_with_the_note_as_attached_figures() -> None:
         }
     )
     for code, expected in ((ConditionCode.C1, 0), (ConditionCode.C2, 1)):
-        units = BUILDER.build_h1_request(
-            experiment_id="EXP-1",
-            lesson_id="LPV-1",
+        units = BUILDER.build(
             session_plan=plan,
-            profile=profile_for(Hypothesis.H1, code),
+            policy=profile_for(Hypothesis.H1, code),
+            sources=LessonSources.unresolved(plan.references),
         ).units
         assert len(units[0].source_figures) == expected, code
     figure = (
-        BUILDER.build_h1_request(
-            experiment_id="EXP-1",
-            lesson_id="LPV-1",
+        BUILDER.build(
             session_plan=plan,
-            profile=profile_for(Hypothesis.H1, ConditionCode.C2),
+            policy=profile_for(Hypothesis.H1, ConditionCode.C2),
+            sources=LessonSources.unresolved(plan.references),
         )
         .units[0]
         .source_figures[0]
@@ -593,11 +643,10 @@ def test_her_drawings_ride_with_the_note_as_attached_figures() -> None:
 
 def test_source_markers_are_forbidden_in_the_prose() -> None:
     """C0/C1 carry no markers, so one leaking into C2's text identifies the condition."""
-    summary = BUILDER.build_h1_request(
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
+    summary = BUILDER.build(
         session_plan=_PLAN_WITH_NOTE,
-        profile=profile_for(Hypothesis.H1, ConditionCode.C2),
+        policy=profile_for(Hypothesis.H1, ConditionCode.C2),
+        sources=LessonSources.unresolved(_PLAN_WITH_NOTE.references),
     ).policy.instruction_summary
     assert "Never write a source marker" in summary
     # The model is no longer asked to cite: a unit carries one note, so provenance
@@ -637,7 +686,7 @@ def test_the_instruction_summary_does_not_vary_between_c0_and_c1() -> None:
     study's primary comparison. It reached no run, because the signature C0/C1 use
     carries no ``policy`` field, but the packed generator does carry one."""
     summaries = {
-        BUILDER._instruction_summary(profile_for(Hypothesis.H1, code))
+        instruction_summary(profile_for(Hypothesis.H1, code))
         for code in (ConditionCode.C0, ConditionCode.C1)
     }
     assert len(summaries) == 1
@@ -665,11 +714,11 @@ def test_a_question_never_carries_drawing_source() -> None:
             "\\end{tikzpicture}\n\\end{center}",
         }
     ]
-    request = BUILDER.build_h1_request(
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
-        session_plan=SessionPlanView.model_validate(plan),
-        profile=profile_for(Hypothesis.H1, ConditionCode.C1),
+    session_plan = SessionPlanView.model_validate(plan)
+    request = BUILDER.build(
+        session_plan=session_plan,
+        policy=profile_for(Hypothesis.H1, ConditionCode.C1),
+        sources=LessonSources.unresolved(session_plan.references),
     )
     points = [p for unit in request.units for p in unit.assessment_points]
     assert points == [
@@ -694,11 +743,10 @@ def test_a_withheld_field_is_absent_from_the_prompt_not_present_and_empty() -> N
         plan = SessionPlanView.model_validate(case["plan"])
         seen = {}
         for code in (ConditionCode.C0, ConditionCode.C1):
-            request = BUILDER.build_h1_request(
-                experiment_id="EXP-1",
-                lesson_id=case["lesson"],
+            request = BUILDER.build(
                 session_plan=plan,
-                profile=profile_for(Hypothesis.H1, code),
+                policy=profile_for(Hypothesis.H1, code),
+                sources=LessonSources.unresolved(plan.references),
             )
             seen[code] = prompt_lesson(request.lesson_context)
         where = case["lesson"]
@@ -721,11 +769,11 @@ def test_every_generation_signature_takes_the_pruned_lesson() -> None:
     had been in place for months.
     """
     signatures = [
-        GenerateStudyPackSectionSignature,
-        RepairStudyPackSectionSignature,
-        SectionSignature,
-        GroundedSectionSignature,
-        ReadGroundedSectionSignature,
+        WriteSection,
+        RepairSection,
+        WriteObjectiveSection,
+        WriteGroundedSection,
+        WriteGroundedSectionFromSources,
     ]
     for signature in signatures:
         field = signature.input_fields["lesson_context"]
@@ -745,12 +793,12 @@ def test_every_declared_check_has_an_owner() -> None:
     assert set(CONTENT_CHECKS.values()) == set(PROSE_CHECKS), (
         "a prose check no critic defect maps to"
     )
-    validator = StudyPackValidator()
+    validator = ReviewPackStructuralValidator()
     for registry in (H1_CONDITION_PROFILES, H2_CONDITION_PROFILES):
         for profile in registry.values():
             if profile.validation.enabled:
                 validator.validate(
-                    profile=profile, sections=[], request=_h1_request(ConditionCode.C0)
+                    policy=profile, sections=[], request=_h1_request(ConditionCode.C0)
                 )
 
 
@@ -763,8 +811,8 @@ def test_a_check_no_one_implements_fails_loudly() -> None:
         }
     )
     with pytest.raises(NotImplementedError, match="no_such_check"):
-        StudyPackValidator().validate(
-            profile=profile, sections=[], request=_h1_request(ConditionCode.C0)
+        ReviewPackStructuralValidator().validate(
+            policy=profile, sections=[], request=_h1_request(ConditionCode.C0)
         )
 
 
@@ -778,8 +826,8 @@ def test_practice_without_an_answer_fails_validation() -> None:
     sections = _good_sections()
     sections[0].practice[0].answer = "   "
     sections[1].practice = []
-    result = StudyPackValidator().validate(
-        profile=profile_for(Hypothesis.H1, ConditionCode.C3),
+    result = ReviewPackStructuralValidator().validate(
+        policy=profile_for(Hypothesis.H1, ConditionCode.C3),
         sections=sections,
         request=_h1_request(ConditionCode.C3),
     )

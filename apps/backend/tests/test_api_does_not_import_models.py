@@ -28,6 +28,10 @@ from pathlib import Path
 
 import pytest
 
+from scripts.layer_paths import api_files
+
+pytestmark = pytest.mark.architecture
+
 _BACKEND_DIR = Path(__file__).resolve().parents[1]
 
 # Every ORM-models module across domains. Forbidden as a runtime import from
@@ -36,7 +40,7 @@ _FORBIDDEN_MODEL_PACKAGES = (
     "app.domains.artefact_revision.models",
     "app.domains.artefacts.core.infrastructure.models",
     "app.domains.artefacts.types.lesson_plan.infrastructure.models",
-    "app.domains.artefacts.types.post_class_review_pack.infrastructure",
+    "app.domains.artefacts.types.post_class_review_pack.infrastructure.models",
     "app.domains.assessments.models",
     "app.domains.curriculum.models",
     "app.domains.evaluation.infrastructure.models",
@@ -50,9 +54,8 @@ _FORBIDDEN_MODEL_PACKAGES = (
 
 
 def _api_files() -> list[Path]:
-    """Every *.py under any app/domains/**/api/ tree."""
-    domains = _BACKEND_DIR / "app" / "domains"
-    return sorted(p for p in domains.rglob("api/*.py") if p.name != "__init__.py")
+    """Every *.py under any app/domains/**/api/ tree, package markers aside."""
+    return [path for path in api_files() if path.name != "__init__.py"]
 
 
 def _is_in_type_checking_block(node: ast.AST, tree: ast.Module) -> bool:

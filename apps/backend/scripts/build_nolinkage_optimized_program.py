@@ -37,7 +37,7 @@ import re
 from pathlib import Path
 
 OPTIMIZED_DIR = Path(
-    "app/domains/artefacts/types/lesson_plan/drafting/infrastructure/dspy/optimized"
+    "src/app/domains/artefacts/types/lesson_plan/drafting/infrastructure/dspy/optimized"
 )
 RAW = OPTIMIZED_DIR / "whole_lesson_gepa.json"
 OUT = OPTIMIZED_DIR / "whole_lesson_gepa_nolinkage.json"

@@ -26,6 +26,9 @@ from app.domains.assessments.infrastructure.repository import AssessmentReposito
 from app.domains.assessments.models.exit_ticket import ExitTicketSubmission
 from app.domains.evaluation.application.synthetic_support import get_or_create_rater
 from app.domains.evaluation.infrastructure.models import EvaluationRater
+from app.domains.evaluation.infrastructure.sqlalchemy_evaluation_store import (
+    SqlAlchemyEvaluationStore,
+)
 from app.domains.school.application.service import SchoolApplicationError, SchoolApplicationService
 from app.domains.school.models.structure import School
 from app.domains.school.schemas import SchoolUpdateRequest
@@ -37,7 +40,7 @@ async def test_concurrent_get_or_create_rater_converges(
     run_race, count_rows, session_factory
 ) -> None:
     async def op(session, _i):
-        rater = await get_or_create_rater(session, "Synthetic Twin")
+        rater = await get_or_create_rater(SqlAlchemyEvaluationStore(session), "Synthetic Twin")
         await session.commit()
         return rater.rater_id
 
@@ -57,15 +60,17 @@ async def test_get_or_create_rater_keeps_earlier_raters_when_a_later_one_converg
     persona. (The old shared-transaction design rolled the whole batch back on any one
     conflict, silently losing earlier personas' raters.)"""
     async with session_factory() as work:
-        a = await get_or_create_rater(work, "Persona A")  # committed independently
+        a = await get_or_create_rater(
+            SqlAlchemyEvaluationStore(work), "Persona A"
+        )  # committed independently
         a_id = a.rater_id
 
         # A rival creates "Persona B" — the next resolve for B must converge to it, not 500.
         async with session_factory() as rival:
-            await get_or_create_rater(rival, "Persona B")
+            await get_or_create_rater(SqlAlchemyEvaluationStore(rival), "Persona B")
             await rival.commit()
 
-        b = await get_or_create_rater(work, "Persona B")
+        b = await get_or_create_rater(SqlAlchemyEvaluationStore(work), "Persona B")
         assert b.display_name == "Persona B"
         await work.commit()
 
@@ -75,7 +80,7 @@ async def test_get_or_create_rater_keeps_earlier_raters_when_a_later_one_converg
     )
     assert await count_rows(EvaluationRater, display_name="Persona B") == 1
     async with session_factory() as check:
-        again = await get_or_create_rater(check, "Persona A")
+        again = await get_or_create_rater(SqlAlchemyEvaluationStore(check), "Persona A")
         assert again.rater_id == a_id  # the same committed row, not a detached/lost object
 
 

@@ -8,53 +8,61 @@ its findings reach repair and how many rounds the loop is allowed.
 
 from __future__ import annotations
 
-from typing import Any, cast
-
 import pytest
 from condition_leakage_support import EchoModel
 from recording_lm import RecordingLM
 
-from app.domains.experiments.study_pack.critic import (
+from app.domains.artefacts.types.post_class_review_pack.application.request.artefact import (
+    revision_pack_spec,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    BaseReviewPackRequest,
+    GenerationPolicyContext,
+    LessonContextForGeneration,
+    SectionGenerationUnit,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.revision.decisions import (
+    implicated_objectives,
+    issue_messages,
+    issues_for_section,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.revision.finalise_pack import (
+    FinaliseReviewPack,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.validation.schemas import (
+    ValidationResult,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.critique_sections import (  # noqa: E501
+    ContentFinding,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.critique_sections import (  # noqa: E501
     CONTENT_CHECKS,
-    CriticFinding,
-    StudyPackCritic,
+    CritiqueSections,
     _as_check_result,
     learner_view,
 )
-from app.domains.experiments.study_pack.profiles import (
+from app.domains.experiments.review_pack_study.conditions.profiles import (
     ConditionProfile,
     ContextPolicy,
     ValidationPolicy,
 )
-from app.domains.experiments.study_pack.request_builder import revision_pack_spec
-from app.domains.experiments.study_pack.requests import (
-    GenerationPolicyContext,
-    LessonContextForGeneration,
-    StudyPackBlock,
-    StudyPackGenerationRequest,
-    StudyPackGenerationUnit,
-    StudyPackSectionOutput,
-)
-from app.domains.experiments.study_pack.service import (
-    ConditionedStudyPackService,
-    _implicated_objectives,
-    _issue_messages,
-    _issues_for_section,
-)
-from app.domains.experiments.study_pack.validator import ValidationResult
 
 _OBJECTIVE = "lop01"
 
 
 def _section(
     objective_id: str = _OBJECTIVE, text: str = "Two plus two is four."
-) -> StudyPackSectionOutput:
-    return StudyPackSectionOutput(
+) -> ReviewPackSection:
+    return ReviewPackSection(
         section_id=f"objective:{objective_id}",
         title="Adding numbers",
         lesson_objective_id=objective_id,
         blocks=[
-            StudyPackBlock(
+            ReviewPackBlock(
                 block_id="b1",
                 block_type="explanation",
                 text=text,
@@ -64,12 +72,10 @@ def _section(
     )
 
 
-def _request(sections: list[StudyPackSectionOutput]) -> StudyPackGenerationRequest:
-    return StudyPackGenerationRequest(
-        experiment_id="e1",
-        lesson_id="l1",
+def _request(sections: list[ReviewPackSection]) -> BaseReviewPackRequest:
+    return BaseReviewPackRequest(
         artefact_spec=revision_pack_spec("JSS1"),
-        profile=_profile(("content_grounding",), max_retries=2),
+        generation_policy=_profile(("content_grounding",), max_retries=2).generation_policy(),
         policy=GenerationPolicyContext(
             require_source_refs=False,
             use_only_provided_sources=False,
@@ -83,7 +89,7 @@ def _request(sections: list[StudyPackSectionOutput]) -> StudyPackGenerationReque
             lesson_objectives=["add two numbers"],
         ),
         units=[
-            StudyPackGenerationUnit(
+            SectionGenerationUnit(
                 unit_id=f"unit:{section.lesson_objective_id}",
                 lesson_objective_id=section.lesson_objective_id,
                 objective_text="add two numbers",
@@ -97,6 +103,7 @@ def _profile(checks: tuple[str, ...], max_retries: int) -> ConditionProfile:
     return ConditionProfile(
         hypothesis="H1",
         condition_code="C3",
+        generated_by="C3",
         description="test",
         context=ContextPolicy(generation_unit="lesson_step"),
         validation=ValidationPolicy(
@@ -108,7 +115,7 @@ def _profile(checks: tuple[str, ...], max_retries: int) -> ConditionProfile:
 class _StubCritic:
     """Returns queued findings, one round at a time, and counts its calls."""
 
-    def __init__(self, rounds: list[list[tuple[str, CriticFinding]]]) -> None:
+    def __init__(self, rounds: list[list[tuple[str, ContentFinding]]]) -> None:
         self.rounds = rounds
         self.calls = 0
 
@@ -134,18 +141,17 @@ class _CountingRepairer:
         self.calls = 0
 
 
-def _finding(defect: str = "grounding", quote: str = "the canteen sold 40 pies") -> CriticFinding:
-    return CriticFinding(defect=defect, quote=quote, problem="never happened")
+def _finding(defect: str = "grounding", quote: str = "the canteen sold 40 pies") -> ContentFinding:
+    return ContentFinding(defect=defect, quote=quote, problem="never happened")
 
 
-def _service(critic: _StubCritic) -> ConditionedStudyPackService:
-    service = ConditionedStudyPackService(
-        generator=cast(Any, EchoModel()),
-        personaliser=cast(Any, EchoModel()),
+def _revision(critic: _StubCritic) -> FinaliseReviewPack:
+    return FinaliseReviewPack(
+        generator=EchoModel(),
+        repairer=EchoModel(),
         critic=critic,
         validator=_StubValidator(),
     )
-    return service
 
 
 def testlearner_view_carries_prose_not_model_metadata() -> None:
@@ -163,17 +169,17 @@ def test_findings_become_one_issue_each_named_by_section() -> None:
     assert result.passed is False
     assert result.details["sections_with_findings"] == ["lop01", "lop02"]
 
-    issues = _issue_messages(ValidationResult(passed=False, checks=[result]))
+    issues = issue_messages(ValidationResult(passed=False, checks=[result]))
     assert len(issues) == 2
     # Each section's repair must read only its own quoted text.
-    assert _issues_for_section("lop01", ["lop01", "lop02"], issues) == [issues[0]]
+    assert issues_for_section("lop01", ["lop01", "lop02"], issues) == [issues[0]]
 
 
 def test_content_findings_implicate_only_their_sections() -> None:
     validation = ValidationResult(
         passed=False, checks=[_as_check_result("internal_consistency", [("lop02", _finding())])]
     )
-    assert _implicated_objectives(validation, [_section("lop01"), _section("lop02")]) == {"lop02"}
+    assert implicated_objectives(validation, [_section("lop01"), _section("lop02")]) == {"lop02"}
 
 
 @pytest.mark.asyncio
@@ -182,8 +188,8 @@ async def test_clean_critic_leaves_the_pack_untouched() -> None:
     sections = [_section()]
     profile = _profile(("content_grounding",), max_retries=2)
 
-    result = await _service(critic)._finalise(
-        profile=profile, request=_request(sections), sections=sections
+    result = await _revision(critic).finalise(
+        policy=profile, request=_request(sections), sections=sections
     )
 
     assert result.validation.passed is True
@@ -195,16 +201,16 @@ async def test_clean_critic_leaves_the_pack_untouched() -> None:
 async def test_repair_stops_as_soon_as_the_critic_is_satisfied(monkeypatch) -> None:  # noqa: ANN001
     critic = _StubCritic([[(_OBJECTIVE, _finding())], []])
     sections = [_section()]
-    service = _service(critic)
+    revision = _revision(critic)
     repairs = _CountingRepairer()
 
-    async def _repair(**kwargs: object) -> list[StudyPackSectionOutput]:
+    async def _repair(**kwargs: object) -> list[ReviewPackSection]:
         repairs.calls += 1
         return kwargs["sections"]  # type: ignore[return-value]
 
-    monkeypatch.setattr(service, "_repair", _repair)
-    result = await service._finalise(
-        profile=_profile(("content_grounding",), max_retries=2),
+    monkeypatch.setattr(revision, "_revise", _repair)
+    result = await revision.finalise(
+        policy=_profile(("content_grounding",), max_retries=2),
         request=_request(sections),
         sections=sections,
     )
@@ -220,16 +226,16 @@ async def test_repair_stops_as_soon_as_the_critic_is_satisfied(monkeypatch) -> N
 async def test_the_loop_is_bounded_by_max_retries(monkeypatch) -> None:  # noqa: ANN001
     critic = _StubCritic([[(_OBJECTIVE, _finding())]])  # never satisfied
     sections = [_section()]
-    service = _service(critic)
+    revision = _revision(critic)
     repairs = _CountingRepairer()
 
-    async def _repair(**kwargs: object) -> list[StudyPackSectionOutput]:
+    async def _repair(**kwargs: object) -> list[ReviewPackSection]:
         repairs.calls += 1
         return kwargs["sections"]  # type: ignore[return-value]
 
-    monkeypatch.setattr(service, "_repair", _repair)
-    result = await service._finalise(
-        profile=_profile(("content_grounding",), max_retries=2),
+    monkeypatch.setattr(revision, "_revise", _repair)
+    result = await revision.finalise(
+        policy=_profile(("content_grounding",), max_retries=2),
         request=_request(sections),
         sections=sections,
     )
@@ -245,7 +251,7 @@ async def test_a_profile_without_content_checks_costs_no_llm_call() -> None:
 
     # A recorder with no scripted reply raises on any call, so "costs no call"
     # is asserted by the LM itself rather than by counting afterwards.
-    results = await StudyPackCritic(lm=RecordingLM()).review(
+    results = await CritiqueSections(lm=RecordingLM()).review(
         request=_request(sections), sections=sections, checks=("objective_coverage",)
     )
 
@@ -255,7 +261,9 @@ async def test_a_profile_without_content_checks_costs_no_llm_call() -> None:
 def test_findings_quoting_absent_text_are_dropped() -> None:
     """A finding whose quote is not in the learner view is about text the
     learner never sees - hallucinated, or aimed at serialization."""
-    from app.domains.experiments.study_pack.critic import learner_view
+    from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.critique_sections import (  # noqa: E501
+        learner_view,
+    )
 
     section = _section(text="The perimeter is the distance round the shape.")
     view = learner_view(section)
@@ -267,32 +275,29 @@ def test_findings_quoting_absent_text_are_dropped() -> None:
 
 @pytest.mark.asyncio
 async def test_heavily_flagged_sections_regenerate_instead_of_patching(monkeypatch) -> None:  # noqa: ANN001
-    """Past MAX_PATCHABLE_FINDINGS the section is beyond patching: N blind edits
+    """Past the profile's patch threshold the section is beyond patching: N blind edits
     is how repair collateral happens, so it regenerates once under constraints."""
-    from app.domains.experiments.study_pack.service import MAX_PATCHABLE_FINDINGS
-
-    many = [
-        (_OBJECTIVE, _finding(quote=f"bad sentence {i}")) for i in range(MAX_PATCHABLE_FINDINGS + 1)
-    ]
+    threshold = _profile(("content_grounding",), max_retries=2).execution.max_patchable_findings
+    many = [(_OBJECTIVE, _finding(quote=f"bad sentence {i}")) for i in range(threshold + 1)]
     critic = _StubCritic([many, []])
     sections = [_section()]
-    service = _service(critic)
+    revision = _revision(critic)
     calls = {"repair": 0, "regenerate": 0}
 
-    async def _repair(**kwargs: object) -> list[StudyPackSectionOutput]:
+    async def _repair(**kwargs: object) -> ReviewPackSection:
         calls["repair"] += 1
-        return kwargs["sections"]  # type: ignore[return-value]
+        return kwargs["failed_section"]  # type: ignore[return-value]
 
-    async def _generate_section(**kwargs: object) -> StudyPackSectionOutput:
+    async def _generate_section(**kwargs: object) -> ReviewPackSection:
         calls["regenerate"] += 1
         unit = kwargs["unit"]
         assert "Do not repeat these mistakes" in unit.objective_text  # type: ignore[union-attr]
         return _section(text="rewritten cleanly")
 
-    monkeypatch.setattr(service, "_repair", _repair)
-    monkeypatch.setattr(service.generator, "generate_section", _generate_section, raising=False)
-    result = await service._finalise(
-        profile=_profile(("content_grounding",), max_retries=2),
+    monkeypatch.setattr(revision._repairer, "repair_section", _repair, raising=False)
+    monkeypatch.setattr(revision._generator, "generate_section", _generate_section, raising=False)
+    result = await revision.finalise(
+        policy=_profile(("content_grounding",), max_retries=2),
         request=_request(sections),
         sections=sections,
     )
@@ -313,28 +318,25 @@ async def test_a_section_at_the_threshold_is_patched_not_regenerated(
     reviser never runs. Pinning the count that must still be PATCHED is what
     makes the boundary a boundary.
     """
-    from app.domains.experiments.study_pack.service import MAX_PATCHABLE_FINDINGS
-
-    at_limit = [
-        (_OBJECTIVE, _finding(quote=f"bad sentence {i}")) for i in range(MAX_PATCHABLE_FINDINGS)
-    ]
+    threshold = _profile(("content_grounding",), max_retries=2).execution.max_patchable_findings
+    at_limit = [(_OBJECTIVE, _finding(quote=f"bad sentence {i}")) for i in range(threshold)]
     critic = _StubCritic([at_limit, []])
     sections = [_section()]
-    service = _service(critic)
+    revision = _revision(critic)
     calls = {"repair": 0, "regenerate": 0}
 
-    async def _repair(**kwargs: object) -> list[StudyPackSectionOutput]:
+    async def _repair(**kwargs: object) -> ReviewPackSection:
         calls["repair"] += 1
-        return kwargs["sections"]  # type: ignore[return-value]
+        return kwargs["failed_section"]  # type: ignore[return-value]
 
-    async def _generate_section(**kwargs: object) -> StudyPackSectionOutput:
+    async def _generate_section(**kwargs: object) -> ReviewPackSection:
         calls["regenerate"] += 1
         return _section(text="rewritten cleanly")
 
-    monkeypatch.setattr(service, "_repair", _repair)
-    monkeypatch.setattr(service.generator, "generate_section", _generate_section, raising=False)
-    await service._finalise(
-        profile=_profile(("content_grounding",), max_retries=2),
+    monkeypatch.setattr(revision._repairer, "repair_section", _repair, raising=False)
+    monkeypatch.setattr(revision._generator, "generate_section", _generate_section, raising=False)
+    await revision.finalise(
+        policy=_profile(("content_grounding",), max_retries=2),
         request=_request(sections),
         sections=sections,
     )

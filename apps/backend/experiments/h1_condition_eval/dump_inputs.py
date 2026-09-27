@@ -15,11 +15,24 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    BaseReviewPackRequest,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+    LessonSources,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
+    signature_for,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
+    prompt_lesson,
+    prompt_unit,
+)
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.generation import prompt_lesson, prompt_unit
-from app.domains.experiments.study_pack.level_signatures import signature_for
-from app.domains.experiments.study_pack.profiles import profile_for
-from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
+from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 
@@ -53,30 +66,31 @@ explain a C1 advantage. C0 receives the legend and never receives the field.
 """
 
 
-def _request(builder: StudyPackConditionRequestBuilder, plan: SessionPlanView, code):
-    return builder.build_h1_request(
-        experiment_id="dump",
-        lesson_id="dump",
+def _request(
+    builder: BaseReviewPackRequestBuilder, plan: SessionPlanView, code: ConditionCode
+) -> BaseReviewPackRequest:
+    return builder.build(
         session_plan=plan,
-        profile=profile_for(Hypothesis.H1, code),
+        policy=profile_for(Hypothesis.H1, code).generation_policy(),
+        sources=LessonSources.unresolved(plan.references),
     )
 
 
-def _dump_lesson_json(request, indent: int | None = None) -> str:
+def _dump_lesson_json(request: BaseReviewPackRequest, indent: int | None = None) -> str:
     """The one place this file serialises a lesson, so it cannot drift from the prompt."""
     return json.dumps(prompt_lesson(request.lesson_context), indent=indent)
 
 
-def _prompt_chars(request) -> int:
+def _prompt_chars(request: BaseReviewPackRequest) -> int:
     return len(_dump_lesson_json(request)) + sum(
         len(json.dumps(prompt_unit(unit))) for unit in request.units
     )
 
 
-def _contract(builder: StudyPackConditionRequestBuilder, plan: SessionPlanView) -> list[str]:
+def _contract(builder: BaseReviewPackRequestBuilder, plan: SessionPlanView) -> list[str]:
     lines: list[str] = []
     for code in CONDITIONS:
-        signature = signature_for(profile_for(Hypothesis.H1, code))
+        signature = signature_for(profile_for(Hypothesis.H1, code).generation_policy())
         lines += [
             f"### {code.value} — `{signature.__name__}`\n",
             "```text",
@@ -93,7 +107,7 @@ def _contract(builder: StudyPackConditionRequestBuilder, plan: SessionPlanView) 
     return lines
 
 
-def _lesson(builder: StudyPackConditionRequestBuilder, plan: SessionPlanView, key: str):
+def _lesson(builder: BaseReviewPackRequestBuilder, plan: SessionPlanView, key: str) -> list[str]:
     lines = [f"---\n\n## {key} — {plan.topic}\n"]
     for code in CONDITIONS:
         request = _request(builder, plan, code)
@@ -116,7 +130,7 @@ def _lesson(builder: StudyPackConditionRequestBuilder, plan: SessionPlanView, ke
 
 
 def main() -> int:
-    builder = StudyPackConditionRequestBuilder()
+    builder = BaseReviewPackRequestBuilder()
     cases = json.loads(Path(EVAL_SET_PATH).read_text())["cases"]
     plans = {case["lesson"]: SessionPlanView.model_validate(case["plan"]) for case in cases}
 

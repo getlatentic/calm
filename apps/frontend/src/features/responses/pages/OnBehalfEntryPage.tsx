@@ -72,7 +72,7 @@ export default function OnBehalfEntryPage({
         <h1 className="text-2xl font-semibold text-(--ink)">Record results on behalf of students</h1>
         <p className="text-sm text-(--muted)">
           Enter what each student answered on the classwork. Their scores drive each
-          student&apos;s personalised review note — no student login needed.
+          student&apos;s personalised revision note — no student login needed.
         </p>
       </header>
 

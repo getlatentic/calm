@@ -20,8 +20,12 @@ import dspy
 from dotenv import load_dotenv
 from pydantic import BaseModel
 
-from app.config import CONFIG
-from app.infra.dspy_lm import build_dspy_lm, set_model_override, set_sampling_override
+from app.infra.dspy_lm import (
+    build_dspy_lm,
+    configured_model,
+    set_model_override,
+    set_sampling_override,
+)
 
 REACT_TURNS = 3
 
@@ -68,7 +72,7 @@ def _react(topic: str) -> str:
 
 def main() -> int:
     load_dotenv(override=False)
-    model = sys.argv[1] if len(sys.argv) > 1 else CONFIG.dspy_model
+    model = sys.argv[1] if len(sys.argv) > 1 else configured_model("generator")
     set_model_override(model)
     set_sampling_override(cache=False, temperature=0.0)
     dspy.configure(lm=build_dspy_lm())

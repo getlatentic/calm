@@ -24,17 +24,41 @@ import json
 import os
 import random
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+from typing import Protocol
 
-from app.domains.experiments.study_pack.generation import normalise_section
-from app.domains.experiments.study_pack.requests import (
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     ObjectiveLearnerState,
-    StudyPackBlock,
-    StudyPackGenerationRequest,
-    StudyPackGenerationUnit,
-    StudyPackSectionOutput,
+    ReviewPackRequest,
+    SectionGenerationUnit,
 )
-from app.domains.experiments.study_pack.validator import CheckResult
+from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+    LessonSource,
+    LessonSources,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.section_generation import (
+    SectionCritic,
+    SectionGenerator,
+    SectionPersonaliser,
+    SectionRepairer,
+    SectionReviser,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.validation.schemas import (
+    CheckResult,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
+    ValidationCheck,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.assembly import (
+    normalise_section,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
+    SectionCollaborators,
+)
 from app.shared.session_plan_view import SessionPlanView
 
 # Context classes a canary token can belong to.
@@ -61,10 +85,10 @@ def classes_in(payload: object) -> set[str]:
 
 @dataclass(frozen=True)
 class CanaryPlan:
-    """A lesson plan whose every field is traceable, plus its resolved excerpts."""
+    """A lesson plan whose every field and resolved source is traceable."""
 
     view: SessionPlanView
-    source_excerpts: dict[str, str] = field(default_factory=dict)
+    sources: LessonSources = LessonSources()
     figure_urls: tuple[str, ...] = ()
 
 
@@ -118,11 +142,18 @@ def build_canary_plan(rng: random.Random) -> CanaryPlan:
         }
     )
     references: list[str] = []
-    source_excerpts: dict[str, str] = {}
+    sources: list[LessonSource] = []
     for index in range(1, rng.randint(1, 3) + 1):
         record_id = f"ch01-b{index:03d}"
-        references.append(f"Chapter {token(EVIDENCE)} ({record_id})")
-        source_excerpts[record_id] = f"Passage {token(EVIDENCE)}"
+        citation = f"Chapter {token(EVIDENCE)} ({record_id})"
+        references.append(citation)
+        sources.append(
+            LessonSource(
+                citation=citation,
+                content=f"Passage {token(EVIDENCE)}",
+                record_id=record_id,
+            )
+        )
     view = SessionPlanView.model_validate(
         {
             "subject": f"Maths {token(GLOBAL)}",
@@ -143,7 +174,11 @@ def build_canary_plan(rng: random.Random) -> CanaryPlan:
             "references": references,
         }
     )
-    return CanaryPlan(view=view, source_excerpts=source_excerpts, figure_urls=tuple(figure_urls))
+    return CanaryPlan(
+        view=view,
+        sources=LessonSources(items=tuple(sources)),
+        figure_urls=tuple(figure_urls),
+    )
 
 
 def _canary_step(
@@ -218,14 +253,12 @@ class EchoModel:
         self.repaired: list[str] = []
         self.personalised: list[str] = []
 
-    async def generate_pack(
-        self, *, request: StudyPackGenerationRequest
-    ) -> list[StudyPackSectionOutput]:
+    async def generate_pack(self, *, request: ReviewPackRequest) -> list[ReviewPackSection]:
         return [await self.generate_section(request=request, unit=unit) for unit in request.units]
 
     async def generate_section(
-        self, *, request: StudyPackGenerationRequest, unit: StudyPackGenerationUnit
-    ) -> StudyPackSectionOutput:
+        self, *, request: ReviewPackRequest, unit: SectionGenerationUnit
+    ) -> ReviewPackSection:
         first = unit.unit_id not in self.generated
         self.generated.append(unit.unit_id)
         echoed = {
@@ -240,11 +273,11 @@ class EchoModel:
     async def repair_section(
         self,
         *,
-        request: StudyPackGenerationRequest,
-        unit: StudyPackGenerationUnit,
-        failed_section: StudyPackSectionOutput,
+        request: ReviewPackRequest,
+        unit: SectionGenerationUnit,
+        failed_section: ReviewPackSection,
         issues: list[str],
-    ) -> StudyPackSectionOutput:
+    ) -> ReviewPackSection:
         self.repaired.append(unit.unit_id)
         echoed = {
             "policy": request.policy.model_dump(mode="json"),
@@ -259,11 +292,11 @@ class EchoModel:
     async def personalise_section(
         self,
         *,
-        request: StudyPackGenerationRequest,
-        unit: StudyPackGenerationUnit,
-        base_section: StudyPackSectionOutput,
+        request: ReviewPackRequest,
+        unit: SectionGenerationUnit,
+        base_section: ReviewPackSection,
         learner_state: ObjectiveLearnerState,
-    ) -> StudyPackSectionOutput:
+    ) -> ReviewPackSection:
         self.personalised.append(unit.unit_id)
         signals = request.session_signals
         echoed = {
@@ -276,21 +309,21 @@ class EchoModel:
         }
         return normalise_section(self._section(echoed, _refs(unit)), unit)
 
-    def _section(self, echoed: dict[str, object], refs: list[str]) -> StudyPackSectionOutput:
-        return StudyPackSectionOutput(
+    def _section(self, echoed: dict[str, object], refs: list[str]) -> ReviewPackSection:
+        return ReviewPackSection(
             # Deliberately wrong ids: normalise_section must overwrite them.
             section_id="model-authored-section",
             title=f"Model section {self.marker}".strip(),
             lesson_objective_id="model-authored-objective",
             blocks=[
-                StudyPackBlock(
+                ReviewPackBlock(
                     block_id="",
                     block_type="explanation",
                     text=f"{self.marker} {json.dumps(echoed, sort_keys=True)}".strip(),
                     lesson_objective_id="model-authored-objective",
                     source_refs=refs,
                 ),
-                StudyPackBlock(
+                ReviewPackBlock(
                     block_id="",
                     block_type="visual",
                     lesson_objective_id="model-authored-objective",
@@ -303,7 +336,7 @@ class EchoModel:
         )
 
 
-def _refs(unit: StudyPackGenerationUnit) -> list[str]:
+def _refs(unit: SectionGenerationUnit) -> list[str]:
     return [item.source_ref for item in unit.source_evidence]
 
 
@@ -319,11 +352,36 @@ class SilentCritic:
     async def review(
         self,
         *,
-        request: object,
-        sections: object,
-        checks: tuple[str, ...],
+        request: ReviewPackRequest,
+        sections: list[ReviewPackSection],
+        checks: tuple[ValidationCheck, ...],
     ) -> list[CheckResult]:
-        return [CheckResult(check=check, passed=True) for check in checks]  # type: ignore[arg-type]
+        return [CheckResult(check=check, passed=True) for check in checks]
+
+
+class GenerationModelDouble(
+    SectionGenerator,
+    SectionRepairer,
+    SectionPersonaliser,
+    Protocol,
+):
+    """The three generation roles implemented by deterministic test models."""
+
+
+def stand_in_collaborators(
+    model: GenerationModelDouble,
+    *,
+    critic: SectionCritic | None = None,
+    reviser: SectionReviser | None = None,
+) -> SectionCollaborators:
+    """Every model-backed seam answered by one deterministic stand-in."""
+    return SectionCollaborators(
+        generator=model,
+        repairer=model,
+        personaliser=model,
+        critic=critic or SilentCritic(),
+        reviser=reviser,
+    )
 
 
 def fuzz_seeds(*default: int) -> list[int]:

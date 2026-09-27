@@ -17,19 +17,33 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import app.db.metadata  # noqa: E402,F401  (load ORM models in order — dodges the import cycle)
-from app.db.session import AsyncSessionLocal  # noqa: E402
+from app.db.session import AsyncSessionLocal
 from app.domains.evaluation.application.synthetic_rater import (  # noqa: E402
     PERSONAS,
     rate_experiment,
 )
+from app.domains.evaluation.infrastructure.sqlalchemy_evaluation_store import (  # noqa: E402
+    SqlAlchemyEvaluationStore,
+)
+from app.shared.json_types import JsonObject  # noqa: E402
+
+
+def _personas(result: JsonObject) -> list[str]:
+    personas = result.get("personas")
+    return [str(persona) for persona in personas] if isinstance(personas, list) else []
 
 
 async def main(experiment_id: str, personas: list[str]) -> None:
     async with AsyncSessionLocal() as db:
-        result = await rate_experiment(db, experiment_id=experiment_id, personas=personas)
+        result = await rate_experiment(
+            db,
+            identity_store=SqlAlchemyEvaluationStore(db),
+            experiment_id=experiment_id,
+            personas=personas,
+        )
         print(
             f"done — created {result['created']} synthetic ratings across "
-            f"{result.get('packets', 0)} packets ({', '.join(result.get('personas', []))})"
+            f"{result.get('packets', 0)} packets ({', '.join(_personas(result))})"
         )
 
 

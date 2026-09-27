@@ -14,6 +14,7 @@ from typing import Any
 
 from condition_canaries import (
     ASSESSMENT,
+    ASSESSMENT_FIGURE,
     BLOCK_ASIDE,
     CORE_MINUTES,
     ENTRY_BEHAVIOUR,
@@ -38,19 +39,27 @@ from condition_canaries import (
 )
 from hypothesis import strategies as st
 
+from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.personalised.builder import (  # noqa: E501
+    PersonalisedReviewPackRequestBuilder,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    ObjectiveLearnerState,
+    ReviewPackRequest,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+    LessonSources,
+)
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.profiles import (
+from app.domains.experiments.review_pack_study.conditions.profiles import (
     ConditionProfile,
     ContextPolicy,
     RetrievalPolicy,
     condition_codes,
     h1_main_condition_codes,
     profile_for,
-)
-from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
-from app.domains.experiments.study_pack.requests import (
-    ObjectiveLearnerState,
-    StudyPackGenerationRequest,
 )
 from app.shared.session_plan_view import SessionPlanView
 
@@ -83,29 +92,34 @@ def build_request(
     plan: SessionPlanView,
     profile: ConditionProfile,
     learner_states: dict[str, ObjectiveLearnerState] | None = None,
-    builder: StudyPackConditionRequestBuilder | None = None,
-) -> StudyPackGenerationRequest:
+    builder: BaseReviewPackRequestBuilder | PersonalisedReviewPackRequestBuilder | None = None,
+) -> ReviewPackRequest:
     """Build through the same builder entry point the runner uses for the hypothesis.
 
     ``builder`` is threadable so a test can reuse ONE instance across conditions,
     the way the service does.
     """
-    builder = builder or StudyPackConditionRequestBuilder()
-    if profile.hypothesis == Hypothesis.H1:
-        return builder.build_h1_request(
-            experiment_id="EXP-CANARY",
-            lesson_id="LPV-CANARY",
-            session_plan=plan,
-            profile=profile,
+    if builder is None:
+        builder = (
+            BaseReviewPackRequestBuilder()
+            if profile.hypothesis == Hypothesis.H1
+            else PersonalisedReviewPackRequestBuilder()
         )
-    return builder.build_h2_request(
-        experiment_id="EXP-CANARY",
-        lesson_id="LPV-CANARY",
+    if profile.hypothesis == Hypothesis.H1:
+        assert isinstance(builder, BaseReviewPackRequestBuilder)
+        return builder.build(
+            session_plan=plan,
+            policy=profile,
+            sources=LessonSources.unresolved(plan.references),
+        )
+    assert isinstance(builder, PersonalisedReviewPackRequestBuilder)
+    return builder.build(
         session_plan=plan,
         base_pack_id="PACK-CANARY",
         focal_learner_id="LEARNER-CANARY",
         learner_states=learner_states or {},
-        profile=profile,
+        policy=profile,
+        sources=LessonSources.unresolved(plan.references),
     )
 
 
@@ -128,7 +142,12 @@ def _core_step(index: int, objective_id: str, suffix: str, activities: int) -> d
             for n in range(activities)
         ]
         + [
-            {"who": "student", "what": f"solves {STUDENT_ACTIVITY}{index}x{n}{suffix}"}
+            # Reception, deliberately: this token stands for the half of the Student
+            # Activity column that crosses to no condition. The other half — work she
+            # set, which her Gagne coder reads as performance — travels as a task and
+            # is covered in tests/test_step_delivery.py, where a step can be built
+            # without the question block that would otherwise carry it.
+            {"who": "student", "what": f"take notes on {STUDENT_ACTIVITY}{index}x{n}{suffix}"}
             for n in range(activities)
         ],
         "blocks": [
@@ -159,6 +178,21 @@ def _core_step(index: int, objective_id: str, suffix: str, activities: int) -> d
     }
 
 
+def _drawn_question() -> str:
+    """A question's drawing, with the canary OUTSIDE any node.
+
+    ``drawn_labels`` keeps node text when the source is stripped, so a token in a
+    node would survive the strip and the gate would look open when it is shut.
+    """
+    return (
+        "\n\n\\begin{tikzpicture}\n"
+        f"  % {ASSESSMENT_FIGURE}\n"
+        "  \\draw (0,0)--(4,0)--(4,3)--cycle;\n"
+        "  \\node[below] at (2,0) {4cm};\n"
+        "\\end{tikzpicture}\n"
+    )
+
+
 def _non_core_step(index: int, kind: str, suffix: str, owners: list[str]) -> dict[str, Any]:
     return {
         "step_id": f"{NON_CORE}STEPID{index}{suffix}",
@@ -177,7 +211,9 @@ def _non_core_step(index: int, kind: str, suffix: str, owners: list[str]) -> dic
                 {
                     "id": f"nc{index}q{n}",
                     "type": "practice",
-                    "question": f"{ASSESSMENT}{index}x{n}{suffix}",
+                    # Every one carries a drawing: the canary is asserted per unit,
+                    # and a unit whose question had none would read as a leak.
+                    "question": f"{ASSESSMENT}{index}x{n}{suffix}" + _drawn_question(),
                     "lesson_objective_id": owner,
                 }
                 for n, owner in enumerate(dict.fromkeys(owners))
@@ -296,6 +332,7 @@ def _synthetic(
     return ConditionProfile(
         hypothesis=Hypothesis.H1,
         condition_code=ConditionCode.C0,
+        generated_by=ConditionCode.C0,
         description=description,
         context=context,
         retrieval=retrieval or RetrievalPolicy(),
@@ -383,6 +420,7 @@ def condition_profiles(draw: st.DrawFn) -> ConditionProfile:
     return ConditionProfile(
         hypothesis=Hypothesis.H1,
         condition_code=ConditionCode.C0,
+        generated_by=ConditionCode.C0,
         description="synthetic",
         context=context,
         retrieval=retrieval,

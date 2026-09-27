@@ -5,9 +5,9 @@ import { useForm, useWatch } from "react-hook-form";
 
 import {
   attachExitAssessmentSurvey,
-  generateDiagnostic,
   getExitAssessmentQuestions,
   listLessons,
+  listSubmissions,
   submitExitAssessment,
   SurveyScale,
 } from "@/features/student/api/exitAssessment";
@@ -72,6 +72,16 @@ export const useExitAssessment = (
     enabled: Boolean(planVersionId) && step === "assess",
   });
 
+  // A student who already answered comes back to the survey, or to the finished screen.
+  const submissionsQuery = useQuery({
+    queryKey: ["studentSubmissions", studentId],
+    queryFn: () => listSubmissions(studentId as string),
+    enabled: Boolean(studentId) && Boolean(planVersionId) && step === "assess",
+  });
+  const earlier = submissionsQuery.data?.find((row) => row.plan_version_id === planVersionId);
+  const activeDiagnosticId = diagnosticId ?? earlier?.diagnostic_id ?? null;
+  const alreadySubmitted = !diagnosticId && Boolean(earlier);
+
   const objectives = useMemo(
     () => questionsQuery.data?.objectives ?? [],
     [questionsQuery.data]
@@ -121,10 +131,6 @@ export const useExitAssessment = (
     return out;
   }, [watchedAnswers]);
 
-  const generateDiagnosticMutation = useMutation({
-    mutationFn: () => generateDiagnostic(planVersionId as string),
-    onSuccess: () => questionsQuery.refetch(),
-  });
 
   // Step 1: answers only — graded immediately; the survey screen follows.
   // survey_pending defers pack generation until the survey is attached.
@@ -147,7 +153,7 @@ export const useExitAssessment = (
   const surveyMutation = useMutation({
     mutationFn: () => {
       const values = form.getValues();
-      return attachExitAssessmentSurvey(diagnosticId as string, {
+      return attachExitAssessmentSurvey(activeDiagnosticId as string, {
         survey: values.survey,
         session_survey: values.session,
       });
@@ -157,9 +163,9 @@ export const useExitAssessment = (
 
   // questions -> (answers graded) -> survey -> done. The survey only appears
   // AFTER the score is submitted so it can't colour how students answer.
-  const phase: ExitAssessmentPhase = !diagnosticId
+  const phase: ExitAssessmentPhase = !activeDiagnosticId
     ? "questions"
-    : surveyDone
+    : surveyDone || (alreadySubmitted && !earlier?.survey_pending)
       ? "done"
       : "survey";
 
@@ -173,20 +179,17 @@ export const useExitAssessment = (
     lessonsQuery,
     questionsQuery,
     answeredByObjective,
-    diagnosticId,
+    diagnosticId: activeDiagnosticId,
+    alreadySubmitted,
+    isCheckingSubmission: submissionsQuery.isLoading,
     selectLesson: (versionId: string) => {
       setPlanVersionId(versionId);
       setStep("assess");
     },
-    prepareDiagnostic: generateDiagnosticMutation.mutate,
-    isPreparing: generateDiagnosticMutation.isPending,
     submit: submitMutation.mutate,
     isSubmitting: submitMutation.isPending,
     submitSurvey: surveyMutation.mutate,
     isSubmittingSurvey: surveyMutation.isPending,
-    hasError:
-      submitMutation.isError ||
-      surveyMutation.isError ||
-      generateDiagnosticMutation.isError,
+    hasError: submitMutation.isError || surveyMutation.isError,
   };
 };

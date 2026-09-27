@@ -14,13 +14,16 @@ import pytest
 from sqlalchemy import text
 
 from app.domains.experiments.application.investigation_service import (
-    InvestigationApplicationService,
+    end_investigation,
 )
 from app.domains.experiments.domain.types import (
     ExperimentLifecycleStatus,
     InvestigationStatus,
 )
 from app.domains.experiments.infrastructure.models import Experiment, Investigation
+from app.domains.experiments.infrastructure.sqlalchemy_experiment_store import (
+    SqlAlchemyExperimentStore,
+)
 
 pytestmark = pytest.mark.asyncio
 
@@ -52,8 +55,10 @@ async def test_end_study_cascades_to_member_experiments(db) -> None:
     db.add_all([member_one, member_two, other_study])
     await db.flush()
 
-    result = await InvestigationApplicationService().end_investigation(
-        db=db, investigation_id="INV-CASCADE", ended_by="researcher"
+    result = await end_investigation(
+        SqlAlchemyExperimentStore(db),
+        investigation_id="INV-CASCADE",
+        ended_by="researcher",
     )
 
     assert result.status == InvestigationStatus.ENDED

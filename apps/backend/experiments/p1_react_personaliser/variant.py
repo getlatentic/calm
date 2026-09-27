@@ -11,17 +11,21 @@ from __future__ import annotations
 
 import dspy
 
-from app.domains.experiments.study_pack.generation import (
-    ExperimentStudyPackPersonaliser,
-    PersonaliseStudyPackSectionSignature,
-    normalise_section,
-)
-from app.domains.experiments.study_pack.requests import (
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     ObjectiveLearnerState,
-    StudyPackGenerationRequest,
-    StudyPackGenerationUnit,
-    StudyPackSectionOutput,
+    PersonalisedReviewPackRequest,
+    SectionGenerationUnit,
 )
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.personalise_section import (  # noqa: E501
+    SectionPersonalisation,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.personalise_section import (  # noqa: E501
+    PersonaliseSection,
+)
+from app.infra.dspy_lm import build_dspy_lm
 
 # v2 ordering (2026-06-11): v1 led with source verification and the model's
 # reasoning budget followed — it generalised away from the learner's actual
@@ -52,38 +56,38 @@ def read_source(source_ref: str) -> str:
     return f"UNKNOWN REF {source_ref!r} — this source does not exist; do not cite it."
 
 
-class ReActPersonaliser(ExperimentStudyPackPersonaliser):
+class ReActPersonaliser(PersonaliseSection):
     """Production personaliser with the module swapped for ReAct + read_source."""
 
-    def __init__(self) -> None:
-        super().__init__()
-        self.signature = PersonaliseStudyPackSectionSignature.with_instructions(
-            str(PersonaliseStudyPackSectionSignature.instructions) + _REACT_RULES
+    def __init__(self, *, lm: dspy.BaseLM) -> None:
+        contract = SectionPersonalisation.with_instructions(
+            str(SectionPersonalisation.instructions) + _REACT_RULES
         )
-        self.personalise = dspy.ReAct(self.signature, tools=[read_source], max_iters=5)
+        super().__init__(lm=lm, contract=contract)
+        self.personalise = dspy.ReAct(
+            self.contract,
+            tools=[read_source],
+            max_iters=5,
+        )
 
     async def personalise_section(
         self,
         *,
-        request: StudyPackGenerationRequest,
-        unit: StudyPackGenerationUnit,
-        base_section: StudyPackSectionOutput,
+        request: PersonalisedReviewPackRequest,
+        unit: SectionGenerationUnit,
+        base_section: ReviewPackSection,
         learner_state: ObjectiveLearnerState,
-    ) -> StudyPackSectionOutput:
+    ) -> ReviewPackSection:
         _CURRENT_EVIDENCE.clear()
         _CURRENT_EVIDENCE.update({item.source_ref: item.excerpt for item in unit.source_evidence})
-        with dspy.settings.context(lm=self.lm):
-            result = await self.personalise.acall(
-                personalisation_policy=request.policy,
-                lesson_context=request.lesson_context,
-                base_section=base_section,
-                learner_state=learner_state,
-                session_signals=request.session_signals,
-                source_evidence=unit.source_evidence,
-            )
-        return normalise_section(result.personalised_section, unit)
+        return await super().personalise_section(
+            request=request,
+            unit=unit,
+            base_section=base_section,
+            learner_state=learner_state,
+        )
 
 
 def build_react_personaliser() -> ReActPersonaliser:
     """Factory the eval harness resolves via --variant."""
-    return ReActPersonaliser()
+    return ReActPersonaliser(lm=build_dspy_lm())

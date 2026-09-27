@@ -6,13 +6,11 @@
     "postinstall": "uv sync",
     "dev": "uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload",
     "start": "uv run uvicorn app.main:app --host 0.0.0.0 --port 8000",
-    "worker": "uv run celery -A app.infra.celery_app.celery_app worker -Q compiler,artefacts -l info --pool=solo",
-    "flower": "uv run celery -A app.infra.celery_app.celery_app flower --port=5555",
-    "db": "docker compose up -d mysql redis",
     "test": "uv run pytest",
     "lint": "uv run ruff check .",
     "lint:fix": "uv run ruff check --fix .",
     "format": "uv run ruff format .",
-    "type-check": "uv run ruff check . && uv run ty check"
+    "type-check": "uv run ruff check . && uv run mypy && uv run python scripts/check_ty_baseline.py",
+    "type-check:raw": "uv run ty check"
   }
 }

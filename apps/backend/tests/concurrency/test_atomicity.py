@@ -1,8 +1,6 @@
 """Atomicity + consistency properties behind the PR-#79 reliability work.
 
-* Onboarding saga compensation removes the half-created user even when the
-  out-of-band Casbin revoke fails (compensation must never leave an orphan
-  login, and must never mask the original failure).
+* User and rater onboarding rows share one commit or rollback.
 * The rollback-expiry hazard the synthetic-student batch fix guards against:
   a ``rollback`` expires every ORM object, so a value must be snapshotted to a
   plain Python value *before* the rollback or the next access detonates.
@@ -20,8 +18,11 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import MissingGreenlet
 
 from app.db.retry import run_with_deadlock_retry
+from app.domains.evaluation.infrastructure.models import EvaluationRater
 from app.domains.school.models.structure import School
-from app.domains.users.api import routes
+from app.domains.users.infrastructure.sqlalchemy_onboarding_store import (
+    SqlAlchemyUserOnboardingStore,
+)
 from app.domains.users.models import User
 
 pytestmark = pytest.mark.asyncio
@@ -45,62 +46,36 @@ _PR79_UNIQUE_CONSTRAINTS = frozenset(
 )
 
 
-async def test_onboard_compensation_deletes_user_even_when_revoke_fails(
-    session_factory, count_rows, monkeypatch
-) -> None:
-    # A user committed by an onboard that then failed a later step (rater/learner
-    # bind). Compensation must undo it.
-    async with session_factory() as seed:
-        orphan = User(auth_id="code|ORPHAN", email="orphan@x.test", role="teacher")
-        seed.add(orphan)
-        await seed.commit()
-        orphan_id = orphan.id
-
-    # The Casbin revoke (out-of-band engine) blows up — compensation suppresses
-    # it and must STILL delete the user, so no orphaned login survives.
-    async def _revoke_explodes(**_kwargs):
-        raise RuntimeError("casbin unavailable")
-
-    monkeypatch.setattr(routes, "revoke_role_from_user", _revoke_explodes)
-
+async def test_onboard_rollback_discards_user_and_rater(session_factory, count_rows) -> None:
     async with session_factory() as session:
-        await routes._compensate_failed_onboard(session, orphan_id, "teacher")
+        store = SqlAlchemyUserOnboardingStore(session)
+        user = await store.stage_user(
+            auth_id="code|ORPHAN",
+            email="orphan@x.test",
+            full_name="Orphan Rater",
+            role="rater",
+        )
+        await store.stage_rater_profile(user_id=user.id, display_name="Orphan Rater")
+        await store.rollback()
 
-    assert await count_rows(User, id=orphan_id) == 0
+    assert await count_rows(User, id=user.id) == 0
+    assert await count_rows(EvaluationRater, user_id=user.id) == 0
 
 
-async def test_onboard_compensation_survives_rollback_expiry(
-    session_factory, count_rows, monkeypatch
-) -> None:
-    # The #5 race: a concurrent onboard's student-bind / rater-name step fails and rolls
-    # back, which EXPIRES the ORM ``user``. Compensation then runs — it must use the
-    # snapshotted id/role (plain values), never the expired object, or it 500s with
-    # MissingGreenlet AND skips the delete, orphaning a fully-granted login with no profile.
-
-    # Stub the out-of-band Casbin revoke: this test asserts the DELETE works post-rollback,
-    # and calling the real enforcer would init its async engine on this test's loop and
-    # leak it into later tests (cross-loop AsyncSession.close errors).
-    async def _revoke_noop(**_kwargs):
-        return None
-
-    monkeypatch.setattr(routes, "revoke_role_from_user", _revoke_noop)
-
-    async with session_factory() as seed:
-        orphan = User(auth_id="code|ROLLBACK-ORPHAN", email="rollback@x.test", role="rater")
-        seed.add(orphan)
-        await seed.commit()
-        orphan_id = orphan.id
-
+async def test_onboard_commit_persists_user_and_rater_together(session_factory, count_rows) -> None:
     async with session_factory() as session:
-        # Put the user in the identity map, then roll back to expire it — exactly the
-        # session state compensation is invoked from in the onboarding route.
-        loaded = await session.get(User, orphan_id)
-        assert loaded is not None
-        await session.rollback()
-        # The plain-value signature means compensation never touches the expired object.
-        await routes._compensate_failed_onboard(session, orphan_id, "rater")
+        store = SqlAlchemyUserOnboardingStore(session)
+        user = await store.stage_user(
+            auth_id="code|ATOMIC-RATER",
+            email="atomic-rater@x.test",
+            full_name="Atomic Rater",
+            role="rater",
+        )
+        await store.stage_rater_profile(user_id=user.id, display_name="Atomic Rater")
+        await store.commit()
 
-    assert await count_rows(User, id=orphan_id) == 0
+    assert await count_rows(User, id=user.id) == 1
+    assert await count_rows(EvaluationRater, user_id=user.id) == 1
 
 
 async def test_rollback_expires_orm_but_snapshot_survives(session_factory) -> None:

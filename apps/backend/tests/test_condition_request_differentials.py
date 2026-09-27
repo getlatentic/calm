@@ -17,10 +17,17 @@ from condition_plan_inputs import build_request, h1_profiles, session_plans
 from hypothesis import given, settings
 from pydantic import BaseModel
 
+from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    ReviewPackRequest,
+)
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.profiles import ConditionProfile, profile_for
-from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
-from app.domains.experiments.study_pack.requests import StudyPackGenerationRequest
+from app.domains.experiments.review_pack_study.conditions.profiles import (
+    ConditionProfile,
+    profile_for,
+)
 from app.shared.session_plan_view import SessionPlanView
 
 _EXAMPLES = int(os.environ.get("LEAKAGE_EXAMPLES", "30"))
@@ -65,9 +72,9 @@ def _changed_paths(left: object, right: object) -> set[str]:
     }
 
 
-def _body(request: StudyPackGenerationRequest) -> dict:
-    """The request without its profile — the profile is the declaration, not the payload."""
-    return request.model_dump(exclude={"profile"})
+def _body(request: ReviewPackRequest) -> dict:
+    """The model-facing request, excluding its product execution policy."""
+    return request.model_dump(exclude={"generation_policy"})
 
 
 def _object_ids(value: object) -> set[int]:
@@ -84,7 +91,7 @@ def _object_ids(value: object) -> set[int]:
     return set()
 
 
-def _mutable_ids(request: StudyPackGenerationRequest) -> set[int]:
+def _mutable_ids(request: ReviewPackRequest) -> set[int]:
     """Identity of every mutable node in a request, minus the shared profile.
 
     Condition profiles are frozen registry singletons and are deliberately
@@ -93,12 +100,12 @@ def _mutable_ids(request: StudyPackGenerationRequest) -> set[int]:
     """
     found = {id(request)}
     for name in type(request).model_fields:
-        if name != "profile":
+        if name != "generation_policy":
             found |= _object_ids(getattr(request, name))
     return found
 
 
-def _present_classes(request: StudyPackGenerationRequest) -> set[str]:
+def _present_classes(request: ReviewPackRequest) -> set[str]:
     return {
         canary.name
         for canary in CANARY_CLASSES
@@ -176,9 +183,13 @@ def test_c2_to_c3_changes_nothing_but_the_validation_policy(plan: SessionPlanVie
     c2 = build_request(plan, _profile(ConditionCode.C2))
     c3 = build_request(plan, _profile(ConditionCode.C3))
     assert _body(c2) == _body(c3), sorted(_changed_paths(_body(c2), _body(c3)))
-    profile_changed = _changed_paths(c2.profile.model_dump(), c3.profile.model_dump())
+    profile_changed = _changed_paths(
+        _profile(ConditionCode.C2).model_dump(),
+        _profile(ConditionCode.C3).model_dump(),
+    )
     assert {path.split(".")[0].split("[")[0] for path in profile_changed} == {
         "condition_code",
+        "generated_by",
         "description",
         "validation",
     }
@@ -189,7 +200,7 @@ def test_c2_to_c3_changes_nothing_but_the_validation_policy(plan: SessionPlanVie
 def test_build_order_never_changes_a_request(plan: SessionPlanView) -> None:
     """One builder, every condition: no condition may be contaminated by its siblings."""
     profiles = h1_profiles()
-    builder = StudyPackConditionRequestBuilder()
+    builder = BaseReviewPackRequestBuilder()
     in_order = {
         profile.condition_code: build_request(plan, profile, builder=builder).model_dump_json()
         for profile in profiles

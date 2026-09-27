@@ -2,7 +2,7 @@
 
 Whether a pack is validated, whether a failure is repaired, and what the repair
 and personalisation passes are allowed to see are declared on the profile;
-``ConditionedStudyPackService`` is what turns those declarations into calls.
+the split generation entrypoints turn those declarations into calls.
 The request-level suites prove the profile shapes the request — these prove the
 service still consults the profile at all, so a gate that stops being read fails
 here instead of silently equalising two conditions.
@@ -13,33 +13,66 @@ Driven with the shared stand-in model, so no LLM and no DB are involved.
 from __future__ import annotations
 
 import random
-from typing import Any, cast
+from typing import cast
 
 import pytest
-from condition_leakage_support import EchoModel, SilentCritic, build_canary_plan
+from condition_leakage_support import (
+    EchoModel,
+    SilentCritic,
+    build_canary_plan,
+    stand_in_collaborators,
+)
 
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.generation import assemble_section
-from app.domains.experiments.study_pack.profiles import ConditionProfile, profile_for
-from app.domains.experiments.study_pack.request_builder import (
-    StudyPackConditionRequestBuilder,
+from app.domains.artefacts.types.post_class_review_pack.application.generate_base import (
+    GenerateBaseReviewPack,
 )
-from app.domains.experiments.study_pack.requests import (
+from app.domains.artefacts.types.post_class_review_pack.application.personalise import (
+    PersonaliseReviewPack,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.personalised.builder import (  # noqa: E501
+    PersonalisedReviewPackRequestBuilder,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     ObjectiveLearnerState,
-    StudyPackBlock,
-    StudyPackGenerationRequest,
-    StudyPackGenerationUnit,
-    StudyPackSectionOutput,
+    ReviewPackRequest,
+    SectionGenerationUnit,
 )
-from app.domains.experiments.study_pack.service import (
-    ConditionedStudyPackService,
-    _section_cited_refs,
+from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+    LessonSources,
 )
-from app.domains.experiments.study_pack.validator import (
+from app.domains.artefacts.types.post_class_review_pack.application.revision.finalise_pack import (
+    FinaliseReviewPack,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.section_generation import (
+    SectionReviser,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.validation.structural import (
     CheckResult,
-    StudyPackValidator,
+    ReviewPackStructuralValidator,
     ValidationResult,
 )
+from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
+    ReviewPackGenerationPolicy,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.assembly import (
+    assemble_section,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.evidence import (
+    section_cited_refs,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
+    build_base_review_pack_generator,
+    build_review_pack_personaliser,
+)
+from app.domains.experiments.domain.types import ConditionCode, Hypothesis
+from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from app.shared.session_plan_view import SessionPlanView
 
 H1_CODES = (
@@ -52,7 +85,7 @@ H1_CODES = (
 H2_CODES = (ConditionCode.P0, ConditionCode.P1)
 
 
-class _RecordingValidator(StudyPackValidator):
+class _RecordingValidator(ReviewPackStructuralValidator):
     """The real validator, counting how often the service reaches it."""
 
     def __init__(self) -> None:
@@ -62,14 +95,14 @@ class _RecordingValidator(StudyPackValidator):
     def validate(
         self,
         *,
-        profile: ConditionProfile,
-        sections: list[StudyPackSectionOutput],
-        request: StudyPackGenerationRequest,
-        base_sections: list[StudyPackSectionOutput] | None = None,
+        policy: ReviewPackGenerationPolicy,
+        sections: list[ReviewPackSection],
+        request: ReviewPackRequest,
+        base_sections: list[ReviewPackSection] | None = None,
     ) -> ValidationResult:
         self.calls += 1
         return super().validate(
-            profile=profile, sections=sections, request=request, base_sections=base_sections
+            policy=policy, sections=sections, request=request, base_sections=base_sections
         )
 
 
@@ -78,17 +111,17 @@ class _UnitRecordingModel(EchoModel):
 
     def __init__(self) -> None:
         super().__init__()
-        self.repair_units: list[StudyPackGenerationUnit] = []
-        self.personalise_units: list[StudyPackGenerationUnit] = []
+        self.repair_units: list[SectionGenerationUnit] = []
+        self.personalise_units: list[SectionGenerationUnit] = []
 
     async def repair_section(
         self,
         *,
-        request: StudyPackGenerationRequest,
-        unit: StudyPackGenerationUnit,
-        failed_section: StudyPackSectionOutput,
+        request: ReviewPackRequest,
+        unit: SectionGenerationUnit,
+        failed_section: ReviewPackSection,
         issues: list[str],
-    ) -> StudyPackSectionOutput:
+    ) -> ReviewPackSection:
         self.repair_units.append(unit)
         return await super().repair_section(
             request=request, unit=unit, failed_section=failed_section, issues=issues
@@ -97,26 +130,47 @@ class _UnitRecordingModel(EchoModel):
     async def personalise_section(
         self,
         *,
-        request: StudyPackGenerationRequest,
-        unit: StudyPackGenerationUnit,
-        base_section: StudyPackSectionOutput,
+        request: ReviewPackRequest,
+        unit: SectionGenerationUnit,
+        base_section: ReviewPackSection,
         learner_state: ObjectiveLearnerState,
-    ) -> StudyPackSectionOutput:
+    ) -> ReviewPackSection:
         self.personalise_units.append(unit)
         return await super().personalise_section(
             request=request, unit=unit, base_section=base_section, learner_state=learner_state
         )
 
 
-def _service(
-    *, model: EchoModel | None = None, validator: StudyPackValidator | None = None
-) -> ConditionedStudyPackService:
-    engine = model or EchoModel()
-    return ConditionedStudyPackService(
-        generator=engine,
-        personaliser=engine,
-        validator=validator or StudyPackValidator(),
-        critic=cast(Any, SilentCritic()),
+def _condition_packs(
+    *, model: EchoModel | None = None, validator: ReviewPackStructuralValidator | None = None
+) -> GenerateBaseReviewPack:
+    """The H1 pack maker over a deterministic model and the real validator."""
+    return build_base_review_pack_generator(
+        stand_in_collaborators(model or EchoModel()),
+        validator=validator or ReviewPackStructuralValidator(),
+    )
+
+
+def _learner_packs(
+    *, model: EchoModel | None = None, validator: ReviewPackStructuralValidator | None = None
+) -> PersonaliseReviewPack:
+    """The H2 pack maker over a deterministic model and the real validator."""
+    return build_review_pack_personaliser(
+        stand_in_collaborators(model or EchoModel()),
+        validator=validator or ReviewPackStructuralValidator(),
+    )
+
+
+def _revision(
+    model: EchoModel,
+    *,
+    reviser: SectionReviser | None = None,
+) -> FinaliseReviewPack:
+    return FinaliseReviewPack(
+        generator=model,
+        repairer=model,
+        critic=SilentCritic(),
+        reviser=reviser,
     )
 
 
@@ -158,13 +212,13 @@ def _learner_state(objective_id: str) -> ObjectiveLearnerState:
     )
 
 
-def _base_section(objective_id: str, refs: list[str]) -> StudyPackSectionOutput:
-    return StudyPackSectionOutput(
+def _base_section(objective_id: str, refs: list[str]) -> ReviewPackSection:
+    return ReviewPackSection(
         section_id=f"objective:{objective_id}",
         title="Approved base section",
         lesson_objective_id=objective_id,
         blocks=[
-            StudyPackBlock(
+            ReviewPackBlock(
                 block_id="b1",
                 block_type="explanation",
                 text="Multiply the two side lengths.",
@@ -179,12 +233,12 @@ def _base_section(objective_id: str, refs: list[str]) -> StudyPackSectionOutput:
 class _SilentPersonaliser(EchoModel):
     """A personaliser that writes nothing — the failure the base fallback is for."""
 
-    async def personalise_section(self, **kwargs: object) -> StudyPackSectionOutput:
-        unit = cast(StudyPackGenerationUnit, kwargs["unit"])
+    async def personalise_section(self, **kwargs: object) -> ReviewPackSection:
+        unit = cast(SectionGenerationUnit, kwargs["unit"])
         return assemble_section(title="", blocks=[], practice=[], unit=unit)
 
 
-class _PassingValidator(StudyPackValidator):
+class _PassingValidator(ReviewPackStructuralValidator):
     """Validation off, so the fallback is what the assertions see.
 
     P1 validates and repairs, and repair writes prose of its own — enough to
@@ -207,16 +261,15 @@ async def test_a_personaliser_that_writes_nothing_falls_back_to_the_approved_bas
     plan = _plan()
     objective_id = plan.lesson_plan_objectives[0].lesson_objective_id
     base = _base_section(objective_id, ["REF-1"])
-    service = _service(model=_SilentPersonaliser(), validator=_PassingValidator())
-    result = await service.personalise(
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
+    personaliser = _learner_packs(model=_SilentPersonaliser(), validator=_PassingValidator())
+    result = await personaliser.personalise(
         session_plan=plan,
         base_sections=[base],
         learner_states={objective_id: _learner_state(objective_id)},
         base_pack_id="AT-base",
         focal_learner_id="STU-1",
-        profile=profile_for(Hypothesis.H2, ConditionCode.P1),
+        policy=profile_for(Hypothesis.H2, ConditionCode.P1),
+        sources=LessonSources.unresolved(plan.references),
     )
     assert [section.title for section in result.sections] == [base.title]
     assert any(block.text for block in result.sections[0].blocks), (
@@ -249,12 +302,12 @@ async def test_only_validated_h1_conditions_reach_the_validator(code: ConditionC
     while every request-level assertion still passed.
     """
     profile = profile_for(Hypothesis.H1, code)
+    plan = _plan()
     validator = _RecordingValidator()
-    result = await _service(validator=validator).generate_base(
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
-        session_plan=_plan(),
-        profile=profile,
+    result = await _condition_packs(validator=validator).generate(
+        session_plan=plan,
+        policy=profile,
+        sources=LessonSources.unresolved(plan.references),
     )
     if profile.validation.enabled:
         assert validator.calls >= 1
@@ -272,15 +325,14 @@ async def test_only_validated_h2_conditions_reach_the_validator(code: ConditionC
     plan = _plan()
     objective_id = plan.lesson_plan_objectives[0].lesson_objective_id
     validator = _RecordingValidator()
-    result = await _service(validator=validator).personalise(
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
+    result = await _learner_packs(validator=validator).personalise(
         session_plan=plan,
         base_sections=[_base_section(objective_id, ["REF-1"])],
         learner_states={objective_id: _learner_state(objective_id)},
         base_pack_id="AT-base",
         focal_learner_id="STU-1",
-        profile=profile,
+        policy=profile,
+        sources=LessonSources.unresolved(plan.references),
     )
     if profile.validation.enabled:
         assert validator.calls >= 1
@@ -295,21 +347,20 @@ async def test_only_validated_h2_conditions_reach_the_validator(code: ConditionC
 async def test_p1_repair_is_handed_a_unit_with_no_lesson_plan_prose() -> None:
     """The H2 rule — adapt the approved base, never regenerate from the plan.
 
-    ``_unit_for_p1_repair`` strips the step fields; this proves the repair pass
+    ``_unit_for_personalisation_repair`` strips the step fields; this proves the repair pass
     actually calls it, which is the half that has no other coverage.
     """
     plan = _plan()
     profile = profile_for(Hypothesis.H2, ConditionCode.P1)
     model = _UnitRecordingModel()
-    service = _service(model=model)
-    request = service.builder.build_h2_request(
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
+    revision = _revision(model)
+    request = PersonalisedReviewPackRequestBuilder().build(
         session_plan=plan,
         base_pack_id="AT-base",
         focal_learner_id="STU-1",
         learner_states={},
-        profile=profile,
+        policy=profile,
+        sources=LessonSources.unresolved(plan.references),
     )
     unit = request.units[0]
     assert unit.student_tasks or unit.instructional_events, (
@@ -318,7 +369,8 @@ async def test_p1_repair_is_handed_a_unit_with_no_lesson_plan_prose() -> None:
     section = _base_section(unit.lesson_objective_id, ["REF-1"])
     section.section_id = unit.unit_id
 
-    await service._repair(
+    await revision._revise(
+        policy=profile,
         request=request,
         sections=[section],
         validation=_failing_validation(unit.lesson_objective_id),
@@ -347,18 +399,22 @@ async def test_c3_repair_keeps_the_lesson_plan_step() -> None:
     plan = _plan()
     profile = profile_for(Hypothesis.H1, ConditionCode.C3)
     model = _UnitRecordingModel()
-    service = _service(model=model)
-    request = service.builder.build_h1_request(
-        experiment_id="EXP-1", lesson_id="LPV-1", session_plan=plan, profile=profile
+    revision = _revision(model)
+    request = BaseReviewPackRequestBuilder().build(
+        session_plan=plan,
+        policy=profile,
+        sources=LessonSources.unresolved(plan.references),
     )
     unit = request.units[0]
     section = _base_section(unit.lesson_objective_id, ["REF-1"])
     section.section_id = unit.unit_id
 
-    await service._repair(
+    await revision._revise(
+        policy=profile,
         request=request,
         sections=[section],
         validation=_failing_validation(unit.lesson_objective_id),
+        base_sections=None,
     )
 
     assert len(model.repair_units) == 1
@@ -376,29 +432,27 @@ async def test_p1_personalisation_sees_only_the_evidence_the_base_cites() -> Non
     plan = _multi_reference_plan()
     profile = profile_for(Hypothesis.H2, ConditionCode.P1)
     model = _UnitRecordingModel()
-    service = _service(model=model)
+    personaliser = _learner_packs(model=model)
     objective_id = plan.lesson_plan_objectives[0].lesson_objective_id
-    request = service.builder.build_h2_request(
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
+    request = personaliser.build_request(
         session_plan=plan,
         base_pack_id="AT-base",
         focal_learner_id="STU-1",
         learner_states={},
-        profile=profile,
+        policy=profile,
+        sources=LessonSources.unresolved(plan.references),
     )
     carried = [item.source_ref for item in request.units[0].source_evidence]
     assert len(carried) > 1, "the fixture must carry several refs for scoping to be provable"
 
-    await service.personalise(
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
+    await personaliser.personalise(
         session_plan=plan,
         base_sections=[_base_section(objective_id, [carried[0]])],
         learner_states={objective_id: _learner_state(objective_id)},
         base_pack_id="AT-base",
         focal_learner_id="STU-1",
-        profile=profile,
+        policy=profile,
+        sources=LessonSources.unresolved(plan.references),
     )
 
     assert len(model.personalise_units) == 1
@@ -412,9 +466,7 @@ class _RecordingReviser:
     def __init__(self) -> None:
         self.seen: list[tuple[str, list[str]]] = []
 
-    async def revise(
-        self, *, section: StudyPackSectionOutput, findings: list[str]
-    ) -> StudyPackSectionOutput:
+    async def revise(self, *, section: ReviewPackSection, findings: list[str]) -> ReviewPackSection:
         self.seen.append((section.lesson_objective_id, findings))
         return section.model_copy(update={"title": f"edited:{section.lesson_objective_id}"})
 
@@ -429,17 +481,24 @@ async def test_only_the_flagged_sections_are_handed_to_the_reviser() -> None:
     became an injectable seam.
     """
     reviser = _RecordingReviser()
-    service = ConditionedStudyPackService(
-        generator=cast(Any, EchoModel()),
-        personaliser=cast(Any, EchoModel()),
-        critic=cast(Any, SilentCritic()),
-        reviser=cast(Any, reviser),
+    model = EchoModel()
+    revision = _revision(model, reviser=reviser)
+    profile = profile_for(Hypothesis.H1, ConditionCode.C3)
+    plan = _plan()
+    request = BaseReviewPackRequestBuilder().build(
+        session_plan=plan,
+        policy=profile,
+        sources=LessonSources.unresolved(plan.references),
     )
     flagged = _base_section("lop01", ["REF-1"])
     untouched = _base_section("lop02", ["REF-1"])
 
-    revised = await service._revise_by_editing(
-        reviser, [flagged, untouched], _failing_validation("lop01")
+    revised = await revision._revise(
+        policy=profile,
+        request=request,
+        sections=[flagged, untouched],
+        validation=_failing_validation("lop01"),
+        base_sections=None,
     )
 
     assert [objective for objective, _ in reviser.seen] == ["lop01"]
@@ -456,20 +515,33 @@ async def test_the_editing_branch_is_taken_only_when_a_reviser_is_injected() -> 
     model = _UnitRecordingModel()
     plan = _plan()
     profile = profile_for(Hypothesis.H1, ConditionCode.C3)
-    request = StudyPackConditionRequestBuilder().build_h1_request(
-        experiment_id="EXP-1", lesson_id="LPV-1", session_plan=plan, profile=profile
+    request = BaseReviewPackRequestBuilder().build(
+        session_plan=plan,
+        policy=profile,
+        sources=LessonSources.unresolved(plan.references),
     )
     section = _base_section(request.units[0].lesson_objective_id, ["REF-1"])
     section.section_id = request.units[0].unit_id
     validation = _failing_validation(section.lesson_objective_id)
 
-    with_editing = _service(model=model)
-    with_editing.reviser = cast(Any, reviser)
-    await with_editing._revise(request=request, sections=[section], validation=validation)
+    with_editing = _revision(model, reviser=reviser)
+    await with_editing._revise(
+        policy=profile,
+        request=request,
+        sections=[section],
+        validation=validation,
+        base_sections=None,
+    )
     assert reviser.seen and model.repair_units == []
 
     reviser.seen.clear()
-    await _service(model=model)._revise(request=request, sections=[section], validation=validation)
+    await _revision(model)._revise(
+        policy=profile,
+        request=request,
+        sections=[section],
+        validation=validation,
+        base_sections=None,
+    )
     assert not reviser.seen and model.repair_units
 
 
@@ -483,16 +555,16 @@ def test_a_base_section_cites_through_prose_as_well_as_structure() -> None:
     would scope P1's evidence to nothing and hand it the whole reference list.
     """
     structured = _base_section("lop01", ["REF-1"])
-    assert _section_cited_refs(structured) == {"REF-1"}
+    assert section_cited_refs(structured) == {"REF-1"}
 
     inline = _base_section("lop01", [])
     inline.blocks[0].text = "Multiply the sides.\n\n_Sources: REF-2_"
-    assert _section_cited_refs(inline) == {"REF-2"}
+    assert section_cited_refs(inline) == {"REF-2"}
 
     non_breaking = _base_section("lop01", [])
     non_breaking.blocks[0].text = "Multiply the sides.\n\n_Sources: REF‑3_"
-    assert _section_cited_refs(non_breaking) == {"REF-3"}, (
+    assert section_cited_refs(non_breaking) == {"REF-3"}, (
         "a ref written with a non-breaking hyphen must normalise to the issued form"
     )
 
-    assert _section_cited_refs(_base_section("lop01", [])) == set()
+    assert section_cited_refs(_base_section("lop01", [])) == set()

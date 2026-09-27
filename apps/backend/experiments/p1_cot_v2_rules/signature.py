@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from app.domains.experiments.study_pack.generation import (
-    PersonaliseStudyPackSectionSignature,
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.personalise_section import (  # noqa: E501
+    SectionPersonalisation,
 )
 
 # Same ordering and wording as the ReAct-v2 rules; the read_source tool
@@ -21,6 +21,6 @@ _V2_RULES_NO_TOOL = (
     "above."
 )
 
-PersonaliseWithV2Rules = PersonaliseStudyPackSectionSignature.with_instructions(
-    str(PersonaliseStudyPackSectionSignature.instructions) + _V2_RULES_NO_TOOL
+PersonaliseWithV2Rules = SectionPersonalisation.with_instructions(
+    str(SectionPersonalisation.instructions) + _V2_RULES_NO_TOOL
 )

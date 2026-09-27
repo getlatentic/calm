@@ -125,3 +125,41 @@ def test_movement_is_measured_only_on_arms_both_runs_drew() -> None:
     )
     assert "| C0 |" in moved and "| C1 |" in moved
     assert "| C2 |" not in moved
+
+
+def test_a_rating_names_the_notes_its_generation_read(tmp_path):
+    """A judged number must say which notes produced the packs it judged.
+
+    Both judged runs of 2026-08-11 were generated from the uncorrected transcription.
+    The setting was recorded — as a SHA-256 in ``fingerprint.json``, which is unreadable
+    by design — and no report, summary or filename said so, so the study's headline
+    number sat on raw notes for nine days without anyone seeing it.
+    """
+    from experiments.h1_condition_eval.rating_report import HERE, _notes_line
+
+    line = _notes_line("clean-six")
+    assert "CLEAN" in line
+    assert "hand-corrected and research-enhanced" in line
+
+    # A run whose run.json predates the arm block must SAY it does not know, and point
+    # at the only place that still holds the answer.
+    bare = HERE / "runs" / "_probe_no_arm"
+    bare.mkdir(parents=True, exist_ok=True)
+    try:
+        (bare / "run.json").write_text('{"label": "_probe_no_arm", "plans": {}, "cases": []}')
+        missing = _notes_line("_probe_no_arm")
+        assert "NOT RECORDED" in missing
+        assert "fingerprint.json" in missing
+    finally:
+        (bare / "run.json").unlink(missing_ok=True)
+        bare.rmdir()
+
+
+def test_the_two_note_sources_are_described_as_what_they_are():
+    """ "clean" understates it, and the flag cannot be renamed without breaking every
+    recorded fingerprint. So the word stays and the meaning travels beside it."""
+    from experiments.h1_condition_eval.note_editorial import describe_note_source
+
+    assert "UNCORRECTED" in describe_note_source("raw")
+    assert "research-enhanced" in describe_note_source("clean")
+    assert "UNKNOWN" in describe_note_source("something-else")

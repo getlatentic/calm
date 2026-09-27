@@ -1,0 +1,109 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { runJob } from "@/shared/api/jobs";
+import { followedJobKey, useFollowJob } from "@/shared/hooks/useFollowJob";
+
+import {
+  GENERATE_CONTENT,
+  approveContent,
+  contentGenerationSubject,
+  findContent,
+  generateContent,
+  getContent,
+  listApprovals,
+  listContentTypes,
+  listRevisions,
+  reviseContent,
+} from "../api/content";
+import { ContentTypeSlug, ExpertSources } from "../types";
+
+const keys = {
+  types: ["contentTypes"] as const,
+  lesson: (planVersionId: string | null) => ["content", "lesson", planVersionId] as const,
+  one: (contentId: string) => ["content", "one", contentId] as const,
+  revisions: (contentId: string) => ["content", "revisions", contentId] as const,
+  approvals: (contentId: string) => ["content", "approvals", contentId] as const,
+};
+
+export function useContentTypes() {
+  return useQuery({ queryKey: keys.types, queryFn: listContentTypes });
+}
+
+export function useLessonContent(planVersionId: string | null) {
+  return useQuery({
+    queryKey: keys.lesson(planVersionId),
+    queryFn: () => findContent(planVersionId as string),
+    enabled: Boolean(planVersionId),
+  });
+}
+
+export function useContent(contentId: string) {
+  return useQuery({
+    queryKey: keys.one(contentId),
+    queryFn: () => getContent(contentId),
+    enabled: Boolean(contentId),
+  });
+}
+
+export function useContentRevisions(contentId: string) {
+  return useQuery({ queryKey: keys.revisions(contentId), queryFn: () => listRevisions(contentId) });
+}
+
+export function useContentApprovals(contentId: string) {
+  return useQuery({ queryKey: keys.approvals(contentId), queryFn: () => listApprovals(contentId) });
+}
+
+/**
+ * Generate one type of class content for a lesson, as a job the page follows.
+ *
+ * `isPending` holds from the click until the content exists, and across a reload: the
+ * page picks up the job still making it. Asking again while it runs follows the same job.
+ */
+export function useGenerateContent(planVersionId: string | null, type: ContentTypeSlug) {
+  const queryClient = useQueryClient();
+  const subject = planVersionId ? contentGenerationSubject(planVersionId, type) : null;
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ["content"] });
+    void queryClient.invalidateQueries({ queryKey: ["assessmentStatus"] });
+    void queryClient.invalidateQueries({ queryKey: ["experiment"] });
+    void queryClient.invalidateQueries({ queryKey: ["experiments"] });
+  };
+  const followed = useFollowJob(GENERATE_CONTENT, subject, refresh);
+  const mutation = useMutation({
+    mutationFn: ({ sources }: { sources?: ExpertSources } = {}) =>
+      runJob<{ content_id: string }>(async () => {
+        const accepted = await generateContent(planVersionId as string, type, "class", sources);
+        void queryClient.invalidateQueries({ queryKey: followedJobKey(GENERATE_CONTENT, subject) });
+        return accepted;
+      }),
+    onSuccess: refresh,
+  });
+  return {
+    create: mutation.mutate,
+    createAsync: mutation.mutateAsync,
+    isPending: mutation.isPending || followed.running,
+    isError: mutation.isError,
+    error: mutation.error,
+  };
+}
+
+export function useReviseContent(contentId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (feedback: string) => reviseContent(contentId, feedback),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["content"] }),
+  });
+}
+
+export function useApproveContent(contentId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (expectedVersion: number) => approveContent(contentId, expectedVersion),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["content"] });
+      void queryClient.invalidateQueries({ queryKey: ["assessmentStatus"] });
+      void queryClient.invalidateQueries({ queryKey: ["experiment"] });
+      void queryClient.invalidateQueries({ queryKey: ["experiments"] });
+    },
+  });
+}

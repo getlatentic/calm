@@ -4,19 +4,22 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from sqlalchemy import create_engine, text
 
 from app.shared.json_types import JsonObject
+
+if TYPE_CHECKING:
+    from migrations.data.lesson_plan_payload_repairs import PlanVersionPayloadSnapshot
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 if str(BASE_DIR) not in sys.path:
     sys.path.append(str(BASE_DIR))
 
 
-DEFAULT_AUDIT_PATH = Path("docs/data-migrations/lesson_plan_payload_audit.json")
-DEFAULT_REPAIRS_PATH = Path("docs/data-migrations/lesson_plan_payload_repairs.jsonl")
+DEFAULT_AUDIT_PATH = Path("migrations/data/records/lesson_plan_payload_audit.json")
+DEFAULT_REPAIRS_PATH = Path("migrations/data/records/lesson_plan_payload_repairs.jsonl")
 
 
 def _json_object(value: object) -> JsonObject:
@@ -35,8 +38,8 @@ def _json_int(value: object) -> int:
     return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
-def _load_snapshots(database_url: str):
-    from data_migrations.lesson_plan_payload_repairs import (
+def _load_snapshots(database_url: str) -> list[PlanVersionPayloadSnapshot]:
+    from migrations.data.lesson_plan_payload_repairs import (
         PlanVersionPayloadSnapshot,
     )
 
@@ -67,7 +70,7 @@ def _load_snapshots(database_url: str):
 
 
 def _apply(database_url: str) -> None:
-    from data_migrations.lesson_plan_payload_repairs import apply_payload_repairs
+    from migrations.data.lesson_plan_payload_repairs import apply_payload_repairs
 
     engine = create_engine(database_url)
     with engine.begin() as connection:
@@ -85,7 +88,7 @@ def _apply(database_url: str) -> None:
 
 def main() -> None:
     from app.db.config import get_database_url
-    from data_migrations.lesson_plan_payload_repairs import (
+    from migrations.data.lesson_plan_payload_repairs import (
         build_audit_report,
         repair_session_plan_snapshot,
         write_payload_repairs_jsonl,

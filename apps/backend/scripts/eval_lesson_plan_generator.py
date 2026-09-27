@@ -60,12 +60,12 @@ async def main() -> None:
                 "topic": context.topic,
                 "subtopic": context.subtopic,
                 "duration_minutes": context.duration_minutes,
-                "session_objectives": context.session_objectives,
+                "session_objectives": list(context.session_objectives),
             },
             curriculum_context={
                 "topic": context.topic,
-                "general_objectives": context.general_objectives,
-                "session_objectives": context.session_objectives,
+                "general_objectives": list(context.general_objectives),
+                "session_objectives": list(context.session_objectives),
             },
             reference_context=context.reference_materials,
         )

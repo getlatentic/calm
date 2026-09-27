@@ -7,11 +7,13 @@ treated ``$…$`` as math and so mangled ``\(\frac{2}{5}\)`` into
 
 from __future__ import annotations
 
-from app.domains.experiments.study_pack.generation import section_from_draft
-from app.domains.experiments.study_pack.requests import (
-    DraftSection,
-    StudyPackGenerationUnit,
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    SectionGenerationUnit,
 )
+from app.domains.artefacts.types.post_class_review_pack.domain.section.assembly import (
+    section_from_draft,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import DraftSection
 from app.shared.llm_text import decode_llm_json_escapes, repair_math_control_chars
 
 
@@ -92,7 +94,7 @@ def test_the_generation_path_itself_restores_an_eaten_command() -> None:
     drives ``section_from_draft``, the path a real section takes, and is the only test
     here that would have gone red.
     """
-    unit = StudyPackGenerationUnit(
+    unit = SectionGenerationUnit(
         unit_id="objective:lop01",
         lesson_objective_id="lop01",
         objective_text="Find the perimeter of a rectangle",
@@ -105,4 +107,39 @@ def test_the_generation_path_itself_restores_an_eaten_command() -> None:
     )
     written = section_from_draft(draft, unit).blocks[0].text
     assert "\t" not in written
-    assert written == r"Perimeter = 4 \times 5 cm = 20 cm."
+    # Restored, and then delimited: the command was standing in prose, where the
+    # renderer would have shown the backslash rather than the sign.
+    assert written == r"Perimeter = 4 \(\times\) 5 cm = 20 cm."
+
+
+def test_a_display_block_written_over_several_lines_keeps_its_line_breaks() -> None:
+    r"""The textbook writes display maths over lines; each break was once turned into ``\n``."""
+    block = "$$\n\\begin{array}{r}\n8\\\\\n3\\enclose{longdiv}{26}\n\\end{array}\n$$"
+
+    assert repair_math_control_chars(block) == block
+
+
+def test_a_newline_that_ate_a_command_in_maths_is_restored() -> None:
+    assert repair_math_control_chars("$x \neq y$") == r"$x \neq y$"
+    assert repair_math_control_chars("$$4\newline 7$$") == r"$$4\newline 7$$"
+
+
+def test_a_line_of_maths_that_begins_with_a_variable_is_left_a_line() -> None:
+    assert repair_math_control_chars("$$a\nu = 5$$") == "$$a\nu = 5$$"
+
+
+def test_a_python_escape_the_corpus_ate_is_restored() -> None:
+    r"""``\angle`` in a Python string is a bell and ``ngle``, as the textbook records carry it."""
+    assert repair_math_control_chars("$\x07ngle AGE$") == r"$\angle AGE$"
+
+
+def test_the_rows_of_an_environment_standing_in_prose_are_not_decoded() -> None:
+    bare = r"Divide: \begin{array}{r} 8\\ 3 \end{array} so 8."
+
+    assert decode_llm_json_escapes(bare) == bare
+
+
+def test_an_environment_escaped_twice_is_decoded_like_the_rest_of_its_prose() -> None:
+    assert decode_llm_json_escapes(r"\\begin{array}{r} 8\\\\ 3 \\end{array}") == (
+        r"\begin{array}{r} 8\\ 3 \end{array}"
+    )

@@ -45,7 +45,8 @@ def _block_text(block: dict[str, Any]) -> str:
 
 
 def _print_plan(label: str, plan: dict[str, Any]) -> None:
-    session_plan = plan.get("session_plan") if isinstance(plan.get("session_plan"), dict) else plan
+    nested = plan.get("session_plan")
+    session_plan = nested if isinstance(nested, dict) else plan
 
     print("=" * 88)
     print(f"PLAN: {label}")

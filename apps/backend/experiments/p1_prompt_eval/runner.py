@@ -1,10 +1,10 @@
 """Run a P1 personalise prompt over the frozen eval set.
 
 By default this measures the CURRENT production prompt — the real path:
-request builder + learner-state mapper + ``ConditionedStudyPackService``
+request builder + learner-state mapper + ``PersonaliseReviewPack``
 (validator + repair included). A CANDIDATE prompt authored under
 ``experiments/`` runs via ``--variant module:SignatureClass`` (same
-input/output fields as ``PersonaliseStudyPackSectionSignature``); compare it
+input/output fields as ``SectionPersonalisation``); compare it
 against the production run before promoting it into production code — git is
 the version history, the run label (signature-instructions hash) is the id.
 
@@ -30,24 +30,46 @@ from pathlib import Path
 import dspy
 
 import app.db.metadata  # noqa: F401  (DSPy generation imports pull ORM models)
-from app.domains.experiments.application.learner_state_mapper import (
+from app.domains.artefacts.types.post_class_review_pack.application.learner_state_input import (
     to_session_signals,
     to_spec_objective_state,
 )
-from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.study_pack.critic import StudyPackCritic
-from app.domains.experiments.study_pack.generation import (
-    ExperimentStudyPackPersonaliser,
-    StudyPackSectionGenerator,
+from app.domains.artefacts.types.post_class_review_pack.application.personalise import (
+    PersonaliseReviewPack,
 )
-from app.domains.experiments.study_pack.profiles import profile_for
-from app.domains.experiments.study_pack.requests import StudyPackSectionOutput
-from app.domains.experiments.study_pack.service import ConditionedStudyPackService
+from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+    LessonSource,
+    LessonSources,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.revision.finalise_pack import (
+    FinaliseReviewPack,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.personalise_section import (  # noqa: E501
+    SectionPersonalisation,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.critique_sections import (  # noqa: E501
+    CritiqueSections,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.generate_section import (  # noqa: E501
+    GenerateSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.personalise_section import (  # noqa: E501
+    PersonaliseSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.repair_section import (
+    RepairGeneratedSection,
+)
+from app.domains.experiments.domain.types import ConditionCode
+from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from app.domains.learner_state.domain.models import LearnerState
 from app.infra.dspy_lm import build_dspy_lm
 from app.shared.experiment_enums import Hypothesis
 from app.shared.session_plan_view import SessionPlanView
 from experiments.p1_prompt_eval.dataset import EVAL_SET_PATH
+from experiments.run_folders import add_run_arguments, open_run
 
 RUNS_DIR = Path(__file__).parent / "runs"
 
@@ -74,12 +96,12 @@ def load_variant(spec: str) -> object:
     return getattr(importlib.import_module(module_path), attr)
 
 
-def resolve_personaliser(variant: object | None) -> ExperimentStudyPackPersonaliser:
+def resolve_personaliser(variant: object | None) -> PersonaliseSection:
     """Production personaliser, signature-swapped, or a full custom variant."""
     if variant is None:
-        return ExperimentStudyPackPersonaliser(lm=build_dspy_lm())
+        return PersonaliseSection(lm=build_dspy_lm())
     if isinstance(variant, type) and issubclass(variant, dspy.Signature):
-        return ExperimentStudyPackPersonaliser(lm=build_dspy_lm(), signature=variant)
+        return PersonaliseSection(lm=build_dspy_lm(), contract=variant)
     return variant()  # factory for module-level variants (e.g. ReAct)
 
 
@@ -113,26 +135,22 @@ def _section_markdown(section: dict) -> str:
     return "\n\n".join(lines)
 
 
-async def run_case(service: ConditionedStudyPackService, case: dict) -> dict:
+async def run_case(service: PersonaliseReviewPack, case: dict) -> dict:
     learner_state = LearnerState.model_validate(case["learner_state"])
     spec_states = {
         s.lesson_objective_id: to_spec_objective_state(s) for s in learner_state.objective_states
     }
-    base_sections = [
-        StudyPackSectionOutput.model_validate(section) for section in case["base_sections"]
-    ]
-    prompt_start = len(service.personaliser.lm.history)
+    base_sections = [ReviewPackSection.model_validate(section) for section in case["base_sections"]]
+    prompt_start = len(service._personaliser.lm.history)
     result = await service.personalise(
-        experiment_id=case["experiment_id"],
-        lesson_id=case["plan_version_id"],
         session_plan=SessionPlanView.model_validate(case["session_plan"]),
         base_sections=base_sections,
         learner_states=spec_states,
         base_pack_id=f"eval:{case['case_id']}",
         focal_learner_id=case["student_id"],
-        profile=profile_for(Hypothesis.H2, ConditionCode.P1),
+        policy=profile_for(Hypothesis.H2, ConditionCode.P1),
         session_signals=to_session_signals(learner_state),
-        source_excerpts=case.get("source_excerpts") or None,
+        sources=LessonSources(items=tuple(LessonSource(**source) for source in case["sources"])),
     )
     return {
         "case_id": case["case_id"],
@@ -189,10 +207,14 @@ async def run(label: str, variant: object | None = None) -> Path:
     run_dir = RUNS_DIR / label
     run_dir.mkdir(parents=True, exist_ok=True)
     lm = build_dspy_lm()
-    service = ConditionedStudyPackService(
-        generator=StudyPackSectionGenerator(lm=lm),
+    generator = GenerateSection(lm=lm)
+    service = PersonaliseReviewPack(
         personaliser=resolve_personaliser(variant),
-        critic=StudyPackCritic(lm=lm),
+        finalise=FinaliseReviewPack(
+            generator=generator,
+            repairer=RepairGeneratedSection(lm=lm),
+            critic=CritiqueSections(lm=lm),
+        ),
     )
     outcomes = []
     for case in eval_set["cases"]:
@@ -210,7 +232,7 @@ async def run(label: str, variant: object | None = None) -> Path:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--label", default=None, help="run directory name (default: auto)")
+    add_run_arguments(parser, stem_help="what this run is called (default: the prompt's hash)")
     parser.add_argument(
         "--variant",
         default=None,
@@ -220,18 +242,14 @@ def main() -> None:
     variant = load_variant(args.variant) if args.variant else None
 
     if args.label:
-        label = args.label
+        stem = args.label
     elif variant is None:
-        # The FULL prompt layer (generate + repair + personalise) — a repair-only
-        # edit must not silently reuse a label (caught 2026-06-11: it overwrote
-        # a run).
-        from app.domains.experiments.study_pack.generation import prompt_fingerprint
-
-        label = prompt_fingerprint()
+        stem = label_for(SectionPersonalisation)
     elif isinstance(variant, type) and issubclass(variant, dspy.Signature):
-        label = label_for(variant)
+        stem = label_for(variant)
     else:
-        label = args.variant.rsplit(".", 1)[-1].replace(":", "-").lower()
+        stem = args.variant.rsplit(".", 1)[-1].replace(":", "-").lower()
+    label, _folder = open_run(RUNS_DIR, stem=stem, resume=args.resume)
     print(f"run label: {label}")
     run_dir = asyncio.run(run(label, variant=variant))
     print(f"wrote {run_dir}")

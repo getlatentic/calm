@@ -150,7 +150,7 @@ def parse_scheme_of_work() -> dict[str, list[dict]]:
     return scheme
 
 
-def main():
+def main() -> None:
     print("Parsing scheme of work...")
     scheme = parse_scheme_of_work()
 

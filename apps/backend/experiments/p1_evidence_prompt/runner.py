@@ -2,13 +2,13 @@
 
 Replays a real H2 focal case (default: the dress-rehearsal case for Ngozi):
 
-  * v1 = the EXACT production path — ``StudyPackConditionRequestBuilder`` +
-    ``PersonaliseStudyPackSectionSignature`` with the distilled state card;
+  * v1 = the EXACT production path — ``PersonalisedReviewPackRequestBuilder`` +
+    ``SectionPersonalisation`` with the distilled state card;
   * v2 = the same policy / lesson context / base sections / model, but the
     learner state carries the spec's full internal LLM input (answer evidence,
     1-5 scores, plain-words misconception, session signals).
 
-Both run live against ``CONFIG.dspy_model`` and write paired outputs + the
+Both run live against the configured generator and write paired outputs + the
 captured rendered prompts to ``experiments/p1_evidence_prompt/out/`` for the
 independent comparison step (one assessor per approach + a blinded comparer).
 
@@ -30,11 +30,22 @@ import dspy
 from sqlalchemy import select
 
 import app.db.metadata  # noqa: F401  (register ORM models for standalone use)
-from app.config import CONFIG
 from app.db.session import AsyncSessionLocal
-from app.domains.experiments.application.learner_state_mapper import (
+from app.domains.artefacts.types.post_class_review_pack.application.learner_state_input import (
     to_session_signals,
     to_spec_objective_state,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.lesson_sources import (
+    resolve_lesson_sources,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.personalised.builder import (  # noqa: E501
+    PersonalisedReviewPackRequestBuilder,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.personalise_section import (  # noqa: E501
+    PersonaliseSection,
 )
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.infrastructure.models import (
@@ -43,12 +54,9 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentExecution,
     ExperimentFocalCase,
 )
-from app.domains.experiments.study_pack.generation import ExperimentStudyPackPersonaliser
-from app.domains.experiments.study_pack.profiles import profile_for
-from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
-from app.domains.experiments.study_pack.requests import StudyPackSectionOutput
+from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from app.domains.learner_state.domain.models import LearnerState, SessionSurvey
-from app.infra.dspy_lm import build_dspy_lm
+from app.infra.dspy_lm import active_model_name, build_dspy_lm
 from app.shared.experiment_enums import Hypothesis
 from app.shared.session_plan_view import SessionPlanView
 from experiments.p1_evidence_prompt.evidence import (
@@ -56,7 +64,7 @@ from experiments.p1_evidence_prompt.evidence import (
     load_answer_evidence,
 )
 from experiments.p1_evidence_prompt.requests_v2 import (
-    PersonaliseStudyPackSectionV2Signature,
+    PersonaliseReviewPackSectionV2Signature,
 )
 
 OUT_DIR = Path(__file__).parent / "out"
@@ -106,7 +114,7 @@ async def _load_case(db, focal_case_id: str):
     ).scalar_one()
     session_plan = SessionPlanView.model_validate(plan_version.session_plan)
     base_sections = [
-        StudyPackSectionOutput.model_validate(section)
+        ReviewPackSection.model_validate(section)
         for section in (p0_run.generated_pack or {}).get("sections", [])
     ]
     return focal_case, experiment, session_plan, base_sections, p0_run
@@ -114,7 +122,7 @@ async def _load_case(db, focal_case_id: str):
 
 async def run(focal_case_id: str, session: tuple[int, int], session_provenance: str) -> Path:
     profile = profile_for(Hypothesis.H2, ConditionCode.P1)
-    builder = StudyPackConditionRequestBuilder()
+    builder = PersonalisedReviewPackRequestBuilder()
 
     async with AsyncSessionLocal() as db:
         focal_case, experiment, session_plan, base_sections, p0_run = await _load_case(
@@ -126,6 +134,7 @@ async def run(focal_case_id: str, session: tuple[int, int], session_provenance: 
             student_id=focal_case.student_id,
             plan_version_id=experiment.plan_version_id,
         )
+        sources = await resolve_lesson_sources(db, session_plan)
 
     spec_states = {
         s.lesson_objective_id: to_spec_objective_state(s) for s in learner_state.objective_states
@@ -137,23 +146,22 @@ async def run(focal_case_id: str, session: tuple[int, int], session_provenance: 
         update={"session_survey": SessionSurvey(interest=session[0], affect=session[1])}
     )
     session_signals = to_session_signals(surveyed)
-    request = builder.build_h2_request(
-        experiment_id=experiment.experiment_id,
-        lesson_id=experiment.plan_version_id,
+    request = builder.build(
         session_plan=session_plan,
         base_pack_id=p0_run.experiment_condition_run_id,
         focal_learner_id=focal_case.student_id,
         learner_states=spec_states,
-        profile=profile,
+        policy=profile,
         session_signals=session_signals,
+        sources=sources,
     )
     units_by_objective = {u.lesson_objective_id: u for u in request.units}
 
     # v1 — the exact production personaliser.
-    v1 = ExperimentStudyPackPersonaliser(lm=build_dspy_lm())
+    v1 = PersonaliseSection(lm=build_dspy_lm())
     # v2 — same model, evidence-rich signature.
-    v2_lm = dspy.LM(model=CONFIG.dspy_model)
-    v2_personalise = dspy.ChainOfThought(PersonaliseStudyPackSectionV2Signature)
+    v2_lm = build_dspy_lm()
+    v2_personalise = dspy.ChainOfThought(PersonaliseReviewPackSectionV2Signature)
 
     sections_report = []
     for base_section in base_sections:
@@ -207,9 +215,9 @@ async def run(focal_case_id: str, session: tuple[int, int], session_provenance: 
                 "student_id": focal_case.student_id,
                 "experiment_id": experiment.experiment_id,
                 "plan_version_id": experiment.plan_version_id,
-                "model": CONFIG.dspy_model,
+                "model": active_model_name(),
                 "provenance": {
-                    "v1": "production request builder + PersonaliseStudyPackSectionSignature",
+                    "v1": "production request builder + SectionPersonalisation",
                     "v2": "experiments.p1_evidence_prompt.requests_v2 (evidence-rich)",
                     "numeric_survey_scores": (
                         "bucket-era diagnostic; numerics derived via the production "

@@ -16,7 +16,7 @@ const STAGE_STYLE: Record<StageState, { ring: string; label: string; labelClass:
 
 type Stage = { title: string; detail: string; state: StageState; action?: { href: string; label: string } };
 
-/** Derive the three lesson stages (assessment → survey → review note) from status. */
+/** Derive the three lesson stages (assessment → survey → revision note) from status. */
 function lessonStages(lesson: SyllabusLesson): Stage[] {
   const submitted = lesson.status !== "not_released" && lesson.status !== "open";
   const assessHref = `/research/student/exit-assessment?plan_version_id=${lesson.versionId}`;
@@ -45,17 +45,17 @@ function lessonStages(lesson: SyllabusLesson): Stage[] {
   let reviewNote: Stage;
   if (lesson.status === "ready" && noteHref) {
     reviewNote = {
-      title: "Read your review note",
-      detail: "Your personalised review note for this lesson is ready.",
+      title: "Read your revision note",
+      detail: "Your personalised revision note for this lesson is ready.",
       state: "now",
-      action: { href: noteHref, label: "Read your review note →" },
+      action: { href: noteHref, label: "Read your revision note →" },
     };
   } else if (lesson.status === "awaiting_review") {
-    reviewNote = { title: "Read your review note", detail: "Your teacher is reviewing your note — it'll appear here once approved.", state: "waiting" };
+    reviewNote = { title: "Read your revision note", detail: "Your teacher is reviewing your note — it'll appear here once approved.", state: "waiting" };
   } else if (lesson.status === "generating") {
-    reviewNote = { title: "Read your review note", detail: "Your note is being prepared from your answers.", state: "waiting" };
+    reviewNote = { title: "Read your revision note", detail: "Your note is being prepared from your answers.", state: "waiting" };
   } else {
-    reviewNote = { title: "Read your review note", detail: "Available once you've taken the assessment and your teacher approves your note.", state: "locked" };
+    reviewNote = { title: "Read your revision note", detail: "Available once you've taken the assessment and your teacher approves your note.", state: "locked" };
   }
 
   return [assessment, survey, reviewNote];
@@ -64,7 +64,7 @@ function lessonStages(lesson: SyllabusLesson): Stage[] {
 /**
  * One lesson's page for a student: the lesson's learning journey as three stages
  * — take the assessment, the end-of-assessment survey, then read the personalised
- * review note once the teacher approves it. Opened from the syllabus on the home.
+ * revision note once the teacher approves it. Opened from the syllabus on the home.
  */
 export function StudentLessonPage({ planVersionId }: { planVersionId: string }) {
   const { student, studentId } = useStudentAuth();

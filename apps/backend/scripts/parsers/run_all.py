@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 
-def main():
+def main() -> None:
     print("=" * 60)
     print("Running all parsers...")
     print("=" * 60)

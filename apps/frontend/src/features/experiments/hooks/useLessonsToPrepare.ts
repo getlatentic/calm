@@ -16,7 +16,7 @@ export type PreparedLesson = {
 
 /**
  * The teacher's lessons that still need attention — anywhere in the prep
- * lifecycle (plan → review note → assessment → per-student notes) that isn't
+ * lifecycle (plan → revision note → assessment → per-student notes) that isn't
  * done. Shared by the "Lessons to prepare" page and the home preview so both
  * agree on what's pending and the current step per lesson.
  */

@@ -20,25 +20,33 @@ from typing import Any
 
 import dspy
 
-from app.domains.experiments.study_pack.generation import (
-    GenerateStudyPackSectionSignature,
+from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    BaseReviewPackRequest,
+    SectionGenerationUnit,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+    LessonSources,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
+    WriteSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
     prompt_unit,
 )
-from app.domains.experiments.study_pack.profiles import H1_CONDITION_PROFILES
-from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
-from app.domains.experiments.study_pack.requests import (
-    StudyPackGenerationRequest,
-    StudyPackGenerationUnit,
-)
+from app.domains.experiments.review_pack_study.conditions.variants import profiles_for_variant
 from app.shared.session_plan_view import SessionPlanView
+from experiments.h1_condition_eval.config import H1_EVAL_CONDITIONS, RUNS_DIR
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
-from experiments.h1_condition_eval.runner import CONDITIONS, RUNS_DIR, fingerprint
+from experiments.h1_condition_eval.fingerprints import fingerprint
 
 
-def render_prompt(request: StudyPackGenerationRequest, unit: StudyPackGenerationUnit) -> str:
+def render_prompt(request: BaseReviewPackRequest, unit: SectionGenerationUnit) -> str:
     """The exact messages the generator sends for one unit."""
     messages = dspy.ChatAdapter().format(
-        GenerateStudyPackSectionSignature,
+        WriteSection,
         [],
         {
             "artefact_spec": request.artefact_spec,
@@ -73,23 +81,23 @@ def _leak_report(prompt: str, plan: SessionPlanView) -> dict[str, Any]:
     }
 
 
-def dump(label: str, lessons: list[str] | None) -> int:
+def dump(label: str, lessons: list[str] | None, context_variant: str = "v3") -> int:
     cases = json.loads(EVAL_SET_PATH.read_text())["cases"]
     if lessons:
         cases = [case for case in cases if case["lesson"] in lessons]
-    builder = StudyPackConditionRequestBuilder()
+    builder = BaseReviewPackRequestBuilder()
+    profiles = profiles_for_variant(context_variant)
     out_root = RUNS_DIR / label / "inputs"
     summary: list[dict[str, Any]] = []
 
     for case in cases:
         plan = SessionPlanView.model_validate(case["plan"])
-        for code in CONDITIONS:
-            profile = H1_CONDITION_PROFILES[code]
-            request = builder.build_h1_request(
-                experiment_id="h1-condition-eval",
-                lesson_id=case["lesson"],
+        for code in H1_EVAL_CONDITIONS:
+            profile = profiles[code]
+            request = builder.build(
                 session_plan=plan,
-                profile=profile,
+                policy=profile.generation_policy(),
+                sources=LessonSources.unresolved(plan.references),
             )
             out_dir = out_root / case["lesson"]
             out_dir.mkdir(parents=True, exist_ok=True)

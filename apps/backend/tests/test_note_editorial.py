@@ -13,13 +13,18 @@ import re
 
 import pytest
 
-from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.study_pack.profiles import H1_CONDITION_PROFILES
-from app.domains.experiments.study_pack.request_builder import (
-    StudyPackConditionRequestBuilder,
-    _drawings_as_references,
+from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.source_content import (
+    drawings_as_references,
     without_review_markup,
 )
+from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+    LessonSources,
+)
+from app.domains.experiments.domain.types import ConditionCode
+from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
 from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.note_editorial import (
@@ -57,7 +62,7 @@ def _model_sees(lesson: str, cleaned: bool) -> str:
     if cleaned:
         plan, _ = clean_plan(plan)
     return "\n".join(
-        _drawings_as_references(without_review_markup(s.get("note") or ""), s["step_id"])
+        drawings_as_references(without_review_markup(s.get("note") or ""), s["step_id"])
         for s in plan["steps"]
     )
 
@@ -119,7 +124,8 @@ def test_the_redrawn_set_squares_carry_a_real_right_angle() -> None:
 
 
 def test_lessons_without_editorial_are_untouched() -> None:
-    for lesson in ("t2-w09", "t3-w02", "t3-w09"):
+    """t3-w02 left this set when its 14 drawings were labelled — see DECLARED_ADDITIONS."""
+    for lesson in ("t2-w09", "t3-w09"):
         assert _model_sees(lesson, cleaned=True) == _model_sees(lesson, cleaned=False), lesson
 
 
@@ -143,16 +149,16 @@ def test_the_model_reads_the_edited_file_minus_only_marked_commentary() -> None:
     that declare themselves commentary, which is structural and cannot take teaching
     text with it.
     """
-    builder = StudyPackConditionRequestBuilder(figures="source")
+    builder = BaseReviewPackRequestBuilder(figures="source")
     for lesson, case in CASES.items():
         plan = dict(case["plan"])
         plan["lesson_key"] = lesson
         cleaned, _ = clean_plan(plan)
-        request = builder.build_h1_request(
-            experiment_id="x",
-            lesson_id=lesson,
-            session_plan=SessionPlanView.model_validate(cleaned),
-            profile=H1_CONDITION_PROFILES[ConditionCode.C2],
+        session_plan = SessionPlanView.model_validate(cleaned)
+        request = builder.build(
+            session_plan=session_plan,
+            policy=H1_CONDITION_PROFILES[ConditionCode.C2],
+            sources=LessonSources.unresolved(session_plan.references),
         )
         steps = [s for s in cleaned["steps"] if s.get("note") and s["step_kind"] == "core"]
         for unit, step in zip(request.units, steps, strict=True):

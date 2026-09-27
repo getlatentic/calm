@@ -24,9 +24,10 @@ lint:
 	uv run ruff check .
 	uv run ruff format --check .
 
-# Enforce dependency DIRECTION. Only contracts that pass today are active; the
-# aspirational ones (pending P3.10/P4.3) are noted in [tool.importlinter] and
-# docs/audit-remediation-todo.md (P0.5).
+# Enforce dependency DIRECTION. Every contract passes today; the
+# application-does-not-import-infrastructure one passes against a SHRINK-ONLY
+# baseline of pre-existing imports (see [tool.importlinter]) — a new one fails
+# here, and so does a baseline line left behind after its import is fixed.
 imports:
 	uv run lint-imports
 
@@ -35,13 +36,13 @@ format:
 
 # Reporting view of complexity + maintainability (does not fail the build).
 metrics:
-	uv run radon cc app -a -s
-	uv run radon mi app -s
+	uv run radon cc src/app -a -s
+	uv run radon mi src/app -s
 
 # Gate: no single block worse than rank C; module + repo averages capped. Green as
 # of the complexity burn-down — see docs/audit-remediation-todo.md.
 complexity:
-	uv run xenon app --max-absolute C --max-modules B --max-average A
+	uv run xenon src/app --max-absolute C --max-modules B --max-average A
 
 types:
 	uv run mypy
@@ -51,7 +52,7 @@ coverage:
 	uv run coverage report -m
 
 security:
-	uv run bandit -c pyproject.toml -r app -q
+	uv run bandit -c pyproject.toml -r src/app -q
 
 deadcode:
 	uv run vulture
@@ -59,4 +60,4 @@ deadcode:
 # Complementary to ruff: only the pylint-unique checks (inference + cross-file
 # design smells) are enabled — see [tool.pylint.*] in pyproject.toml.
 pylint:
-	uv run pylint app
+	uv run pylint src/app

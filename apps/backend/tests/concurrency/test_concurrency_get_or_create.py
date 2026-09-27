@@ -19,7 +19,9 @@ from __future__ import annotations
 
 import pytest
 
-from app.domains.artefact_revision.application.service import ArtefactRevisionService
+from app.domains.artefact_revision.infrastructure.wiring import (
+    build_artefact_revision_service,
+)
 from app.domains.artefact_revision.models.revision import RevisionThread
 from app.domains.school.application.workspace_provisioning_service import (
     WorkspaceProvisioningApplicationService,
@@ -40,7 +42,7 @@ def _never_a_conflict(_exc: BaseException) -> bool:
 
 
 async def test_concurrent_revision_thread_converges(run_race, count_rows) -> None:
-    service = ArtefactRevisionService()
+    service = build_artefact_revision_service()
 
     async def op(session, i):
         return await service.get_or_create_thread(

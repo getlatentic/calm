@@ -6,7 +6,7 @@ import uuid
 from types import SimpleNamespace
 from typing import Any
 
-from app.domains.evaluation.application.blinding_key_service import (
+from app.domains.evaluation.application.blinding_queries import (
     build_blinding_key_rows,
 )
 from app.domains.evaluation.application.candidate_blinding import (

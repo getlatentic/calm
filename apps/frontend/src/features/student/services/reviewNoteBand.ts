@@ -1,4 +1,4 @@
-/** The three personalisation bands a review note can be pitched at. */
+/** The three personalisation bands a revision note can be pitched at. */
 export type ReviewBand = "extend" | "reinforce" | "remediate";
 
 /** Student-facing insight copy for each band, keyed off the assessment result. */

@@ -4,7 +4,7 @@ import { PackManifest } from "../types";
 
 /** Read-only render of a pack manifest: header + each section's learner-facing blocks. */
 export function PackManifestPreview({ manifest }: { manifest: PackManifest }) {
-  const heading = manifest.subtopic || manifest.topic || "Review note";
+  const heading = manifest.subtopic || manifest.topic || "Revision note";
   const sectionCount = manifest.steps.length;
   const meta = [
     manifest.subject,

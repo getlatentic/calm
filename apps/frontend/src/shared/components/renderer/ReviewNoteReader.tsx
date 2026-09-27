@@ -6,7 +6,7 @@ import { ReviewNoteSection } from "@/shared/types/review-note";
 import { ReviewNoteSectionCard } from "./ReviewNoteSectionCard";
 
 /**
- * Paged reader for a review note: shows one section card at a time with
+ * Paged reader for a revision note: shows one section card at a time with
  * Previous / Next, a "Section X of Y" indicator and progress dots — the slider
  * the old pack runner had, over the shared section card. The last section's
  * forward button reads "Done" and calls `onDone` (e.g. back to the lesson).
@@ -31,7 +31,7 @@ export function ReviewNoteReader({
   const isLast = index >= total - 1;
 
   if (!section) {
-    return <p className="text-sm text-(--muted)">This review note has no sections yet.</p>;
+    return <p className="text-sm text-(--muted)">This revision note has no sections yet.</p>;
   }
 
   return (

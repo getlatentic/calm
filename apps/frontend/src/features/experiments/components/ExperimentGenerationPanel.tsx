@@ -24,6 +24,9 @@ type ExperimentGenerationPanelProps = {
   baseHref: string;
   isGenerating: boolean;
   isExporting: boolean;
+  /** How many packets the last export made ready for raters; null before one finishes. */
+  exportedPackets?: number | null;
+  exportFailed?: boolean;
   /** Live generation progress over the websocket (latest per-condition event). */
   liveProgress?: SyntheticProgressEvent | null;
   /** Condition codes that failed with no succeeded run — drives partial messaging. */
@@ -40,15 +43,15 @@ function blockedReason(
   if (hypothesis === "H1") {
     return readiness.h1_ready ? null : "Approve the lesson baseline first.";
   }
-  if (!readiness.base_pack_ready) return "Generate + approve the class-level base pack first.";
+  if (!readiness.h2_base_approved) return "Run H1 first: H2 personalises its first draw's C3 pack.";
   if (!readiness.learner_evidence_ready) return "Collect learner evidence first.";
   return null;
 }
 
 /**
  * State-aware generation control. H1's C0–C3 are NOT researcher-triggered here:
- * they generate together with the class review note when the *teacher* runs
- * "Create the class review note" on their lesson-prep page (create_review_note →
+ * they generate together with the class revision note when the *teacher* runs
+ * "Create the class revision note" on their lesson-prep page (create_review_note →
  * the H1 build), so this researcher lab only *reports* H1 state — it offers no
  * launch or retry. H2 (personalisation) IS researcher-triggered. Once generated,
  * C0–C3 are frozen (only C4 re-iterates, via the teacher gate); H2 keeps a
@@ -61,6 +64,8 @@ export function ExperimentGenerationPanel({
   baseHref,
   isGenerating,
   isExporting,
+  exportedPackets = null,
+  exportFailed = false,
   liveProgress,
   failedConditions = [],
   onGenerate,
@@ -91,7 +96,7 @@ export function ExperimentGenerationPanel({
   // --- Not generated yet ---
   if (latest == null) {
     // H1 is teacher-owned: this lab observes it but never launches it — the
-    // teacher's "Create the class review note" step runs the H1 build. Only H2
+    // teacher's "Create the class revision note" step runs the H1 build. Only H2
     // (personalisation) is researcher-triggered here.
     const teacherOwned = hypothesis === "H1";
     return (
@@ -102,7 +107,7 @@ export function ExperimentGenerationPanel({
         />
         <p className="text-sm text-(--muted)">
           {teacherOwned
-            ? "C0–C3 generate together with the class review note when the teacher runs “Create the class review note.” C3’s pack then goes to the teacher to review/approve — that approval is the C4 gate."
+            ? "C0–C3 generate together with the class revision note when the teacher runs “Create the class revision note.” C3’s pack then goes to the teacher to review/approve — that approval is the C4 gate."
             : `Generate ${conditionLabel} for each focal learner.`}
         </p>
         {blocked ? (
@@ -169,9 +174,9 @@ export function ExperimentGenerationPanel({
           <p className="text-sm text-(--danger-ink)">{executionErrorMessage(latest)}</p>
           {hypothesis === "H1" ? (
             // H1 is teacher-owned — recovery is the teacher re-running "Create the
-            // class review note", not a researcher relaunch from this lab.
+            // class revision note", not a researcher relaunch from this lab.
             <p className="text-xs text-(--muted)">
-              Ask the teacher to re-run “Create the class review note” to regenerate C0–C3.
+              Ask the teacher to re-run “Create the class revision note” to regenerate C0–C3.
             </p>
           ) : (
             <Button onClick={onGenerate} isLoading={isGenerating} variant="secondary" size="sm">
@@ -205,6 +210,14 @@ export function ExperimentGenerationPanel({
             <Button onClick={onExport} isLoading={isExporting} variant="secondary" size="sm">
               Export packets
             </Button>
+            {exportedPackets != null ? (
+              <span className="text-xs text-(--muted)">
+                {exportedPackets} {exportedPackets === 1 ? "packet" : "packets"} ready for raters
+              </span>
+            ) : null}
+            {exportFailed ? (
+              <span className="text-xs text-(--danger-ink)">Couldn&apos;t export — try again.</span>
+            ) : null}
             {/* H2 isn't frozen — re-personalising is legitimate. H1's C0–C3 are
                 frozen for reproducibility, so no re-generate is offered there. */}
             {hypothesis === "H2" ? (

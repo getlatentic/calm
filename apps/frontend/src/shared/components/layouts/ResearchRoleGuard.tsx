@@ -7,7 +7,7 @@ import { useAuthMe } from "@/shared/hooks/useAuthMe";
 
 /**
  * Which roles may render each `/research` area. Mirrors the backend Casbin
- * matrix (`data_migrations/casbin_policy_seed.py`) — the backend remains the
+ * matrix (`migrations/data/casbin_policy_seed.py`) — the backend remains the
  * real enforcement (every researcher API 403s for other roles); this guard
  * stops the UI from even mounting a page the caller can't use.
  *

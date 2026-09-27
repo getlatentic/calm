@@ -8,9 +8,22 @@ missing.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
+import pytest
+
+from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.lesson_sources import (
+    resolve_lesson_sources,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+    LessonSource,
+    LessonSources,
+)
 from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.study_pack.profiles import profile_for
-from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
+from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from app.domains.expert_content.application.excerpt_resolver import reference_record_id
 from app.shared.experiment_enums import Hypothesis
 from app.shared.session_plan_view import SessionPlanView
@@ -45,14 +58,44 @@ def _plan(references: list[str]) -> SessionPlanView:
     )
 
 
+class _FakeExcerpts:
+    """``ExcerptsPort`` stand-in — resolves the one reference that has a record."""
+
+    async def excerpts_for(self, references: Sequence[str]) -> dict[str, str]:
+        assert list(references) == [_CITATION, "Teacher handout"]
+        return {"ch02-b029": "The resolved textbook passage."}
+
+
+@pytest.mark.asyncio
+async def test_lesson_sources_keep_citation_and_resolved_content() -> None:
+    plan = _plan([_CITATION, "Teacher handout"])
+
+    sources = await resolve_lesson_sources(_FakeExcerpts(), plan)
+
+    assert sources.items == (
+        LessonSource(
+            citation=_CITATION,
+            content="The resolved textbook passage.",
+            record_id="ch02-b029",
+        ),
+        LessonSource(citation="Teacher handout", content="Teacher handout"),
+    )
+
+
 def test_resolved_excerpt_replaces_citation_and_keeps_it_as_title() -> None:
-    builder = StudyPackConditionRequestBuilder()
-    request = builder.build_h1_request(
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
+    builder = BaseReviewPackRequestBuilder()
+    request = builder.build(
         session_plan=_plan([_CITATION]),
-        profile=profile_for(Hypothesis.H1, ConditionCode.C2),
-        source_excerpts={"ch02-b029": "A multiple is a number that can be divided…"},
+        policy=profile_for(Hypothesis.H1, ConditionCode.C2),
+        sources=LessonSources(
+            items=(
+                LessonSource(
+                    citation=_CITATION,
+                    content="A multiple is a number that can be divided…",
+                    record_id="ch02-b029",
+                ),
+            )
+        ),
     )
     item = request.units[0].source_evidence[0]
     assert item.excerpt == "A multiple is a number that can be divided…"
@@ -61,12 +104,11 @@ def test_resolved_excerpt_replaces_citation_and_keeps_it_as_title() -> None:
 
 
 def test_unresolved_reference_falls_back_to_citation_string() -> None:
-    builder = StudyPackConditionRequestBuilder()
-    request = builder.build_h1_request(
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
+    builder = BaseReviewPackRequestBuilder()
+    request = builder.build(
         session_plan=_plan([_CITATION]),
-        profile=profile_for(Hypothesis.H1, ConditionCode.C2),
+        policy=profile_for(Hypothesis.H1, ConditionCode.C2),
+        sources=LessonSources(items=(LessonSource(citation=_CITATION, content=_CITATION),)),
     )
     item = request.units[0].source_evidence[0]
     assert item.excerpt == _CITATION

@@ -1,10 +1,4 @@
-import Markdown from "react-markdown";
-import remarkBreaks from "remark-breaks";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
-import rehypeKatex from "rehype-katex";
-
-import { normalizeMathDelimiters } from "@/shared/utils/latex";
+import { RichText } from "@/shared/components/renderer/RichText";
 
 /**
  * Render a plain string of LLM-authored markdown for the audit pack online.
@@ -14,9 +8,8 @@ import { normalizeMathDelimiters } from "@/shared/utils/latex";
  * online and on paper. Used for the generated excerpt + the cited source
  * snippet on the audit item page.
  *
- * Math delimiters are normalised (the model emits LaTeX-native `\(…\)` / `\[…\]`,
- * which `remark-math` doesn't recognise) but source citations are kept — this is
- * the source-grounding surface, so raters need to see the `REF-N` markers.
+ * Source citations are kept — this is the source-grounding surface, so raters need
+ * to see the `REF-N` markers.
  */
 export function AuditMarkdown({
   text,
@@ -31,12 +24,7 @@ export function AuditMarkdown({
       className="prose prose-sm max-w-none leading-6"
       style={{ color: `color-mix(in srgb, ${color} 100%, transparent)` }}
     >
-      <Markdown
-        remarkPlugins={[remarkGfm, remarkBreaks, remarkMath]}
-        rehypePlugins={[rehypeKatex]}
-      >
-        {normalizeMathDelimiters(text)}
-      </Markdown>
+      <RichText text={text} tables />
     </div>
   );
 }

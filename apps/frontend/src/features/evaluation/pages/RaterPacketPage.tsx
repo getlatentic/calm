@@ -74,6 +74,17 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
     );
   }
 
+  if (packetQuery.isError) {
+    return (
+      <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col items-center justify-center gap-3 px-6 py-10">
+        <p className="text-sm text-(--ink)">This revision note is not in your queue.</p>
+        <a href={backHref} className="text-sm font-semibold text-(--accent-deep) hover:underline">
+          Back to your queue
+        </a>
+      </main>
+    );
+  }
+
   if (!detail) {
     return (
       <main className="mx-auto flex min-h-screen w-full max-w-3xl items-center justify-center px-6 py-10">

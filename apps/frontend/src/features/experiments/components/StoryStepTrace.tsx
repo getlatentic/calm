@@ -5,41 +5,30 @@ import { GenerationTracePlayer } from "@/shared/components/generation-trace/Gene
 type StoryStepTraceProps = {
   correlationId: string | null;
   runCount: number;
-  note: string | null;
 };
 
 /**
- * Per-step "Show how this was generated" drill-down for the Experiment Story:
- * progressively reveals the raw LLM trace (the generation-log player) that produced
- * this step, or explains why no trace is available. Collapsed by default — the
- * rendered artefact is the story; the trace is the evidence behind it.
+ * Per-step "How this was generated" drill-down for the Experiment Story: reveals the raw LLM
+ * trace (the generation-log player) behind this step. A step with no recorded trace shows
+ * nothing; the rendered artefact is the story and the trace only its evidence.
  */
-export function StoryStepTrace({ correlationId, runCount, note }: StoryStepTraceProps) {
+export function StoryStepTrace({ correlationId, runCount }: StoryStepTraceProps) {
   const [open, setOpen] = useState(false);
-
-  if (!correlationId) {
-    return note ? (
-      <p className="rounded-xl border border-dashed border-(--line) bg-(--panel)/40 px-3 py-2 text-xs italic text-(--muted)">
-        {note}
-      </p>
-    ) : null;
-  }
+  if (!correlationId) return null;
 
   return (
-    <div className="rounded-xl border border-(--line) bg-(--surface) p-3">
+    <div className="border-t border-(--line) pt-3 text-sm">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="text-xs font-semibold text-(--accent-deep) hover:underline"
+        className="text-(--muted) hover:text-(--ink)"
       >
-        {open ? "Hide generation trace" : "Show how this was generated"}
+        {open ? "Hide how this was generated" : "How this was generated"}
       </button>
       {open ? (
         <div className="mt-3 space-y-2">
           {runCount > 1 ? (
-            <p className="text-[11px] text-(--muted)">
-              {runCount} runs recorded — showing the most recent.
-            </p>
+            <p className="text-xs text-(--muted)">{runCount} runs recorded; the latest is shown.</p>
           ) : null}
           <GenerationTracePlayer correlationId={correlationId} />
         </div>

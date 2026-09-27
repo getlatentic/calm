@@ -79,7 +79,7 @@ NIGERIAN_NAMES = {
 }
 
 
-async def update_students():
+async def update_students() -> None:
     async with AsyncSessionLocal() as session:
         result = await session.execute(select(LearnerProfile))
         learners = result.scalars().all()

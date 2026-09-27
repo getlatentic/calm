@@ -20,8 +20,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from experiments.h1_condition_eval.config import RUNS_DIR
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
-from experiments.h1_condition_eval.runner import RUNS_DIR
 
 LETTERS = "ABCDEFGH"
 

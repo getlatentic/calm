@@ -1,4 +1,4 @@
-"""Regression guard: ``ExperimentViewBuilder.list_experiment_views`` must NOT
+"""Regression guard: ``list_experiment_views`` must NOT
 fan out per experiment.
 
 Before this fix the LIST path called ``build_experiment_view`` once per
@@ -27,9 +27,14 @@ from typing import Any, cast
 import pytest
 
 from app.domains.experiments.api.schemas import ExperimentResponse
-from app.domains.experiments.application.experiment_views import ExperimentViewBuilder
+from app.domains.experiments.application.experiment_list_loader import ExperimentListReader
+from app.domains.experiments.application.experiment_views import list_experiment_views
+from app.domains.experiments.application.experiment_views.experiment import (
+    ExperimentEvaluationModeReader,
+)
 from app.domains.experiments.application.filters import ExperimentListFilters
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
+from app.domains.experiments.application.lesson_notes import LessonNotesReader
+from app.domains.experiments.application.service import ExperimentApplicationQueries
 from app.domains.experiments.domain import Hypothesis
 from app.domains.experiments.infrastructure.models import (
     Experiment,
@@ -53,110 +58,96 @@ class _FakeRepo:
         self.calls[name] = self.calls.get(name, 0) + 1
 
     # ----- Filter-driven list -----
-    async def list_experiments(self, db: Any, *, filters: Any) -> list[Experiment]:
+    async def list_experiments(self, *, filters: Any) -> list[Experiment]:
         self._tick("list_experiments")
         return list(self.experiments)
 
     async def evaluation_modes_for_experiments(
-        self, db: Any, experiment_db_ids: Sequence[uuid.UUID]
+        self, experiment_db_ids: Sequence[uuid.UUID]
     ) -> dict[uuid.UUID, str]:
         self._tick("evaluation_modes_for_experiments")
         return {}
 
     # ----- Batched lookups the new prefetch uses (each called exactly once) -----
-    async def list_workspaces_by_ids(
-        self, db: Any, workspace_ids: Sequence[uuid.UUID]
-    ) -> list[Any]:
+    async def list_workspaces_by_ids(self, workspace_ids: Sequence[uuid.UUID]) -> list[Any]:
         self._tick("list_workspaces_by_ids")
         return []
 
-    async def list_plan_version_plans_by_ids(
-        self, db: Any, plan_version_ids: Sequence[str]
-    ) -> list[Any]:
+    async def list_plan_version_plans_by_ids(self, plan_version_ids: Sequence[str]) -> list[Any]:
         self._tick("list_plan_version_plans_by_ids")
         return []
 
-    async def list_lesson_periods_by_ids(
-        self, db: Any, lesson_period_ids: Sequence[uuid.UUID]
-    ) -> list[Any]:
+    async def list_lesson_periods_by_ids(self, lesson_period_ids: Sequence[uuid.UUID]) -> list[Any]:
         self._tick("list_lesson_periods_by_ids")
         return []
 
     async def count_learners_per_class(
-        self, db: Any, *, class_ids: Sequence[uuid.UUID]
+        self, *, class_ids: Sequence[uuid.UUID]
     ) -> dict[uuid.UUID, int]:
         self._tick("count_learners_per_class")
         return {}
 
     async def count_diagnostics_per_class_plan(
-        self, db: Any, *, pairs: Sequence[tuple[uuid.UUID, str]]
+        self, *, pairs: Sequence[tuple[uuid.UUID, str]]
     ) -> dict[tuple[uuid.UUID, str], int]:
         self._tick("count_diagnostics_per_class_plan")
         return {}
 
     async def list_executions_for_experiments(
-        self, db: Any, experiment_db_ids: Sequence[uuid.UUID]
+        self, *, experiment_db_ids: Sequence[uuid.UUID]
     ) -> list[ExperimentExecution]:
         self._tick("list_executions_for_experiments")
         return []
 
     async def list_condition_runs_for_executions(
-        self, db: Any, execution_db_ids: Sequence[uuid.UUID]
+        self, *, execution_db_ids: Sequence[uuid.UUID]
     ) -> list[Any]:
         self._tick("list_condition_runs_for_executions")
         return []
 
-    async def list_artefacts_by_ids(self, db: Any, artefact_ids: Sequence[str]) -> list[Any]:
-        self._tick("list_artefacts_by_ids")
-        return []
-
-    async def current_artefacts_by_condition_run(
-        self, db: Any, run_ids: Sequence[str]
-    ) -> dict[str, Any]:
+    async def current_artefacts_by_condition_run(self, run_ids: Sequence[str]) -> dict[str, Any]:
         # Bulk resolver (one query for the whole set) — constant, not per-run.
         self._tick("current_artefacts_by_condition_run")
         return {}
 
+    async def latest_lesson_notes(self, plan_version_ids: Sequence[str]) -> dict[str, Any]:
+        self._tick("latest_lesson_notes")
+        return {}
+
     # ----- Old per-experiment methods — ANY call here is a regression -----
-    async def get_workspace(self, db: Any, workspace_id: uuid.UUID) -> Any:
+    async def get_workspace(self, workspace_id: uuid.UUID) -> Any:
         self._tick("get_workspace__NPLUSONE_REGRESSION")
         return None
 
-    async def get_plan_version_plan(
-        self, db: Any, *, plan_version_id: str
-    ) -> tuple[Any, Any] | None:
+    async def get_plan_version_plan(self, *, plan_version_id: str) -> tuple[Any, Any] | None:
         self._tick("get_plan_version_plan__NPLUSONE_REGRESSION")
         return None
 
-    async def get_lesson_period(self, db: Any, lesson_period_id: uuid.UUID) -> Any:
+    async def get_lesson_period(self, lesson_period_id: uuid.UUID) -> Any:
         self._tick("get_lesson_period__NPLUSONE_REGRESSION")
         return None
 
-    async def count_learners_for_class(self, db: Any, *, class_id: uuid.UUID) -> int:
+    async def count_learners_for_class(self, *, class_id: uuid.UUID) -> int:
         self._tick("count_learners_for_class__NPLUSONE_REGRESSION")
         return 0
 
     async def count_diagnostics_for_class_plan(
-        self, db: Any, *, class_id: uuid.UUID, plan_version_id: str
+        self, *, class_id: uuid.UUID, plan_version_id: str
     ) -> int:
         self._tick("count_diagnostics_for_class_plan__NPLUSONE_REGRESSION")
         return 0
 
     async def list_executions_for_experiment(
-        self, db: Any, experiment_db_id: uuid.UUID
+        self, experiment_db_id: uuid.UUID
     ) -> list[ExperimentExecution]:
         self._tick("list_executions_for_experiment__NPLUSONE_REGRESSION")
         return []
 
-    async def list_condition_runs(self, db: Any, execution_db_id: uuid.UUID) -> list[Any]:
+    async def list_condition_runs(self, execution_db_id: uuid.UUID) -> list[Any]:
         self._tick("list_condition_runs__NPLUSONE_REGRESSION")
         return []
 
-    async def get_artefact(self, db: Any, artefact_id: str) -> Any:
-        self._tick("get_artefact__NPLUSONE_REGRESSION")
-        return None
-
-    async def list_all_learners_for_class(self, db: Any, *, class_id: uuid.UUID) -> list[Any]:
+    async def list_all_learners_for_class(self, *, class_id: uuid.UUID) -> list[Any]:
         # Called per-class with focal selections only — fine when zero experiments
         # have focal learners (which is the default in this test). If we add a
         # parametrise variant with focal learners, this becomes a per-class call.
@@ -164,7 +155,7 @@ class _FakeRepo:
         return []
 
     async def latest_diagnostic_per_student(
-        self, db: Any, *, student_ids: Sequence[str], plan_version_id: str
+        self, *, student_ids: Sequence[str], plan_version_id: str
     ) -> dict[str, Any]:
         self._tick("latest_diagnostic_per_student")
         return {}
@@ -186,10 +177,11 @@ async def test_list_experiment_views_is_constant_queries(n_experiments: int) -> 
         for i in range(n_experiments)
     ]
     repo = _FakeRepo(experiments=experiments)
-    builder = ExperimentViewBuilder(repository=cast(ExperimentRepositoryPort, repo))
-
-    responses = await builder.list_experiment_views(
-        db=cast(Any, object()),
+    responses = await list_experiment_views(
+        cast(ExperimentApplicationQueries, repo),
+        cast(ExperimentListReader, repo),
+        cast(ExperimentEvaluationModeReader, repo),
+        cast(LessonNotesReader, repo),
         filters=ExperimentListFilters(limit=200),
     )
 
@@ -217,6 +209,7 @@ async def test_list_experiment_views_is_constant_queries(n_experiments: int) -> 
     assert repo.calls.get("count_diagnostics_per_class_plan") == 1
     assert repo.calls.get("list_executions_for_experiments") == 1
     assert repo.calls.get("list_condition_runs_for_executions") == 1
+    assert repo.calls.get("latest_lesson_notes") == 1
     # list_lesson_periods_by_ids is also called exactly once (with an empty
     # list when no plan_version_plans returned, but still issued once).
     assert repo.calls.get("list_lesson_periods_by_ids") == 1
@@ -270,15 +263,16 @@ async def test_list_experiment_views_focal_learner_calls_bounded(
     shared_tcs = _FakeTCS()
     fake_workspace = _FakeWorkspace(id=shared_workspace_id, term_class_subject=shared_tcs)
 
-    async def _workspaces_with_one(db: Any, workspace_ids: Sequence[uuid.UUID]) -> list[Any]:
+    async def _workspaces_with_one(workspace_ids: Sequence[uuid.UUID]) -> list[Any]:
         repo.calls["list_workspaces_by_ids"] = repo.calls.get("list_workspaces_by_ids", 0) + 1
         return [fake_workspace]
 
     repo.list_workspaces_by_ids = _workspaces_with_one  # type: ignore[method-assign]
-    builder = ExperimentViewBuilder(repository=cast(ExperimentRepositoryPort, repo))
-
-    await builder.list_experiment_views(
-        db=cast(Any, object()),
+    await list_experiment_views(
+        cast(ExperimentApplicationQueries, repo),
+        cast(ExperimentListReader, repo),
+        cast(ExperimentEvaluationModeReader, repo),
+        cast(LessonNotesReader, repo),
         filters=ExperimentListFilters(limit=200),
     )
 

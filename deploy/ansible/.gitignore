@@ -3,3 +3,4 @@ inventory.ini
 group_vars/vault.yml
 .collections/
 *.vault.yml
+.lima/

@@ -16,7 +16,7 @@ export type ReviewLessonStep = {
   blocks: ContentBlock[];
 };
 
-/** The authored lesson plan, as needed to compare against the generated review note. */
+/** The authored lesson plan, as needed to compare against the generated revision note. */
 export type ReviewLessonPlan = {
   topic?: string | null;
   subtopic?: string | null;
@@ -27,7 +27,7 @@ export type ReviewLessonPlan = {
 type LessonPlanResponse = { session_plan: ReviewLessonPlan };
 
 /**
- * Fetch the authored lesson plan for a review note's plan version, so the teacher
+ * Fetch the authored lesson plan for a revision note's plan version, so the teacher
  * can compare the plan against the generated note. Accepts a plan id or version id.
  */
 export const getReviewLessonPlan = async (planVersionId: string): Promise<ReviewLessonPlan> => {

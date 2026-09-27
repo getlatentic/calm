@@ -11,16 +11,33 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass, field
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
 from app.domains.evaluation.application.assignment_scope import AssignmentScope
-from app.domains.evaluation.application.audit_service import AuditApplicationService
+from app.domains.evaluation.application.audit_commands import (
+    AuditRatingSubmission,
+    submit_audit_rating,
+)
 from app.domains.evaluation.application.errors import EvaluationApplicationError
-from app.domains.evaluation.application.service import EvaluationApplicationService
+from app.domains.evaluation.application.peer_ports import PackArtefactsPort
+from app.domains.evaluation.application.rating_commands import (
+    H2RatingSubmission,
+    RatingCommandDependencies,
+    RatingExperiments,
+    submit_h2_rating,
+)
 from app.domains.evaluation.infrastructure.models import RaterAssignment
+from app.domains.experiments.application.experiment_context_service import (
+    ExperimentContextApplicationService,
+    ExperimentContextReader,
+)
 from app.shared.experiment_enums import Hypothesis
+from tests.evaluation_collaborators import EvaluationStoreDouble, NoPackArtefacts
+from tests.evaluation_collaborators import (
+    audit_service as build_audit_service,
+)
 
 _LESSON_A = uuid.UUID(int=101)
 _LESSON_B = uuid.UUID(int=102)
@@ -75,30 +92,44 @@ class _FakeEvaluationRepository:
     audit_ratings: list[Any] = field(default_factory=list)
     saved_audit_ratings: list[Any] = field(default_factory=list)
 
-    async def get_rater(self, db, *, rater_id):
+    async def get_rater(self, *, rater_id):
         return self.raters.get(rater_id)
 
-    async def list_assignments_for_rater(self, db, *, rater_db_id):
+    async def list_assignments_for_rater(self, *, rater_db_id):
         return [row for row in self.assignments if row.rater_db_id == rater_db_id]
 
-    async def list_packets(self, db, *, hypothesis):
+    async def list_packets(self, *, hypothesis):
         return [p for p in self.packets if p.hypothesis == hypothesis]
 
-    async def get_packet(self, db, *, evaluation_packet_id):
+    async def get_packet(self, *, evaluation_packet_id):
         return next(
             (p for p in self.packets if p.evaluation_packet_id == evaluation_packet_id), None
         )
 
-    async def list_audit_items(self, db):
+    async def list_audit_items(self):
         return list(self.audit_items)
 
-    async def list_audit_ratings_for_items(self, db, *, audit_item_db_ids):
+    async def list_audit_ratings_for_items(self, *, audit_item_db_ids):
         return [r for r in self.audit_ratings if r.audit_item_db_id in set(audit_item_db_ids)]
 
-    async def get_audit_item(self, db, *, audit_item_id):
+    async def get_audit_item(self, *, audit_item_id):
         return next((i for i in self.audit_items if i.audit_item_id == audit_item_id), None)
 
-    async def get_audit_rating(self, db, *, audit_item_db_id, rater_db_id):
+    async def audit_item_record(self, *, audit_item_id):
+        return await self.get_audit_item(audit_item_id=audit_item_id)
+
+    async def rater_identity(self, *, rater_id):
+        return self.raters.get(rater_id)
+
+    async def audit_item_is_assigned(self, *, audit_item_id, rater_db_id):
+        return any(
+            row.rater_db_id == rater_db_id
+            and row.hypothesis == "audit"
+            and row.scope_id == audit_item_id
+            for row in self.assignments
+        )
+
+    async def get_audit_rating(self, *, audit_item_db_id, rater_db_id):
         return next(
             (
                 r
@@ -108,20 +139,16 @@ class _FakeEvaluationRepository:
             None,
         )
 
-    async def save_audit_rating(self, db, rating):
-        self.saved_audit_ratings.append(rating)
-        return rating
-
 
 @dataclass
 class _FakeExperimentRepository:
     executions_by_db_id: dict[uuid.UUID, Any] = field(default_factory=dict)
     experiments_by_db_id: dict[uuid.UUID, Any] = field(default_factory=dict)
 
-    async def get_execution_by_db_id(self, db, execution_db_id):
+    async def get_execution_by_db_id(self, execution_db_id):
         return self.executions_by_db_id.get(execution_db_id)
 
-    async def get_experiment_by_db_id(self, db, experiment_db_id):
+    async def get_experiment_by_db_id(self, experiment_db_id):
         return self.experiments_by_db_id.get(experiment_db_id)
 
 
@@ -159,7 +186,7 @@ async def test_h1_assigned_rater_sees_only_assigned_lesson_packets() -> None:
         _h1_packet(code="B-C0", execution_db_id=_EXEC_B_DB_ID),
     ]
     kept = await scope.filter_assigned_packets(
-        db=None, packets=packets, hypothesis=Hypothesis.H1, rater_db_id=rater.id
+        packets=packets, hypothesis=Hypothesis.H1, rater_db_id=rater.id
     )
     assert [p.packet_code for p in kept] == ["A-C0", "A-C1"]
 
@@ -173,7 +200,7 @@ async def test_h1_unassigned_rater_sees_empty_queue() -> None:
     )
     packets = [_h1_packet(code="A-C0", execution_db_id=_EXEC_A_DB_ID)]
     kept = await scope.filter_assigned_packets(
-        db=None, packets=packets, hypothesis=Hypothesis.H1, rater_db_id=rater.id
+        packets=packets, hypothesis=Hypothesis.H1, rater_db_id=rater.id
     )
     assert kept == []
 
@@ -198,7 +225,7 @@ async def test_h2_assigned_rater_sees_only_assigned_focal_case_packets() -> None
         _h2_packet(code="P0-2", focal_case_id="EFC-2"),
     ]
     kept = await scope.filter_assigned_packets(
-        db=None, packets=packets, hypothesis=Hypothesis.H2, rater_db_id=rater.id
+        packets=packets, hypothesis=Hypothesis.H2, rater_db_id=rater.id
     )
     assert [p.packet_code for p in kept] == ["P0-1", "P1-1"]
 
@@ -212,12 +239,12 @@ async def test_h2_unassigned_rater_sees_empty_queue() -> None:
     )
     packets = [_h2_packet(code="P0-1", focal_case_id="EFC-1")]
     kept = await scope.filter_assigned_packets(
-        db=None, packets=packets, hypothesis=Hypothesis.H2, rater_db_id=rater.id
+        packets=packets, hypothesis=Hypothesis.H2, rater_db_id=rater.id
     )
     assert kept == []
 
 
-# ===== Audit queue scoping (end-to-end through AuditApplicationService) =====
+# ===== Audit queue scoping (end-to-end through AuditPresenter) =====
 
 
 def _audit_item(*, audit_item_id: str) -> Any:
@@ -242,10 +269,8 @@ async def test_audit_assigned_rater_sees_only_assigned_items() -> None:
         ],
         audit_items=[_audit_item(audit_item_id="SGA-1"), _audit_item(audit_item_id="SGA-2")],
     )
-    service = AuditApplicationService(
-        repository=repo, experiment_repository=_FakeExperimentRepository()
-    )
-    queue = await service.list_audit_queue(db=None, rater_id=rater.rater_id)
+    service = build_audit_service(repository=repo, experiments=_FakeExperimentRepository())
+    queue = await service.list_audit_queue(rater_id=rater.rater_id)
     assert [item["audit_item_id"] for item in queue] == ["SGA-1"]
 
 
@@ -257,10 +282,8 @@ async def test_audit_unassigned_rater_sees_empty_queue() -> None:
         assignments=[],
         audit_items=[_audit_item(audit_item_id="SGA-1"), _audit_item(audit_item_id="SGA-2")],
     )
-    service = AuditApplicationService(
-        repository=repo, experiment_repository=_FakeExperimentRepository()
-    )
-    queue = await service.list_audit_queue(db=None, rater_id=rater.rater_id)
+    service = build_audit_service(repository=repo, experiments=_FakeExperimentRepository())
+    queue = await service.list_audit_queue(rater_id=rater.rater_id)
     assert queue == []
 
 
@@ -275,19 +298,26 @@ async def test_save_h2_rating_rejects_unassigned_packet() -> None:
         assignments=[],  # rater holds no H2 assignment
         packets=[_h2_packet(code="P0-1", focal_case_id="EFC-1")],
     )
-    service = EvaluationApplicationService(
-        repository=repo, experiment_repository=_FakeExperimentRepository()
+    experiments = _FakeExperimentRepository()
+    dependencies = RatingCommandDependencies(
+        store=EvaluationStoreDouble(repo),
+        experiments=cast(RatingExperiments, experiments),
+        experiment_context=ExperimentContextApplicationService(
+            cast(ExperimentContextReader, experiments)
+        ),
+        artefacts=cast(PackArtefactsPort, NoPackArtefacts()),
     )
     with pytest.raises(EvaluationApplicationError) as info:
-        await service.save_rating(
-            db=None,
-            hypothesis=Hypothesis.H2,
+        await submit_h2_rating(
+            dependencies=dependencies,
             evaluation_packet_id="EVP-P0-1",
             rater_id=rater.rater_id,
-            rubric_scores={},
-            section_scores=[],
-            diagnostic_scores={},
-            notes=None,
+            submission=H2RatingSubmission(
+                candidate_section_scores=(),
+                section_scores=(),
+                base_section_scores=(),
+                notes=None,
+            ),
         )
     assert info.value.status_code == 403
     assert info.value.detail == "rater_not_assigned_to_packet"
@@ -301,19 +331,18 @@ async def test_save_audit_rating_rejects_unassigned_item() -> None:
         assignments=[],  # rater holds no audit assignment
         audit_items=[_audit_item(audit_item_id="SGA-1")],
     )
-    service = AuditApplicationService(
-        repository=repo, experiment_repository=_FakeExperimentRepository()
-    )
-    payload = SimpleNamespace(
-        source_relevance=2,
-        support_sufficiency=2,
-        faithfulness=2,
-        scope_correctness=2,
-        notes=None,
-    )
     with pytest.raises(EvaluationApplicationError) as info:
-        await service.save_audit_rating(
-            db=None, audit_item_id="SGA-1", rater_id=rater.rater_id, payload=payload
+        await submit_audit_rating(
+            EvaluationStoreDouble(repo),
+            audit_item_id="SGA-1",
+            rater_id=rater.rater_id,
+            submission=AuditRatingSubmission(
+                source_relevance=2,
+                support_sufficiency=2,
+                faithfulness=2,
+                scope_correctness=2,
+                notes=None,
+            ),
         )
     assert info.value.status_code == 403
     assert info.value.detail == "rater_not_assigned_to_audit_item"

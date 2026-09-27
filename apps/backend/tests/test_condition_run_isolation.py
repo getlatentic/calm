@@ -6,16 +6,17 @@ other half: can one condition run reach into another's record?
 
 Three places share mutable state by design:
 
-* ``run_h2_for_learner`` reads ONE ``H2ExecutionContext.base_sections`` list for
-  every H2 condition AND every focal learner, and persists only after all of them
-  have generated.
-* ``run_h1`` hands C4 the very same ``ConditionedGenerationResult`` object as C3
+* the H2 experiment reads ONE ``ApprovedBasePack.sections`` list for every H2
+  condition AND every focal learner, and persists only after all of them have
+  been produced.
+* the H1 condition-family executor hands C4 the very same
+  ``GeneratedReviewPack`` object as C3
   (the fork is deliberate — the teacher gate must be applied to C3's actual pack),
-  so two ``_persist_run`` calls project one object.
-* ``regenerate_condition`` deletes and re-persists a condition plus everything
+  so two condition writes project one object.
+* failed-condition regeneration deletes and re-persists a condition plus everything
   that forks it.
 
-Each test drives the real runner (persistence faked, no DB) and asserts that
+Each test drives the real experiment workflow (persistence faked, no DB) and asserts that
 nothing one run does is observable in another's persisted projection.
 """
 
@@ -23,88 +24,176 @@ from __future__ import annotations
 
 import random
 import uuid
-from contextlib import asynccontextmanager
+from collections.abc import Sequence
 from datetime import datetime, timezone
-from types import SimpleNamespace
+from types import SimpleNamespace, TracebackType
 from typing import Any, cast
 
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.domain.types import ArtefactScope
-from app.domains.experiments.domain.types import ConditionCode, ConditionRunStatus, Hypothesis
-from app.domains.experiments.study_pack import runner as runner_mod
-from app.domains.experiments.study_pack.artefact_projection import (
-    pack_payload,
+from app.domains.artefacts.types.post_class_review_pack.application.generate_base import (
+    GenerateBaseReviewPack,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    ObjectiveLearnerState,
+    PersonalisedReviewPackRequest,
+    ReviewPackRequest,
+    SectionGenerationUnit,
+    SourceFigure,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.assembly import (
+    normalise_section,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.condition_run_artefact import (  # noqa: E501  # noqa: E501
     review_pack_manifest,
 )
-from app.domains.experiments.study_pack.generation import normalise_section
-from app.domains.experiments.study_pack.profiles import profile_for
-from app.domains.experiments.study_pack.requests import (
-    ObjectiveLearnerState,
-    StudyPackBlock,
-    StudyPackGenerationRequest,
-    StudyPackGenerationUnit,
-    StudyPackSectionOutput,
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
+    build_base_review_pack_generator,
+    build_review_pack_personaliser,
 )
-from app.domains.experiments.study_pack.runner import (
-    ConditionedExperimentRunner,
-    H2ExecutionContext,
-    H2LearnerContext,
-    _RunPersistencePayload,
+from app.domains.experiments.application.condition_retry import regenerate_failed_condition
+from app.domains.experiments.application.store import ExperimentStore
+from app.domains.experiments.domain.types import ConditionCode, ConditionRunStatus, Hypothesis
+from app.domains.experiments.infrastructure.generated_review_pack_record import (
+    generated_pack_record,
 )
-from app.domains.experiments.study_pack.service import ConditionedStudyPackService
-from app.domains.experiments.study_pack.study_design import PILOT_ONE_LESSON_CONFIG
+from app.domains.experiments.infrastructure.models import ExperimentConditionRun
+from app.domains.experiments.review_pack_study.condition_runs.records import (
+    CompletedConditionRun,
+    FailedConditionRun,
+)
+from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
+from app.domains.experiments.review_pack_study.conditions.study_design import (
+    PILOT_ONE_LESSON_CONFIG,
+)
+from app.domains.experiments.review_pack_study.h1.execution import H1ExperimentInput
+from app.domains.experiments.review_pack_study.h1.experiment import H1Experiment
+from app.domains.experiments.review_pack_study.h2.execution import (
+    ApprovedBasePack,
+    FocalLearner,
+    H2ExperimentInput,
+)
+from app.domains.experiments.review_pack_study.h2.experiment import H2Experiment
+from app.domains.experiments.review_pack_study.h2.outcomes import SomeLearnersFailed
+from app.domains.experiments.review_pack_study.run import ExperimentRun, LessonUnderStudy
 from tests.condition_leakage_support import (
     CanaryPlan,
     EchoModel,
-    SilentCritic,
     build_canary_plan,
     fuzz_seeds,
+    stand_in_collaborators,
 )
+from tests.replay_tags import active_replay_tags
 
 _CREATED_AT = datetime(2026, 8, 10, tzinfo=timezone.utc)
 _MUTATION_MARK = "SCRIBBLED-BY-P1"
 
 
-class _FakeDB:
-    """Session stand-in: ``_persist_run`` is faked, so no statement ever runs."""
+class _FakeStore:
+    """Unit-of-work stand-in used when persistence is replaced by a recording store."""
 
-    def add(self, obj: object) -> None:
-        raise AssertionError("_persist_run is faked; db.add must not run")
+    def __init__(self) -> None:
+        self.commits = 0
 
     async def commit(self) -> None:
+        self.commits += 1
+
+
+def _condition_packs(model: EchoModel) -> GenerateBaseReviewPack:
+    return build_base_review_pack_generator(stand_in_collaborators(model))
+
+
+class _RecordingStore:
+    def __init__(self, target: ExperimentConditionRun | None = None) -> None:
+        self.target = target
+        self.captured: list[tuple[ConditionCode, Any]] = []
+        self.writes: list[CompletedConditionRun] = []
+        self.failed_writes: list[FailedConditionRun] = []
+        self.batch_sizes: list[int] = []
+        self.replaced_codes: list[ConditionCode] = []
+
+    async def save_completed(
+        self,
+        *,
+        records: Sequence[CompletedConditionRun],
+        **_kwargs: object,
+    ) -> list[SimpleNamespace]:
+        self.batch_sizes.append(len(records))
+        self._capture(records)
+        return [SimpleNamespace(condition_code=record.condition_code.value) for record in records]
+
+    async def record(
+        self,
+        *,
+        completed: Sequence[CompletedConditionRun],
+        failed: Sequence[FailedConditionRun],
+    ) -> None:
+        self.failed_writes.extend(failed)
+        await self.save_completed(records=completed)
+
+    async def find(
+        self,
+        *,
+        execution_db_id: uuid.UUID,
+        condition_code: ConditionCode,
+    ) -> ExperimentConditionRun | None:
+        return self.target
+
+    async def has_failures(
+        self,
+        *,
+        execution_db_id: uuid.UUID,
+    ) -> bool:
+        return False
+
+    async def replace_family(
+        self,
+        *,
+        execution_db_id: uuid.UUID,
+        condition_codes: Sequence[ConditionCode],
+        records: Sequence[CompletedConditionRun],
+    ) -> None:
+        self.replaced_codes = condition_codes
+        self._capture(records)
+
+    def _capture(self, writes: Sequence[CompletedConditionRun]) -> None:
+        self.writes.extend(writes)
+        self.captured.extend((write.condition_code, write.result) for write in writes)
+
+
+class _RecordingStoreFactory:
+    """Stands in for ``open_experiment_store``, counting units of work and commits."""
+
+    def __init__(self, records: _RecordingStore) -> None:
+        self.condition_runs = records
+        self.opened = 0
+        self.commits = 0
+
+    def __call__(self) -> _RecordingStoreFactory:
+        return self
+
+    async def __aenter__(self) -> _RecordingStoreFactory:
+        self.opened += 1
+        return self
+
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_value: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
         return None
 
-    def begin_nested(self) -> Any:
-        @asynccontextmanager
-        async def _noop() -> Any:
-            yield None
+    async def commit(self) -> None:
+        self.commits += 1
 
-        return _noop()
-
-
-def _service(model: EchoModel) -> ConditionedStudyPackService:
-    return ConditionedStudyPackService(
-        generator=cast(Any, model),
-        personaliser=cast(Any, model),
-        critic=cast(Any, SilentCritic()),
-    )
-
-
-def _capture(runner: ConditionedExperimentRunner, monkeypatch: pytest.MonkeyPatch) -> list:
-    """Replace ``_persist_run`` with a recorder of (condition_code, result)."""
-    captured: list[tuple[ConditionCode, Any]] = []
-
-    def _fake_persist(*, db: object, payload: _RunPersistencePayload) -> SimpleNamespace:
-        captured.append((payload.condition_code, payload.result))
-        return SimpleNamespace(
-            experiment_condition_run_id=f"run:{payload.condition_code.value}",
-            condition_code=payload.condition_code.value,
-        )
-
-    monkeypatch.setattr(runner, "_persist_run", _fake_persist)
-    return captured
+    async def rollback(self) -> None:
+        return None
 
 
 def _manifest(result: Any, artefact_id: str, *, student_id: str | None = None) -> dict:
@@ -125,24 +214,25 @@ class _ScribblingPersonaliser(EchoModel):
     """Personaliser that writes on the base section it was handed.
 
     Nothing in production mutates a base section today, so this stands in for any
-    future in-place normalisation — and for the real hazard that the runner used
-    to expose: P0's record and every later learner read the same objects.
+    future in-place normalisation — and for the real hazard the learner executor
+    could expose: P0's record and every later learner read the same objects.
     """
 
     async def personalise_section(
         self,
         *,
-        request: StudyPackGenerationRequest,
-        unit: StudyPackGenerationUnit,
-        base_section: StudyPackSectionOutput,
+        request: ReviewPackRequest,
+        unit: SectionGenerationUnit,
+        base_section: ReviewPackSection,
         learner_state: ObjectiveLearnerState,
-    ) -> StudyPackSectionOutput:
-        base_section.title = f"{_MUTATION_MARK} {self.marker}"
+    ) -> ReviewPackSection:
+        learner_id = cast(PersonalisedReviewPackRequest, request).focal_learner_id
+        base_section.title = f"{_MUTATION_MARK} {learner_id}"
         base_section.blocks.append(
-            StudyPackBlock(
-                block_id=f"{_MUTATION_MARK}-{self.marker}",
+            ReviewPackBlock(
+                block_id=f"{_MUTATION_MARK}-{learner_id}",
                 block_type="explanation",
-                text=f"{_MUTATION_MARK} {self.marker}",
+                text=f"{_MUTATION_MARK} {learner_id}",
                 lesson_objective_id=base_section.lesson_objective_id,
             )
         )
@@ -154,20 +244,18 @@ class _ScribblingPersonaliser(EchoModel):
         )
 
 
-async def _base_sections(plan: CanaryPlan) -> list[StudyPackSectionOutput]:
+async def _base_sections(plan: CanaryPlan) -> list[ReviewPackSection]:
     """An approved C4-style base pack for the H2 runs to share."""
-    result = await _service(EchoModel()).generate_base(
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
+    result = await _condition_packs(EchoModel()).generate(
         session_plan=plan.view,
-        profile=profile_for(Hypothesis.H1, ConditionCode.C3),
-        source_excerpts=plan.source_excerpts,
+        policy=profile_for(Hypothesis.H1, ConditionCode.C3),
+        sources=plan.sources,
     )
     return result.sections
 
 
-def _learner_ctx(plan_sections: list[StudyPackSectionOutput], learner: str) -> H2LearnerContext:
-    return H2LearnerContext(
+def _learner_ctx(plan_sections: list[ReviewPackSection], learner: str) -> FocalLearner:
+    return FocalLearner(
         focal_learner_id=learner,
         focal_case_db_id=uuid.uuid4(),
         learner_states={
@@ -179,51 +267,86 @@ def _learner_ctx(plan_sections: list[StudyPackSectionOutput], learner: str) -> H
     )
 
 
+def _run() -> ExperimentRun:
+    return ExperimentRun(
+        execution_db_id=uuid.uuid4(),
+        execution_id="EXE-1",
+        experiment_id="EXP-1",
+        plan_version_id="LPV-1",
+    )
+
+
+def _h1_input(plan: CanaryPlan) -> H1ExperimentInput:
+    return H1ExperimentInput(
+        run=_run(),
+        lesson=LessonUnderStudy(session_plan=plan.view, sources=plan.sources),
+        design=PILOT_ONE_LESSON_CONFIG,
+    )
+
+
+def _h2_input(
+    plan: CanaryPlan,
+    base_sections: list[ReviewPackSection],
+    *,
+    learners: tuple[FocalLearner, ...],
+) -> H2ExperimentInput:
+    return H2ExperimentInput(
+        run=_run(),
+        lesson=LessonUnderStudy(session_plan=plan.view, sources=plan.sources),
+        base_pack=ApprovedBasePack(pack_id="AT-C4", sections=base_sections),
+        learners=learners,
+    )
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("seed", fuzz_seeds(11, 47))
 async def test_h2_runs_never_share_base_section_objects(
-    seed: int, monkeypatch: pytest.MonkeyPatch
+    seed: int,
 ) -> None:
     plan = build_canary_plan(random.Random(seed))
     base_sections = await _base_sections(plan)
     pristine = [section.model_dump(mode="json") for section in base_sections]
-    execution_ctx = H2ExecutionContext(
-        execution_db_id=uuid.uuid4(),
-        execution_id="EXE-1",
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
-        plan_version_id="LPV-1",
-        session_plan=plan.view,
-        base_sections=base_sections,
-        base_pack_id="AT-C4",
-        study_config=PILOT_ONE_LESSON_CONFIG,
-        source_excerpts=plan.source_excerpts,
+    store = _RecordingStore()
+    open_store = _RecordingStoreFactory(store)
+    experiment = H2Experiment(
+        personaliser=build_review_pack_personaliser(
+            stand_in_collaborators(_ScribblingPersonaliser())
+        ),
+        open_store=open_store,
     )
-
-    payloads_by_learner: dict[str, dict[ConditionCode, Any]] = {}
-    for learner in ("STU-A", "STU-B"):
-        runner = ConditionedExperimentRunner(_service(_ScribblingPersonaliser(marker=learner)))
-        captured = _capture(runner, monkeypatch)
-        await runner.run_h2_for_learner(
-            db=cast(AsyncSession, _FakeDB()),
-            execution_ctx=execution_ctx,
-            learner_ctx=_learner_ctx(base_sections, learner),
-        )
-        payloads_by_learner[learner] = dict(captured)
+    await experiment.run(
+        experiment=_h2_input(
+            plan,
+            base_sections,
+            learners=tuple(_learner_ctx(base_sections, learner) for learner in ("STU-A", "STU-B")),
+        ),
+    )
+    payloads_by_learner = {
+        learner: {
+            write.condition_code: write.result
+            for write in store.writes
+            if write.student_id == learner
+        }
+        for learner in ("STU-A", "STU-B")
+    }
+    assert store.batch_sizes == [4]
+    assert open_store.opened == 1
+    assert open_store.commits == 1
 
     # The execution's approved base pack is untouched by any learner's run.
     assert [section.model_dump(mode="json") for section in base_sections] == pristine
 
     for learner, by_code in payloads_by_learner.items():
+        assert isinstance(by_code[ConditionCode.P0].request, PersonalisedReviewPackRequest)
         p0_projection = str(
             (
-                pack_payload(by_code[ConditionCode.P0]),
+                generated_pack_record(by_code[ConditionCode.P0]),
                 _manifest(by_code[ConditionCode.P0], "AT-P0", student_id=learner),
             )
         )
         assert _MUTATION_MARK not in p0_projection, f"{learner}: P1 rewrote P0's record"
         # Positive control: the personaliser really did run and really did scribble.
-        assert _MUTATION_MARK in str(pack_payload(by_code[ConditionCode.P1]))
+        assert _MUTATION_MARK in str(generated_pack_record(by_code[ConditionCode.P1]))
         # No learner sees another learner's personalisation.
         other = "STU-B" if learner == "STU-A" else "STU-A"
         assert other not in p0_projection
@@ -248,22 +371,120 @@ async def test_h2_runs_never_share_base_section_objects(
     assert set(bands_by_code[ConditionCode.P0]) == {"remediate"}
 
 
+@pytest.mark.asyncio
+async def test_h2_p1_model_calls_are_tagged_with_the_execution_and_learner() -> None:
+    class _TagRecorder:
+        def __init__(self) -> None:
+            self._real = build_review_pack_personaliser(stand_in_collaborators(EchoModel()))
+            self.tags: list[dict[str, Any]] = []
+
+        def build_request(self, **kwargs: Any) -> Any:
+            return self._real.build_request(**kwargs)
+
+        async def personalise(self, **kwargs: Any) -> Any:
+            self.tags.append(active_replay_tags())
+            return await self._real.personalise(**kwargs)
+
+    plan = build_canary_plan(random.Random(83))
+    base_sections = await _base_sections(plan)
+    personaliser = _TagRecorder()
+    experiment = H2Experiment(
+        personaliser=personaliser,
+        open_store=_RecordingStoreFactory(_RecordingStore()),
+    )
+
+    await experiment.run(
+        experiment=_h2_input(plan, base_sections, learners=(_learner_ctx(base_sections, "STU-A"),)),
+    )
+
+    assert personaliser.tags == [
+        {
+            "kind": "experiment_condition",
+            "correlation_id": "EXE-1",
+            "experiment_id": "EXP-1",
+            "plan_version_id": "LPV-1",
+            "hypothesis": "H2",
+            "condition_code": "P1",
+            "student_id": "STU-A",
+        }
+    ]
+
+
+@pytest.mark.asyncio
+async def test_h2_records_the_learners_it_finished_when_one_learner_fails() -> None:
+    """A learner's failure costs that learner, not the cohort.
+
+    Every learner already produced is minutes of model calls, and nothing about a
+    later learner's failure makes them unusable. The write is still one batch and
+    the execution still ends FAILED (``SomeLearnersFailed``), so no partial cohort
+    is ever read as complete. The failed learner is recorded as failed at BOTH
+    conditions: H2's observation is the pair.
+    """
+
+    class _FailSecondLearner:
+        """The real personaliser, except that one learner never finishes."""
+
+        def __init__(self) -> None:
+            self._real = build_review_pack_personaliser(stand_in_collaborators(EchoModel()))
+
+        def build_request(self, **kwargs: Any) -> Any:
+            return self._real.build_request(**kwargs)
+
+        async def personalise(self, **kwargs: Any) -> Any:
+            if kwargs["focal_learner_id"] == "STU-B":
+                raise RuntimeError("personalisation failed")
+            return await self._real.personalise(**kwargs)
+
+    plan = build_canary_plan(random.Random(83))
+    base_sections = await _base_sections(plan)
+    store = _RecordingStore()
+    open_store = _RecordingStoreFactory(store)
+    experiment = H2Experiment(
+        personaliser=_FailSecondLearner(),
+        open_store=open_store,
+    )
+
+    verdict = await experiment.run(
+        experiment=_h2_input(
+            plan,
+            base_sections,
+            learners=tuple(_learner_ctx(base_sections, learner) for learner in ("STU-A", "STU-B")),
+        ),
+    )
+
+    assert isinstance(verdict, SomeLearnersFailed)
+    assert verdict.completed_learners == ("STU-A",)
+    assert [failure.focal_learner_id for failure in verdict.failed_learners] == ["STU-B"]
+    assert verdict.failed_learners[0].message == "personalisation failed"
+
+    # One batch, one commit — the cohort is still written as a single observation.
+    assert store.batch_sizes == [2]
+    assert open_store.opened == 1
+    assert open_store.commits == 1
+    assert {(write.student_id, write.condition_code) for write in store.writes} == {
+        ("STU-A", ConditionCode.P0),
+        ("STU-A", ConditionCode.P1),
+    }
+    assert {(write.student_id, write.condition_code) for write in store.failed_writes} == {
+        ("STU-B", ConditionCode.P0),
+        ("STU-B", ConditionCode.P1),
+    }
+
+
 def test_grounded_figures_are_spliced_into_sections_as_copies() -> None:
     """A repair re-normalises the SAME unit, so two sections meet the same figure.
 
     Splicing the request's own block object in would put one mutable figure in two
     sections and in the request that produced them.
     """
-    figure = StudyPackBlock(
-        block_id="fig1",
-        block_type="visual",
-        lesson_objective_id="",
+    figure = SourceFigure(
+        figure_id="fig1",
         variant="image",
         url="https://figures.example/one.png",
         caption="original caption",
         source_record_id="rec-1",
     )
-    unit = StudyPackGenerationUnit(
+    unit = SectionGenerationUnit(
         unit_id="step:s1",
         lesson_objective_id="lop01",
         objective_text="Objective",
@@ -277,11 +498,11 @@ def test_grounded_figures_are_spliced_into_sections_as_copies() -> None:
     first.blocks[-1].caption = "edited by the first section"
     assert second.blocks[-1].caption == "original caption"
     assert figure.caption == "original caption"
-    assert figure.lesson_objective_id == ""  # the request's unit is left alone
+    assert not hasattr(figure, "lesson_objective_id")  # output identity never enters the request
 
 
-def _empty_section(section_id: str) -> StudyPackSectionOutput:
-    return StudyPackSectionOutput(
+def _empty_section(section_id: str) -> ReviewPackSection:
+    return ReviewPackSection(
         section_id=section_id, title="t", lesson_objective_id="draft", blocks=[]
     )
 
@@ -292,32 +513,23 @@ def _empty_section(section_id: str) -> StudyPackSectionOutput:
 @pytest.mark.asyncio
 @pytest.mark.parametrize("seed", fuzz_seeds(19, 53))
 async def test_c4_persist_cannot_reach_back_into_c3(
-    seed: int, monkeypatch: pytest.MonkeyPatch
+    seed: int,
 ) -> None:
     plan = build_canary_plan(random.Random(seed))
-    runner = ConditionedExperimentRunner(_service(EchoModel()))
-    captured = _capture(runner, monkeypatch)
-    monkeypatch.setattr(
-        runner_mod, "resolve_reference_excerpts", _stub_excerpts(plan.source_excerpts)
+    store = _RecordingStore()
+    experiment = H1Experiment(
+        generator=_condition_packs(EchoModel()),
+        open_store=_RecordingStoreFactory(store),
     )
-    await runner.run_h1(
-        db=cast(AsyncSession, _FakeDB()),
-        execution_db_id=uuid.uuid4(),
-        execution_id="EXE-1",
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
-        plan_version_id="LPV-1",
-        session_plan=plan.view,
-        study_config=PILOT_ONE_LESSON_CONFIG,
-    )
+    await experiment.run(experiment=_h1_input(plan))
 
-    by_code = dict(captured)
+    by_code = dict(store.captured)
     c3_result = by_code[ConditionCode.C3]
     assert by_code[ConditionCode.C4] is c3_result  # the fork is deliberate
 
-    before = (pack_payload(c3_result), _manifest(c3_result, "AT-C3"))
+    before = (generated_pack_record(c3_result), _manifest(c3_result, "AT-C3"))
     c4_manifest = _manifest(by_code[ConditionCode.C4], "AT-C4")
-    after = (pack_payload(c3_result), _manifest(c3_result, "AT-C3"))
+    after = (generated_pack_record(c3_result), _manifest(c3_result, "AT-C3"))
     assert after == before, "projecting C4 mutated the shared generation result"
 
     assert c4_manifest["artefact_id"] == "AT-C4"
@@ -329,88 +541,37 @@ async def test_c4_persist_cannot_reach_back_into_c3(
     assert _manifest(c3_result, "AT-C3") == before[1]
 
 
-def _stub_excerpts(excerpts: dict[str, str]) -> Any:
-    async def _resolve(db: object, references: list[str]) -> dict[str, str]:
-        return dict(excerpts)
-
-    return _resolve
-
-
-# ===== regenerate_condition scope =====
-
-
-class _Scalars:
-    def __init__(self, items: list[Any]) -> None:
-        self._items = items
-
-    def first(self) -> Any:
-        return self._items[0] if self._items else None
-
-    def all(self) -> list[Any]:
-        return list(self._items)
-
-
-class _CannedResultDB(_FakeDB):
-    """Replays canned SELECT results in call order and records deletes."""
-
-    def __init__(self, results: list[list[Any]]) -> None:
-        self._results = list(results)
-        self.statements: list[Any] = []
-        self.deleted: list[Any] = []
-
-    async def execute(self, statement: Any) -> Any:
-        self.statements.append(statement)
-        return SimpleNamespace(scalars=lambda: _Scalars(self._results.pop(0)))
-
-    async def delete(self, obj: Any) -> None:
-        self.deleted.append(obj)
-
-    async def flush(self) -> None:
-        return None
+# ===== failed-condition regeneration scope =====
 
 
 @pytest.mark.asyncio
-async def test_regenerate_condition_only_touches_the_forked_family(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+async def test_regenerator_only_touches_the_forked_family() -> None:
     """Regenerating C3 re-persists C3 + its fork C4, and nothing else.
 
     Every affected condition must carry the SAME fresh result: a fork borrowing a
     sibling's older pack would silently break the C3->C4 contrast.
     """
     plan = build_canary_plan(random.Random(71))
-    stale = [SimpleNamespace(condition_code=code) for code in ("C3", "C4")]
-    db = _CannedResultDB(
-        [
-            [SimpleNamespace(condition_code="C3", status=ConditionRunStatus.FAILED)],
-            stale,
-            [],  # nothing still failed afterwards
-        ]
+    store = _RecordingStore(
+        target=ExperimentConditionRun(
+            experiment_condition_run_id="RUN-C3-FAILED",
+            execution_db_id=uuid.uuid4(),
+            hypothesis=Hypothesis.H1.value,
+            condition_code="C3",
+            status=ConditionRunStatus.FAILED,
+        )
     )
-    runner = ConditionedExperimentRunner(_service(EchoModel()))
-    captured = _capture(runner, monkeypatch)
-    monkeypatch.setattr(
-        runner_mod, "resolve_reference_excerpts", _stub_excerpts(plan.source_excerpts)
-    )
-
-    complete = await runner.regenerate_condition(
-        db=cast(AsyncSession, db),
-        execution_db_id=uuid.uuid4(),
-        execution_id="EXE-1",
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
-        plan_version_id="LPV-1",
-        session_plan=plan.view,
-        study_config=PILOT_ONE_LESSON_CONFIG,
+    generator = _condition_packs(EchoModel())
+    complete = await regenerate_failed_condition(
+        store=cast(ExperimentStore, _FakeStore()),
+        experiment=_h1_input(plan),
         condition_code=ConditionCode.C3,
+        generator=lambda: generator,
+        condition_runs=store,
     )
 
     assert complete is True
-    assert [code for code, _ in captured] == [ConditionCode.C3, ConditionCode.C4]
-    results = {id(result) for _, result in captured}
+    assert [code for code, _ in store.captured] == [ConditionCode.C3, ConditionCode.C4]
+    results = {id(result) for _, result in store.captured}
     assert len(results) == 1, "C4 must persist the freshly regenerated C3 result"
-    assert db.deleted == stale
-    # The DELETE is scoped to the fork family; the frozen conditions are not named.
-    deleted_scope = str(db.statements[1].compile(compile_kwargs={"literal_binds": True}))
-    assert "'C3'" in deleted_scope and "'C4'" in deleted_scope
-    assert "'C0'" not in deleted_scope and "'C2'" not in deleted_scope
+    assert store.replaced_codes == [ConditionCode.C3, ConditionCode.C4]

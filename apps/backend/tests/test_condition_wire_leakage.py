@@ -31,27 +31,46 @@ from condition_canaries import (
 from condition_plan_inputs import EDGE_PROFILES, build_request, example_plan, h1_profiles
 from recording_lm import RecordingLM, completion
 
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.generation import (
-    RECORD_KEYS,
-    ExperimentStudyPackPersonaliser,
-    StudyPackSectionGenerator,
+from app.domains.artefacts.types.post_class_review_pack.application.prompt_provenance import (  # noqa: E501
+    capture_prompt_provenance,
 )
-from app.domains.experiments.study_pack.profiles import ConditionProfile, profile_for
-from app.domains.experiments.study_pack.requests import (
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     AnswerEvidenceItem,
+    ObjectiveLearnerState,
+    ReviewPackRequest,
+    SessionSignals,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
     AuthoredBlockType,
     DraftBlock,
     DraftPractice,
     DraftSection,
-    ObjectiveLearnerState,
-    PracticeItem,
+    ReviewPackBlock,
+    ReviewPackPracticeItem,
+    ReviewPackSection,
     RevisedSection,
-    SessionSignals,
-    StudyPackBlock,
-    StudyPackGenerationRequest,
-    StudyPackSectionOutput,
 )
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
+    ContractMode,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.generate_section import (  # noqa: E501
+    GenerateSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.personalise_section import (  # noqa: E501
+    PersonaliseSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
+    RECORD_KEYS,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.repair_section import (
+    RepairGeneratedSection,
+)
+from app.domains.experiments.domain.types import ConditionCode, Hypothesis
+from app.domains.experiments.review_pack_study.conditions.profiles import (
+    ConditionProfile,
+    profile_for,
+)
+from app.shared.session_plan_view import SessionPlanView
 
 P1_PROFILE = profile_for(Hypothesis.H2, ConditionCode.P1)
 
@@ -78,19 +97,19 @@ def _revision() -> RevisedSection:
     )
 
 
-def _base_section(objective_id: str) -> StudyPackSectionOutput:
+def _base_section(objective_id: str) -> ReviewPackSection:
     """An approved base section carrying no canary — only the unit can leak one.
 
     Refs sit in ``source_refs`` and the text is clean prose: that is the shape a
     stored pack comes back in, since ``review_pack_manifest_to_sections`` lifts
     the rendered "_Sources:" trailer back into the structured field.
     """
-    return StudyPackSectionOutput(
+    return ReviewPackSection(
         section_id="step:approved-base",
         title="Working with the objective",
         lesson_objective_id=objective_id,
         blocks=[
-            StudyPackBlock(
+            ReviewPackBlock(
                 block_id="step:approved-base:b0",
                 block_type="explanation",
                 text="Multiply the two side lengths.",
@@ -98,7 +117,9 @@ def _base_section(objective_id: str) -> StudyPackSectionOutput:
                 source_refs=["REF-1"],
             )
         ],
-        practice=[PracticeItem(item_id="step:approved-base:p0", prompt="Find it.", answer="10")],
+        practice=[
+            ReviewPackPracticeItem(item_id="step:approved-base:p0", prompt="Find it.", answer="10")
+        ],
         source_refs=["REF-1"],
     )
 
@@ -120,12 +141,20 @@ def _learner_state(objective_id: str) -> ObjectiveLearnerState:
     )
 
 
-def _generate(profile: ConditionProfile) -> tuple[RecordingLM, StudyPackGenerationRequest]:
+def _generate(profile: ConditionProfile) -> tuple[RecordingLM, ReviewPackRequest]:
     """One real generation per unit, answered by the recorder."""
     request = build_request(example_plan(), profile)
     lm = RecordingLM(*(completion(section=_draft()) for _ in request.units))
-    generator = StudyPackSectionGenerator(lm=lm)
-    sections = asyncio.run(generator.generate_pack(request=request))
+    generator = GenerateSection(lm=lm)
+
+    async def generate_all() -> list[ReviewPackSection]:
+        return list(
+            await asyncio.gather(
+                *(generator.generate_section(request=request, unit=unit) for unit in request.units)
+            )
+        )
+
+    sections = asyncio.run(generate_all())
     assert len(lm.sent) == len(request.units) == len(sections)
     return lm, request
 
@@ -194,15 +223,21 @@ def test_the_leveled_signature_arm_sends_exactly_the_slices_the_profile_allows(
 ) -> None:
     """The other generation arm, which no leakage test reached.
 
-    ``signature_mode="leveled"`` swaps the shared signature for a per-level one
+    ``contract_mode="leveled"`` swaps the shared signature for a per-level one
     and swaps the input mapper with it — different fields, evidence under a
     different name. It is an arm of the published output-channel comparison, so
     a leak in it is a leak in a reported result.
     """
     request = build_request(example_plan(), profile)
     lm = RecordingLM(*(completion(section=_draft()) for _ in request.units))
-    generator = StudyPackSectionGenerator(lm=lm, signature_mode="leveled")
-    asyncio.run(generator.generate_pack(request=request))
+    generator = GenerateSection(lm=lm, contract_mode="leveled")
+
+    async def generate_all() -> None:
+        await asyncio.gather(
+            *(generator.generate_section(request=request, unit=unit) for unit in request.units)
+        )
+
+    asyncio.run(generate_all())
 
     assert len(lm.sent) == len(request.units), "the leveled dispatch did not run"
     for index, messages in enumerate(lm.messages_per_call):
@@ -211,13 +246,95 @@ def test_the_leveled_signature_arm_sends_exactly_the_slices_the_profile_allows(
         )
 
 
-def test_the_signature_mode_actually_selects_a_different_prompt() -> None:
+def test_a_grounded_level_refuses_to_render_without_the_evidence_it_teaches_from() -> None:
+    """Two readings of the retrieval policy must agree, or nothing may be sent.
+
+    ``signature_for`` picks the grounded contract from ``retrieval.enabled``; the
+    request builder fills evidence under ``provides_evidence`` and the evidence
+    scope. Disagreeing would tell the model to teach nothing beyond
+    ``lesson_content`` and hand it none — an ungrounded section inside the
+    evidence arm, which reads back as a weak C2 rather than a broken one.
+    """
+    request = build_request(example_plan(), profile_for(Hypothesis.H1, ConditionCode.C2))
+    stripped = request.model_copy(
+        update={
+            "units": [unit.model_copy(update={"source_evidence": []}) for unit in request.units]
+        }
+    )
+    lm = RecordingLM(completion(section=_draft()))
+    generator = GenerateSection(lm=lm, contract_mode="leveled")
+
+    with pytest.raises(ValueError, match="teaches only from lesson_content"):
+        asyncio.run(generator.generate_section(request=stripped, unit=stripped.units[0]))
+
+    assert lm.sent == [], "the ungrounded call reached the wire before it was refused"
+    # Positive control: the same call is sent once the evidence is there.
+    asyncio.run(generator.generate_section(request=request, unit=request.units[0]))
+    assert len(lm.sent) == 1
+
+
+@pytest.mark.parametrize(
+    ("mode", "expected"),
+    [
+        (
+            "shared",
+            {
+                ConditionCode.C0: "base_generation",
+                ConditionCode.C1: "base_generation",
+                ConditionCode.C2: "base_generation",
+                ConditionCode.C3: "base_generation",
+            },
+        ),
+        (
+            "leveled",
+            {
+                ConditionCode.C0: "base_generation.WriteObjectiveSection",
+                ConditionCode.C1: "base_generation.WriteObjectiveSection",
+                ConditionCode.C2: "base_generation.WriteGroundedSection",
+                ConditionCode.C3: "base_generation.WriteGroundedSection",
+            },
+        ),
+    ],
+)
+def test_which_signature_each_condition_sends(
+    mode: ContractMode,
+    expected: dict[ConditionCode, str],
+) -> None:
+    """The table in docs/generation-call-stack.md, pinned at the call boundary.
+
+    Production runs ``shared``, where all four conditions send one signature and a
+    condition changes only the values in it — so the fingerprints are identical too.
+    """
+    recorded: dict[ConditionCode, dict[str, str]] = {}
+    for code in expected:
+        request = build_request(example_plan(), profile_for(Hypothesis.H1, code))
+        lm = RecordingLM(completion(section=_draft()))
+        generator = GenerateSection(lm=lm, contract_mode=mode)
+        with capture_prompt_provenance() as trace:
+            asyncio.run(generator.generate_section(request=request, unit=request.units[0]))
+        recorded[code] = trace.snapshot().components
+
+    assert {code: next(iter(components)) for code, components in recorded.items()} == expected
+    fingerprints = {code: next(iter(components.values())) for code, components in recorded.items()}
+    if mode == "shared":
+        assert len(set(fingerprints.values())) == 1
+    else:
+        # Under `leveled` a signature carries the codebook for its OWN fields, so
+        # the prompt fingerprint separates conditions that differ in what they are
+        # given — C0 receives no lesson plan and is told about none. The signature
+        # NAME still groups by evidence level, which is what the table above pins.
+        assert fingerprints[ConditionCode.C1] != fingerprints[ConditionCode.C2]
+        assert fingerprints[ConditionCode.C0] != fingerprints[ConditionCode.C1]
+        assert fingerprints[ConditionCode.C2] == fingerprints[ConditionCode.C3]
+
+
+def test_the_contract_mode_actually_selects_a_different_prompt() -> None:
     """Otherwise the arm above would pass by generating the shared prompt twice."""
     request = build_request(example_plan(), profile_for(Hypothesis.H1, ConditionCode.C2))
     prompts = {}
     for mode in ("shared", "leveled"):
         lm = RecordingLM(completion(section=_draft()))
-        generator = StudyPackSectionGenerator(lm=lm, signature_mode=mode)
+        generator = GenerateSection(lm=lm, contract_mode=mode)
         asyncio.run(generator.generate_section(request=request, unit=request.units[0]))
         prompts[mode] = lm.prompt(0)
     assert prompts["shared"] != prompts["leveled"]
@@ -231,7 +348,7 @@ def test_the_repair_call_sends_exactly_the_slices_the_profile_allows(
     request = build_request(example_plan(), profile)
     unit = request.units[0]
     lm = RecordingLM(completion(repaired_section=_revision()))
-    generator = StudyPackSectionGenerator(lm=lm)
+    generator = RepairGeneratedSection(lm=lm)
     asyncio.run(
         generator.repair_section(
             request=request,
@@ -243,7 +360,7 @@ def test_the_repair_call_sends_exactly_the_slices_the_profile_allows(
     assert_only_allowed(prompt_probes(lm.messages(0)), profile, "repair", rendered=True)
 
 
-def _personalise() -> tuple[RecordingLM, StudyPackSectionOutput, StudyPackGenerationRequest]:
+def _personalise() -> tuple[RecordingLM, ReviewPackSection, ReviewPackRequest]:
     plan = example_plan()
     request = build_request(plan, P1_PROFILE)
     unit = request.units[0]
@@ -253,7 +370,7 @@ def _personalise() -> tuple[RecordingLM, StudyPackSectionOutput, StudyPackGenera
     )
     lm = RecordingLM(completion(personalised_section=_revision()))
     personalised = asyncio.run(
-        ExperimentStudyPackPersonaliser(lm=lm).personalise_section(
+        PersonaliseSection(lm=lm).personalise_section(
             request=request,
             unit=unit,
             base_section=base,
@@ -331,7 +448,7 @@ def test_neither_rewrite_call_is_sent_a_source_ref() -> None:
     unit = request.units[0]
     repair_lm = RecordingLM(completion(repaired_section=_revision()))
     asyncio.run(
-        StudyPackSectionGenerator(lm=repair_lm).repair_section(
+        RepairGeneratedSection(lm=repair_lm).repair_section(
             request=request,
             unit=unit,
             failed_section=_base_section(unit.lesson_objective_id),
@@ -351,7 +468,7 @@ def test_neither_rewrite_call_is_sent_a_source_ref() -> None:
 _SECTION_FIELD = {"personalise": "base_section", "repair": "failed_section"}
 
 
-def _figured_section(objective_id: str) -> StudyPackSectionOutput:
+def _figured_section(objective_id: str) -> ReviewPackSection:
     """A stored section in the shape one actually comes back in: figures spliced in.
 
     ``_append_grounded_figures`` puts a visual block into every grounded section,
@@ -360,7 +477,7 @@ def _figured_section(objective_id: str) -> StudyPackSectionOutput:
     """
     section = _base_section(objective_id)
     section.blocks.append(
-        StudyPackBlock(
+        ReviewPackBlock(
             block_id="step:approved-base:b1",
             block_type="visual",
             variant="diagram_tikz",
@@ -373,14 +490,14 @@ def _figured_section(objective_id: str) -> StudyPackSectionOutput:
     return section
 
 
-def _rewrite_calls(section: StudyPackSectionOutput) -> dict[str, RecordingLM]:
+def _rewrite_calls(section: ReviewPackSection) -> dict[str, RecordingLM]:
     """Both calls handed a whole stored section, run against that section."""
     profile = profile_for(Hypothesis.H1, ConditionCode.C3)
     request = build_request(example_plan(), profile)
     unit = request.units[0]
     repair_lm = RecordingLM(completion(repaired_section=_revision()))
     asyncio.run(
-        StudyPackSectionGenerator(lm=repair_lm).repair_section(
+        RepairGeneratedSection(lm=repair_lm).repair_section(
             request=request,
             unit=unit,
             failed_section=section,
@@ -390,7 +507,7 @@ def _rewrite_calls(section: StudyPackSectionOutput) -> dict[str, RecordingLM]:
     personalise_request = build_request(example_plan(), P1_PROFILE)
     personalise_lm = RecordingLM(completion(personalised_section=_revision()))
     asyncio.run(
-        ExperimentStudyPackPersonaliser(lm=personalise_lm).personalise_section(
+        PersonaliseSection(lm=personalise_lm).personalise_section(
             request=personalise_request,
             unit=personalise_request.units[0],
             base_section=section,
@@ -463,7 +580,7 @@ def test_the_repair_call_is_sent_no_record_keys() -> None:
     unit = request.units[0]
     lm = RecordingLM(completion(repaired_section=_revision()))
     asyncio.run(
-        StudyPackSectionGenerator(lm=lm).repair_section(
+        RepairGeneratedSection(lm=lm).repair_section(
             request=request,
             unit=unit,
             failed_section=_base_section(unit.lesson_objective_id),
@@ -498,3 +615,72 @@ def test_no_call_announces_a_field_it_is_not_sending(profile: ConditionProfile) 
                 f"{profile.condition_code.value} is shown an empty value ({hollow!r}), "
                 "which tells it the field exists and was held back"
             )
+
+
+def _plan_with_a_construction_step() -> SessionPlanView:
+    """A plan whose one core step sets work with no question text to carry it.
+
+    Thirteen of the frozen cohort's seventeen core steps have no `practice` block, and
+    on five of those she still set work — a construction lives in the Student Activity
+    column because it has no question. The shared canary fixture gives every step a
+    question block, so it cannot reach this case at all.
+    """
+    return SessionPlanView.model_validate(
+        {
+            "session_id": "wire-construction",
+            "subject": "Mathematics",
+            "grade": "JSS1",
+            "topic": "Construction",
+            "lesson_plan_objectives": [{"lesson_objective_id": "obj0", "objective_text": "bisect"}],
+            "entry_behaviour": ["uses a ruler"],
+            "instructional_materials": ["set square"],
+            "steps": [
+                {
+                    "step_id": "step-construction",
+                    "step_kind": "core",
+                    "lesson_objective_id": "obj0",
+                    "note": "Place the compass on A.",
+                    "activities": [
+                        {"who": "teacher", "what": "explains WIRETEACHERNARRATION"},
+                        {"who": "student", "what": "construct WIREWORKSET"},
+                        {"who": "student", "what": "take notes on WIRERECEPTION"},
+                    ],
+                    "blocks": [{"id": "b0", "type": "explanation", "text": "Bisecting a segment."}],
+                }
+            ],
+        }
+    )
+
+
+@pytest.mark.parametrize("profile", h1_profiles(), ids=lambda p: p.condition_code.value)
+def test_work_she_set_reaches_the_prompt_and_her_narration_does_not(
+    profile: ConditionProfile,
+) -> None:
+    r"""The narrowed boundary, asked of the wire.
+
+    `student_tasks` used to read question blocks alone, so "construct angle 90
+    degrees" reached no condition and C1 was told `elicit_performance` happened
+    without being told what was performed. The column is now read — but only the
+    performance half of it, and only where no question block carries the work.
+
+    What must NOT follow is the rest of the column. A teacher activity narrates the
+    lesson as an event, and a student activity that is reception is not work set;
+    both stay out of every condition, which is what keeps this from being a hole in
+    the exclusion rather than a narrowing of it.
+    """
+    request = build_request(_plan_with_a_construction_step(), profile)
+    lm = RecordingLM(*(completion(section=_draft()) for _ in request.units))
+    generator = GenerateSection(lm=lm)
+
+    async def generate_all() -> None:
+        await asyncio.gather(
+            *(generator.generate_section(request=request, unit=unit) for unit in request.units)
+        )
+
+    asyncio.run(generate_all())
+    sent = json.dumps(lm.messages_per_call)
+
+    expected = profile.context.include_student_tasks
+    assert ("WIREWORKSET" in sent) is expected, profile.condition_code.value
+    assert "WIRETEACHERNARRATION" not in sent
+    assert "WIRERECEPTION" not in sent
