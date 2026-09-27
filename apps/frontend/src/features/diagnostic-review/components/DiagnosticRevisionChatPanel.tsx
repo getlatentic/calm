@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { RevisionSummary } from "@/shared/components/renderer/RevisionSummary";
 import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
 
@@ -52,7 +53,10 @@ export function DiagnosticRevisionChatPanel({
               </div>
               <div className="rounded-lg border border-(--line) p-2 text-xs text-(--ink-2)">
                 <span className="font-semibold text-(--ink-2)">Revised:</span>{" "}
-                {turn.summary || "Updated the diagnostic."}
+                <RevisionSummary
+                  text={turn.summary || "Updated the diagnostic."}
+                  className="inline"
+                />
               </div>
             </div>
           ))}

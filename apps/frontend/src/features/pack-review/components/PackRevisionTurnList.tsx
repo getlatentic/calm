@@ -1,3 +1,5 @@
+import { RevisionSummary } from "@/shared/components/renderer/RevisionSummary";
+
 import { PackRevisionTurn } from "../types";
 
 /** Renders the revision conversation: each teacher instruction + what changed. */
@@ -19,7 +21,7 @@ export function PackRevisionTurnList({ turns }: { turns: PackRevisionTurn[] }) {
           </div>
           <div className="rounded-lg border border-(--line) p-2 text-xs text-(--ink-2)">
             <span className="font-semibold text-(--ink-2)">Revised:</span>{" "}
-            {turn.summary || "Updated the pack."}
+            <RevisionSummary text={turn.summary || "Updated the pack."} className="inline" />
           </div>
         </div>
       ))}
