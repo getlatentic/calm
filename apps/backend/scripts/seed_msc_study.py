@@ -4,10 +4,10 @@ Invocation::
 
     uv run python -m scripts.seed_msc_study [--from <folder>] [--dry-run]
 
-Fetches the two gated datasets at their pinned commits (``HF_TOKEN`` must hold a token with
-access), or reads a local copy with ``--from``, which is refused unless it is the pinned
-release. Idempotent: a database already holding the pinned study, imported by this code, is
-left alone. ``--dry-run`` does everything and rolls it back.
+Fetches the two gated datasets at their pinned commits (``HF_TOKEN``, from the environment or
+``.env``, must hold a token with access), or reads a local copy with ``--from``, which is
+refused unless it is the pinned release. Idempotent: a database already holding the pinned
+study, imported by this code, is left alone. ``--dry-run`` does everything and rolls it back.
 """
 
 from __future__ import annotations
@@ -55,4 +55,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    from app.environment import prepare_environment
+
+    prepare_environment()
     sys.exit(main())
