@@ -52,6 +52,7 @@ export default function StudentExitAssessmentPage() {
     isSubmitting,
     submitSurvey,
     isSubmittingSurvey,
+    surveyComplete,
     hasError,
   } = assessment;
 
@@ -134,10 +135,13 @@ export default function StudentExitAssessmentPage() {
               <Button
                 variant="primary"
                 onClick={() => submitSurvey()}
-                disabled={isSubmittingSurvey}
+                disabled={isSubmittingSurvey || !surveyComplete}
               >
                 {isSubmittingSurvey ? "Sending…" : "Send my survey"}
               </Button>
+              {!surveyComplete && (
+                <p className="text-sm text-(--muted)">Answer every question to send your survey.</p>
+              )}
             </div>
           )}
 
