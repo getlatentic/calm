@@ -3,7 +3,8 @@ r"""Give each approved artefact the version its approval names.
 Approving an artefact used to add one to its version, though the approval changed no content,
 so a page read "Version 3" while its history said "Approved version 2". Approval now leaves
 the version alone. This takes the extra one off every approved artefact that still carries it:
-one whose version is exactly one past the version its latest approval names.
+one whose version is exactly one past the version its latest approval names. Content of a
+concluded lesson is read-only and is left as it is.
 
 Idempotent: a repaired artefact's version equals its approved version, so it no longer matches.
 
@@ -25,6 +26,9 @@ _STILL_BUMPED = """
           SELECT MAX(content_approvals.approved_version)
           FROM content_approvals
           WHERE content_approvals.artefact_id = artefacts.artefact_id
+      )
+      AND plan_version_id NOT IN (
+          SELECT version_id FROM plan_versions WHERE concluded_at IS NOT NULL
       )
 """
 
