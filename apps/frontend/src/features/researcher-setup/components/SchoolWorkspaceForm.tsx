@@ -31,6 +31,7 @@ export function SchoolWorkspaceForm({
   isLoading,
   onSubmit,
 }: SchoolWorkspaceFormProps) {
+  "use no memo"; // react-hook-form 7 fills a registered input only when register() runs again on render.
   const form = useForm<WorkspaceFormValues>({
     resolver: zodResolver(workspaceSchema),
     defaultValues: {
