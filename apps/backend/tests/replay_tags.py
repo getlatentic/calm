@@ -2,8 +2,8 @@
 
 from typing import Any
 
-from app.domains.replay.application.recorder import _replay_context
+from app.domains.replay.application.recorder import current_tags
 
 
 def active_replay_tags() -> dict[str, Any]:
-    return dict(_replay_context.get() or {})
+    return current_tags()

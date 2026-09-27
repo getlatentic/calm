@@ -1,0 +1,64 @@
+"""A model's replies to a harness writing the engine's draft, whatever the harness names tools.
+
+The writer adds each part in turn, one refused by the part schema first, and then answers;
+a checker, offered only its answer tool, finds no errors.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from tests.content_engine_support import part
+from tests.openai_stub import Reply, answer, tool_call
+
+#: The unit and part each writer turn sends: the first part lacks its examples.
+TURNS: list[tuple[str, dict[str, Any]]] = [
+    ("s1", {"title": "No examples"}),
+    ("s1", part("A")),
+    ("s2", part("B")),
+]
+SUMMARY = "Wrote both steps."
+
+
+def _tools(body: dict[str, Any]) -> list[str]:
+    return [tool["function"]["name"] for tool in body.get("tools") or []]
+
+
+def _draft_id(body: dict[str, Any]) -> str:
+    text = " ".join(str(message.get("content")) for message in body["messages"])
+    found = re.search(r"## draft_id\s+(\S+)", text)
+    assert found, "the writer's message names no draft"
+    return found.group(1)
+
+
+def _write(body: dict[str, Any], add_part: str) -> dict[str, Any]:
+    done = sum(message["role"] == "tool" for message in body["messages"])
+    if done >= len(TURNS):
+        return answer(SUMMARY)
+    unit_id, attempt = TURNS[done]
+    arguments = {"draft_id": _draft_id(body), "unit_id": unit_id, "part": attempt}
+    return tool_call(add_part, arguments, call_id=f"call-{done}")
+
+
+def engine_script() -> Reply:
+    def reply(body: dict[str, Any]) -> dict[str, Any]:
+        tools = _tools(body)
+        add_part = next((name for name in tools if name.endswith("add_part")), None)
+        if add_part is not None:
+            return _write(body, add_part)
+        return tool_call(tools[0], {"errors": []})
+
+    return reply
+
+
+def tool_replies(requests: list[dict[str, Any]]) -> list[str]:
+    """Every tool result the harness sent back to the model, in order, once each."""
+    seen: list[str] = []
+    for body in requests:
+        for message in body["messages"]:
+            content = message.get("content")
+            text = content if isinstance(content, str) else str(content)
+            if message["role"] == "tool" and text not in seen:
+                seen.append(text)
+    return seen

@@ -1,0 +1,64 @@
+"""What a harness is told: the DSPy writer's and checker's own instructions and inputs.
+
+A harness replaces only the loop. So its system prompt is the signature's instructions, with
+each input described as the signature describes it, and its message is the same inputs,
+skills pinned in the brief included.
+"""
+
+from __future__ import annotations
+
+import json
+
+import dspy
+
+from app.domains.content_engine.infrastructure.checker import CheckPart
+from app.domains.content_engine.infrastructure.writer import WriteContent
+from app.shared.json_types import JsonObject
+
+
+def _described(signature: type[dspy.Signature]) -> str:
+    fields = "\n".join(
+        f"- {name}: {field.json_schema_extra.get('desc', '')}"
+        for name, field in signature.input_fields.items()
+    )
+    return f"{signature.instructions}\n\nThe message gives these inputs:\n{fields}"
+
+
+def _message(values: dict[str, object]) -> str:
+    return "\n\n".join(
+        f"## {name}\n{value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)}"
+        for name, value in values.items()
+    )
+
+
+#: The writer's system prompt: fill the draft with the tools, one part per unit.
+WRITER_PROMPT = _described(WriteContent)
+
+#: The checker's system prompt: work the part through and list its real errors.
+CHECKER_PROMPT = _described(CheckPart)
+
+
+def writer_message(draft: JsonObject, lesson: JsonObject, feedback: str) -> str:
+    """The writer's inputs, as the DSPy writer is given them."""
+    return _message(
+        {
+            "draft_id": draft["draft_id"],
+            "brief": draft["brief"],
+            "part_schemas": draft["part_schemas"],
+            "units": draft["units"],
+            "lesson": lesson,
+            "source": draft.get("source", "") or "",
+            "feedback": feedback,
+        }
+    )
+
+
+def checker_message(brief: JsonObject, unit: dict[str, object], part: JsonObject) -> str:
+    """The checker's inputs, as the DSPy checker is given them."""
+    return _message({"brief": brief, "unit": unit, "part": part})
+
+
+def turns_for(draft: JsonObject) -> int:
+    """How many model turns a writer has on a draft: the DSPy writer's ``max_iters``."""
+    units = draft["units"]
+    return 2 * len(units) + 6 if isinstance(units, list) else 6
