@@ -61,7 +61,7 @@ export default function DiagnosticReviewPage({ planVersionId }: { planVersionId:
           {isLoading ? (
             <p className="text-sm text-(--muted)">Loading diagnostic…</p>
           ) : (
-            <DiagnosticItemList items={items} />
+            <DiagnosticItemList items={items} planVersionId={planVersionId} />
           )}
         </section>
         <div className="lg:sticky lg:top-6 lg:self-start">

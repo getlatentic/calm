@@ -1,3 +1,5 @@
+import { humaniseMisconceptionCode } from "@/shared/utils/misconception";
+
 import { EvaluationLearnerStateCard } from "../types";
 
 export type CompactLearnerTrait = {
@@ -111,9 +113,6 @@ export const misconceptionText = (state?: {
 }): string | null => {
   if (!state) return null;
   if (state.misconception_description) return state.misconception_description;
-  if (state.misconception_code) {
-    const prose = state.misconception_code.replaceAll("_", " ").trim();
-    return prose.charAt(0).toUpperCase() + prose.slice(1);
-  }
+  if (state.misconception_code) return humaniseMisconceptionCode(state.misconception_code);
   return null;
 };
