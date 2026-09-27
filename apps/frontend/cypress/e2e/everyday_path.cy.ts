@@ -25,7 +25,6 @@ import {
 
 type Workspace = { id: string; name: string };
 type Lesson = { lesson_period_id: string; lesson_title: string; under_research_study: boolean };
-type Investigation = { investigation_id: string; investigation_code: string };
 type Summary = {
   plan_version_id: string | null;
   readiness: { base_pack_ready: boolean };
@@ -33,6 +32,27 @@ type Summary = {
 type GenerationStatus = { student_id: string; status: string };
 type PendingPack = { artefact_id: string; plan_version_id: string; learner_name?: string | null };
 type Me = { student_id: string | null };
+
+type Study = { investigation_id: string; investigation_code: string; title: string };
+
+/** Where the run files its experiment: an earlier run's study, else a new one of its own. */
+const E2E_STUDY = "End-to-end test runs";
+
+/**
+ * The study an experiment is filed under. A database that was migrated from before studies
+ * existed has an Unfiled study; a new one has none, so the run makes its own, once.
+ */
+const study = (): Cypress.Chainable<string> =>
+  get<Study[]>("/experiments/investigations", researcher()).then((studies) => {
+    const found =
+      studies.find((s) => s.investigation_code === "INV-UNFILED") ??
+      studies.find((s) => s.title === E2E_STUDY);
+    if (found) return cy.wrap(found.investigation_id, { log: false });
+    return post<Study>("/experiments/investigations", researcher(), {
+      title: E2E_STUDY,
+      description: "Experiments the end-to-end specs make.",
+    }).then((made) => made.investigation_id);
+  });
 
 const RAW_LATEX = /\\(frac|times|div|text)\b|\$\$/;
 const run: Partial<Run> = { studentIds: [] };
@@ -49,10 +69,9 @@ describe("Everyday path: a lesson from no plan to a student's own revision note"
             open.find((l) => l.lesson_period_id === Cypress.env("LESSON_ID")) ??
             open[Math.floor(Math.random() * open.length)];
           cy.log(`Lesson: ${chosen.lesson_title}`);
-          get<Investigation[]>("/experiments/investigations", researcher()).then((studies) => {
-            const unfiled = studies.find((s) => s.investigation_code === "INV-UNFILED");
+          study().then((investigationId) => {
             post<{ experiment_id: string }>("/experiments", researcher(), {
-              investigation_id: unfiled?.investigation_id,
+              investigation_id: investigationId,
               teacher_workspace_id: workspace.id,
               lesson_period_id: chosen.lesson_period_id,
             }).then(({ experiment_id }) => {
