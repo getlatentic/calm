@@ -1,15 +1,13 @@
-import { useForm } from "react-hook-form";
+import { useState } from "react";
 
 import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
 
 import { DiagnosticRevisionTurn } from "../types";
 
-type RevisionFormValues = { instruction: string };
-
 type DiagnosticRevisionChatPanelProps = {
   turns: DiagnosticRevisionTurn[];
-  onSubmit: (instruction: string) => void;
+  onSubmit: (instruction: string, onSent: () => void) => void;
   isSubmitting: boolean;
   hasError: boolean;
   canSubmit: boolean;
@@ -27,15 +25,12 @@ export function DiagnosticRevisionChatPanel({
   hasError,
   canSubmit,
 }: DiagnosticRevisionChatPanelProps) {
-  const { register, handleSubmit, reset } = useForm<RevisionFormValues>({
-    defaultValues: { instruction: "" },
-  });
+  const [instruction, setInstruction] = useState("");
 
-  const submit = handleSubmit((values) => {
-    if (!values.instruction.trim() || !canSubmit) return;
-    onSubmit(values.instruction.trim());
-    reset({ instruction: "" });
-  });
+  const submit = () => {
+    if (!instruction.trim() || !canSubmit) return;
+    onSubmit(instruction.trim(), () => setInstruction(""));
+  };
 
   return (
     <section className="space-y-4 rounded-2xl border border-(--line) bg-(--surface) p-5">
@@ -65,7 +60,8 @@ export function DiagnosticRevisionChatPanel({
       )}
 
       <textarea
-        {...register("instruction")}
+        value={instruction}
+        onChange={(event) => setInstruction(event.target.value)}
         rows={2}
         placeholder="e.g. Make question 2 harder and add an item on perimeter"
         className="w-full rounded-lg border border-(--line) p-2 text-sm outline-none focus:border-accent-deep"
@@ -76,7 +72,12 @@ export function DiagnosticRevisionChatPanel({
         ) : (
           <span />
         )}
-        <Button size="sm" onClick={submit} isLoading={isSubmitting} disabled={!canSubmit}>
+        <Button
+          size="sm"
+          onClick={submit}
+          isLoading={isSubmitting}
+          disabled={!canSubmit || !instruction.trim()}
+        >
           Send revision
         </Button>
       </div>

@@ -1,4 +1,4 @@
-import { useForm } from "react-hook-form";
+import { useState } from "react";
 
 import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
@@ -6,8 +6,6 @@ import { Button } from "@/shared/components/ui/Button";
 import { usePackRevisionChat } from "../hooks/usePackRevisionChat";
 import { PackManifest } from "../types";
 import { PackRevisionTurnList } from "./PackRevisionTurnList";
-
-type RevisionFormValues = { instruction: string };
 
 type PackRevisionChatPanelProps = {
   artefactId: string;
@@ -24,15 +22,12 @@ export function PackRevisionChatPanel({ artefactId, onRevised }: PackRevisionCha
     artefactId,
     onRevised
   );
-  const { register, handleSubmit, reset } = useForm<RevisionFormValues>({
-    defaultValues: { instruction: "" },
-  });
+  const [instruction, setInstruction] = useState("");
 
-  const onSubmit = handleSubmit((values) => {
-    if (!values.instruction.trim() || !canSubmit) return;
-    submit({ instruction: values.instruction.trim() });
-    reset({ instruction: "" });
-  });
+  const onSubmit = () => {
+    if (!instruction.trim() || !canSubmit) return;
+    submit({ instruction: instruction.trim() }, { onSuccess: () => setInstruction("") });
+  };
 
   return (
     <section className="space-y-4 rounded-2xl border border-(--line) bg-(--surface) p-5">
@@ -49,7 +44,8 @@ export function PackRevisionChatPanel({ artefactId, onRevised }: PackRevisionCha
       <PackRevisionTurnList turns={turns} />
 
       <textarea
-        {...register("instruction")}
+        value={instruction}
+        onChange={(event) => setInstruction(event.target.value)}
         rows={2}
         placeholder="e.g. Simplify the language in the second section and add one worked example"
         className="w-full rounded-lg border border-(--line) p-2 text-sm outline-none focus:border-accent-deep"
@@ -60,7 +56,12 @@ export function PackRevisionChatPanel({ artefactId, onRevised }: PackRevisionCha
         ) : (
           <span />
         )}
-        <Button size="sm" onClick={onSubmit} isLoading={isSubmitting} disabled={!canSubmit}>
+        <Button
+          size="sm"
+          onClick={onSubmit}
+          isLoading={isSubmitting}
+          disabled={!canSubmit || !instruction.trim()}
+        >
           Send revision
         </Button>
       </div>

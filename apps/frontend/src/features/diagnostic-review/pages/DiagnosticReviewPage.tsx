@@ -67,7 +67,7 @@ export default function DiagnosticReviewPage({ planVersionId }: { planVersionId:
         <div className="lg:sticky lg:top-6 lg:self-start">
           <DiagnosticRevisionChatPanel
             turns={turns}
-            onSubmit={(instruction) => submit({ instruction })}
+            onSubmit={(instruction, onSent) => submit({ instruction }, { onSuccess: onSent })}
             isSubmitting={isSubmitting}
             hasError={submitFailed}
             canSubmit={canSubmit && items.length > 0}
