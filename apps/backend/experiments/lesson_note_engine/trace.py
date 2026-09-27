@@ -4,6 +4,10 @@ Run from ``apps/backend``, before any batch on a harness::
 
     uv run python -m experiments.lesson_note_engine.trace --harness opencode --plan-version <id>
 
+With ``--seeded`` instead of ``--plan-version``, the lesson is the tests' two-step fractions
+lesson, seeded in the arm's rolled-back transaction, on a database whose schema is created
+from the ORM when it has none: for a machine without the lessons' database.
+
 The engine arm writes one lesson's note through a proxy that keeps every exchange with the
 generator's endpoint. The run folder holds each exchange as sent and received
 (``exchanges.jsonl``), a summary to read (``summary.md``): the tools and part schema as sent,
@@ -18,13 +22,17 @@ import json
 import os
 from pathlib import Path
 
+from app.db.metadata import target_metadata
+from app.db.session import engine as db_engine
 from app.domains.content_engine.infrastructure.harness.choice import Harness
 from app.infra.dspy_lm import build_dspy_lm, custom_endpoint
+from app.shared.session_plan_view import SessionPlanView
 from experiments.lesson_note_engine.engine_arm import engine_notes
 from experiments.lesson_note_engine.run import _plan
 from experiments.lesson_note_engine.trace_summary import summary
 from experiments.lesson_note_engine.wire import Exchange, recording
 from experiments.run_folders import open_run
+from tests.content_engine_support import PLAN, SESSION_PLAN, seed_lesson
 
 HERE = Path(__file__).parent
 
@@ -44,16 +52,28 @@ def _write(folder: Path, exchanges: list[Exchange], measures: object) -> None:
     (folder / "summary.md").write_text(summary(exchanges), encoding="utf-8")
 
 
-async def main(harness: Harness, plan_version_id: str) -> None:
+async def _seeded() -> SessionPlanView:
+    """The tests' lesson; the schema is created first where the database has none."""
+    async with db_engine.begin() as connection:
+        await connection.run_sync(target_metadata.create_all)
+    return SessionPlanView.model_validate(SESSION_PLAN)
+
+
+async def main(harness: Harness, plan_version_id: str | None) -> None:
     upstream = _upstream()
-    plan = await _plan(plan_version_id)
+    plan = await _plan(plan_version_id) if plan_version_id else await _seeded()
+    prepare = None if plan_version_id else seed_lesson
     async with recording(upstream) as (proxy, base_url):
         os.environ["GENERATOR_API_BASE"] = base_url
-        run = await engine_notes(plan, plan_version_id, build_dspy_lm(), harness=harness)
+        lm = build_dspy_lm()
+        run = await engine_notes(
+            plan, plan_version_id or PLAN, lm, harness=harness, prepare=prepare
+        )
     label, folder = open_run(HERE / "runs", stem=f"trace-{harness.value}", resume=None)
     _write(folder, proxy.exchanges, run.measures)
     print(f"{label}: {len(proxy.exchanges)} exchanges; {run.measures}")
     print(f"read {folder / 'summary.md'}")
+    await db_engine.dispose()
 
 
 if __name__ == "__main__":
@@ -65,6 +85,8 @@ if __name__ == "__main__":
     configure_dspy()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--harness", choices=[h.value for h in Harness], required=True)
-    parser.add_argument("--plan-version", required=True, help="One lesson's plan version ID")
+    lesson = parser.add_mutually_exclusive_group(required=True)
+    lesson.add_argument("--plan-version", help="One lesson's plan version ID")
+    lesson.add_argument("--seeded", action="store_true", help="The tests' two-step lesson")
     arguments = parser.parse_args()
     asyncio.run(main(Harness(arguments.harness), arguments.plan_version))

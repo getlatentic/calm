@@ -8,7 +8,7 @@ nothing it stores outlives the run.
 from __future__ import annotations
 
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -196,15 +196,19 @@ async def engine_notes(
     candidate: JsonObject | None = None,
     blocks: bool = True,
     harness: Harness = Harness.DSPY,
+    prepare: Callable[[AsyncSession], Awaitable[None]] | None = None,
 ) -> EngineRun:
     """The notes written with ``candidate``'s type and spec on ``harness``'s loop.
 
     A draft the engine could not finish is recorded as such, with no notes, rather than
     stopping the run: whether a loop finishes its drafts is one of the things measured.
+    ``prepare`` runs first in the transaction, such as to seed a lesson a trace writes.
     """
     chosen = candidate or CANDIDATE
     loop, started = loop_for(harness, lm=lm), perf_counter()
     async with _rolled_back() as db:
+        if prepare is not None:
+            await prepare(db)
         await _register(db, chosen)
         with (
             replay_context(
