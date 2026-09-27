@@ -17,6 +17,8 @@ import pytest
 from scripts.prompt_snapshots.pairing import Pair, pairs, run_path
 
 JUDGED = "c0c3-worksheet"
+if not run_path(JUDGED).exists():
+    pytest.skip(f"{JUDGED} is versioned by DVC; run `dvc pull` first", allow_module_level=True)
 PAIRS = pairs(JUDGED)
 BY_CONDITION = Counter(pair.condition for pair in PAIRS)
 
