@@ -12,4 +12,9 @@ on the generator model. The engine arm runs the real MCP server and writer in a 
 that is rolled back, so nothing it stores outlives the run. Both notes render as markdown in
 the same conventions: headed parts, numbered examples with marked solutions, and the board.
 The run folder holds the blinded review sheet and, apart from it, the key.
+
+``--harness`` runs the engine's writer and checker on another loop (``deepagents`` or
+``opencode``) instead of DSPy's, and each lesson records what its note took: writer rounds,
+model calls, billed tokens and seconds, or why the draft could not be finished. Before a
+batch on a harness, trace one draft with ``trace.py`` and read what reached the endpoint.
 """

@@ -12,12 +12,10 @@ import asyncio
 import contextvars
 import hmac
 import secrets
-import socket
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
-import uvicorn
 from mcp import Client
 from mcp.server import Server, ServerRequestContext
 from mcp.types import (
@@ -29,6 +27,8 @@ from mcp.types import (
 )
 from starlette.responses import PlainTextResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
+
+from app.domains.content_engine.infrastructure.harness.local_server import served_locally
 
 
 @dataclass(frozen=True)
@@ -85,14 +85,5 @@ async def relayed(client: Client, names: frozenset[str]) -> AsyncIterator[Relay]
     """The relay, served on a free local port for the length of the block."""
     token = secrets.token_urlsafe(32)
     app = relay_server(client, names).streamable_http_app(stateless_http=True, json_response=True)
-    listening = socket.socket()
-    listening.bind(("127.0.0.1", 0))
-    server = uvicorn.Server(uvicorn.Config(BearerOnly(app, token), log_level="warning"))
-    serving = asyncio.create_task(server.serve(sockets=[listening]))
-    while not server.started and not serving.done():
-        await asyncio.sleep(0.01)
-    try:
-        yield Relay(f"http://127.0.0.1:{listening.getsockname()[1]}/mcp", token)
-    finally:
-        server.should_exit = True
-        await serving
+    async with served_locally(BearerOnly(app, token)) as port:
+        yield Relay(f"http://127.0.0.1:{port}/mcp", token)
