@@ -10,9 +10,11 @@ from app.domains.artefacts.core.domain.types import ArtefactType
 from app.domains.artefacts.specifications.seed import seed_specification
 from app.domains.assessments.application.diagnostic_generator import DiagnosticMCQItem
 from app.domains.assessments.application.diagnostic_service import (
+    ClassTestLesson,
     DiagnosticGenerationError,
     DiagnosticGenerationService,
 )
+from app.domains.assessments.application.item_reader import ItemToRead
 from app.domains.assessments.domain.item_checks import is_sound
 from app.shared.session_plan_view import LessonPlanObjectiveView
 
@@ -56,17 +58,32 @@ class _Draws:
         return self.draws[draw] if draw < len(self.draws) else []
 
 
-def _payloads(generator: _Draws) -> list[dict[str, object]]:
-    service = DiagnosticGenerationService(generator=generator)  # type: ignore[arg-type]
+_LESSON = "A proper fraction has numerator < denominator; improper, numerator ≥ denominator."
+
+
+class _Reader:
+    """Answers each item as scripted by its stem; unscripted items read as keyed."""
+
+    def __init__(self, reads: dict[str, set[str]] | None = None) -> None:
+        self.reads = reads or {}
+        self.read: list[ItemToRead] = []
+
+    async def correct_options(self, item: ItemToRead) -> set[str]:
+        self.read.append(item)
+        return self.reads.get(item.stem, {"B"})
+
+
+def _payloads(generator: _Draws, reader: _Reader | None = None) -> list[dict[str, object]]:
+    service = DiagnosticGenerationService(generator=generator, reader=reader)  # type: ignore[arg-type]
     return asyncio.run(
         service._build_item_payloads(
             specification=seed_specification(ArtefactType.DIAGNOSTIC),
             objectives=[LessonPlanObjectiveView(lesson_objective_id="lop01", objective_text="x")],
             subtopic_id="sub",
             plan_version_id="LPV-1",
-            subject="Mathematics",
-            grade="JSS1",
-            topic="Trillions",
+            lesson=ClassTestLesson(
+                taught=_LESSON, subject="Mathematics", grade="JSS1", topic="Fractions"
+            ),
             item_count=2,
         )
     )
@@ -99,3 +116,48 @@ def test_an_objective_with_no_gradable_item_after_every_draw_fails_the_test() ->
     with pytest.raises(DiagnosticGenerationError, match="objective_has_no_gradable_items"):
         _payloads(generator)
     assert generator.asked == [0, 1, 2]
+
+
+_FRACTIONS = {"A": "5/6", "B": "8/5", "C": "4/4", "D": "2/3"}
+
+
+def test_an_item_a_second_reader_finds_two_answers_to_is_replaced() -> None:
+    """Staging's Q1: 8/5 keyed as the one improper fraction, while 4/4 is improper too."""
+    generator = _Draws(
+        [_item("Which is an improper fraction?", _FRACTIONS), _item("two", _SOUND)],
+        [_item("three", _SOUND)],
+    )
+    reader = _Reader({"Which is an improper fraction?": {"B", "C"}})
+
+    payloads = _payloads(generator, reader)
+
+    assert [p["stem"] for p in payloads] == ["two", "three"]
+    assert generator.asked == [0, 1]
+
+
+def test_the_reader_is_given_the_lesson_and_never_the_key() -> None:
+    reader = _Reader()
+
+    _payloads(_Draws([_item("one", _SOUND), _item("two", _SOUND)]), reader)
+
+    assert [item.stem for item in reader.read] == ["one", "two"]
+    assert {item.lesson for item in reader.read} == {_LESSON}
+    assert not any(hasattr(item, "correct_option") for item in reader.read)
+
+
+def test_an_item_whose_key_the_reader_rejects_is_replaced() -> None:
+    generator = _Draws([_item("one", _SOUND), _item("wrong key", _SOUND)], [_item("three", _SOUND)])
+
+    payloads = _payloads(generator, _Reader({"wrong key": {"A"}}))
+
+    assert [p["stem"] for p in payloads] == ["one", "three"]
+
+
+def test_an_item_that_fails_the_shape_check_is_never_read() -> None:
+    reader = _Reader()
+
+    _payloads(
+        _Draws([_item("repeats", _REPEATED), _item("one", _SOUND), _item("two", _SOUND)]), reader
+    )
+
+    assert [item.stem for item in reader.read] == ["one", "two"]

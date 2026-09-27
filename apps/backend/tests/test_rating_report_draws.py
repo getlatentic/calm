@@ -137,6 +137,8 @@ def test_a_rating_names_the_notes_its_generation_read(tmp_path):
     """
     from experiments.h1_condition_eval.rating_report import HERE, _notes_line
 
+    if not (HERE / "runs" / "clean-six" / "run.json").exists():
+        pytest.skip("clean-six is versioned by DVC; run `dvc pull` first")
     line = _notes_line("clean-six")
     assert "CLEAN" in line
     assert "hand-corrected and research-enhanced" in line

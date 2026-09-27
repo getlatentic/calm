@@ -32,7 +32,7 @@ from app.domains.experiments.infrastructure.models import (
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
-from app.shared.time import utc_now
+from app.shared.time import as_utc, utc_now
 
 
 class AuditRatingConflictError(Exception):
@@ -291,7 +291,7 @@ def _audit_rating_payload(rating: AuditRatingRecord) -> JsonObject:
         "faithfulness": rating.faithfulness,
         "scope_correctness": rating.scope_correctness,
         "source_grounding_score": rating.source_grounding_score,
-        "submitted_at": rating.submitted_at.isoformat() if rating.submitted_at else None,
+        "submitted_at": as_utc(rating.submitted_at).isoformat() if rating.submitted_at else None,
     }
 
 

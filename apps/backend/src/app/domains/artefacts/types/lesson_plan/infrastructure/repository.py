@@ -719,6 +719,7 @@ async def list_plan_version_rows(
     teacher_id: str | None,
     latest_only: bool,
     limit: int,
+    class_id: uuid.UUID | None = None,
 ) -> list[PlanVersionRow]:
     stmt = (
         select(PlanVersion, LessonPlan, LessonPeriod, SchemeOfWork, TermClassSubject)
@@ -749,6 +750,8 @@ async def list_plan_version_rows(
             stmt = stmt.filter(sa.false())
     if teacher_id:
         stmt = stmt.filter(LessonPlan.created_by == teacher_id)
+    if class_id:
+        stmt = stmt.filter(TermClassSubject.class_id == class_id)
 
     if latest_only:
         stmt = stmt.distinct(LessonPlan.plan_id)

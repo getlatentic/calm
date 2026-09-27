@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
 
 from pydantic import BaseModel, Field
+
+from app.shared.schema_base import UtcDatetime
 
 
 class ClassResponse(BaseModel):
@@ -23,7 +24,7 @@ class SchoolResponse(BaseModel):
     school_code: str
     default_academic_year: str | None = None
     current_term: str | None = None
-    created_at: datetime | None = None
+    created_at: UtcDatetime | None = None
     class_count: int = 0
     workspace_count: int = 0
 
@@ -102,7 +103,7 @@ class SchoolWorkspaceResponse(BaseModel):
     teacher_name: str | None = None
     workspace_name: str
     is_primary: bool
-    created_at: datetime | None = None
+    created_at: UtcDatetime | None = None
 
 
 class SubjectSlotRulesResponse(BaseModel):

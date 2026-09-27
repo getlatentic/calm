@@ -1,7 +1,7 @@
 import { Link } from "@/shared/router";
 
 import { ExperimentSummary } from "../lib/experiments";
-import { buildLessonPrepSteps, LessonPrepStatus } from "../services/lessonPrep";
+import { buildLessonPrepSteps, LessonPrepStatus, StudentNoteProgress } from "../services/lessonPrep";
 
 const STATUS_STYLE: Record<LessonPrepStatus, { ring: string; label: string; labelClass: string }> = {
   done: { ring: "border-(--success-ink) bg-(--success-tint) text-(--success-ink)", label: "Done", labelClass: "text-(--success-ink)" },
@@ -16,19 +16,19 @@ const STATUS_STYLE: Record<LessonPrepStatus, { ring: string; label: string; labe
  * one currently stands. The research conditions run in the background and are
  * never shown here. Actions for the active step live in the cards below this.
  *
- * `pendingStudentNotes` is the count of this lesson's per-student notes awaiting
- * the teacher's approval — it lights up the final per-student review step.
+ * `studentNotes` counts this lesson's students with a note of their own and those awaiting
+ * the teacher's approval — it drives the two per-student steps.
  */
 export function LessonPrepChecklist({
   experiment,
-  pendingStudentNotes = 0,
+  studentNotes = { made: 0, awaiting: 0 },
   assessment = { ready: false, sent: false },
 }: {
   experiment: ExperimentSummary;
-  pendingStudentNotes?: number;
+  studentNotes?: StudentNoteProgress;
   assessment?: { ready: boolean; sent: boolean };
 }) {
-  const steps = buildLessonPrepSteps(experiment, pendingStudentNotes, assessment);
+  const steps = buildLessonPrepSteps(experiment, studentNotes, assessment);
 
   return (
     <ol className="space-y-3">

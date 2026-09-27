@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
 
 from pydantic import AliasChoices, BaseModel, Field
+
+from app.shared.schema_base import UtcDatetime
 
 
 class LearnerCreateRequest(BaseModel):
@@ -54,7 +55,7 @@ class LearnerResponse(BaseModel):
     language_level: str | None = None
     pace_preference: str | None = None
     time_budget_minutes: int | None = None
-    created_at: datetime | None = None
+    created_at: UtcDatetime | None = None
 
 
 class PaginatedLearnerResponse(BaseModel):

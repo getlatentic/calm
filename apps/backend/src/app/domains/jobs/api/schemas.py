@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime
-
 from pydantic import BaseModel
 
 from app.shared.json_types import JsonObject
+from app.shared.schema_base import UtcDatetime
 
 
 class JobStatus(BaseModel):
@@ -19,8 +18,8 @@ class JobStatus(BaseModel):
     attempts: int
     error: str | None
     result: JsonObject | None
-    created_at: datetime | None
-    finished_at: datetime | None
+    created_at: UtcDatetime | None
+    finished_at: UtcDatetime | None
 
 
 class JobAccepted(BaseModel):

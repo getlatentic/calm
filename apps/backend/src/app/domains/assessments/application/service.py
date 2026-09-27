@@ -95,9 +95,10 @@ class AssessmentApplicationService:
         """
         if await self._has_student_responses(db, plan_version_id):
             raise AssessmentApplicationError(409, "assessment_has_responses")
-        service = self._diagnostic_service or DiagnosticGenerationService()
+        if self._diagnostic_service is None:
+            raise AssessmentApplicationError(500, "class_test_generator_not_wired")
         try:
-            return await service.generate_for_plan(
+            return await self._diagnostic_service.generate_for_plan(
                 db=db, plan_version_id=plan_version_id, item_count=item_count
             )
         except DiagnosticGenerationError as error:

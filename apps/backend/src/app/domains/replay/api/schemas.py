@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
+
+from app.shared.schema_base import UtcDatetime
 
 if TYPE_CHECKING:
     from app.domains.replay.models.generation_event import GenerationEvent
@@ -17,8 +18,8 @@ class ReplaySession(BaseModel):
     correlation_id: str | None
     event_count: int
     kinds: list[str]
-    started_at: datetime | None
-    ended_at: datetime | None
+    started_at: UtcDatetime | None
+    ended_at: UtcDatetime | None
     total_duration_ms: float
 
 
@@ -35,7 +36,7 @@ class ReplayEvent(BaseModel):
     response: dict
     duration_ms: float | None
     token_usage: dict | None
-    created_at: datetime
+    created_at: UtcDatetime
 
     @classmethod
     def from_model(cls, event: GenerationEvent) -> ReplayEvent:

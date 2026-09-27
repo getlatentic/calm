@@ -1,5 +1,7 @@
 import { Controller, type UseFormReturn } from "react-hook-form";
 
+import { ClassTestText } from "@/shared/components/renderer/ClassTestText";
+
 import type { ExitAssessmentObjective } from "@/features/student/api/exitAssessment";
 import type { AssessmentFormValues } from "@/features/student/hooks/useExitAssessment";
 
@@ -29,10 +31,10 @@ export function ExitAssessmentQuestionList({
               key={item.item_id}
               className="rounded-2xl border border-(--line) bg-(--surface) p-5"
             >
-              <p className="text-sm font-medium text-(--ink)">
-                <span className="mr-1 font-semibold">{fieldIndex + 1}.</span>
-                {item.stem}
-              </p>
+              <div className="flex gap-1 text-sm font-medium text-(--ink)">
+                <span className="font-semibold">{fieldIndex + 1}.</span>
+                <ClassTestText text={item.stem} />
+              </div>
               <Controller
                 control={control}
                 name={`answers.${fieldIndex}.selected_option`}
@@ -51,8 +53,9 @@ export function ExitAssessmentQuestionList({
                           checked={field.value === key}
                           onChange={() => field.onChange(key)}
                         />
-                        <span className="text-(--ink)">
-                          <span className="font-semibold">{key}.</span> {text}
+                        <span className="flex gap-1 text-(--ink)">
+                          <span className="font-semibold">{key}.</span>
+                          <ClassTestText text={text} />
                         </span>
                       </label>
                     ))}

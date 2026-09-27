@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, Field
 
 from app.shared.json_types import JsonObject
+from app.shared.schema_base import UtcDatetime
 
 SignalLevel = Literal["low", "medium", "high"]
 
@@ -37,7 +37,7 @@ class ExitTicketSubmissionResponse(BaseModel):
     diagnostic_id: str
     student_id: str
     plan_version_id: str
-    created_at: datetime | None = None
+    created_at: UtcDatetime | None = None
     #: The answers are in and the survey is still to come.
     survey_pending: bool = False
 

@@ -29,7 +29,7 @@ export function TeacherExperimentPlansPage() {
           accept the class revision note built from it, then accept each student&apos;s
           personalised revision note once they&apos;ve taken the assessment.
         </p>
-        <Link href="/research/teacher" className="inline-block pt-1 text-sm text-(--accent-deep) hover:underline">
+        <Link href="/research" className="inline-block pt-1 text-sm text-(--accent-deep) hover:underline">
           ← Back to workspace
         </Link>
       </header>

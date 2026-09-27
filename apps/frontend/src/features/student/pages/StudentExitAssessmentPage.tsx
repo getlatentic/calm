@@ -21,11 +21,7 @@ export default function StudentExitAssessmentPage() {
   const { student } = useStudentAuth();
   const searchParams = useSearchParams();
   const preselectedLesson = searchParams.get("plan_version_id");
-  const assessment = useExitAssessment(
-    student?.student_id ?? null,
-    student?.grade,
-    preselectedLesson
-  );
+  const assessment = useExitAssessment(student?.student_id ?? null, preselectedLesson);
 
   if (!student) {
     return (
@@ -56,6 +52,7 @@ export default function StudentExitAssessmentPage() {
     isSubmitting,
     submitSurvey,
     isSubmittingSurvey,
+    surveyComplete,
     hasError,
   } = assessment;
 
@@ -138,10 +135,13 @@ export default function StudentExitAssessmentPage() {
               <Button
                 variant="primary"
                 onClick={() => submitSurvey()}
-                disabled={isSubmittingSurvey}
+                disabled={isSubmittingSurvey || !surveyComplete}
               >
                 {isSubmittingSurvey ? "Sending…" : "Send my survey"}
               </Button>
+              {!surveyComplete && (
+                <p className="text-sm text-(--muted)">Answer every question to send your survey.</p>
+              )}
             </div>
           )}
 

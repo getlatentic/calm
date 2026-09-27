@@ -67,9 +67,9 @@ function lessonStages(lesson: SyllabusLesson): Stage[] {
  * revision note once the teacher approves it. Opened from the syllabus on the home.
  */
 export function StudentLessonPage({ planVersionId }: { planVersionId: string }) {
-  const { student, studentId } = useStudentAuth();
+  const { studentId } = useStudentAuth();
   const { packs } = useStudentWorkspace(studentId);
-  const { subjects, lessonsQuery } = useStudentSyllabus(student?.grade, studentId, packs);
+  const { subjects, lessonsQuery } = useStudentSyllabus(studentId, packs);
   const lesson = subjects.flatMap((s) => s.lessons).find((l) => l.versionId === planVersionId);
 
   return (

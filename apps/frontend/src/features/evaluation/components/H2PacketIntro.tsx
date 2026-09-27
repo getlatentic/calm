@@ -39,7 +39,7 @@ export function H2PacketIntro({
       criteria={criteria}
       description="Use the learner context and objectives on the right, then read the candidate versions section by section and score each candidate independently."
       headline="Judge how suitable each candidate version is for this learner without losing the lesson goal."
-      laneLabel="Reading-note comparison"
+      laneLabel="Revision-note comparison"
       middleColumn={
         <>
           <div className="space-y-2">

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
 
 from pydantic import BaseModel, Field
 
@@ -16,7 +15,7 @@ from app.domains.experiments.domain.types import (
     PacketStatus,
 )
 from app.shared.json_types import JsonObject
-from app.shared.schema_base import StrictRequest
+from app.shared.schema_base import StrictRequest, UtcDatetime
 
 
 class ExperimentCreateRequest(StrictRequest):
@@ -87,12 +86,12 @@ class ExperimentResponse(BaseModel):
     hypothesis: Hypothesis | None = None
     status: str = "created"
     lifecycle_status: ExperimentLifecycleStatus = ExperimentLifecycleStatus.ACTIVE
-    ended_at: datetime | None = None
+    ended_at: UtcDatetime | None = None
     ended_by: str | None = None
     is_sandbox: bool = False
     execution_count: int | None = None
     latest_execution_status: str | None = None
-    created_at: datetime | None = None
+    created_at: UtcDatetime | None = None
     # Derived from the experiment's ratings: "synthetic" | "live" | "mixed" | None
     # (None = not yet evaluated). Surfaced on the experiments list.
     evaluation_mode: str | None = None
@@ -172,7 +171,7 @@ class ExperimentApprovedVersionResponse(BaseModel):
     lesson_title: str
     lesson_subtitle: str | None = None
     version_label: str
-    approved_at: datetime | None = None
+    approved_at: UtcDatetime | None = None
     approved_by: str | None = None
 
 
@@ -181,7 +180,7 @@ class ExperimentFocalLearnerOptionResponse(BaseModel):
     learner_name: str
     latest_diagnostic_id: str | None = None
     has_evidence: bool
-    latest_submitted_at: datetime | None = None
+    latest_submitted_at: UtcDatetime | None = None
 
 
 class ExperimentFocalLearnerUpdateRequest(StrictRequest):
@@ -252,8 +251,8 @@ class ExperimentExecutionResponse(BaseModel):
     # set by the worker. Null unless the execution failed. The UI maps this to
     # a friendly message instead of parsing ``error_message``.
     error_category: str | None = None
-    created_at: datetime | None = None
-    updated_at: datetime | None = None
+    created_at: UtcDatetime | None = None
+    updated_at: UtcDatetime | None = None
     condition_runs: list[ExperimentConditionRunResponse] = Field(default_factory=list)
     focal_cases: list[ExperimentFocalCaseResponse] = Field(default_factory=list)
     packets: list[EvaluationPacketResponse] = Field(default_factory=list)
@@ -326,9 +325,9 @@ class InvestigationSummaryResponse(BaseModel):
     description: str | None = None
     status: str
     experiment_count: int = 0
-    ended_at: datetime | None = None
+    ended_at: UtcDatetime | None = None
     ended_by: str | None = None
-    created_at: datetime | None = None
+    created_at: UtcDatetime | None = None
 
 
 class InvestigationExperimentRow(BaseModel):

@@ -42,6 +42,7 @@ _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
     # could open /research/experiments/… — removed).
     (CASBIN_ROLE_TEACHER, "lesson_plan:*", "author_plan"),
     (CASBIN_ROLE_TEACHER, "lesson_plan:*", "freeze_plan"),
+    (CASBIN_ROLE_TEACHER, "lesson_plan:*", "read"),
     # C4 is the teacher's base-pack review + approval (pack:* approve below) —
     # there is no separate c4_decision verb any more.
     (CASBIN_ROLE_TEACHER, "learner:*", "read"),
@@ -114,6 +115,8 @@ _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
     (CASBIN_ROLE_STUDENT, "submission:*", "create"),
     (CASBIN_ROLE_STUDENT, "submission:*", "read"),
     (CASBIN_ROLE_STUDENT, "pack:*", "read"),
+    # The lesson list scoped to the student's own class; never the all-schools list.
+    (CASBIN_ROLE_STUDENT, "lesson_plan:*", "read_own_class"),
 ]
 
 # Map user.role storage values to Casbin role names.

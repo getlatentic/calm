@@ -17,7 +17,10 @@ export function ContentView({ item }: { item: ContentItem }) {
       return <PackManifestPreview manifest={item.content as unknown as PackManifest} />;
     case "class-test":
       return (
-        <DiagnosticItemList items={(item.content as unknown as DiagnosticPayload).items} />
+        <DiagnosticItemList
+          items={(item.content as unknown as DiagnosticPayload).items}
+          planVersionId={item.plan_version_id}
+        />
       );
     case "lesson-plan":
       return <SessionPlanView sessionPlan={item.content as unknown as SessionPlanData} />;

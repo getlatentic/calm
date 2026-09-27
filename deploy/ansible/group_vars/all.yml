@@ -94,6 +94,4 @@ hf_token: CHANGE_ME
 # Run the fresh-DB seed chain (scripts/seed_all.py) after migrations. Leave
 # false after the first successful run; the seeds are idempotent but there is no
 # reason to re-run them on every deploy.
-# Exception: re-run scripts/seed_casbin_policies.py whenever the authz
-# matrix in migrations/data/casbin_policy_seed.py changes.
 run_seeds: false

@@ -271,7 +271,7 @@ async def approve_review_pack(
         )
     except (ArtefactLifecycleError, ArtefactApplicationError) as error:
         _raise_http_error(error)
-    return _artefact_response(artefact)
+    return (await _named_responses(db, [artefact]))[0]
 
 
 @router.get("", response_model=list[ArtefactResponse])

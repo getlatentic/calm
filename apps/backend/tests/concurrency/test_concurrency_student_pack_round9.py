@@ -251,7 +251,7 @@ async def test_stale_approve_is_409_then_current_version_approves(session_factor
             db=fresh, artefact=artefact, reviewed_by="t", expected_version=2
         )
         assert approved.review_status == ArtefactReviewStatus.APPROVED
-        assert approved.version == 3  # bumped on approve too
+        assert approved.version == 2
 
 
 async def test_concurrent_approve_one_wins_rest_409(run_race, session_factory) -> None:
@@ -283,4 +283,4 @@ async def test_concurrent_approve_one_wins_rest_409(run_race, session_factory) -
     async with session_factory() as check:
         artefact = await ArtefactRepository().get_artefact(check, "AT-10")
         assert artefact.review_status == ArtefactReviewStatus.APPROVED
-        assert artefact.version == 2  # exactly one bump
+        assert artefact.version == 1

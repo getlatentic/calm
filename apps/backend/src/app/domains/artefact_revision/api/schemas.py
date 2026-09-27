@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime
-
 from pydantic import BaseModel, Field
 
 from app.shared.json_types import JsonObject
-from app.shared.schema_base import StrictRequest
+from app.shared.schema_base import StrictRequest, UtcDatetime
 
 
 class RevisionHighlight(BaseModel):
@@ -40,7 +38,7 @@ class RevisionTurnResponse(BaseModel):
     result_version_id: str | None = None
     summary: str | None = None
     validation_passed: bool
-    created_at: datetime
+    created_at: UtcDatetime
 
 
 class RevisionThreadResponse(BaseModel):

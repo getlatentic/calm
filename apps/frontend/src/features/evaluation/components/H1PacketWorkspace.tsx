@@ -48,7 +48,7 @@ export function H1PacketWorkspace({
                       ? ` · ${detail.candidate_count} candidates in this lesson`
                       : ""
                   }`
-                : "Reading-note evaluation"}
+                : "Revision-note review"}
             </p>
             <p className="text-sm font-semibold text-[color:var(--ink)]">
               {lessonSummary(detail.reference_sheet) || detail.lesson_title || "Lesson reference"}

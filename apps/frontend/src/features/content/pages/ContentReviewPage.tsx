@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { useRouter } from "@/shared/router";
 
+import { RevisionSummary } from "@/shared/components/renderer/RevisionSummary";
 import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
 
@@ -99,7 +100,7 @@ function History({ contentId }: { contentId: string }) {
             <span className="font-semibold">Revision {revision.turn_number}:</span>{" "}
             {revision.feedback}
             {revision.summary ? (
-              <span className="block text-xs text-(--muted)">{revision.summary}</span>
+              <RevisionSummary text={revision.summary} className="text-xs text-(--muted)" />
             ) : null}
           </li>
         ))}

@@ -5,6 +5,7 @@ import { Button } from "@/shared/components/ui/Button";
 import { DiagnosticItemList } from "../components/DiagnosticItemList";
 import { DiagnosticRevisionChatPanel } from "../components/DiagnosticRevisionChatPanel";
 import { useDiagnosticReview } from "../hooks/useDiagnosticReview";
+import { useReviewedPlan } from "../hooks/useReviewedPlan";
 
 /**
  * Teacher review screen for a lesson's MCQ diagnostic: see the items (with answer
@@ -25,6 +26,7 @@ export default function DiagnosticReviewPage({ planVersionId }: { planVersionId:
     isGenerating,
     generateFailed,
   } = useDiagnosticReview(planVersionId);
+  const lessonTitle = useReviewedPlan(planVersionId).data?.title;
 
   return (
     <main className="mx-auto w-full max-w-[68rem] p-6 md:p-8">
@@ -32,7 +34,7 @@ export default function DiagnosticReviewPage({ planVersionId }: { planVersionId:
         <div className="space-y-1">
           <p className="text-sm uppercase tracking-wide text-(--accent-deep)">Review assessment</p>
           <h1 className="text-2xl font-semibold text-(--ink)">Exit assessment (MCQ diagnostic)</h1>
-          <p className="text-sm text-(--muted)">Lesson: {planVersionId}</p>
+          {lessonTitle ? <p className="text-sm text-(--muted)">Lesson: {lessonTitle}</p> : null}
         </div>
         <div className="flex items-center gap-3">
           {generateFailed ? (
@@ -61,13 +63,13 @@ export default function DiagnosticReviewPage({ planVersionId }: { planVersionId:
           {isLoading ? (
             <p className="text-sm text-(--muted)">Loading diagnostic…</p>
           ) : (
-            <DiagnosticItemList items={items} />
+            <DiagnosticItemList items={items} planVersionId={planVersionId} />
           )}
         </section>
         <div className="lg:sticky lg:top-6 lg:self-start">
           <DiagnosticRevisionChatPanel
             turns={turns}
-            onSubmit={(instruction) => submit({ instruction })}
+            onSubmit={(instruction, onSent) => submit({ instruction }, { onSuccess: onSent })}
             isSubmitting={isSubmitting}
             hasError={submitFailed}
             canSubmit={canSubmit && items.length > 0}

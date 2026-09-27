@@ -33,8 +33,8 @@ export function ExitAssessmentSubmittedPanel({
           const tally = answeredByObjective[objective.lesson_objective_id];
           return tally ? (
             <li key={objective.lesson_objective_id}>
-              {objective.objective_text ?? `Objective ${index + 1}`}: {tally.answered}/
-              {tally.total} answered
+              {tally.answered}/{tally.total} answered:{" "}
+              {objective.objective_text ?? `Objective ${index + 1}`}
             </li>
           ) : null;
         })}

@@ -17,6 +17,7 @@ from app.domains.experiments.infrastructure.models import Experiment, Experiment
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.infra.jobs.kinds import RUN_CONDITIONED_EXECUTION
 from app.infra.jobs.queue import JobQueue
+from app.shared.time import as_utc
 
 # Past these an execution is done: cancel is then an idempotent no-op, not a clobber.
 _TERMINAL_STATUSES = frozenset({ExecutionStatus.SUCCEEDED, ExecutionStatus.FAILED})
@@ -35,8 +36,8 @@ def _row(
         "attempt_number": execution.attempt_number,
         "error_category": execution.error_category,
         "error_message": execution.error_message,
-        "created_at": execution.created_at.isoformat() if execution.created_at else None,
-        "updated_at": execution.updated_at.isoformat() if execution.updated_at else None,
+        "created_at": as_utc(execution.created_at).isoformat() if execution.created_at else None,
+        "updated_at": as_utc(execution.updated_at).isoformat() if execution.updated_at else None,
     }
 
 

@@ -1,4 +1,4 @@
-import { useForm } from "react-hook-form";
+import { useState } from "react";
 
 import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
@@ -6,8 +6,6 @@ import { Button } from "@/shared/components/ui/Button";
 import { useRevisionChat } from "../hooks/useRevisionChat";
 import { useTextSelection } from "../hooks/useTextSelection";
 import { RevisionTurnList } from "./RevisionTurnList";
-
-type RevisionFormValues = { instruction: string };
 
 /**
  * Chat-style human-in-the-loop revision: select any part of the plan above to
@@ -18,16 +16,20 @@ type RevisionFormValues = { instruction: string };
 export function RevisionChatPanel({ planId }: { planId: string }) {
   const { turns, submit, isSubmitting, hasError, canSubmit } = useRevisionChat(planId);
   const { selection, clear } = useTextSelection();
-  const { register, handleSubmit, reset } = useForm<RevisionFormValues>({
-    defaultValues: { instruction: "" },
-  });
+  const [instruction, setInstruction] = useState("");
 
-  const onSubmit = handleSubmit((values) => {
-    if (!values.instruction.trim() || !canSubmit) return;
-    submit({ instruction: values.instruction.trim(), highlight: selection ?? undefined });
-    reset({ instruction: "" });
-    clear();
-  });
+  const onSubmit = () => {
+    if (!instruction.trim() || !canSubmit) return;
+    submit(
+      { instruction: instruction.trim(), highlight: selection ?? undefined },
+      {
+        onSuccess: () => {
+          setInstruction("");
+          clear();
+        },
+      }
+    );
+  };
 
   return (
     <section className="space-y-4 border-t border-(--line) pt-6">
@@ -59,7 +61,8 @@ export function RevisionChatPanel({ planId }: { planId: string }) {
       ) : null}
 
       <textarea
-        {...register("instruction")}
+        value={instruction}
+        onChange={(event) => setInstruction(event.target.value)}
         rows={2}
         placeholder="e.g. Make the first objective simpler and shorter"
         className="w-full rounded-lg border border-(--line) p-2 text-sm outline-none focus:border-accent-deep"
@@ -70,7 +73,12 @@ export function RevisionChatPanel({ planId }: { planId: string }) {
         ) : (
           <span />
         )}
-        <Button size="sm" onClick={onSubmit} isLoading={isSubmitting} disabled={!canSubmit}>
+        <Button
+          size="sm"
+          onClick={onSubmit}
+          isLoading={isSubmitting}
+          disabled={!canSubmit || !instruction.trim()}
+        >
           Send revision
         </Button>
       </div>

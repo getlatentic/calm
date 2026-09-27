@@ -9,7 +9,7 @@ import { useStudentAuth } from "@/features/student/context/StudentContext";
 export default function StudentWorkspacePage() {
   const { student, studentId, logout } = useStudentAuth();
   const { packs } = useStudentWorkspace(studentId);
-  const { subjects, lessonsQuery } = useStudentSyllabus(student?.grade, studentId, packs);
+  const { subjects, lessonsQuery } = useStudentSyllabus(studentId, packs);
 
   const [activeSubject, setActiveSubject] = useState<string | null>(null);
   const currentSubject = activeSubject ?? subjects[0]?.subject ?? null;

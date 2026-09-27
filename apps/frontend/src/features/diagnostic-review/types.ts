@@ -9,6 +9,13 @@ export type DiagnosticItem = {
   difficulty: string;
 };
 
+/** One of the lesson plan's objectives, as a question names it. */
+export type PlanObjective = {
+  lesson_objective_id: string;
+  objective_text: string;
+  objective_order?: number | null;
+};
+
 /** The diagnostic seed/result payload carried by the revision thread. */
 export type DiagnosticPayload = {
   plan_version_id: string;

@@ -49,7 +49,7 @@ const notesSummary = (notes: H2RubricFormValues["notes"]) => {
     value.trim()
   ).length;
   if (count === 0) {
-    return "Optional reading-note comments";
+    return "Optional revision-note comments";
   }
   return `${count} comment field${count === 1 ? "" : "s"} added`;
 };

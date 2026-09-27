@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import {
   listAssessmentStatus,
-  listLessons,
+  listMyClassLessons,
   listPackStatuses,
   listSubmissions,
 } from "@/features/student/api/exitAssessment";
@@ -35,7 +35,7 @@ export type SubjectSyllabus = {
 
 /**
  * The student's syllabus, grouped by subject. Lessons come from the approved lesson
- * plans for their grade (deduped per week+title); each lesson's status is derived from
+ * plans for their own class (deduped per week+title); each lesson's status is derived from
  * whether the student has submitted its exit assessment and whether an approved review
  * pack exists for them:
  *   not_released    → the teacher hasn't released the assessment yet
@@ -45,14 +45,13 @@ export type SubjectSyllabus = {
  *   ready           → approved review pack available
  */
 export const useStudentSyllabus = (
-  grade: string | undefined,
   studentId: string | null,
   packs: ArtefactSummary[]
 ) => {
   const lessonsQuery = useQuery({
-    queryKey: ["studentSyllabus", grade],
-    queryFn: () => listLessons(grade),
-    enabled: Boolean(grade),
+    queryKey: ["studentSyllabus", studentId],
+    queryFn: listMyClassLessons,
+    enabled: Boolean(studentId),
   });
 
   const submissionsQuery = useQuery({

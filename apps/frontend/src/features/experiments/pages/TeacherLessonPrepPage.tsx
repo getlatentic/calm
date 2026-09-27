@@ -12,6 +12,7 @@ import { LessonPrepChecklist } from "../components/LessonPrepChecklist";
 import { useAssessmentStatus } from "../hooks/useAssessmentStatus";
 import { useExperimentSummary } from "../hooks/useExperiments";
 import { usePendingStudentNotes } from "../hooks/usePendingStudentNotes";
+import { useStudentNotesMade } from "../hooks/useStudentNotesMade";
 import { experimentTitle } from "../lib/experiments";
 
 /** The class revision note of an experiment's lesson is its C4 pack, which step 5 builds. */
@@ -28,15 +29,19 @@ const MADE_BY_THE_JOURNEY = {
 export function TeacherLessonPrepPage({ experimentId }: { experimentId: string }) {
   const experimentQuery = useExperimentSummary(experimentId);
   const pendingNotesQuery = usePendingStudentNotes(true);
+  const notesMadeQuery = useStudentNotesMade(true);
   const experiment = experimentQuery.data;
   const planVersionId = experiment?.plan_version_id ?? null;
   const assessmentQuery = useAssessmentStatus(planVersionId ? [planVersionId] : [], true);
 
-  const pendingStudentNotes =
-    planVersionId != null
-      ? (pendingNotesQuery.data ?? []).filter((note) => note.plan_version_id === planVersionId)
-          .length
-      : 0;
+  const studentNotes = {
+    made: planVersionId != null ? (notesMadeQuery.data?.get(planVersionId) ?? 0) : 0,
+    awaiting:
+      planVersionId != null
+        ? (pendingNotesQuery.data ?? []).filter((note) => note.plan_version_id === planVersionId)
+            .length
+        : 0,
+  };
   const assessmentRow = (assessmentQuery.data ?? []).find(
     (row) => row.plan_version_id === planVersionId,
   );
@@ -73,7 +78,7 @@ export function TeacherLessonPrepPage({ experimentId }: { experimentId: string }
           <Card padding="lg" className="space-y-5">
             <LessonPrepChecklist
               experiment={experiment}
-              pendingStudentNotes={pendingStudentNotes}
+              studentNotes={studentNotes}
               assessment={assessment}
             />
             <ExperimentPlanGate
