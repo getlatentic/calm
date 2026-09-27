@@ -1,6 +1,27 @@
 import { apiFetch } from "@/shared/api/client";
 
-import { DiagnosticRevisionThread, SubmitDiagnosticTurnResult } from "../types";
+import { DiagnosticRevisionThread, PlanObjective, SubmitDiagnosticTurnResult } from "../types";
+
+/** The lesson's plan as the class-test review reads it: its name and its objectives. */
+export type ReviewedPlan = { title: string; objectives: PlanObjective[] };
+
+type PlanResponse = {
+  session_plan: {
+    topic?: string | null;
+    subtopic?: string | null;
+    lesson_plan_objectives?: PlanObjective[];
+  };
+};
+
+export const getReviewedPlan = async (planVersionId: string): Promise<ReviewedPlan> => {
+  const { session_plan: plan } = await apiFetch<PlanResponse>(
+    `/artefacts/lesson-plans/${encodeURIComponent(planVersionId)}`
+  );
+  return {
+    title: plan.subtopic || plan.topic || "",
+    objectives: plan.lesson_plan_objectives ?? [],
+  };
+};
 
 /** Get or create the diagnostic revision thread for a lesson, with its items seed. */
 export const createDiagnosticThread = (

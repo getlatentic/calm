@@ -233,8 +233,9 @@ async def test_a_drafted_note_is_stored_pending_revised_in_place_and_approved(db
         db=db, artefact_id=note_id, reviewed_by="Teacher", expected_version=2
     )
     assert approved.review_status == ArtefactReviewStatus.APPROVED
-    # An approval of the text as it stood before the last change is refused. Last,
-    # because the refusal rolls the session back.
+    assert approved.version == 2
+    # A second approval of the same text is refused. Last, because the refusal rolls the
+    # session back.
     with pytest.raises(ArtefactApplicationError) as stale:
         await manager.approve_artefact(
             db=db, artefact_id=note_id, reviewed_by="Teacher", expected_version=2

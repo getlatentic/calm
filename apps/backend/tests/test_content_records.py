@@ -76,17 +76,18 @@ async def test_an_approval_is_kept_with_the_version_the_teacher_saw(db) -> None:
     )
     manager = build_lifecycle_manager()
 
-    await manager.approve_artefact(
+    approved = await manager.approve_artefact(
         db=db, artefact_id="AT-approve-1", reviewed_by="Teacher One", expected_version=1
     )
     approvals = await ArtefactRepository().list_approvals(db, "AT-approve-1")
 
     assert [(a.approved_version, a.approved_by) for a in approvals] == [(1, "Teacher One")]
-    with pytest.raises(ArtefactApplicationError) as stale:
+    assert approved.version == 1
+    with pytest.raises(ArtefactApplicationError) as again:
         await manager.approve_artefact(
             db=db, artefact_id="AT-approve-1", reviewed_by="Teacher One", expected_version=1
         )
-    assert stale.value.status_code == 409
+    assert (again.value.status_code, again.value.detail) == (409, "artefact_already_approved")
 
 
 @pytest.mark.asyncio
@@ -138,7 +139,7 @@ async def test_the_backfill_records_existing_class_tests_once(db) -> None:
     assert await connection.run_sync(backfill_class_test_materials) == 0
 
     released = await _class_test(db, "LPV-B1")
-    assert (released.review_status, released.version) == (ArtefactReviewStatus.APPROVED, 2)
+    assert (released.review_status, released.version) == (ArtefactReviewStatus.APPROVED, 1)
     approvals = await ArtefactRepository().list_approvals(db, released.artefact_id)
     assert [(a.approved_version, a.approved_by) for a in approvals] == [(1, "Teacher One")]
     assert (await _class_test(db, "LPV-B2")).review_status == ArtefactReviewStatus.PENDING

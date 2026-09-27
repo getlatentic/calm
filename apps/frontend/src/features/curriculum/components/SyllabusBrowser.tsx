@@ -3,6 +3,8 @@ import { useSchemeOfWork } from "../hooks/useSchemeOfWork";
 import { useCoursePlanStatuses } from "../hooks/useCoursePlanStatuses";
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 
+import { lessonPeriodSubtitle } from "../lib/lessonPeriodLabels";
+
 interface SyllabusBrowserProps {
   tcsId?: string;
   onSessionSelect: (session: {
@@ -177,6 +179,7 @@ export const SyllabusBrowser = ({
                     const isSelected = day.id === selectedSessionId;
                     const existingPlanId = existingPlansMap.get(day.id);
                     const hasPlan = !!existingPlanId;
+                    const subtitle = lessonPeriodSubtitle(day);
 
                     // Don't show selection style if editable mode, just list
                     // Or keep selection style if we are still selecting?
@@ -255,11 +258,11 @@ export const SyllabusBrowser = ({
                               {day.title || day.subtopic_title}
                             </p>
                           </div>
-                          <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">
-                            {day.title && day.subtopic_title
-                              ? day.subtopic_title
-                              : day.subtopic_id || "No subtopic assigned"}
-                          </p>
+                          {subtitle ? (
+                            <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">
+                              {subtitle}
+                            </p>
+                          ) : null}
                         </div>
 
                         {/* Edit Actions */}

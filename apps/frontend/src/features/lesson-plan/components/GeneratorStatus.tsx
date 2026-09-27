@@ -40,8 +40,8 @@ export function GeneratorStatus({ state, errorMessage, onRetry }: GeneratorStatu
           <span className="mb-4 h-10 w-10 animate-spin rounded-none border-[3px] border-(--accent-soft) border-t-orange-500" />
           <h3 className="mb-1 font-medium text-(--ink)">Generating lesson plan…</h3>
           <p className="max-w-md text-sm text-(--ink-2)">
-            The model is drafting and validating the plan against the curriculum. This usually
-            takes 15–30 seconds.
+            The model is drafting and validating the plan against the curriculum. This can
+            take a few minutes.
           </p>
         </div>
       </section>

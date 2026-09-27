@@ -54,4 +54,32 @@ describe("buildLessonPrepSteps", () => {
     expect(statusOf(steps, "Review & accept the lesson note")?.status).toBe("done");
     expect(statusOf(steps, "Create the class revision note")?.status).toBe("current");
   });
+
+  describe("reviewing each student's note", () => {
+    const REVIEW = "Review, revise & accept each student's note";
+    const submitted = lesson({ learner_evidence_ready: true });
+
+    it("is not done while students have submitted but no note exists", () => {
+      const steps = buildLessonPrepSteps(submitted, { made: 0, awaiting: 0 });
+
+      expect(statusOf(steps, REVIEW)?.status).toBe("upcoming");
+      expect(statusOf(steps, "Create each student's draft revision note")?.status).toBe("auto");
+    });
+
+    it("is current while any student's note awaits the teacher", () => {
+      const steps = buildLessonPrepSteps(submitted, { made: 3, awaiting: 1 });
+
+      expect(statusOf(steps, REVIEW)).toMatchObject({
+        status: "current",
+        href: "/research/teacher/pack-reviews",
+      });
+    });
+
+    it("is done once the notes exist and every one is accepted", () => {
+      const steps = buildLessonPrepSteps(submitted, { made: 3, awaiting: 0 });
+
+      expect(statusOf(steps, REVIEW)?.status).toBe("done");
+      expect(statusOf(steps, "Create each student's draft revision note")?.status).toBe("done");
+    });
+  });
 });

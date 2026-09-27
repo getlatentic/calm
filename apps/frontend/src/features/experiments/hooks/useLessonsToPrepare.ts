@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { useAssessmentStatus } from "./useAssessmentStatus";
 import { useExperiments } from "./useExperiments";
 import { usePendingStudentNotes } from "./usePendingStudentNotes";
+import { useStudentNotesMade } from "./useStudentNotesMade";
 import { ExperimentSummary } from "../lib/experiments";
 import { buildLessonPrepSteps, summariseLessonPrep, LessonPrepStep } from "../services/lessonPrep";
 
@@ -24,6 +25,8 @@ export const useLessonsToPrepare = (teacherId?: string) => {
   const enabled = Boolean(teacherId);
   const experimentsQuery = useExperiments({ teacherId });
   const pendingNotesQuery = usePendingStudentNotes(enabled);
+  const notesMadeQuery = useStudentNotesMade(enabled);
+  const notesMade = notesMadeQuery.data;
 
   const planVersionIds = useMemo(
     () =>
@@ -55,7 +58,10 @@ export const useLessonsToPrepare = (teacherId?: string) => {
   const pending = useMemo<PreparedLesson[]>(() => {
     const assessmentFor = (pv: string | null | undefined) =>
       (pv && assessmentByPlan.get(pv)) || { ready: false, sent: false };
-    const notesFor = (pv: string | null | undefined) => (pv ? pendingNotesByPlan.get(pv) ?? 0 : 0);
+    const notesFor = (pv: string | null | undefined) => ({
+      made: pv ? (notesMade?.get(pv) ?? 0) : 0,
+      awaiting: pv ? (pendingNotesByPlan.get(pv) ?? 0) : 0,
+    });
 
     return (experimentsQuery.data ?? [])
       .filter((experiment) => {
@@ -65,7 +71,7 @@ export const useLessonsToPrepare = (teacherId?: string) => {
         const assessmentPending =
           Boolean(experiment.baseline_approved_by) &&
           !assessmentFor(experiment.plan_version_id).sent;
-        const studentNotesPending = notesFor(experiment.plan_version_id) > 0;
+        const studentNotesPending = notesFor(experiment.plan_version_id).awaiting > 0;
         return planIncomplete || notePending || assessmentPending || studentNotesPending;
       })
       .map((experiment) => {
@@ -77,7 +83,7 @@ export const useLessonsToPrepare = (teacherId?: string) => {
         const { doneCount, total, current } = summariseLessonPrep(steps);
         return { experiment, doneCount, total, current };
       });
-  }, [experimentsQuery.data, assessmentByPlan, pendingNotesByPlan]);
+  }, [experimentsQuery.data, assessmentByPlan, pendingNotesByPlan, notesMade]);
 
   return {
     pending,
