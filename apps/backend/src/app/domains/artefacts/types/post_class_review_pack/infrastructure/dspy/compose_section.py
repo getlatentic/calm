@@ -65,11 +65,14 @@ def composition_contract(base: type[dspy.Signature]) -> type[dspy.Signature]:
         dspy.OutputField(desc="True once the whole section is written into the draft."),
         type_=bool,
     )
-    return dspy.make_signature(
+    composed = dspy.make_signature(
         contract.fields,
         base.instructions + COMPOSITION_INSTRUCTIONS,
         signature_name=f"Compose{base.__name__}",
     )
+    if not (isinstance(composed, type) and issubclass(composed, dspy.Signature)):
+        raise TypeError(f"dspy.make_signature returned {composed!r}, not a Signature class")
+    return composed
 
 
 class ComposeSection(dspy.Module):
