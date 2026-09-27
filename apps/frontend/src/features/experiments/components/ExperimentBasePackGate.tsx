@@ -3,7 +3,7 @@ import { Link } from "@/shared/router";
 import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
 
-import { useCreateReviewNote, useFollowReviewNoteBuild } from "../hooks/useExperiments";
+import { useCreateReviewNote, useFollowExecution } from "../hooks/useExperiments";
 import type { ExperimentSummary } from "../lib/experiments";
 
 /**
@@ -26,7 +26,7 @@ export function ExperimentBasePackGate({ experiment }: { experiment: ExperimentS
   const buildFailed = /fail/i.test(experiment.h1_summary.latest_execution_status ?? "");
   const create = useCreateReviewNote(experiment.experiment_id);
   const building = buildStarted && !buildFailed && !readiness.base_pack_ready;
-  useFollowReviewNoteBuild(
+  useFollowExecution(
     experiment.experiment_id,
     building ? (experiment.h1_summary.latest_execution_id ?? null) : null,
   );

@@ -177,10 +177,11 @@ export const useFreezeExperimentPlan = (experimentId: string) => {
  * checklist advances once generation is queued.
  */
 /**
- * Follow the build of the class revision note while it runs, so the lesson page moves on to
- * its review as soon as it is ready. `executionId` is null when no build is running.
+ * Follow a conditioned execution while it runs, such as the build of the class revision note
+ * or a lab's P0/P1 generation, so its page refreshes as soon as it ends. `executionId` is null
+ * when there is none to follow.
  */
-export const useFollowReviewNoteBuild = (experimentId: string, executionId: string | null) => {
+export const useFollowExecution = (experimentId: string, executionId: string | null) => {
   const queryClient = useQueryClient();
   return useFollowJob(RUN_CONDITIONED_EXECUTION, executionId, () => {
     void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
