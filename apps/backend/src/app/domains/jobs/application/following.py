@@ -6,7 +6,7 @@ A job is followed by whoever asked for it; the operations roles may follow any.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.infra.jobs.models import Job, JobState
 from app.shared.auth import ROLE_ADMIN, ROLE_RESEARCH_MANAGER, Actor
 from app.shared.json_types import JsonObject
+from app.shared.time import as_utc
 
 _OPERATORS = frozenset({ROLE_ADMIN, ROLE_RESEARCH_MANAGER})
 
@@ -74,7 +75,4 @@ def _seen(job: Job) -> FollowedJob:
 
 
 def _utc(moment: datetime | None) -> datetime | None:
-    """MySQL's DATETIME carries no offset, so a stored value reads back naive. Both are UTC."""
-    if moment is None or moment.tzinfo is not None:
-        return moment
-    return moment.replace(tzinfo=timezone.utc)
+    return None if moment is None else as_utc(moment)

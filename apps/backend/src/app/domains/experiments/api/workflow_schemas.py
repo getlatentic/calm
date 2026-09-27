@@ -7,10 +7,11 @@ re-deriving the workflow client-side once it switches to this endpoint.
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
+
+from app.shared.schema_base import UtcDatetime
 
 WorkflowStatusKind = Literal[
     "done",
@@ -35,7 +36,7 @@ class WorkflowItemResponse(BaseModel):
     label: str
     status: WorkflowStatusKind
     count: str | None = None
-    timestamp: datetime | None = None
+    timestamp: UtcDatetime | None = None
     href: str | None = None
     action_label: str | None = None
     reason: str | None = None

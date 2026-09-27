@@ -1,4 +1,5 @@
 import { Link } from "@/shared/router";
+import { formatRelativeTime } from "@/shared/utils/relativeTime";
 
 import type {
   WorkflowItem,
@@ -25,21 +26,8 @@ const STATUS_TONE: Record<WorkflowStatusKind, string> = {
   not_applicable: "text-(--muted)",
 };
 
-function formatRelativeTime(iso: string | undefined): string | undefined {
-  if (!iso) return undefined;
-  const ts = Date.parse(iso);
-  if (Number.isNaN(ts)) return undefined;
-  const deltaSec = Math.floor((Date.now() - ts) / 1000);
-  if (deltaSec < 60) return "just now";
-  if (deltaSec < 3600) return `${Math.floor(deltaSec / 60)} min ago`;
-  if (deltaSec < 86400) return `${Math.floor(deltaSec / 3600)} hr ago`;
-  const days = Math.floor(deltaSec / 86400);
-  if (days < 30) return `${days} day${days === 1 ? "" : "s"} ago`;
-  return new Date(ts).toLocaleDateString();
-}
-
 function Row({ item, base }: { item: WorkflowItem; base: string }) {
-  const detailBits = [item.count, formatRelativeTime(item.timestamp ?? undefined), item.reason].filter(
+  const detailBits = [item.count, formatRelativeTime(item.timestamp), item.reason].filter(
     Boolean,
   );
   const detail = detailBits.length ? detailBits.join(" · ") : null;

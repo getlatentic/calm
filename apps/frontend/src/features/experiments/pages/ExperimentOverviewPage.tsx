@@ -2,6 +2,7 @@ import { Link } from "@/shared/router";
 
 import { Card } from "@/shared/components/ui/Card";
 import { Section } from "@/shared/components/ui/Section";
+import { formatRelativeTime, parseApiMoment } from "@/shared/utils/relativeTime";
 
 import { ConcludedRecordCard } from "../components/ConcludedRecordCard";
 import { ProvenanceSection } from "../components/ProvenanceSection";
@@ -45,20 +46,7 @@ function lastActivityIso(experiment: ExperimentDetail): string | undefined {
     .flatMap((execution) => [execution.updated_at, execution.created_at])
     .filter((value): value is string => Boolean(value));
   if (candidates.length === 0) return undefined;
-  return candidates.sort().slice(-1)[0];
-}
-
-function formatRelativeTime(iso: string | undefined): string | undefined {
-  if (!iso) return undefined;
-  const ts = Date.parse(iso);
-  if (Number.isNaN(ts)) return undefined;
-  const deltaSec = Math.floor((Date.now() - ts) / 1000);
-  if (deltaSec < 60) return "just now";
-  if (deltaSec < 3600) return `${Math.floor(deltaSec / 60)} min ago`;
-  if (deltaSec < 86400) return `${Math.floor(deltaSec / 3600)} hr ago`;
-  const days = Math.floor(deltaSec / 86400);
-  if (days < 30) return `${days} day${days === 1 ? "" : "s"} ago`;
-  return new Date(ts).toLocaleDateString();
+  return candidates.sort((a, b) => parseApiMoment(a) - parseApiMoment(b)).slice(-1)[0];
 }
 
 /**

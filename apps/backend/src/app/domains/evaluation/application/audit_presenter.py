@@ -33,6 +33,7 @@ from app.domains.evaluation.infrastructure.models import (
 )
 from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
 from app.shared.json_types import JsonObject
+from app.shared.time import as_utc
 
 
 class AuditPresentationExperiments(Protocol):
@@ -223,5 +224,7 @@ class AuditPresenter:
             "faithfulness": rating.faithfulness,
             "scope_correctness": rating.scope_correctness,
             "source_grounding_score": rating.source_grounding_score,
-            "submitted_at": rating.submitted_at.isoformat() if rating.submitted_at else None,
+            "submitted_at": (
+                as_utc(rating.submitted_at).isoformat() if rating.submitted_at else None
+            ),
         }

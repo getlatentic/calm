@@ -1,12 +1,10 @@
 from __future__ import annotations
 
-from datetime import datetime
-
 from pydantic import BaseModel, Field
 
 from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 from app.shared.json_types import JsonObject
-from app.shared.schema_base import StrictRequest
+from app.shared.schema_base import StrictRequest, UtcDatetime
 
 
 class ArtefactResponse(BaseModel):
@@ -21,8 +19,8 @@ class ArtefactResponse(BaseModel):
     manifest: JsonObject
     artefact_refs: JsonObject | None = None
     review_status: str | None = None
-    reviewed_at: datetime | None = None
-    created_at: datetime | None = None
+    reviewed_at: UtcDatetime | None = None
+    created_at: UtcDatetime | None = None
     # Optimistic-concurrency token: the client echoes this back on approve so a stale
     # approve (the pack was revised under the teacher) is rejected with 409.
     version: int | None = None
@@ -72,7 +70,7 @@ class StudentPackGenerationStatusResponse(BaseModel):
     attempt_number: int
     error_category: str | None = None
     produced_artefact_id: str | None = None
-    updated_at: datetime | None = None
+    updated_at: UtcDatetime | None = None
 
 
 class RegenerateStudentPackRequest(StrictRequest):

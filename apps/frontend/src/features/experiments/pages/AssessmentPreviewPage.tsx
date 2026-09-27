@@ -1,6 +1,7 @@
 import { Link } from "@/shared/router";
 import { useQuery } from "@tanstack/react-query";
 
+import { ClassTestText } from "@/shared/components/renderer/ClassTestText";
 import { Card } from "@/shared/components/ui/Card";
 
 import { useExperiment } from "../hooks/useExperiments";
@@ -105,17 +106,17 @@ export function AssessmentPreviewPage({ experimentId }: { experimentId: string }
               <ol className="space-y-3">
                 {objective.items.map((item, itemIndex) => (
                   <li key={item.item_id} className="border-l-2 border-(--line) pl-3">
-                    <p className="text-sm text-(--ink)">
-                      <span className="mr-2 font-mono text-xs text-(--muted)">
+                    <div className="flex items-baseline gap-2 text-sm text-(--ink)">
+                      <span className="font-mono text-xs text-(--muted)">
                         Q{itemIndex + 1}
                       </span>
-                      {item.stem}
-                    </p>
+                      <ClassTestText text={item.stem} />
+                    </div>
                     <ul className="mt-2 space-y-1 text-sm text-(--muted)">
                       {Object.entries(item.options).map(([key, value]) => (
-                        <li key={key}>
-                          <span className="mr-2 font-semibold text-(--ink)">{key}.</span>
-                          {value}
+                        <li key={key} className="flex gap-2">
+                          <span className="font-semibold text-(--ink)">{key}.</span>
+                          <ClassTestText text={value} />
                         </li>
                       ))}
                     </ul>

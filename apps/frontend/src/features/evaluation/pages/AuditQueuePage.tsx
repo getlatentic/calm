@@ -65,7 +65,7 @@ export function AuditQueuePage() {
         </h1>
         <p className="text-base leading-relaxed text-[color:var(--muted)]">
           Check whether each cited textbook source actually supports the generated excerpt. This is
-          a separate evidence layer from the reading-note quality ratings.
+          a separate evidence layer from the revision-note quality ratings.
         </p>
       </header>
 

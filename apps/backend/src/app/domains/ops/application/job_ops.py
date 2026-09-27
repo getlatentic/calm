@@ -5,7 +5,7 @@ Everything is one query on the jobs tables, so the panel's poll is cheap.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import func, select
@@ -14,17 +14,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import CONFIG
 from app.infra.jobs.claims import finish
 from app.infra.jobs.models import UNFINISHED, Job, JobRunner, JobState
-from app.shared.time import utc_now
+from app.shared.time import as_utc, utc_now
 
 #: A runner reports every ten seconds; one silent for three reports is taken to be gone.
 _RUNNER_SILENCE = timedelta(seconds=30)
 
 
 def _aware(moment: datetime | None) -> datetime | None:
-    """MySQL's DATETIME carries no offset, so a stored value reads back naive. Both are UTC."""
-    if moment is None or moment.tzinfo is not None:
-        return moment
-    return moment.replace(tzinfo=timezone.utc)
+    return None if moment is None else as_utc(moment)
 
 
 def _iso(moment: datetime | None) -> str | None:

@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from app.domains.artefacts.core.domain.types import ArtefactType
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import SessionPlan
-from app.shared.schema_base import StrictRequest
+from app.shared.schema_base import StrictRequest, UtcDatetime
 
 
 class PlanGenerateRequest(StrictRequest):
@@ -80,7 +79,7 @@ class PlanApproveResponse(BaseModel):
     plan_id: str
     version_id: str
     status: str
-    approved_at: datetime | None
+    approved_at: UtcDatetime | None
     approved_by: str | None
 
 
@@ -98,7 +97,7 @@ class PlanVersionSummary(BaseModel):
     topic: str | None = None
     subtopic: str | None = None
     status: str
-    approved_at: datetime | None = None
+    approved_at: UtcDatetime | None = None
     approved_by: str | None = None
-    created_at: datetime | None = None
+    created_at: UtcDatetime | None = None
     artefact_id: str | None = None
