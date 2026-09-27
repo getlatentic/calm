@@ -40,6 +40,11 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
         # LLM-backed generation endpoints can run for minutes.
         proxy_read_timeout 300s;
+        # Experiment progress streams over a WebSocket, which needs HTTP/1.1 and the
+        # client's upgrade headers passed on.
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $http_connection;
     }
 
     # No frontend lives here.
