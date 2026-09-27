@@ -16,6 +16,7 @@ from mcp import Client
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
+from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
 from app.domains.content_engine.infrastructure.engine import Engine, Request
 from app.domains.content_engine.infrastructure.harness.brief import CHECKER_PROMPT, WRITER_PROMPT
 from app.domains.content_engine.infrastructure.harness.opencode import (
@@ -29,7 +30,7 @@ from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.replay.application.recorder import GenerationLog
 from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over
 from tests.harness_script import SUMMARY, engine_script, tool_replies
-from tests.openai_stub import stub_model
+from tests.openai_stub import stub_model, tool_call
 
 pytestmark = pytest.mark.asyncio
 
@@ -93,3 +94,13 @@ async def test_the_relay_answers_only_its_token_and_offers_only_the_writers_tool
 
     assert refused.status_code == 401
     assert sorted(tool["name"] for tool in listed.json()["result"]["tools"]) == sorted(WRITER_TOOLS)
+
+
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="npm i -g opencode-ai@1.18.32")
+async def test_a_checker_answering_with_objects_for_strings_stops_rather_than_passing() -> None:
+    """Traced on gpt-oss: OpenCode did not hold its answer to the schema's list of strings."""
+    objects = tool_call("StructuredOutput", {"errors": [{"where": "s1", "error": "wrong"}]})
+    with stub_model(lambda body: objects) as (_, base_url):
+        checker = OpenCodeChecker(Model("stub-model", base_url, "k"))
+        with pytest.raises(CheckerStoppedError):
+            await checker.errors({}, {}, {})

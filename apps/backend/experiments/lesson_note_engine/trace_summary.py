@@ -9,7 +9,11 @@ from app.shared.json_types import JsonObject, JsonValue
 from experiments.lesson_note_engine.wire import Exchange
 
 _SHOWN = 400
-_SCHEMAS = re.compile(r"## part_schemas\n(.*?)(?:\n\n## |\Z)", re.DOTALL)
+#: The part schemas in a message, as a harness sends them or as DSPy's adapter writes them.
+_SCHEMAS = re.compile(
+    r"(?:## part_schemas|\[\[ ## part_schemas ## \]\])\n(.*?)(?:\n\n(?:## |\[\[ )|\Z)", re.DOTALL
+)
+_TEXT_CALLS = "[[ ## tool_calls ## ]]"
 _REFUSED = ("ERROR", "Error executing")
 
 
@@ -80,16 +84,26 @@ def _sent(request: JsonObject) -> list[str]:
     ]
 
 
+def _call(call: JsonObject) -> str:
+    """A native call, flagged when its arguments are not JSON and so cannot be run."""
+    arguments = str(call.get("arguments"))
+    try:
+        json.loads(arguments)
+        readable = ""
+    except json.JSONDecodeError as error:
+        readable = f" (NOT valid JSON: {error})"
+    return f"`{call.get('name')}` {_cut(arguments, 300)}{readable}"
+
+
 def _answered(exchange: Exchange) -> list[str]:
     if exchange.status != 200:
         return [f"- HTTP {exchange.status}: {_cut(exchange.response)}"]
     got = reply(exchange.response)
-    calls = [
-        f"`{call.get('name')}` {_cut(str(call.get('arguments')), 300)}"
-        for call in _objects(got["tool_calls"])
-    ]
+    written = _TEXT_CALLS in str(got["content"])
+    calls = [_call(call) for call in _objects(got["tool_calls"])]
     return [
         f"- native tool calls: {calls or 'none'}",
+        f"- tool calls written as text: {'yes' if written else 'no'}",
         f"- text: {_cut(str(got['content'])) or '(none)'}",
         f"- reasoning returned: {len(str(got['reasoning']))} characters",
         f"- usage: {json.dumps(got['usage'])}",
@@ -126,7 +140,7 @@ def _add_part(exchanges: list[Exchange]) -> str:
             function = _object(tool.get("function"))
             if str(function.get("name")).endswith("add_part"):
                 return json.dumps(function, indent=1)
-    return "(add_part was not offered)"
+    return "(no native tools: DSPy's adapter describes the tools in the prompt instead)"
 
 
 def summary(exchanges: list[Exchange]) -> str:

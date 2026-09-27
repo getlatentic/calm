@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.domain.types import Level
+from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
 from app.domains.content_engine.infrastructure.engine import (
     Engine,
     EngineIncompleteError,
@@ -38,7 +39,7 @@ class EngineGenerator:
             built = await self._engine.build(Request(type=type, plan_version_id=plan_version_id))
         except EngineRefusedError as error:
             raise ContentError(422, str(error)) from error
-        except (EngineIncompleteError, WriterStoppedError) as error:
+        except (EngineIncompleteError, WriterStoppedError, CheckerStoppedError) as error:
             raise ContentError(502, str(error)) from error
         # The engine stores the content in sessions of its own. Ending this session's
         # transaction lets its next read see the new row under repeatable read.

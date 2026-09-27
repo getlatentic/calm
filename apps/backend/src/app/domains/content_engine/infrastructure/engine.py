@@ -15,7 +15,7 @@ from mcp import Client
 from mcp.server import MCPServer
 from mcp.types import TextResourceContents
 
-from app.domains.content_engine.infrastructure.checker import unit_context
+from app.domains.content_engine.infrastructure.checker import CheckerStoppedError, unit_context
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError, text_of
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.replay.application.recorder import replay_context
@@ -125,7 +125,12 @@ class Engine:
                 # exception group, so it is kept and raised once the client has closed.
                 try:
                     outcome: Built | Exception = await self._run(client, request)
-                except (EngineRefusedError, EngineIncompleteError, WriterStoppedError) as error:
+                except (
+                    EngineRefusedError,
+                    EngineIncompleteError,
+                    WriterStoppedError,
+                    CheckerStoppedError,
+                ) as error:
                     outcome = error
         if isinstance(outcome, Exception):
             raise outcome

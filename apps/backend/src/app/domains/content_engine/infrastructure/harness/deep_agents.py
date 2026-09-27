@@ -6,6 +6,7 @@ the model is offered exactly the DSPy writer's tools and the loop is the only di
 
 from __future__ import annotations
 
+import json
 import typing
 from collections.abc import Sequence
 
@@ -28,14 +29,18 @@ from langgraph.errors import GraphRecursionError
 from mcp import Client
 from mcp.types import Tool
 
+from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
 from app.domains.content_engine.infrastructure.harness.brief import (
     CHECKER_PROMPT,
+    CHECKER_STEPS,
     WRITER_PROMPT,
     Verdict,
     checker_message,
     turns_for,
+    verdict_of,
     writer_message,
 )
+from app.domains.content_engine.infrastructure.harness.unreadable_calls import RefuseUnreadableCalls
 from app.domains.content_engine.infrastructure.writer import (
     WRITER_TOOLS,
     WriterStoppedError,
@@ -90,7 +95,10 @@ class DeepAgentsWriter:
         ]
         limit = ModelCallLimitMiddleware(run_limit=turns_for(draft), exit_behavior="error")
         agent = create_deep_agent(
-            self._model, tools, system_prompt=WRITER_PROMPT, middleware=[limit]
+            self._model,
+            tools,
+            system_prompt=WRITER_PROMPT,
+            middleware=(limit, RefuseUnreadableCalls()),
         )
         message = HumanMessage(writer_message(draft, lesson, feedback))
         try:
@@ -112,11 +120,30 @@ class DeepAgentsChecker:
         self, brief: JsonObject, unit: dict[str, object], part: JsonObject
     ) -> list[str]:
         """The part's real errors; empty when it has none."""
+        limit = ModelCallLimitMiddleware(run_limit=CHECKER_STEPS, exit_behavior="error")
         agent = create_deep_agent(
-            self._model, [], system_prompt=CHECKER_PROMPT, response_format=ToolStrategy(Verdict)
+            self._model,
+            [],
+            system_prompt=CHECKER_PROMPT,
+            response_format=ToolStrategy(Verdict),
+            middleware=(limit,),
         )
         message = HumanMessage(checker_message(brief, unit, part))
-        result = await agent.ainvoke({"messages": [message]}, self._config)
+        try:
+            result = await agent.ainvoke({"messages": [message]}, self._config)
+        except ModelCallLimitExceededError as error:
+            raise CheckerStoppedError(f"the checker gave no valid answer: {error}") from error
         verdict = result.get("structured_response")
-        found = verdict.errors if isinstance(verdict, Verdict) else []
-        return [error for error in found if error.strip()]
+        return verdict_of(
+            verdict.model_dump() if isinstance(verdict, Verdict) else _in_text(result)
+        )
+
+
+def _in_text(result: dict[str, object]) -> object:
+    """An answer the model wrote as text instead of calling its answer tool, when it is JSON."""
+    messages = result.get("messages")
+    last = messages[-1] if isinstance(messages, list) and messages else None
+    try:
+        return json.loads(last.text) if isinstance(last, AIMessage) else None
+    except json.JSONDecodeError:
+        return None

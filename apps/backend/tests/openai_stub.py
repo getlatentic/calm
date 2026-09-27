@@ -24,9 +24,12 @@ Reply = Callable[[dict[str, Any]], dict[str, Any]]
 USAGE = {"prompt_tokens": 120, "completion_tokens": 30, "total_tokens": 150}
 
 
-def tool_call(name: str, arguments: dict[str, Any], call_id: str = "call-1") -> dict[str, Any]:
-    """An assistant turn that calls one tool."""
-    function = {"name": name, "arguments": json.dumps(arguments)}
+def tool_call(
+    name: str, arguments: dict[str, Any] | str, call_id: str = "call-1"
+) -> dict[str, Any]:
+    """An assistant turn that calls one tool; arguments given as text are sent as they are."""
+    text = arguments if isinstance(arguments, str) else json.dumps(arguments)
+    function = {"name": name, "arguments": text}
     return {
         "role": "assistant",
         "content": "",

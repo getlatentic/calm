@@ -15,6 +15,7 @@ from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
+from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
 from app.domains.content_engine.infrastructure.engine import Engine, Request
 from app.domains.content_engine.infrastructure.harness.brief import CHECKER_PROMPT, WRITER_PROMPT
 from app.domains.content_engine.infrastructure.harness.chat_log import ChatModelLog
@@ -25,7 +26,7 @@ from app.domains.content_engine.infrastructure.harness.deep_agents import (
 from app.domains.content_engine.mcp.caller import as_the_app
 from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over
 from tests.harness_script import SUMMARY, engine_script, tool_replies
-from tests.openai_stub import USAGE, stub_model
+from tests.openai_stub import USAGE, answer, stub_model, tool_call
 
 pytestmark = pytest.mark.asyncio
 
@@ -103,3 +104,56 @@ async def test_the_model_is_offered_exactly_the_writers_tools_with_their_schemas
     }
     assert sorted(offered) == ["add_part", "read_draft", "revise_part"]
     assert all(offered[name] == _untitled(listed[name]) for name in offered)
+
+
+def _unreadable_first(body: dict[str, Any]) -> dict[str, Any]:
+    """The script, except that the writer's first call has arguments that are not JSON."""
+    if not any(m["role"] == "tool" for m in body["messages"]) and "add_part" in str(body):
+        return tool_call("add_part", '{"draft_id": "x", "part": "\\(x\\)"}', call_id="bad")
+    replies = [m for m in body["messages"] if m["role"] == "tool" and m["tool_call_id"] != "bad"]
+    return engine_script()(
+        {**body, "messages": [body["messages"][0], body["messages"][1], *replies]}
+    )
+
+
+async def test_a_call_whose_arguments_are_not_json_goes_back_to_the_writer(
+    db: AsyncSession,
+) -> None:
+    """Traced on gpt-oss: a revise_part with a bad escape ended the writer silently."""
+    await seed_lesson(db)
+    with stub_model(_unreadable_first) as (stub, base_url):
+        engine = Engine(lambda: server_over(db), lambda: DeepAgentsWriter(_model(base_url)))
+        built = await engine.build(Request(type=TYPE, plan_version_id=PLAN))
+
+    assert tool_replies(stub.requests)[0].startswith(
+        "ERROR: the arguments of add_part are not valid JSON"
+    )
+    record = await SqlAlchemyContentRecords().get(db, built.saved_as)
+    assert record is not None
+
+
+@pytest.mark.parametrize(
+    ("answered", "found"),
+    [(answer("[]"), []), (answer('["Step 2 is wrong."]'), ["Step 2 is wrong."])],
+)
+async def test_a_checker_that_answers_in_text_is_read_when_its_answer_is_a_list(
+    answered: dict[str, Any], found: list[str]
+) -> None:
+    with stub_model(lambda body: answered) as (_, base_url):
+        errors = await DeepAgentsChecker(_model(base_url)).errors({}, {}, {})
+
+    assert errors == found
+
+
+@pytest.mark.parametrize(
+    "answered",
+    [answer(""), tool_call("Verdict", {"errors": [{"where": "s1", "error": "wrong"}]})],
+    ids=["no answer", "objects for strings"],
+)
+async def test_a_checker_without_a_list_of_errors_stops_rather_than_passing(
+    answered: dict[str, Any],
+) -> None:
+    """Traced on gpt-oss: a required answer tool ignored, read as "no errors"."""
+    with stub_model(lambda body: answered) as (_, base_url):
+        with pytest.raises(CheckerStoppedError):
+            await DeepAgentsChecker(_model(base_url)).errors({}, {}, {})

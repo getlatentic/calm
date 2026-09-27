@@ -9,12 +9,15 @@ from __future__ import annotations
 
 from mcp import Client
 
+from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
 from app.domains.content_engine.infrastructure.harness.brief import (
     CHECKER_PROMPT,
+    CHECKER_STEPS,
     WRITER_PROMPT,
     Verdict,
     checker_message,
     turns_for,
+    verdict_of,
     writer_message,
 )
 from app.domains.content_engine.infrastructure.harness.opencode_server import Agent, served
@@ -23,14 +26,6 @@ from app.domains.content_engine.infrastructure.harness.relay import relayed
 from app.domains.content_engine.infrastructure.writer import WRITER_TOOLS, WriterStoppedError
 from app.domains.replay.application.recorder import Generation, GenerationLog, current_tags
 from app.shared.json_types import JsonObject, JsonValue
-
-
-class CheckerStoppedError(RuntimeError):
-    """The checker ended without an answer."""
-
-
-#: The checker answers once; a turn more lets OpenCode ask again for a malformed answer.
-CHECKER_STEPS = 3
 
 
 def _entries(value: JsonValue | None) -> list[JsonObject]:
@@ -137,7 +132,6 @@ class OpenCodeChecker(_Recorded):
             reply, steps = await session.run(checker_message(brief, unit, part), format=answer)
         self._record(steps)
         structured = _info(reply).get("structured")
-        found = structured.get("errors") if isinstance(structured, dict) else None
-        if not isinstance(found, list):
+        if structured is None:
             raise CheckerStoppedError(f"the checker gave no answer: {_failure(reply)}")
-        return [str(error) for error in found if str(error).strip()]
+        return verdict_of(structured)

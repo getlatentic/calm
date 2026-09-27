@@ -10,9 +10,9 @@ from __future__ import annotations
 import json
 
 import dspy
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
-from app.domains.content_engine.infrastructure.checker import CheckPart
+from app.domains.content_engine.infrastructure.checker import CheckerStoppedError, CheckPart
 from app.domains.content_engine.infrastructure.writer import WriteContent
 from app.shared.json_types import JsonObject
 
@@ -31,6 +31,10 @@ def _message(values: dict[str, object]) -> str:
         for name, value in values.items()
     )
 
+
+#: The checker's model calls: it answers once, and a turn more lets a harness ask again for
+#: a malformed answer. Past that it stops rather than asking forever.
+CHECKER_STEPS = 3
 
 #: The writer's system prompt: fill the draft with the tools, one part per unit.
 WRITER_PROMPT = _described(WriteContent)
@@ -71,3 +75,16 @@ class Verdict(BaseModel):
     errors: list[str] = Field(
         description=str(CheckPart.output_fields["errors"].json_schema_extra["desc"])
     )
+
+
+def verdict_of(answer: object) -> list[str]:
+    """The errors a checker's answer lists.
+
+    An answer the Verdict schema does not allow is refused rather than read as "no errors":
+    gpt-oss can ignore a required answer tool, or answer with objects where strings belong.
+    """
+    try:
+        verdict = Verdict.model_validate(answer if isinstance(answer, dict) else {"errors": answer})
+    except ValidationError as error:
+        raise CheckerStoppedError(f"the checker gave no list of errors: {answer!r:.300}") from error
+    return [error for error in verdict.errors if error.strip()]

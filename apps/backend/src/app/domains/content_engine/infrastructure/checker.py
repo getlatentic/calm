@@ -17,6 +17,10 @@ from app.shared.json_types import JsonObject
 _LESSON_FACTS = ("subject", "grade", "topic", "subtopic")
 
 
+class CheckerStoppedError(RuntimeError):
+    """The checker ended without an answer its schema allows."""
+
+
 class CheckPart(dspy.Signature):
     """Check one part of a draft for errors a teacher would have to correct.
 

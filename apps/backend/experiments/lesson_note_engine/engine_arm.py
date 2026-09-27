@@ -28,6 +28,7 @@ from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.wiring import build_content_service
 from app.domains.content_engine.application.content_destination import ContentDestination
 from app.domains.content_engine.application.drafting import DraftingService
+from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.drafts import SqlAlchemyDrafts
 from app.domains.content_engine.infrastructure.drawings import TexDrawings
@@ -224,7 +225,7 @@ async def engine_notes(
             engine = Engine(lambda: _server(db, blocks=blocks), lambda: rounds, loop.checker)
             try:
                 built = await engine.build(Request(str(chosen["type"]), plan_version_id=writable))
-            except (EngineIncompleteError, WriterStoppedError) as error:
+            except (EngineIncompleteError, WriterStoppedError, CheckerStoppedError) as error:
                 failed = _measures(harness, rounds, spend, perf_counter() - started)
                 return EngineRun(
                     {step.step_id: "" for step in plan.steps}, failed | {"failure": str(error)}
