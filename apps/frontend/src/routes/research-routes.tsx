@@ -61,7 +61,13 @@ function ExperimentOverviewRoute() {
 
 function HypothesisLabRoute({ hypothesis }: { hypothesis: "H1" | "H2" }) {
   const { experimentId = "" } = useParams();
-  return <ExperimentHypothesisLabPage experimentId={experimentId} hypothesis={hypothesis} />;
+  return (
+    <ExperimentHypothesisLabPage
+      key={`${experimentId}:${hypothesis}`}
+      experimentId={experimentId}
+      hypothesis={hypothesis}
+    />
+  );
 }
 
 function ExperimentParamRoute({
