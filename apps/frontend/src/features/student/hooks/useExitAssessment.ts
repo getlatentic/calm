@@ -11,6 +11,7 @@ import {
   submitExitAssessment,
   SurveyScale,
 } from "@/features/student/api/exitAssessment";
+import { isSurveyComplete } from "@/features/student/lib/surveyCompletion";
 
 /** Wizard step for the exit-assessment flow. */
 export type ExitAssessmentStep = "select" | "assess";
@@ -28,8 +29,8 @@ export type AssessmentAnswerField = {
 /** Per-objective survey (react-hook-form field): 1-5 per the learner-model spec. */
 export type AssessmentSurveyField = {
   lesson_objective_id: string;
-  confidence: SurveyScale;
-  perceived_difficulty: SurveyScale;
+  confidence: SurveyScale | null;
+  perceived_difficulty: SurveyScale | null;
 };
 
 /** The full react-hook-form value shape. */
@@ -37,7 +38,7 @@ export type AssessmentFormValues = {
   answers: AssessmentAnswerField[];
   survey: AssessmentSurveyField[];
   /** Session-level Interest + Affect (asked once for the whole session). */
-  session: { interest: SurveyScale; affect: SurveyScale };
+  session: { interest: SurveyScale | null; affect: SurveyScale | null };
 };
 
 /**
@@ -99,10 +100,10 @@ export const useExitAssessment = (
       ),
       survey: objectives.map((objective) => ({
         lesson_objective_id: objective.lesson_objective_id,
-        confidence: 3 as SurveyScale,
-        perceived_difficulty: 3 as SurveyScale,
+        confidence: null,
+        perceived_difficulty: null,
       })),
-      session: { interest: 3 as SurveyScale, affect: 3 as SurveyScale },
+      session: { interest: null, affect: null },
     }),
     [objectives]
   );
@@ -130,6 +131,15 @@ export const useExitAssessment = (
     }
     return out;
   }, [watchedAnswers]);
+
+  const [watchedSurvey, watchedSession] = useWatch({
+    control: form.control,
+    name: ["survey", "session"],
+  });
+  const surveyComplete = isSurveyComplete({
+    survey: watchedSurvey ?? [],
+    session: watchedSession ?? { interest: null, affect: null },
+  });
 
 
   // Step 1: answers only — graded immediately; the survey screen follows.
@@ -190,6 +200,7 @@ export const useExitAssessment = (
     isSubmitting: submitMutation.isPending,
     submitSurvey: surveyMutation.mutate,
     isSubmittingSurvey: surveyMutation.isPending,
+    surveyComplete,
     hasError: submitMutation.isError || surveyMutation.isError,
   };
 };
