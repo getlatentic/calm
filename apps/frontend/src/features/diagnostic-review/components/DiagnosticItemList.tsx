@@ -1,7 +1,8 @@
+import { ClassTestText } from "@/shared/components/renderer/ClassTestText";
 import { Badge } from "@/shared/components/ui/Badge";
 import { humaniseMisconceptionCode } from "@/shared/utils/misconception";
 
-import { usePlanObjectives } from "../hooks/usePlanObjectives";
+import { useReviewedPlan } from "../hooks/useReviewedPlan";
 import { objectiveLabel } from "../lib/objectiveLabel";
 import { DiagnosticItem } from "../types";
 
@@ -13,7 +14,7 @@ export function DiagnosticItemList({
   items: DiagnosticItem[];
   planVersionId: string;
 }) {
-  const objectives = usePlanObjectives(planVersionId).data ?? [];
+  const objectives = useReviewedPlan(planVersionId).data?.objectives ?? [];
 
   if (items.length === 0) {
     return (
@@ -38,7 +39,9 @@ export function DiagnosticItemList({
             </span>
             <Badge variant="outline">{item.difficulty}</Badge>
           </div>
-          <p className="mt-2 font-medium text-(--ink)">{item.stem}</p>
+          <div className="mt-2 font-medium text-(--ink)">
+            <ClassTestText text={item.stem} />
+          </div>
 
           <ul className="mt-3 space-y-1">
             {Object.entries(item.options).map(([key, text]) => {
@@ -52,7 +55,7 @@ export function DiagnosticItemList({
                   }`}
                 >
                   <span className="font-semibold">{key}.</span>
-                  <span>{text}</span>
+                  <ClassTestText text={text} />
                   {isCorrect ? <Badge variant="success">correct</Badge> : null}
                   {misconception ? (
                     <span className="text-xs text-(--muted)">
