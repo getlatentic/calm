@@ -129,8 +129,11 @@ if __name__ == "__main__":
 
     prepare_environment()
     from app.dspy_setup import configure_dspy
+    from app.infra.dspy_lm import set_sampling_override
 
     configure_dspy()
+    # A cached reply replays an earlier sample, so a repeated run would look reproducible.
+    set_sampling_override(cache=False)
     parser = argparse.ArgumentParser(description=__doc__)
     add_run_arguments(parser, stem_help="What this run compares, e.g. pre.")
     parser.add_argument(

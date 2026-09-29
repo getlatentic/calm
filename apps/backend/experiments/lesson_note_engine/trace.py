@@ -81,8 +81,11 @@ if __name__ == "__main__":
 
     prepare_environment()
     from app.dspy_setup import configure_dspy
+    from app.infra.dspy_lm import set_sampling_override
 
     configure_dspy()
+    # A cached reply replays an earlier sample, so a repeated run would look reproducible.
+    set_sampling_override(cache=False)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--harness", choices=[h.value for h in Harness], required=True)
     lesson = parser.add_mutually_exclusive_group(required=True)
