@@ -13,7 +13,7 @@ from mcp import Client
 from mcp.types import Tool
 
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
-from app.domains.content_engine.infrastructure.harness.acp import McpServer, Turn
+from app.domains.content_engine.infrastructure.harness.acp import Turn, http_server
 from app.domains.content_engine.infrastructure.harness.answer_tool import answering
 from app.domains.content_engine.infrastructure.harness.brief import (
     CHECKER_PROMPT,
@@ -77,7 +77,7 @@ class DshWriter(_Recorded):
             relayed(client, frozenset(WRITER_TOOLS)) as relay,
             dsh_run(self._model, WRITER_PROMPT) as run,
         ):
-            engine = McpServer("engine", relay.url, relay.headers())
+            engine = http_server("engine", relay.url, relay.headers())
             session = await run.agent.new_session(run.home, (engine,))
             turn = await run.agent.prompt(
                 session, writer_message(draft, lesson, feedback), model_calls=turns_for(draft)
@@ -97,7 +97,7 @@ class DshChecker(_Recorded):
             answering(VERDICT_TOOL) as (endpoint, answer),
             dsh_run(self._model, CHECKER_PROMPT) as run,
         ):
-            verdict = McpServer("answer", endpoint.url, endpoint.headers())
+            verdict = http_server("answer", endpoint.url, endpoint.headers())
             session = await run.agent.new_session(run.home, (verdict,))
             turn = await run.agent.prompt(
                 session,
