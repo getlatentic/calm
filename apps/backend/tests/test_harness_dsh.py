@@ -115,6 +115,22 @@ async def test_a_malformed_verdict_is_refused_and_the_corrected_one_kept() -> No
     assert "does not match the tool's schema" in tool_replies(stub.requests)[0]
 
 
+async def test_an_answer_in_text_the_schema_refuses_goes_back_and_the_next_one_is_kept() -> None:
+    """The answer tool never sees an answer written as text, so the checker sends it back."""
+
+    def reply(body: dict[str, Any]) -> dict[str, Any]:
+        if any("Your answer was refused" in str(m.get("content")) for m in body["messages"]):
+            return tool_call(_tools(body)[0], {"errors": ["s1 has no example"]})
+        return answer('[{"error": "no example", "location": "s1"}]')
+
+    with stub_model(reply) as (stub, base_url):
+        checker = DshChecker(DshModel("stub-model", base_url, "k"))
+        found = await checker.errors({}, {}, {})
+
+    assert found == ["s1 has no example"]
+    assert len(stub.requests) == 2
+
+
 async def test_a_writer_past_its_model_calls_is_stopped(db: AsyncSession) -> None:
     """The DSPy writer's ``max_iters`` holds here too: dsh sets no limit of its own.
 

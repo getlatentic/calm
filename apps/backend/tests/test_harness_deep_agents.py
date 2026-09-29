@@ -157,3 +157,23 @@ async def test_a_checker_without_a_list_of_errors_stops_rather_than_passing(
     with stub_model(lambda body: answered) as (_, base_url):
         with pytest.raises(CheckerStoppedError):
             await DeepAgentsChecker(_model(base_url)).errors({}, {}, {})
+
+
+def _refused(body: dict[str, Any]) -> bool:
+    return any("Your answer was refused" in str(m.get("content")) for m in body["messages"])
+
+
+async def test_an_answer_in_text_the_schema_refuses_goes_back_and_the_next_one_is_kept() -> None:
+    """Traced on gpt-oss: it ignored the required Verdict tool and wrote objects as text."""
+    objects = '[{"error": "no example", "location": "s1"}]'
+
+    def reply(body: dict[str, Any]) -> dict[str, Any]:
+        if _refused(body):
+            return tool_call("Verdict", {"errors": ["s1 has no example"]})
+        return answer(objects)
+
+    with stub_model(reply) as (stub, base_url):
+        errors = await DeepAgentsChecker(_model(base_url)).errors({}, {}, {})
+
+    assert errors == ["s1 has no example"]
+    assert len(stub.requests) == 2

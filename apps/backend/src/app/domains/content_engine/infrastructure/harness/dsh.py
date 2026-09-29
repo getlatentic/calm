@@ -13,7 +13,6 @@ import json
 from mcp import Client
 from mcp.types import Tool
 
-from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
 from app.domains.content_engine.infrastructure.harness.acp import Turn, http_server
 from app.domains.content_engine.infrastructure.harness.answer_tool import answering
 from app.domains.content_engine.infrastructure.harness.brief import (
@@ -21,7 +20,9 @@ from app.domains.content_engine.infrastructure.harness.brief import (
     CHECKER_STEPS,
     WRITER_PROMPT,
     Verdict,
+    answer_again,
     checker_message,
+    refusal,
     turns_for,
     verdict_of,
     writer_message,
@@ -100,12 +101,20 @@ class DshChecker(_Recorded):
         ):
             verdict = http_server("answer", endpoint.url, endpoint.headers())
             session = await run.agent.new_session(run.home, (verdict,))
+
+            def answered() -> bool:
+                return answer.arguments is not None
+
+            message = checker_message(brief, unit, part)
             turn = await run.agent.prompt(
-                session,
-                checker_message(brief, unit, part),
-                model_calls=CHECKER_STEPS,
-                done=lambda: answer.arguments is not None,
+                session, message, model_calls=CHECKER_STEPS, done=answered
             )
+            reason = None if answered() else refusal(_in_text(turn))
+            if reason is not None and turn.model_calls < CHECKER_STEPS:
+                left = CHECKER_STEPS - turn.model_calls
+                turn = await run.agent.prompt(
+                    session, answer_again(reason), model_calls=left, done=answered
+                )
             self._record(run)
         if answer.arguments is not None:
             return verdict_of(answer.arguments)
@@ -113,10 +122,8 @@ class DshChecker(_Recorded):
 
 
 def _in_text(turn: Turn) -> object:
-    """An answer the model wrote as text instead of calling its answer tool, when it is JSON."""
+    """An answer the model wrote as text instead of calling its answer tool: JSON, or the text."""
     try:
         return json.loads(turn.text)
-    except json.JSONDecodeError as error:
-        raise CheckerStoppedError(
-            f"the checker gave no answer ({_stopped(turn) or 'no tool call'})"
-        ) from error
+    except json.JSONDecodeError:
+        return turn.text or None

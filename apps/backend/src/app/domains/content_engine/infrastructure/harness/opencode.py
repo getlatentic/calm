@@ -15,7 +15,9 @@ from app.domains.content_engine.infrastructure.harness.brief import (
     CHECKER_STEPS,
     WRITER_PROMPT,
     Verdict,
+    answer_again,
     checker_message,
+    refusal,
     turns_for,
     verdict_of,
     writer_message,
@@ -130,7 +132,14 @@ class OpenCodeChecker(_Recorded):
         answer: JsonObject = {"type": "json_schema", "schema": Verdict.model_json_schema()}
         async with served(self._model, agent) as session:
             reply, steps = await session.run(checker_message(brief, unit, part), format=answer)
-        self._record(steps)
+            self._record(steps)
+            used = len(steps.each())
+            reason = refusal(_info(reply).get("structured"))
+            # OpenCode fixes an agent's step limit per prompt, so the answer sent back is
+            # asked for only while the checker has steps left, not capped at those left.
+            if reason is not None and used < CHECKER_STEPS:
+                reply, steps = await session.run(answer_again(reason), format=answer)
+                self._record(steps)
         structured = _info(reply).get("structured")
         if structured is None:
             raise CheckerStoppedError(f"the checker gave no answer: {_failure(reply)}")

@@ -86,6 +86,28 @@ class Verdict(BaseModel):
     errors: list[str] = Field(description=_desc(CheckPart.output_fields["errors"]))
 
 
+def refusal(answer: object) -> str | None:
+    """Why the Verdict schema refuses a checker's answer; nothing when it allows it."""
+    try:
+        Verdict.model_validate(answer if isinstance(answer, dict) else {"errors": answer})
+    except ValidationError as error:
+        return str(error)
+    return None
+
+
+def answer_again(reason: str) -> str:
+    """What a checker is told, once, after an answer the Verdict schema refused.
+
+    Each loop sends a refused answer back with the reason, as the engine's draft tools do a
+    refused part, within the checker's model calls.
+    """
+    return (
+        f"Your answer was refused: {reason}\n"
+        "Answer again with your answer tool. errors is a list of strings: each one a real "
+        "error, where it is, and the correction."
+    )
+
+
 def verdict_of(answer: object) -> list[str]:
     """The errors a checker's answer lists.
 

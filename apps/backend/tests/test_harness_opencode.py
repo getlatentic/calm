@@ -104,3 +104,19 @@ async def test_a_checker_answering_with_objects_for_strings_stops_rather_than_pa
         checker = OpenCodeChecker(Model("stub-model", base_url, "k"))
         with pytest.raises(CheckerStoppedError):
             await checker.errors({}, {}, {})
+
+
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="npm i -g opencode-ai@1.18.32")
+async def test_an_answer_the_schema_refuses_goes_back_and_the_next_one_is_kept() -> None:
+    """Traced on gpt-oss: OpenCode passed objects where the Verdict schema asks for strings."""
+
+    def reply(body: dict[str, Any]) -> dict[str, Any]:
+        refused = any("Your answer was refused" in str(m.get("content")) for m in body["messages"])
+        errors = ["s1 has no example"] if refused else [{"where": "s1", "error": "no example"}]
+        return tool_call("StructuredOutput", {"errors": errors})
+
+    with stub_model(reply) as (_, base_url):
+        checker = OpenCodeChecker(Model("stub-model", base_url, "k"))
+        errors = await checker.errors({}, {}, {})
+
+    assert errors == ["s1 has no example"]
