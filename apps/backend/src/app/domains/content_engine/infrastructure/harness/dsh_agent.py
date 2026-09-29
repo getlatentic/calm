@@ -1,7 +1,8 @@
 """DeepSeek Harness (``dsh``) for one run: its ACP agent, configured for that run alone.
 
 ``dsh --profile acp`` is booted with a patch that makes the generator its only model, turns
-off every tool of its own (shell, files, web, subagents, plans, goals, skills), its telemetry
+off every tool of its own (shell, files, web, subagents, plans, goals, and skills unless the run
+gives it some), its telemetry
 and its session titles, and makes the run's prompt the whole system prompt. Its home is a directory
 removed with the run, so nothing set up for dsh elsewhere reaches the model. The patch is
 JSON, which YAML reads as is.
@@ -13,16 +14,22 @@ import asyncio
 import json
 import os
 import tempfile
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Iterator, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
 from app.domains.content_engine.infrastructure.harness.acp import AcpAgent, launched
+from app.domains.content_engine.infrastructure.harness.workspace import (
+    WorkspaceSkill,
+    write_skills,
+)
 from app.shared.json_types import JsonObject
 
 #: The release the adapter was traced on: ``npm i -g @deepseek-ai/dsh@0.1.5-rc.3``.
 DSH_VERSION = "0.1.5-rc.3"
+#: The rows that read skills from the workspace and offer them to the model as a tool.
+SKILL_ROWS = ("skill", "skill-filesystem", "tool-skill")
 #: The profile rows the run turns off: every tool the DSPy writer lacks, and what would send
 #: the lesson elsewhere (telemetry) or spend on it (session titles).
 OFF = (
@@ -33,9 +40,7 @@ OFF = (
     "tool-jobs",
     "tool-fs",
     "tool-fs-search",
-    "skill",
-    "skill-filesystem",
-    "tool-skill",
+    *SKILL_ROWS,
     "tool-subagent-control",
     "tool-subagent-list-agents",
     "tool-subagent",
@@ -70,12 +75,14 @@ class DshModel:
     key: str
 
 
-def patch(model: DshModel, prompt: str, home: Path) -> list[JsonObject]:
+def patch(model: DshModel, prompt: str, home: Path, *, skills: bool = False) -> list[JsonObject]:
     """The overlay that configures the ACP profile for one run kept in ``home``.
 
-    A row's ``config`` replaces the profile's whole config for that row.
+    A row's ``config`` replaces the profile's whole config for that row. With ``skills`` the
+    rows that load skills from the workspace stay on.
     """
-    rows: list[JsonObject] = [{"id": row, "disabled": True} for row in OFF]
+    off = [row for row in OFF if not (skills and row in SKILL_ROWS)]
+    rows: list[JsonObject] = [{"id": row, "disabled": True} for row in off]
     route: JsonObject = {
         "apiKeyEnv": _KEY_ENV,
         "api": "openai-completions",
@@ -118,15 +125,21 @@ async def check_version() -> None:
 
 def _environment(home: Path, model: DshModel) -> dict[str, str]:
     kept = {name: value for name, value in os.environ.items() if not name.startswith("DSH_")}
-    return kept | {"DSH_HOME": str(home), "DSH_TELEMETRY_MODE": "OFF", _KEY_ENV: model.key}
+    return kept | {
+        "DSH_HOME": str(home),
+        "DSH_AGENTS_HOME": str(home / "agents"),
+        "DSH_TELEMETRY_MODE": "OFF",
+        _KEY_ENV: model.key,
+    }
 
 
 @dataclass(frozen=True)
 class Run:
-    """The agent of one run, and the folder its sessions are kept in."""
+    """The agent of one run, the folder its sessions are kept in, and the workspace it works in."""
 
     agent: AcpAgent
     home: Path
+    workspace: Path
 
     def model_calls(self) -> Iterator[JsonObject]:
         """Each model call of the run's sessions, as dsh logged it, with its token counts."""
@@ -140,13 +153,24 @@ class Run:
 
 
 @asynccontextmanager
-async def dsh_run(model: DshModel, prompt: str) -> AsyncIterator[Run]:
-    """Dsh's ACP agent for one run, stopped and its home removed when the block ends."""
+async def dsh_run(
+    model: DshModel, prompt: str, *, skills: Sequence[WorkspaceSkill] | None = None
+) -> AsyncIterator[Run]:
+    """Dsh's ACP agent for one run, stopped and its home removed when the block ends.
+
+    Sessions are opened in ``Run.workspace``. Given ``skills``, even none, the workspace holds
+    them as files and dsh loads them itself; otherwise dsh has no skills.
+    """
     await check_version()
     with tempfile.TemporaryDirectory(prefix="engine-dsh-") as folder:
         home = Path(folder)
+        workspace = home / "workspace"
+        workspace.mkdir()
+        write_skills(workspace, skills or ())
         overlay = home / "patch.yml"
-        overlay.write_text(json.dumps(patch(model, prompt, home)), encoding="utf-8")
+        overlay.write_text(
+            json.dumps(patch(model, prompt, home, skills=skills is not None)), encoding="utf-8"
+        )
         argv = ("dsh", "--profile", "acp", "--patch", str(overlay))
         async with launched(argv, env=_environment(home, model), cwd=home) as agent:
-            yield Run(agent, home)
+            yield Run(agent, home, workspace)

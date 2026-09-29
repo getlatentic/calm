@@ -13,7 +13,7 @@ import json
 import os
 import re
 import tempfile
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,6 +25,10 @@ from app.domains.content_engine.infrastructure.harness.opencode_session import (
     Model,
     Session,
 )
+from app.domains.content_engine.infrastructure.harness.workspace import (
+    WorkspaceSkill,
+    write_skills,
+)
 from app.shared.json_types import JsonObject
 
 #: The OpenCode release the adapter was traced on: ``npm i -g opencode-ai@1.18.32``.
@@ -34,6 +38,8 @@ OPENCODE_VERSION = "1.18.32"
 #: developer's OpenCode config, and the run's config reaches OpenCode in its environment.
 _CACHE = Path.home() / ".cache" / "lpcg-opencode"
 _PLUGIN = Path(__file__).with_name("opencode_prompt.js")
+#: The skill OpenCode ships with, which is not one the run's type pins.
+_BUILT_IN_SKILL = "customize-opencode"
 _LISTENING = re.compile(rb"listening on (http://127\.0\.0\.1:\d+)")
 
 
@@ -52,6 +58,8 @@ class Agent:
 
     def config(self) -> JsonObject:
         permission: JsonObject = {"*": "deny", **dict.fromkeys(self.allowed, "allow")}
+        if "skill" in self.allowed:
+            permission["skill"] = {"*": "allow", _BUILT_IN_SKILL: "deny"}
         agent: JsonObject = {"mode": "primary", "prompt": self.prompt, "steps": self.steps}
         agent["permission"] = permission
         if self.temperature is not None:
@@ -117,16 +125,27 @@ async def check_version() -> None:
 
 @asynccontextmanager
 async def served(
-    model: Model, agent: Agent, *, mcp: JsonObject | None = None, env: dict[str, str] | None = None
+    model: Model,
+    agent: Agent,
+    *,
+    mcp: JsonObject | None = None,
+    env: dict[str, str] | None = None,
+    skills: Sequence[WorkspaceSkill] = (),
 ) -> AsyncIterator[Session]:
-    """A session on a server of its own, stopped and removed when the block ends."""
+    """A session on a server of its own, started in a workspace holding ``skills``.
+
+    The server, its workspace and its home are stopped and removed when the block ends.
+    """
     await check_version()
     with tempfile.TemporaryDirectory(prefix="engine-opencode-") as folder:
         home = Path(folder)
+        workspace = home / "workspace"
+        workspace.mkdir()
+        write_skills(workspace, skills)
         environment = _environment(home, config(model, agent, mcp), model, agent) | (env or {})
         process = await asyncio.create_subprocess_exec(
             *("opencode", "serve", "--port", "0", "--hostname", "127.0.0.1"),
-            cwd=home,
+            cwd=workspace,
             env=environment,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.STDOUT,

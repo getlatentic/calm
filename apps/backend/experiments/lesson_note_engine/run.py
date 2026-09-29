@@ -13,7 +13,7 @@ from sqlalchemy import select
 
 from app.db.session import AsyncSessionLocal
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
-from app.domains.content_engine.infrastructure.harness.choice import Harness
+from app.domains.content_engine.infrastructure.harness.choice import Harness, SkillsMode
 from app.infra.dspy_lm import build_dspy_lm
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanStepView, SessionPlanView
@@ -61,6 +61,8 @@ class Condition:
     blocks: bool = True
     #: The loop the engine's writer and checker run on.
     harness: Harness = Harness.DSPY
+    #: Where the engine's writer gets the skills its type pins.
+    skills: SkillsMode = SkillsMode.PINNED
 
 
 async def _current(
@@ -88,6 +90,7 @@ async def _lesson(plan_version_id: str, folder: Path, condition: Condition) -> J
         candidate=condition.candidate,
         blocks=condition.blocks,
         harness=condition.harness,
+        skills=condition.skills,
     )
     notes: JsonObject = {
         "engine": {**engine.notes},
@@ -153,6 +156,12 @@ if __name__ == "__main__":
         help="The loop the engine's writer and checker run on",
     )
     parser.add_argument(
+        "--skills",
+        choices=[mode.value for mode in SkillsMode],
+        default=SkillsMode.PINNED.value,
+        help="Whether the writer gets its skills in the brief, or as files its harness loads",
+    )
+    parser.add_argument(
         "--without-blocks",
         action="store_true",
         help="Hide the plan's blocks from both arms, so neither sees content the plan carries",
@@ -167,5 +176,6 @@ if __name__ == "__main__":
         ),
         blocks=not arguments.without_blocks,
         harness=Harness(arguments.harness),
+        skills=SkillsMode(arguments.skills),
     )
     asyncio.run(main(arguments.label or "compare", arguments.resume, arguments.frozen, condition))

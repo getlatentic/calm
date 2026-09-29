@@ -7,6 +7,7 @@ checker's answer through its one tool, and the tokens recorded for every model c
 
 from __future__ import annotations
 
+import re
 import shutil
 from typing import Any
 
@@ -23,6 +24,7 @@ from app.domains.content_engine.infrastructure.engine import (
 )
 from app.domains.content_engine.infrastructure.harness.brief import (
     CHECKER_PROMPT,
+    NATIVE_SKILLS_WRITER_PROMPT,
     WRITER_PROMPT,
     turns_for,
 )
@@ -30,7 +32,7 @@ from app.domains.content_engine.infrastructure.harness.dsh import DshChecker, Ds
 from app.domains.content_engine.infrastructure.harness.dsh_agent import DshModel
 from app.domains.replay.application.recorder import GenerationLog
 from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over
-from tests.harness_script import SUMMARY, engine_script, tool_replies
+from tests.harness_script import SUMMARY, engine_script, skill_first, tool_replies
 from tests.openai_stub import answer, stub_model, tool_call
 
 pytestmark = [
@@ -155,3 +157,33 @@ async def test_a_writer_past_its_model_calls_is_stopped(db: AsyncSession) -> Non
 
     writes = [body for body in stub.requests if _system(body) == WRITER_PROMPT]
     assert len(writes) == (1 + RESUMES) * turns_for({"units": ["s1", "s2"]})
+
+
+async def test_native_skills_are_files_dsh_offers_and_loads_not_text_in_the_brief(
+    db: AsyncSession,
+) -> None:
+    await seed_lesson(db, skills=("show-the-working",))
+    log = CapturingLog()
+    with stub_model(skill_first("show-the-working")) as (stub, base_url):
+        model = DshModel("stub-model", base_url, "k")
+        engine = Engine(
+            lambda: server_over(db),
+            lambda: DshWriter(model, log, native_skills=True),
+            lambda: DshChecker(model, log),
+        )
+        built = await engine.build(Request(type=TYPE, plan_version_id=PLAN))
+
+    assert built.summary == SUMMARY
+    writes = [body for body in stub.requests if NATIVE_SKILLS_WRITER_PROMPT in _system(body)]
+    assert writes
+    assert "skill" in _tools(writes[0])
+    reminder = str(writes[0]["messages"][-1]["content"])
+    assert re.findall(r"^- `([^`]+)`", reminder, re.M) == ["show-the-working"]
+    assert "Work every example line by line" not in str(writes[0]["messages"][0])
+    loaded = [text for text in tool_replies(writes) if "Work every example line by line" in text]
+    assert loaded
+    workspaces = [
+        event["request"]["workspace"] for event in log.events if "workspace" in event["request"]
+    ]
+    assert workspaces
+    assert set(workspaces[0]["skills"]) == {"show-the-working"}

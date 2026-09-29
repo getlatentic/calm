@@ -13,6 +13,7 @@ from app.domains.content_engine.infrastructure.checker import CheckerStoppedErro
 from app.domains.content_engine.infrastructure.harness.brief import (
     CHECKER_PROMPT,
     CHECKER_STEPS,
+    NATIVE_SKILLS_WRITER_PROMPT,
     WRITER_PROMPT,
     Verdict,
     answer_again,
@@ -26,6 +27,11 @@ from app.domains.content_engine.infrastructure.harness.brief import (
 from app.domains.content_engine.infrastructure.harness.opencode_server import Agent, served
 from app.domains.content_engine.infrastructure.harness.opencode_session import Model, Steps
 from app.domains.content_engine.infrastructure.harness.relay import relayed
+from app.domains.content_engine.infrastructure.harness.workspace import (
+    manifest,
+    skills_in,
+    without_skills,
+)
 from app.domains.content_engine.infrastructure.writer import WRITER_TOOLS, WriterStoppedError
 from app.domains.replay.application.recorder import Generation, GenerationLog, current_tags
 from app.shared.json_types import JsonObject, JsonValue
@@ -53,15 +59,19 @@ def _elapsed_ms(info: JsonObject) -> float | None:
     return float(ended - started) if isinstance(started, int) and isinstance(ended, int) else None
 
 
-def _step(model: Model, message: JsonObject, tags: dict[str, object]) -> Generation:
+def _step(
+    model: Model, message: JsonObject, tags: dict[str, object], workspace: JsonObject | None
+) -> Generation:
     """One assistant message of the session, with the tokens OpenCode counted for it."""
     info = _info(message)
     tokens = info.get("tokens")
-    request = {
+    request: JsonObject = {
         "harness": "opencode",
         "message_id": info.get("id"),
         "parent_id": info.get("parentID"),
     }
+    if workspace is not None:
+        request["workspace"] = workspace
     response = {
         "parts": message.get("parts"),
         "finish": info.get("finish"),
@@ -76,13 +86,13 @@ class _Recorded:
         self._model = model
         self._log = log
 
-    def _record(self, steps: Steps) -> None:
+    def _record(self, steps: Steps, workspace: JsonObject | None = None) -> None:
         """Log every model call of the session: OpenCode makes one assistant message each."""
         if self._log is None:
             return
         tags = current_tags()
         for step in steps.each():
-            self._log.record(_step(self._model, step, tags))
+            self._log.record(_step(self._model, step, tags, workspace))
 
 
 def _answer(reply: JsonObject) -> object:
@@ -102,16 +112,27 @@ def _failure(reply: JsonObject) -> str:
 
 class OpenCodeWriter(_Recorded):
     def __init__(
-        self, model: Model, log: GenerationLog | None = None, *, temperature: float | None = None
+        self,
+        model: Model,
+        log: GenerationLog | None = None,
+        *,
+        temperature: float | None = None,
+        native_skills: bool = False,
     ) -> None:
+        """With ``native_skills`` the skills are files in the workspace, found by OpenCode."""
         super().__init__(model, log)
         self._temperature = temperature
+        self._native_skills = native_skills
 
     async def write(
         self, client: Client, draft: JsonObject, lesson: JsonObject, *, feedback: str
     ) -> str:
         """Fill the draft through ``client``. Returns the writer's summary of what it did."""
-        agent = Agent(WRITER_PROMPT, turns_for(draft), ("engine_*",), self._temperature)
+        skills = skills_in(draft) if self._native_skills else []
+        prompt = NATIVE_SKILLS_WRITER_PROMPT if self._native_skills else WRITER_PROMPT
+        allowed = ("engine_*", "skill") if self._native_skills else ("engine_*",)
+        agent = Agent(prompt, turns_for(draft), allowed, self._temperature)
+        given = without_skills(draft) if self._native_skills else draft
         async with relayed(client, frozenset(WRITER_TOOLS)) as relay:
             mcp: JsonObject = {
                 "type": "remote",
@@ -120,9 +141,9 @@ class OpenCodeWriter(_Recorded):
                 "enabled": True,
             }
             token = {"ENGINE_RELAY_TOKEN": relay.token}
-            async with served(self._model, agent, mcp=mcp, env=token) as session:
-                reply, steps = await session.run(writer_message(draft, lesson, feedback))
-        self._record(steps)
+            async with served(self._model, agent, mcp=mcp, env=token, skills=skills) as session:
+                reply, steps = await session.run(writer_message(given, lesson, feedback))
+        self._record(steps, manifest(skills) if self._native_skills else None)
         if _failure(reply):
             raise WriterStoppedError(f"the writer stopped: {_failure(reply)}")
         return _text(reply)

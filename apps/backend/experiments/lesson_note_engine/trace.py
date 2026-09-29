@@ -24,7 +24,7 @@ from pathlib import Path
 
 from app.db.metadata import target_metadata
 from app.db.session import engine as db_engine
-from app.domains.content_engine.infrastructure.harness.choice import Harness
+from app.domains.content_engine.infrastructure.harness.choice import Harness, SkillsMode
 from app.infra.dspy_lm import build_dspy_lm, custom_endpoint
 from app.shared.session_plan_view import SessionPlanView
 from experiments.lesson_note_engine.engine_arm import engine_notes
@@ -59,7 +59,7 @@ async def _seeded() -> SessionPlanView:
     return SessionPlanView.model_validate(SESSION_PLAN)
 
 
-async def main(harness: Harness, plan_version_id: str | None) -> None:
+async def main(harness: Harness, skills: SkillsMode, plan_version_id: str | None) -> None:
     upstream = _upstream()
     plan = await _plan(plan_version_id) if plan_version_id else await _seeded()
     prepare = None if plan_version_id else seed_lesson
@@ -67,7 +67,7 @@ async def main(harness: Harness, plan_version_id: str | None) -> None:
         os.environ["GENERATOR_API_BASE"] = base_url
         lm = build_dspy_lm()
         run = await engine_notes(
-            plan, plan_version_id or PLAN, lm, harness=harness, prepare=prepare
+            plan, plan_version_id or PLAN, lm, harness=harness, skills=skills, prepare=prepare
         )
     label, folder = open_run(HERE / "runs", stem=f"trace-{harness.value}", resume=None)
     _write(folder, proxy.exchanges, run.measures)
@@ -88,8 +88,13 @@ if __name__ == "__main__":
     set_sampling_override(cache=False)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--harness", choices=[h.value for h in Harness], required=True)
+    parser.add_argument(
+        "--skills", choices=[m.value for m in SkillsMode], default=SkillsMode.PINNED.value
+    )
     lesson = parser.add_mutually_exclusive_group(required=True)
     lesson.add_argument("--plan-version", help="One lesson's plan version ID")
     lesson.add_argument("--seeded", action="store_true", help="The tests' two-step lesson")
     arguments = parser.parse_args()
-    asyncio.run(main(Harness(arguments.harness), arguments.plan_version))
+    asyncio.run(
+        main(Harness(arguments.harness), SkillsMode(arguments.skills), arguments.plan_version)
+    )

@@ -50,6 +50,23 @@ CHECKER_STEPS = 3
 #: The writer's system prompt: fill the draft with the tools, one part per unit.
 WRITER_PROMPT = _described(WriteContent)
 
+_BRIEF_SKILLS = "follow every\nskill the brief gives, each where its use_when says it applies."
+_OWN_SKILLS = (
+    "follow every skill you have, each where its description says it applies: load a skill "
+    "with your skill tool before you write a part it applies to."
+)
+
+
+def _with_skills_found_by_the_harness(prompt: str) -> str:
+    """The writer's prompt for a harness that finds the skills itself, not in the brief."""
+    if _BRIEF_SKILLS not in prompt:
+        raise ValueError("the writer's instructions no longer say where the skills come from")
+    return prompt.replace(_BRIEF_SKILLS, _OWN_SKILLS)
+
+
+#: The writer's system prompt when the harness loads the skills, not the brief.
+NATIVE_SKILLS_WRITER_PROMPT = _with_skills_found_by_the_harness(WRITER_PROMPT)
+
 #: The checker's system prompt: work the part through and list its real errors.
 CHECKER_PROMPT = _described(CheckPart)
 

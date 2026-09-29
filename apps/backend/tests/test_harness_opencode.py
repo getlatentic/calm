@@ -18,7 +18,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
 from app.domains.content_engine.infrastructure.engine import Engine, Request
-from app.domains.content_engine.infrastructure.harness.brief import CHECKER_PROMPT, WRITER_PROMPT
+from app.domains.content_engine.infrastructure.harness.brief import (
+    CHECKER_PROMPT,
+    NATIVE_SKILLS_WRITER_PROMPT,
+    WRITER_PROMPT,
+)
 from app.domains.content_engine.infrastructure.harness.opencode import (
     OpenCodeChecker,
     OpenCodeWriter,
@@ -29,7 +33,7 @@ from app.domains.content_engine.infrastructure.writer import WRITER_TOOLS
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.replay.application.recorder import GenerationLog
 from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over
-from tests.harness_script import SUMMARY, engine_script, tool_replies
+from tests.harness_script import SUMMARY, engine_script, skill_first, tool_replies
 from tests.openai_stub import answer, stub_model, tool_call
 
 pytestmark = pytest.mark.asyncio
@@ -133,3 +137,37 @@ async def test_a_verdict_written_as_text_is_read_when_the_model_ignores_the_answ
 
     assert errors == ["the classwork question has no answer"]
     assert len(stub.requests) == 1
+
+
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="npm i -g opencode-ai@1.18.32")
+async def test_native_skills_are_files_opencode_offers_and_loads_not_text_in_the_brief(
+    db: AsyncSession,
+) -> None:
+    await seed_lesson(db, skills=("show-the-working",))
+    log = CapturingLog()
+    with stub_model(skill_first("show-the-working")) as (stub, base_url):
+        model = Model("stub-model", base_url, "k")
+        engine = Engine(
+            lambda: server_over(db),
+            lambda: OpenCodeWriter(model, log, native_skills=True),
+            lambda: OpenCodeChecker(model, log),
+        )
+        built = await engine.build(Request(type=TYPE, plan_version_id=PLAN))
+
+    assert built.summary == SUMMARY
+    writes = [
+        body for body in stub.requests if _system(body).startswith(NATIVE_SKILLS_WRITER_PROMPT)
+    ]
+    assert writes
+    listed = _system(writes[0])[len(NATIVE_SKILLS_WRITER_PROMPT) :]
+    assert "<name>show-the-working</name>" in listed
+    assert "customize-opencode" not in listed
+    assert "skill" in [tool["function"]["name"] for tool in writes[0]["tools"]]
+    assert "Work every example line by line" not in str(writes[0]["messages"])
+    loaded = [text for text in tool_replies(writes) if "Work every example line by line" in text]
+    assert loaded
+    workspaces = [
+        event["request"]["workspace"] for event in log.events if "workspace" in event["request"]
+    ]
+    assert workspaces
+    assert set(workspaces[0]["skills"]) == {"show-the-working"}

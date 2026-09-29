@@ -43,6 +43,15 @@ class Harness(str, Enum):
     DEEPSEEK = "dsh"
 
 
+class SkillsMode(str, Enum):
+    """Where the writer gets the skills its type pins."""
+
+    #: In the brief, as text, on every call.
+    PINNED = "pinned"
+    #: As files in the workspace the harness starts in, which it loads as it needs them.
+    NATIVE = "native"
+
+
 #: The loop the app's engine runs. DSPy until an experiment says otherwise (#208).
 ENGINE_HARNESS = Harness.DSPY
 
@@ -72,33 +81,47 @@ def _deep_agents() -> Loop:
     )
 
 
-def _opencode() -> Loop:
+def _opencode(skills: SkillsMode) -> Loop:
     def model() -> Model:
         return Model(*generator_route())
 
     log = GenerationLog() if CONFIG.replay_logging else None
     temperature = sampling_settings().get("temperature")
     heat = float(temperature) if isinstance(temperature, (int, float)) else None
+    native = skills is SkillsMode.NATIVE
     return Loop(
-        lambda: OpenCodeWriter(model(), log, temperature=heat),
+        lambda: OpenCodeWriter(model(), log, temperature=heat, native_skills=native),
         lambda: OpenCodeChecker(model(), log, temperature=heat),
     )
 
 
-def _dsh() -> Loop:
+def _dsh(skills: SkillsMode) -> Loop:
     def model() -> DshModel:
         return DshModel(*generator_route())
 
     log = GenerationLog() if CONFIG.replay_logging else None
-    return Loop(lambda: DshWriter(model(), log), lambda: DshChecker(model(), log))
+    native = skills is SkillsMode.NATIVE
+    return Loop(
+        lambda: DshWriter(model(), log, native_skills=native), lambda: DshChecker(model(), log)
+    )
 
 
-def loop_for(harness: Harness = ENGINE_HARNESS, *, lm: dspy.BaseLM | None = None) -> Loop:
-    """The writer and checker of ``harness``; ``lm`` is DSPy's model, when it is given."""
+def loop_for(
+    harness: Harness = ENGINE_HARNESS,
+    *,
+    lm: dspy.BaseLM | None = None,
+    skills: SkillsMode = SkillsMode.PINNED,
+) -> Loop:
+    """The writer and checker of ``harness``; ``lm`` is DSPy's model, when it is given.
+
+    Only OpenCode and dsh load skills from a workspace; asking it of another loop is an error.
+    """
+    if skills is SkillsMode.NATIVE and harness not in (Harness.OPENCODE, Harness.DEEPSEEK):
+        raise ValueError(f"{harness.value} does not load skills from a workspace")
     if harness is Harness.DEEP_AGENTS:
         return _deep_agents()
     if harness is Harness.OPENCODE:
-        return _opencode()
+        return _opencode(skills)
     if harness is Harness.DEEPSEEK:
-        return _dsh()
+        return _dsh(skills)
     return _dspy(lm)

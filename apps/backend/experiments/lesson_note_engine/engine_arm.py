@@ -38,7 +38,7 @@ from app.domains.content_engine.infrastructure.engine import (
     Request,
     Writer,
 )
-from app.domains.content_engine.infrastructure.harness.choice import Harness, loop_for
+from app.domains.content_engine.infrastructure.harness.choice import Harness, SkillsMode, loop_for
 from app.domains.content_engine.infrastructure.lessons import SqlAlchemyLessons
 from app.domains.content_engine.infrastructure.planning import LessonPlanning
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError
@@ -166,9 +166,12 @@ class EngineRun:
     measures: JsonObject
 
 
-def _measures(harness: Harness, rounds: _Rounds, spend: Spend, seconds: float) -> JsonObject:
+def _measures(
+    harness: Harness, skills: SkillsMode, rounds: _Rounds, spend: Spend, seconds: float
+) -> JsonObject:
     return {
         "harness": harness.value,
+        "skills": skills.value,
         "rounds": rounds.count,
         "calls": spend.calls,
         "prompt_tokens": spend.prompt_tokens,
@@ -197,6 +200,7 @@ async def engine_notes(
     candidate: JsonObject | None = None,
     blocks: bool = True,
     harness: Harness = Harness.DSPY,
+    skills: SkillsMode = SkillsMode.PINNED,
     prepare: Callable[[AsyncSession], Awaitable[None]] | None = None,
 ) -> EngineRun:
     """The notes written with ``candidate``'s type and spec on ``harness``'s loop.
@@ -206,7 +210,7 @@ async def engine_notes(
     ``prepare`` runs first in the transaction, such as to seed a lesson a trace writes.
     """
     chosen = candidate or CANDIDATE
-    loop, started = loop_for(harness, lm=lm), perf_counter()
+    loop, started = loop_for(harness, lm=lm, skills=skills), perf_counter()
     async with _rolled_back() as db:
         if prepare is not None:
             await prepare(db)
@@ -216,6 +220,7 @@ async def engine_notes(
                 kind="lesson_note_comparison",
                 arm="engine",
                 harness=harness.value,
+                skills=skills.value,
                 correlation_id=plan_version_id,
             ),
             metered() as spend,
@@ -226,11 +231,11 @@ async def engine_notes(
             try:
                 built = await engine.build(Request(str(chosen["type"]), plan_version_id=writable))
             except (EngineIncompleteError, WriterStoppedError, CheckerStoppedError) as error:
-                failed = _measures(harness, rounds, spend, perf_counter() - started)
+                failed = _measures(harness, skills, rounds, spend, perf_counter() - started)
                 return EngineRun(
                     {step.step_id: "" for step in plan.steps}, failed | {"failure": str(error)}
                 )
-    measures = _measures(harness, rounds, spend, perf_counter() - started)
+    measures = _measures(harness, skills, rounds, spend, perf_counter() - started)
     return EngineRun(_notes(built.content), measures | {"failure": None})
 
 

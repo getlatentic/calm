@@ -68,7 +68,10 @@ def part(title: str) -> JsonObject:
     return {"title": title, "examples": [{"problem": "1/4 + 2/4", "solution": "3/4"}]}
 
 
-async def seed_lesson(db: AsyncSession, *, concluded: bool = False) -> None:
+async def seed_lesson(
+    db: AsyncSession, *, concluded: bool = False, skills: tuple[str, ...] = ()
+) -> None:
+    """The lesson and its type; ``skills`` are the seeded skills the type's spec pins."""
     await (await db.connection()).run_sync(seed_content_registry)
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
     db.add_all(
@@ -96,13 +99,16 @@ async def seed_lesson(db: AsyncSession, *, concluded: bool = False) -> None:
         ]
     )
     await db.flush()
+    pinned: JsonObject = (
+        {"skills": [{"skill": slug, "revision": 1} for slug in skills]} if skills else {}
+    )
     await build_content_catalogue().register(
         db,
         slug=TYPE,
         label="Worked examples",
         audience=Audience.LEARNER,
         made_from_a_plan_version=True,
-        spec_fields=SPEC,
+        spec_fields=SPEC | pinned,
         created_by="Researcher",
     )
     if concluded:

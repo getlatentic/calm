@@ -16,6 +16,7 @@ from app.domains.content_engine.infrastructure.harness.answer_tool import answer
 from app.domains.content_engine.infrastructure.harness.brief import (
     CHECKER_PROMPT,
     CHECKER_STEPS,
+    NATIVE_SKILLS_WRITER_PROMPT,
     WRITER_PROMPT,
     Verdict,
     answer_again,
@@ -28,6 +29,11 @@ from app.domains.content_engine.infrastructure.harness.brief import (
 )
 from app.domains.content_engine.infrastructure.harness.dsh_agent import DshModel, Run, dsh_run
 from app.domains.content_engine.infrastructure.harness.relay import relayed
+from app.domains.content_engine.infrastructure.harness.workspace import (
+    manifest,
+    skills_in,
+    without_skills,
+)
 from app.domains.content_engine.infrastructure.writer import WRITER_TOOLS, WriterStoppedError
 from app.domains.replay.application.recorder import Generation, GenerationLog, current_tags
 from app.shared.json_types import JsonObject
@@ -52,13 +58,19 @@ class _Recorded:
         self._model = model
         self._log = log
 
-    def _record(self, run: Run) -> None:
+    def _record(self, run: Run, workspace: JsonObject | None = None) -> None:
         """Log every model call of the run, with the tokens dsh counted for it."""
         if self._log is None:
             return
         tags = current_tags()
         for call in run.model_calls():
-            request = {"harness": "dsh", "turn": call.get("turn"), "step": call.get("step")}
+            request: JsonObject = {
+                "harness": "dsh",
+                "turn": call.get("turn"),
+                "step": call.get("step"),
+            }
+            if workspace is not None:
+                request["workspace"] = workspace
             response = {"message": call.get("message")}
             model = f"openai/{self._model.id}"
             self._log.record(Generation(model, dict(tags), request, response, None, _usage(call)))
@@ -70,20 +82,30 @@ def _stopped(turn: Turn) -> str:
 
 
 class DshWriter(_Recorded):
+    def __init__(
+        self, model: DshModel, log: GenerationLog | None = None, *, native_skills: bool = False
+    ) -> None:
+        """With ``native_skills`` the skills are files in the workspace, found by dsh."""
+        super().__init__(model, log)
+        self._native_skills = native_skills
+
     async def write(
         self, client: Client, draft: JsonObject, lesson: JsonObject, *, feedback: str
     ) -> str:
         """Fill the draft through ``client``. Returns the writer's summary of what it did."""
+        skills = skills_in(draft) if self._native_skills else None
+        prompt = NATIVE_SKILLS_WRITER_PROMPT if self._native_skills else WRITER_PROMPT
+        given = without_skills(draft) if self._native_skills else draft
         async with (
             relayed(client, frozenset(WRITER_TOOLS)) as relay,
-            dsh_run(self._model, WRITER_PROMPT) as run,
+            dsh_run(self._model, prompt, skills=skills) as run,
         ):
             engine = http_server("engine", relay.url, relay.headers())
-            session = await run.agent.new_session(run.home, (engine,))
+            session = await run.agent.new_session(run.workspace, (engine,))
             turn = await run.agent.prompt(
-                session, writer_message(draft, lesson, feedback), model_calls=turns_for(draft)
+                session, writer_message(given, lesson, feedback), model_calls=turns_for(draft)
             )
-            self._record(run)
+            self._record(run, manifest(skills) if skills is not None else None)
         if _stopped(turn):
             raise WriterStoppedError(f"the writer stopped: {_stopped(turn)}")
         return turn.text
@@ -99,7 +121,7 @@ class DshChecker(_Recorded):
             dsh_run(self._model, CHECKER_PROMPT) as run,
         ):
             verdict = http_server("answer", endpoint.url, endpoint.headers())
-            session = await run.agent.new_session(run.home, (verdict,))
+            session = await run.agent.new_session(run.workspace, (verdict,))
 
             def answered() -> bool:
                 return answer.arguments is not None

@@ -19,6 +19,8 @@ TURNS: list[tuple[str, dict[str, Any]]] = [
     ("s2", part("B")),
 ]
 SUMMARY = "Wrote both steps."
+#: The call id of a writer's load of a skill, which is not one of its writes.
+SKILL_CALL = "call-skill"
 
 
 def _tools(body: dict[str, Any]) -> list[str]:
@@ -33,7 +35,10 @@ def _draft_id(body: dict[str, Any]) -> str:
 
 
 def _write(body: dict[str, Any], add_part: str) -> dict[str, Any]:
-    done = sum(message["role"] == "tool" for message in body["messages"])
+    done = sum(
+        message["role"] == "tool" and message.get("tool_call_id") != SKILL_CALL
+        for message in body["messages"]
+    )
     if done >= len(TURNS):
         return answer(SUMMARY)
     unit_id, attempt = TURNS[done]
@@ -48,6 +53,21 @@ def engine_script() -> Reply:
         if add_part is not None:
             return _write(body, add_part)
         return tool_call(tools[0], {"errors": []})
+
+    return reply
+
+
+def skill_first(skill: str) -> Reply:
+    """The engine script for a writer that loads ``skill`` with its skill tool before writing."""
+    script = engine_script()
+
+    def reply(body: dict[str, Any]) -> dict[str, Any]:
+        tools = _tools(body)
+        loaded = any(message.get("tool_call_id") == SKILL_CALL for message in body["messages"])
+        skill_tool = next((name for name in tools if name == "skill"), None)
+        if skill_tool is not None and not loaded:
+            return tool_call(skill_tool, {"name": skill}, call_id=SKILL_CALL)
+        return script(body)
 
     return reply
 
