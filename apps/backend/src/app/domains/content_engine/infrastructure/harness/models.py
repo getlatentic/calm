@@ -32,12 +32,15 @@ def generator_chat_model() -> ChatOpenAI:
     """Chat completions, as DSPy's LM calls them, with native tool calls."""
     model, base_url, key = generator_route()
     temperature = sampling_settings().get("temperature")
-    return ChatOpenAI(
-        model=model,
-        base_url=base_url,
-        api_key=SecretStr(key),
-        timeout=LLM_REQUEST_TIMEOUT_SECONDS,
-        max_retries=LLM_RATE_LIMIT_RETRIES,
-        use_responses_api=False,
-        temperature=float(temperature) if isinstance(temperature, (int, float)) else None,
+    # Validated from its aliases: type checkers disagree on which names the constructor takes.
+    return ChatOpenAI.model_validate(
+        {
+            "model": model,
+            "base_url": base_url,
+            "api_key": SecretStr(key),
+            "timeout": LLM_REQUEST_TIMEOUT_SECONDS,
+            "max_retries": LLM_RATE_LIMIT_RETRIES,
+            "use_responses_api": False,
+            "temperature": float(temperature) if isinstance(temperature, (int, float)) else None,
+        }
     )

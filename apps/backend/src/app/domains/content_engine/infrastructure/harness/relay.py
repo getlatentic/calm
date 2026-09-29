@@ -52,7 +52,7 @@ def relay_server(client: Client, names: frozenset[str]) -> Server:
     async def list_tools(
         ctx: ServerRequestContext, params: PaginatedRequestParams | None
     ) -> ListToolsResult:
-        listed = await opened_in.run(asyncio.ensure_future, client.list_tools())
+        listed = await asyncio.create_task(client.list_tools(), context=opened_in)
         return ListToolsResult(tools=[tool for tool in listed.tools if tool.name in names])
 
     async def call_tool(ctx: ServerRequestContext, params: CallToolRequestParams) -> CallToolResult:
@@ -60,7 +60,7 @@ def relay_server(client: Client, names: frozenset[str]) -> Server:
             refusal = TextContent(type="text", text=f"there is no tool {params.name}")
             return CallToolResult(content=[refusal], is_error=True)
         call = client.call_tool(params.name, params.arguments or {})
-        return await opened_in.run(asyncio.ensure_future, call)
+        return await asyncio.create_task(call, context=opened_in)
 
     return Server("content-engine", on_list_tools=list_tools, on_call_tool=call_tool)
 

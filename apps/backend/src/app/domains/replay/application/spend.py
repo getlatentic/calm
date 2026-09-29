@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import contextlib
 import contextvars
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 
 
@@ -26,19 +26,25 @@ class Spend:
         self.completion_tokens += completion
 
 
-def _count(usage: Mapping[str, object], *names: str) -> int:
-    return sum(value for name in names if isinstance(value := usage.get(name), int))
+def _whole(counts: Iterable[object]) -> int:
+    return sum(count for count in counts if isinstance(count, int))
 
 
 def billed(usage: Mapping[str, object]) -> tuple[int, int]:
     """Prompt and completion tokens, from any of the ways a call's usage is reported."""
     if "prompt_tokens" in usage or "input_tokens" in usage:
-        return _count(usage, "prompt_tokens", "input_tokens"), _count(
-            usage, "completion_tokens", "output_tokens"
+        return _whole(usage.get(n) for n in ("prompt_tokens", "input_tokens")), _whole(
+            usage.get(n) for n in ("completion_tokens", "output_tokens")
         )
     cache = usage.get("cache")
-    cached = _count(cache, "read", "write") if isinstance(cache, Mapping) else 0
-    return _count(usage, "input") + cached, _count(usage, "output", "reasoning")
+    cached = (
+        _whole(count for kind, count in cache.items() if kind in ("read", "write"))
+        if isinstance(cache, Mapping)
+        else 0
+    )
+    return _whole([usage.get("input")]) + cached, _whole(
+        usage.get(n) for n in ("output", "reasoning")
+    )
 
 
 _meter: contextvars.ContextVar[Spend | None] = contextvars.ContextVar("spend", default=None)

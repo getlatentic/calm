@@ -11,16 +11,27 @@ import json
 
 import dspy
 from pydantic import BaseModel, Field, ValidationError
+from pydantic.fields import FieldInfo
 
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError, CheckPart
 from app.domains.content_engine.infrastructure.writer import WriteContent
 from app.shared.json_types import JsonObject
 
 
+def _desc(field: FieldInfo) -> str:
+    """What a DSPy field says it holds."""
+    extra = field.json_schema_extra
+    desc = (
+        next((v for k, v in extra.items() if k == "desc"), None)
+        if isinstance(extra, dict)
+        else None
+    )
+    return desc if isinstance(desc, str) else ""
+
+
 def _described(signature: type[dspy.Signature]) -> str:
     fields = "\n".join(
-        f"- {name}: {field.json_schema_extra.get('desc', '')}"
-        for name, field in signature.input_fields.items()
+        f"- {name}: {_desc(field)}" for name, field in signature.input_fields.items()
     )
     return f"{signature.instructions}\n\nThe message gives these inputs:\n{fields}"
 
@@ -72,9 +83,7 @@ def turns_for(draft: JsonObject) -> int:
 class Verdict(BaseModel):
     """The checker's answer, as the DSPy checker's output field describes it."""
 
-    errors: list[str] = Field(
-        description=str(CheckPart.output_fields["errors"].json_schema_extra["desc"])
-    )
+    errors: list[str] = Field(description=_desc(CheckPart.output_fields["errors"]))
 
 
 def verdict_of(answer: object) -> list[str]:

@@ -17,8 +17,11 @@ from deepagents import (
     create_deep_agent,
     register_harness_profile,
 )
-from langchain.agents.middleware import ModelCallLimitMiddleware
-from langchain.agents.middleware.model_call_limit import ModelCallLimitExceededError
+from langchain.agents.middleware import AgentMiddleware, ModelCallLimitMiddleware
+from langchain.agents.middleware.model_call_limit import (
+    ModelCallLimitExceededError,
+    ModelCallLimitState,
+)
 from langchain.agents.structured_output import ToolStrategy
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.messages import AIMessage, HumanMessage
@@ -93,12 +96,12 @@ class DeepAgentsWriter:
         tools: list[BaseTool] = [
             _bridged(client, t) for t in listed.tools if t.name in WRITER_TOOLS
         ]
-        limit = ModelCallLimitMiddleware(run_limit=turns_for(draft), exit_behavior="error")
+        middleware: list[AgentMiddleware[ModelCallLimitState[None], None]] = [
+            ModelCallLimitMiddleware(run_limit=turns_for(draft), exit_behavior="error"),
+            RefuseUnreadableCalls[ModelCallLimitState[None]](),
+        ]
         agent = create_deep_agent(
-            self._model,
-            tools,
-            system_prompt=WRITER_PROMPT,
-            middleware=(limit, RefuseUnreadableCalls()),
+            self._model, tools, system_prompt=WRITER_PROMPT, middleware=middleware
         )
         message = HumanMessage(writer_message(draft, lesson, feedback))
         try:

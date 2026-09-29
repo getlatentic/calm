@@ -168,7 +168,7 @@ extend-immutable-calls = [
 # untyped defs and tighten per-module as the burn-down proceeds. (ty is also
 # wired via `npm run type-check`; mypy is the deeper second opinion.) ---
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.11"
 # An agent workspace is scratch, not source. The harness arm copies
 # `check_sections.py` into every draw's directory, and mypy reads each copy as
 # another definition of the same module and stops before checking anything.
