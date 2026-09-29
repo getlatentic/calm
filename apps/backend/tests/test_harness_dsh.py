@@ -99,6 +99,22 @@ async def test_a_checker_answering_with_objects_for_strings_stops_rather_than_pa
             await checker.errors({}, {}, {})
 
 
+async def test_a_malformed_verdict_is_refused_and_the_corrected_one_kept() -> None:
+    """Traced on gpt-oss: it answered with objects where the schema asks for strings."""
+
+    def reply(body: dict[str, Any]) -> dict[str, Any]:
+        refused = any(m["role"] == "tool" for m in body["messages"])
+        errors = ["s1 has no example"] if refused else [{"where": "s1", "error": "no example"}]
+        return tool_call(_tools(body)[0], {"errors": errors}, call_id=f"call-{refused}")
+
+    with stub_model(reply) as (stub, base_url):
+        checker = DshChecker(DshModel("stub-model", base_url, "k"))
+        found = await checker.errors({}, {}, {})
+
+    assert found == ["s1 has no example"]
+    assert "does not match the tool's schema" in tool_replies(stub.requests)[0]
+
+
 async def test_a_writer_past_its_model_calls_is_stopped(db: AsyncSession) -> None:
     """The DSPy writer's ``max_iters`` holds here too: dsh sets no limit of its own.
 

@@ -2,7 +2,8 @@
 
 The writer reaches the draft through the relay, so the model is offered the DSPy writer's
 three tools and nothing else. dsh has no structured output, so the checker answers through
-a tool of one call, as DeepAgents' and OpenCode's checkers do.
+a tool of one call, as DeepAgents' and OpenCode's checkers do; a verdict its schema does not
+allow is refused there, and the model may answer again.
 """
 
 from __future__ import annotations
@@ -94,7 +95,7 @@ class DshChecker(_Recorded):
     ) -> list[str]:
         """The part's real errors; empty when it has none."""
         async with (
-            answering(VERDICT_TOOL) as (endpoint, answer),
+            answering(VERDICT_TOOL, Verdict) as (endpoint, answer),
             dsh_run(self._model, CHECKER_PROMPT) as run,
         ):
             verdict = http_server("answer", endpoint.url, endpoint.headers())
