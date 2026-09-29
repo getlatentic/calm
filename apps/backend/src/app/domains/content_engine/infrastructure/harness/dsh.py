@@ -97,7 +97,7 @@ class DshWriter(_Recorded):
         prompt = NATIVE_SKILLS_WRITER_PROMPT if self._native_skills else WRITER_PROMPT
         given = without_skills(draft) if self._native_skills else draft
         async with (
-            relayed(client, frozenset(WRITER_TOOLS)) as relay,
+            relayed(client, frozenset(WRITER_TOOLS), skills_hidden=self._native_skills) as relay,
             dsh_run(self._model, prompt, skills=skills) as run,
         ):
             engine = http_server("engine", relay.url, relay.headers())

@@ -133,7 +133,9 @@ class OpenCodeWriter(_Recorded):
         allowed = ("engine_*", "skill") if self._native_skills else ("engine_*",)
         agent = Agent(prompt, turns_for(draft), allowed, self._temperature)
         given = without_skills(draft) if self._native_skills else draft
-        async with relayed(client, frozenset(WRITER_TOOLS)) as relay:
+        async with relayed(
+            client, frozenset(WRITER_TOOLS), skills_hidden=self._native_skills
+        ) as relay:
             mcp: JsonObject = {
                 "type": "remote",
                 "url": relay.url,

@@ -98,7 +98,9 @@ class PiWriter(_Recorded):
         skills = skills_in(draft) if self._native_skills else None
         prompt = NATIVE_SKILLS_WRITER_PROMPT if self._native_skills else WRITER_PROMPT
         given = without_skills(draft) if self._native_skills else draft
-        async with relayed(client, frozenset(WRITER_TOOLS)) as relay:
+        async with relayed(
+            client, frozenset(WRITER_TOOLS), skills_hidden=self._native_skills
+        ) as relay:
             engine = McpServer("engine", relay.url, relay.headers(), WRITER_TOOLS)
             async with pi_run(
                 self._model, prompt, [engine], model_calls=turns_for(draft), skills=skills
