@@ -12,6 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content_engine.infrastructure.engine import Engine, Request, Writer
 from app.domains.content_engine.infrastructure.harness.deep_agents import DeepAgentsWriter
+from app.domains.content_engine.infrastructure.harness.dsh import DshWriter
+from app.domains.content_engine.infrastructure.harness.dsh_agent import DshModel
 from app.domains.content_engine.infrastructure.harness.opencode import OpenCodeWriter
 from app.domains.content_engine.infrastructure.harness.opencode_session import Model
 from experiments.lesson_note_engine.trace_summary import summary
@@ -32,12 +34,26 @@ def _opencode(base_url: str) -> Writer:
     return OpenCodeWriter(Model("stub-model", base_url, "k"))
 
 
-@pytest.mark.parametrize("writer", [_deep_agents, _opencode], ids=["deepagents", "opencode"])
+def _dsh(base_url: str) -> Writer:
+    return DshWriter(DshModel("stub-model", base_url, "k"))
+
+
+#: The program each writer's loop runs in, when it runs in one of its own.
+_INSTALLS = {
+    _opencode: ("opencode", "npm i -g opencode-ai@1.18.32"),
+    _dsh: ("dsh", "npm i -g @deepseek-ai/dsh@0.1.5-rc.3"),
+}
+
+
+@pytest.mark.parametrize(
+    "writer", [_deep_agents, _opencode, _dsh], ids=["deepagents", "opencode", "dsh"]
+)
 async def test_a_traced_draft_shows_the_tool_calls_and_refusals_on_the_wire(
     db: AsyncSession, writer: Callable[[str], Writer]
 ) -> None:
-    if writer is _opencode and shutil.which("opencode") is None:
-        pytest.skip("npm i -g opencode-ai@1.18.32")
+    program, install = _INSTALLS.get(writer, ("", ""))
+    if program and shutil.which(program) is None:
+        pytest.skip(install)
     await seed_lesson(db)
     with stub_model(engine_script()) as (_, stub_url):
         async with recording(stub_url.removesuffix("/v1")) as (proxy, base_url):

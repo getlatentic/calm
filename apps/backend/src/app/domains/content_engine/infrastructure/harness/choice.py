@@ -1,4 +1,4 @@
-"""Which loop the engine writes and checks with: DSPy's, DeepAgents' or OpenCode's.
+"""Which loop the engine writes and checks with: DSPy's, DeepAgents', OpenCode's or dsh's.
 
 The loop is an experimental condition, so it is chosen in code, where a run records it,
 not in an environment a run cannot record.
@@ -20,6 +20,8 @@ from app.domains.content_engine.infrastructure.harness.deep_agents import (
     DeepAgentsChecker,
     DeepAgentsWriter,
 )
+from app.domains.content_engine.infrastructure.harness.dsh import DshChecker, DshWriter
+from app.domains.content_engine.infrastructure.harness.dsh_agent import DshModel
 from app.domains.content_engine.infrastructure.harness.models import (
     generator_chat_model,
     generator_route,
@@ -38,6 +40,7 @@ class Harness(str, Enum):
     DSPY = "dspy"
     DEEP_AGENTS = "deepagents"
     OPENCODE = "opencode"
+    DEEPSEEK = "dsh"
 
 
 #: The loop the app's engine runs. DSPy until an experiment says otherwise (#208).
@@ -82,10 +85,20 @@ def _opencode() -> Loop:
     )
 
 
+def _dsh() -> Loop:
+    def model() -> DshModel:
+        return DshModel(*generator_route())
+
+    log = GenerationLog() if CONFIG.replay_logging else None
+    return Loop(lambda: DshWriter(model(), log), lambda: DshChecker(model(), log))
+
+
 def loop_for(harness: Harness = ENGINE_HARNESS, *, lm: dspy.BaseLM | None = None) -> Loop:
     """The writer and checker of ``harness``; ``lm`` is DSPy's model, when it is given."""
     if harness is Harness.DEEP_AGENTS:
         return _deep_agents()
     if harness is Harness.OPENCODE:
         return _opencode()
+    if harness is Harness.DEEPSEEK:
+        return _dsh()
     return _dspy(lm)

@@ -14,7 +14,8 @@ _SCHEMAS = re.compile(
     r"(?:## part_schemas|\[\[ ## part_schemas ## \]\])\n(.*?)(?:\n\n(?:## |\[\[ )|\Z)", re.DOTALL
 )
 _TEXT_CALLS = "[[ ## tool_calls ## ]]"
-_REFUSED = ("ERROR", "Error executing")
+#: How a refusal starts, as each loop words it: dsh puts "Error: " before the server's text.
+_REFUSED = ("ERROR", "Error executing", "Error: Error executing")
 
 
 def _cut(text: str, limit: int = _SHOWN) -> str:

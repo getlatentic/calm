@@ -1,0 +1,125 @@
+"""The engine with DeepSeek Harness as its writer's and checker's loop, against a stub endpoint.
+
+dsh runs in its own process, spoken to over ACP, and reaches the draft through the relay. What
+is asserted is what reaches the endpoint: the prompt and tools, the refusal as returned, the
+checker's answer through its one tool, and the tokens recorded for every model call.
+"""
+
+from __future__ import annotations
+
+import shutil
+from typing import Any
+
+import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
+from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
+from app.domains.content_engine.infrastructure.engine import (
+    RESUMES,
+    Engine,
+    EngineIncompleteError,
+    Request,
+)
+from app.domains.content_engine.infrastructure.harness.brief import (
+    CHECKER_PROMPT,
+    WRITER_PROMPT,
+    turns_for,
+)
+from app.domains.content_engine.infrastructure.harness.dsh import DshChecker, DshWriter
+from app.domains.content_engine.infrastructure.harness.dsh_agent import DshModel
+from app.domains.replay.application.recorder import GenerationLog
+from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over
+from tests.harness_script import SUMMARY, engine_script, tool_replies
+from tests.openai_stub import answer, stub_model, tool_call
+
+pytestmark = [
+    pytest.mark.asyncio,
+    pytest.mark.skipif(shutil.which("dsh") is None, reason="npm i -g @deepseek-ai/dsh@0.1.5-rc.3"),
+]
+
+
+class CapturingLog(GenerationLog):
+    def __init__(self) -> None:
+        self.events: list[dict[str, Any]] = []
+
+    def _persist(self, **fields: Any) -> None:
+        self.events.append(fields)
+
+
+def _system(body: dict[str, Any]) -> str:
+    return "\n".join(str(m["content"]) for m in body["messages"] if m["role"] == "system")
+
+
+def _tools(body: dict[str, Any]) -> list[str]:
+    return sorted(tool["function"]["name"] for tool in body.get("tools") or [])
+
+
+async def test_dsh_writes_and_checks_a_draft_through_the_engine(db: AsyncSession) -> None:
+    await seed_lesson(db)
+    log = CapturingLog()
+    with stub_model(engine_script()) as (stub, base_url):
+        model = DshModel("stub-model", base_url, "k")
+        engine = Engine(
+            lambda: server_over(db), lambda: DshWriter(model, log), lambda: DshChecker(model, log)
+        )
+        built = await engine.build(Request(type=TYPE, plan_version_id=PLAN))
+
+    assert built.summary == SUMMARY
+    record = await SqlAlchemyContentRecords().get(db, built.saved_as)
+    assert record is not None
+    assert [s["part"]["title"] for s in record.manifest["sections"]] == ["A", "B"]
+    writes = [body for body in stub.requests if _system(body) == WRITER_PROMPT]
+    checks = [body for body in stub.requests if _system(body) == CHECKER_PROMPT]
+    assert (len(writes), len(checks), len(stub.requests)) == (4, 2, 6)
+    assert _tools(writes[0]) == [
+        "mcp__engine__add_part",
+        "mcp__engine__read_draft",
+        "mcp__engine__revise_part",
+    ]
+    assert _tools(checks[0]) == ["mcp__answer__give_verdict"]
+    assert "examples: is required" in tool_replies(writes)[0]
+    assert [event["token_usage"]["input_tokens"] for event in log.events] == [120] * 6
+
+
+async def test_a_checker_that_never_answers_stops_rather_than_passing() -> None:
+    with stub_model(lambda body: answer("Looks fine to me.")) as (_, base_url):
+        checker = DshChecker(DshModel("stub-model", base_url, "k"))
+        with pytest.raises(CheckerStoppedError):
+            await checker.errors({}, {}, {})
+
+
+async def test_a_checker_answering_with_objects_for_strings_stops_rather_than_passing() -> None:
+    def reply(body: dict[str, Any]) -> dict[str, Any]:
+        return tool_call(_tools(body)[0], {"errors": [{"where": "s1", "error": "wrong"}]})
+
+    with stub_model(reply) as (_, base_url):
+        checker = DshChecker(DshModel("stub-model", base_url, "k"))
+        with pytest.raises(CheckerStoppedError):
+            await checker.errors({}, {}, {})
+
+
+async def test_a_writer_past_its_model_calls_is_stopped(db: AsyncSession) -> None:
+    """The DSPy writer's ``max_iters`` holds here too: dsh sets no limit of its own.
+
+    A stopped writer is resumed ``RESUMES`` times, each run stopped at the same limit.
+    """
+    await seed_lesson(db)
+
+    def reads_forever(body: dict[str, Any]) -> dict[str, Any]:
+        tools = _tools(body)
+        read = next((name for name in tools if name.endswith("read_draft")), None)
+        if read is None:
+            return tool_call(tools[0], {"errors": []})
+        return tool_call(read, {"draft_id": "x"}, call_id=f"call-{len(body['messages'])}")
+
+    with stub_model(reads_forever) as (stub, base_url):
+        model = DshModel("stub-model", base_url, "k")
+        engine = Engine(
+            lambda: server_over(db), lambda: DshWriter(model), lambda: DshChecker(model)
+        )
+        with pytest.raises(EngineIncompleteError):
+            await engine.build(Request(type=TYPE, plan_version_id=PLAN))
+
+    writes = [body for body in stub.requests if _system(body) == WRITER_PROMPT]
+    assert len(writes) == (1 + RESUMES) * turns_for({"units": ["s1", "s2"]})
