@@ -7,7 +7,10 @@ returned, and the tokens recorded for every model call.
 
 from __future__ import annotations
 
+import json
 import shutil
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 import httpx
@@ -16,6 +19,7 @@ from mcp import Client
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.domain.skills import Skill, SkillFile
+from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
 from app.domains.content_engine.infrastructure.engine import Engine, Request
@@ -30,12 +34,14 @@ from app.domains.content_engine.infrastructure.harness.opencode import (
 )
 from app.domains.content_engine.infrastructure.harness.opencode_server import Model
 from app.domains.content_engine.infrastructure.harness.relay import relayed
-from app.domains.content_engine.infrastructure.writer import WRITER_TOOLS
+from app.domains.content_engine.infrastructure.tools import WRITER_TOOLS, Source, mounted
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.replay.application.recorder import GenerationLog
-from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over
+from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over, writer_client
+from tests.external_server import external_server
 from tests.harness_script import (
     SUMMARY,
+    calls_first,
     engine_script,
     reads_reference_first,
     skill_first,
@@ -96,8 +102,9 @@ async def test_the_relay_answers_only_its_token_and_offers_only_the_writers_tool
     accept = {"Accept": "application/json, text/event-stream"}
     with as_the_app():
         async with (
-            Client(server_over(db)) as client,
-            relayed(client, frozenset(WRITER_TOOLS)) as relay,
+            Client(server_over(db)) as base,
+            writer_client(base) as client,
+            relayed(client) as relay,
         ):
             async with httpx.AsyncClient() as http:
                 refused = await http.post(relay.url, json=listing, headers=accept)
@@ -221,3 +228,42 @@ async def test_opencode_reads_only_the_skill_files_it_was_given(db: AsyncSession
         await engine.build(Request(type=TYPE, plan_version_id=PLAN))
 
     assert "prevents you from using this specific tool call" in tool_replies(stub.requests)[0]
+
+
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="npm i -g opencode-ai@1.18.32")
+async def test_opencode_reaches_an_external_tool_the_type_lists_and_never_sees_its_token(
+    db: AsyncSession,
+) -> None:
+    async with external_server() as external:
+        maths = {
+            "server": "maths",
+            "url": external.url,
+            "tools": ["solve"],
+            "secret": "MATHS_TOKEN",
+        }
+        await seed_lesson(db, mcp=(maths,))
+
+        @asynccontextmanager
+        async def externals(slug: str) -> AsyncIterator[list[Source]]:
+            spec = await build_content_catalogue().current(db, slug)
+            async with mounted(spec.mcp, {"MATHS_TOKEN": "s3cret-token"}) as sources:
+                yield sources
+
+        script = calls_first("engine_maths__solve", {"number": 21})
+        with stub_model(script) as (stub, base_url):
+            model = Model("stub-model", base_url, "k")
+            engine = Engine(
+                lambda: server_over(db),
+                lambda: OpenCodeWriter(model),
+                lambda: OpenCodeChecker(model),
+                externals,
+            )
+            built = await engine.build(Request(type=TYPE, plan_version_id=PLAN))
+
+    assert built.summary == SUMMARY
+    offered = [[t["function"]["name"] for t in body.get("tools") or []] for body in stub.requests]
+    writes = [names for names in offered if "engine_maths__solve" in names]
+    assert writes
+    assert any("the answer is 42" in text for text in tool_replies(stub.requests))
+    assert "s3cret-token" not in json.dumps(stub.requests)
+    assert set(external.seen) == {"Bearer s3cret-token"}

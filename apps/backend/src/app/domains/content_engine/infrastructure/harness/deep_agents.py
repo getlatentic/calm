@@ -49,7 +49,6 @@ from app.domains.content_engine.infrastructure.harness.brief import (
 )
 from app.domains.content_engine.infrastructure.harness.unreadable_calls import RefuseUnreadableCalls
 from app.domains.content_engine.infrastructure.writer import (
-    WRITER_TOOLS,
     WriterStoppedError,
     text_of,
 )
@@ -97,9 +96,7 @@ class DeepAgentsWriter:
     ) -> str:
         """Fill the draft through ``client``. Returns the writer's summary of what it did."""
         listed = await client.list_tools()
-        tools: list[BaseTool] = [
-            _bridged(client, t) for t in listed.tools if t.name in WRITER_TOOLS
-        ]
+        tools: list[BaseTool] = [_bridged(client, t) for t in listed.tools]
         middleware: list[AgentMiddleware[ModelCallLimitState[None], None]] = [
             ModelCallLimitMiddleware(run_limit=turns_for(draft), exit_behavior="error"),
             RefuseUnreadableCalls[ModelCallLimitState[None]](),

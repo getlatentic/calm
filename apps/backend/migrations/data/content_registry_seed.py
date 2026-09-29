@@ -43,6 +43,7 @@ _SPECIFICATIONS = sa.table(
     sa.column("parts", sa.JSON),
     sa.column("lesson_parts", sa.JSON),
     sa.column("skills", sa.JSON),
+    sa.column("mcp", sa.JSON),
     sa.column("created_by"),
 )
 

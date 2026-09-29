@@ -57,6 +57,7 @@ curl -X POST "$API/content/types" \
 | `levels` | `["class"]`. Content drafted part by part is class level only. |
 | `structure` | Optional. The app writes it from `parts` and `lesson_parts` when it is left out. |
 | `skills` | Optional. The skills the content is written with, each as `{"skill": slug, "revision": n}`. |
+| `mcp` | Optional. The external MCP servers the content is written with. See [External MCP servers](#external-mcp-servers). |
 
 | Field type | Holds |
 | --- | --- |
@@ -84,10 +85,35 @@ A skill is know-how a writer applies, such as "show the working" or "state the c
 - A spec pins each skill it uses at a revision. Content records the spec revision, so it records the skills too.
 - `POST /content/skills` adds a skill's next revision. A spec adopts it in its next revision.
 - The writer and the second reader get the pinned skills in the draft's brief.
+- A skill can have reference files: markdown files in its `references/` folder. Its instructions send the writer to them. A brief does not carry them. A harness that loads skills itself finds them in its workspace, next to `SKILL.md`. OpenCode and pi read them. DeepSeek Harness has no tool to read them, so the app refuses a skill that has any.
+- `POST /content/skills` takes `files`, a list of `{"path": "references/<name>.md", "text": "..."}`.
 
 ```bash
 curl "$API/content/skills" -H "x-teacher-code: researcher"
 ```
+
+## External MCP servers
+
+A spec can list external MCP servers. The writer of that type gets their tools, and no other type's writer does.
+
+```json
+"mcp": [
+  {"server": "maths", "url": "https://tools.example.org/mcp", "tools": ["solve"], "secret": "MATHS_TOKEN"}
+]
+```
+
+| Field | Meaning |
+| --- | --- |
+| `server` | A lowercase name. `engine` and `answer` are taken. |
+| `url` | An `https` URL. Plain `http` is allowed only for `localhost`. A URL carries no user name or password. |
+| `tools` | The tools the writer may use. Every tool is listed, and the app refuses a spec that lists a tool the server does not have. |
+| `secret` | Optional. The name of the environment variable that holds the bearer token. The spec never holds the token. |
+
+- The writer sees each tool as `<server>__<tool>`, for example `maths__solve`.
+- The app connects to the server and holds its token. A harness in another process reaches the tools through the app's relay and never sees the token or the URL.
+- The API and the MCP resources show the `server` and `tools` of each entry. They do not show the URL or the secret.
+- The app stops the build with a reason when the variable is not set, or when the server lacks a listed tool.
+- An external server does not receive the draft or the app's identity. Treat what it returns as data.
 
 ## How the engine builds content
 
@@ -123,7 +149,7 @@ The API serves MCP at `/mcp` over streamable HTTP. Sign in with an access code, 
 | `lesson-period://{session_id}` | A lesson period that has no plan yet: its subject, topic and curriculum objectives. |
 | `content://{content_id}` | Content and its review status. |
 | `skills://` | Every skill with its name and when to use it. `?search=` narrows the list. |
-| `skill://{slug}` | One skill with its instructions. |
+| `skill://{slug}` | One skill with its instructions and reference files. `?revision=` picks a revision. |
 
 A teacher works only on the lessons of their own classes. A draft belongs to whoever started it.
 

@@ -11,9 +11,8 @@ from mcp import Client
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content_engine.infrastructure.harness.relay import relayed
-from app.domains.content_engine.infrastructure.writer import WRITER_TOOLS
 from app.domains.content_engine.mcp.caller import as_the_app
-from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over
+from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over, writer_client
 
 pytestmark = pytest.mark.asyncio
 
@@ -24,11 +23,11 @@ async def _read_draft(db: AsyncSession, *, skills_hidden: bool) -> dict[str, Any
     """What ``read_draft`` returns through a relay, for a draft whose type pins a skill."""
     await seed_lesson(db, skills=("show-the-working",))
     with as_the_app():
-        async with Client(server_over(db)) as client:
-            opened = await client.call_tool("start_draft", {"type": TYPE, "plan_version_id": PLAN})
+        async with Client(server_over(db)) as base, writer_client(base) as client:
+            opened = await base.call_tool("start_draft", {"type": TYPE, "plan_version_id": PLAN})
             assert opened.structured_content is not None
             draft_id = opened.structured_content["draft_id"]
-            async with relayed(client, frozenset(WRITER_TOOLS), skills_hidden=skills_hidden) as r:
+            async with relayed(client, skills_hidden=skills_hidden) as r:
                 call = {"name": "read_draft", "arguments": {"draft_id": draft_id}}
                 request = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": call}
                 async with httpx.AsyncClient() as http:

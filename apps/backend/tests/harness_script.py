@@ -120,6 +120,19 @@ def reads_reference_first(reference: str) -> Reply:
     return reply
 
 
+def calls_first(tool: str, arguments: dict[str, Any]) -> Reply:
+    """The engine script for a writer that calls ``tool`` once, if it is offered, then writes."""
+    script = engine_script()
+
+    def reply(body: dict[str, Any]) -> dict[str, Any]:
+        called = any(message.get("tool_call_id") == SKILL_CALL for message in body["messages"])
+        if tool in _tools(body) and not called:
+            return tool_call(tool, arguments, call_id=SKILL_CALL)
+        return script(body)
+
+    return reply
+
+
 def tool_replies(requests: list[dict[str, Any]]) -> list[str]:
     """Every tool result the harness sent back to the model, in order, once each."""
     seen: list[str] = []

@@ -1,13 +1,16 @@
 """One run of the engine: open a draft, have the writer fill it, check it, submit it.
 
 The run goes through the MCP server in memory, so the app's writer is held to exactly the
-tools, checks and schema an outside client is.
+tools, checks and schema an outside client is. The writer is offered the draft's tools and
+those of the external servers its type lists, and no others.
 """
 
 from __future__ import annotations
 
+import contextvars
 import json
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -16,6 +19,12 @@ from mcp.server import MCPServer
 from mcp.types import TextResourceContents
 
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError, unit_context
+from app.domains.content_engine.infrastructure.tools import (
+    WRITER_TOOLS,
+    ExternalServerError,
+    Source,
+    tools_server,
+)
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError, text_of
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.replay.application.recorder import replay_context
@@ -105,17 +114,26 @@ class Checker(Protocol):
     ) -> list[str]: ...
 
 
+#: The external servers a content type lists, connected for one run of the writer.
+Externals = Callable[[str], AbstractAsyncContextManager[list[Source]]]
+
+
 class Engine:
     def __init__(
         self,
         server: Callable[[], MCPServer],
         writer: Callable[[], Writer],
         checker: Callable[[], Checker] | None = None,
+        externals: Externals | None = None,
     ) -> None:
-        """``checker`` reads each finished part again before it is saved, when given."""
+        """``checker`` reads each finished part again before it is saved, when given.
+
+        ``externals`` connects the external servers a type lists, by its slug, when given.
+        """
         self._server = server
         self._writer = writer
         self._checker = checker
+        self._externals = externals
 
     async def build(self, request: Request, *, for_teacher: str | None = None) -> Built:
         """Write the requested content, as the app acting for ``for_teacher``."""
@@ -130,6 +148,7 @@ class Engine:
                     EngineIncompleteError,
                     WriterStoppedError,
                     CheckerStoppedError,
+                    ExternalServerError,
                 ) as error:
                     outcome = error
         if isinstance(outcome, Exception):
@@ -146,15 +165,37 @@ class Engine:
             session_id=request.session_id,
             content_type=request.type,
         ):
-            summary = await self._write(client, draft, lesson, request)
+            async with self._offered(client, str(draft["type"])) as offered:
+                summary = await self._write(client, offered, draft, lesson, request)
         saved_as = await _submit(client, str(draft["draft_id"]))
         if request.plan_version_id is None:
             return Built(saved_as, summary, {})
         stored = await resource_json(client, f"content://{saved_as}")
         return Built(saved_as, summary, _object(stored.get("content"), saved_as))
 
+    @asynccontextmanager
+    async def _offered(self, client: Client, type_slug: str) -> AsyncIterator[Client]:
+        """The client the writer is given: the draft's tools and the type's external ones."""
+        async with AsyncExitStack() as stack:
+            external = (
+                await stack.enter_async_context(self._externals(type_slug))
+                if self._externals is not None
+                else []
+            )
+            server = tools_server(
+                [Source(client, frozenset(WRITER_TOOLS)), *external],
+                opened_in=contextvars.copy_context(),
+                skills_from=client,
+            )
+            yield await stack.enter_async_context(Client(server))
+
     async def _write(
-        self, client: Client, draft: JsonObject, lesson: JsonObject, request: Request
+        self,
+        client: Client,
+        offered: Client,
+        draft: JsonObject,
+        lesson: JsonObject,
+        request: Request,
     ) -> str:
         """Have the writer fill the draft, resuming it while work or errors are left.
 
@@ -163,14 +204,14 @@ class Engine:
         missing, issues the draft reports, and then errors the checker finds in its parts.
         """
         writer, feedback = self._writer(), request.feedback
-        summary = await _resumable(writer.write(client, draft, lesson, feedback=feedback))
+        summary = await _resumable(writer.write(offered, draft, lesson, feedback=feedback))
         for _ in range(RESUMES):
             state = await tool_json(client, "read_draft", {"draft_id": draft["draft_id"]})
             left = _still_to_do(state) or await self._errors(state, lesson, request)
             if not left:
                 break
             told = "\n\n".join((feedback, left)).strip()
-            summary = await _resumable(writer.write(client, state, lesson, feedback=told))
+            summary = await _resumable(writer.write(offered, state, lesson, feedback=told))
         return summary
 
     async def _errors(self, state: JsonObject, lesson: JsonObject, request: Request) -> str:

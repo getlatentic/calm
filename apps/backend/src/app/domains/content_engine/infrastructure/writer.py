@@ -17,9 +17,6 @@ from mcp.types import TextContent, Tool
 from app.infra.dspy_agent_loop import COMPLETED, run_agent_loop, termination_of
 from app.shared.json_types import JsonObject
 
-#: The tools the writer is given. Starting and submitting drafts is the engine's job.
-WRITER_TOOLS = ("add_part", "revise_part", "read_draft")
-
 
 class WriteContent(dspy.Signature):
     """Write every part of the draft with the tools: one part for each unit.
@@ -93,16 +90,15 @@ async def run_tool_agent(
     client: Client,
     lm: dspy.BaseLM,
     signature: type[dspy.Signature],
-    tool_names: tuple[str, ...],
     inputs: dict[str, object],
     *,
     max_iters: int,
     loop: Callable[..., dspy.Module] = dspy.ReActV2,
 ) -> dspy.Prediction:
-    """Run ``signature`` as an agent over the named MCP tools; refuse a loop that gave up."""
+    """Run ``signature`` as an agent over the tools ``client`` offers; refuse one that gave up."""
     listed = await client.list_tools()
     running = asyncio.get_running_loop()
-    tools = [_bridged(client, tool, running) for tool in listed.tools if tool.name in tool_names]
+    tools = [_bridged(client, tool, running) for tool in listed.tools]
     result = await run_agent_loop(loop(signature, tools=tools, max_iters=max_iters), lm, inputs)
     if termination_of(result) not in (*COMPLETED, "n/a"):
         raise WriterStoppedError(f"the writer stopped: {termination_of(result)}")
@@ -125,7 +121,6 @@ class EngineWriter:
             client,
             self._lm,
             WriteContent,
-            WRITER_TOOLS,
             {
                 "draft_id": draft["draft_id"],
                 "brief": draft["brief"],

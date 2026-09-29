@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from mcp.server import MCPServer
 
 from app.db.session import AsyncSessionLocal
@@ -33,6 +36,7 @@ from app.domains.content_engine.infrastructure.engine import Engine
 from app.domains.content_engine.infrastructure.generator import EngineGenerator
 from app.domains.content_engine.infrastructure.harness.choice import loop_for
 from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
+from app.domains.content_engine.infrastructure.tools import Source, mounted
 from app.domains.content_engine.infrastructure.wiring import build_drafting_service
 from app.domains.content_engine.mcp.server import build_content_mcp
 
@@ -63,10 +67,19 @@ def build_content_mcp_server() -> MCPServer:
     )
 
 
+@asynccontextmanager
+async def external_servers(type_slug: str) -> AsyncIterator[list[Source]]:
+    """The external servers the type's current spec lists, connected for one run."""
+    async with AsyncSessionLocal() as db:
+        spec = await build_content_catalogue().current(db, type_slug)
+    async with mounted(spec.mcp) as sources:
+        yield sources
+
+
 def build_content_engine() -> Engine:
     """The engine over the MCP server in memory. The writer's model opens only when it writes."""
     loop = loop_for()
-    return Engine(build_content_mcp_server, loop.writer, loop.checker)
+    return Engine(build_content_mcp_server, loop.writer, loop.checker, external_servers)
 
 
 def build_engine_revision_executor() -> EngineRevisionExecutor:

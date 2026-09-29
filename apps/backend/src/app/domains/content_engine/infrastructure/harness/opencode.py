@@ -32,7 +32,7 @@ from app.domains.content_engine.infrastructure.harness.workspace import (
     pinned_skills,
     without_skills,
 )
-from app.domains.content_engine.infrastructure.writer import WRITER_TOOLS, WriterStoppedError
+from app.domains.content_engine.infrastructure.writer import WriterStoppedError
 from app.domains.replay.application.recorder import Generation, GenerationLog, current_tags
 from app.shared.json_types import JsonObject, JsonValue
 
@@ -135,9 +135,7 @@ class OpenCodeWriter(_Recorded):
             allowed += ("skill", *(("read",) if any(s.files for s in skills) else ()))
         agent = Agent(prompt, turns_for(draft), allowed, self._temperature)
         given = without_skills(draft) if self._native_skills else draft
-        async with relayed(
-            client, frozenset(WRITER_TOOLS), skills_hidden=self._native_skills
-        ) as relay:
+        async with relayed(client, skills_hidden=self._native_skills) as relay:
             mcp: JsonObject = {
                 "type": "remote",
                 "url": relay.url,

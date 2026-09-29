@@ -16,7 +16,7 @@ from pathlib import PurePosixPath
 import yaml
 
 from app.domains.artefacts.core.domain.skill_refs import SKILL_SLUG, SkillRef
-from app.shared.json_types import JsonObject
+from app.shared.json_types import JsonObject, JsonValue
 
 _FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n(.*)\Z", re.DOTALL)
 #: Where a skill's reference files sit, beside its instructions.
@@ -109,7 +109,7 @@ class Skill:
 
     def document(self) -> JsonObject:
         """The skill whole, as a harness that loads it itself is given it."""
-        files: list[JsonObject] = [{"path": file.path, "text": file.text} for file in self.files]
+        files: list[JsonValue] = [{"path": f.path, "text": f.text} for f in self.files]
         return {**self.summary(), "instructions": self.instructions, "files": files}
 
     def for_writer(self) -> JsonObject:

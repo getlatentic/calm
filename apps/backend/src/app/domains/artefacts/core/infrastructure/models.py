@@ -176,6 +176,7 @@ class ContentSpecificationRecord(Base):
     parts: Mapped[list | None] = mapped_column(JSON, nullable=True)
     lesson_parts: Mapped[list | None] = mapped_column(JSON, nullable=True)
     skills: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    mcp: Mapped[list | None] = mapped_column(JSON, nullable=True)
     created_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
