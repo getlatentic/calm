@@ -6,7 +6,6 @@ the model is offered exactly the DSPy writer's tools and the loop is the only di
 
 from __future__ import annotations
 
-import json
 import typing
 from collections.abc import Sequence
 from typing import Any
@@ -46,6 +45,7 @@ from app.domains.content_engine.infrastructure.harness.brief import (
     turns_for,
     verdict_of,
     writer_message,
+    written_answer,
 )
 from app.domains.content_engine.infrastructure.harness.unreadable_calls import RefuseUnreadableCalls
 from app.domains.content_engine.infrastructure.writer import (
@@ -157,21 +157,18 @@ class DeepAgentsChecker:
         if isinstance(verdict, Verdict):
             return verdict_of(verdict.model_dump())
         used = sum(isinstance(m, AIMessage) for m in result["messages"])
-        reason = refusal(_in_text(result))
+        reason = refusal(_written(result))
         if reason is not None and used < CHECKER_STEPS:
             asked = [*result["messages"], HumanMessage(answer_again(reason))]
             result = await self._answer(asked, CHECKER_STEPS - used)
             verdict = result.get("structured_response")
             if isinstance(verdict, Verdict):
                 return verdict_of(verdict.model_dump())
-        return verdict_of(_in_text(result))
+        return verdict_of(_written(result))
 
 
-def _in_text(result: dict[str, object]) -> object:
-    """An answer the model wrote as text instead of calling its answer tool, when it is JSON."""
+def _written(result: dict[str, Any]) -> object:
+    """The answer the model wrote as text in its last message."""
     messages = result.get("messages")
     last = messages[-1] if isinstance(messages, list) and messages else None
-    try:
-        return json.loads(last.text) if isinstance(last, AIMessage) else None
-    except json.JSONDecodeError:
-        return None
+    return written_answer(last.text) if isinstance(last, AIMessage) else None

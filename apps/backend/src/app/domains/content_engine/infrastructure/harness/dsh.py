@@ -8,8 +8,6 @@ allow is refused there, and the model may answer again.
 
 from __future__ import annotations
 
-import json
-
 from mcp import Client
 from mcp.types import Tool
 
@@ -26,6 +24,7 @@ from app.domains.content_engine.infrastructure.harness.brief import (
     turns_for,
     verdict_of,
     writer_message,
+    written_answer,
 )
 from app.domains.content_engine.infrastructure.harness.dsh_agent import DshModel, Run, dsh_run
 from app.domains.content_engine.infrastructure.harness.relay import relayed
@@ -109,7 +108,7 @@ class DshChecker(_Recorded):
             turn = await run.agent.prompt(
                 session, message, model_calls=CHECKER_STEPS, done=answered
             )
-            reason = None if answered() else refusal(_in_text(turn))
+            reason = None if answered() else refusal(written_answer(turn.text))
             if reason is not None and turn.model_calls < CHECKER_STEPS:
                 left = CHECKER_STEPS - turn.model_calls
                 turn = await run.agent.prompt(
@@ -118,12 +117,4 @@ class DshChecker(_Recorded):
             self._record(run)
         if answer.arguments is not None:
             return verdict_of(answer.arguments)
-        return verdict_of(_in_text(turn))
-
-
-def _in_text(turn: Turn) -> object:
-    """An answer the model wrote as text instead of calling its answer tool: JSON, or the text."""
-    try:
-        return json.loads(turn.text)
-    except json.JSONDecodeError:
-        return turn.text or None
+        return verdict_of(written_answer(turn.text))

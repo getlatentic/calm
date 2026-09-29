@@ -86,6 +86,19 @@ class Verdict(BaseModel):
     errors: list[str] = Field(description=_desc(CheckPart.output_fields["errors"]))
 
 
+def written_answer(text: str) -> object:
+    """A checker's answer the model wrote as text instead of calling its answer tool.
+
+    gpt-oss often writes the verdict as JSON in its reply: the JSON, when it is, else the text
+    (which the Verdict schema then refuses). Every loop reads a written answer the same way,
+    so one that cannot read it is not held against the loop.
+    """
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        return text.strip() or None
+
+
 def refusal(answer: object) -> str | None:
     """Why the Verdict schema refuses a checker's answer; nothing when it allows it."""
     try:

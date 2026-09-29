@@ -30,7 +30,7 @@ from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.replay.application.recorder import GenerationLog
 from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over
 from tests.harness_script import SUMMARY, engine_script, tool_replies
-from tests.openai_stub import stub_model, tool_call
+from tests.openai_stub import answer, stub_model, tool_call
 
 pytestmark = pytest.mark.asyncio
 
@@ -120,3 +120,16 @@ async def test_an_answer_the_schema_refuses_goes_back_and_the_next_one_is_kept()
         errors = await checker.errors({}, {}, {})
 
     assert errors == ["s1 has no example"]
+
+
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="npm i -g opencode-ai@1.18.32")
+async def test_a_verdict_written_as_text_is_read_when_the_model_ignores_the_answer_tool() -> None:
+    """Traced on gpt-oss: a valid verdict in its reply, and OpenCode reported an error for it."""
+    written = answer('{"errors": ["the classwork question has no answer"]}')
+
+    with stub_model(lambda body: written) as (stub, base_url):
+        checker = OpenCodeChecker(Model("stub-model", base_url, "k"))
+        errors = await checker.errors({}, {}, {})
+
+    assert errors == ["the classwork question has no answer"]
+    assert len(stub.requests) == 1

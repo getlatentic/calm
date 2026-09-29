@@ -21,6 +21,7 @@ from app.domains.content_engine.infrastructure.harness.brief import (
     turns_for,
     verdict_of,
     writer_message,
+    written_answer,
 )
 from app.domains.content_engine.infrastructure.harness.opencode_server import Agent, served
 from app.domains.content_engine.infrastructure.harness.opencode_session import Model, Steps
@@ -84,6 +85,16 @@ class _Recorded:
             self._log.record(_step(self._model, step, tags))
 
 
+def _answer(reply: JsonObject) -> object:
+    """The checker's answer: through structured output, else what it wrote as text.
+
+    OpenCode reports the text of a model that ignored the answer tool as a
+    ``StructuredOutputError``, though the text is often a valid verdict.
+    """
+    structured = _info(reply).get("structured")
+    return structured if structured is not None else written_answer(_text(reply))
+
+
 def _failure(reply: JsonObject) -> str:
     error = _info(reply).get("error")
     return str(error) if error else ""
@@ -134,13 +145,13 @@ class OpenCodeChecker(_Recorded):
             reply, steps = await session.run(checker_message(brief, unit, part), format=answer)
             self._record(steps)
             used = len(steps.each())
-            reason = refusal(_info(reply).get("structured"))
+            reason = refusal(_answer(reply))
             # OpenCode fixes an agent's step limit per prompt, so the answer sent back is
             # asked for only while the checker has steps left, not capped at those left.
             if reason is not None and used < CHECKER_STEPS:
                 reply, steps = await session.run(answer_again(reason), format=answer)
                 self._record(steps)
-        structured = _info(reply).get("structured")
-        if structured is None:
+        answered = _answer(reply)
+        if answered is None:
             raise CheckerStoppedError(f"the checker gave no answer: {_failure(reply)}")
-        return verdict_of(structured)
+        return verdict_of(answered)
