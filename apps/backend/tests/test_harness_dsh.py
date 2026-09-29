@@ -12,8 +12,10 @@ import shutil
 from typing import Any
 
 import pytest
+from mcp import Client
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.content.domain.skills import Skill, SkillFile
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
 from app.domains.content_engine.infrastructure.engine import (
@@ -31,6 +33,8 @@ from app.domains.content_engine.infrastructure.harness.brief import (
 )
 from app.domains.content_engine.infrastructure.harness.dsh import DshChecker, DshWriter
 from app.domains.content_engine.infrastructure.harness.dsh_agent import DshModel
+from app.domains.content_engine.infrastructure.harness.workspace import SkillError
+from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.replay.application.recorder import GenerationLog
 from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over
 from tests.harness_script import SUMMARY, engine_script, skill_first, tool_replies
@@ -208,3 +212,20 @@ async def test_native_skills_are_files_dsh_offers_and_loads_not_text_in_the_brie
     ]
     assert workspaces
     assert set(workspaces[0]["skills"]) == {"show-the-working"}
+
+
+async def test_dsh_refuses_a_skill_whose_reference_files_it_could_not_read(
+    db: AsyncSession,
+) -> None:
+    files = (SkillFile("references/rules.md", "Rule one."),)
+    skill = Skill("check-rules", 1, "Check rules", "Use to check a part.", "See the rules.", files)
+    await seed_lesson(db, skills=("check-rules",), new_skills=(skill,))
+    with as_the_app():
+        async with Client(server_over(db)) as client:
+            started = await client.call_tool("start_draft", {"type": TYPE, "plan_version_id": PLAN})
+            assert started.structured_content is not None
+            writer = DshWriter(
+                DshModel("stub-model", "http://127.0.0.1:1", "k"), native_skills=True
+            )
+            with pytest.raises(SkillError, match="reference files"):
+                await writer.write(client, started.structured_content, {}, feedback="")

@@ -30,8 +30,9 @@ from app.domains.content_engine.infrastructure.harness.brief import (
 from app.domains.content_engine.infrastructure.harness.dsh_agent import DshModel, Run, dsh_run
 from app.domains.content_engine.infrastructure.harness.relay import relayed
 from app.domains.content_engine.infrastructure.harness.workspace import (
+    SkillError,
     manifest,
-    skills_in,
+    pinned_skills,
     without_skills,
 )
 from app.domains.content_engine.infrastructure.writer import WRITER_TOOLS, WriterStoppedError
@@ -93,7 +94,9 @@ class DshWriter(_Recorded):
         self, client: Client, draft: JsonObject, lesson: JsonObject, *, feedback: str
     ) -> str:
         """Fill the draft through ``client``. Returns the writer's summary of what it did."""
-        skills = skills_in(draft) if self._native_skills else None
+        skills = await pinned_skills(client, draft) if self._native_skills else None
+        if any(skill.files for skill in skills or ()):
+            raise SkillError("dsh has no tool to read a skill's reference files")
         prompt = NATIVE_SKILLS_WRITER_PROMPT if self._native_skills else WRITER_PROMPT
         given = without_skills(draft) if self._native_skills else draft
         async with (

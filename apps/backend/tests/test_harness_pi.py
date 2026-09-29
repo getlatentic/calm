@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.content.domain.skills import Skill, SkillFile
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
 from app.domains.content_engine.infrastructure.engine import (
@@ -32,7 +33,13 @@ from app.domains.content_engine.infrastructure.harness.pi import PiChecker, PiWr
 from app.domains.content_engine.infrastructure.harness.pi_agent import PiModel
 from app.domains.replay.application.recorder import GenerationLog
 from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over
-from tests.harness_script import SUMMARY, engine_script, reads_skill_first, tool_replies
+from tests.harness_script import (
+    SUMMARY,
+    engine_script,
+    reads_reference_first,
+    reads_skill_first,
+    tool_replies,
+)
 from tests.openai_stub import answer, stub_model, tool_call
 
 pytestmark = [
@@ -235,3 +242,22 @@ async def test_read_loads_only_the_skills_the_run_gave(db: AsyncSession) -> None
         await engine.build(Request(type=TYPE, plan_version_id=PLAN))
 
     assert "read only loads the skills you were given" in tool_replies(stub.requests)[0]
+
+
+async def test_a_reference_file_of_a_skill_is_read_from_the_workspace_by_pi(
+    db: AsyncSession,
+) -> None:
+    files = (SkillFile("references/rules.md", "Rule one: keep every line."),)
+    skill = Skill("check-rules", 1, "Check rules", "Use to check a part.", "See the rules.", files)
+    await seed_lesson(db, skills=("check-rules",), new_skills=(skill,))
+    with stub_model(reads_reference_first("references/rules.md")) as (stub, base_url):
+        model = PiModel("stub-model", base_url, "k")
+        engine = Engine(
+            lambda: server_over(db),
+            lambda: PiWriter(model, native_skills=True),
+            lambda: PiChecker(model),
+        )
+        built = await engine.build(Request(type=TYPE, plan_version_id=PLAN))
+
+    assert built.summary == SUMMARY
+    assert any("Rule one: keep every line." in text for text in tool_replies(stub.requests))

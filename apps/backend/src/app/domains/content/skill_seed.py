@@ -1,7 +1,8 @@
 """Read the skills shipped beside this module, one folder per skill.
 
-A folder's ``SKILL.md`` is the skill's current revision, and ``revisions/<n>.md`` keeps each
-earlier revision as it was, so a spec that pins one can still be built on a new database.
+A folder's ``SKILL.md`` is the skill's current revision, with the markdown files under its
+``references/`` as its reference files. ``revisions/<n>.md`` keeps each earlier revision as it
+was, so a spec that pins one can still be built on a new database.
 """
 
 from __future__ import annotations
@@ -9,7 +10,7 @@ from __future__ import annotations
 from functools import cache
 from pathlib import Path
 
-from app.domains.content.domain.skills import Skill, SkillError
+from app.domains.content.domain.skills import REFERENCES, Skill, SkillError, SkillFile
 
 SKILLS_PATH = Path(__file__).with_name("skills")
 
@@ -24,12 +25,21 @@ def _earlier(folder: Path) -> list[Skill]:
     return sorted(earlier, key=lambda skill: skill.revision)
 
 
+def _references(folder: Path) -> tuple[SkillFile, ...]:
+    files = sorted((folder / REFERENCES).rglob("*.md"))
+    return tuple(
+        SkillFile(file.relative_to(folder).as_posix(), file.read_text(encoding="utf-8"))
+        for file in files
+    )
+
+
 def read_skills(root: Path) -> tuple[Skill, ...]:
     """Every revision of every skill under ``root``, by slug and then revision."""
     shipped: list[Skill] = []
     for folder in sorted(root.iterdir()):
         if (folder / "SKILL.md").is_file():
-            current = Skill.from_markdown(folder.name, (folder / "SKILL.md").read_text("utf-8"))
+            text = (folder / "SKILL.md").read_text("utf-8")
+            current = Skill.from_markdown(folder.name, text).with_files(_references(folder))
             earlier = _earlier(folder)
             if any(skill.revision >= current.revision for skill in earlier):
                 raise SkillError(f"{folder.name}: SKILL.md is the latest revision")

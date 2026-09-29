@@ -15,6 +15,7 @@ import pytest
 from mcp import Client
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.content.domain.skills import Skill, SkillFile
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
 from app.domains.content_engine.infrastructure.engine import Engine, Request
@@ -33,7 +34,13 @@ from app.domains.content_engine.infrastructure.writer import WRITER_TOOLS
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.replay.application.recorder import GenerationLog
 from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over
-from tests.harness_script import SUMMARY, engine_script, skill_first, tool_replies
+from tests.harness_script import (
+    SUMMARY,
+    engine_script,
+    reads_reference_first,
+    skill_first,
+    tool_replies,
+)
 from tests.openai_stub import answer, stub_model, tool_call
 
 pytestmark = pytest.mark.asyncio
@@ -171,3 +178,46 @@ async def test_native_skills_are_files_opencode_offers_and_loads_not_text_in_the
     ]
     assert workspaces
     assert set(workspaces[0]["skills"]) == {"show-the-working"}
+
+
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="npm i -g opencode-ai@1.18.32")
+async def test_a_reference_file_of_a_skill_is_read_from_the_workspace_by_opencode(
+    db: AsyncSession,
+) -> None:
+    files = (SkillFile("references/rules.md", "Rule one: keep every line."),)
+    skill = Skill("check-rules", 1, "Check rules", "Use to check a part.", "See the rules.", files)
+    await seed_lesson(db, skills=("check-rules",), new_skills=(skill,))
+    with stub_model(reads_reference_first("references/rules.md")) as (stub, base_url):
+        model = Model("stub-model", base_url, "k")
+        engine = Engine(
+            lambda: server_over(db),
+            lambda: OpenCodeWriter(model, native_skills=True),
+            lambda: OpenCodeChecker(model),
+        )
+        built = await engine.build(Request(type=TYPE, plan_version_id=PLAN))
+
+    assert built.summary == SUMMARY
+    assert any("Rule one: keep every line." in text for text in tool_replies(stub.requests))
+
+
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="npm i -g opencode-ai@1.18.32")
+async def test_opencode_reads_only_the_skill_files_it_was_given(db: AsyncSession) -> None:
+    files = (SkillFile("references/rules.md", "Rule one."),)
+    skill = Skill("check-rules", 1, "Check rules", "Use to check a part.", "See the rules.", files)
+    await seed_lesson(db, skills=("check-rules",), new_skills=(skill,))
+
+    def reply(body: dict[str, Any]) -> dict[str, Any]:
+        if not any(m["role"] == "tool" for m in body["messages"]):
+            return tool_call("read", {"filePath": "/etc/hosts"})
+        return engine_script()(body)
+
+    with stub_model(reply) as (stub, base_url):
+        model = Model("stub-model", base_url, "k")
+        engine = Engine(
+            lambda: server_over(db),
+            lambda: OpenCodeWriter(model, native_skills=True),
+            lambda: OpenCodeChecker(model),
+        )
+        await engine.build(Request(type=TYPE, plan_version_id=PLAN))
+
+    assert "prevents you from using this specific tool call" in tool_replies(stub.requests)[0]

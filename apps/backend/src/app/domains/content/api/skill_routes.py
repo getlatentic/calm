@@ -10,13 +10,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
 from app.domains.content.application.errors import ContentError
-from app.domains.content.domain.skills import Skill, SkillError
+from app.domains.content.domain.skills import Skill, SkillError, SkillFile
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.shared.auth import Actor
 from app.shared.authz import requires
 from app.shared.schema_base import StrictRequest
 
 router = APIRouter(prefix="/content/skills", tags=["content"])
+
+
+class SkillFileBody(StrictRequest):
+    """A reference file: markdown at a path under ``references/``."""
+
+    path: str
+    text: str
 
 
 class SkillBody(StrictRequest):
@@ -26,6 +33,7 @@ class SkillBody(StrictRequest):
     name: str = Field(..., min_length=1, max_length=120)
     description: str = Field(..., min_length=1)
     instructions: str = Field(..., min_length=1)
+    files: list[SkillFileBody] = Field(default_factory=list)
 
 
 class SkillResponse(BaseModel):
@@ -34,6 +42,7 @@ class SkillResponse(BaseModel):
     name: str
     description: str
     instructions: str
+    files: list[str]
 
     @classmethod
     def of(cls, skill: Skill) -> SkillResponse:
@@ -43,6 +52,7 @@ class SkillResponse(BaseModel):
             name=skill.name,
             description=skill.description,
             instructions=skill.instructions,
+            files=[file.path for file in skill.files],
         )
 
 
@@ -79,7 +89,8 @@ async def add_skill(
 ) -> SkillResponse:
     """Store the skill as its slug's next revision. A spec adopts it by pinning that revision."""
     try:
-        skill = Skill(body.slug, 1, body.name, body.description, body.instructions)
+        files = tuple(SkillFile(file.path, file.text) for file in body.files)
+        skill = Skill(body.slug, 1, body.name, body.description, body.instructions, files)
     except SkillError as error:
         raise HTTPException(status_code=422, detail=f"invalid_skill:{error}") from error
     stored = await build_content_catalogue().skills.add(db, skill, actor.display_name)

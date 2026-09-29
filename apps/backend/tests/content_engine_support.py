@@ -14,6 +14,7 @@ from app.domains.artefacts.core.domain.types import ArtefactReviewStatus, Artefa
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
+from app.domains.content.domain.skills import Skill
 from app.domains.content.domain.types import Audience
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.wiring import build_content_service
@@ -69,9 +70,16 @@ def part(title: str) -> JsonObject:
 
 
 async def seed_lesson(
-    db: AsyncSession, *, concluded: bool = False, skills: tuple[str, ...] = ()
+    db: AsyncSession,
+    *,
+    concluded: bool = False,
+    skills: tuple[str, ...] = (),
+    new_skills: tuple[Skill, ...] = (),
 ) -> None:
-    """The lesson and its type; ``skills`` are the seeded skills the type's spec pins."""
+    """The lesson and its type; ``skills`` are the skills the type's spec pins.
+
+    ``new_skills`` are added to the library first, so a spec can pin a skill the seed lacks.
+    """
     await (await db.connection()).run_sync(seed_content_registry)
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
     db.add_all(
@@ -99,6 +107,8 @@ async def seed_lesson(
         ]
     )
     await db.flush()
+    for skill in new_skills:
+        await build_content_catalogue().skills.add(db, skill, None)
     pinned: JsonObject = (
         {"skills": [{"skill": slug, "revision": 1} for slug in skills]} if skills else {}
     )

@@ -35,7 +35,7 @@ from app.domains.content_engine.infrastructure.harness.pi_agent import (
 from app.domains.content_engine.infrastructure.harness.relay import relayed
 from app.domains.content_engine.infrastructure.harness.workspace import (
     manifest,
-    skills_in,
+    pinned_skills,
     without_skills,
 )
 from app.domains.content_engine.infrastructure.writer import WRITER_TOOLS, WriterStoppedError
@@ -95,7 +95,7 @@ class PiWriter(_Recorded):
         self, client: Client, draft: JsonObject, lesson: JsonObject, *, feedback: str
     ) -> str:
         """Fill the draft through ``client``. Returns the writer's summary of what it did."""
-        skills = skills_in(draft) if self._native_skills else None
+        skills = await pinned_skills(client, draft) if self._native_skills else None
         prompt = NATIVE_SKILLS_WRITER_PROMPT if self._native_skills else WRITER_PROMPT
         given = without_skills(draft) if self._native_skills else draft
         async with relayed(

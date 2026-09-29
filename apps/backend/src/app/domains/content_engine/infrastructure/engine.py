@@ -51,7 +51,7 @@ async def tool_json(client: Client, name: str, arguments: JsonObject) -> JsonObj
     return _object(json.loads(text_of(result)), name)
 
 
-async def _resource(client: Client, uri: str) -> JsonObject:
+async def resource_json(client: Client, uri: str) -> JsonObject:
     result = await client.read_resource(uri)
     first = result.contents[0]
     if not isinstance(first, TextResourceContents):
@@ -138,7 +138,7 @@ class Engine:
 
     async def _run(self, client: Client, request: Request) -> Built:
         draft = await tool_json(client, "start_draft", request.opening())
-        lesson = await _resource(client, str(draft["lesson_uri"]))
+        lesson = await resource_json(client, str(draft["lesson_uri"]))
         with replay_context(
             kind="engine_content",
             correlation_id=draft["draft_id"],
@@ -150,7 +150,7 @@ class Engine:
         saved_as = await _submit(client, str(draft["draft_id"]))
         if request.plan_version_id is None:
             return Built(saved_as, summary, {})
-        stored = await _resource(client, f"content://{saved_as}")
+        stored = await resource_json(client, f"content://{saved_as}")
         return Built(saved_as, summary, _object(stored.get("content"), saved_as))
 
     async def _write(

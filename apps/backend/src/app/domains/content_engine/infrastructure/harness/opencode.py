@@ -29,7 +29,7 @@ from app.domains.content_engine.infrastructure.harness.opencode_session import M
 from app.domains.content_engine.infrastructure.harness.relay import relayed
 from app.domains.content_engine.infrastructure.harness.workspace import (
     manifest,
-    skills_in,
+    pinned_skills,
     without_skills,
 )
 from app.domains.content_engine.infrastructure.writer import WRITER_TOOLS, WriterStoppedError
@@ -128,9 +128,11 @@ class OpenCodeWriter(_Recorded):
         self, client: Client, draft: JsonObject, lesson: JsonObject, *, feedback: str
     ) -> str:
         """Fill the draft through ``client``. Returns the writer's summary of what it did."""
-        skills = skills_in(draft) if self._native_skills else []
+        skills = await pinned_skills(client, draft) if self._native_skills else []
         prompt = NATIVE_SKILLS_WRITER_PROMPT if self._native_skills else WRITER_PROMPT
-        allowed = ("engine_*", "skill") if self._native_skills else ("engine_*",)
+        allowed = ("engine_*",)
+        if self._native_skills:
+            allowed += ("skill", *(("read",) if any(s.files for s in skills) else ()))
         agent = Agent(prompt, turns_for(draft), allowed, self._temperature)
         given = without_skills(draft) if self._native_skills else draft
         async with relayed(

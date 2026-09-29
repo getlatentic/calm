@@ -54,6 +54,8 @@ class DraftView:
             "parts": {**draft.parts},
             "part_schemas": self.part_schemas(),
         }
+        if self.spec.skills:
+            view["pinned_skills"] = [ref.to_record() for ref in self.spec.skills]
         if draft.source:
             view["source"] = draft.source
         return view
