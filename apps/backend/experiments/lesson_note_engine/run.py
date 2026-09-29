@@ -12,6 +12,7 @@ import dspy
 from sqlalchemy import select
 
 from app.db.session import AsyncSessionLocal
+from app.db.session import engine as db_engine
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.content_engine.infrastructure.harness.choice import Harness, SkillsMode
 from app.infra.dspy_lm import build_dspy_lm
@@ -116,11 +117,15 @@ async def main(label: str, resume: str | None, frozen: str, condition: Condition
     plan_version_ids = json.loads((HERE / frozen).read_text())["plan_version_ids"]
     run_label, folder = open_run(HERE / "runs", stem=label, resume=resume)
     lessons = []
-    for plan_version_id in plan_version_ids:
-        lessons.append(await _lesson(plan_version_id, folder, condition))
-        print(
-            f"{plan_version_id}: both arms written; engine {lessons[-1]['engine_run']}", flush=True
-        )
+    try:
+        for plan_version_id in plan_version_ids:
+            lessons.append(await _lesson(plan_version_id, folder, condition))
+            print(
+                f"{plan_version_id}: both arms written; engine {lessons[-1]['engine_run']}",
+                flush=True,
+            )
+    finally:
+        await db_engine.dispose()
     items, key = blinded(lessons, SEED)
     (folder / "review.json").write_text(json.dumps(items, indent=1, ensure_ascii=False))
     (folder / "key.json").write_text(json.dumps(key, indent=1))
