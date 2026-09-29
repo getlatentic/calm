@@ -54,16 +54,21 @@ VERDICT_SHAPE = """\
 ]}"""
 
 
-def _comparable(folder: Path) -> list[JsonObject]:
-    """Every step that has a note from all three sources, with its lesson's context."""
+def comparable(folder: Path) -> list[JsonObject]:
+    """Every step that has a note from all three sources, with its lesson's context.
+
+    A draft the engine could not finish has an empty note for each step. It is a failure to
+    finish, counted where completion is measured, and there is no note to judge.
+    """
     items: list[JsonObject] = []
     for path in sorted(folder.glob("LPV-*.json")):
         lesson = json.loads(path.read_text(encoding="utf-8"))
         notes = lesson["notes"]
         for step in lesson["steps"]:
-            if all(step["step_id"] in notes.get(source, {}) for source in SOURCES):
+            if all(notes.get(source, {}).get(step["step_id"]) for source in SOURCES):
                 items.append(
                     {
+                        "id": [lesson["plan_version_id"], step["step_id"]],
                         "lesson": lesson["context"],
                         "step": step,
                         "notes": {source: notes[source][step["step_id"]] for source in SOURCES},
@@ -101,7 +106,7 @@ def _item_text(number: int, item: JsonObject, order: list[str]) -> str:
 
 def write_packets(run: str, judges: int, seed: int) -> None:
     folder = HERE / "runs" / run
-    items = _comparable(folder)
+    items = comparable(folder)
     packets = folder / "judging"
     packets.mkdir(exist_ok=True)
     keys: JsonObject = {}
