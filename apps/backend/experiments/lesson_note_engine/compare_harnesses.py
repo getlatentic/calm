@@ -11,19 +11,25 @@ Run from ``apps/backend``. Each run to compare is paired with the control, then 
 ``pair`` writes the folder ``RUN-vs-control``: the run's lessons with the control's engine
 notes in the place of the current generator's. The judges then see, for each step, the teacher's
 note, the control's and the run's, in one packet, so one judge ranks the two loops side by side.
-``report`` prints what finishing the drafts took, and for each judge and step which engine note
-scored higher (the mean of the five criteria) and which was placed higher, each with its exact
-two-sided sign test. Pair two runs of the same loop to measure the noise the others are read
-against.
+``report`` prints what finishing the drafts took, and which engine note the judges liked
+better. The step is the unit: each step's score difference is the mean over its judges, and the
+steps that favour the run are counted against those that favour the control, with the exact
+two-sided sign test. The counts by verdict are printed too, but a step's verdicts are not
+independent, so their test overstates the evidence. The notes' lengths are printed because
+judges tend to reward longer notes. Pair two runs of the same loop to measure the noise the
+others are read against.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+from collections import defaultdict
 from dataclasses import dataclass
 from math import comb
 from pathlib import Path
+
+from experiments.lesson_note_engine.judging import comparable
 
 HERE = Path(__file__).parent
 SUFFIX = "-vs-control"
@@ -97,7 +103,7 @@ def sign_test(higher: int, lower: int) -> float:
 
 @dataclass(frozen=True)
 class HeadToHead:
-    """What the judges made of the run's engine notes against the control's, verdict by verdict."""
+    """What the judges made of the run's engine notes against the control's."""
 
     judged: int
     run_score: float
@@ -107,6 +113,15 @@ class HeadToHead:
     same: int
     above: int
     below: int
+    steps: int
+    steps_higher: int
+    steps_lower: int
+    run_words: int
+    control_words: int
+
+    @property
+    def p_steps(self) -> float:
+        return sign_test(self.steps_higher, self.steps_lower)
 
     @property
     def p_score(self) -> float:
@@ -124,8 +139,10 @@ def _mean(marks: dict[str, int]) -> float:
 def head_to_head(folder: Path) -> HeadToHead:
     """Tally every verdict of a paired folder: the engine note (the run's) against the control's."""
     keys = json.loads((folder / "judging-keys.json").read_text())
+    items = comparable(folder)
     judged = higher = lower = same = above = below = 0
     run_total = control_total = 0.0
+    by_step: dict[int, list[float]] = defaultdict(list)
     for path in sorted((folder / "judging").glob("verdict-*.json")):
         judge = path.stem.split("-")[1]
         for verdict in json.loads(path.read_text())["items"]:
@@ -135,12 +152,14 @@ def head_to_head(folder: Path) -> HeadToHead:
             judged += 1
             run_total += run_score
             control_total += control_score
+            by_step[verdict["item"]].append(run_score - control_score)
             higher += run_score > control_score
             lower += run_score < control_score
             same += run_score == control_score
             placed_above = verdict["ranking"].index(run) < verdict["ranking"].index(control)
             above += placed_above
             below += not placed_above
+    means = [sum(scores) / len(scores) for scores in by_step.values()]
     return HeadToHead(
         judged,
         run_total / (judged or 1),
@@ -150,6 +169,11 @@ def head_to_head(folder: Path) -> HeadToHead:
         same,
         above,
         below,
+        len(means),
+        sum(mean > 0 for mean in means),
+        sum(mean < 0 for mean in means),
+        sum(len(str(item["notes"]["engine"]).split()) for item in items),
+        sum(len(str(item["notes"]["current"]).split()) for item in items),
     )
 
 
@@ -162,10 +186,17 @@ def _report(name: str, made: Finishing, against: HeadToHead | None) -> str:
     ]
     if against is not None:
         lines.append(
-            f"    judged {against.judged}: engine score {against.run_score:.2f} against the "
-            f"control's {against.control_score:.2f}; scored higher {against.higher}, lower "
-            f"{against.lower}, same {against.same} (p = {against.p_score:.3f}); placed above "
-            f"{against.above}, below {against.below} (p = {against.p_rank:.3f})"
+            f"    by step, {against.steps} judged: the run's engine note averaged higher in "
+            f"{against.steps_higher}, lower in {against.steps_lower} (p = {against.p_steps:.3f}); "
+            f"engine score {against.run_score:.2f} against the control's "
+            f"{against.control_score:.2f}; notes {against.run_words} words against "
+            f"{against.control_words}"
+        )
+        lines.append(
+            f"    by verdict, {against.judged} judged (not independent): scored higher "
+            f"{against.higher}, lower {against.lower}, same {against.same} "
+            f"(p = {against.p_score:.3f}); placed above {against.above}, below {against.below} "
+            f"(p = {against.p_rank:.3f})"
         )
     return "\n".join(lines)
 

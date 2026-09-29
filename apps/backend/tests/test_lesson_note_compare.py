@@ -129,6 +129,34 @@ def test_each_verdict_is_read_as_the_runs_engine_note_against_the_controls(
     assert (result.judged, result.higher, result.lower, result.same) == (2, 1, 0, 1)
     assert (result.above, result.below) == (1, 1)
     assert (result.run_score, result.control_score) == (4.0, 3.0)
+    assert (result.steps, result.steps_higher, result.steps_lower) == (2, 1, 0)
+    assert (result.run_words, result.control_words) == (2, 6)
+
+
+def test_a_steps_verdicts_count_once_in_the_test_by_step(tmp_path: Path) -> None:
+    """Three judges who all prefer the run on one step are one step's evidence, not three."""
+    folder = tmp_path / "run-vs-control"
+    _run(folder, notes={"s1": "r1", "s2": "r2"})
+    (folder / "judging").mkdir()
+    (folder / "judging-keys.json").write_text(
+        json.dumps({j: {"1": LABELS, "2": LABELS} for j in "123"})
+    )
+    for judge in "123":
+        items = [
+            {
+                "item": n,
+                "scores": {"A": {"c": engine}, "B": {"c": 3}, "C": {"c": 4}},
+                "ranking": ["A", "C", "B"],
+            }
+            for n, engine in ((1, 5), (2, 2))
+        ]
+        (folder / "judging" / f"verdict-{judge}.json").write_text(json.dumps({"items": items}))
+
+    result = head_to_head(folder)
+
+    assert (result.higher, result.lower) == (3, 3)
+    assert (result.steps, result.steps_higher, result.steps_lower) == (2, 1, 1)
+    assert result.p_steps == 1.0
 
 
 def test_what_finishing_took_is_added_up_with_its_cost_for_the_lessons_asked(
