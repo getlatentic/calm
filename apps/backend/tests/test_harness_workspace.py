@@ -100,6 +100,6 @@ def test_a_loop_that_reads_no_workspace_is_refused_native_skills(harness: Harnes
         loop_for(harness, skills=SkillsMode.NATIVE)
 
 
-@pytest.mark.parametrize("harness", [Harness.OPENCODE, Harness.DEEPSEEK])
-def test_opencode_and_dsh_take_native_skills(harness: Harness) -> None:
+@pytest.mark.parametrize("harness", [Harness.OPENCODE, Harness.DEEPSEEK, Harness.PI])
+def test_opencode_dsh_and_pi_take_native_skills(harness: Harness) -> None:
     loop_for(harness, skills=SkillsMode.NATIVE)

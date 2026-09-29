@@ -27,8 +27,16 @@ def _tools(body: dict[str, Any]) -> list[str]:
     return [tool["function"]["name"] for tool in body.get("tools") or []]
 
 
+def message_text(message: dict[str, Any]) -> str:
+    """A message's text, whether its content is a string or a list of text parts."""
+    content = message.get("content")
+    if isinstance(content, list):
+        return "".join(str(part.get("text", "")) for part in content if isinstance(part, dict))
+    return str(content)
+
+
 def _draft_id(body: dict[str, Any]) -> str:
-    text = " ".join(str(message.get("content")) for message in body["messages"])
+    text = " ".join(message_text(message) for message in body["messages"])
     found = re.search(r"## draft_id\s+(\S+)", text)
     assert found, "the writer's message names no draft"
     return found.group(1)
@@ -67,6 +75,21 @@ def skill_first(skill: str) -> Reply:
         skill_tool = next((name for name in tools if name == "skill"), None)
         if skill_tool is not None and not loaded:
             return tool_call(skill_tool, {"name": skill}, call_id=SKILL_CALL)
+        return script(body)
+
+    return reply
+
+
+def reads_skill_first() -> Reply:
+    """The engine script for a writer that reads the skill file its prompt lists, then writes."""
+    script = engine_script()
+
+    def reply(body: dict[str, Any]) -> dict[str, Any]:
+        loaded = any(message.get("tool_call_id") == SKILL_CALL for message in body["messages"])
+        system = " ".join(message_text(m) for m in body["messages"] if m["role"] == "system")
+        listed = re.search(r"<location>(.+?)</location>", system)
+        if listed and "read" in _tools(body) and not loaded:
+            return tool_call("read", {"path": listed.group(1)}, call_id=SKILL_CALL)
         return script(body)
 
     return reply

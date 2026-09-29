@@ -1,4 +1,4 @@
-"""Which loop the engine writes and checks with: DSPy's, DeepAgents', OpenCode's or dsh's.
+"""Which loop the engine writes and checks with: DSPy's, DeepAgents', OpenCode's, dsh's or pi's.
 
 The loop is an experimental condition, so it is chosen in code, where a run records it,
 not in an environment a run cannot record.
@@ -31,6 +31,8 @@ from app.domains.content_engine.infrastructure.harness.opencode import (
     OpenCodeWriter,
 )
 from app.domains.content_engine.infrastructure.harness.opencode_session import Model
+from app.domains.content_engine.infrastructure.harness.pi import PiChecker, PiWriter
+from app.domains.content_engine.infrastructure.harness.pi_agent import PiModel
 from app.domains.content_engine.infrastructure.writer import EngineWriter
 from app.domains.replay.application.recorder import GenerationLog
 from app.infra.dspy_lm import build_dspy_lm, sampling_settings
@@ -41,6 +43,7 @@ class Harness(str, Enum):
     DEEP_AGENTS = "deepagents"
     OPENCODE = "opencode"
     DEEPSEEK = "dsh"
+    PI = "pi"
 
 
 class SkillsMode(str, Enum):
@@ -106,6 +109,17 @@ def _dsh(skills: SkillsMode) -> Loop:
     )
 
 
+def _pi(skills: SkillsMode) -> Loop:
+    def model() -> PiModel:
+        return PiModel(*generator_route())
+
+    log = GenerationLog() if CONFIG.replay_logging else None
+    native = skills is SkillsMode.NATIVE
+    return Loop(
+        lambda: PiWriter(model(), log, native_skills=native), lambda: PiChecker(model(), log)
+    )
+
+
 def loop_for(
     harness: Harness = ENGINE_HARNESS,
     *,
@@ -114,9 +128,13 @@ def loop_for(
 ) -> Loop:
     """The writer and checker of ``harness``; ``lm`` is DSPy's model, when it is given.
 
-    Only OpenCode and dsh load skills from a workspace; asking it of another loop is an error.
+    Only OpenCode, dsh and pi load skills from a workspace; asking it of another loop is an error.
     """
-    if skills is SkillsMode.NATIVE and harness not in (Harness.OPENCODE, Harness.DEEPSEEK):
+    if skills is SkillsMode.NATIVE and harness not in (
+        Harness.OPENCODE,
+        Harness.DEEPSEEK,
+        Harness.PI,
+    ):
         raise ValueError(f"{harness.value} does not load skills from a workspace")
     if harness is Harness.DEEP_AGENTS:
         return _deep_agents()
@@ -124,4 +142,6 @@ def loop_for(
         return _opencode(skills)
     if harness is Harness.DEEPSEEK:
         return _dsh(skills)
+    if harness is Harness.PI:
+        return _pi(skills)
     return _dspy(lm)
