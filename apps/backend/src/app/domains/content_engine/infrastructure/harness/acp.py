@@ -37,6 +37,8 @@ from acp.schema import (
     RequestPermissionResponse,
     TerminalOutputResponse,
     TextContentBlock,
+    ToolCallProgress,
+    ToolCallStart,
     ToolCallUpdate,
     UsageUpdate,
     WaitForTerminalExitResponse,
@@ -69,14 +71,23 @@ class Turn:
     said: list[str] = field(default_factory=list)
     model_calls: int = 0
     cancelled: bool = False
+    #: The tool calls that have started and not ended.
+    running: set[str] = field(default_factory=set)
+    #: Whether a tool call has started since the last allowed model call was made.
+    ran_at_the_limit: bool = False
 
     @property
     def text(self) -> str:
         return "".join(self.said).strip()
 
     def over(self) -> bool:
-        """Whether the turn should be cancelled now."""
-        return self.model_calls >= self.model_calls_allowed or self.done()
+        """Whether the turn should be cancelled now.
+
+        The agent reports a model call before it runs that call's tools, so the last allowed
+        call's tools are let finish: its answer may be one.
+        """
+        spent = self.ran_at_the_limit and not self.running
+        return spent or self.done()
 
 
 class _Listener(Client):
@@ -99,6 +110,11 @@ class _Listener(Client):
             return
         if isinstance(update, AgentMessageChunk) and isinstance(update.content, TextContentBlock):
             turn.said.append(update.content.text)
+        elif isinstance(update, ToolCallStart):
+            turn.running.add(update.tool_call_id)
+            turn.ran_at_the_limit |= turn.model_calls >= turn.model_calls_allowed
+        elif isinstance(update, ToolCallProgress) and update.status in ("completed", "failed"):
+            turn.running.discard(update.tool_call_id)
         elif isinstance(update, UsageUpdate):
             # The agent reports its context use once after each model call.
             turn.model_calls += 1

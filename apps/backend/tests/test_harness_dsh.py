@@ -24,6 +24,7 @@ from app.domains.content_engine.infrastructure.engine import (
 )
 from app.domains.content_engine.infrastructure.harness.brief import (
     CHECKER_PROMPT,
+    CHECKER_STEPS,
     NATIVE_SKILLS_WRITER_PROMPT,
     WRITER_PROMPT,
     turns_for,
@@ -131,6 +132,26 @@ async def test_an_answer_in_text_the_schema_refuses_goes_back_and_the_next_one_i
 
     assert found == ["s1 has no example"]
     assert len(stub.requests) == 2
+
+
+async def test_a_valid_answer_on_the_last_allowed_model_call_is_kept() -> None:
+    """Traced on gpt-oss: text, then objects the schema refuses, then a valid list on call 3."""
+
+    def reply(body: dict[str, Any]) -> dict[str, Any]:
+        tools = _tools(body)
+        refused = sum(m["role"] == "tool" for m in body["messages"])
+        resent = any("Your answer was refused" in str(m.get("content")) for m in body["messages"])
+        if not resent:
+            return answer("**Errors**\n1. s1 has no example")
+        errors = ["s1 has no example"] if refused else [{"where": "s1", "error": "no example"}]
+        return tool_call(tools[0], {"errors": errors}, call_id=f"call-{refused}")
+
+    with stub_model(reply) as (stub, base_url):
+        checker = DshChecker(DshModel("stub-model", base_url, "k"))
+        found = await checker.errors({}, {}, {})
+
+    assert found == ["s1 has no example"]
+    assert len(stub.requests) == CHECKER_STEPS
 
 
 async def test_a_writer_past_its_model_calls_is_stopped(db: AsyncSession) -> None:
