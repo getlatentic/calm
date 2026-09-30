@@ -92,5 +92,5 @@ Agent Plugins does not define hooks: each client defines its own. Hooks for this
 
 ## Other clients
 
-- Claude Code reads `.claude-plugin/plugin.json` and `.mcp.json`. A plugin can wrap this layout without changing its skills or servers.
-- Codex reads the portable `plugin.json`.
+- Claude Code reads `.claude-plugin/plugin.json` and `.mcp.json`. Its skills use the same `SKILL.md` layout. A later sprint checks that a plugin loads there.
+- Codex reads the portable `plugin.json`. A later sprint checks that a plugin loads there.
