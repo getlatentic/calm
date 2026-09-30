@@ -47,6 +47,19 @@ def _naming_faults(where: str, folder_name: str, text: str, skill: Skill) -> lis
     return faults
 
 
+def _unmentioned_references(where: str, skill: Skill) -> list[Problem]:
+    """A warning for each reference file that the skill's instructions never name."""
+    return [
+        Problem(
+            where,
+            f"{file.path} is not named in the instructions, so nothing says when to read it",
+            Severity.WARNING,
+        )
+        for file in skill.files
+        if file.path not in skill.instructions
+    ]
+
+
 def _skill(manifest: PluginManifest, folder: Path, name: str) -> tuple[Skill | None, list[Problem]]:
     where = f"{SKILLS_DIR}/{name}/SKILL.md"
     if not _FOLDER.match(name):
@@ -61,12 +74,11 @@ def _skill(manifest: PluginManifest, folder: Path, name: str) -> tuple[Skill | N
     text = path.read_text(encoding="utf-8")
     try:
         skill = Skill.from_markdown(name, text)
+        skill = replace(skill, revision=1, files=references_of(path.parent))
     except SkillError as error:
         return None, [Problem(where, str(error))]
-    faults = _naming_faults(where, name, text, skill)
-    if errors_in(faults):
-        return None, faults
-    return replace(skill, revision=1, files=references_of(path.parent)), faults
+    faults = [*_naming_faults(where, name, text, skill), *_unmentioned_references(where, skill)]
+    return (None if errors_in(faults) else skill), faults
 
 
 def _skills(

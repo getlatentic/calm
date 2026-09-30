@@ -277,6 +277,20 @@ def test_a_file_that_is_not_text_is_refused_by_name(tmp_path: Path) -> None:
     ]
 
 
+def test_a_reference_file_the_instructions_never_name_is_a_warning(tmp_path: Path) -> None:
+    folder = write_plugin(tmp_path / "p")
+    references = folder / "skills" / "checking-worked-answers" / "references"
+    references.mkdir()
+    (references / "layout.md").write_text("Layout.")
+
+    plugin, problems = read_plugin(folder)
+
+    assert plugin is not None
+    assert [(p.file, p.severity, "layout.md" in p.message) for p in problems] == [
+        ("skills/checking-worked-answers/SKILL.md", Severity.WARNING, True)
+    ]
+
+
 def test_a_server_the_app_cannot_connect_to_is_skipped_with_a_warning_when_no_tool_is_listed(
     tmp_path: Path,
 ) -> None:

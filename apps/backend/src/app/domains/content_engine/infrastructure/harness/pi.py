@@ -20,6 +20,7 @@ from app.domains.content_engine.infrastructure.harness.brief import (
     Verdict,
     answer_again,
     checker_message,
+    entry_skill,
     refusal,
     turns_for,
     verdict_of,
@@ -102,6 +103,7 @@ class PiWriter(_Recorded):
         """Fill the draft through ``client``. Returns the writer's summary of what it did."""
         skills = await pinned_skills(client, draft) if self._native_skills else None
         prompt = NATIVE_SKILLS_WRITER_PROMPT if self._native_skills else WRITER_PROMPT
+        entry = entry_skill(draft) if self._native_skills else None
         given = without_skills(draft) if self._native_skills else draft
         async with relayed(client, skills_hidden=self._native_skills) as relay:
             engine = McpServer("engine", relay.url, relay.headers(), await _offered(client))
@@ -109,7 +111,8 @@ class PiWriter(_Recorded):
                 self._model, prompt, [engine], model_calls=turns_for(draft), skills=skills
             ) as agent:
                 turn = await agent.prompt(
-                    writer_message(given, lesson, feedback), model_calls=turns_for(draft)
+                    writer_message(given, lesson, feedback, entry=entry),
+                    model_calls=turns_for(draft),
                 )
         self._record([turn], manifest(skills) if skills is not None else None)
         if _stopped(turn):

@@ -21,6 +21,7 @@ from app.domains.content_engine.infrastructure.harness.brief import (
     Verdict,
     answer_again,
     checker_message,
+    entry_skill,
     refusal,
     turns_for,
     verdict_of,
@@ -98,6 +99,7 @@ class DshWriter(_Recorded):
         if any(skill.files for skill in skills or ()):
             raise SkillError("dsh has no tool to read a skill's reference files")
         prompt = NATIVE_SKILLS_WRITER_PROMPT if self._native_skills else WRITER_PROMPT
+        entry = entry_skill(draft) if self._native_skills else None
         given = without_skills(draft) if self._native_skills else draft
         async with (
             relayed(client, skills_hidden=self._native_skills) as relay,
@@ -106,7 +108,9 @@ class DshWriter(_Recorded):
             engine = http_server("engine", relay.url, relay.headers())
             session = await run.agent.new_session(run.workspace, (engine,))
             turn = await run.agent.prompt(
-                session, writer_message(given, lesson, feedback), model_calls=turns_for(draft)
+                session,
+                writer_message(given, lesson, feedback, entry=entry),
+                model_calls=turns_for(draft),
             )
             self._record(run, manifest(skills) if skills is not None else None)
         if _stopped(turn):

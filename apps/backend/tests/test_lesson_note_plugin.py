@@ -29,17 +29,10 @@ from tests.content_engine_support import (
     server_over,
 )
 
-SKILLS = [
-    "creating-learning-content-from-teacher-provided-material",
-    "matching-content-to-step-type",
-    "writing-pupil-facing-content",
-    "showing-worked-solutions",
-    "drawing-lesson-figures",
-    "using-classroom-context",
-]
+SKILLS = ["create-lesson-note"]
 
 
-def test_the_lesson_note_plugin_is_valid_and_writes_notes_in_four_parts_with_six_skills() -> None:
+def test_the_lesson_note_plugin_is_valid_and_writes_notes_in_four_parts_with_one_skill() -> None:
     plugin, problems = read_plugin(PLUGIN)
 
     assert problems == []
@@ -58,6 +51,17 @@ def test_the_lesson_note_plugin_is_valid_and_writes_notes_in_four_parts_with_six
     ]
     assert [skill.slug for skill in plugin.skills] == SKILLS
     assert all(skill.instructions for skill in plugin.skills)
+    assert sorted(file.path for file in plugin.skills[0].files) == [
+        f"references/{name}.md"
+        for name in (
+            "classroom-context",
+            "figures",
+            "pupil-facing-content",
+            "step-types",
+            "teacher-material",
+            "worked-solutions",
+        )
+    ]
 
 
 @pytest.mark.asyncio
@@ -79,9 +83,7 @@ async def test_installed_it_builds_a_draft_that_is_saved_as_content(db: AsyncSes
     assert [s["part"] for s in record.manifest["sections"]] == [note, note]
     draft = writer.seen["draft"]
     assert isinstance(draft, dict) and isinstance(draft["brief"], dict)
-    assert [s["name"] for s in draft["brief"]["skills"]][
-        0
-    ] == "creating-learning-content-from-teacher-provided-material"
+    assert [s["name"] for s in draft["brief"]["skills"]] == SKILLS
 
 
 @pytest.mark.asyncio

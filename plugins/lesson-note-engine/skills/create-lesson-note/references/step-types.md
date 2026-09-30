@@ -1,7 +1,5 @@
----
-name: matching-content-to-step-type
-description: Use when writing content for one step of a lesson plan at a time, whether an intro, concept, procedure or evaluation step. Give each step the shape its type needs (a recall list, definitions and facts, a rule with graded examples, questions with answers) and teach only that step's objective.
----
+# Shape the content to the step type
+
 Shape the content to the step, as the plan types it with step_kind, kc_type and
 instructional_type. Each kind of step carries its own events of instruction.
 

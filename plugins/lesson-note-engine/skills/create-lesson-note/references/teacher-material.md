@@ -1,7 +1,5 @@
----
-name: creating-learning-content-from-teacher-provided-material
-description: Use when creating learning content such as lesson notes, explanations, worked examples, practice questions or a quiz, and the teacher has supplied material (a lesson plan step, a note or a textbook extract). Start from that material, keep its teaching, order and procedures, and expand it instead of inventing the teaching again.
----
+# Start from the teacher's material
+
 Start from the material the teacher supplied. It is the teacher's own teaching.
 
 A lesson plan step may carry blocks: explanations, worked examples with their working and

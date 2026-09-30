@@ -18,6 +18,7 @@ from app.domains.content_engine.infrastructure.harness.brief import (
     Verdict,
     answer_again,
     checker_message,
+    entry_skill,
     refusal,
     turns_for,
     verdict_of,
@@ -130,6 +131,7 @@ class OpenCodeWriter(_Recorded):
         """Fill the draft through ``client``. Returns the writer's summary of what it did."""
         skills = await pinned_skills(client, draft) if self._native_skills else []
         prompt = NATIVE_SKILLS_WRITER_PROMPT if self._native_skills else WRITER_PROMPT
+        entry = entry_skill(draft) if self._native_skills else None
         allowed = ("engine_*",)
         if self._native_skills:
             allowed += ("skill", *(("read",) if any(s.files for s in skills) else ()))
@@ -144,7 +146,9 @@ class OpenCodeWriter(_Recorded):
             }
             token = {"ENGINE_RELAY_TOKEN": relay.token}
             async with served(self._model, agent, mcp=mcp, env=token, skills=skills) as session:
-                reply, steps = await session.run(writer_message(given, lesson, feedback))
+                reply, steps = await session.run(
+                    writer_message(given, lesson, feedback, entry=entry)
+                )
         self._record(steps, manifest(skills) if self._native_skills else None)
         if _failure(reply):
             raise WriterStoppedError(f"the writer stopped: {_failure(reply)}")

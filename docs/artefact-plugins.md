@@ -63,7 +63,7 @@ The file holds the type:
 ```
 
 - `spec` has the fields of a [content type spec](content-types.md#register-a-type), without `skills` and `mcp`. The app fills those in.
-- `skills` lists the skill folders. The spec pins them in this order. The app stores each skill under its folder name, so a skill name is global. Two plugins may carry the same skill with the same text, and it is stored once. The same name with different text is refused, and the message names the skill. A harness finds each skill in `.agents/skills/<name>/` of its workspace, the folder the plugin already has, with the same `SKILL.md` and reference files.
+- `skills` lists the skill folders. The spec pins them in this order. The first is the entry skill: a harness on native skills is told to load it before it writes anything, and it says which of its reference files to read and when. A type that holds one workflow, with its rules as reference files, is better than several skills that each have to be chosen from their descriptions. The app stores each skill under its folder name, so a skill name is global. Two plugins may carry the same skill with the same text, and it is stored once. The same name with different text is refused, and the message names the skill. A harness finds each skill in `.agents/skills/<name>/` of its workspace, the folder the plugin already has, with the same `SKILL.md` and reference files.
 - `servers` lists, for each server in `mcp.json`, the tools the writer may use. Every listed server needs an entry, and the app refuses a tool the server does not have.
 
 ## MCP servers
@@ -100,7 +100,7 @@ The command prints one line for each problem, with the file and the fix, and exi
 - the servers, the URLs, the header and the tool lists
 - the spec, as the API checks it when a type is registered
 
-A skill folder that no spec pins is a warning. So is a `revision` in front matter: installing numbers the revisions.
+A skill folder that no spec pins is a warning. So is a `revision` in front matter: installing numbers the revisions. So is a reference file that the skill's instructions never name, since nothing then tells the writer when to read it.
 
 ## Install, update and remove
 
