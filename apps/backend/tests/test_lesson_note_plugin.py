@@ -52,15 +52,8 @@ def test_the_lesson_note_plugin_is_valid_and_writes_notes_in_four_parts_with_one
     assert [skill.slug for skill in plugin.skills] == SKILLS
     assert all(skill.instructions for skill in plugin.skills)
     assert sorted(file.path for file in plugin.skills[0].files) == [
-        f"references/{name}.md"
-        for name in (
-            "classroom-context",
-            "figures",
-            "pupil-facing-content",
-            "step-types",
-            "teacher-material",
-            "worked-solutions",
-        )
+        "references/figures.md",
+        "references/worked-solutions.md",
     ]
 
 
