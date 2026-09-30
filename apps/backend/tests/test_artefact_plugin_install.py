@@ -21,7 +21,7 @@ from tests.plugin_folder import rewrite, rewrite_artefact, write_plugin
 pytestmark = pytest.mark.asyncio
 
 TYPE = "plugin-examples"
-SKILL = "lesson-tools-show-the-working"
+SKILL = "checking-worked-answers"
 
 
 def _installer() -> PluginInstaller:
@@ -45,7 +45,7 @@ async def _update(db: AsyncSession, folder: Path) -> PluginRevision:
 
 
 def _skill_file(folder: Path) -> Path:
-    return folder / "skills" / "show-the-working" / "SKILL.md"
+    return folder / "skills" / "checking-worked-answers" / "SKILL.md"
 
 
 async def test_install_registers_the_type_with_its_skills_and_servers(
@@ -80,6 +80,26 @@ async def test_a_plugin_installed_twice_or_over_a_type_in_use_is_refused(
     other = write_plugin(tmp_path / "q", "other-tools", "lesson-note")
     with pytest.raises(ContentError, match="content_type_exists:lesson-note"):
         await _install(db, other)
+
+
+async def test_a_skill_name_is_shared_by_equal_text_and_refused_for_different_text(
+    db: AsyncSession, tmp_path: Path
+) -> None:
+    await seed_lesson(db)
+    await _install(db, _plugin(tmp_path))
+    same = write_plugin(tmp_path / "q", "other-tools", "other-examples")
+    differs = write_plugin(tmp_path / "r", "third-tools", "third-examples")
+    _skill_file(differs).write_text(_skill_file(differs).read_text() + "Check every answer.\n")
+
+    await _install(db, same)
+    with pytest.raises(ContentError, match=f"skill_name_in_use:{SKILL}"):
+        await _install(db, differs)
+
+    catalogue = build_content_catalogue()
+    assert (await catalogue.skills.skill(db, SKILL)).revision == 1
+    assert [
+        (r.slug, r.revision) for r in (await catalogue.current(db, "other-examples")).skills
+    ] == [(SKILL, 1)]
 
 
 async def test_a_refused_install_stores_no_skill(db: AsyncSession, tmp_path: Path) -> None:

@@ -11,7 +11,7 @@ import pytest
 
 from app.domains.content.plugins.__main__ import main
 from app.domains.content.plugins.problems import Severity, errors_in
-from app.domains.content.plugins.reader import read_plugin, skill_slug
+from app.domains.content.plugins.reader import read_plugin
 from tests.plugin_folder import artefact_record, rewrite, rewrite_artefact, write_plugin
 
 SCHEMA = json.loads(
@@ -29,17 +29,12 @@ def test_a_valid_folder_is_read_into_a_plugin_with_its_skills_and_servers(tmp_pa
         "worked-examples",
         "worked_examples",
     )
-    assert [skill.slug for skill in plugin.skills] == ["worked-examples-show-the-working"]
-    assert [ref.slug for ref in plugin.spec.skills] == ["worked-examples-show-the-working"]
+    assert [skill.slug for skill in plugin.skills] == ["checking-worked-answers"]
+    assert [ref.slug for ref in plugin.spec.skills] == ["checking-worked-answers"]
     assert [(s.name, s.tools, s.secret) for s in plugin.servers] == [
         ("maths", ("solve",), "MATHS_TOKEN")
     ]
     assert [s.name for s in plugin.spec.mcp] == ["maths"]
-
-
-def test_two_plugins_may_each_have_a_skill_of_the_same_folder_name() -> None:
-    assert skill_slug("a", "working") != skill_slug("b", "working")
-    assert skill_slug("com.example.x", "working") == "com-example-x-working"
 
 
 def _no_manifest(folder: Path) -> None:
@@ -87,20 +82,22 @@ def _unknown_artefact_key(folder: Path) -> None:
 
 
 def _missing_skill_file(folder: Path) -> None:
-    (folder / "skills" / "show-the-working" / "SKILL.md").unlink()
+    (folder / "skills" / "checking-worked-answers" / "SKILL.md").unlink()
 
 
 def _skill_without_front_matter(folder: Path) -> None:
-    (folder / "skills" / "show-the-working" / "SKILL.md").write_text("no front matter")
+    (folder / "skills" / "checking-worked-answers" / "SKILL.md").write_text("no front matter")
 
 
 def _skill_named_unlike_its_folder(folder: Path) -> None:
-    skill = folder / "skills" / "show-the-working" / "SKILL.md"
-    skill.write_text(skill.read_text().replace("name: show-the-working", "name: Show the working"))
+    skill = folder / "skills" / "checking-worked-answers" / "SKILL.md"
+    skill.write_text(
+        skill.read_text().replace("name: checking-worked-answers", "name: Show the working")
+    )
 
 
 def _skill_with_a_long_description(folder: Path) -> None:
-    skill = folder / "skills" / "show-the-working" / "SKILL.md"
+    skill = folder / "skills" / "checking-worked-answers" / "SKILL.md"
     skill.write_text(skill.read_text().replace("Use for any worked example.", "x" * 1025))
 
 
@@ -113,10 +110,10 @@ def _skill_folder_ending_in_a_hyphen(folder: Path) -> None:
 
 
 def _skill_folder_with_a_reserved_word(folder: Path) -> None:
-    (folder / "skills" / "show-the-working").rename(folder / "skills" / "claude-helper")
+    (folder / "skills" / "checking-worked-answers").rename(folder / "skills" / "claude-helper")
     rewrite_artefact(folder, lambda r: r.update({"skills": ["claude-helper"]}))
     skill = folder / "skills" / "claude-helper" / "SKILL.md"
-    skill.write_text(skill.read_text().replace("show-the-working", "claude-helper"))
+    skill.write_text(skill.read_text().replace("checking-worked-answers", "claude-helper"))
 
 
 def _skill_folder_that_climbs(folder: Path) -> None:
@@ -183,14 +180,14 @@ def _learner_level_spec(folder: Path) -> None:
         (_artefact_path_that_climbs, "plugin.json", "stays inside the plugin"),
         (_artefact_path_without_dot_slash, "plugin.json", "names the artefact file"),
         (_unknown_artefact_key, "com.tosinamuda.lpcg/artefact.json", "not a field"),
-        (_missing_skill_file, "skills/show-the-working/SKILL.md", "add SKILL.md"),
-        (_skill_without_front_matter, "skills/show-the-working/SKILL.md", "front matter"),
+        (_missing_skill_file, "skills/checking-worked-answers/SKILL.md", "add SKILL.md"),
+        (_skill_without_front_matter, "skills/checking-worked-answers/SKILL.md", "front matter"),
         (
             _skill_named_unlike_its_folder,
-            "skills/show-the-working/SKILL.md",
+            "skills/checking-worked-answers/SKILL.md",
             "it is the folder name",
         ),
-        (_skill_with_a_long_description, "skills/show-the-working/SKILL.md", "at most 1024"),
+        (_skill_with_a_long_description, "skills/checking-worked-answers/SKILL.md", "at most 1024"),
         (
             _skill_folder_with_double_hyphen,
             "com.tosinamuda.lpcg/artefact.json",
@@ -240,14 +237,14 @@ def test_each_fault_is_named_with_its_file_and_stops_the_plugin(
 
 def test_a_revision_in_skill_front_matter_is_warned_about_and_ignored(tmp_path: Path) -> None:
     folder = write_plugin(tmp_path / "p")
-    skill = folder / "skills" / "show-the-working" / "SKILL.md"
+    skill = folder / "skills" / "checking-worked-answers" / "SKILL.md"
     skill.write_text(skill.read_text().replace("description:", "revision: 4\ndescription:", 1))
 
     plugin, problems = read_plugin(folder)
 
     assert plugin is not None and plugin.skills[0].revision == 1
     assert [(p.file, p.severity) for p in problems] == [
-        ("skills/show-the-working/SKILL.md", Severity.WARNING)
+        ("skills/checking-worked-answers/SKILL.md", Severity.WARNING)
     ]
 
 
@@ -283,8 +280,10 @@ def test_a_skill_no_spec_pins_is_a_warning_and_the_plugin_still_reads(tmp_path: 
 
 def test_a_skills_reference_files_come_with_it(tmp_path: Path) -> None:
     folder = write_plugin(tmp_path / "p")
-    (folder / "skills" / "show-the-working" / "references").mkdir()
-    (folder / "skills" / "show-the-working" / "references" / "layout.md").write_text("Layout.")
+    (folder / "skills" / "checking-worked-answers" / "references").mkdir()
+    (folder / "skills" / "checking-worked-answers" / "references" / "layout.md").write_text(
+        "Layout."
+    )
 
     plugin, _ = read_plugin(folder)
 

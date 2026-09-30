@@ -21,8 +21,6 @@ from app.shared.json_types import JsonObject, JsonValue
 _FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n(.*)\Z", re.DOTALL)
 #: Where a skill's reference files sit, beside its instructions.
 REFERENCES = "references"
-#: A slug holds the plugin's name and the skill's, so it is longer than a skill name.
-SLUG_LIMIT = 128
 _MAX_FILES = 20
 _MAX_FILE_CHARACTERS = 20_000
 
@@ -74,7 +72,7 @@ class Skill:
 
     def __post_init__(self) -> None:
         """Refuse a skill a writer could not be told how to use."""
-        if not SKILL_SLUG.match(self.slug) or len(self.slug) > SLUG_LIMIT:
+        if not SKILL_SLUG.match(self.slug) or len(self.slug) > 64:
             raise SkillError(f"a skill slug is lowercase words joined by hyphens: {self.slug!r}")
         if self.revision < 1:
             raise SkillError(f"{self.slug}: revisions count from 1")

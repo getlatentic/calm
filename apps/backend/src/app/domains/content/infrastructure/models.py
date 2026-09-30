@@ -42,7 +42,7 @@ class ContentSkillRecord(Base):
     __table_args__ = (UniqueConstraint("slug", "revision", name="uq_content_skills_revision"),)
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    slug: Mapped[str] = mapped_column(String(128), index=True)
+    slug: Mapped[str] = mapped_column(String(64), index=True)
     revision: Mapped[int] = mapped_column(Integer)
     name: Mapped[str] = mapped_column(String(120))
     description: Mapped[str] = mapped_column(Text)

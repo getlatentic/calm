@@ -12,7 +12,7 @@ from app.domains.content.plugins.standard import MCP_SCHEMA, PLUGIN_SCHEMA
 from tests.content_engine_support import PARTS
 
 SKILL_MD = """---
-name: show-the-working
+name: checking-worked-answers
 description: Use for any worked example.
 ---
 Work every example line by line.
@@ -35,7 +35,7 @@ def artefact_record(type_slug: str = "worked-examples") -> dict[str, object]:
             "unit": "plan_step",
             "parts": PARTS,
         },
-        "skills": ["show-the-working"],
+        "skills": ["checking-worked-answers"],
         "servers": {"maths": ["solve"]},
     }
 
@@ -66,7 +66,7 @@ def write_plugin(
     artefact.parent.mkdir(parents=True, exist_ok=True)
     artefact.write_text(json.dumps(artefact_record(type_slug)))
     (folder / "mcp.json").write_text(json.dumps(mcp_record()))
-    skill = folder / "skills" / "show-the-working"
+    skill = folder / "skills" / "checking-worked-answers"
     skill.mkdir(parents=True, exist_ok=True)
     (skill / "SKILL.md").write_text(SKILL_MD)
     return folder

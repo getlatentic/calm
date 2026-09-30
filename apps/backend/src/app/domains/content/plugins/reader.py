@@ -27,11 +27,6 @@ _NAME_LIMIT = 64
 _DESCRIPTION_LIMIT = 1024
 
 
-def skill_slug(plugin: str, folder: str) -> str:
-    """The slug a plugin's skill is stored under, so two plugins may share a folder name."""
-    return re.sub(r"[.]+", "-", f"{plugin}-{folder}")
-
-
 def _naming_faults(where: str, folder_name: str, text: str, skill: Skill) -> list[Problem]:
     """What the Agent Skills format asks of a skill's name and description, and of revision."""
     faults: list[Problem] = []
@@ -65,7 +60,7 @@ def _skill(manifest: PluginManifest, folder: Path, name: str) -> tuple[Skill | N
         ]
     text = path.read_text(encoding="utf-8")
     try:
-        skill = Skill.from_markdown(skill_slug(manifest.name, name), text)
+        skill = Skill.from_markdown(name, text)
     except SkillError as error:
         return None, [Problem(where, str(error))]
     faults = _naming_faults(where, name, text, skill)

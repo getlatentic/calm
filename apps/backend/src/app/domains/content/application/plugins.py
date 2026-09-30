@@ -1,9 +1,10 @@
 """Install, update and remove artefact plugins.
 
-A plugin adds one content type. Its skills are stored as skill revisions, its spec as the type's
-spec revision, and each step is recorded as a plugin revision. Everything is checked before
-anything is written, so a plugin the reader accepted and the catalogue would refuse writes
-nothing.
+A plugin adds one content type. Its skills are stored as skill revisions named by their folders,
+so a skill name is global: equal text is shared and different text is refused. Its spec is
+stored as the type's spec revision, and each step is recorded as a plugin revision. Everything
+is checked before anything is written, so a plugin the reader accepted and the catalogue would
+refuse writes nothing.
 """
 
 from __future__ import annotations
@@ -38,7 +39,7 @@ class PluginInstaller:
     async def install(
         self, db: AsyncSession, plugin: Plugin, digest: str, by: str | None
     ) -> PluginRevision:
-        """Register the plugin's type with its skills pinned; refuse a name or slug in use."""
+        """Register the plugin's type with its skills pinned; refuse a type or skill name in use."""
         name = plugin.manifest.name
         if await self._store.latest(db, name) is not None:
             raise ContentError(409, f"plugin_installed:{name}")
@@ -102,13 +103,22 @@ class PluginInstaller:
         ):
             raise ContentError(422, f"plugin_type_is_fixed:{plugin.manifest.name}")
 
+    async def _pinned_by(self, db: AsyncSession, type_slug: str) -> set[str]:
+        """The skill names the type's current spec pins; none while the type is not registered."""
+        if not await self._catalogue.exists(db, type_slug):
+            return set()
+        return {ref.slug for ref in (await self._catalogue.current(db, type_slug)).skills}
+
     async def _fields(self, db: AsyncSession, plugin: Plugin) -> dict[str, object]:
         """The spec's fields with each skill pinned at the revision it is stored at."""
         pinned = []
+        own = await self._pinned_by(db, plugin.definition.slug)
         for skill in plugin.skills:
             latest = await self._catalogue.skills.find(db, skill.slug)
             stored = latest if latest is not None and _same(latest, skill) else None
             if stored is None:
+                if latest is not None and skill.slug not in own:
+                    raise ContentError(409, f"skill_name_in_use:{skill.slug}")
                 stored = await self._catalogue.skills.add(db, skill, None)
             pinned.append(stored.ref().to_record())
         record = plugin.spec.to_record()

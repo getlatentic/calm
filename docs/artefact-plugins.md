@@ -63,7 +63,7 @@ The file holds the type:
 ```
 
 - `spec` has the fields of a [content type spec](content-types.md#register-a-type), without `skills` and `mcp`. The app fills those in.
-- `skills` lists the skill folders. The spec pins them in this order. The app stores each skill as `<plugin>-<folder>`, so two plugins can use the same folder name. A harness lists the skill under its own name.
+- `skills` lists the skill folders. The spec pins them in this order. The app stores each skill under its folder name, so a skill name is global. Two plugins may carry the same skill with the same text, and it is stored once. The same name with different text is refused, and the message names the skill. A harness finds each skill in `.agents/skills/<name>/` of its workspace, the folder the plugin already has, with the same `SKILL.md` and reference files.
 - `servers` lists, for each server in `mcp.json`, the tools the writer may use. Every listed server needs an entry, and the app refuses a tool the server does not have.
 
 ## MCP servers

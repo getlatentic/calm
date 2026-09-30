@@ -18,7 +18,6 @@ from pathlib import Path
 
 from mcp import Client
 
-from app.domains.artefacts.core.domain.skill_refs import SKILL_SLUG
 from app.domains.content.domain.skills import SkillFile
 from app.domains.content_engine.infrastructure.engine import resource_json
 from app.shared.json_types import JsonObject
@@ -26,7 +25,6 @@ from app.shared.json_types import JsonObject
 #: Where OpenCode and DeepSeek Harness look for a project's skills, from the folder they start in.
 SKILLS_DIR = Path(".agents") / "skills"
 #: The longest skill name and description an Agent Skills reader accepts.
-_NAME_LIMIT = 64
 _DESCRIPTION_LIMIT = 1024
 
 
@@ -38,8 +36,7 @@ class SkillError(ValueError):
 class WorkspaceSkill:
     """One pinned skill as a ``SKILL.md`` file."""
 
-    #: What the harness lists the skill as, and the name of its folder.
-    name: str
+    slug: str
     description: str
     instructions: str
     files: tuple[SkillFile, ...] = ()
@@ -51,18 +48,12 @@ class WorkspaceSkill:
         """
         if not self.description.strip() or len(self.description) > _DESCRIPTION_LIMIT:
             raise SkillError(
-                f"{self.name} needs a description of 1 to {_DESCRIPTION_LIMIT} letters"
+                f"{self.slug} needs a description of 1 to {_DESCRIPTION_LIMIT} letters"
             )
-        name, description = json.dumps(self.name), json.dumps(self.description)
+        name, description = json.dumps(self.slug), json.dumps(self.description)
         return (
             f"---\nname: {name}\ndescription: {description}\n---\n\n{self.instructions.strip()}\n"
         )
-
-
-def _harness_name(slug: str, name: object) -> str:
-    """The skill's own name when it is an Agent Skills name, else its slug."""
-    fits = isinstance(name, str) and SKILL_SLUG.match(name) and len(name) <= _NAME_LIMIT
-    return name if fits and isinstance(name, str) else slug
 
 
 async def pinned_skills(client: Client, draft: JsonObject) -> list[WorkspaceSkill]:
@@ -76,7 +67,7 @@ async def pinned_skills(client: Client, draft: JsonObject) -> list[WorkspaceSkil
         files = skill.get("files")
         found.append(
             WorkspaceSkill(
-                _harness_name(str(ref["skill"]), skill.get("name")),
+                str(ref["skill"]),
                 str(skill["description"]),
                 str(skill["instructions"]),
                 tuple(
@@ -88,9 +79,6 @@ async def pinned_skills(client: Client, draft: JsonObject) -> list[WorkspaceSkil
                 else (),
             )
         )
-    names = [skill.name for skill in found]
-    if len(set(names)) != len(names):
-        raise SkillError(f"two pinned skills share a name: {sorted(names)}")
     return found
 
 
@@ -105,7 +93,7 @@ def without_skills(draft: JsonObject) -> JsonObject:
 def write_skills(workspace: Path, skills: Sequence[WorkspaceSkill]) -> None:
     """Write each skill to ``workspace``'s skills folder."""
     for skill in skills:
-        folder = workspace / SKILLS_DIR / skill.name
+        folder = workspace / SKILLS_DIR / skill.slug
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "SKILL.md").write_text(skill.document(), encoding="utf-8")
         for file in skill.files:
@@ -121,6 +109,6 @@ def _digest(skill: WorkspaceSkill) -> str:
 
 def manifest(skills: Sequence[WorkspaceSkill]) -> JsonObject:
     """What a run's workspace held, to record with it: each skill file's hash, and one for all."""
-    files = {skill.name: _digest(skill) for skill in skills}
+    files = {skill.slug: _digest(skill) for skill in skills}
     overall = hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
     return {"skills": dict(sorted(files.items())), "sha256": overall}

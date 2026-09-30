@@ -102,24 +102,9 @@ async def test_the_pinned_skills_are_read_at_their_revision_with_their_reference
             assert opened.structured_content is not None
             skills = await pinned_skills(client, opened.structured_content)
 
-    assert [(s.name, s.description, s.files) for s in skills] == [
+    assert [(s.slug, s.description, s.files) for s in skills] == [
         ("check-rules", "Use to check.", files)
     ]
-
-
-@pytest.mark.asyncio
-async def test_a_plugin_skill_is_listed_under_its_own_name_not_its_longer_slug(
-    db: AsyncSession,
-) -> None:
-    skill = Skill("my-plugin-check-rules", 1, "check-rules", "Use to check.", "Read the rules.")
-    await seed_lesson(db, skills=("my-plugin-check-rules",), new_skills=(skill,))
-    with as_the_app():
-        async with Client(server_over(db)) as client:
-            opened = await client.call_tool("start_draft", {"type": TYPE, "plan_version_id": PLAN})
-            assert opened.structured_content is not None
-            skills = await pinned_skills(client, opened.structured_content)
-
-    assert [s.name for s in skills] == ["check-rules"]
 
 
 def test_a_skills_reference_files_are_written_beside_its_instructions(tmp_path: Path) -> None:
