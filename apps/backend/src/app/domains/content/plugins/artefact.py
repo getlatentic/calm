@@ -1,4 +1,4 @@
-"""``com.tosinamuda.lpcg/artefact.json``: what kind of material the plugin adds."""
+"""The artefact file: what kind of material the plugin adds."""
 
 from __future__ import annotations
 
@@ -6,10 +6,8 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from app.domains.content.plugins.manifest import NAMESPACE
 from app.domains.content.plugins.problems import Problem
 
-ARTEFACT_FILE = f"{NAMESPACE}/artefact.json"
 _KEYS = frozenset(
     {"type", "label", "audience", "made_from_a_plan_version", "spec", "skills", "servers"}
 )
@@ -29,55 +27,71 @@ class ArtefactFile:
     servers: dict[str, list[str]]
 
 
-def _text_fields(record: dict[str, object]) -> list[Problem]:
-    return [
-        Problem(ARTEFACT_FILE, f"{field} is a non-empty string")
-        for field in ("type", "label", "audience")
-        if not isinstance(record.get(field), str) or not str(record[field]).strip()
-    ]
+def _text(value: object) -> str | None:
+    return value if isinstance(value, str) and value.strip() else None
 
 
-def _lists(record: dict[str, object]) -> list[Problem]:
-    skills, servers = record.get("skills", []), record.get("servers", {})
-    problems = []
-    if not isinstance(skills, list) or not all(isinstance(name, str) for name in skills):
-        problems.append(
-            Problem(ARTEFACT_FILE, "skills lists the names of the plugin's skill folders")
-        )
-    valid = isinstance(servers, dict) and all(
-        isinstance(tools, list) and all(isinstance(tool, str) for tool in tools)
-        for tools in servers.values()
-    )
-    if not valid:
-        problems.append(Problem(ARTEFACT_FILE, "servers maps each server to the list of its tools"))
-    if not isinstance(record.get("spec"), dict):
-        problems.append(Problem(ARTEFACT_FILE, "spec is an object holding the type's spec"))
-    return problems
+def _strings(value: object) -> list[str] | None:
+    if isinstance(value, list) and all(isinstance(item, str) for item in value):
+        return [str(item) for item in value]
+    return None
 
 
-def read_artefact(folder: Path) -> tuple[ArtefactFile | None, list[Problem]]:
-    """The artefact file in ``folder``, and everything wrong with it."""
-    path = folder / ARTEFACT_FILE
+def _tools(value: object) -> dict[str, list[str]] | None:
+    if not isinstance(value, dict):
+        return None
+    found: dict[str, list[str]] = {}
+    for name, tools in value.items():
+        listed = _strings(tools)
+        if listed is None:
+            return None
+        found[str(name)] = listed
+    return found
+
+
+def _object(value: object) -> dict[str, object] | None:
+    return {str(key): item for key, item in value.items()} if isinstance(value, dict) else None
+
+
+def read_artefact(folder: Path, relative: str) -> tuple[ArtefactFile | None, list[Problem]]:
+    """The artefact file at ``relative`` in ``folder``, and everything wrong with it."""
+    file = relative.removeprefix("./")
+    path = folder / file
     if not path.is_file():
-        return None, [Problem(ARTEFACT_FILE, "add the file that says what the plugin makes")]
+        return None, [Problem(file, "add the file that says what the plugin makes")]
     try:
         record = json.loads(path.read_text(encoding="utf-8"))
     except ValueError as error:
-        return None, [Problem(ARTEFACT_FILE, f"is not valid JSON: {error}")]
+        return None, [Problem(file, f"is not valid JSON: {error}")]
     if not isinstance(record, dict):
-        return None, [Problem(ARTEFACT_FILE, "is a JSON object")]
-    problems = [
-        Problem(ARTEFACT_FILE, f"{key} is not a field here") for key in sorted(set(record) - _KEYS)
+        return None, [Problem(file, "is a JSON object")]
+    return _artefact(file, {str(key): value for key, value in record.items()})
+
+
+def _artefact(file: str, record: dict[str, object]) -> tuple[ArtefactFile | None, list[Problem]]:
+    problems = [Problem(file, f"{key} is not a field here") for key in sorted(set(record) - _KEYS)]
+    text = {field: _text(record.get(field)) for field in ("type", "label", "audience")}
+    problems += [
+        Problem(file, f"{field} is a non-empty string")
+        for field, value in text.items()
+        if value is None
     ]
-    problems += _text_fields(record) + _lists(record)
-    if problems:
+    skills, servers = _strings(record.get("skills", [])), _tools(record.get("servers", {}))
+    spec = _object(record.get("spec"))
+    if skills is None:
+        problems.append(Problem(file, "skills lists the names of the plugin's skills"))
+    if servers is None:
+        problems.append(Problem(file, "servers maps each server to the list of its tools"))
+    if spec is None:
+        problems.append(Problem(file, "spec is an object holding the type's spec"))
+    if problems or skills is None or servers is None or spec is None:
         return None, problems
     return ArtefactFile(
-        type=record["type"],
-        label=record["label"],
-        audience=record["audience"],
+        type=str(text["type"]),
+        label=str(text["label"]),
+        audience=str(text["audience"]),
         made_from_a_plan_version=bool(record.get("made_from_a_plan_version", True)),
-        spec=dict(record["spec"]),
-        skills=tuple(record.get("skills", [])),
-        servers={name: list(tools) for name, tools in record.get("servers", {}).items()},
+        spec=spec,
+        skills=tuple(skills),
+        servers=servers,
     ), []

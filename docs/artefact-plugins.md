@@ -2,7 +2,7 @@
 
 An artefact plugin adds one kind of learning material to the app. A plugin is a folder. The app reads the folder, checks it, and registers the type.
 
-A plugin is a valid [Agent Plugins 1.0.0](https://agent-plugins.org) package. Its skills and MCP servers are the standard files. The app's own data sits in its own namespace, so the same folder loads in other clients.
+A plugin is a valid [Agent Plugins 1.0.0](https://agent-plugins.org) package. Its skills and MCP servers are the standard files. The app's own data sits in a file in a folder named for its namespace, `com.tosinamuda.lpcg`, and `plugin.json` names that file under `extensions`, as the standard says. Other clients ignore both, so the same folder loads in them.
 
 ## Layout
 
@@ -20,12 +20,27 @@ worked-examples/
 
 | File | Holds |
 | --- | --- |
-| `plugin.json` | `$schema` (`https://agent-plugins.org/schemas/1.0.0/plugin.schema.json`), `name` (lowercase letters, digits, hyphens and periods, at most 64), and optional `version`, `description`, `author`, `homepage`, `repository`, `license`, `keywords`, `extensions`. No other field is allowed. |
+| `plugin.json` | `$schema` (`https://agent-plugins.org/schemas/1.0.0/plugin.schema.json`), `name` (lowercase letters, digits, hyphens and periods, at most 64), and optional `version`, `description`, `author`, `homepage`, `repository`, `license`, `keywords`, `extensions`. No other field is allowed. The app needs `extensions.com.tosinamuda.lpcg.artefact`, the path of the artefact file, as `./path` inside the plugin. |
 | `skills/<name>/SKILL.md` | A skill: front matter with `name` and `description`, then the instructions. Markdown files under `references/` are its reference files. |
 | `mcp.json` | `$schema` (`https://agent-plugins.org/schemas/1.0.0/mcp.schema.json`) and `mcpServers`. The app connects to `streamable-http` servers only and skips the others with a warning. |
 | `com.tosinamuda.lpcg/artefact.json` | The type: `type`, `label`, `audience`, `spec`, and the names of the skills and the tools the writer may use. Its schema is `apps/backend/src/app/domains/content/plugins/artefact.schema.json`. |
 
 ## `artefact.json`
+
+`plugin.json` names the file:
+
+```json
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "worked-examples",
+  "version": "1.0.0",
+  "extensions": {
+    "com.tosinamuda.lpcg": { "artefact": "./com.tosinamuda.lpcg/artefact.json" }
+  }
+}
+```
+
+The file holds the type:
 
 ```json
 {
@@ -117,7 +132,7 @@ The API has the same operations. A body carries the plugin folder as `files`, a 
 
 ## Where hooks go
 
-Agent Plugins does not define hooks: each client defines its own. Hooks for this app go in the `com.tosinamuda.lpcg` folder, and the app adds them in a later sprint.
+Agent Plugins does not define hooks: each client defines its own. Hooks for this app go in a `com.tosinamuda.lpcg` folder, as the standard says for client files, and the app adds them in a later sprint.
 
 ## Other clients
 

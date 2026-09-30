@@ -10,10 +10,9 @@ import jsonschema
 import pytest
 
 from app.domains.content.plugins.__main__ import main
-from app.domains.content.plugins.artefact import ARTEFACT_FILE
 from app.domains.content.plugins.problems import Severity, errors_in
 from app.domains.content.plugins.reader import read_plugin, skill_slug
-from tests.plugin_folder import artefact_record, rewrite, write_plugin
+from tests.plugin_folder import artefact_record, rewrite, rewrite_artefact, write_plugin
 
 SCHEMA = json.loads(
     Path("src/app/domains/content/plugins/artefact.schema.json").read_text(encoding="utf-8")
@@ -60,11 +59,31 @@ def _bad_name(folder: Path) -> None:
 
 
 def _no_artefact(folder: Path) -> None:
-    (folder / ARTEFACT_FILE).unlink()
+    (folder / "com.tosinamuda.lpcg" / "artefact.json").unlink()
+
+
+def _no_extension(folder: Path) -> None:
+    rewrite(folder / "plugin.json", lambda r: r["extensions"].clear())
+
+
+def _artefact_path_that_climbs(folder: Path) -> None:
+    def change(record: dict) -> None:
+        record["extensions"]["com.tosinamuda.lpcg"]["artefact"] = "./../outside.json"
+
+    rewrite(folder / "plugin.json", change)
+
+
+def _artefact_path_without_dot_slash(folder: Path) -> None:
+    def change(record: dict) -> None:
+        record["extensions"]["com.tosinamuda.lpcg"]["artefact"] = (
+            "com.tosinamuda.lpcg/artefact.json"
+        )
+
+    rewrite(folder / "plugin.json", change)
 
 
 def _unknown_artefact_key(folder: Path) -> None:
-    rewrite(folder / ARTEFACT_FILE, lambda r: r.update({"hooks": []}))
+    rewrite_artefact(folder, lambda r: r.update({"hooks": []}))
 
 
 def _missing_skill_file(folder: Path) -> None:
@@ -76,7 +95,7 @@ def _skill_without_front_matter(folder: Path) -> None:
 
 
 def _skill_folder_that_climbs(folder: Path) -> None:
-    rewrite(folder / ARTEFACT_FILE, lambda r: r.update({"skills": ["../x"]}))
+    rewrite_artefact(folder, lambda r: r.update({"skills": ["../x"]}))
 
 
 def _stdio_server_that_is_listed(folder: Path) -> None:
@@ -112,19 +131,19 @@ def _plain_http_server(folder: Path) -> None:
 
 
 def _tools_not_listed(folder: Path) -> None:
-    rewrite(folder / ARTEFACT_FILE, lambda r: r.update({"servers": {}}))
+    rewrite_artefact(folder, lambda r: r.update({"servers": {}}))
 
 
 def _server_not_in_mcp_json(folder: Path) -> None:
-    rewrite(folder / ARTEFACT_FILE, lambda r: r["servers"].update({"other": ["x"]}))
+    rewrite_artefact(folder, lambda r: r["servers"].update({"other": ["x"]}))
 
 
 def _spec_without_parts(folder: Path) -> None:
-    rewrite(folder / ARTEFACT_FILE, lambda r: r["spec"].pop("parts"))
+    rewrite_artefact(folder, lambda r: r["spec"].pop("parts"))
 
 
 def _learner_level_spec(folder: Path) -> None:
-    rewrite(folder / ARTEFACT_FILE, lambda r: r["spec"].update({"levels": ["learner_level"]}))
+    rewrite_artefact(folder, lambda r: r["spec"].update({"levels": ["learner_level"]}))
 
 
 @pytest.mark.parametrize(
@@ -134,20 +153,31 @@ def _learner_level_spec(folder: Path) -> None:
         (_bad_schema, "plugin.json", "$schema"),
         (_unknown_manifest_field, "plugin.json", "Additional properties are not allowed"),
         (_bad_name, "plugin.json", "name: "),
-        (_no_artefact, ARTEFACT_FILE, "add the file"),
-        (_unknown_artefact_key, ARTEFACT_FILE, "not a field"),
+        (_no_artefact, "com.tosinamuda.lpcg/artefact.json", "add the file"),
+        (_no_extension, "plugin.json", "names the artefact file"),
+        (_artefact_path_that_climbs, "plugin.json", "stays inside the plugin"),
+        (_artefact_path_without_dot_slash, "plugin.json", "names the artefact file"),
+        (_unknown_artefact_key, "com.tosinamuda.lpcg/artefact.json", "not a field"),
         (_missing_skill_file, "skills/show-the-working/SKILL.md", "add SKILL.md"),
         (_skill_without_front_matter, "skills/show-the-working/SKILL.md", "front matter"),
-        (_skill_folder_that_climbs, ARTEFACT_FILE, "folder of lowercase words"),
+        (
+            _skill_folder_that_climbs,
+            "com.tosinamuda.lpcg/artefact.json",
+            "folder of lowercase words",
+        ),
         (_stdio_server_that_is_listed, "mcp.json", "streamable-http servers only"),
         (_mcp_without_schema, "mcp.json", "$schema"),
         (_literal_token, "mcp.json", "never written"),
         (_other_header, "mcp.json", "send only"),
         (_plain_http_server, "mcp.json", "https"),
-        (_tools_not_listed, ARTEFACT_FILE, "servers lists the tools of maths"),
-        (_server_not_in_mcp_json, ARTEFACT_FILE, "other"),
-        (_spec_without_parts, ARTEFACT_FILE, "spec:"),
-        (_learner_level_spec, ARTEFACT_FILE, "spec:"),
+        (
+            _tools_not_listed,
+            "com.tosinamuda.lpcg/artefact.json",
+            "servers lists the tools of maths",
+        ),
+        (_server_not_in_mcp_json, "com.tosinamuda.lpcg/artefact.json", "other"),
+        (_spec_without_parts, "com.tosinamuda.lpcg/artefact.json", "spec:"),
+        (_learner_level_spec, "com.tosinamuda.lpcg/artefact.json", "spec:"),
     ],
 )
 def test_each_fault_is_named_with_its_file_and_stops_the_plugin(

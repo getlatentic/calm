@@ -11,7 +11,7 @@ from app.domains.artefacts.core.domain.skill_refs import SkillRefError
 from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.content.domain.skills import Skill, SkillError
 from app.domains.content.domain.types import Audience, ContentTypeDefinition, Engine
-from app.domains.content.plugins.artefact import ARTEFACT_FILE, ArtefactFile, read_artefact
+from app.domains.content.plugins.artefact import ArtefactFile, read_artefact
 from app.domains.content.plugins.manifest import PluginManifest, read_manifest
 from app.domains.content.plugins.plugin import Plugin
 from app.domains.content.plugins.problems import Problem, Severity, errors_in
@@ -30,11 +30,13 @@ def skill_slug(plugin: str, folder: str) -> str:
 def _skill(manifest: PluginManifest, folder: Path, name: str) -> tuple[Skill | None, list[Problem]]:
     where = f"{SKILLS_DIR}/{name}/SKILL.md"
     if not _FOLDER.match(name):
-        return None, [Problem(ARTEFACT_FILE, f"skills names a folder of lowercase words: {name!r}")]
+        return None, [
+            Problem(manifest.artefact_file, f"skills names a folder of lowercase words: {name!r}")
+        ]
     path = folder / where
     if not path.is_file():
         return None, [
-            Problem(where, f"add SKILL.md for the skill {name} that {ARTEFACT_FILE} lists")
+            Problem(where, f"add SKILL.md for the skill {name} that {manifest.artefact_file} lists")
         ]
     try:
         skill = Skill.from_markdown(
@@ -59,7 +61,7 @@ def _skills(
     problems += [
         Problem(
             f"{SKILLS_DIR}/{name}",
-            f"is not listed in {ARTEFACT_FILE}, so no spec pins it",
+            f"is not listed in {manifest.artefact_file}, so no spec pins it",
             Severity.WARNING,
         )
         for name in sorted(present - set(listed))
@@ -94,22 +96,21 @@ def _specification(
         spec = ContentSpecification.from_record(record)
         definition.check(spec)
     except (KeyError, TypeError, ValueError, SkillRefError) as error:
-        return None, None, [Problem(ARTEFACT_FILE, f"spec: {error}")]
+        return None, None, [Problem(manifest.artefact_file, f"spec: {error}")]
     return definition, spec, []
 
 
 def read_plugin(folder: Path) -> tuple[Plugin | None, list[Problem]]:
     """The plugin in ``folder`` and every problem found; no plugin when one is an error."""
     manifest, problems = read_manifest(folder)
-    artefact, more = read_artefact(folder)
+    if manifest is None:
+        return None, problems
+    artefact, more = read_artefact(folder, manifest.artefact)
     problems += more
     if artefact is None:
         return None, problems
-    # Without a manifest the skills are still checked, so one read reports every fault.
-    skills, more = _skills(manifest or PluginManifest("plugin", "", ""), folder, artefact.skills)
-    if manifest is None:
-        return None, problems + more
-    servers, faults = read_servers(folder, artefact.servers)
+    skills, more = _skills(manifest, folder, artefact.skills)
+    servers, faults = read_servers(folder, artefact.servers, manifest.artefact_file)
     problems += more + faults
     definition, spec, faults = _specification(manifest, artefact, skills, servers)
     problems += faults

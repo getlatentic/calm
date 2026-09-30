@@ -13,11 +13,10 @@ from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.domain.plugins import PluginRevision, PluginStatus
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
-from app.domains.content.plugins.artefact import ARTEFACT_FILE
 from app.domains.content.plugins.reader import folder_digest, read_plugin
 from app.domains.content_engine.mcp.caller import as_the_app
 from tests.content_engine_support import PLAN, seed_lesson, server_over
-from tests.plugin_folder import rewrite, write_plugin
+from tests.plugin_folder import rewrite, rewrite_artefact, write_plugin
 
 pytestmark = pytest.mark.asyncio
 
@@ -77,7 +76,7 @@ async def test_a_plugin_installed_twice_or_over_a_type_in_use_is_refused(
 
     with pytest.raises(ContentError, match="plugin_installed:lesson-tools"):
         await _install(db, folder)
-    rewrite(folder / ARTEFACT_FILE, lambda r: r.update({"type": "lesson-note"}))
+    rewrite_artefact(folder, lambda r: r.update({"type": "lesson-note"}))
     other = write_plugin(tmp_path / "q", "other-tools", "lesson-note")
     with pytest.raises(ContentError, match="content_type_exists:lesson-note"):
         await _install(db, other)
@@ -132,7 +131,7 @@ async def test_an_update_may_not_change_the_type_it_added(db: AsyncSession, tmp_
     await seed_lesson(db)
     folder = _plugin(tmp_path)
     await _install(db, folder)
-    rewrite(folder / ARTEFACT_FILE, lambda r: r.update({"label": "Renamed"}))
+    rewrite_artefact(folder, lambda r: r.update({"label": "Renamed"}))
 
     with pytest.raises(ContentError, match="plugin_type_is_fixed"):
         await _update(db, folder)
