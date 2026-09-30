@@ -80,8 +80,8 @@ def read_servers(
         record = json.loads(path.read_text(encoding="utf-8"))
     except ValueError as error:
         return (), [Problem(MCP_FILE, f"is not valid JSON: {error}")]
-    if problems := breaks_the_standard(MCP_FILE, "mcp", record):
-        return (), problems
+    if broken := breaks_the_standard(MCP_FILE, "mcp", record):
+        return (), broken
     listed = record["mcpServers"]
     servers: list[McpServerRef] = []
     problems: list[Problem] = []
