@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import hashlib
 import re
+from dataclasses import replace
 from pathlib import Path
 
 from app.domains.artefacts.core.domain.mcp_refs import McpServerRef
 from app.domains.artefacts.core.domain.skill_refs import SkillRefError
 from app.domains.artefacts.core.domain.specification import ContentSpecification
-from app.domains.content.domain.skills import Skill, SkillError
+from app.domains.content.domain.skills import Skill, SkillError, split_skill_markdown
 from app.domains.content.domain.types import Audience, ContentTypeDefinition, Engine
 from app.domains.content.plugins.artefact import ArtefactFile, read_artefact
 from app.domains.content.plugins.manifest import PluginManifest, read_manifest
@@ -20,11 +21,32 @@ from app.domains.content.skill_seed import references_of
 
 SKILLS_DIR = "skills"
 _FOLDER = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+#: The longest skill name and description an Agent Skills reader accepts.
+_NAME_LIMIT = 64
+_DESCRIPTION_LIMIT = 1024
 
 
 def skill_slug(plugin: str, folder: str) -> str:
     """The slug a plugin's skill is stored under, so two plugins may share a folder name."""
     return re.sub(r"[.]+", "-", f"{plugin}-{folder}")
+
+
+def _naming_faults(where: str, folder_name: str, text: str, skill: Skill) -> list[Problem]:
+    """What the Agent Skills format asks of a skill's name and description, and of revision."""
+    faults: list[Problem] = []
+    if skill.name != folder_name:
+        faults.append(
+            Problem(where, f"name is {skill.name!r}; it is the folder name, {folder_name!r}")
+        )
+    if len(folder_name) > _NAME_LIMIT:
+        faults.append(Problem(where, f"the folder name is at most {_NAME_LIMIT} letters"))
+    if len(skill.description) > _DESCRIPTION_LIMIT:
+        faults.append(Problem(where, f"description is at most {_DESCRIPTION_LIMIT} letters"))
+    if "revision" in split_skill_markdown(folder_name, text)[0]:
+        faults.append(
+            Problem(where, "remove revision; installing numbers the revisions", Severity.WARNING)
+        )
+    return faults
 
 
 def _skill(manifest: PluginManifest, folder: Path, name: str) -> tuple[Skill | None, list[Problem]]:
@@ -38,13 +60,15 @@ def _skill(manifest: PluginManifest, folder: Path, name: str) -> tuple[Skill | N
         return None, [
             Problem(where, f"add SKILL.md for the skill {name} that {manifest.artefact_file} lists")
         ]
+    text = path.read_text(encoding="utf-8")
     try:
-        skill = Skill.from_markdown(
-            skill_slug(manifest.name, name), path.read_text(encoding="utf-8")
-        )
-        return skill.with_files(references_of(path.parent)), []
+        skill = Skill.from_markdown(skill_slug(manifest.name, name), text)
     except SkillError as error:
         return None, [Problem(where, str(error))]
+    faults = _naming_faults(where, name, text, skill)
+    if errors_in(faults):
+        return None, faults
+    return replace(skill, revision=1, files=references_of(path.parent)), faults
 
 
 def _skills(

@@ -94,6 +94,16 @@ def _skill_without_front_matter(folder: Path) -> None:
     (folder / "skills" / "show-the-working" / "SKILL.md").write_text("no front matter")
 
 
+def _skill_named_unlike_its_folder(folder: Path) -> None:
+    skill = folder / "skills" / "show-the-working" / "SKILL.md"
+    skill.write_text(skill.read_text().replace("name: show-the-working", "name: Show the working"))
+
+
+def _skill_with_a_long_description(folder: Path) -> None:
+    skill = folder / "skills" / "show-the-working" / "SKILL.md"
+    skill.write_text(skill.read_text().replace("Use for any worked example.", "x" * 1025))
+
+
 def _skill_folder_that_climbs(folder: Path) -> None:
     rewrite_artefact(folder, lambda r: r.update({"skills": ["../x"]}))
 
@@ -161,6 +171,12 @@ def _learner_level_spec(folder: Path) -> None:
         (_missing_skill_file, "skills/show-the-working/SKILL.md", "add SKILL.md"),
         (_skill_without_front_matter, "skills/show-the-working/SKILL.md", "front matter"),
         (
+            _skill_named_unlike_its_folder,
+            "skills/show-the-working/SKILL.md",
+            "it is the folder name",
+        ),
+        (_skill_with_a_long_description, "skills/show-the-working/SKILL.md", "at most 1024"),
+        (
             _skill_folder_that_climbs,
             "com.tosinamuda.lpcg/artefact.json",
             "folder of lowercase words",
@@ -190,6 +206,19 @@ def test_each_fault_is_named_with_its_file_and_stops_the_plugin(
 
     assert plugin is None
     assert any(p.file == file and words in p.message for p in errors_in(problems)), problems
+
+
+def test_a_revision_in_skill_front_matter_is_warned_about_and_ignored(tmp_path: Path) -> None:
+    folder = write_plugin(tmp_path / "p")
+    skill = folder / "skills" / "show-the-working" / "SKILL.md"
+    skill.write_text(skill.read_text().replace("description:", "revision: 4\ndescription:", 1))
+
+    plugin, problems = read_plugin(folder)
+
+    assert plugin is not None and plugin.skills[0].revision == 1
+    assert [(p.file, p.severity) for p in problems] == [
+        ("skills/show-the-working/SKILL.md", Severity.WARNING)
+    ]
 
 
 def test_a_server_the_app_cannot_connect_to_is_skipped_with_a_warning_when_no_tool_is_listed(

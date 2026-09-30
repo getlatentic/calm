@@ -10,7 +10,7 @@ A plugin is a valid [Agent Plugins 1.0.0](https://agent-plugins.org) package. It
 worked-examples/
 ├── plugin.json                    # the portable manifest
 ├── skills/
-│   └── show-the-working/
+│   └── show-worked-solutions/
 │       ├── SKILL.md               # instructions, with front matter
 │       └── references/            # optional markdown the instructions send the writer to
 ├── mcp.json                       # external MCP servers, if any
@@ -21,7 +21,7 @@ worked-examples/
 | File | Holds |
 | --- | --- |
 | `plugin.json` | `$schema` (`https://agent-plugins.org/schemas/1.0.0/plugin.schema.json`), `name` (lowercase letters, digits, hyphens and periods, at most 64), and optional `version`, `description`, `author`, `homepage`, `repository`, `license`, `keywords`, `extensions`. No other field is allowed. The app needs `extensions.com.tosinamuda.lpcg.artefact`, the path of the artefact file, as `./path` inside the plugin. |
-| `skills/<name>/SKILL.md` | A skill: front matter with `name` and `description`, then the instructions. Markdown files under `references/` are its reference files. |
+| `skills/<name>/SKILL.md` | A skill: front matter with `name` and `description`, then the instructions. `name` is the folder name: lowercase words joined by hyphens, at most 64 letters. A harness lists the name and the description in the model's prompt, so the name says what the skill does. `description` says when to use it, in at most 1024 letters. Markdown files under `references/` are its reference files. |
 | `mcp.json` | `$schema` (`https://agent-plugins.org/schemas/1.0.0/mcp.schema.json`) and `mcpServers`. The app connects to `streamable-http` servers only and skips the others with a warning. |
 | `com.tosinamuda.lpcg/artefact.json` | The type: `type`, `label`, `audience`, `spec`, and the names of the skills and the tools the writer may use. Its schema is `apps/backend/src/app/domains/content/plugins/artefact.schema.json`. |
 
@@ -57,7 +57,7 @@ The file holds the type:
       {"name": "title", "description": "A heading for the learner", "type": "text"}
     ]
   },
-  "skills": ["show-the-working"],
+  "skills": ["show-worked-solutions"],
   "servers": {"maths": ["solve"]}
 }
 ```
@@ -96,11 +96,11 @@ uv run python -m app.domains.content.plugins validate ../../plugins/worked-examp
 The command prints one line for each problem, with the file and the fix, and exits with 1 when any is an error. It checks:
 
 - `plugin.json` and `mcp.json` against the official Agent Plugins 1.0.0 JSON Schemas, kept in `apps/backend/src/app/domains/content/plugins/schemas/`
-- each listed skill has a `SKILL.md` with front matter
+- each listed skill has a `SKILL.md` with front matter, a `name` equal to its folder, and a description of at most 1024 letters
 - the servers, the URLs, the header and the tool lists
 - the spec, as the API checks it when a type is registered
 
-A skill folder that no spec pins is a warning.
+A skill folder that no spec pins is a warning. So is a `revision` in front matter: installing numbers the revisions.
 
 ## Install, update and remove
 

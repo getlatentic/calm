@@ -23,12 +23,12 @@ from app.domains.content_engine.infrastructure.engine import Engine, Externals
 from app.domains.content_engine.infrastructure.tools import WRITER_TOOLS, Source, tools_server
 from app.domains.content_engine.infrastructure.wiring import build_drafting_service
 from app.domains.content_engine.mcp.server import build_content_mcp
-from app.shared.json_types import JsonObject
+from app.shared.json_types import JsonObject, JsonValue
 from migrations.data.content_registry_seed import seed_content_registry
 
 PLAN = "LPV-ENGINE-1"
 TYPE = "worked-examples"
-PARTS = [
+PARTS: list[JsonValue] = [
     {"name": "title", "description": "A heading for the learner", "type": "text"},
     {
         "name": "examples",
@@ -191,4 +191,4 @@ class ScriptedWriter:
 def engine_over(
     db: AsyncSession, writer: ScriptedWriter, externals: Externals | None = None
 ) -> Engine:
-    return Engine(lambda: server_over(db), lambda: writer, externals=externals)  # type: ignore[arg-type, return-value]
+    return Engine(lambda: server_over(db), lambda: writer, externals=externals)

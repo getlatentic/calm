@@ -1,7 +1,6 @@
 ---
-name: Build on the plan
+name: follow-the-lesson-plan
 description: Use for content made from a lesson plan, so it keeps and expands the plan's own teaching instead of inventing it again.
-revision: 1
 ---
 Each plan step may carry blocks: explanations, worked examples with their working and figures,
 and practice. They are the plan's own teaching.

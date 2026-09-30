@@ -1,7 +1,6 @@
 ---
-name: Shape by step type
+name: match-content-to-step-type
 description: Use for content written one plan step at a time, so each step's content has the shape its kind of step needs.
-revision: 1
 ---
 Shape the content to the step, as the plan types it with step_kind, kc_type and
 instructional_type. Each kind of step carries its own events of instruction.
