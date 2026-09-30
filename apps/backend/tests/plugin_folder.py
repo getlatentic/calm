@@ -20,9 +20,9 @@ Work every example line by line.
 """
 
 
-def artefact_record() -> dict[str, object]:
+def artefact_record(type_slug: str = "worked-examples") -> dict[str, object]:
     return {
-        "type": "worked-examples",
+        "type": type_slug,
         "label": "Worked examples",
         "audience": "learner",
         "spec": {
@@ -47,7 +47,9 @@ def mcp_record() -> dict[str, object]:
     return {"$schema": MCP_SCHEMA, "mcpServers": {"maths": server}}
 
 
-def write_plugin(folder: Path, name: str = "worked-examples") -> Path:
+def write_plugin(
+    folder: Path, name: str = "worked-examples", type_slug: str = "worked-examples"
+) -> Path:
     """A plugin that validates, at ``folder``."""
     folder.mkdir(parents=True, exist_ok=True)
     manifest = {"$schema": PLUGIN_SCHEMA, "name": name, "version": "1.0.0", "description": "x"}
@@ -58,7 +60,7 @@ def write_plugin(folder: Path, name: str = "worked-examples") -> Path:
     (skill / "SKILL.md").write_text(SKILL_MD)
     artefact = folder / ARTEFACT_FILE
     artefact.parent.mkdir(parents=True, exist_ok=True)
-    artefact.write_text(json.dumps(artefact_record()))
+    artefact.write_text(json.dumps(artefact_record(type_slug)))
     return folder
 
 

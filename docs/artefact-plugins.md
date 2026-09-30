@@ -86,6 +86,34 @@ The command prints one line for each problem, with the file and the fix, and exi
 
 A skill folder that no spec pins is a warning.
 
+## Install, update and remove
+
+```bash
+cd apps/backend
+uv run python -m app.domains.content.plugins install ../../plugins/worked-examples
+uv run python -m app.domains.content.plugins update ../../plugins/worked-examples
+uv run python -m app.domains.content.plugins remove worked-examples
+uv run python -m app.domains.content.plugins list
+```
+
+The API has the same operations. A body carries the plugin folder as `files`, a map of each path to its text.
+
+| Route | Does |
+| --- | --- |
+| `GET /content/plugins` | Lists each plugin at its latest revision. |
+| `POST /content/plugins` | Installs a plugin. |
+| `PUT /content/plugins/{name}` | Updates it. |
+| `DELETE /content/plugins/{name}` | Removes it. |
+
+- Install and update need the permission to revise content types.
+- Install refuses a plugin name or a type slug that is in use, and writes nothing then.
+- Install stores each skill as a skill revision and pins it in the type's first spec revision.
+- Update stores a new skill revision only when the skill's text or files changed. It stores a new spec revision only when the spec or a pinned skill changed. A folder that has not changed updates to nothing.
+- Content keeps the spec revision it was built with, so an update never changes existing content.
+- A plugin keeps its type. Update refuses a new slug, label or audience.
+- Remove stops new drafts of the type. Content already made stays readable. Update installs a removed plugin again.
+- Each install, update and removal is one row in `content_plugins`. The rows are never edited.
+
 ## Where hooks go
 
 Agent Plugins does not define hooks: each client defines its own. Hooks for this app go in the `com.tosinamuda.lpcg` folder, and the app adds them in a later sprint.

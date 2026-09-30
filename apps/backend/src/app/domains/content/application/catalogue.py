@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.artefacts.core.application.specifications import ContentSpecifications
 from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.content.application.errors import ContentError
+from app.domains.content.application.plugin_store import PluginStore
 from app.domains.content.application.skill_library import SkillLibrary
 from app.domains.content.application.type_registry import ContentTypes
 from app.domains.content.domain.skills import Skill
@@ -22,11 +23,16 @@ class ContentCatalogue:
     """
 
     def __init__(
-        self, types: ContentTypes, specifications: ContentSpecifications, skills: SkillLibrary
+        self,
+        types: ContentTypes,
+        specifications: ContentSpecifications,
+        skills: SkillLibrary,
+        plugins: PluginStore,
     ) -> None:
         self._types = types
         self._specifications = specifications
         self.skills = skills
+        self._plugins = plugins
 
     async def skills_of(self, db: AsyncSession, spec: ContentSpecification) -> list[Skill]:
         """The skills a spec is written with, each at the revision it pins."""
@@ -37,6 +43,14 @@ class ContentCatalogue:
         if found is None:
             raise ContentError(404, f"unknown_content_type:{slug}")
         return found
+
+    async def retired(self, db: AsyncSession, slug: str) -> bool:
+        """Whether the plugin that added the type has been removed: no new drafts of it."""
+        plugin = await self._plugins.of_type(db, slug)
+        return plugin is not None and not plugin.installed
+
+    async def exists(self, db: AsyncSession, slug: str) -> bool:
+        return await self._types.get(db, slug) is not None
 
     async def type_of_kind(self, db: AsyncSession, kind: str) -> ContentTypeDefinition:
         found = await self._types.by_kind(db, kind)

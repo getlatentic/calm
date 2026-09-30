@@ -221,6 +221,8 @@ class DraftingService:
         except ContentError as error:
             raise DraftError(f"there is no content type {slug!r}") from error
         self._destination(definition)
+        if await self._catalogue.retired(db, slug):
+            raise DraftError(f"the plugin that added {slug!r} has been removed")
         return definition
 
     def _destination(self, definition: ContentTypeDefinition) -> Destination:
