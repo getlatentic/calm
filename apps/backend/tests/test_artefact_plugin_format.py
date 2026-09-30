@@ -79,11 +79,15 @@ def _skill_folder_that_climbs(folder: Path) -> None:
     rewrite(folder / ARTEFACT_FILE, lambda r: r.update({"skills": ["../x"]}))
 
 
-def _stdio_server(folder: Path) -> None:
+def _stdio_server_that_is_listed(folder: Path) -> None:
     def change(record: dict) -> None:
         record["mcpServers"]["maths"] = {"type": "stdio", "command": "node"}
 
     rewrite(folder / "mcp.json", change)
+
+
+def _mcp_without_schema(folder: Path) -> None:
+    rewrite(folder / "mcp.json", lambda r: r.pop("$schema"))
 
 
 def _literal_token(folder: Path) -> None:
@@ -128,14 +132,15 @@ def _learner_level_spec(folder: Path) -> None:
     [
         (_no_manifest, "plugin.json", "add plugin.json"),
         (_bad_schema, "plugin.json", "$schema"),
-        (_unknown_manifest_field, "plugin.json", "not a field of Agent Plugins"),
-        (_bad_name, "plugin.json", "name is"),
+        (_unknown_manifest_field, "plugin.json", "Additional properties are not allowed"),
+        (_bad_name, "plugin.json", "name: "),
         (_no_artefact, ARTEFACT_FILE, "add the file"),
         (_unknown_artefact_key, ARTEFACT_FILE, "not a field"),
         (_missing_skill_file, "skills/show-the-working/SKILL.md", "add SKILL.md"),
         (_skill_without_front_matter, "skills/show-the-working/SKILL.md", "front matter"),
         (_skill_folder_that_climbs, ARTEFACT_FILE, "folder of lowercase words"),
-        (_stdio_server, "mcp.json", "streamable-http"),
+        (_stdio_server_that_is_listed, "mcp.json", "streamable-http servers only"),
+        (_mcp_without_schema, "mcp.json", "$schema"),
         (_literal_token, "mcp.json", "never written"),
         (_other_header, "mcp.json", "send only"),
         (_plain_http_server, "mcp.json", "https"),
@@ -155,6 +160,24 @@ def test_each_fault_is_named_with_its_file_and_stops_the_plugin(
 
     assert plugin is None
     assert any(p.file == file and words in p.message for p in errors_in(problems)), problems
+
+
+def test_a_server_the_app_cannot_connect_to_is_skipped_with_a_warning_when_no_tool_is_listed(
+    tmp_path: Path,
+) -> None:
+    """The standard has a client skip a transport it does not support and load the rest."""
+    folder = write_plugin(tmp_path / "p")
+
+    def add_stdio(record: dict) -> None:
+        record["mcpServers"]["local"] = {"type": "stdio", "command": "./bin/server"}
+
+    rewrite(folder / "mcp.json", add_stdio)
+
+    plugin, problems = read_plugin(folder)
+
+    assert plugin is not None
+    assert [s.name for s in plugin.servers] == ["maths"]
+    assert [(p.file, p.severity) for p in problems] == [("mcp.json", Severity.WARNING)]
 
 
 def test_a_skill_no_spec_pins_is_a_warning_and_the_plugin_still_reads(tmp_path: Path) -> None:
@@ -190,7 +213,7 @@ def test_the_validate_command_reports_and_exits_by_the_result(
     assert main(["validate", str(good)]) == 0
     assert "valid (worked-examples, 1 skills)" in capsys.readouterr().out
     assert main(["validate", str(bad)]) == 1
-    assert "error: plugin.json: name is" in capsys.readouterr().out
+    assert "error: plugin.json: name: " in capsys.readouterr().out
 
 
 def test_the_published_schema_accepts_the_artefact_file_and_refuses_an_unknown_key() -> None:
@@ -208,4 +231,4 @@ def test_installing_a_folder_with_a_fault_exits_before_the_database_is_used(
     _bad_name(folder)
 
     assert main(["install", str(folder)]) == 1
-    assert "error: plugin.json: name is" in capsys.readouterr().out
+    assert "error: plugin.json: name: " in capsys.readouterr().out

@@ -7,10 +7,10 @@ import re
 from pathlib import Path
 
 from app.domains.artefacts.core.domain.mcp_refs import McpServerRef, McpServerRefError
-from app.domains.content.plugins.problems import Problem
+from app.domains.content.plugins.problems import Problem, Severity
+from app.domains.content.plugins.standard import breaks_the_standard
 
 MCP_FILE = "mcp.json"
-MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"
 _BEARER = re.compile(r"^Bearer \$\{([A-Z][A-Z0-9_]*)\}$")
 
 
@@ -42,11 +42,13 @@ def _entry(
 ) -> tuple[McpServerRef | None, list[Problem]]:
     fields = {str(key): value for key, value in entry.items()} if isinstance(entry, dict) else {}
     if fields.get("type") != "streamable-http":
-        return None, [
-            Problem(
-                MCP_FILE, f'{name}: type is "streamable-http"; the app connects to no other kind'
-            )
-        ]
+        listed = name in tools
+        skipped = Problem(
+            MCP_FILE,
+            f"{name}: skipped, the app connects to streamable-http servers only",
+            Severity.ERROR if listed else Severity.WARNING,
+        )
+        return None, [skipped]
     secret, problems = _secret(name, fields.get("headers"))
     if name not in tools:
         problems.append(
@@ -78,9 +80,9 @@ def read_servers(
         record = json.loads(path.read_text(encoding="utf-8"))
     except ValueError as error:
         return (), [Problem(MCP_FILE, f"is not valid JSON: {error}")]
-    listed = record.get("mcpServers") if isinstance(record, dict) else None
-    if not isinstance(listed, dict) or (record.get("$schema") != MCP_SCHEMA):
-        return (), [Problem(MCP_FILE, f"has $schema {MCP_SCHEMA} and an mcpServers object")]
+    if problems := breaks_the_standard(MCP_FILE, "mcp", record):
+        return (), problems
+    listed = record["mcpServers"]
     servers: list[McpServerRef] = []
     problems: list[Problem] = []
     for name, entry in listed.items():

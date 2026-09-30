@@ -22,7 +22,7 @@ worked-examples/
 | --- | --- |
 | `plugin.json` | `$schema` (`https://agent-plugins.org/schemas/1.0.0/plugin.schema.json`), `name` (lowercase letters, digits, hyphens and periods, at most 64), and optional `version`, `description`, `author`, `homepage`, `repository`, `license`, `keywords`, `extensions`. No other field is allowed. |
 | `skills/<name>/SKILL.md` | A skill: front matter with `name` and `description`, then the instructions. Markdown files under `references/` are its reference files. |
-| `mcp.json` | `$schema` (`https://agent-plugins.org/schemas/1.0.0/mcp.schema.json`) and `mcpServers`. The app connects to `streamable-http` servers only. |
+| `mcp.json` | `$schema` (`https://agent-plugins.org/schemas/1.0.0/mcp.schema.json`) and `mcpServers`. The app connects to `streamable-http` servers only and skips the others with a warning. |
 | `com.tosinamuda.lpcg/artefact.json` | The type: `type`, `label`, `audience`, `spec`, and the names of the skills and the tools the writer may use. Its schema is `apps/backend/src/app/domains/content/plugins/artefact.schema.json`. |
 
 ## `artefact.json`
@@ -66,6 +66,7 @@ worked-examples/
 }
 ```
 
+- A `stdio` or `sse` server is skipped with a warning, so a plugin can also carry servers for other clients. It is an error only when `artefact.json` lists its tools.
 - The URL is `https`. Plain `http` is allowed only for `localhost`.
 - The only header a run can send is `Authorization: Bearer ${VARIABLE}`. The app reads the token from that environment variable. The file never holds a token.
 - A harness never sees the URL or the token. See [External MCP servers](content-types.md#external-mcp-servers).
@@ -79,7 +80,7 @@ uv run python -m app.domains.content.plugins validate ../../plugins/worked-examp
 
 The command prints one line for each problem, with the file and the fix, and exits with 1 when any is an error. It checks:
 
-- the manifest fields and the `$schema` of both JSON files
+- `plugin.json` and `mcp.json` against the official Agent Plugins 1.0.0 JSON Schemas, kept in `apps/backend/src/app/domains/content/plugins/schemas/`
 - each listed skill has a `SKILL.md` with front matter
 - the servers, the URLs, the header and the tool lists
 - the spec, as the API checks it when a type is registered
