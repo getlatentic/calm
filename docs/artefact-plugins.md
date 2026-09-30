@@ -129,6 +129,11 @@ The API has the same operations. A body carries the plugin folder as `files`, a 
 - A plugin keeps its type. Update refuses a new slug, label or audience.
 - Remove stops new drafts of the type. Content already made stays readable. Update installs a removed plugin again.
 - Each install, update and removal is one row in `content_plugins`. The rows are never edited.
+- Install and update keep the folder's files, as text, in the row. A plugin holds text files only, and hidden files and folders are left out. A file that is not text is an error that names it.
+
+## Run
+
+When OpenCode, DeepSeek Harness or pi writes a plugin's content with native skills, the engine copies the plugin's `skills/<name>/` folders, as installed, into `.agents/skills/<name>/` of the run's workspace. The copy is the plugin's own files, byte for byte, for the spec revision the draft was made with. The engine's server serves them as `plugin-skills://<type>`. A type that no plugin made has its skills written from their stored revisions.
 
 ## Where hooks go
 

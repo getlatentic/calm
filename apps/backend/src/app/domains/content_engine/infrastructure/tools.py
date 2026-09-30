@@ -36,8 +36,9 @@ from app.domains.artefacts.core.domain.mcp_refs import McpServerRef
 WRITER_TOOLS = ("add_part", "revise_part", "read_draft")
 
 
-#: The resources a writer may read: its type's skills, at the revision the spec pins.
-SKILL_URI = "skill://"
+#: The resources a writer may read: its type's skills, at the revision the spec pins, and the
+#: files of the plugin that made the type.
+SKILL_URIS = ("skill://", "plugin-skills://")
 
 
 class ExternalServerError(RuntimeError):
@@ -94,7 +95,7 @@ def tools_server(
     async def read_resource(
         ctx: ServerRequestContext, params: ReadResourceRequestParams
     ) -> ReadResourceResult:
-        if skills_from is None or not str(params.uri).startswith(SKILL_URI):
+        if skills_from is None or not str(params.uri).startswith(SKILL_URIS):
             raise ValueError(f"there is no resource {params.uri}")
         read = skills_from.read_resource(str(params.uri))
         return ReadResourceResult(

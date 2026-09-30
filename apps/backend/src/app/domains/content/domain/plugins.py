@@ -30,3 +30,12 @@ class PluginRevision:
     @property
     def installed(self) -> bool:
         return self.status is PluginStatus.INSTALLED
+
+
+@dataclass(frozen=True)
+class PluginFiles:
+    """The files a plugin revision was installed with, as text by their paths in the folder."""
+
+    name: str
+    revision: int
+    files: dict[str, str]

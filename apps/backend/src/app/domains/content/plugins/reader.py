@@ -135,16 +135,40 @@ def read_plugin(folder: Path) -> tuple[Plugin | None, list[Problem]]:
     servers, faults = read_servers(folder, artefact.servers, manifest.artefact_file)
     problems += more + faults
     definition, spec, faults = _specification(manifest, artefact, skills, servers)
-    problems += faults
+    files, more = read_files(folder)
+    problems += faults + more
     if errors_in(problems) or definition is None or spec is None:
         return None, problems
-    return Plugin(manifest, definition, spec, skills, servers), problems
+    return Plugin(manifest, definition, spec, skills, servers, files), problems
+
+
+def _plugin_paths(folder: Path) -> list[Path]:
+    """The files a plugin is made of: every file outside a hidden file or folder."""
+    return sorted(
+        path
+        for path in folder.rglob("*")
+        if path.is_file()
+        and not any(part.startswith(".") for part in path.relative_to(folder).parts)
+    )
+
+
+def read_files(folder: Path) -> tuple[dict[str, str], list[Problem]]:
+    """The text of every file of the plugin by its path, and a problem for each file not text."""
+    files: dict[str, str] = {}
+    problems: list[Problem] = []
+    for path in _plugin_paths(folder):
+        where = path.relative_to(folder).as_posix()
+        try:
+            files[where] = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            problems.append(Problem(where, "is not text; a plugin holds text files only"))
+    return files, problems
 
 
 def folder_digest(folder: Path) -> str:
     """A hash of every file in ``folder`` by path and content, so equal folders hash equal."""
     digest = hashlib.sha256()
-    for path in sorted(p for p in folder.rglob("*") if p.is_file()):
+    for path in _plugin_paths(folder):
         digest.update(path.relative_to(folder).as_posix().encode())
         digest.update(b"\0")
         digest.update(path.read_bytes())

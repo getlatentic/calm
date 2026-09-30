@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from app.domains.artefacts.core.domain.mcp_refs import McpServerRef
@@ -19,3 +20,5 @@ class Plugin:
     spec: ContentSpecification
     skills: tuple[Skill, ...]
     servers: tuple[McpServerRef, ...]
+    #: Every file of the folder by its path, as text, so a run can copy them.
+    files: Mapping[str, str]

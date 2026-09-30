@@ -248,6 +248,35 @@ def test_a_revision_in_skill_front_matter_is_warned_about_and_ignored(tmp_path: 
     ]
 
 
+def test_the_plugin_keeps_its_files_as_text_and_leaves_out_hidden_ones(tmp_path: Path) -> None:
+    folder = write_plugin(tmp_path / "p")
+    (folder / ".DS_Store").write_bytes(b"\x00\xff")
+
+    plugin, problems = read_plugin(folder)
+
+    assert problems == [] and plugin is not None
+    assert sorted(plugin.files) == [
+        "com.tosinamuda.lpcg/artefact.json",
+        "mcp.json",
+        "plugin.json",
+        "skills/checking-worked-answers/SKILL.md",
+    ]
+    skill = folder / "skills" / "checking-worked-answers" / "SKILL.md"
+    assert plugin.files["skills/checking-worked-answers/SKILL.md"] == skill.read_text()
+
+
+def test_a_file_that_is_not_text_is_refused_by_name(tmp_path: Path) -> None:
+    folder = write_plugin(tmp_path / "p")
+    (folder / "skills" / "checking-worked-answers" / "logo.png").write_bytes(b"\x89PNG\xff\xfe")
+
+    plugin, problems = read_plugin(folder)
+
+    assert plugin is None
+    assert [(p.file, "not text" in p.message) for p in errors_in(problems)] == [
+        ("skills/checking-worked-answers/logo.png", True)
+    ]
+
+
 def test_a_server_the_app_cannot_connect_to_is_skipped_with_a_warning_when_no_tool_is_listed(
     tmp_path: Path,
 ) -> None:

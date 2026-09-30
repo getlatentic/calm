@@ -22,6 +22,7 @@ pytestmark = pytest.mark.asyncio
 
 TYPE = "plugin-examples"
 SKILL = "checking-worked-answers"
+SKILL_PATH = f"skills/{SKILL}/SKILL.md"
 
 
 def _installer() -> PluginInstaller:
@@ -207,3 +208,26 @@ async def test_installed_lists_each_plugin_once_at_its_latest_revision(
     listed = await _installer().installed(db)
 
     assert [(p.name, p.revision) for p in listed] == [("lesson-tools", 2)]
+
+
+async def test_the_files_a_revision_was_installed_with_are_kept_for_its_spec_revision(
+    db: AsyncSession, tmp_path: Path
+) -> None:
+    await seed_lesson(db)
+    folder = _plugin(tmp_path)
+    first_files = read_plugin(folder)[0]
+    assert first_files is not None
+    await _install(db, folder)
+    _skill_file(folder).write_text(_skill_file(folder).read_text() + "Check every answer.\n")
+    await _update(db, folder)
+    catalogue = build_content_catalogue()
+
+    one = await catalogue.plugin_files(db, TYPE, 1)
+    two = await catalogue.plugin_files(db, TYPE, 2)
+
+    assert one is not None and two is not None
+    assert (one.name, one.revision, one.files) == ("lesson-tools", 1, dict(first_files.files))
+    assert (two.revision, "Check every answer." in two.files[SKILL_PATH]) == (2, True)
+    assert await catalogue.plugin_files(db, TYPE, 3) is None
+    await _installer().remove(db, "lesson-tools", "Researcher")
+    assert await catalogue.plugin_files(db, TYPE, 2) is None

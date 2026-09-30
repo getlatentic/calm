@@ -137,7 +137,7 @@ class PluginInstaller:
             plugin.manifest.name, 0, plugin.manifest.version, digest,
             plugin.definition.slug, spec_revision, status, by,
         )  # fmt: skip
-        return await self._store.add(db, revision)
+        return await self._store.add(db, revision, plugin.files)
 
 
 def _spec_fields(record: dict[str, object]) -> dict[str, object]:
