@@ -44,6 +44,11 @@ class WorkspaceSkill:
     #: The skill folder's files as a plugin holds them, by path, to copy as they are.
     copied: Mapping[str, str] = field(default_factory=dict)
 
+    @property
+    def has_references(self) -> bool:
+        """Whether the skill has files beyond its instructions for a writer to read."""
+        return bool(self.files) or any(path != "SKILL.md" for path in self.copied)
+
     def document(self) -> str:
         """The file: front matter naming the skill and saying when to use it, then the text.
 

@@ -134,7 +134,7 @@ class OpenCodeWriter(_Recorded):
         entry = entry_skill(draft) if self._native_skills else None
         allowed = ("engine_*",)
         if self._native_skills:
-            allowed += ("skill", *(("read",) if any(s.files for s in skills) else ()))
+            allowed += ("skill", *(("read",) if any(s.has_references for s in skills) else ()))
         agent = Agent(prompt, turns_for(draft), allowed, self._temperature)
         given = without_skills(draft) if self._native_skills else draft
         async with relayed(client, skills_hidden=self._native_skills) as relay:

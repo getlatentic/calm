@@ -96,7 +96,7 @@ class DshWriter(_Recorded):
     ) -> str:
         """Fill the draft through ``client``. Returns the writer's summary of what it did."""
         skills = await pinned_skills(client, draft) if self._native_skills else None
-        if any(skill.files for skill in skills or ()):
+        if any(skill.has_references for skill in skills or ()):
             raise SkillError("dsh has no tool to read a skill's reference files")
         prompt = NATIVE_SKILLS_WRITER_PROMPT if self._native_skills else WRITER_PROMPT
         entry = entry_skill(draft) if self._native_skills else None

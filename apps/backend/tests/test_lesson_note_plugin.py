@@ -102,6 +102,7 @@ async def test_installed_its_skills_are_copied_into_a_harness_workspace_as_the_p
             )
             assert opened.structured_content is not None
             skills = await pinned_skills(client, opened.structured_content)
+    assert all(skill.has_references for skill in skills)
     workspace = tmp_path / "workspace"
     write_skills(workspace, skills)
 
