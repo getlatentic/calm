@@ -104,6 +104,21 @@ def _skill_with_a_long_description(folder: Path) -> None:
     skill.write_text(skill.read_text().replace("Use for any worked example.", "x" * 1025))
 
 
+def _skill_folder_with_double_hyphen(folder: Path) -> None:
+    rewrite_artefact(folder, lambda r: r.update({"skills": ["show--working"]}))
+
+
+def _skill_folder_ending_in_a_hyphen(folder: Path) -> None:
+    rewrite_artefact(folder, lambda r: r.update({"skills": ["show-"]}))
+
+
+def _skill_folder_with_a_reserved_word(folder: Path) -> None:
+    (folder / "skills" / "show-the-working").rename(folder / "skills" / "claude-helper")
+    rewrite_artefact(folder, lambda r: r.update({"skills": ["claude-helper"]}))
+    skill = folder / "skills" / "claude-helper" / "SKILL.md"
+    skill.write_text(skill.read_text().replace("show-the-working", "claude-helper"))
+
+
 def _skill_folder_that_climbs(folder: Path) -> None:
     rewrite_artefact(folder, lambda r: r.update({"skills": ["../x"]}))
 
@@ -176,6 +191,21 @@ def _learner_level_spec(folder: Path) -> None:
             "it is the folder name",
         ),
         (_skill_with_a_long_description, "skills/show-the-working/SKILL.md", "at most 1024"),
+        (
+            _skill_folder_with_double_hyphen,
+            "com.tosinamuda.lpcg/artefact.json",
+            "folder of lowercase words",
+        ),
+        (
+            _skill_folder_ending_in_a_hyphen,
+            "com.tosinamuda.lpcg/artefact.json",
+            "folder of lowercase words",
+        ),
+        (
+            _skill_folder_with_a_reserved_word,
+            "skills/claude-helper/SKILL.md",
+            "holds none of anthropic, claude",
+        ),
         (
             _skill_folder_that_climbs,
             "com.tosinamuda.lpcg/artefact.json",

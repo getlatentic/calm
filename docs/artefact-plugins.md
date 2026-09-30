@@ -21,7 +21,7 @@ worked-examples/
 | File | Holds |
 | --- | --- |
 | `plugin.json` | `$schema` (`https://agent-plugins.org/schemas/1.0.0/plugin.schema.json`), `name` (lowercase letters, digits, hyphens and periods, at most 64), and optional `version`, `description`, `author`, `homepage`, `repository`, `license`, `keywords`, `extensions`. No other field is allowed. The app needs `extensions.com.tosinamuda.lpcg.artefact`, the path of the artefact file, as `./path` inside the plugin. |
-| `skills/<name>/SKILL.md` | A skill: front matter with `name` and `description`, then the instructions. `name` is the folder name: lowercase words joined by hyphens, at most 64 letters. A harness lists the name and the description in the model's prompt, so the name says what the skill does. `description` says when to use it, in at most 1024 letters. Markdown files under `references/` are its reference files. |
+| `skills/<name>/SKILL.md` | A skill: front matter with `name` and `description`, then the instructions. `name` is the folder name: lowercase words joined by single hyphens, at most 64 letters, with neither "anthropic" nor "claude" in it. A harness lists the name and the description in the model's prompt, so the name is an activity and its object, such as `showing-worked-solutions`. `description` says what the skill does and when to use it, in the imperative ("Use when …") and with the words a task would carry, in at most 1024 letters. Markdown files under `references/` are its reference files. |
 | `mcp.json` | `$schema` (`https://agent-plugins.org/schemas/1.0.0/mcp.schema.json`) and `mcpServers`. The app connects to `streamable-http` servers only and skips the others with a warning. |
 | `com.tosinamuda.lpcg/artefact.json` | The type: `type`, `label`, `audience`, `spec`, and the names of the skills and the tools the writer may use. Its schema is `apps/backend/src/app/domains/content/plugins/artefact.schema.json`. |
 
@@ -63,7 +63,7 @@ The file holds the type:
 ```
 
 - `spec` has the fields of a [content type spec](content-types.md#register-a-type), without `skills` and `mcp`. The app fills those in.
-- `skills` lists the skill folders. The spec pins them in this order. The app stores each skill as `<plugin>-<folder>`, so two plugins can use the same folder name.
+- `skills` lists the skill folders. The spec pins them in this order. The app stores each skill as `<plugin>-<folder>`, so two plugins can use the same folder name. A harness lists the skill under its own name.
 - `servers` lists, for each server in `mcp.json`, the tools the writer may use. Every listed server needs an entry, and the app refuses a tool the server does not have.
 
 ## MCP servers

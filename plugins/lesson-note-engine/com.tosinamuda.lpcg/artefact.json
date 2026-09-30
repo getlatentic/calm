@@ -93,11 +93,11 @@
     ]
   },
   "skills": [
-    "write-lesson-content-from-teachers-material",
-    "match-content-to-step-type",
-    "write-content-not-teacher-directions",
-    "show-worked-solutions",
-    "draw-figures-from-the-plan",
-    "nigerian-classroom-context"
+    "creating-learning-content-from-teacher-provided-material",
+    "matching-content-to-step-type",
+    "writing-pupil-facing-content",
+    "showing-worked-solutions",
+    "drawing-lesson-figures",
+    "using-classroom-context"
   ]
 }

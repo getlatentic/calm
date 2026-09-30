@@ -15,12 +15,12 @@ from experiments.lesson_note_engine.engine_arm import PLUGIN
 from tests.content_engine_support import PLAN, ScriptedWriter, engine_over, seed_lesson
 
 SKILLS = [
-    "write-lesson-content-from-teachers-material",
-    "match-content-to-step-type",
-    "write-content-not-teacher-directions",
-    "show-worked-solutions",
-    "draw-figures-from-the-plan",
-    "nigerian-classroom-context",
+    "creating-learning-content-from-teacher-provided-material",
+    "matching-content-to-step-type",
+    "writing-pupil-facing-content",
+    "showing-worked-solutions",
+    "drawing-lesson-figures",
+    "using-classroom-context",
 ]
 
 
@@ -64,4 +64,6 @@ async def test_installed_it_builds_a_draft_that_is_saved_as_content(db: AsyncSes
     assert [s["part"] for s in record.manifest["sections"]] == [note, note]
     draft = writer.seen["draft"]
     assert isinstance(draft, dict) and isinstance(draft["brief"], dict)
-    assert [s["name"] for s in draft["brief"]["skills"]][0] == "write-lesson-content-from-teachers-material"
+    assert [s["name"] for s in draft["brief"]["skills"]][
+        0
+    ] == "creating-learning-content-from-teacher-provided-material"

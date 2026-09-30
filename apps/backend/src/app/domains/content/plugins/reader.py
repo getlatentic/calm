@@ -20,7 +20,8 @@ from app.domains.content.plugins.servers import read_servers
 from app.domains.content.skill_seed import references_of
 
 SKILLS_DIR = "skills"
-_FOLDER = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+_FOLDER = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+_RESERVED = ("anthropic", "claude")
 #: The longest skill name and description an Agent Skills reader accepts.
 _NAME_LIMIT = 64
 _DESCRIPTION_LIMIT = 1024
@@ -38,6 +39,8 @@ def _naming_faults(where: str, folder_name: str, text: str, skill: Skill) -> lis
         faults.append(
             Problem(where, f"name is {skill.name!r}; it is the folder name, {folder_name!r}")
         )
+    if any(word in folder_name for word in _RESERVED):
+        faults.append(Problem(where, f"the folder name holds none of {', '.join(_RESERVED)}"))
     if len(folder_name) > _NAME_LIMIT:
         faults.append(Problem(where, f"the folder name is at most {_NAME_LIMIT} letters"))
     if len(skill.description) > _DESCRIPTION_LIMIT:

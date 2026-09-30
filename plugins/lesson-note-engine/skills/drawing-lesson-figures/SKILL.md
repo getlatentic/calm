@@ -1,6 +1,6 @@
 ---
-name: draw-figures-from-the-plan
-description: Use for content that may carry drawings, so every drawing is correct and none is referred to without being drawn.
+name: drawing-lesson-figures
+description: Use when content may include a figure, diagram, shape, angle or construction. Copy the plan's figures exactly, draw a new one only for a plain shape or angle as one tikzpicture with matching labels, give a construction as numbered ruler-and-compass steps, and never refer to a diagram that is not drawn.
 ---
 - A figure the plan step has is copied into the figures exactly as the plan draws it.
 - Draw a new figure only for a plain shape or angle. Never draw a construction the plan does not

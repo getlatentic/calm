@@ -1,6 +1,6 @@
 ---
-name: write-lesson-content-from-teachers-material
-description: Use when writing any lesson content, such as notes, explanations, worked examples, practice or a quiz, so it starts from the teaching the teacher already gave (a lesson plan, a note, a textbook extract) and expands it instead of inventing it again.
+name: creating-learning-content-from-teacher-provided-material
+description: Use when creating learning content such as lesson notes, explanations, worked examples, practice questions or a quiz, and the teacher has supplied material (a lesson plan step, a note or a textbook extract). Start from that material, keep its teaching, order and procedures, and expand it instead of inventing the teaching again.
 ---
 Start from the material the teacher supplied. It is the teacher's own teaching.
 

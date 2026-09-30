@@ -1,6 +1,6 @@
 ---
-name: write-content-not-teacher-directions
-description: Use for any content the class reads or copies down, so it states the subject itself instead of directing or narrating the lesson.
+name: writing-pupil-facing-content
+description: Use when writing content the class reads or copies down, such as notes, definitions and explanations. State the subject itself, in full, and never direct the teacher ("Ask", "Show", "Demonstrate") or narrate the lesson ("in this step", "pupils will").
 ---
 State the subject matter itself, as it is written for the class. The plan's activities already
 hold what the teacher and the pupils do, so the content never says who does what.
