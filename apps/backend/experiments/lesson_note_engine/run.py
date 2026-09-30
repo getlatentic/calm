@@ -19,7 +19,7 @@ from app.infra.dspy_lm import build_dspy_lm
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanStepView, SessionPlanView
 from experiments.lesson_note_engine.current_arm import current_notes
-from experiments.lesson_note_engine.engine_arm import engine_notes, without_blocks
+from experiments.lesson_note_engine.engine_arm import PLUGIN, engine_notes, without_blocks
 from experiments.lesson_note_engine.review import blinded
 from experiments.lesson_note_engine.teacher_arm import teacher_notes
 from experiments.run_folders import add_run_arguments, open_run
@@ -56,8 +56,10 @@ class Condition:
 
     #: An earlier run whose arm A notes this run reuses, when arm A is unchanged.
     earlier: Path | None = None
-    #: The engine's candidate type and spec; the package's own when not given.
+    #: The engine's candidate type and spec as JSON, for the older ablations.
     candidate: JsonObject | None = None
+    #: The plugin whose type the engine writes; the lesson-note-engine plugin when not given.
+    plugin: Path = PLUGIN
     #: Whether both arms read the plan's blocks.
     blocks: bool = True
     #: The loop the engine's writer and checker run on.
@@ -89,6 +91,7 @@ async def _lesson(plan_version_id: str, folder: Path, condition: Condition) -> J
         plan_version_id,
         lm,
         candidate=condition.candidate,
+        plugin=condition.plugin,
         blocks=condition.blocks,
         harness=condition.harness,
         skills=condition.skills,
@@ -155,6 +158,9 @@ if __name__ == "__main__":
     )
     parser.add_argument("--candidate", help="The engine's candidate file, in this package")
     parser.add_argument(
+        "--plugin", type=Path, default=PLUGIN, help="The plugin folder whose type the engine writes"
+    )
+    parser.add_argument(
         "--harness",
         choices=[harness.value for harness in Harness],
         default=Harness.DSPY.value,
@@ -179,6 +185,7 @@ if __name__ == "__main__":
             if arguments.candidate
             else None
         ),
+        plugin=arguments.plugin,
         blocks=not arguments.without_blocks,
         harness=Harness(arguments.harness),
         skills=SkillsMode(arguments.skills),

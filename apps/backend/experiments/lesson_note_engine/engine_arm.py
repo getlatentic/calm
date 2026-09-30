@@ -7,7 +7,6 @@ nothing it stores outlives the run.
 
 from __future__ import annotations
 
-import json
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -23,9 +22,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.db.concluded_record import is_concluded
 from app.db.session import engine as db_engine
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
+from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.domain.types import Audience
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
+from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.wiring import build_content_service
+from app.domains.content.plugins.reader import folder_digest, read_plugin
 from app.domains.content_engine.application.content_destination import ContentDestination
 from app.domains.content_engine.application.drafting import DraftingService
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
@@ -49,7 +51,8 @@ from app.shared.json_types import JsonObject, JsonValue
 from app.shared.llm_markup import reader_ready
 from app.shared.session_plan_view import SessionPlanView
 
-CANDIDATE = json.loads((Path(__file__).with_name("candidate.json")).read_text(encoding="utf-8"))
+#: The plugin the engine writes lesson notes with when a run names no other.
+PLUGIN = Path(__file__).resolve().parents[4] / "plugins" / "lesson-note-engine"
 
 
 def without_blocks(plan: SessionPlanView) -> SessionPlanView:
@@ -192,29 +195,45 @@ async def _register(db: AsyncSession, chosen: JsonObject) -> None:
     )
 
 
+async def _install(db: AsyncSession, folder: Path) -> str:
+    """Install the plugin in ``folder``; the slug of the type it adds."""
+    plugin, problems = read_plugin(folder)
+    if plugin is None:
+        raise SystemExit("\n".join(str(problem) for problem in problems))
+    installer = PluginInstaller(build_content_catalogue(), SqlAlchemyPlugins())
+    await installer.install(db, plugin, folder_digest(folder), "lesson-note-comparison")
+    return plugin.definition.slug
+
+
 async def engine_notes(
     plan: SessionPlanView,
     plan_version_id: str,
     lm: dspy.BaseLM,
     *,
     candidate: JsonObject | None = None,
+    plugin: Path = PLUGIN,
     blocks: bool = True,
     harness: Harness = Harness.DSPY,
     skills: SkillsMode = SkillsMode.PINNED,
     prepare: Callable[[AsyncSession], Awaitable[None]] | None = None,
 ) -> EngineRun:
-    """The notes written with ``candidate``'s type and spec on ``harness``'s loop.
+    """The notes written on ``harness``'s loop, with the type of ``plugin`` or of ``candidate``.
+
+    ``candidate`` is a type and spec written as JSON, for the older ablations.
 
     A draft the engine could not finish is recorded as such, with no notes, rather than
     stopping the run: whether a loop finishes its drafts is one of the things measured.
     ``prepare`` runs first in the transaction, such as to seed a lesson a trace writes.
     """
-    chosen = candidate or CANDIDATE
     loop, started = loop_for(harness, lm=lm, skills=skills), perf_counter()
     async with _rolled_back() as db:
         if prepare is not None:
             await prepare(db)
-        await _register(db, chosen)
+        if candidate is not None:
+            await _register(db, candidate)
+            slug = str(candidate["type"])
+        else:
+            slug = await _install(db, plugin)
         with (
             replay_context(
                 kind="lesson_note_comparison",
@@ -229,7 +248,7 @@ async def engine_notes(
             rounds = _Rounds(loop.writer())
             engine = Engine(lambda: _server(db, blocks=blocks), lambda: rounds, loop.checker)
             try:
-                built = await engine.build(Request(str(chosen["type"]), plan_version_id=writable))
+                built = await engine.build(Request(slug, plan_version_id=writable))
             except (EngineIncompleteError, WriterStoppedError, CheckerStoppedError) as error:
                 failed = _measures(harness, skills, rounds, spend, perf_counter() - started)
                 return EngineRun(
