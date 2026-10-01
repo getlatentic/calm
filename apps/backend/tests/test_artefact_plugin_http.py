@@ -40,7 +40,7 @@ async def test_a_researcher_installs_updates_and_removes_a_plugin(
     listed = await client.get("/content/plugins")
     types = await client.get("/content/types")
     again = await client.post("/content/plugins", json={"files": _files(folder)})
-    skill = folder / "skills" / "show-the-working" / "SKILL.md"
+    skill = folder / "skills" / "checking-worked-answers" / "SKILL.md"
     skill.write_text(skill.read_text() + "More.\n")
     updated = await client.put("/content/plugins/lesson-tools", json={"files": _files(folder)})
     removed = await client.delete("/content/plugins/lesson-tools")
@@ -60,13 +60,13 @@ async def test_a_plugin_with_faults_is_refused_with_every_problem(
 ) -> None:
     client, _ = session
     files = _files(write_plugin(tmp_path / "p", "lesson-tools", TYPE))
-    del files["plugin.json"]
-    files["skills/show-the-working/SKILL.md"] = "no front matter"
+    files["mcp.json"] = files["mcp.json"].replace("${MATHS_TOKEN}", "abc123")
+    files["skills/checking-worked-answers/SKILL.md"] = "no front matter"
 
     refused = await client.post("/content/plugins", json={"files": files})
 
     assert refused.status_code == 422
-    assert any("add plugin.json" in line for line in refused.json()["detail"])
+    assert any("never written" in line for line in refused.json()["detail"])
     assert any("front matter" in line for line in refused.json()["detail"])
 
 

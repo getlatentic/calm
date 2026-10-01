@@ -37,6 +37,7 @@ class DraftView:
             "plan_version_id": draft.plan_version_id,
             "session_id": draft.session_id,
             "lesson_uri": lesson_uri(draft),
+            "spec_revision": self.spec.revision,
             "status": draft.status.value,
             "saved_as": draft.saved_as,
             "brief": self.brief,

@@ -1,8 +1,5 @@
----
-name: Figures from the plan
-description: Use for content that may carry drawings, so every drawing is correct and none is referred to without being drawn.
-revision: 1
----
+# Draw the lesson figures
+
 - A figure the plan step has is copied into the figures exactly as the plan draws it.
 - Draw a new figure only for a plain shape or angle. Never draw a construction the plan does not
   draw: a construction drawn by guesswork is wrong more often than right.

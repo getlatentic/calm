@@ -12,6 +12,7 @@ from app.domains.content.application.errors import ContentError
 from app.domains.content.application.plugin_store import PluginStore
 from app.domains.content.application.skill_library import SkillLibrary
 from app.domains.content.application.type_registry import ContentTypes
+from app.domains.content.domain.plugins import PluginFiles
 from app.domains.content.domain.skills import Skill
 from app.domains.content.domain.types import Audience, ContentTypeDefinition, Engine
 
@@ -48,6 +49,12 @@ class ContentCatalogue:
         """Whether the plugin that added the type has been removed: no new drafts of it."""
         plugin = await self._plugins.of_type(db, slug)
         return plugin is not None and not plugin.installed
+
+    async def plugin_files(
+        self, db: AsyncSession, slug: str, spec_revision: int
+    ) -> PluginFiles | None:
+        """The files of the plugin that made the type's spec revision, when a plugin did."""
+        return await self._plugins.files_for(db, slug, spec_revision)
 
     async def exists(self, db: AsyncSession, slug: str) -> bool:
         return await self._types.get(db, slug) is not None

@@ -38,7 +38,7 @@ def _secret(name: str, headers: object) -> tuple[str | None, list[Problem]]:
 
 
 def _entry(
-    name: str, entry: object, tools: dict[str, list[str]]
+    name: str, entry: object, tools: dict[str, list[str]], artefact_file: str
 ) -> tuple[McpServerRef | None, list[Problem]]:
     fields = {str(key): value for key, value in entry.items()} if isinstance(entry, dict) else {}
     if fields.get("type") != "streamable-http":
@@ -51,9 +51,7 @@ def _entry(
         return None, [skipped]
     secret, problems = _secret(name, fields.get("headers"))
     if name not in tools:
-        problems.append(
-            Problem("com.tosinamuda.lpcg/artefact.json", f"servers lists the tools of {name}")
-        )
+        problems.append(Problem(artefact_file, f"servers lists the tools of {name}"))
     if problems:
         return None, problems
     try:
@@ -63,14 +61,14 @@ def _entry(
 
 
 def read_servers(
-    folder: Path, tools: dict[str, list[str]]
+    folder: Path, tools: dict[str, list[str]], artefact_file: str
 ) -> tuple[tuple[McpServerRef, ...], list[Problem]]:
     """The servers in ``folder``'s ``mcp.json``, each with the tools the artefact file lists."""
     path = folder / MCP_FILE
     if not path.is_file():
         unused = [
             Problem(
-                "com.tosinamuda.lpcg/artefact.json",
+                artefact_file,
                 f"servers lists {name}, which has no {MCP_FILE}",
             )
             for name in tools
@@ -86,13 +84,13 @@ def read_servers(
     servers: list[McpServerRef] = []
     problems: list[Problem] = []
     for name, entry in listed.items():
-        ref, found = _entry(str(name), entry, tools)
+        ref, found = _entry(str(name), entry, tools, artefact_file)
         problems += found
         if ref is not None:
             servers.append(ref)
     problems += [
         Problem(
-            "com.tosinamuda.lpcg/artefact.json",
+            artefact_file,
             f"servers lists {name}, which {MCP_FILE} does not have",
         )
         for name in sorted(set(tools) - set(map(str, listed)))

@@ -52,8 +52,9 @@ WRITER_PROMPT = _described(WriteContent)
 
 _BRIEF_SKILLS = "follow every\nskill the brief gives, each where its use_when says it applies."
 _OWN_SKILLS = (
-    "follow every skill you have, each where its description says it applies: load a skill "
-    "with your skill tool before you write a part it applies to."
+    "start with the skill the message names as entry_skill: load it with your skill tool "
+    "before you write anything, and follow it, including when it sends you to read one of "
+    "its files. Load any other skill you have where its description says it applies."
 )
 
 
@@ -71,11 +72,21 @@ NATIVE_SKILLS_WRITER_PROMPT = _with_skills_found_by_the_harness(WRITER_PROMPT)
 CHECKER_PROMPT = _described(CheckPart)
 
 
-def writer_message(draft: JsonObject, lesson: JsonObject, feedback: str) -> str:
-    """The writer's inputs, as the DSPy writer is given them."""
+def entry_skill(draft: JsonObject) -> str | None:
+    """The skill a writer starts with: the first skill the draft's type pins."""
+    pinned = draft.get("pinned_skills")
+    first = pinned[0] if isinstance(pinned, list) and pinned else None
+    return str(first["skill"]) if isinstance(first, dict) else None
+
+
+def writer_message(
+    draft: JsonObject, lesson: JsonObject, feedback: str, *, entry: str | None = None
+) -> str:
+    """The writer's inputs, as the DSPy writer is given them; ``entry`` names its first skill."""
     return _message(
         {
             "draft_id": draft["draft_id"],
+            **({"entry_skill": entry} if entry is not None else {}),
             "brief": draft["brief"],
             "part_schemas": draft["part_schemas"],
             "units": draft["units"],

@@ -7,16 +7,19 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from app.domains.content.plugins.artefact import ARTEFACT_FILE
+from app.domains.content.plugins.manifest import NAMESPACE
 from app.domains.content.plugins.standard import MCP_SCHEMA, PLUGIN_SCHEMA
 from tests.content_engine_support import PARTS
 
 SKILL_MD = """---
-name: show-the-working
+name: checking-worked-answers
 description: Use for any worked example.
 ---
 Work every example line by line.
 """
+
+
+ARTEFACT_PATH = f"./{NAMESPACE}/artefact.json"
 
 
 def artefact_record(type_slug: str = "worked-examples") -> dict[str, object]:
@@ -32,7 +35,7 @@ def artefact_record(type_slug: str = "worked-examples") -> dict[str, object]:
             "unit": "plan_step",
             "parts": PARTS,
         },
-        "skills": ["show-the-working"],
+        "skills": ["checking-worked-answers"],
         "servers": {"maths": ["solve"]},
     }
 
@@ -51,15 +54,21 @@ def write_plugin(
 ) -> Path:
     """A plugin that validates, at ``folder``."""
     folder.mkdir(parents=True, exist_ok=True)
-    manifest = {"$schema": PLUGIN_SCHEMA, "name": name, "version": "1.0.0", "description": "x"}
+    manifest = {
+        "$schema": PLUGIN_SCHEMA,
+        "name": name,
+        "version": "1.0.0",
+        "description": "x",
+        "extensions": {NAMESPACE: {"artefact": ARTEFACT_PATH}},
+    }
     (folder / "plugin.json").write_text(json.dumps(manifest))
-    (folder / "mcp.json").write_text(json.dumps(mcp_record()))
-    skill = folder / "skills" / "show-the-working"
-    skill.mkdir(parents=True, exist_ok=True)
-    (skill / "SKILL.md").write_text(SKILL_MD)
-    artefact = folder / ARTEFACT_FILE
+    artefact = folder / ARTEFACT_PATH.removeprefix("./")
     artefact.parent.mkdir(parents=True, exist_ok=True)
     artefact.write_text(json.dumps(artefact_record(type_slug)))
+    (folder / "mcp.json").write_text(json.dumps(mcp_record()))
+    skill = folder / "skills" / "checking-worked-answers"
+    skill.mkdir(parents=True, exist_ok=True)
+    (skill / "SKILL.md").write_text(SKILL_MD)
     return folder
 
 
@@ -68,3 +77,8 @@ def rewrite(path: Path, change: Callable[[dict[str, Any]], None]) -> None:
     record = json.loads(path.read_text())
     change(record)
     path.write_text(json.dumps(record))
+
+
+def rewrite_artefact(folder: Path, change: Callable[[dict[str, Any]], None]) -> None:
+    """Edit the plugin's artefact file."""
+    rewrite(folder / ARTEFACT_PATH.removeprefix("./"), change)

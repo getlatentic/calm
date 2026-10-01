@@ -13,16 +13,16 @@ from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.domain.plugins import PluginRevision, PluginStatus
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
-from app.domains.content.plugins.artefact import ARTEFACT_FILE
 from app.domains.content.plugins.reader import folder_digest, read_plugin
 from app.domains.content_engine.mcp.caller import as_the_app
 from tests.content_engine_support import PLAN, seed_lesson, server_over
-from tests.plugin_folder import rewrite, write_plugin
+from tests.plugin_folder import rewrite, rewrite_artefact, write_plugin
 
 pytestmark = pytest.mark.asyncio
 
 TYPE = "plugin-examples"
-SKILL = "lesson-tools-show-the-working"
+SKILL = "checking-worked-answers"
+SKILL_PATH = f"skills/{SKILL}/SKILL.md"
 
 
 def _installer() -> PluginInstaller:
@@ -46,7 +46,7 @@ async def _update(db: AsyncSession, folder: Path) -> PluginRevision:
 
 
 def _skill_file(folder: Path) -> Path:
-    return folder / "skills" / "show-the-working" / "SKILL.md"
+    return folder / "skills" / "checking-worked-answers" / "SKILL.md"
 
 
 async def test_install_registers_the_type_with_its_skills_and_servers(
@@ -77,10 +77,30 @@ async def test_a_plugin_installed_twice_or_over_a_type_in_use_is_refused(
 
     with pytest.raises(ContentError, match="plugin_installed:lesson-tools"):
         await _install(db, folder)
-    rewrite(folder / ARTEFACT_FILE, lambda r: r.update({"type": "lesson-note"}))
+    rewrite_artefact(folder, lambda r: r.update({"type": "lesson-note"}))
     other = write_plugin(tmp_path / "q", "other-tools", "lesson-note")
     with pytest.raises(ContentError, match="content_type_exists:lesson-note"):
         await _install(db, other)
+
+
+async def test_a_skill_name_is_shared_by_equal_text_and_refused_for_different_text(
+    db: AsyncSession, tmp_path: Path
+) -> None:
+    await seed_lesson(db)
+    await _install(db, _plugin(tmp_path))
+    same = write_plugin(tmp_path / "q", "other-tools", "other-examples")
+    differs = write_plugin(tmp_path / "r", "third-tools", "third-examples")
+    _skill_file(differs).write_text(_skill_file(differs).read_text() + "Check every answer.\n")
+
+    await _install(db, same)
+    with pytest.raises(ContentError, match=f"skill_name_in_use:{SKILL}"):
+        await _install(db, differs)
+
+    catalogue = build_content_catalogue()
+    assert (await catalogue.skills.skill(db, SKILL)).revision == 1
+    assert [
+        (r.slug, r.revision) for r in (await catalogue.current(db, "other-examples")).skills
+    ] == [(SKILL, 1)]
 
 
 async def test_a_refused_install_stores_no_skill(db: AsyncSession, tmp_path: Path) -> None:
@@ -132,7 +152,7 @@ async def test_an_update_may_not_change_the_type_it_added(db: AsyncSession, tmp_
     await seed_lesson(db)
     folder = _plugin(tmp_path)
     await _install(db, folder)
-    rewrite(folder / ARTEFACT_FILE, lambda r: r.update({"label": "Renamed"}))
+    rewrite_artefact(folder, lambda r: r.update({"label": "Renamed"}))
 
     with pytest.raises(ContentError, match="plugin_type_is_fixed"):
         await _update(db, folder)
@@ -188,3 +208,26 @@ async def test_installed_lists_each_plugin_once_at_its_latest_revision(
     listed = await _installer().installed(db)
 
     assert [(p.name, p.revision) for p in listed] == [("lesson-tools", 2)]
+
+
+async def test_the_files_a_revision_was_installed_with_are_kept_for_its_spec_revision(
+    db: AsyncSession, tmp_path: Path
+) -> None:
+    await seed_lesson(db)
+    folder = _plugin(tmp_path)
+    first_files = read_plugin(folder)[0]
+    assert first_files is not None
+    await _install(db, folder)
+    _skill_file(folder).write_text(_skill_file(folder).read_text() + "Check every answer.\n")
+    await _update(db, folder)
+    catalogue = build_content_catalogue()
+
+    one = await catalogue.plugin_files(db, TYPE, 1)
+    two = await catalogue.plugin_files(db, TYPE, 2)
+
+    assert one is not None and two is not None
+    assert (one.name, one.revision, one.files) == ("lesson-tools", 1, dict(first_files.files))
+    assert (two.revision, "Check every answer." in two.files[SKILL_PATH]) == (2, True)
+    assert await catalogue.plugin_files(db, TYPE, 3) is None
+    await _installer().remove(db, "lesson-tools", "Researcher")
+    assert await catalogue.plugin_files(db, TYPE, 2) is None

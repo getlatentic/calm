@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.content.domain.plugins import PluginRevision
+from app.domains.content.domain.plugins import PluginFiles, PluginRevision
 
 
 class PluginStore(Protocol):
@@ -22,6 +23,14 @@ class PluginStore(Protocol):
         """The latest revision of each plugin, by name."""
         ...
 
-    async def add(self, db: AsyncSession, revision: PluginRevision) -> PluginRevision:
+    async def add(
+        self, db: AsyncSession, revision: PluginRevision, files: Mapping[str, str] | None = None
+    ) -> PluginRevision:
         """Store ``revision`` as its plugin's next one; its own number is ignored."""
+        ...
+
+    async def files_for(
+        self, db: AsyncSession, type_slug: str, spec_revision: int
+    ) -> PluginFiles | None:
+        """The files of the latest revision that made the spec revision; none once removed."""
         ...

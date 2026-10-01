@@ -3,5 +3,10 @@
   "name": "lesson-note-engine",
   "version": "1.0.0",
   "description": "A teacher's lesson note for one step of a lesson, written by the content engine with six skills.",
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "extensions": {
+    "com.tosinamuda.lpcg": {
+      "artefact": "./com.tosinamuda.lpcg/artefact.json"
+    }
+  }
 }

@@ -29,6 +29,17 @@ class SkillError(ValueError):
     """A skill that cannot be used, or a reference to one."""
 
 
+def split_skill_markdown(slug: str, text: str) -> tuple[dict[str, object], str]:
+    """A ``SKILL.md`` split into its front matter mapping and its instructions."""
+    found = _FRONT_MATTER.match(text.replace("\r\n", "\n"))
+    if found is None:
+        raise SkillError(f"{slug}: SKILL.md starts with front matter between --- lines")
+    front = yaml.safe_load(found.group(1))
+    if not isinstance(front, dict):
+        raise SkillError(f"{slug}: the front matter is a mapping")
+    return front, found.group(2).strip()
+
+
 @dataclass(frozen=True)
 class SkillFile:
     """One reference file of a skill: markdown at a path under ``references/``."""
@@ -77,18 +88,14 @@ class Skill:
     @classmethod
     def from_markdown(cls, slug: str, text: str) -> Skill:
         """A skill from a ``SKILL.md`` file: front matter, then the instructions."""
-        found = _FRONT_MATTER.match(text.replace("\r\n", "\n"))
-        if found is None:
-            raise SkillError(f"{slug}: SKILL.md starts with front matter between --- lines")
-        front = yaml.safe_load(found.group(1))
-        if not isinstance(front, dict):
-            raise SkillError(f"{slug}: the front matter is a mapping")
+        front, instructions = split_skill_markdown(slug, text)
+        revision = front.get("revision", 1)
         return cls(
             slug=slug,
-            revision=int(front.get("revision", 1)),
+            revision=revision if isinstance(revision, int) else 0,
             name=str(front.get("name", "")),
             description=str(front.get("description", "")),
-            instructions=found.group(2).strip(),
+            instructions=instructions,
         )
 
     def with_files(self, files: tuple[SkillFile, ...]) -> Skill:

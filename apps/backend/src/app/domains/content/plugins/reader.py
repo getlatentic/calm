@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import hashlib
 import re
+from dataclasses import replace
 from pathlib import Path
 
 from app.domains.artefacts.core.domain.mcp_refs import McpServerRef
 from app.domains.artefacts.core.domain.skill_refs import SkillRefError
 from app.domains.artefacts.core.domain.specification import ContentSpecification
-from app.domains.content.domain.skills import Skill, SkillError
+from app.domains.content.domain.skills import Skill, SkillError, split_skill_markdown
 from app.domains.content.domain.types import Audience, ContentTypeDefinition, Engine
-from app.domains.content.plugins.artefact import ARTEFACT_FILE, ArtefactFile, read_artefact
+from app.domains.content.plugins.artefact import ArtefactFile, read_artefact
 from app.domains.content.plugins.manifest import PluginManifest, read_manifest
 from app.domains.content.plugins.plugin import Plugin
 from app.domains.content.plugins.problems import Problem, Severity, errors_in
@@ -19,30 +20,65 @@ from app.domains.content.plugins.servers import read_servers
 from app.domains.content.skill_seed import references_of
 
 SKILLS_DIR = "skills"
-_FOLDER = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+_FOLDER = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+_RESERVED = ("anthropic", "claude")
+#: The longest skill name and description an Agent Skills reader accepts.
+_NAME_LIMIT = 64
+_DESCRIPTION_LIMIT = 1024
 
 
-def skill_slug(plugin: str, folder: str) -> str:
-    """The slug a plugin's skill is stored under, so two plugins may share a folder name."""
-    return re.sub(r"[.]+", "-", f"{plugin}-{folder}")
+def _naming_faults(where: str, folder_name: str, text: str, skill: Skill) -> list[Problem]:
+    """What the Agent Skills format asks of a skill's name and description, and of revision."""
+    faults: list[Problem] = []
+    if skill.name != folder_name:
+        faults.append(
+            Problem(where, f"name is {skill.name!r}; it is the folder name, {folder_name!r}")
+        )
+    if any(word in folder_name for word in _RESERVED):
+        faults.append(Problem(where, f"the folder name holds none of {', '.join(_RESERVED)}"))
+    if len(folder_name) > _NAME_LIMIT:
+        faults.append(Problem(where, f"the folder name is at most {_NAME_LIMIT} letters"))
+    if len(skill.description) > _DESCRIPTION_LIMIT:
+        faults.append(Problem(where, f"description is at most {_DESCRIPTION_LIMIT} letters"))
+    if "revision" in split_skill_markdown(folder_name, text)[0]:
+        faults.append(
+            Problem(where, "remove revision; installing numbers the revisions", Severity.WARNING)
+        )
+    return faults
+
+
+def _unmentioned_references(where: str, skill: Skill) -> list[Problem]:
+    """A warning for each reference file that the skill's instructions never name."""
+    return [
+        Problem(
+            where,
+            f"{file.path} is not named in the instructions, so nothing says when to read it",
+            Severity.WARNING,
+        )
+        for file in skill.files
+        if file.path not in skill.instructions
+    ]
 
 
 def _skill(manifest: PluginManifest, folder: Path, name: str) -> tuple[Skill | None, list[Problem]]:
     where = f"{SKILLS_DIR}/{name}/SKILL.md"
     if not _FOLDER.match(name):
-        return None, [Problem(ARTEFACT_FILE, f"skills names a folder of lowercase words: {name!r}")]
+        return None, [
+            Problem(manifest.artefact_file, f"skills names a folder of lowercase words: {name!r}")
+        ]
     path = folder / where
     if not path.is_file():
         return None, [
-            Problem(where, f"add SKILL.md for the skill {name} that {ARTEFACT_FILE} lists")
+            Problem(where, f"add SKILL.md for the skill {name} that {manifest.artefact_file} lists")
         ]
+    text = path.read_text(encoding="utf-8")
     try:
-        skill = Skill.from_markdown(
-            skill_slug(manifest.name, name), path.read_text(encoding="utf-8")
-        )
-        return skill.with_files(references_of(path.parent)), []
+        skill = Skill.from_markdown(name, text)
+        skill = replace(skill, revision=1, files=references_of(path.parent))
     except SkillError as error:
         return None, [Problem(where, str(error))]
+    faults = [*_naming_faults(where, name, text, skill), *_unmentioned_references(where, skill)]
+    return (None if errors_in(faults) else skill), faults
 
 
 def _skills(
@@ -59,7 +95,7 @@ def _skills(
     problems += [
         Problem(
             f"{SKILLS_DIR}/{name}",
-            f"is not listed in {ARTEFACT_FILE}, so no spec pins it",
+            f"is not listed in {manifest.artefact_file}, so no spec pins it",
             Severity.WARNING,
         )
         for name in sorted(present - set(listed))
@@ -94,34 +130,57 @@ def _specification(
         spec = ContentSpecification.from_record(record)
         definition.check(spec)
     except (KeyError, TypeError, ValueError, SkillRefError) as error:
-        return None, None, [Problem(ARTEFACT_FILE, f"spec: {error}")]
+        return None, None, [Problem(manifest.artefact_file, f"spec: {error}")]
     return definition, spec, []
 
 
 def read_plugin(folder: Path) -> tuple[Plugin | None, list[Problem]]:
     """The plugin in ``folder`` and every problem found; no plugin when one is an error."""
     manifest, problems = read_manifest(folder)
-    artefact, more = read_artefact(folder)
+    if manifest is None:
+        return None, problems
+    artefact, more = read_artefact(folder, manifest.artefact)
     problems += more
     if artefact is None:
         return None, problems
-    # Without a manifest the skills are still checked, so one read reports every fault.
-    skills, more = _skills(manifest or PluginManifest("plugin", "", ""), folder, artefact.skills)
-    if manifest is None:
-        return None, problems + more
-    servers, faults = read_servers(folder, artefact.servers)
+    skills, more = _skills(manifest, folder, artefact.skills)
+    servers, faults = read_servers(folder, artefact.servers, manifest.artefact_file)
     problems += more + faults
     definition, spec, faults = _specification(manifest, artefact, skills, servers)
-    problems += faults
+    files, more = read_files(folder)
+    problems += faults + more
     if errors_in(problems) or definition is None or spec is None:
         return None, problems
-    return Plugin(manifest, definition, spec, skills, servers), problems
+    return Plugin(manifest, definition, spec, skills, servers, files), problems
+
+
+def _plugin_paths(folder: Path) -> list[Path]:
+    """The files a plugin is made of: every file outside a hidden file or folder."""
+    return sorted(
+        path
+        for path in folder.rglob("*")
+        if path.is_file()
+        and not any(part.startswith(".") for part in path.relative_to(folder).parts)
+    )
+
+
+def read_files(folder: Path) -> tuple[dict[str, str], list[Problem]]:
+    """The text of every file of the plugin by its path, and a problem for each file not text."""
+    files: dict[str, str] = {}
+    problems: list[Problem] = []
+    for path in _plugin_paths(folder):
+        where = path.relative_to(folder).as_posix()
+        try:
+            files[where] = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            problems.append(Problem(where, "is not text; a plugin holds text files only"))
+    return files, problems
 
 
 def folder_digest(folder: Path) -> str:
     """A hash of every file in ``folder`` by path and content, so equal folders hash equal."""
     digest = hashlib.sha256()
-    for path in sorted(p for p in folder.rglob("*") if p.is_file()):
+    for path in _plugin_paths(folder):
         digest.update(path.relative_to(folder).as_posix().encode())
         digest.update(b"\0")
         digest.update(path.read_bytes())

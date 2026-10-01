@@ -69,6 +69,8 @@ class ContentPluginRecord(Base):
     spec_revision: Mapped[int] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(String(16))
     installed_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    #: The plugin folder's files as text by path; a removal has none.
+    files: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
     )

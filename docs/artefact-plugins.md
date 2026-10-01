@@ -2,7 +2,7 @@
 
 An artefact plugin adds one kind of learning material to the app. A plugin is a folder. The app reads the folder, checks it, and registers the type.
 
-A plugin is a valid [Agent Plugins 1.0.0](https://agent-plugins.org) package. Its skills and MCP servers are the standard files. The app's own data sits in its own namespace, so the same folder loads in other clients.
+A plugin is a valid [Agent Plugins 1.0.0](https://agent-plugins.org) package. Its skills and MCP servers are the standard files. The app's own data sits in a file in a folder named for its namespace, `com.tosinamuda.lpcg`, and `plugin.json` names that file under `extensions`, as the standard says. Other clients ignore both, so the same folder loads in them.
 
 ## Layout
 
@@ -10,7 +10,7 @@ A plugin is a valid [Agent Plugins 1.0.0](https://agent-plugins.org) package. It
 worked-examples/
 ├── plugin.json                    # the portable manifest
 ├── skills/
-│   └── show-the-working/
+│   └── show-worked-solutions/
 │       ├── SKILL.md               # instructions, with front matter
 │       └── references/            # optional markdown the instructions send the writer to
 ├── mcp.json                       # external MCP servers, if any
@@ -20,12 +20,27 @@ worked-examples/
 
 | File | Holds |
 | --- | --- |
-| `plugin.json` | `$schema` (`https://agent-plugins.org/schemas/1.0.0/plugin.schema.json`), `name` (lowercase letters, digits, hyphens and periods, at most 64), and optional `version`, `description`, `author`, `homepage`, `repository`, `license`, `keywords`, `extensions`. No other field is allowed. |
-| `skills/<name>/SKILL.md` | A skill: front matter with `name` and `description`, then the instructions. Markdown files under `references/` are its reference files. |
+| `plugin.json` | `$schema` (`https://agent-plugins.org/schemas/1.0.0/plugin.schema.json`), `name` (lowercase letters, digits, hyphens and periods, at most 64), and optional `version`, `description`, `author`, `homepage`, `repository`, `license`, `keywords`, `extensions`. No other field is allowed. The app needs `extensions.com.tosinamuda.lpcg.artefact`, the path of the artefact file, as `./path` inside the plugin. |
+| `skills/<name>/SKILL.md` | A skill: front matter with `name` and `description`, then the instructions. `name` is the folder name: lowercase words joined by single hyphens, at most 64 letters, with neither "anthropic" nor "claude" in it. A harness lists the name and the description in the model's prompt, so the name is an activity and its object, such as `showing-worked-solutions`. `description` says what the skill does and when to use it, in the imperative ("Use when …") and with the words a task would carry, in at most 1024 letters. Markdown files under `references/` are its reference files. |
 | `mcp.json` | `$schema` (`https://agent-plugins.org/schemas/1.0.0/mcp.schema.json`) and `mcpServers`. The app connects to `streamable-http` servers only and skips the others with a warning. |
 | `com.tosinamuda.lpcg/artefact.json` | The type: `type`, `label`, `audience`, `spec`, and the names of the skills and the tools the writer may use. Its schema is `apps/backend/src/app/domains/content/plugins/artefact.schema.json`. |
 
 ## `artefact.json`
+
+`plugin.json` names the file:
+
+```json
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "worked-examples",
+  "version": "1.0.0",
+  "extensions": {
+    "com.tosinamuda.lpcg": { "artefact": "./com.tosinamuda.lpcg/artefact.json" }
+  }
+}
+```
+
+The file holds the type:
 
 ```json
 {
@@ -42,13 +57,13 @@ worked-examples/
       {"name": "title", "description": "A heading for the learner", "type": "text"}
     ]
   },
-  "skills": ["show-the-working"],
+  "skills": ["show-worked-solutions"],
   "servers": {"maths": ["solve"]}
 }
 ```
 
 - `spec` has the fields of a [content type spec](content-types.md#register-a-type), without `skills` and `mcp`. The app fills those in.
-- `skills` lists the skill folders. The spec pins them in this order. The app stores each skill as `<plugin>-<folder>`, so two plugins can use the same folder name.
+- `skills` lists the skill folders. The spec pins them in this order. The first is the entry skill: a harness on native skills is told to load it before it writes anything, and it says which of its reference files to read and when. A type that holds one workflow, with its rules as reference files, is better than several skills that each have to be chosen from their descriptions. The app stores each skill under its folder name, so a skill name is global. Two plugins may carry the same skill with the same text, and it is stored once. The same name with different text is refused, and the message names the skill. A harness finds each skill in `.agents/skills/<name>/` of its workspace, the folder the plugin already has, with the same `SKILL.md` and reference files.
 - `servers` lists, for each server in `mcp.json`, the tools the writer may use. Every listed server needs an entry, and the app refuses a tool the server does not have.
 
 ## MCP servers
@@ -81,11 +96,11 @@ uv run python -m app.domains.content.plugins validate ../../plugins/worked-examp
 The command prints one line for each problem, with the file and the fix, and exits with 1 when any is an error. It checks:
 
 - `plugin.json` and `mcp.json` against the official Agent Plugins 1.0.0 JSON Schemas, kept in `apps/backend/src/app/domains/content/plugins/schemas/`
-- each listed skill has a `SKILL.md` with front matter
+- each listed skill has a `SKILL.md` with front matter, a `name` equal to its folder, and a description of at most 1024 letters
 - the servers, the URLs, the header and the tool lists
 - the spec, as the API checks it when a type is registered
 
-A skill folder that no spec pins is a warning.
+A skill folder that no spec pins is a warning. So is a `revision` in front matter: installing numbers the revisions. So is a reference file that the skill's instructions never name, since nothing then tells the writer when to read it.
 
 ## Install, update and remove
 
@@ -114,10 +129,15 @@ The API has the same operations. A body carries the plugin folder as `files`, a 
 - A plugin keeps its type. Update refuses a new slug, label or audience.
 - Remove stops new drafts of the type. Content already made stays readable. Update installs a removed plugin again.
 - Each install, update and removal is one row in `content_plugins`. The rows are never edited.
+- Install and update keep the folder's files, as text, in the row. A plugin holds text files only, and hidden files and folders are left out. A file that is not text is an error that names it.
+
+## Run
+
+When OpenCode, DeepSeek Harness or pi writes a plugin's content with native skills, the engine copies the plugin's `skills/<name>/` folders, as installed, into `.agents/skills/<name>/` of the run's workspace. The copy is the plugin's own files, byte for byte, for the spec revision the draft was made with. The engine's server serves them as `plugin-skills://<type>`. A type that no plugin made has its skills written from their stored revisions.
 
 ## Where hooks go
 
-Agent Plugins does not define hooks: each client defines its own. Hooks for this app go in the `com.tosinamuda.lpcg` folder, and the app adds them in a later sprint.
+Agent Plugins does not define hooks: each client defines its own. Hooks for this app go in a `com.tosinamuda.lpcg` folder, as the standard says for client files, and the app adds them in a later sprint.
 
 ## Other clients
 

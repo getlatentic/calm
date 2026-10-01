@@ -107,6 +107,16 @@ async def test_the_pinned_skills_are_read_at_their_revision_with_their_reference
     ]
 
 
+def test_a_skill_has_references_when_it_holds_files_beyond_its_instructions() -> None:
+    bare = WorkspaceSkill("a", "Use it.", "Text.", copied={"SKILL.md": "---\n---\nText."})
+    copied = WorkspaceSkill(
+        "a", "Use it.", "Text.", copied={"SKILL.md": "x", "references/rules.md": "Rule."}
+    )
+    stored = WorkspaceSkill("a", "Use it.", "Text.", (SkillFile("references/r.md", "One."),))
+
+    assert [s.has_references for s in (SKILL, bare, copied, stored)] == [False, False, True, True]
+
+
 def test_a_skills_reference_files_are_written_beside_its_instructions(tmp_path: Path) -> None:
     files = (
         SkillFile("references/rules.md", "Rule one."),

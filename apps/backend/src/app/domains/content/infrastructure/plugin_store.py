@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.content.domain.plugins import PluginRevision, PluginStatus
+from app.domains.content.domain.plugins import PluginFiles, PluginRevision, PluginStatus
 from app.domains.content.infrastructure.models import ContentPluginRecord
 
 
@@ -55,7 +57,30 @@ class SqlAlchemyPlugins:
         )
         return [_revision(row) for row in rows]
 
-    async def add(self, db: AsyncSession, revision: PluginRevision) -> PluginRevision:
+    async def files_for(
+        self, db: AsyncSession, type_slug: str, spec_revision: int
+    ) -> PluginFiles | None:
+        row = await db.scalar(
+            select(ContentPluginRecord)
+            .where(
+                ContentPluginRecord.type_slug == type_slug,
+                ContentPluginRecord.spec_revision == spec_revision,
+                ContentPluginRecord.status == PluginStatus.INSTALLED.value,
+                ContentPluginRecord.files.is_not(None),
+            )
+            .order_by(ContentPluginRecord.revision.desc())
+            .limit(1)
+        )
+        if row is None or row.files is None:
+            return None
+        latest = await self.latest(db, row.name)
+        if latest is None or not latest.installed:
+            return None
+        return PluginFiles(row.name, row.revision, {str(k): str(v) for k, v in row.files.items()})
+
+    async def add(
+        self, db: AsyncSession, revision: PluginRevision, files: Mapping[str, str] | None = None
+    ) -> PluginRevision:
         last = await db.scalar(
             select(func.max(ContentPluginRecord.revision)).where(
                 ContentPluginRecord.name == revision.name
@@ -70,6 +95,7 @@ class SqlAlchemyPlugins:
             spec_revision=revision.spec_revision,
             status=revision.status.value,
             installed_by=revision.installed_by,
+            files=dict(files) if files is not None else None,
         )
         db.add(row)
         await db.flush()
