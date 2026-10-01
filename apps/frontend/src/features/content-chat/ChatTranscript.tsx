@@ -4,17 +4,8 @@ import { McpAppView } from "@/features/mcp-app/McpAppView";
 import { RevisionSummary } from "@/shared/components/renderer/RevisionSummary";
 import { Button } from "@/shared/components/ui/Button";
 
+import { toolLine } from "./toolLine";
 import type { Line, Transcript } from "./transcript";
-
-/** What the agent's tools are called to a person; a tool this does not know is shown as named. */
-const DID: Record<string, string> = {
-  start_draft: "Opened a draft",
-  read_draft: "Read the draft",
-  add_part: "Wrote a part",
-  revise_part: "Revised a part",
-  submit_draft: "Saved the draft",
-  skill: "Loaded a skill",
-};
 
 const BUBBLE: Record<"teacher" | "agent" | "error", string> = {
   teacher: "ml-8 border border-(--line) bg-(--accent-soft) text-(--ink)",
@@ -23,14 +14,12 @@ const BUBBLE: Record<"teacher" | "agent" | "error", string> = {
 };
 
 function Tool({ line }: { line: Extract<Line, { from: "tool" }> }) {
-  const what = DID[line.tool] ?? line.tool;
   return (
     <li
       className={`px-1 text-xs ${line.failed ? "text-(--danger-ink)" : "text-(--muted)"}`}
     >
       {line.failed ? "Could not: " : ""}
-      {what}
-      {line.unit ? ` · ${line.unit}` : ""}
+      {toolLine(line)}
     </li>
   );
 }
@@ -157,7 +146,7 @@ export function ChatTranscript({
       {transcript.working && !transcript.partial ? (
         <li className="text-center text-xs text-(--muted)">
           {transcript.workingOn
-            ? `${DID[transcript.workingOn] ?? transcript.workingOn}…`
+            ? `${toolLine({ id: "working", from: "tool", tool: transcript.workingOn, failed: false })}…`
             : "The agent is working…"}
         </li>
       ) : null}

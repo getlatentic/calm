@@ -4,7 +4,14 @@ import type { ServerEvent } from "./sse";
 export type Line =
   | { id: string; from: "teacher"; text: string; pointed?: string }
   | { id: string; from: "agent"; text: string; minor?: boolean }
-  | { id: string; from: "tool"; tool: string; unit?: string; failed: boolean }
+  | {
+      id: string;
+      from: "tool";
+      tool: string;
+      unit?: string;
+      detail?: string;
+      failed: boolean;
+    }
   | { id: string; from: "note"; text: string }
   | { id: string; from: "error"; text: string }
   | {
@@ -95,6 +102,7 @@ export function reduce(state: Transcript, event: ServerEvent): Transcript {
         from: "tool",
         tool: text(data.tool),
         unit: text(data.unit_id) || undefined,
+        detail: text(data.detail) || undefined,
         failed: data.status === "error",
       };
       return { ...next, lines: [...next.lines, line], workingOn: null };
