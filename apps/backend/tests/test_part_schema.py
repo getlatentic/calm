@@ -38,6 +38,25 @@ def test_a_part_is_stored_stripped_and_without_unset_optional_fields() -> None:
     }
 
 
+def test_an_optional_field_given_empty_is_not_given() -> None:
+    schema = PartSchema.from_record(WORKED_EXAMPLES)
+
+    stored = schema.validate(
+        {"title": "Fractions", "examples": [{"problem": "p", "solution": "s"}], "tips": []}
+    )
+
+    assert "tips" not in stored
+
+
+def test_a_required_field_given_empty_is_still_refused() -> None:
+    schema = PartSchema.from_record(WORKED_EXAMPLES)
+
+    with pytest.raises(PartInvalidError) as refused:
+        schema.validate({"title": "Fractions", "examples": []})
+
+    assert refused.value.problems == ["examples: must be a list with at least one item"]
+
+
 def test_a_part_that_misses_the_schema_says_every_place_it_misses() -> None:
     schema = PartSchema.from_record(WORKED_EXAMPLES)
 
