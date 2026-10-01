@@ -38,7 +38,7 @@ const talk = (() => {
     const quote = turn.highlight && turn.highlight.selected_text;
     if (quote) row.append(element("div", "quote", quote));
     row.append(element("div", "you", turn.comment));
-    if (turn.summary) row.append(element("div", "agent", turn.summary));
+    if (turn.summary) { const said = markdown(turn.summary); said.classList.add("agent"); row.append(said); }
     return row;
   }
 
@@ -143,6 +143,8 @@ const talk = (() => {
     box.append(element("div", "quote", where.selected_text), text, row);
     document.body.append(box);
     place(box, rect);
+    // A frame takes keystrokes only once it has focus, and the button that opened this did not give it.
+    window.focus();
     text.focus();
   }
 
