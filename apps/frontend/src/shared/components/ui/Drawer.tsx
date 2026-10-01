@@ -1,4 +1,5 @@
 import { ReactNode, useEffect } from "react";
+import { createPortal } from "react-dom";
 
 type DrawerProps = {
   open: boolean;
@@ -14,6 +15,9 @@ type DrawerProps = {
  * A slide-over panel: a dimmed backdrop plus a flat, squared panel that slides in from
  * the edge. Used for on-demand surfaces (e.g. the syllabus map) that should open on
  * click rather than occupy a permanent sidebar. Closes on Escape or backdrop click.
+ *
+ * It is drawn into the page body: a card that animates carries a transform, and a fixed panel
+ * inside one is placed against the card, not the window.
  */
 export function Drawer({
   open,
@@ -31,7 +35,7 @@ export function Drawer({
     return () => window.removeEventListener("keydown", onEsc);
   }, [open, onClose]);
 
-  return (
+  return createPortal(
     <div
       className={`fixed inset-0 z-50 ${open ? "" : "pointer-events-none"}`}
       aria-hidden={!open}
@@ -64,6 +68,7 @@ export function Drawer({
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
