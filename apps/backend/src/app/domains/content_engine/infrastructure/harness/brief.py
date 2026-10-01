@@ -82,7 +82,11 @@ def entry_skill(draft: JsonObject) -> str | None:
 def writer_message(
     draft: JsonObject, lesson: JsonObject, feedback: str, *, entry: str | None = None
 ) -> str:
-    """The writer's inputs, as the DSPy writer is given them; ``entry`` names its first skill."""
+    """The writer's inputs, as the DSPy writer is given them; ``entry`` names its first skill.
+
+    A draft that revises content already holds its parts, which the writer is given, so it
+    changes them and does not write them again from nothing.
+    """
     return _message(
         {
             "draft_id": draft["draft_id"],
@@ -90,6 +94,7 @@ def writer_message(
             "brief": draft["brief"],
             "part_schemas": draft["part_schemas"],
             "units": draft["units"],
+            **({"parts": draft["parts"]} if draft.get("parts") else {}),
             "lesson": lesson,
             "source": draft.get("source", "") or "",
             "feedback": feedback,
