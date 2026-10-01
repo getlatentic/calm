@@ -17,7 +17,10 @@ from mcp.server.transport_security import TransportSecuritySettings
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.routing import Route
 
+from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.content.application.catalogue import ContentCatalogue
+from app.domains.content.application.errors import ContentError
+from app.domains.content.application.records import ContentItem
 from app.domains.content.application.service import ContentService
 from app.domains.content_engine.application.draft_view import DraftView
 from app.domains.content_engine.application.drafting import DraftingService, LessonRef
@@ -59,7 +62,9 @@ def build_content_mcp(
 ) -> MCPServer:
     """The server, over services built per call so each call opens only what it uses."""
     viewer = content_viewer(
-        lambda content_id, ctx: _read_content(content, sessions, content_id, ctx, ToolError),
+        lambda content_id, ctx: _read_content(
+            content, catalogue, sessions, content_id, ctx, ToolError
+        ),
         lambda draft_id, ctx: _read_draft(drafting, sessions, draft_id, ctx),
     )
     server = MCPServer("plan-to-tutor-content", instructions=INSTRUCTIONS, extensions=[viewer])
@@ -238,11 +243,26 @@ def _add_resources(
     @server.resource("content://{content_id}", mime_type="application/json")
     async def content_item(content_id: str, ctx: Context) -> Payload:
         """Content and its review status."""
-        return await _read_content(content, sessions, content_id, ctx, ResourceError)
+        return await _read_content(content, catalogue, sessions, content_id, ctx, ResourceError)
+
+
+async def _built_with(
+    catalogue: ContentCatalogue, db: AsyncSession, item: ContentItem
+) -> ContentSpecification | None:
+    """The spec revision an engine item was built with; none for content with no sections."""
+    given = item.record.provenance.get("specification")
+    revision = given.get("revision") if isinstance(given, dict) else None
+    if not isinstance(revision, int) or "sections" not in item.content:
+        return None
+    try:
+        return await catalogue.revision(db, item.record.type, revision)
+    except ContentError:
+        return None
 
 
 async def _read_content(
     content: Callable[[], ContentService],
+    catalogue: Callable[[], ContentCatalogue],
     sessions: Sessions,
     content_id: str,
     ctx: Context,
@@ -256,7 +276,8 @@ async def _read_content(
         await refusing(
             permit(db, signed_in, "read", plan_version_id=record.plan_version_id), raising
         )
-        return as_payload(content_json(await service.get(db, content_id)))
+        item = await service.get(db, content_id)
+        return as_payload(content_json(item, await _built_with(catalogue(), db, item)))
 
 
 async def _read_draft(

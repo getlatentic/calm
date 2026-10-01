@@ -38,9 +38,14 @@ def type_json(definition: ContentTypeDefinition, spec: ContentSpecification) -> 
     }
 
 
-def content_json(item: ContentItem) -> JsonObject:
+def content_json(item: ContentItem, spec: ContentSpecification | None = None) -> JsonObject:
+    """The item as a reader is given it; ``spec`` adds the order its parts' fields are drawn in.
+
+    Storage does not keep the order of an object's keys, so the spec the content was built
+    with is what says it.
+    """
     record = item.record
-    return {
+    shown: JsonObject = {
         "content_id": record.content_id,
         "type": record.type,
         "plan_version_id": record.plan_version_id,
@@ -48,3 +53,7 @@ def content_json(item: ContentItem) -> JsonObject:
         "review_status": record.review_status,
         "content": item.content,
     }
+    if spec is not None:
+        shown["parts"] = spec.to_record()["parts"]
+        shown["lesson_parts"] = spec.to_record()["lesson_parts"]
+    return shown

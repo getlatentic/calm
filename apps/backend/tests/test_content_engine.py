@@ -351,6 +351,23 @@ async def test_the_viewer_tool_is_bound_to_its_page_and_returns_the_content(db) 
     item = json.loads(shown.content[0].text)  # type: ignore[union-attr]
     assert (item["type"], item["review_status"]) == (TYPE, "pending")
     assert [s["part"]["title"] for s in item["content"]["sections"]] == ["A", "B"]
+    assert "ui/notifications/size-changed" in page.contents[0].text  # type: ignore[union-attr]
+
+
+async def test_engine_content_is_given_the_field_order_of_the_spec_it_was_built_with(db) -> None:  # type: ignore[no-untyped-def]
+    """Storage does not keep an object's key order, so the viewer is told the spec's."""
+    await seed_lesson(db)
+    built = await engine_over(db, ScriptedWriter({"s1": [part("A")], "s2": [part("B")]})).build(
+        Request(type=TYPE, plan_version_id=PLAN)
+    )
+
+    with as_the_app():
+        async with Client(server_over(db)) as client:
+            shown = await client.call_tool("show_content", {"content_id": built.saved_as})
+
+    item = json.loads(shown.content[0].text)  # type: ignore[union-attr]
+    assert [field["name"] for field in item["parts"]] == ["title", "examples"]
+    assert [field["name"] for field in item["parts"][1]["fields"]] == ["problem", "solution"]
 
 
 async def test_a_draft_is_shown_as_it_would_save_so_far(db) -> None:  # type: ignore[no-untyped-def]
