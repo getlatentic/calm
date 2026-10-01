@@ -31,6 +31,7 @@ def _read(folder: Path) -> tuple[Plugin | None, str]:
 
 async def _run(command: str, target: str) -> int:
     """Install, update or remove against the database the app is set up for."""
+    import app.db.metadata  # noqa: F401, PLC0415  (registers every ORM model; mappers need them all)
     from app.db.session import AsyncSessionLocal, engine  # noqa: PLC0415
     from app.domains.content.application.errors import ContentError  # noqa: PLC0415
     from app.domains.content.application.plugins import PluginInstaller  # noqa: PLC0415
