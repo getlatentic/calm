@@ -4,12 +4,9 @@ from __future__ import annotations
 
 import re
 import shutil
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 from typing import Any
 
 import pytest
-from mcp import Client
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
@@ -17,7 +14,6 @@ from app.domains.content_engine.infrastructure.engine import Engine, EngineRefus
 from app.domains.content_engine.infrastructure.harness import opencode
 from app.domains.content_engine.infrastructure.harness.opencode import OpenCodeWriter
 from app.domains.content_engine.infrastructure.harness.opencode_server import Model
-from app.shared.json_types import JsonObject
 from tests.content_engine_support import (
     PLAN,
     TYPE,
@@ -27,46 +23,11 @@ from tests.content_engine_support import (
     seed_lesson,
     server_over,
 )
+from tests.conversation_support import Kept, Messages
 from tests.harness_script import message_text
 from tests.openai_stub import Reply, answer, stub_model, tool_call
 
 pytestmark = pytest.mark.asyncio
-
-
-class _Messages:
-    """A writer that revises one unit to the next title in its list at each message."""
-
-    def __init__(self, titles: list[tuple[str, str]]) -> None:
-        self.titles = titles
-        self.heard: list[str] = []
-
-    async def write(
-        self, client: Client, draft: JsonObject, lesson: JsonObject, *, feedback: str
-    ) -> str:
-        self.heard.append(feedback)
-        unit, title = self.titles[len(self.heard) - 1]
-        await client.call_tool(
-            "revise_part", {"draft_id": draft["draft_id"], "unit_id": unit, "part": part(title)}
-        )
-        return f"Changed {unit}."
-
-
-class _Kept(_Messages):
-    """A writer that keeps its agent: it is opened once for the conversation and closed once."""
-
-    def __init__(self, titles: list[tuple[str, str]]) -> None:
-        super().__init__(titles)
-        self.events: list[str] = []
-
-    @asynccontextmanager
-    async def keep(
-        self, client: Client, draft: JsonObject, lesson: JsonObject
-    ) -> AsyncIterator[_Kept]:
-        self.events.append("opened")
-        try:
-            yield self
-        finally:
-            self.events.append("closed")
 
 
 async def _first_version(db: AsyncSession) -> str:
@@ -85,7 +46,7 @@ async def _titles(db: AsyncSession, content_id: str) -> tuple[int, list[str]]:
 async def test_each_message_saves_the_next_version_of_the_same_content(db: AsyncSession) -> None:
     await seed_lesson(db)
     content_id = await _first_version(db)
-    writer = _Messages([("s2", "B, simpler"), ("s1", "A, clearer")])
+    writer = Messages([("s2", "B, simpler"), ("s1", "A, clearer")])
     engine = Engine(lambda: server_over(db), lambda: writer)
 
     async with engine.converse(Request(TYPE, plan_version_id=PLAN, content_id=content_id)) as chat:
@@ -102,7 +63,7 @@ async def test_a_writer_that_keeps_its_agent_is_opened_once_and_closed_with_the_
 ) -> None:
     await seed_lesson(db)
     content_id = await _first_version(db)
-    writer = _Kept([("s2", "B, simpler"), ("s1", "A, clearer")])
+    writer = Kept([("s2", "B, simpler"), ("s1", "A, clearer")])
     engine = Engine(lambda: server_over(db), lambda: writer)
 
     async with engine.converse(Request(TYPE, plan_version_id=PLAN, content_id=content_id)) as chat:

@@ -285,6 +285,8 @@ class Conversation:
         self._request = request
         self._offered: Client | None = None
         self._kept: Writer | None = None
+        #: Whether the writer keeps what was said, so a message need not repeat what came before.
+        self.remembers = isinstance(engine._writer(), Resident)
 
     async def say(self, message: str) -> Built:
         """Have the writer act on ``message`` and save the version it makes."""

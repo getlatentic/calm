@@ -1,0 +1,104 @@
+"""A revision thread's turns share one writer, so a turn continues the one before it."""
+
+from __future__ import annotations
+
+import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.content.infrastructure.catalogue import build_content_catalogue
+from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
+from app.domains.content_engine.infrastructure.engine import Engine, Request
+from app.domains.content_engine.infrastructure.live import LiveConversations
+from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
+from tests.content_engine_support import (
+    PLAN,
+    TYPE,
+    ScriptedWriter,
+    engine_over,
+    part,
+    seed_lesson,
+    server_over,
+)
+from tests.conversation_support import Kept, Messages
+
+pytestmark = pytest.mark.asyncio
+
+POINTED = {"unit_id": "s2", "path": "examples.0.solution", "selected_text": "3/4"}
+
+
+async def _content(db: AsyncSession) -> str:
+    await seed_lesson(db)
+    built = await engine_over(db, ScriptedWriter({"s1": [part("A")], "s2": [part("B")]})).build(
+        Request(type=TYPE, plan_version_id=PLAN)
+    )
+    return built.saved_as
+
+
+def _executor(
+    db: AsyncSession, writer: Messages, live: LiveConversations | None
+) -> EngineRevisionExecutor:
+    engine = Engine(lambda: server_over(db), lambda: writer)
+    return EngineRevisionExecutor(
+        engine, SqlAlchemyEngineContent(), build_content_catalogue(), live
+    )
+
+
+async def _turn(
+    executor: EngineRevisionExecutor,
+    db: AsyncSession,
+    content_id: str,
+    instruction: str,
+    summary: str,
+) -> str:
+    outcome = await executor.revise(
+        db=db,
+        subject_id=content_id,
+        thread_id="RT-1",
+        instruction=instruction,
+        highlight=POINTED,
+        conversation_summary=summary,
+    )
+    return outcome.result_version_id
+
+
+async def test_a_kept_writer_is_told_the_earlier_turns_once_and_the_pointed_at_text_each_time(
+    db: AsyncSession,
+) -> None:
+    content_id = await _content(db)
+    writer, live = Kept([("s2", "B, simpler"), ("s1", "A, clearer")]), LiveConversations()
+    executor = _executor(db, writer, live)
+
+    await _turn(executor, db, content_id, "Simpler.", "1. asked: shorter -> shortened")
+    await _turn(
+        executor, db, content_id, "Clearer.", "1. asked: shorter -> shortened\n2. asked: Simpler."
+    )
+    await live.close_all()
+
+    first, second = writer.heard
+    assert first.startswith("Simpler.")
+    assert "The teacher pointed at: anchor: unit_id=s2, path=examples.0.solution" in first
+    assert 'selected text: "3/4"' in first
+    assert "Earlier turns of this conversation" in first
+    assert "Earlier turns" not in second and "pointed at" in second
+    assert writer.events == ["opened", "closed"]
+
+
+async def test_a_writer_that_forgets_is_told_the_earlier_turns_every_time(db: AsyncSession) -> None:
+    content_id = await _content(db)
+    writer, live = Messages([("s2", "B, simpler"), ("s1", "A, clearer")]), LiveConversations()
+    executor = _executor(db, writer, live)
+
+    await _turn(executor, db, content_id, "Simpler.", "1. asked: shorter -> shortened")
+    await _turn(executor, db, content_id, "Clearer.", "1. asked: shorter -> shortened")
+    await live.close_all()
+
+    assert all("Earlier turns of this conversation" in heard for heard in writer.heard)
+
+
+async def test_without_a_registry_each_turn_is_a_run_of_its_own(db: AsyncSession) -> None:
+    content_id = await _content(db)
+    writer = Messages([("s2", "B, simpler")])
+
+    version = await _turn(_executor(db, writer, None), db, content_id, "Simpler.", "")
+
+    assert version == content_id and "Simpler." in writer.heard[0]

@@ -35,6 +35,7 @@ from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineCo
 from app.domains.content_engine.infrastructure.engine import Engine
 from app.domains.content_engine.infrastructure.generator import EngineGenerator
 from app.domains.content_engine.infrastructure.harness.choice import loop_for
+from app.domains.content_engine.infrastructure.live import LiveConversations
 from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
 from app.domains.content_engine.infrastructure.tools import Source, mounted
 from app.domains.content_engine.infrastructure.wiring import build_drafting_service
@@ -82,10 +83,17 @@ def build_content_engine() -> Engine:
     return Engine(build_content_mcp_server, loop.writer, loop.checker, external_servers)
 
 
+#: The conversations kept open between a thread's revision turns, for as long as the app runs.
+LIVE_CONVERSATIONS = LiveConversations()
+
+
 def build_engine_revision_executor() -> EngineRevisionExecutor:
     """Revises content the engine built. Its model opens only when it writes."""
     return EngineRevisionExecutor(
-        build_content_engine(), SqlAlchemyEngineContent(), build_content_catalogue()
+        build_content_engine(),
+        SqlAlchemyEngineContent(),
+        build_content_catalogue(),
+        LIVE_CONVERSATIONS,
     )
 
 
