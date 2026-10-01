@@ -159,6 +159,7 @@ The app is an MCP Apps host. For engine content, the content page connects to `/
 
 - **The frame has no access to the app.** It is sandboxed with `allow-scripts` only, so it has no access to the app's storage, cookies or page. It talks to the app over `postMessage`.
 - **The page reaches only what its resource declares.** The app builds a Content-Security-Policy from the origins in the resource's `_meta.ui.csp` and puts it at the head of the page. Anything else is refused, and an origin that is not a plain `https`, `http`, `wss` or `ws` origin is left out.
+- **The page can ask the host for little.** The app does not pass the page's own tool or resource requests on to the server as the teacher, so a page cannot call a tool such as `start_draft` or `submit_draft`. It can ask the app to open a web link, and it reports its height. A page that must call a tool needs an explicit, listed handler in the app.
 - **The page sizes its own frame.** It reports its height and the frame follows.
 - **The page follows the item.** The page is loaded again when the item's version or review status changes.
 - **Field order comes from the spec.** Storage does not keep the order of an object's keys, so `show_content` returns the `parts` of the spec the content was built with, and the page draws each part's fields in that order.

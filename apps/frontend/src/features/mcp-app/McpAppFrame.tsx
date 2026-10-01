@@ -50,10 +50,12 @@ export function McpAppFrame({ view }: { view: LoadedView }) {
     if (!iframe || !target) return;
     let live = true;
     let started = false;
+    // No client is given, so the bridge does not pass the view's own tool or resource requests on
+    // to the server as the teacher: a view can ask the host only for what the host handles below.
     const bridge = new AppBridge(
-      view.client,
+      null,
       HOST,
-      { openLinks: {}, serverTools: {} },
+      { openLinks: {} },
       { hostContext: { theme: "light", displayMode: "inline", styles: { variables: hostStyles() } } }
     );
     bridge.oninitialized = () => {
