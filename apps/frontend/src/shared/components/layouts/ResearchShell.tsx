@@ -25,6 +25,7 @@ const navItems: { href: string; label: string; owns: string[] }[] = [
     owns: ["/research/experiments", "/research/h1", "/research/h2", "/research/story"],
   },
   { href: "/research/setup", label: "Setup", owns: ["/research/setup", "/research/learners"] },
+  { href: "/research/plugins", label: "Plugins", owns: ["/research/plugins"] },
   { href: "/research/ops", label: "Ops", owns: ["/research/ops"] },
 ];
 

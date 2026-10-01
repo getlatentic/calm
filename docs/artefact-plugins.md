@@ -99,6 +99,17 @@ The `plugins/` folder holds the engine types the app ships. Each has one entry s
 
 An engine type saves its content under its own type. `lesson-plan-engine` does not save a plan version, which only the built-in `lesson-plan` type does.
 
+## Manage plugins in the app
+
+A researcher opens **Plugins** in the researcher navigation (`/research/plugins`).
+
+- **Add a plugin:** choose its folder. The page sends the folder's text files, leaving out hidden files and `node_modules`, and lists every problem the app finds. A plugin that passes is installed at once.
+- **Update:** choose the folder again on the plugin's row. The app stores what changed. Content already made keeps the revision it was built with.
+- **Remove:** stops new drafts of the plugin's type. Content already made stays readable, and a lesson shows no Generate button for the type.
+- **System plugins:** the folders in `plugins/` ship with the app, and each deploy installs and updates them. The list marks them **System**, and the API refuses to install, update or remove one, because the next deploy would undo the change.
+
+The same calls are `GET`, `POST`, `PUT /{name}` and `DELETE /{name}` on `/content/plugins`. A content type in `GET /content/types` has `retired: true` once its plugin is removed.
+
 ## Check a plugin
 
 ```bash

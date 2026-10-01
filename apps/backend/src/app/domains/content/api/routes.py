@@ -109,8 +109,13 @@ async def list_content_types(
     db: AsyncSession = Depends(get_db),
 ) -> list[ContentTypeResponse]:
     """Every content type with its current spec."""
-    types = await build_content_catalogue().types(db)
-    return [ContentTypeResponse.of(definition, spec) for definition, spec in types]
+    catalogue = build_content_catalogue()
+    return [
+        ContentTypeResponse.of(
+            definition, spec, retired=await catalogue.retired(db, definition.slug)
+        )
+        for definition, spec in await catalogue.types(db)
+    ]
 
 
 @router.post("/types", response_model=ContentTypeResponse, status_code=201)

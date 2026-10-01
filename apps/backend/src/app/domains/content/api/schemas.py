@@ -100,9 +100,14 @@ class ContentTypeResponse(BaseModel):
     engine: Engine
     made_from_a_plan_version: bool
     spec: SpecResponse
+    #: Whether the plugin that added the type has been removed: content stays readable, and
+    #: there are no new drafts of it.
+    retired: bool = False
 
     @classmethod
-    def of(cls, type: ContentTypeDefinition, spec: ContentSpecification) -> ContentTypeResponse:
+    def of(
+        cls, type: ContentTypeDefinition, spec: ContentSpecification, *, retired: bool = False
+    ) -> ContentTypeResponse:
         return cls(
             type=type.slug,
             label=type.label,
@@ -110,6 +115,7 @@ class ContentTypeResponse(BaseModel):
             engine=type.engine,
             made_from_a_plan_version=type.made_from_a_plan_version,
             spec=SpecResponse.of(spec),
+            retired=retired,
         )
 
 

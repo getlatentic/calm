@@ -15,6 +15,7 @@ from app.domains.content.domain.plugins import PluginRevision
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.plugins.problems import PluginError
+from app.domains.content.plugins.shipped import shipped_names
 from app.domains.content.plugins.upload import plugin_from_files
 from app.shared.auth import Actor
 from app.shared.authz import requires
@@ -37,6 +38,8 @@ class PluginResponse(BaseModel):
     spec_revision: int
     status: str
     installed_by: str | None
+    #: Whether the plugin ships with the app, so only a deploy changes it.
+    system: bool
 
     @classmethod
     def of(cls, plugin: PluginRevision) -> PluginResponse:
@@ -48,11 +51,17 @@ class PluginResponse(BaseModel):
             spec_revision=plugin.spec_revision,
             status=plugin.status.value,
             installed_by=plugin.installed_by,
+            system=plugin.name in shipped_names(),
         )
 
 
 def _installer() -> PluginInstaller:
     return PluginInstaller(build_content_catalogue(), SqlAlchemyPlugins())
+
+
+def _refuse_shipped(name: str) -> None:
+    if name in shipped_names():
+        raise ContentError(409, f"plugin_ships_with_the_app:{name}")
 
 
 def _raise(error: ContentError | PluginError) -> NoReturn:
@@ -79,6 +88,7 @@ async def install_plugin(
     """Register the plugin's content type, with its skills and servers."""
     try:
         plugin, digest = plugin_from_files(body.files)
+        _refuse_shipped(plugin.manifest.name)
         installed = await _installer().install(db, plugin, digest, actor.display_name)
     except (ContentError, PluginError) as error:
         _raise(error)
@@ -95,6 +105,7 @@ async def update_plugin(
 ) -> PluginResponse:
     """Store what changed in an installed plugin."""
     try:
+        _refuse_shipped(name)
         plugin, digest = plugin_from_files(body.files)
         if plugin.manifest.name != name:
             raise ContentError(422, f"plugin_name_differs:{name}")
@@ -113,6 +124,7 @@ async def remove_plugin(
 ) -> PluginResponse:
     """Stop new drafts of the plugin's type. Content already made stays readable."""
     try:
+        _refuse_shipped(name)
         removed = await _installer().remove(db, name, actor.display_name)
     except ContentError as error:
         _raise(error)

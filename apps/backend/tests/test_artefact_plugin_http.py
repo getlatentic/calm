@@ -52,6 +52,8 @@ async def test_a_researcher_installs_updates_and_removes_a_plugin(
     assert again.status_code == 409
     assert (updated.json()["revision"], updated.json()["spec_revision"]) == (2, 2)
     assert removed.json()["status"] == "removed"
+    retired = {t["type"]: t["retired"] for t in (await client.get("/content/types")).json()}
+    assert retired[TYPE] is True and retired["lesson-note"] is False
 
 
 async def test_a_plugin_with_faults_is_refused_with_every_problem(
@@ -97,3 +99,32 @@ async def test_a_teacher_may_not_install_a_plugin(
     denied = await client.post("/content/plugins", json={"files": _files(folder)})
 
     assert denied.status_code == 403
+
+
+@pytest.fixture
+def shipped(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A folder of shipped plugins holding one named ``lesson-tools``."""
+    shipped_dir = tmp_path / "shipped"
+    write_plugin(shipped_dir / "lesson-tools", "lesson-tools", TYPE)
+    monkeypatch.setattr("app.domains.content.plugins.shipped.SHIPPED_DIR", shipped_dir)
+    return shipped_dir
+
+
+async def test_a_plugin_that_ships_with_the_app_is_listed_as_system_and_the_api_leaves_it_alone(
+    session: tuple[AsyncClient, list[Actor]], shipped: Path, tmp_path: Path
+) -> None:
+    client, _ = session
+    files = _files(write_plugin(tmp_path / "p", "lesson-tools", TYPE))
+    other = _files(write_plugin(tmp_path / "q", "other-tools", "other-examples"))
+
+    refused_install = await client.post("/content/plugins", json={"files": files})
+    refused_update = await client.put("/content/plugins/lesson-tools", json={"files": files})
+    refused_removal = await client.delete("/content/plugins/lesson-tools")
+    installed = await client.post("/content/plugins", json={"files": other})
+    listed = await client.get("/content/plugins")
+
+    for refused in (refused_install, refused_update, refused_removal):
+        assert refused.status_code == 409
+        assert "plugin_ships_with_the_app" in refused.text
+    assert installed.status_code == 201 and installed.json()["system"] is False
+    assert {p["name"]: p["system"] for p in listed.json()} == {"other-tools": False}

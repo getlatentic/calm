@@ -1,0 +1,16 @@
+/** One plugin at its latest revision, as the API lists it. */
+export type PluginRevision = {
+  name: string;
+  revision: number;
+  version: string;
+  /** The slug of the content type the plugin adds. */
+  type: string;
+  spec_revision: number;
+  status: "installed" | "removed";
+  installed_by: string | null;
+  /** Ships with the app: only a deploy changes it. */
+  system: boolean;
+};
+
+/** A plugin folder as the API takes it: each path inside the folder, and its text. */
+export type PluginFiles = Record<string, string>;
