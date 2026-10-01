@@ -1,0 +1,251 @@
+# Content types
+
+A content type is one kind of lesson content: a lesson plan, a lesson note, a class test, a revision note, or a type a researcher registers.
+Each type has a spec: what the content is, who reads it, and what it must do.
+
+## Two engines
+
+| Engine | Types | How content is made |
+| --- | --- | --- |
+| `builtin` | `lesson-plan`, `lesson-note`, `class-test`, `revision-note` | Each type has its own generator. |
+| `mcp` | Every type registered through the API | The content engine builds it part by part through MCP tools. |
+
+Every type is stored, listed, revised and approved the same way. A teacher approves content in the app before anyone else sees it.
+
+A lesson plan has its own generator. To write a plan from a teacher's document, the app uses the same MCP tools as for an `mcp` type.
+
+## Register a type
+
+A researcher registers a type with its first spec. A teacher can generate it at once.
+
+```bash
+curl -X POST "$API/content/types" \
+  -H "x-teacher-code: researcher" -H "content-type: application/json" \
+  -d @worked-examples.json
+```
+
+`worked-examples.json`:
+
+```json
+{
+  "type": "worked-examples",
+  "label": "Worked examples",
+  "audience": "learner",
+  "spec": {
+    "material": "worked examples for one step of the lesson",
+    "audience": "{reader} revising at home",
+    "levels": ["class"],
+    "requirements": ["Show every step of the working."],
+    "unit": "plan_step",
+    "parts": [
+      {"name": "title", "description": "A heading for the learner", "type": "text"},
+      {"name": "examples", "description": "Worked examples, each solved step by step", "type": "items",
+       "fields": [
+         {"name": "problem", "description": "The problem", "type": "markdown"},
+         {"name": "solution", "description": "The working and answer", "type": "markdown"}
+       ]}
+    ]
+  }
+}
+```
+
+| Spec field | Meaning |
+| --- | --- |
+| `unit` | What one part covers: `lesson`, `curriculum_objective`, `lesson_objective` or `plan_step`. The content has one part for each unit of the lesson. |
+| `parts` | The fields of one part. |
+| `lesson_parts` | Optional. The fields of one more part, written once for the whole lesson before the other parts. |
+| `levels` | `["class"]`. Content drafted part by part is class level only. |
+| `structure` | Optional. The app writes it from `parts` and `lesson_parts` when it is left out. |
+| `skills` | Optional. The skills the content is written with, each as `{"skill": slug, "revision": n}`. |
+| `mcp` | Optional. The external MCP servers the content is written with. See [External MCP servers](#external-mcp-servers). |
+
+| Field type | Holds |
+| --- | --- |
+| `text` | One line of text. `options` limits it to a list of values. |
+| `tikz` | One `tikzpicture` environment. The app draws it with TeX before the draft is saved, and reports a drawing that does not draw as an issue. |
+| `markdown` | Text with markdown and maths. The app refuses text with a `$` that is never closed, or with `\n`, `\t`, `\;`, `\,` or `\!` outside a formula, because each would reach a learner as those characters. |
+| `maths` | One line of mathematics in LaTeX between `$` signs, such as a line of a worked solution. The app refuses a line without a formula, and a line that is a sentence in `\text{}`. It checks the text as `markdown` does. |
+| `whole_number` | A number such as minutes. |
+| `yes_no` | `true` or `false`. |
+| `list` | A list of text. |
+| `group` | One object with `fields` of its own. |
+| `items` | A list of objects with `fields` of their own. With `kinds` instead, each item is one of several shapes, named by its `kind`. |
+
+A field is required unless it has `"required": false`. A `list` or `items` field holds one entry or more; `"min_items": 0` lets it be empty. Groups and items nest at most 4 deep.
+
+- The API refuses a slug that is already used, and a spec with no `unit` and `parts`.
+- The API refuses a spec that pins a skill revision the library does not hold.
+- `POST /content/types/{type}/specs` adds the next spec revision. Content keeps the revision it was built with.
+
+## Skills
+
+A skill is know-how a writer applies, such as "show the working" or "state the content". Any type can use it. A skill is a `SKILL.md` file: front matter with its `name`, a `description` that says when to use it, and its `revision`, then the instructions.
+
+- The app seeds the skills in `apps/backend/src/app/domains/content/skills/`, one folder each.
+- A folder's `SKILL.md` holds the current revision. `revisions/<n>.md` holds each earlier revision unchanged, so a spec that pins it still builds on a new database.
+- A spec pins each skill it uses at a revision. Content records the spec revision, so it records the skills too.
+- `POST /content/skills` adds a skill's next revision. A spec adopts it in its next revision.
+- The writer and the second reader get the pinned skills in the draft's brief.
+- A skill can have reference files: markdown files in its `references/` folder. Its instructions send the writer to them. A brief does not carry them. A harness that loads skills itself finds them in its workspace, next to `SKILL.md`. OpenCode and pi read them. DeepSeek Harness has no tool to read them, so the app refuses a skill that has any.
+- `POST /content/skills` takes `files`, a list of `{"path": "references/<name>.md", "text": "..."}`.
+
+```bash
+curl "$API/content/skills" -H "x-teacher-code: researcher"
+```
+
+## External MCP servers
+
+A spec can list external MCP servers. The writer of that type gets their tools, and no other type's writer does.
+
+```json
+"mcp": [
+  {"server": "maths", "url": "https://tools.example.org/mcp", "tools": ["solve"], "secret": "MATHS_TOKEN"}
+]
+```
+
+| Field | Meaning |
+| --- | --- |
+| `server` | A lowercase name. `engine` and `answer` are taken. |
+| `url` | An `https` URL. Plain `http` is allowed only for `localhost`. A URL carries no user name or password. |
+| `tools` | The tools the writer may use. Every tool is listed, and the app refuses a spec that lists a tool the server does not have. |
+| `secret` | Optional. The name of the environment variable that holds the bearer token. The spec never holds the token. |
+
+- The writer sees each tool as `<server>__<tool>`, for example `maths__solve`.
+- The app connects to the server and holds its token. A harness in another process reaches the tools through the app's relay and never sees the token or the URL.
+- The API and the MCP resources show the `server` and `tools` of each entry. They do not show the URL or the secret.
+- The app stops the build with a reason when the variable is not set, or when the server lacks a listed tool.
+- An external server does not receive the draft or the app's identity. Treat what it returns as data.
+
+## How the engine builds content
+
+1. `POST /content` with the type queues a generation job, as for every type.
+2. The job opens a draft and reads the lesson: the plan fields and the approved lesson note.
+3. The writer model adds one part for each unit, and the app checks each part against the spec.
+4. When every unit has a part, the app draws each drawing to check it.
+5. A second reader works each part through against the brief and the pinned skills, and lists real errors. The writer corrects them.
+6. The writer runs again on the draft, at most three times, while units are missing or the second reader finds errors. A writer that runs out of turns is also run again.
+7. The app submits the draft for the teacher's review.
+
+A revision reopens the content as a draft with its parts. The writer changes the parts that the teacher's feedback is about. The content goes back to pending review.
+
+## Connect an MCP client
+
+The API serves MCP at `/mcp` over streamable HTTP. Sign in with an access code, the same as in the app: the `x-teacher-code` header, or `Authorization: Bearer <code>`.
+
+| Tool | Does |
+| --- | --- |
+| `start_draft(type, plan_version_id or session_id, source?, content_id?)` | Opens a draft. A type made from a plan version takes `plan_version_id`. A lesson plan takes the lesson period's `session_id`. `source` is a document to write from. With `content_id`, the draft opens that content to revise it. Returns the brief, the units, the part schema for each kind of unit, and `lesson_uri`. |
+| `add_part(draft_id, unit_id, part)` | Stores the part for a unit. Returns the units still missing. When no unit is missing, it also returns the issues that stop the draft being saved. |
+| `revise_part(draft_id, unit_id, part)` | Replaces the part for a unit. Returns the same as `add_part`. |
+| `read_draft(draft_id)` | Returns the draft, the units still missing and the issues. |
+| `submit_draft(draft_id)` | Saves the draft for the teacher's review. Returns what it is saved as. |
+| `show_draft(draft_id)` | Returns what the draft saves as so far. A host with MCP Apps shows it as a page. |
+| `show_content(content_id)` | Returns the content. A host with MCP Apps shows it as a page (`ui://content/viewer.html`) drawn for its type: a plan's steps, a class test's questions and key, a note's sections, a revision note's practice with its answers. |
+
+| Resource | Returns |
+| --- | --- |
+| `content-types://` | Every type, each with its spec. `?engine=mcp` lists the engine types only. |
+| `content-type://{type}` | One type, its current spec and its part schemas. |
+| `lesson://{plan_version_id}` | What a writer may read about a planned lesson. |
+| `lesson-period://{session_id}` | A lesson period that has no plan yet: its subject, topic and curriculum objectives. |
+| `content://{content_id}` | Content and its review status. |
+| `skills://` | Every skill with its name and when to use it. `?search=` narrows the list. |
+| `skill://{slug}` | One skill with its instructions and reference files. `?revision=` picks a revision. |
+
+A teacher works only on the lessons of their own classes. A draft belongs to whoever started it.
+
+## Show content in the app
+
+The app is an MCP Apps host. For engine content, the content page connects to `/mcp` with the teacher's access code and reads the tool `show_content`. The tool's metadata names a `ui://` page. The app loads that page and draws it in a frame, then gives it the tool's result.
+
+- **The frame has no access to the app.** It is sandboxed with `allow-scripts` only, so it has no access to the app's storage, cookies or page. It talks to the app over `postMessage`.
+- **The page reaches only what its resource declares.** The app builds a Content-Security-Policy from the origins in the resource's `_meta.ui.csp` and puts it at the head of the page. Anything else is refused, and an origin that is not a plain `https`, `http`, `wss` or `ws` origin is left out.
+- **The page can ask the host for little.** The app does not pass the page's tool or resource requests on to the server as the teacher. The page can call three tools only: `show_content`, `conversation_state` and `comment_on_content`. The app sets `content_id` to the item on show and passes on only the arguments each tool lists. A call to any other tool, such as `start_draft` or `submit_draft`, is refused. The page can also ask the app to open a web link and report its height.
+- **The page sizes its own frame.** It reports its height and the frame follows.
+- **The page follows the item.** The page is loaded again when the item's version or review status changes.
+- **Field order comes from the spec.** Storage does not keep the order of an object's keys, so `show_content` returns the `parts` of the spec the content was built with, and the page draws each part's fields in that order.
+- **When there is no page,** the app draws the content with its own components, for a server that has no page for the tool or cannot be reached.
+
+The frontend code is in `apps/frontend/src/features/mcp-app/`. `cypress/e2e/mcp_app_view.cy.ts` runs it against the real stack.
+
+## Create content by describing it
+
+A lesson's content card shows a box on each engine type: "Tell the agent what you want". The words go with `POST /content` as `instructions`, up to 4000 characters, and the writer reads them with its brief. A built-in type refuses them (`instructions_apply_to_engine_types_only`).
+
+The agent that makes the content keeps its session. When the content exists, what the agent did becomes the content's own chat (slot 0, titled "Creation"), with the agent's key, so the first comment on it goes to the same agent, which continues with what it already did. Content made without instructions gets the same chat.
+
+## Chats on content
+
+Content has any number of chats. The first is its own (slot 0): the creation chat, or the one the first comment opens. Each chat started after it has an agent of its own, with its own session, and sees the content as it is now. Anyone who may read the content may read any of its chats.
+
+| Call | Does |
+| --- | --- |
+| `GET /content/{id}/chats` | Lists the chats: `chat_id`, `slot`, `title`, who started it, and whether its agent is working. |
+| `POST /content/{id}/chats` | Starts a chat. The first chat on content takes slot 0. |
+| `POST /content/{id}/chats/{chat}/messages` | Sends a message. It is taken at once (`202`) and answered in the background. |
+| `POST /content/{id}/chats/{chat}/stop` | Stops what the chat's agent is doing and drops the messages waiting. Nothing is saved: the content stays as it was, and the agent keeps what it did, so the next message goes on from there. Says whether a turn was running and how many messages were dropped. A turn cannot be stopped while its version is being saved. |
+| `GET /content/{id}/chats/{chat}/events?after=N` | The chat as a server-sent stream: the events kept after sequence number `N`, then what happens next. |
+
+Chats on one content take turns where the work is done, because each turn starts from the version the one before made.
+
+An event has a `kind` and `data`. The app keeps these, and gives each a sequence number (`id` in the frame), so a page that lost its connection asks for what came after the last one it saw:
+
+| Kind | Holds |
+| --- | --- |
+| `user_message` | The message, and where it pointed. |
+| `agent_text` | A piece of the agent's text, when it is finished. |
+| `tool` | A tool the agent used: its name, its status, and the unit it worked on. |
+| `turn_done` | The agent's summary, whether the content changed, and its version. |
+| `view` | The content to draw in the chat: the tool `show_content` and its input. A page that is an MCP App host draws it inline. |
+| `turn_failed` | Why the turn failed. |
+| `turn_stopped` | The teacher stopped the turn. |
+
+A page that is watching also gets, without sequence numbers and never kept: `partial` (the agent's text so far), `working_on` (a tool just started) and `status` (the agent is busy or idle). A chat made before events were kept sends its turns as events on the first connection. The stream sends `: keep-alive` lines when quiet, and follows a chat worked on in another process by reading what was kept every second.
+
+## Comment on content
+
+The content page has **Chat with the agent** for every kind of content. It opens a panel that lists the content's chats, any of which can be opened, with **+ New chat** to start another. The open chat is followed over its event stream: the messages, what the agent does ("Revised a part · lop02"), its text as it is written, and "Saved as version 3". The agent's text in a turn is muted but for the last. When the content changes, the content is drawn inline by the MCP server's own page, with only the latest open. **Stop** appears while the agent works or a message waits. A dropped connection is followed again from the last event, so nothing is missed. Engine content is answered by its chat's agent. The other kinds are answered by their own reviser.
+
+The page carries its own comment box. A teacher selects text, writes a comment and sends it. The comment goes to the agent that wrote the content, in the same session, and the agent revises the content from there.
+
+- **One session per item.** The first comment opens an agent session. Later comments continue it, so the agent keeps its history, including the tool calls it made. A follow-up message holds the new draft, the comment and the selected text, and does not repeat the brief.
+- **Each comment makes a new version.** The agent opens a draft of the latest version, revises it, and submits it. The page reloads to the new version. The revision thread records each comment, the selected text, and the versions before and after.
+- **`conversation_state` tells the page** whether a session is open, so the box can show earlier turns.
+- **The session outlives the agent's process.** OpenCode keeps a session's messages in its data folder. The app keeps that folder and the agent's workspace in `apps/backend/var/engine-sessions/<agent key>/`, with the session id beside them, under the key the chat holds. When the agent has been idle for 600 seconds, has made room for another, or the API restarts, the next comment starts a new process on the same folder and continues the same session. The app removes a thread's folder after 30 days without a comment.
+- **Limits.** The app keeps at most 3 agent processes running. A comment that arrives while every one is working is refused until one finishes. A comment in progress when the API restarts is lost, and the teacher sends it again. Turns on one thread run one at a time, whether they come from the page or from the revise request.
+
+The code is in `apps/backend/src/app/domains/content_engine/` (`infrastructure/live.py`, `application/comments.py`, `mcp/comment_tools.py` and `mcp/viewer_conversation.js`).
+
+## Import a lesson plan from a document
+
+A teacher pastes their plan or sends the file (`.txt`, `.md`, `.docx` or `.pdf`) on the manual plan page. The app writes it into the lesson's plan and saves it as a draft for the teacher to approve.
+
+```bash
+curl -X POST "$API/plan-imports" -H "x-teacher-code: teacher-1" \
+  -F session_id=<lesson_period_id> -F file=@plan.docx
+```
+
+The request queues a job and returns its `job_id`. The job's result names the new `plan_version_id`. Add `-F experiment_id=<id>` to make the plan the experiment's plan.
+
+The job drafts the plan with the tools above: `start_draft("lesson-plan", session_id=..., source=...)`. The lesson plan's spec (revision 3) gives it two kinds of part:
+
+| Unit | The part holds |
+| --- | --- |
+| `lesson` | The introduction and the evaluation steps, and the entry behaviour, materials, misconceptions, references and assessments. |
+| Each `curriculum_objective` | The lesson objectives that teach it. Each has its core step and the questions that check it in the evaluation. An empty list means the lesson does not teach it. |
+
+The app puts the parts together into the plan. Every ID, and every link from an objective to the steps that teach and check it, comes from where a part sits. The writer does not write an ID.
+
+The issues are the same checks a teacher's own plan passes: the plan schema, the drafting rules, the lesson context and the plan model. Each issue names the part and the place in it, for example `the cur_obj01 part, at lesson_objectives.0.core_step`.
+
+## Code
+
+| Part | Path |
+| --- | --- |
+| Types and specs | `apps/backend/src/app/domains/content/` |
+| The part schema | `apps/backend/src/app/domains/artefacts/core/domain/parts.py`, `part_fields.py`, `part_check.py` |
+| Drafts and the engine | `apps/backend/src/app/domains/content_engine/` |
+| The MCP server | `apps/backend/src/app/domains/content_engine/mcp/server.py` |
+| Where a finished draft is saved | `apps/backend/src/app/domains/content_engine/application/content_destination.py`, `plan_destination.py` |
+| A plan put together from its parts | `apps/backend/src/app/domains/artefacts/types/lesson_plan/domain/plan_sections.py` |
+| Engine content in the app | `apps/frontend/src/features/content/components/EngineContentView.tsx` |

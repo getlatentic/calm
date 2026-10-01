@@ -30,7 +30,7 @@ EVALUATED_DIR = Path("tests/snapshots/prompts/evaluated")
 EVALUATED = EVALUATED_DIR / "2026-08-25" / "first-turn-messages.json"
 STUDY_RUN = Path("experiments/h1_condition_eval/runs/c0c3-prism-objective")
 BASE = (ConditionCode.C0, ConditionCode.C1, ConditionCode.C2, ConditionCode.C3)
-PACK = seed_specification(ArtefactType.POST_CLASS_REVIEW_PACK)
+PACK = seed_specification(ArtefactType.POST_CLASS_REVIEW_PACK.value)
 
 
 def test_the_latest_pipeline_is_2026_09_02() -> None:
@@ -133,7 +133,7 @@ async def test_2026_08_25_with_the_stored_spec_sends_part_1s_first_turn(db) -> N
     from app.domains.artefacts.core.infrastructure.specifications import (
         SqlAlchemyContentSpecifications,
     )
-    from migrations.data.content_specification_seed import seed_content_specifications
+    from migrations.data.content_registry_seed import seed_content_specifications
 
     connection = await db.connection()
     await connection.run_sync(seed_content_specifications)

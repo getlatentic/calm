@@ -14,12 +14,17 @@ import contextlib
 import contextvars
 import logging
 from collections.abc import Iterator
+from contextlib import AbstractContextManager
+from dataclasses import dataclass, field
 from time import perf_counter
 from typing import Any
 
+import dspy
 from dspy.utils.callback import BaseCallback
+from dspy.utils.usage_tracker import UsageTracker
 
 from app.db.session import SessionLocal
+from app.domains.replay.application.spend import count
 from app.domains.replay.models.generation_event import GenerationEvent
 
 logger = logging.getLogger(__name__)
@@ -84,53 +89,88 @@ def _extract_response(outputs: Any) -> dict[str, Any]:
     return {"completions": _jsonable(outputs)}
 
 
-def _extract_usage(outputs: Any) -> dict[str, Any] | None:
-    usage = outputs.get("usage") if isinstance(outputs, dict) else None
-    usage = usage or getattr(outputs, "usage", None)
-    return _jsonable(usage) if usage else None
+class CallUsage(UsageTracker):
+    """The tokens of one LM call, passed on to any tracker counting the calls around it.
 
-
-class GenerationReplayRecorder(BaseCallback):
-    """Persists each DSPy LM call to ``generation_events``.
-
-    Failures here are swallowed and logged — replay logging must never break
-    generation. Records every LM call; ``replay_context(...)`` enriches the rows.
+    DSPy hands a callback the call's outputs, which carry no usage; it reports usage only
+    to the tracker in its settings. So each call is given a tracker of its own.
     """
 
-    def __init__(self) -> None:
-        # call_id -> (started_at, request, model, tags)
-        self._calls: dict[str, tuple[float, dict[str, Any], str, dict[str, Any]]] = {}
+    def __init__(self, outer: UsageTracker | None) -> None:
+        super().__init__()
+        self._outer = outer
 
-    def on_lm_start(self, call_id: str, instance: object, inputs: dict[str, object]) -> None:
-        model = str(getattr(instance, "model", None) or instance.__class__.__name__)
-        tags = dict(_replay_context.get() or {})
-        self._calls[call_id] = (perf_counter(), _extract_request(inputs), model, tags)
+    def add_usage(self, lm: str, usage_entry: dict[str, Any]) -> None:
+        super().add_usage(lm, usage_entry)
+        if self._outer is not None:
+            self._outer.add_usage(lm, usage_entry)
 
-    def on_lm_end(
-        self, call_id: str, outputs: object | None, exception: Exception | None = None
-    ) -> None:
-        started_at, request, model, tags = self._calls.pop(
-            call_id, (perf_counter(), {}, "unknown", {})
-        )
-        duration_ms = round((perf_counter() - started_at) * 1000, 1)
+    def tokens(self) -> dict[str, Any] | None:
+        """The call's usage as the provider reported it; ``None`` for a cached answer."""
+        totals = list(self.get_total_tokens().values())
+        return _jsonable(totals[0]) if totals else None
+
+
+@dataclass
+class _Call:
+    request: dict[str, Any]
+    model: str
+    tags: dict[str, Any]
+    usage: CallUsage
+    scope: AbstractContextManager[None]
+    started_at: float = field(default_factory=perf_counter)
+
+    def close(self) -> None:
+        """Hand the settings back as they were before the call."""
+        try:
+            self.scope.__exit__(None, None, None)
+        except ValueError:
+            # The call ended in another context than it began in, which leaves the
+            # settings in that context untouched; the usage is still this call's.
+            pass
+
+
+@dataclass(frozen=True)
+class Generation:
+    """One model call as the replay log keeps it."""
+
+    model: str
+    tags: dict[str, Any]
+    request: dict[str, Any]
+    response: dict[str, Any]
+    duration_ms: float | None
+    token_usage: dict[str, Any] | None
+
+
+def current_tags() -> dict[str, Any]:
+    """The replay tags a model call made now is recorded under."""
+    return dict(_replay_context.get() or {})
+
+
+class GenerationLog:
+    """Writes model calls to ``generation_events``, grouped by their replay tags.
+
+    Failures here are swallowed and logged — replay logging must never break generation.
+    """
+
+    def record(self, generation: Generation) -> None:
+        count(generation.token_usage)
+        tags = dict(generation.tags)
         kind = str(tags.pop("kind", "lm_call"))
         correlation_id = (
             tags.pop("correlation_id", None)
             or tags.get("plan_version_id")
             or tags.get("artefact_plan_id")
         )
-        response = (
-            {"error": str(exception)} if exception is not None else _extract_response(outputs)
-        )
         self._persist(
             kind=kind,
-            model=model,
+            model=generation.model,
             correlation_id=str(correlation_id) if correlation_id is not None else None,
             context=_jsonable(tags),
-            request=request,
-            response=response,
-            duration_ms=duration_ms,
-            token_usage=_extract_usage(outputs),
+            request=generation.request,
+            response=generation.response,
+            duration_ms=generation.duration_ms,
+            token_usage=generation.token_usage,
         )
 
     def _persist(self, **fields: Any) -> None:
@@ -140,3 +180,38 @@ class GenerationReplayRecorder(BaseCallback):
                 session.commit()
         except Exception:  # noqa: BLE001 - replay logging must never break generation
             logger.warning("replay: failed to persist generation event", exc_info=True)
+
+
+class GenerationReplayRecorder(BaseCallback, GenerationLog):
+    """Records each DSPy LM call, with its token usage; ``replay_context`` tags the rows."""
+
+    def __init__(self) -> None:
+        self._calls: dict[str, _Call] = {}
+
+    def on_lm_start(self, call_id: str, instance: object, inputs: dict[str, object]) -> None:
+        model = str(getattr(instance, "model", None) or instance.__class__.__name__)
+        usage = CallUsage(dspy.settings.get("usage_tracker"))
+        scope = dspy.context(usage_tracker=usage)
+        scope.__enter__()
+        self._calls[call_id] = _Call(_extract_request(inputs), model, current_tags(), usage, scope)
+
+    def on_lm_end(
+        self, call_id: str, outputs: object | None, exception: Exception | None = None
+    ) -> None:
+        call = self._calls.pop(call_id, None)
+        if call is None:
+            return
+        call.close()
+        response = (
+            {"error": str(exception)} if exception is not None else _extract_response(outputs)
+        )
+        self.record(
+            Generation(
+                model=call.model,
+                tags=call.tags,
+                request=call.request,
+                response=response,
+                duration_ms=round((perf_counter() - call.started_at) * 1000, 1),
+                token_usage=call.usage.tokens(),
+            )
+        )

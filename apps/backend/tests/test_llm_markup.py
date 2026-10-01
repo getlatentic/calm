@@ -233,3 +233,17 @@ class TestBareEnvironments:
 
 def test_a_spaced_line_break_is_not_an_unclosed_display_run() -> None:
     assert close_unclosed_math(r"\(a \\[4pt] b\)") == r"\(a \\[4pt] b\)"
+
+
+def test_a_drawing_is_left_as_written_and_only_the_text_around_it_is_cleaned() -> None:
+    drawing = (
+        "\\begin{center}\n\\begin{tikzpicture}\n  \\draw (0,0) -- (2,0);\n"
+        "  \\node at (1,0.3) {$A$};\n\\end{tikzpicture}\n\\end{center}"
+    )
+    text = f"The angle is \\frac{{1}}{{2}} of a turn.\n\n{drawing}\n\nSo \\angle ABC = 90^\\circ."
+
+    ready = reader_ready(text)
+
+    assert drawing in ready
+    assert ready.count("\\(") == 0 or "\\(\\begin" not in ready
+    assert reader_ready(ready) == ready

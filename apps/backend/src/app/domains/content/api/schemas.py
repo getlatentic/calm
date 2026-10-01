@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
+from app.domains.artefact_revision.api.schemas import RevisionHighlight
+from app.domains.artefacts.core.domain.parts import Unit
 from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import ExpertSources
-from app.domains.content.domain.types import Audience, ContentType, Level
+from app.domains.content.domain.types import Audience, ContentTypeDefinition, Engine, Level
 from app.shared.json_types import JsonObject
 from app.shared.schema_base import StrictRequest, UtcDatetime
 
@@ -17,9 +19,21 @@ class SpecBody(StrictRequest):
     material: str = Field(..., min_length=1)
     audience: str = Field(..., min_length=1)
     levels: list[Level] = Field(..., min_length=1)
-    structure: list[str] = Field(..., min_length=1)
+    #: F in words. An engine type may leave it out: its part schema says it.
+    structure: list[str] = Field(default_factory=list)
     requirements: list[str] = Field(..., min_length=1)
     adaptable: list[str] = Field(default_factory=list)
+    #: What one part covers, for an engine type.
+    unit: Unit | None = None
+    #: The fields of one part, for an engine type: name, description, type, required, fields.
+    parts: list[JsonObject] | None = None
+    #: The fields of a part written once for the whole lesson, besides each unit's.
+    lesson_parts: list[JsonObject] | None = None
+    #: The skills its content is written with: ``{"skill": slug, "revision": n}`` each.
+    skills: list[JsonObject] = Field(default_factory=list)
+    #: The external MCP servers its content is written with: ``{"server": name, "url": https URL,
+    #: "tools": the tools it may use, "secret": the environment variable holding its token}``.
+    mcp: list[JsonObject] = Field(default_factory=list)
 
     def as_fields(self) -> dict[str, object]:
         return {
@@ -29,6 +43,11 @@ class SpecBody(StrictRequest):
             "structure": self.structure,
             "requirements": self.requirements,
             "adaptable": self.adaptable,
+            "unit": self.unit.value if self.unit is not None else None,
+            "parts": self.parts,
+            "lesson_parts": self.lesson_parts,
+            "skills": self.skills,
+            "mcp": self.mcp,
         }
 
 
@@ -40,6 +59,17 @@ class SpecResponse(BaseModel):
     structure: list[str]
     requirements: list[str]
     adaptable: list[str]
+    unit: Unit | None
+    parts: list[JsonObject] | None
+    #: The JSON Schema every part is checked against, for an engine type.
+    part_schema: JsonObject | None
+    lesson_parts: list[JsonObject] | None
+    #: The JSON Schema the lesson's own part is checked against, when there is one.
+    lesson_part_schema: JsonObject | None
+    #: The skills its content is written with, each pinned at a revision.
+    skills: list[JsonObject]
+    #: The external servers it is written with and the tools of each; where they are is not shown.
+    mcp: list[JsonObject]
 
     @classmethod
     def of(cls, spec: ContentSpecification) -> SpecResponse:
@@ -53,40 +83,68 @@ class SpecResponse(BaseModel):
             structure=list(spec.structure),
             requirements=list(spec.requirements),
             adaptable=list(spec.adaptable),
+            unit=spec.unit,
+            parts=spec.parts.to_record() if spec.parts is not None else None,
+            part_schema=spec.parts.json_schema() if spec.parts is not None else None,
+            lesson_parts=lessons.to_record() if (lessons := spec.lesson_parts) else None,
+            lesson_part_schema=lessons.json_schema() if lessons else None,
+            skills=[ref.to_record() for ref in spec.skills],
+            mcp=[server.public() for server in spec.mcp],
         )
 
 
 class ContentTypeResponse(BaseModel):
-    type: ContentType
+    type: str
     label: str
     audience: Audience
+    engine: Engine
     made_from_a_plan_version: bool
     spec: SpecResponse
+    #: Whether the plugin that added the type has been removed: content stays readable, and
+    #: there are no new drafts of it.
+    retired: bool = False
 
     @classmethod
-    def of(cls, type: ContentType, spec: ContentSpecification) -> ContentTypeResponse:
+    def of(
+        cls, type: ContentTypeDefinition, spec: ContentSpecification, *, retired: bool = False
+    ) -> ContentTypeResponse:
         return cls(
-            type=type,
+            type=type.slug,
             label=type.label,
             audience=type.audience,
+            engine=type.engine,
             made_from_a_plan_version=type.made_from_a_plan_version,
             spec=SpecResponse.of(spec),
+            retired=retired,
         )
+
+
+class RegisterTypeRequest(StrictRequest):
+    """A new content type for the engine to build, with its first spec."""
+
+    #: The slug, such as `worked-examples`.
+    type: str = Field(..., min_length=1, max_length=64)
+    label: str = Field(..., min_length=1, max_length=120)
+    audience: Audience
+    made_from_a_plan_version: bool = True
+    spec: SpecBody
 
 
 class GenerateContentRequest(StrictRequest):
     plan_version_id: str = Field(..., min_length=1)
-    type: ContentType
+    type: str = Field(..., min_length=1)
     level: Level = Level.CLASS
     #: The revision note's pipeline version, by date; the latest when omitted.
     pipeline: str | None = None
     #: The expert content a revision note is grounded in; the lesson note when omitted.
     sources: ExpertSources | None = None
+    #: What to make, in the teacher's own words. An engine type's writer reads it with its brief.
+    instructions: str | None = Field(None, min_length=1, max_length=4000)
 
 
 class ContentSummary(BaseModel):
     id: str
-    type: ContentType
+    type: str
     level: Level
     plan_version_id: str
     student_id: str | None
@@ -104,6 +162,8 @@ class ContentResponse(ContentSummary):
 
 class RevisionRequest(StrictRequest):
     feedback: str = Field(..., min_length=1)
+    #: Where the teacher pointed: a unit, the path of a field in its part, and the text selected.
+    highlight: RevisionHighlight | None = None
 
 
 class RevisionResponse(BaseModel):
@@ -111,6 +171,7 @@ class RevisionResponse(BaseModel):
     feedback: str
     summary: str | None
     created_at: UtcDatetime
+    highlight: RevisionHighlight | None = None
 
 
 class ApprovalRequest(StrictRequest):

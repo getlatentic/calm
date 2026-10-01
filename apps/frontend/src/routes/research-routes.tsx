@@ -29,6 +29,7 @@ import { RaterPacketPage } from "@/features/evaluation/pages/RaterPacketPage";
 import { RaterQueuePage } from "@/features/evaluation/pages/RaterQueuePage";
 import { ResearchHome } from "@/features/home/pages/ResearchHome";
 import { OpsPage } from "@/features/ops/pages/OpsPage";
+import { PluginsPage } from "@/features/plugins/pages/PluginsPage";
 import { ResearchLearnerDirectoryPage } from "@/features/learners/pages/ResearchLearnerDirectoryPage";
 import { RaterAssignmentsPage } from "@/features/rater-assignments/pages/RaterAssignmentsPage";
 import { NewResearchSchoolPage } from "@/features/researcher-setup/pages/NewResearchSchoolPage";
@@ -241,6 +242,7 @@ export const researchRoutes: RouteObject[] = [
   { path: "story", element: <StoryNavigatorPage /> },
   { path: "learners", element: <ResearchLearnerDirectoryPage /> },
   { path: "ops", element: <OpsPage /> },
+  { path: "plugins", element: <PluginsPage /> },
   { path: "setup", element: <ResearchSchoolSetupPage /> },
   { path: "setup/school/new", element: <NewResearchSchoolPage /> },
   { path: "setup/users", element: <UsersPage /> },

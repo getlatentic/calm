@@ -44,9 +44,13 @@ def soffice() -> Path:
 
 def to_pdfs(documents: list[Path], out: Path) -> list[Path]:
     out.mkdir(parents=True, exist_ok=True)
+    # A profile of its own: a LibreOffice already open on the user's profile takes the job and
+    # converts nothing.
+    profile = (out / ".soffice-profile").resolve().as_uri()
     subprocess.run(
         [
             str(soffice()),
+            f"-env:UserInstallation={profile}",
             "--headless",
             "--convert-to",
             "pdf",

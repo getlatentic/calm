@@ -1,10 +1,15 @@
-"""The content types the API names: who each is for, and the artefact kind each is stored as."""
+"""The content types the API names: registered data, each with who it is for and how it is built."""
 
 from __future__ import annotations
 
+import re
+from dataclasses import dataclass
 from enum import Enum
 
-from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
+from app.domains.artefacts.core.domain.specification import ContentSpecification
+from app.domains.artefacts.core.domain.types import ArtefactScope
+
+_SLUG = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
 
 
 class Audience(str, Enum):
@@ -14,63 +19,66 @@ class Audience(str, Enum):
     LEARNER = "learner"
 
 
-class ContentType(str, Enum):
-    """In the order a lesson makes them: plan, note, class test, revision note."""
+class Engine(str, Enum):
+    """How content of a type is built: its own generator, or the content engine over MCP."""
+
+    BUILTIN = "builtin"
+    MCP = "mcp"
+
+
+class BuiltIn(str, Enum):
+    """The types with generators of their own, by slug."""
 
     LESSON_PLAN = "lesson-plan"
     LESSON_NOTE = "lesson-note"
     CLASS_TEST = "class-test"
     REVISION_NOTE = "revision-note"
 
-    @property
-    def label(self) -> str:
-        """What a person calls it."""
-        return _LABEL[self]
 
-    @property
-    def audience(self) -> Audience:
-        return _AUDIENCE[self]
+@dataclass(frozen=True)
+class ContentTypeDefinition:
+    """One registered content type."""
 
-    @property
-    def made_from_a_plan_version(self) -> bool:
-        """Whether a frozen plan version generates it; a lesson plan is made from its lesson."""
-        return self is not ContentType.LESSON_PLAN
+    slug: str
+    #: The artefact kind its content and its specs are stored under.
+    kind: str
+    #: What a person calls it.
+    label: str
+    audience: Audience
+    engine: Engine
+    #: Whether a frozen plan version generates it; a lesson plan is made from its lesson.
+    made_from_a_plan_version: bool
+    #: Where it sorts: the built-in types in the order a lesson makes them, then the rest.
+    position: int
 
-    @property
-    def stored_as(self) -> ArtefactType:
-        """The artefact kind content of this type is stored as."""
-        return _STORED[self]
+    def __post_init__(self) -> None:
+        """Refuse a slug that cannot sit in a URL, and a type without a name."""
+        if not _SLUG.match(self.slug) or len(self.slug) > 64:
+            raise ValueError(f"a type slug is lowercase words joined by hyphens: {self.slug!r}")
+        if not self.label.strip():
+            raise ValueError(f"{self.slug}: a type has a label")
 
-    @classmethod
-    def of(cls, stored: str) -> ContentType:
-        """The content type a stored artefact kind is."""
-        for content_type, kind in _STORED.items():
-            if kind.value == stored:
-                return content_type
-        raise ValueError(f"not_content:{stored}")
+    def is_(self, built_in: BuiltIn) -> bool:
+        return self.slug == built_in.value
 
+    def check(self, spec: ContentSpecification) -> None:
+        """Refuse a spec this type cannot be built from.
 
-_STORED = {
-    ContentType.REVISION_NOTE: ArtefactType.POST_CLASS_REVIEW_PACK,
-    ContentType.CLASS_TEST: ArtefactType.DIAGNOSTIC,
-    ContentType.LESSON_NOTE: ArtefactType.LESSON_NOTE,
-    ContentType.LESSON_PLAN: ArtefactType.LESSON_PLAN,
-}
+        The engine builds a type part by part at class level only, so its spec declares
+        the unit and parts. A built-in type's generator reads neither; its spec declares them
+        when it is also drafted part by part, as a lesson plan is from a teacher's document.
+        """
+        if spec.kind != self.kind:
+            raise ValueError(f"{self.slug}: a spec of {spec.kind} is not this type's")
+        if self.engine is Engine.MCP and spec.parts is None:
+            raise ValueError(f"{self.slug}: an engine type's spec declares unit and parts")
+        if spec.parts is not None and spec.levels != frozenset({ArtefactScope.CLASS_LEVEL}):
+            raise ValueError(f"{self.slug}: content drafted part by part is class level only")
 
-
-_LABEL = {
-    ContentType.REVISION_NOTE: "Revision note",
-    ContentType.CLASS_TEST: "Class test",
-    ContentType.LESSON_NOTE: "Lesson note",
-    ContentType.LESSON_PLAN: "Lesson plan",
-}
-
-_AUDIENCE = {
-    ContentType.REVISION_NOTE: Audience.LEARNER,
-    ContentType.CLASS_TEST: Audience.LEARNER,
-    ContentType.LESSON_NOTE: Audience.TEACHER,
-    ContentType.LESSON_PLAN: Audience.TEACHER,
-}
+    @staticmethod
+    def kind_for(slug: str) -> str:
+        """The stored kind of an engine type: its slug in snake case."""
+        return slug.replace("-", "_")
 
 
 class Level(str, Enum):

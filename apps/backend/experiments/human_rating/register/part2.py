@@ -35,6 +35,7 @@ def results(sources: Sources) -> list[Result]:
         *_hypothesis(sources, answered),
         *_overall(sources, decoded, answered),
         *_by_criterion(sources, answered),
+        *_by_band(sources, answered),
         *_attainment(sources, answered),
         *comments.results(sources, len(answered)),
     ]
@@ -42,6 +43,51 @@ def results(sources: Sources) -> list[Result]:
 
 def _row(**fields: Any) -> Result:
     return Result(part="Part 2", **fields)
+
+
+#: Mean direction of preference for P1, and the judgements favouring P1 and P0, by band group
+#: and criterion, as §6.7 prints them.
+BAND_DIRECTIONS = {
+    ("remediate and reinforce", "adaptive_calibration"): ("+0.455", "14", "5"),
+    ("remediate and reinforce", "instructional_integrity"): ("+0.318", "9", "3"),
+    ("remediate and reinforce", "learner_evidence_alignment"): ("+0.273", "12", "7"),
+    ("extend", "adaptive_calibration"): ("+0.104", "24", "17"),
+    ("extend", "instructional_integrity"): ("-0.312", "11", "22"),
+    ("extend", "learner_evidence_alignment"): ("-0.083", "13", "17"),
+}
+BAND_GROUPS = {"remediate and reinforce": ("remediate", "reinforce"), "extend": ("extend",)}
+
+
+def _by_band(sources: Sources, answered: list[Row]) -> list[Result]:
+    """The Part 2 comparison disaggregated by band, as the analysis plan specifies."""
+    bands = _states(sources)
+    rows = []
+    for (group, criterion), (direction, for_p1, for_p0) in BAND_DIRECTIONS.items():
+        states = {key for key, band in bands.items() if band in BAND_GROUPS[group]}
+        panels: dict[tuple[str, str, str], list[int]] = defaultdict(list)
+        for r in answered:
+            key = (r["Lesson"], r["Learner"], r["Objective"])
+            if r["Criterion"] == criterion and key in states:
+                panels[key].append(int(r["Collapsed preference"]))
+        judgements = [value for values in panels.values() for value in values]
+        rows.append(
+            _row(
+                id=f"P2-BAND-{BAND_GROUPS[group][0]}-{criterion}",
+                question="RQ2, by band",
+                quantity=f"Mean direction of preference for P1, {group} states, {criterion}",
+                estimate=Printed(
+                    direction, float(mean(Fraction(sum(v), len(v)) for v in panels.values()))
+                ),
+                also=(
+                    ("favouring P1", Printed(for_p1, str(judgements.count(1)))),
+                    ("favouring P0", Printed(for_p0, str(judgements.count(-1)))),
+                ),
+                unit=f"learner-objective panel (n = {len(panels)}), descriptive",
+                location=sources.where("sec:the-overall-comparison"),
+                computed_from=f"{DECODED}; run record (bands)",
+            )
+        )
+    return rows
 
 
 def _scope(sources: Sources) -> list[Result]:

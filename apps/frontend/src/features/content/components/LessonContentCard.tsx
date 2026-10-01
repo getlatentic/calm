@@ -94,18 +94,41 @@ function CreateContent({
 }) {
   const generate = useGenerateContent(planVersionId, info.type);
   const [sources, setSources] = useState<ExpertSources>("lesson-note");
+  const [instructions, setInstructions] = useState("");
   const choosesSources = info.type === "revision-note";
+  const takesInstructions = info.engine === "mcp";
   return (
     <>
       {choosesSources ? (
         <SourcesChoice value={sources} onChange={setSources} noteApproved={noteApproved} />
+      ) : null}
+      {takesInstructions ? (
+        <label className="block space-y-1 text-xs text-(--ink-2)">
+          Tell the agent what you want (optional)
+          <textarea
+            value={instructions}
+            onChange={(event) => setInstructions(event.target.value)}
+            rows={3}
+            maxLength={4000}
+            placeholder="For example: three questions, one of them on word problems, with prices in naira."
+            className="block w-full rounded-md border border-(--line) bg-(--surface) px-2 py-1.5 text-sm text-(--ink)"
+          />
+          <span className="text-(--muted)">
+            When it is made, keep talking to the same agent from its page.
+          </span>
+        </label>
       ) : null}
       <div className="flex flex-wrap items-center gap-4">
         <Button
           size="sm"
           variant="secondary"
           isLoading={generate.isPending}
-          onClick={() => generate.create({ sources: choosesSources ? sources : undefined })}
+          onClick={() =>
+            generate.create({
+              sources: choosesSources ? sources : undefined,
+              instructions: takesInstructions && instructions.trim() ? instructions.trim() : undefined,
+            })
+          }
         >
           {generate.isPending ? "Creating…" : "Create it"}
         </Button>
@@ -211,6 +234,7 @@ export function LessonContentCard({
           <ul className="space-y-3">
             {(types.data ?? [])
               .filter((info) => info.audience === section.audience)
+              .filter((info) => !info.retired || currentContent(loaded, info.type))
               .map((info) => (
                 <ContentRow
                   key={info.type}

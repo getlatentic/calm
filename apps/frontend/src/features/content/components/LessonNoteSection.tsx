@@ -1,4 +1,5 @@
 import { Card } from "@/shared/components/ui/Card";
+import type { LessonStepStructured } from "@/shared/types/lesson-schema";
 
 import { useLessonNote } from "../hooks/useLessonNote";
 import { Origin } from "../types";
@@ -11,7 +12,14 @@ const FROM: Record<Origin, string> = {
 };
 
 /** The lesson's note, read only, under its plan: the subject content each step teaches. */
-export function LessonNoteSection({ planVersionId }: { planVersionId: string }) {
+export function LessonNoteSection({
+  planVersionId,
+  steps,
+}: {
+  planVersionId: string;
+  /** The plan's steps, to show the note as the teacher prepares it. */
+  steps?: LessonStepStructured[];
+}) {
   const { summary, manifest, isLoading } = useLessonNote(planVersionId);
 
   if (isLoading) {
@@ -36,7 +44,7 @@ export function LessonNoteSection({ planVersionId }: { planVersionId: string }) 
           {summary.review_status === "approved" ? "" : " (not yet approved)"}.
         </p>
       </div>
-      <LessonNoteView manifest={manifest} />
+      <LessonNoteView manifest={manifest} steps={steps} />
     </section>
   );
 }

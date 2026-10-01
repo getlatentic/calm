@@ -1,0 +1,111 @@
+"""OpenCode's events, as what a chat shows: the agent's text as it is written, and its tools.
+
+OpenCode reports each part of a message as it changes. A text part grows by deltas and is
+done when it has an end time; a tool part goes from pending to completed or failed. The
+user's own message arrives as events too, and is left out.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from app.domains.content_engine.infrastructure import tap as taps
+from app.domains.content_engine.infrastructure.tap import Tap
+from app.shared.json_types import JsonObject
+
+#: The tools of the engine's own server arrive named ``engine_<tool>``.
+_PREFIX = "engine_"
+#: What of a tool's input a chat shows: where in the content it worked, not the part it wrote.
+_SHOWN = ("unit_id", "draft_id", "content_id")
+
+
+def _object(value: object) -> JsonObject:
+    return {str(key): item for key, item in value.items()} if isinstance(value, dict) else {}
+
+
+@dataclass
+class Feed:
+    """The events of one session, turned into chat events for the tap of the running message."""
+
+    session_id: str
+    tap: Tap
+    _roles: dict[str, str] = field(default_factory=dict)
+    _texts: dict[str, str] = field(default_factory=dict)
+    _message_of: dict[str, str] = field(default_factory=dict)
+    _said: set[str] = field(default_factory=set)
+    _tools: set[str] = field(default_factory=set)
+
+    async def take(self, event: JsonObject) -> None:
+        properties = _object(event.get("properties"))
+        if properties.get("sessionID") != self.session_id:
+            return
+        kind = event.get("type")
+        if kind == "message.updated":
+            info = _object(properties.get("info"))
+            self._roles[str(info.get("id"))] = str(info.get("role"))
+        elif kind == "message.part.updated":
+            await self._part(_object(properties.get("part")))
+        elif kind == "message.part.delta":
+            await self._delta(properties)
+        elif kind == "session.status":
+            status = _object(properties.get("status")).get("type")
+            await self._send("status", {"working": status == "busy"})
+            if status == "idle":
+                await self._flush()
+
+    async def _send(self, kind: str, data: JsonObject) -> None:
+        await self.tap.emit(taps.ChatEvent(kind, data))
+
+    async def _part(self, part: JsonObject) -> None:
+        part_id, message_id = str(part.get("id")), str(part.get("messageID"))
+        if self._roles.get(message_id) == "user":
+            return
+        kind = part.get("type")
+        if kind == "text":
+            self._message_of[part_id] = message_id
+            text = str(part.get("text") or self._texts.get(part_id, ""))
+            self._texts[part_id] = text
+            if _object(part.get("time")).get("end") is not None:
+                await self._say(part_id)
+            elif text:
+                await self._send("partial", {"part_id": part_id, "text": text})
+        elif kind == "tool":
+            await self._tool(part, part_id)
+        elif kind == "step-finish":
+            await self._flush(message_id)
+
+    async def _delta(self, properties: JsonObject) -> None:
+        part_id, message_id = str(properties.get("partID")), str(properties.get("messageID"))
+        if self._roles.get(message_id) == "user" or properties.get("field") != "text":
+            return
+        if part_id in self._said:
+            return
+        self._message_of.setdefault(part_id, message_id)
+        text = self._texts.get(part_id, "") + str(properties.get("delta") or "")
+        self._texts[part_id] = text
+        await self._send("partial", {"part_id": part_id, "text": text})
+
+    async def _tool(self, part: JsonObject, part_id: str) -> None:
+        state = _object(part.get("state"))
+        status = str(state.get("status"))
+        name = str(part.get("tool"))
+        name = name.removeprefix(_PREFIX)
+        given = _object(state.get("input"))
+        shown = {key: given[key] for key in _SHOWN if isinstance(given.get(key), str)}
+        if status in ("completed", "error") and part_id not in self._tools:
+            self._tools.add(part_id)
+            await self._send("tool", {"tool": name, "status": status, **shown})
+        elif status in ("pending", "running"):
+            await self._send("working_on", {"tool": name, **shown})
+
+    async def _say(self, part_id: str) -> None:
+        text = self._texts.get(part_id, "").strip()
+        if part_id in self._said or not text:
+            return
+        self._said.add(part_id)
+        await self._send("agent_text", {"part_id": part_id, "text": text})
+
+    async def _flush(self, message_id: str | None = None) -> None:
+        for part_id in list(self._texts):
+            if message_id is None or self._message_of.get(part_id) == message_id:
+                await self._say(part_id)

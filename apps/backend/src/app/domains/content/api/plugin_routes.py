@@ -1,0 +1,132 @@
+"""Artefact plugins over HTTP: list them, install one, update it, and remove it."""
+
+from __future__ import annotations
+
+from typing import NoReturn
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.deps import get_db
+from app.domains.content.application.errors import ContentError
+from app.domains.content.application.plugins import PluginInstaller
+from app.domains.content.domain.plugins import PluginRevision
+from app.domains.content.infrastructure.catalogue import build_content_catalogue
+from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
+from app.domains.content.plugins.problems import PluginError
+from app.domains.content.plugins.shipped import shipped_names
+from app.domains.content.plugins.upload import plugin_from_files
+from app.shared.auth import Actor
+from app.shared.authz import requires
+from app.shared.schema_base import StrictRequest
+
+router = APIRouter(prefix="/content/plugins", tags=["content"])
+
+
+class PluginFiles(StrictRequest):
+    """A plugin folder as files: each path inside the folder, and its text."""
+
+    files: dict[str, str]
+
+
+class PluginResponse(BaseModel):
+    name: str
+    revision: int
+    version: str
+    type: str
+    spec_revision: int
+    status: str
+    installed_by: str | None
+    #: Whether the plugin ships with the app, so only a deploy changes it.
+    system: bool
+
+    @classmethod
+    def of(cls, plugin: PluginRevision) -> PluginResponse:
+        return cls(
+            name=plugin.name,
+            revision=plugin.revision,
+            version=plugin.version,
+            type=plugin.type_slug,
+            spec_revision=plugin.spec_revision,
+            status=plugin.status.value,
+            installed_by=plugin.installed_by,
+            system=plugin.name in shipped_names(),
+        )
+
+
+def _installer() -> PluginInstaller:
+    return PluginInstaller(build_content_catalogue(), SqlAlchemyPlugins())
+
+
+def _refuse_shipped(name: str) -> None:
+    if name in shipped_names():
+        raise ContentError(409, f"plugin_ships_with_the_app:{name}")
+
+
+def _raise(error: ContentError | PluginError) -> NoReturn:
+    if isinstance(error, PluginError):
+        raise HTTPException(status_code=422, detail=[str(problem) for problem in error.problems])
+    raise HTTPException(status_code=error.status_code, detail=error.detail) from error
+
+
+@router.get("", response_model=list[PluginResponse])
+async def list_plugins(
+    _actor: Actor = Depends(requires(obj="content:*", act="read")),
+    db: AsyncSession = Depends(get_db),
+) -> list[PluginResponse]:
+    """Every plugin at its latest revision."""
+    return [PluginResponse.of(plugin) for plugin in await _installer().installed(db)]
+
+
+@router.post("", response_model=PluginResponse, status_code=201)
+async def install_plugin(
+    body: PluginFiles,
+    actor: Actor = Depends(requires(obj="content_type:*", act="revise")),
+    db: AsyncSession = Depends(get_db),
+) -> PluginResponse:
+    """Register the plugin's content type, with its skills and servers."""
+    try:
+        plugin, digest = plugin_from_files(body.files)
+        _refuse_shipped(plugin.manifest.name)
+        installed = await _installer().install(db, plugin, digest, actor.display_name)
+    except (ContentError, PluginError) as error:
+        _raise(error)
+    await db.commit()
+    return PluginResponse.of(installed)
+
+
+@router.put("/{name}", response_model=PluginResponse)
+async def update_plugin(
+    name: str,
+    body: PluginFiles,
+    actor: Actor = Depends(requires(obj="content_type:*", act="revise")),
+    db: AsyncSession = Depends(get_db),
+) -> PluginResponse:
+    """Store what changed in an installed plugin."""
+    try:
+        _refuse_shipped(name)
+        plugin, digest = plugin_from_files(body.files)
+        if plugin.manifest.name != name:
+            raise ContentError(422, f"plugin_name_differs:{name}")
+        updated = await _installer().update(db, plugin, digest, actor.display_name)
+    except (ContentError, PluginError) as error:
+        _raise(error)
+    await db.commit()
+    return PluginResponse.of(updated)
+
+
+@router.delete("/{name}", response_model=PluginResponse)
+async def remove_plugin(
+    name: str,
+    actor: Actor = Depends(requires(obj="content_type:*", act="revise")),
+    db: AsyncSession = Depends(get_db),
+) -> PluginResponse:
+    """Stop new drafts of the plugin's type. Content already made stays readable."""
+    try:
+        _refuse_shipped(name)
+        removed = await _installer().remove(db, name, actor.display_name)
+    except ContentError as error:
+        _raise(error)
+    await db.commit()
+    return PluginResponse.of(removed)

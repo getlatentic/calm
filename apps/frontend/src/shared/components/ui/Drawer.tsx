@@ -5,6 +5,8 @@ type DrawerProps = {
   onClose: () => void;
   title?: string;
   side?: "left" | "right";
+  /** The panel's width as Tailwind classes. */
+  width?: string;
   children: ReactNode;
 };
 
@@ -13,7 +15,14 @@ type DrawerProps = {
  * the edge. Used for on-demand surfaces (e.g. the syllabus map) that should open on
  * click rather than occupy a permanent sidebar. Closes on Escape or backdrop click.
  */
-export function Drawer({ open, onClose, title, side = "left", children }: DrawerProps) {
+export function Drawer({
+  open,
+  onClose,
+  title,
+  side = "left",
+  width = "w-[360px] max-w-[88vw]",
+  children,
+}: DrawerProps) {
   useEffect(() => {
     const onEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -34,7 +43,7 @@ export function Drawer({ open, onClose, title, side = "left", children }: Drawer
         onClick={onClose}
       />
       <div
-        className={`absolute inset-y-0 flex w-[360px] max-w-[88vw] flex-col bg-(--surface) transition-transform duration-200 ${
+        className={`absolute inset-y-0 flex ${width} flex-col bg-(--surface) transition-transform duration-200 ${
           side === "left" ? "left-0 border-r" : "right-0 border-l"
         } border-(--line) ${
           open ? "translate-x-0" : side === "left" ? "-translate-x-full" : "translate-x-full"

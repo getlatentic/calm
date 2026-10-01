@@ -55,6 +55,13 @@ class NoteStepInput(BaseModel):
         default_factory=list,
         description="The questions the plan itself sets in this step, with their answers.",
     )
+    blocks: list[JsonObject] = Field(
+        default_factory=list,
+        description=(
+            "The plan's own teaching for this step: explanations, worked examples with their "
+            "working and figures, and practice. The note builds on these, never against them."
+        ),
+    )
 
 
 class NoteStepWriter(Protocol):
@@ -71,6 +78,15 @@ def _questions(blocks: list[JsonObject]) -> list[ClassQuestion]:
         for block in blocks
         if block.get("type") == "practice" and block.get("question") and block.get("answer")
     ]
+
+
+def _teaching(block: JsonObject) -> JsonObject:
+    """A plan block as a writer reads it: its teaching, without IDs or source bookkeeping."""
+    return {
+        name: value
+        for name, value in block.items()
+        if name not in ("id", "source_refs", "lesson_objective_id")
+    }
 
 
 def note_inputs(plan: SessionPlanView) -> tuple[NoteLesson, list[NoteStepInput]]:
@@ -97,6 +113,7 @@ def note_inputs(plan: SessionPlanView) -> tuple[NoteLesson, list[NoteStepInput]]
             content=step.content or "",
             activities=list(step.activities),
             questions=_questions(step.blocks),
+            blocks=[_teaching(block) for block in step.blocks],
         )
         for step in plan.steps
     ]
@@ -119,8 +136,8 @@ class DraftLessonNote:
         lesson, steps = note_inputs(plan)
         if not steps:
             raise ValueError("plan_has_no_steps")
-        if specification.kind is not ArtefactType.LESSON_NOTE:
-            raise ValueError(f"not_a_lesson_note_specification:{specification.kind.value}")
+        if specification.kind != ArtefactType.LESSON_NOTE.value:
+            raise ValueError(f"not_a_lesson_note_specification:{specification.kind}")
         brief = specification.brief(reader_for(lesson.grade))
         with replay_context(
             kind="lesson_note", correlation_id=plan_version_id, plan_version_id=plan_version_id

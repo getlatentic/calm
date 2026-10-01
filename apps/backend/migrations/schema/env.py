@@ -5,6 +5,7 @@ from logging.config import fileConfig
 from alembic import context
 from dotenv import load_dotenv
 from sqlalchemy import engine_from_config, pool, text
+from sqlalchemy.schema import SchemaItem
 
 # override=False so an external DATABASE_URL (e.g. the test DB during pytest)
 # wins over the dev value in .env. Standard env-var precedence: ambient
@@ -14,6 +15,32 @@ load_dotenv(override=False)
 
 from app.db.config import get_database_url  # noqa: E402
 from app.db.metadata import target_metadata  # noqa: E402
+
+#: Tables the models do not describe: the Casbin adapter owns this one.
+_IGNORED_TABLES = frozenset({"casbin_rule"})
+#: Indexes created on a ``created_at DESC`` expression, which a comparison of the models with
+#: MySQL reports as changed whatever the schema holds.
+_IGNORED_INDEXES = frozenset(
+    {
+        "ix_artefact_plans_kind_scope_plan_version_created_at",
+        "ix_artefacts_kind_scope_plan_version_created_at",
+        "ix_exit_ticket_submissions_student_plan_version_created_at",
+        "ix_student_pack_generations_plan_student_created",
+    }
+)
+
+
+def include_object(
+    obj: SchemaItem, name: str | None, type_: str, reflected: bool, compare_to: SchemaItem | None
+) -> bool:
+    """Leave out of ``alembic check`` and autogenerate what no migration can bring in line."""
+    if type_ == "table":
+        return name not in _IGNORED_TABLES
+    if type_ == "index":
+        owner = getattr(getattr(obj, "table", None), "name", None)
+        return name not in _IGNORED_INDEXES and owner not in _IGNORED_TABLES
+    return True
+
 
 config = context.config
 
@@ -60,6 +87,7 @@ def run_migrations_online() -> None:
         context.configure(
             connection=connection,
             target_metadata=target_metadata,
+            include_object=include_object,
         )
 
         with context.begin_transaction():

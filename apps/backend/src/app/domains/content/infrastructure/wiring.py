@@ -1,12 +1,16 @@
-"""Composition root for content."""
+"""Composition root for content, and for the content engine's MCP server that serves it."""
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from mcp.server import MCPServer
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.session import AsyncSessionLocal
+from app.domains.artefact_revision.application.chat_feed import ChatFeed
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
-from app.domains.artefacts.core.infrastructure.specifications import (
-    SqlAlchemyContentSpecifications,
-)
-from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.kinds import (
     ArtefactContent,
     ClassTestContent,
@@ -15,7 +19,8 @@ from app.domains.content.application.kinds import (
 )
 from app.domains.content.application.records import ContentRecords
 from app.domains.content.application.service import ContentService
-from app.domains.content.domain.types import ContentType
+from app.domains.content.domain.types import BuiltIn
+from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.generators import (
     ClassTestGenerator,
     LessonNoteGenerator,
@@ -28,39 +33,110 @@ from app.domains.content.infrastructure.review import (
     LifecycleApprover,
     RevisionConversation,
 )
+from app.domains.content_engine.application.comments import CommentDesk
+from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
+from app.domains.content_engine.infrastructure.engine import Engine
+from app.domains.content_engine.infrastructure.generator import EngineGenerator
+from app.domains.content_engine.infrastructure.harness.choice import loop_for
+from app.domains.content_engine.infrastructure.live import LiveConversations
+from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
+from app.domains.content_engine.infrastructure.tools import Source, mounted
+from app.domains.content_engine.infrastructure.wiring import build_drafting_service
+from app.domains.content_engine.mcp.server import build_content_mcp
 
 
-def build_content_catalogue() -> ContentCatalogue:
-    return ContentCatalogue(SqlAlchemyContentSpecifications())
-
-
-def content_kinds(records: ContentRecords) -> dict[ContentType, ContentKind]:
-    """Each content type's handler, over the stores and gates it is decided through."""
+def content_kinds(records: ContentRecords) -> dict[str, ContentKind]:
+    """Each built-in type's handler, over the stores and gates it is decided through."""
     approver, approvals = LifecycleApprover(), ArtefactRepository()
     return {
-        ContentType.REVISION_NOTE: ArtefactContent(approver, approvals),
-        ContentType.LESSON_NOTE: ArtefactContent(approver, approvals),
-        ContentType.CLASS_TEST: ClassTestContent(
+        BuiltIn.REVISION_NOTE.value: ArtefactContent(approver, approvals),
+        BuiltIn.LESSON_NOTE.value: ArtefactContent(approver, approvals),
+        BuiltIn.CLASS_TEST.value: ClassTestContent(
             approver,
             approvals,
             questions=ClassTestItems(),
             release=AssessmentRelease(),
             records=records,
         ),
-        ContentType.LESSON_PLAN: LessonPlanContent(PlanVersionFreezer()),
+        BuiltIn.LESSON_PLAN.value: LessonPlanContent(PlanVersionFreezer()),
     }
+
+
+#: The comments on content that the agent that wrote it is working on, for as long as the app runs.
+COMMENT_DESK = CommentDesk(lambda: build_content_service(), AsyncSessionLocal)
+
+
+def build_content_mcp_server() -> MCPServer:
+    return build_content_mcp(
+        drafting=build_drafting_service,
+        content=build_content_service,
+        catalogue=build_content_catalogue,
+        sessions=AsyncSessionLocal,
+        comments=COMMENT_DESK,
+    )
+
+
+@asynccontextmanager
+async def external_servers(type_slug: str) -> AsyncIterator[list[Source]]:
+    """The external servers the type's current spec lists, connected for one run."""
+    async with AsyncSessionLocal() as db:
+        spec = await build_content_catalogue().current(db, type_slug)
+    async with mounted(spec.mcp) as sources:
+        yield sources
+
+
+def build_content_engine() -> Engine:
+    """The engine over the MCP server in memory. The writer's model opens only when it writes."""
+    loop = loop_for()
+    return Engine(build_content_mcp_server, loop.writer, loop.checker, external_servers)
+
+
+#: The conversations kept open between a thread's revision turns, for as long as the app runs.
+LIVE_CONVERSATIONS = LiveConversations()
+#: What happens in each chat: kept for the page to replay, and shown to whoever is watching.
+CHAT_FEED = ChatFeed(AsyncSessionLocal)
+
+
+def build_engine_revision_executor() -> EngineRevisionExecutor:
+    """Revises content the engine built. Its model opens only when it writes."""
+    return EngineRevisionExecutor(
+        build_content_engine(),
+        SqlAlchemyEngineContent(),
+        build_content_catalogue(),
+        LIVE_CONVERSATIONS,
+        CHAT_FEED,
+    )
+
+
+async def _open_creation_chat(db: AsyncSession, content_id: str, key: str) -> str:
+    """The content's own chat, for the agent kept under ``key``."""
+    from app.domains.artefact_revision.infrastructure.wiring import (
+        build_artefact_revision_service,
+    )
+
+    stored = await SqlAlchemyEngineContent().get(db, content_id)
+    if stored is None:
+        raise LookupError(f"content_not_found:{content_id}")
+    service = build_artefact_revision_service(fallback=build_engine_revision_executor())
+    chat = await service.open_creation_chat(
+        db=db, artefact_type=stored.kind, subject_id=content_id, created_by=None, agent_key=key
+    )
+    return chat.chat_id
 
 
 def build_content_service() -> ContentService:
     """Generators open a model only when they generate, so building this opens none."""
     records = SqlAlchemyContentRecords()
     return ContentService(
+        catalogue=build_content_catalogue(),
         records=records,
         kinds=content_kinds(records),
         generators={
-            ContentType.REVISION_NOTE: RevisionPackGenerator(),
-            ContentType.CLASS_TEST: ClassTestGenerator(),
-            ContentType.LESSON_NOTE: LessonNoteGenerator(),
+            BuiltIn.REVISION_NOTE.value: RevisionPackGenerator(),
+            BuiltIn.CLASS_TEST.value: ClassTestGenerator(),
+            BuiltIn.LESSON_NOTE.value: LessonNoteGenerator(),
         },
-        revisions=RevisionConversation(),
+        engine_kind=ArtefactContent(LifecycleApprover(), ArtefactRepository()),
+        engine_generator=EngineGenerator(build_content_engine(), CHAT_FEED, _open_creation_chat),
+        revisions=RevisionConversation(build_engine_revision_executor),
     )

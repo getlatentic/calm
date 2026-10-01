@@ -20,8 +20,8 @@ from app.domains.artefacts.types.post_class_review_pack.domain.section.assembly 
 from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
     ReviewPackSection,
 )
+from app.infra.dspy_agent_loop import run_agent_loop, termination_of, trajectory_of
 
-from .agent_loop import run_agent_loop
 from .contracts.write_section import (
     ContractMode,
     WriteGroundedSectionFromSources,
@@ -37,7 +37,7 @@ from .prompt_projection import (
 )
 from .tools.section_draft import SectionDraft, composition_tools
 from .tools.source_reading import Toolset
-from .tracing import record, termination_of, trajectory_of
+from .tracing import record
 
 COMPOSITION_INSTRUCTIONS = """
 

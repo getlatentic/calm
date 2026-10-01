@@ -9,7 +9,7 @@ from app.domains.artefacts.specifications.seed import seed_specification
 from app.domains.artefacts.types.lesson_plan import jobs as plan_jobs
 from app.domains.artefacts.types.lesson_plan.api.schemas import PlanGenerateRequest
 from app.domains.artefacts.types.lesson_plan.application import service as plans_application_service
-from app.domains.artefacts.types.lesson_plan.application.service import PlanValidationError
+from app.domains.artefacts.types.lesson_plan.application.errors import PlanValidationError
 from app.domains.artefacts.types.lesson_plan.deps import (
     get_content_specifications,
     lesson_plan_service,

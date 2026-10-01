@@ -1,0 +1,140 @@
+"""OpenCode's events become what a chat shows: text as it is written, tools, and busy or idle."""
+
+from __future__ import annotations
+
+import pytest
+
+from app.domains.content_engine.infrastructure.harness.opencode_feed import Feed
+from app.domains.content_engine.infrastructure.tap import ChatEvent
+from app.shared.json_types import JsonObject
+
+pytestmark = pytest.mark.asyncio
+
+SESSION = "ses_1"
+
+
+class _Heard:
+    def __init__(self) -> None:
+        self.events: list[ChatEvent] = []
+
+    async def emit(self, event: ChatEvent) -> None:
+        self.events.append(event)
+
+    def kinds(self) -> list[str]:
+        return [event.kind for event in self.events]
+
+
+def _message(message_id: str, role: str, session: str = SESSION) -> JsonObject:
+    return {
+        "type": "message.updated",
+        "properties": {"sessionID": session, "info": {"id": message_id, "role": role}},
+    }
+
+
+def _part(part: JsonObject, session: str = SESSION) -> JsonObject:
+    return {
+        "type": "message.part.updated",
+        "properties": {"sessionID": session, "part": {"sessionID": session, **part}},
+    }
+
+
+def _delta(message_id: str, part_id: str, delta: str) -> JsonObject:
+    return {
+        "type": "message.part.delta",
+        "properties": {
+            "sessionID": SESSION,
+            "messageID": message_id,
+            "partID": part_id,
+            "field": "text",
+            "delta": delta,
+        },
+    }
+
+
+async def _feed(*events: JsonObject) -> _Heard:
+    heard = _Heard()
+    feed = Feed(SESSION, heard)
+    for event in events:
+        await feed.take(event)
+    return heard
+
+
+async def test_text_is_shown_as_it_grows_and_kept_once_when_it_is_done() -> None:
+    heard = await _feed(
+        _message("u1", "user"),
+        _part({"id": "pu", "messageID": "u1", "type": "text", "text": "Make it simpler."}),
+        _message("a1", "assistant"),
+        _part({"id": "p1", "messageID": "a1", "type": "text", "text": ""}),
+        _delta("a1", "p1", "Simplified "),
+        _delta("a1", "p1", "step 1."),
+        _part(
+            {
+                "id": "p1",
+                "messageID": "a1",
+                "type": "text",
+                "text": "Simplified step 1.",
+                "time": {"start": 1, "end": 2},
+            }
+        ),
+        _part({"id": "sf", "messageID": "a1", "type": "step-finish"}),
+    )
+
+    assert heard.kinds() == ["partial", "partial", "agent_text"]
+    assert [e.data["text"] for e in heard.events] == [
+        "Simplified ",
+        "Simplified step 1.",
+        "Simplified step 1.",
+    ]
+
+
+async def test_the_users_own_message_is_left_out() -> None:
+    heard = await _feed(
+        _message("u1", "user"),
+        _part({"id": "pu", "messageID": "u1", "type": "text", "text": "hello"}),
+        _delta("u1", "pu", "more"),
+    )
+
+    assert heard.events == []
+
+
+async def test_text_not_closed_by_the_agent_is_kept_when_its_step_finishes() -> None:
+    heard = await _feed(
+        _message("a1", "assistant"),
+        _delta("a1", "p1", "Done."),
+        _part({"id": "sf", "messageID": "a1", "type": "step-finish"}),
+        _part({"id": "sf2", "messageID": "a1", "type": "step-finish"}),
+    )
+
+    assert heard.kinds() == ["partial", "agent_text"]
+
+
+async def test_a_tool_is_shown_working_then_kept_once_with_where_it_worked() -> None:
+    running = {"id": "t1", "messageID": "a1", "type": "tool", "tool": "engine_revise_part"}
+    heard = await _feed(
+        _message("a1", "assistant"),
+        _part({**running, "state": {"status": "pending", "input": {}}}),
+        _part(
+            {**running, "state": {"status": "completed", "input": {"unit_id": "s2", "part": {}}}}
+        ),
+        _part({**running, "state": {"status": "completed", "input": {"unit_id": "s2"}}}),
+    )
+
+    assert heard.kinds() == ["working_on", "tool"]
+    assert heard.events[1].data == {"tool": "revise_part", "status": "completed", "unit_id": "s2"}
+
+
+async def test_busy_and_idle_are_shown_and_another_session_is_ignored() -> None:
+    heard = await _feed(
+        {
+            "type": "session.status",
+            "properties": {"sessionID": SESSION, "status": {"type": "busy"}},
+        },
+        _part({"id": "p9", "messageID": "x", "type": "text", "text": "no"}, session="ses_2"),
+        {
+            "type": "session.status",
+            "properties": {"sessionID": SESSION, "status": {"type": "idle"}},
+        },
+    )
+
+    assert [e.data for e in heard.events] == [{"working": True}, {"working": False}]
+    assert not any(event.persisted for event in heard.events)

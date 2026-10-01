@@ -54,7 +54,7 @@ from app.main import app
 from app.shared import authz
 from app.shared.auth import Actor, get_actor
 from migrations.data.casbin_policy_seed import _CAPABILITY_POLICIES
-from migrations.data.content_specification_seed import seed_content_specifications
+from migrations.data.content_registry_seed import seed_content_registry
 from tests.queued_jobs import run_queued_job
 
 PLAN = "LPV-HTTP-1"
@@ -167,12 +167,13 @@ async def client(db, monkeypatch) -> AsyncIterator[tuple[AsyncClient, _Caller]]:
     )
     monkeypatch.setattr(
         "app.domains.artefact_revision.infrastructure.wiring.build_artefact_revision_service",
-        lambda: ArtefactRevisionService(
+        lambda fallback=None: ArtefactRevisionService(
             (
                 LessonNoteRevisionExecutor(
                     SqlAlchemyLessonNotes(), _Reviser(), SqlAlchemyContentSpecifications()
                 ),
-            )
+            ),
+            fallback=fallback,
         ),
     )
 
@@ -202,7 +203,7 @@ async def client(db, monkeypatch) -> AsyncIterator[tuple[AsyncClient, _Caller]]:
     )
     await db.flush()
     connection = await db.connection()
-    await connection.run_sync(seed_content_specifications)
+    await connection.run_sync(seed_content_registry)
 
     caller = _Caller(_actor(TEACHER, "teacher"))
 
@@ -235,14 +236,16 @@ async def test_a_teacher_generates_revises_and_approves_content_over_http(
     types = (await http.get("/content/types")).json()
     assert sorted(t["type"] for t in types) == [
         "class-test",
+        "exam-questions",
         "lesson-note",
         "lesson-plan",
         "revision-note",
     ]
     assert {t["type"]: t["spec"]["revision"] for t in types} == {
         "class-test": 1,
+        "exam-questions": 2,
         "lesson-note": 1,
-        "lesson-plan": 2,
+        "lesson-plan": 3,
         "revision-note": 1,
     }
 
@@ -390,6 +393,7 @@ async def test_each_type_says_who_it_is_for_and_whether_a_plan_version_makes_it(
         "lesson-note": ("Lesson note", "teacher"),
         "revision-note": ("Revision note", "learner"),
         "class-test": ("Class test", "learner"),
+        "exam-questions": ("Exam questions", "learner"),
     }
     assert [name for name, t in types.items() if not t["made_from_a_plan_version"]] == [
         "lesson-plan"

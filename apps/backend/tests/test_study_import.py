@@ -16,7 +16,7 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.less
 )
 from app.domains.assessments.infrastructure.study_classwork import SqlAlchemyStudyClasswork
 from app.domains.assessments.models import StudyClassworkAnswer, StudyClassworkScript
-from app.domains.content.domain.types import ContentType
+from app.domains.content.domain.types import BuiltIn
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.evaluation.infrastructure.models import EvaluationRater
 from app.domains.evaluation.infrastructure.repository import EvaluationRepository
@@ -47,6 +47,7 @@ from experiments.study_import.documents import ReturnedDocument
 from experiments.study_import.importer import AlreadyImportedError, import_study
 from experiments.study_import.ratings import ObjectiveNames
 from experiments.study_import.runs import INVESTIGATION_ID
+from migrations.data.content_registry_seed import seed_content_types
 from tests.part_1_input import CONDITIONS, RELEASE, part_1_inputs, part_1_request
 from tests.study_release import seed_curriculum, write_release
 
@@ -155,6 +156,7 @@ async def test_an_imported_lesson_is_the_teachers_content_concluded_and_read_onl
     db: AsyncSession, release: ReleasedStudy
 ) -> None:
     await seed_curriculum(db)
+    await (await db.connection()).run_sync(seed_content_types)
     await import_study(db, release)
 
     content = await SqlAlchemyContentRecords().find(
@@ -162,8 +164,8 @@ async def test_an_imported_lesson_is_the_teachers_content_concluded_and_read_onl
     )
 
     assert {(r.type, r.provenance.get("origin"), r.read_only) for r in content} == {
-        (ContentType.LESSON_PLAN, "study_record", True),
-        (ContentType.LESSON_NOTE, "study_record", True),
+        (BuiltIn.LESSON_PLAN.value, "study_record", True),
+        (BuiltIn.LESSON_NOTE.value, "study_record", True),
     }
     assert await is_concluded(db, "LPV-STUDY-t3-w05")
     note = (

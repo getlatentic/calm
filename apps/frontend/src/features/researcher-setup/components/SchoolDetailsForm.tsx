@@ -35,6 +35,7 @@ export function SchoolDetailsForm({
   submitLabel,
   onSubmit,
 }: SchoolDetailsFormProps) {
+  "use no memo"; // react-hook-form 7 fills a registered input only when register() runs again on render.
   const form = useForm<SchoolFormValues>({
     resolver: zodResolver(schoolSchema),
     defaultValues: { name: initialValues.name, school_code: initialValues.school_code },

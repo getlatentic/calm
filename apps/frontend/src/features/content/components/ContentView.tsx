@@ -7,8 +7,45 @@ import {
   SessionPlanView,
 } from "@/features/lesson-plan/components/SessionPlanView";
 
-import { ContentItem, LessonNoteManifest } from "../types";
+import { usePlanVersion } from "@/features/lesson-plan/hooks/usePlanVersion";
+import { McpAppView } from "@/features/mcp-app/McpAppView";
+
+import { useSpec } from "../hooks/useContent";
+import { ContentItem, EngineManifest, LessonNoteManifest } from "../types";
+import { EngineContentView } from "./EngineContentView";
 import { LessonNoteView } from "./LessonNoteView";
+
+/**
+ * Engine-built content, in the page the engine's MCP server draws it in. The app draws it from
+ * the part schemas of the spec revision it was built with when the server has no page for it.
+ */
+function EngineContent({ item }: { item: ContentItem }) {
+  const spec = useSpec(item.type, item.provenance.specification?.revision);
+  return (
+    <McpAppView
+      tool="show_content"
+      input={{ content_id: item.id }}
+      revision={`${item.version}:${item.review_status}`}
+      fallback={
+        <EngineContentView
+          manifest={item.content as unknown as EngineManifest}
+          spec={spec.data ?? null}
+        />
+      }
+    />
+  );
+}
+
+/** A lesson note beside its plan's steps, so it can be read as the teacher prepares it. */
+function LessonNoteContent({ item }: { item: ContentItem }) {
+  const plan = usePlanVersion(item.plan_version_id);
+  return (
+    <LessonNoteView
+      manifest={item.content as unknown as LessonNoteManifest}
+      steps={plan.data?.session_plan.steps}
+    />
+  );
+}
 
 /** A content item, drawn the way its type is read. */
 export function ContentView({ item }: { item: ContentItem }) {
@@ -25,8 +62,8 @@ export function ContentView({ item }: { item: ContentItem }) {
     case "lesson-plan":
       return <SessionPlanView sessionPlan={item.content as unknown as SessionPlanData} />;
     case "lesson-note":
-      return (
-        <LessonNoteView manifest={item.content as unknown as LessonNoteManifest} />
-      );
+      return <LessonNoteContent item={item} />;
+    default:
+      return <EngineContent item={item} />;
   }
 }

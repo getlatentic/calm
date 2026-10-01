@@ -15,10 +15,14 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import STATIC_DIR
 from app.cors import build_cors_origin_regex
+from app.domains.content.infrastructure.wiring import build_content_mcp_server
+from app.domains.content_engine.mcp.server import http_route
 from app.dspy_setup import configure_dspy
 from app.lifespan import lifespan
 from app.router import api_router
 from app.shared.concluded import ConcludedLessonError
+
+MCP_PATH = "/mcp"
 
 
 def create_app() -> FastAPI:
@@ -28,7 +32,15 @@ def create_app() -> FastAPI:
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     app.add_exception_handler(ConcludedLessonError, _concluded_lesson)
     app.include_router(api_router)
+    _serve_the_content_engine(app)
     return app
+
+
+def _serve_the_content_engine(app: FastAPI) -> None:
+    """Serve the content engine's MCP server at ``/mcp``; the lifespan runs its sessions."""
+    server = build_content_mcp_server()
+    app.state.content_mcp = server
+    app.router.routes.append(http_route(server, MCP_PATH))
 
 
 def _allow_the_frontend(app: FastAPI) -> None:
@@ -49,5 +61,6 @@ def _allow_the_frontend(app: FastAPI) -> None:
 
 async def _concluded_lesson(_request: Request, exc: Exception) -> JSONResponse:
     """A write that reached a concluded study's record: 409, and the record stays as it was."""
-    assert isinstance(exc, ConcludedLessonError)  # the only class this handler is registered for
+    if not isinstance(exc, ConcludedLessonError):  # the only class this handler is registered for
+        raise exc
     return JSONResponse(status_code=409, content={"detail": exc.detail})

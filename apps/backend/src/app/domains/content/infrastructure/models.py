@@ -1,0 +1,76 @@
+"""The registered content types, and the skills their content is written with."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime, timezone
+
+from sqlalchemy import JSON, Boolean, DateTime, Integer, String, Text, UniqueConstraint, text
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+from app.db.coltypes import UUID
+
+
+class ContentTypeRecord(Base):
+    """One registered content type. Rows are added, never edited."""
+
+    __tablename__ = "content_types"
+    __table_args__ = (
+        UniqueConstraint("slug", name="uq_content_types_slug"),
+        UniqueConstraint("kind", name="uq_content_types_kind"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    slug: Mapped[str] = mapped_column(String(64))
+    kind: Mapped[str] = mapped_column(String(64))
+    label: Mapped[str] = mapped_column(String(120))
+    audience: Mapped[str] = mapped_column(String(16))
+    engine: Mapped[str] = mapped_column(String(16))
+    made_from_a_plan_version: Mapped[bool] = mapped_column(Boolean)
+    position: Mapped[int] = mapped_column(Integer)
+    created_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
+    )
+
+
+class ContentSkillRecord(Base):
+    """One revision of a skill. Revisions are added, never edited."""
+
+    __tablename__ = "content_skills"
+    __table_args__ = (UniqueConstraint("slug", "revision", name="uq_content_skills_revision"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    slug: Mapped[str] = mapped_column(String(64), index=True)
+    revision: Mapped[int] = mapped_column(Integer)
+    name: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str] = mapped_column(Text)
+    instructions: Mapped[str] = mapped_column(Text)
+    files: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    created_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
+    )
+
+
+class ContentPluginRecord(Base):
+    """One install, update or removal of an artefact plugin. Rows are added, never edited."""
+
+    __tablename__ = "content_plugins"
+    __table_args__ = (UniqueConstraint("name", "revision", name="uq_content_plugins_revision"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(64), index=True)
+    revision: Mapped[int] = mapped_column(Integer)
+    version: Mapped[str] = mapped_column(String(64))
+    digest: Mapped[str] = mapped_column(String(64))
+    type_slug: Mapped[str] = mapped_column(String(64), index=True)
+    spec_revision: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(16))
+    installed_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    #: The plugin folder's files as text by path; a removal has none.
+    files: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
+    )

@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
+from app.domains.artefact_revision.api.schemas import RevisionHighlight
 from app.domains.artefact_revision.application.service import RevisionRecord
 from app.domains.artefacts.core.application.ports import Approval
 from app.domains.artefacts.types.lesson_plan.application.ownership import (
@@ -21,6 +22,7 @@ from app.domains.content.api.schemas import (
     ContentSummary,
     ContentTypeResponse,
     GenerateContentRequest,
+    RegisterTypeRequest,
     RevisionRequest,
     RevisionResponse,
     SpecBody,
@@ -29,11 +31,9 @@ from app.domains.content.api.schemas import (
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.application.records import ContentItem, ContentRecord
-from app.domains.content.domain.types import ContentType, Level
-from app.domains.content.infrastructure.wiring import (
-    build_content_catalogue,
-    build_content_service,
-)
+from app.domains.content.domain.types import Level
+from app.domains.content.infrastructure.catalogue import build_content_catalogue
+from app.domains.content.infrastructure.wiring import build_content_service
 from app.domains.content.jobs import generation_subject
 from app.domains.jobs.api.schemas import JobAccepted
 from app.infra.jobs.kinds import GENERATE_CONTENT
@@ -85,6 +85,9 @@ def _revision(record: RevisionRecord) -> RevisionResponse:
         feedback=record.instruction,
         summary=record.summary,
         created_at=record.created_at,
+        highlight=(
+            RevisionHighlight.model_validate(record.highlight) if record.highlight else None
+        ),
     )
 
 
@@ -106,36 +109,68 @@ async def list_content_types(
     db: AsyncSession = Depends(get_db),
 ) -> list[ContentTypeResponse]:
     """Every content type with its current spec."""
-    types = await build_content_catalogue().types(db)
-    return [ContentTypeResponse.of(type, spec) for type, spec in types]
+    catalogue = build_content_catalogue()
+    return [
+        ContentTypeResponse.of(
+            definition, spec, retired=await catalogue.retired(db, definition.slug)
+        )
+        for definition, spec in await catalogue.types(db)
+    ]
+
+
+@router.post("/types", response_model=ContentTypeResponse, status_code=201)
+async def register_content_type(
+    body: RegisterTypeRequest,
+    actor: Actor = Depends(requires(obj="content_type:*", act="revise")),
+    db: AsyncSession = Depends(get_db),
+) -> ContentTypeResponse:
+    """Register a type the content engine builds. It can be generated as soon as it exists."""
+    try:
+        definition, spec = await build_content_catalogue().register(
+            db,
+            slug=body.type,
+            label=body.label,
+            audience=body.audience,
+            made_from_a_plan_version=body.made_from_a_plan_version,
+            spec_fields=body.spec.as_fields(),
+            created_by=actor.display_name,
+        )
+    except ContentError as error:
+        _raise(error)
+    return ContentTypeResponse.of(definition, spec)
 
 
 @router.get("/types/{type}", response_model=ContentTypeResponse)
 async def get_content_type(
-    type: ContentType,
+    type: str,
     _actor: Actor = Depends(requires(obj="content:*", act="read")),
     db: AsyncSession = Depends(get_db),
 ) -> ContentTypeResponse:
+    catalogue = build_content_catalogue()
     try:
-        spec = await build_content_catalogue().current(db, type)
+        definition, spec = await catalogue.type(db, type), await catalogue.current(db, type)
     except ContentError as error:
         _raise(error)
-    return ContentTypeResponse.of(type, spec)
+    return ContentTypeResponse.of(definition, spec)
 
 
 @router.get("/types/{type}/specs", response_model=list[SpecResponse])
 async def list_specs(
-    type: ContentType,
+    type: str,
     _actor: Actor = Depends(requires(obj="content:*", act="read")),
     db: AsyncSession = Depends(get_db),
 ) -> list[SpecResponse]:
     """Every revision of the type's spec, oldest first."""
-    return [SpecResponse.of(spec) for spec in await build_content_catalogue().history(db, type)]
+    try:
+        history = await build_content_catalogue().history(db, type)
+    except ContentError as error:
+        _raise(error)
+    return [SpecResponse.of(spec) for spec in history]
 
 
 @router.post("/types/{type}/specs", response_model=SpecResponse, status_code=201)
 async def add_spec(
-    type: ContentType,
+    type: str,
     body: SpecBody,
     actor: Actor = Depends(requires(obj="content_type:*", act="revise")),
     db: AsyncSession = Depends(get_db),
@@ -150,7 +185,7 @@ async def add_spec(
 
 @router.get("/types/{type}/specs/{revision}", response_model=SpecResponse)
 async def get_spec(
-    type: ContentType,
+    type: str,
     revision: int,
     _actor: Actor = Depends(requires(obj="content:*", act="read")),
     db: AsyncSession = Depends(get_db),
@@ -175,7 +210,9 @@ async def generate_content(
     """
     await _assert_owns(actor, db, body.plan_version_id)
     choices = GenerationChoices(
-        pipeline=body.pipeline, sources=body.sources.value if body.sources else None
+        pipeline=body.pipeline,
+        sources=body.sources.value if body.sources else None,
+        instructions=body.instructions,
     )
     try:
         await build_content_service().check_generation(
@@ -190,10 +227,11 @@ async def generate_content(
     job_id = await JobQueue(db).ensure(
         GENERATE_CONTENT,
         body.plan_version_id,
-        body.type.value,
+        body.type,
         body.level.value,
         choices.pipeline,
         choices.sources,
+        choices.instructions,
         subject=generation_subject(body.plan_version_id, body.type, body.level),
         requested_by=actor.auth_id,
     )
@@ -203,7 +241,7 @@ async def generate_content(
 @router.get("", response_model=list[ContentSummary])
 async def find_content(
     plan_version_id: str | None = None,
-    type: ContentType | None = None,
+    type: str | None = None,
     level: Level | None = None,
     student_id: str | None = None,
     actor: Actor = Depends(requires(obj="content:*", act="read")),
@@ -251,7 +289,11 @@ async def revise_content(
     await _owned_record(actor, db, content_id)
     try:
         revision = await build_content_service().revise(
-            db, content_id=content_id, feedback=body.feedback, requested_by=actor.display_name
+            db,
+            content_id=content_id,
+            feedback=body.feedback,
+            requested_by=actor.display_name,
+            highlight=body.highlight.model_dump(exclude_none=True) if body.highlight else None,
         )
     except ContentError as error:
         _raise(error)

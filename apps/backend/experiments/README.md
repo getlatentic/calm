@@ -9,6 +9,7 @@ The research harnesses of the Plan-to-Tutor study. Run each one from `apps/backe
 | `h1_condition_eval` | Runs C0 to C3 over the frozen lesson set: the study's Part 1 |
 | `h2_personalisation_eval` | Runs P0 and P1 for each transcribed learner: the study's Part 2 |
 | `human_rating` | Builds the evaluation set that each human rater gets |
+| `lesson_note_engine` | Compares the lesson note's own generator with the content engine over a frozen lesson set, blinded for review |
 | `p1_cot_v2_rules` | A `ChainOfThought` arm with the ReAct-v2 rules and no tool |
 | `p1_evidence_prompt` | Compares the distilled learner-state card with an evidence-rich P1 input |
 | `p1_prompt_eval` | Evaluates P1 prompt versions over a frozen set, one versioned run each |

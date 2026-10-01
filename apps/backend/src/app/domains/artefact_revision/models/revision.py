@@ -3,7 +3,17 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, text
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -16,13 +26,14 @@ class RevisionThread(Base):
 
     __tablename__ = "revision_threads"
     __table_args__ = (
-        # One revision thread per artefact — the get_or_create key. Now enforced
-        # (was a non-unique index): concurrent "open revision chat" on the same
-        # artefact must not fork into two threads with turns split across them.
+        # One thread per artefact and slot — the get_or_create key. Slot 0 is the artefact's
+        # own conversation: concurrent "open revision chat" on the same artefact must not fork
+        # into two threads with turns split across them. A later slot is a chat started on purpose.
         UniqueConstraint(
             "artefact_type",
             "subject_id",
-            name="uq_revision_thread_type_subject",
+            "slot",
+            name="uq_revision_thread_type_subject_slot",
         ),
     )
 
@@ -32,7 +43,29 @@ class RevisionThread(Base):
     artefact_type: Mapped[str] = mapped_column(String(64), index=True)
     # The stable artefact key the conversation revises (lesson plan: plan_id).
     subject_id: Mapped[str] = mapped_column(String(64), index=True)
+    # 0 is the artefact's own conversation; each chat started after it takes the next number.
+    slot: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    title: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # The key the agent's kept session is stored under; none for a conversation with no agent.
+    agent_key: Mapped[str | None] = mapped_column(String(100), nullable=True)
     created_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, server_default=text("now()")
+    )
+
+
+class ChatEvent(Base):
+    """One thing that happened in a chat, in order: the transcript the page replays."""
+
+    __tablename__ = "chat_events"
+
+    seq: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    thread_db_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("revision_threads.id"), index=True
+    )
+    # user_message | agent_text | tool | view | turn_done | turn_failed
+    kind: Mapped[str] = mapped_column(String(32))
+    data: Mapped[dict] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )

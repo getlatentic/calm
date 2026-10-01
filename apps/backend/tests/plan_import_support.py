@@ -1,0 +1,131 @@
+"""A lesson held in memory, and the content server that drafts its plan.
+
+The lesson-plan checks and the draft tools are the real ones; only the lesson's lookup and the
+plan's saving are held in memory, so a test needs no curriculum rows.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from mcp.server import MCPServer
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.artefacts.types.lesson_plan.application.manual_check import check_manual_plan
+from app.domains.artefacts.types.lesson_plan.application.payload_builder import (
+    SessionContextPayloadBuilder,
+)
+from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
+from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_service import (
+    SessionPlanValidatorService,
+)
+from app.domains.content.domain.types import BuiltIn
+from app.domains.content.infrastructure.catalogue import build_content_catalogue
+from app.domains.content.infrastructure.wiring import build_content_service
+from app.domains.content_engine.application.content_destination import ContentDestination
+from app.domains.content_engine.application.drafting import DraftingService
+from app.domains.content_engine.application.plan_destination import PlanDestination
+from app.domains.content_engine.application.planning_ports import PlanLesson, PlanRefusedError
+from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
+from app.domains.content_engine.infrastructure.drafts import SqlAlchemyDrafts
+from app.domains.content_engine.infrastructure.drawings import TexDrawings
+from app.domains.content_engine.infrastructure.lessons import SqlAlchemyLessons
+from app.domains.content_engine.mcp.server import build_content_mcp
+from app.shared.json_types import JsonObject
+from migrations.data.content_registry_seed import seed_content_registry
+
+LESSON = "00000000-0000-0000-0000-000000000901"
+DOCUMENT = """Lesson: Adding fractions (JSS1, week 8)
+Objective: pupils add fractions that share a denominator.
+Starter (5 min): ask what 1/4 means.
+Main (20 min): keep the denominator, add the numerators.
+Model 1/4 + 2/4 = 3/4. Pupils try 2/5 + 1/5.
+Check (10 min): 3/8 + 2/8.
+"""
+#: The plan's parts as a writer sends them: the lesson's own part, then each curriculum
+#: objective's, by unit ID.
+SECTIONS: dict[str, JsonObject] = json.loads(
+    (Path(__file__).parent / "fixtures" / "plan_import" / "fraction_sections.json").read_text()
+)
+PLAN_TYPE = BuiltIn.LESSON_PLAN.value
+CONTEXT = SessionContext(
+    session_id=LESSON,
+    subject="Mathematics",
+    track="General",
+    grade="JSS1",
+    term="First Term",
+    week=8,
+    day_index=1,
+    topic="Fractions",
+    subtopic="Addition of fractions",
+    duration_minutes=40,
+    session_objectives=[],
+    general_objectives=[],
+    reference_materials=[],
+    performance_objectives=["add fractions with a common denominator"],
+)
+
+
+class InMemoryPlanning:
+    """The lesson in memory, the real checks, and the saved plans kept for the test."""
+
+    def __init__(self) -> None:
+        self.saved: list[tuple[str, JsonObject, str | None]] = []
+
+    async def lesson(self, db: AsyncSession, session_id: str) -> PlanLesson | None:
+        if session_id != LESSON:
+            return None
+        curriculum = SessionContextPayloadBuilder().build(CONTEXT).curriculum_scope
+        return PlanLesson(
+            LESSON,
+            {"subject": "Mathematics", "grade": "JSS1", "subtopic": "Addition of fractions"},
+            list(curriculum.curriculum_objectives),
+        )
+
+    async def issues(self, db: AsyncSession, session_id: str, content: JsonObject) -> JsonObject:
+        return check_manual_plan(CONTEXT, content, SessionPlanValidatorService()).issues
+
+    async def save(
+        self, db: AsyncSession, session_id: str, content: JsonObject, author: str | None
+    ) -> str:
+        issues = await self.issues(db, session_id, content)
+        if issues:
+            raise PlanRefusedError(issues)
+        self.saved.append((session_id, content, author))
+        return f"LPV-IMPORTED-{len(self.saved)}"
+
+
+async def seed_types(db: AsyncSession) -> None:
+    await (await db.connection()).run_sync(seed_content_registry)
+
+
+def drafting_over(planning: InMemoryPlanning) -> DraftingService:
+    content = SqlAlchemyEngineContent()
+    return DraftingService(
+        catalogue=build_content_catalogue(),
+        drafts=SqlAlchemyDrafts(),
+        lessons=SqlAlchemyLessons(),
+        planning=planning,
+        content=content,
+        destinations={PLAN_TYPE: PlanDestination(planning)},
+        engine_destination=ContentDestination(content),
+        drawings=TexDrawings(),
+    )
+
+
+def plan_server(db: AsyncSession, planning: InMemoryPlanning) -> MCPServer:
+    """The content server over the lesson in memory, every call on the test's own session."""
+
+    @asynccontextmanager
+    async def same_session() -> AsyncIterator[AsyncSession]:
+        yield db
+
+    return build_content_mcp(
+        drafting=lambda: drafting_over(planning),
+        content=build_content_service,
+        catalogue=build_content_catalogue,
+        sessions=same_session,
+    )
