@@ -12,7 +12,9 @@ import dspy
 from sqlalchemy import select
 
 from app.db.session import AsyncSessionLocal
+from app.db.session import engine as db_engine
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
+from app.domains.content_engine.infrastructure.harness.choice import Harness, SkillsMode
 from app.infra.dspy_lm import build_dspy_lm
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanStepView, SessionPlanView
@@ -58,6 +60,10 @@ class Condition:
     candidate: JsonObject | None = None
     #: Whether both arms read the plan's blocks.
     blocks: bool = True
+    #: The loop the engine's writer and checker run on.
+    harness: Harness = Harness.DSPY
+    #: Where the engine's writer gets the skills its type pins.
+    skills: SkillsMode = SkillsMode.PINNED
 
 
 async def _current(
@@ -79,10 +85,16 @@ async def _lesson(plan_version_id: str, folder: Path, condition: Condition) -> J
     plan = full if condition.blocks else without_blocks(full)
     lm = build_dspy_lm()
     engine = await engine_notes(
-        plan, plan_version_id, lm, candidate=condition.candidate, blocks=condition.blocks
+        plan,
+        plan_version_id,
+        lm,
+        candidate=condition.candidate,
+        blocks=condition.blocks,
+        harness=condition.harness,
+        skills=condition.skills,
     )
     notes: JsonObject = {
-        "engine": {**engine},
+        "engine": {**engine.notes},
         "current": await _current(plan, plan_version_id, lm, condition.earlier),
     }
     if teacher := await teacher_notes(plan_version_id):
@@ -95,6 +107,7 @@ async def _lesson(plan_version_id: str, folder: Path, condition: Condition) -> J
         "notes": notes,
         "current_from": condition.earlier.name if condition.earlier is not None else None,
         "blocks": condition.blocks,
+        "engine_run": engine.measures,
     }
     done.write_text(json.dumps(lesson, indent=1, ensure_ascii=False), encoding="utf-8")
     return lesson
@@ -104,9 +117,15 @@ async def main(label: str, resume: str | None, frozen: str, condition: Condition
     plan_version_ids = json.loads((HERE / frozen).read_text())["plan_version_ids"]
     run_label, folder = open_run(HERE / "runs", stem=label, resume=resume)
     lessons = []
-    for plan_version_id in plan_version_ids:
-        lessons.append(await _lesson(plan_version_id, folder, condition))
-        print(f"{plan_version_id}: both arms written", flush=True)
+    try:
+        for plan_version_id in plan_version_ids:
+            lessons.append(await _lesson(plan_version_id, folder, condition))
+            print(
+                f"{plan_version_id}: both arms written; engine {lessons[-1]['engine_run']}",
+                flush=True,
+            )
+    finally:
+        await db_engine.dispose()
     items, key = blinded(lessons, SEED)
     (folder / "review.json").write_text(json.dumps(items, indent=1, ensure_ascii=False))
     (folder / "key.json").write_text(json.dumps(key, indent=1))
@@ -118,8 +137,11 @@ if __name__ == "__main__":
 
     prepare_environment()
     from app.dspy_setup import configure_dspy
+    from app.infra.dspy_lm import set_sampling_override
 
     configure_dspy()
+    # A cached reply replays an earlier sample, so a repeated run would look reproducible.
+    set_sampling_override(cache=False)
     parser = argparse.ArgumentParser(description=__doc__)
     add_run_arguments(parser, stem_help="What this run compares, e.g. pre.")
     parser.add_argument(
@@ -132,6 +154,18 @@ if __name__ == "__main__":
         help="The lesson set to run, e.g. frozen_set_study.json for the teachers' own lessons",
     )
     parser.add_argument("--candidate", help="The engine's candidate file, in this package")
+    parser.add_argument(
+        "--harness",
+        choices=[harness.value for harness in Harness],
+        default=Harness.DSPY.value,
+        help="The loop the engine's writer and checker run on",
+    )
+    parser.add_argument(
+        "--skills",
+        choices=[mode.value for mode in SkillsMode],
+        default=SkillsMode.PINNED.value,
+        help="Whether the writer gets its skills in the brief, or as files its harness loads",
+    )
     parser.add_argument(
         "--without-blocks",
         action="store_true",
@@ -146,5 +180,7 @@ if __name__ == "__main__":
             else None
         ),
         blocks=not arguments.without_blocks,
+        harness=Harness(arguments.harness),
+        skills=SkillsMode(arguments.skills),
     )
     asyncio.run(main(arguments.label or "compare", arguments.resume, arguments.frozen, condition))

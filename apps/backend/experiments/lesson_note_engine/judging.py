@@ -54,16 +54,24 @@ VERDICT_SHAPE = """\
 ]}"""
 
 
-def _comparable(folder: Path) -> list[JsonObject]:
-    """Every step that has a note from all three sources, with its lesson's context."""
+def comparable(folder: Path) -> list[JsonObject]:
+    """Every step that has a note from all three sources, with its lesson's context.
+
+    A draft the engine could not finish has an empty note for each step. It is a failure to
+    finish, counted where completion is measured, and there is no note to judge.
+    """
     items: list[JsonObject] = []
     for path in sorted(folder.glob("LPV-*.json")):
         lesson = json.loads(path.read_text(encoding="utf-8"))
         notes = lesson["notes"]
         for step in lesson["steps"]:
-            if all(step["step_id"] in notes.get(source, {}) for source in SOURCES):
+            if all(notes.get(source, {}).get(step["step_id"]) for source in SOURCES):
                 items.append(
                     {
+                        "id": [lesson["plan_version_id"], step["step_id"]],
+                        # A run paired with a control has the control's engine notes in the
+                        # "current" slot, and they have no title heading to leave out.
+                        "generator_heading": "paired_with" not in lesson,
                         "lesson": lesson["context"],
                         "step": step,
                         "notes": {source: notes[source][step["step_id"]] for source in SOURCES},
@@ -72,14 +80,14 @@ def _comparable(folder: Path) -> list[JsonObject]:
     return items
 
 
-def _note(source: str, text: str) -> str:
+def _note(source: str, text: str, *, generator_heading: bool) -> str:
     """A note as a judge reads it, with nothing that tells its source apart but the note.
 
     The current generator heads its note with the step title, which the reader has already.
     A teacher numbers figures through the lesson ("fig-06"), so they are numbered from 1 in
     each note, as the generated notes number theirs.
     """
-    text = _HEADING.sub("", text, count=1) if source == "current" else text
+    text = _HEADING.sub("", text, count=1) if source == "current" and generator_heading else text
     order = {number: index for index, number in enumerate(dict.fromkeys(_FIG.findall(text)), 1)}
     return _FIG.sub(lambda found: f"Figure {order[found.group(1)]}", text)
 
@@ -95,13 +103,16 @@ def _item_text(number: int, item: JsonObject, order: list[str]) -> str:
         f"What happens in class, from the plan:\n{activities or '  (not stated)'}",
     ]
     for label, source in zip(LABELS, order, strict=True):
-        lines.append(f"### Note {label}\n\n{_note(source, item['notes'][source])}")
+        note = _note(
+            source, item["notes"][source], generator_heading=bool(item["generator_heading"])
+        )
+        lines.append(f"### Note {label}\n\n{note}")
     return "\n\n".join(lines)
 
 
 def write_packets(run: str, judges: int, seed: int) -> None:
     folder = HERE / "runs" / run
-    items = _comparable(folder)
+    items = comparable(folder)
     packets = folder / "judging"
     packets.mkdir(exist_ok=True)
     keys: JsonObject = {}

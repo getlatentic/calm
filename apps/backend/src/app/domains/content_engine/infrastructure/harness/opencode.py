@@ -1,0 +1,178 @@
+"""The writer and checker on OpenCode: its agent loop, run as a server in its own process.
+
+The writer reaches the draft through the relay, so the model is offered the DSPy writer's
+three tools and nothing else. The checker has no tools; it answers through OpenCode's
+structured output, which OpenCode asks for as a tool call.
+"""
+
+from __future__ import annotations
+
+from mcp import Client
+
+from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
+from app.domains.content_engine.infrastructure.harness.brief import (
+    CHECKER_PROMPT,
+    CHECKER_STEPS,
+    NATIVE_SKILLS_WRITER_PROMPT,
+    WRITER_PROMPT,
+    Verdict,
+    answer_again,
+    checker_message,
+    refusal,
+    turns_for,
+    verdict_of,
+    writer_message,
+    written_answer,
+)
+from app.domains.content_engine.infrastructure.harness.opencode_server import Agent, served
+from app.domains.content_engine.infrastructure.harness.opencode_session import Model, Steps
+from app.domains.content_engine.infrastructure.harness.relay import relayed
+from app.domains.content_engine.infrastructure.harness.workspace import (
+    manifest,
+    skills_in,
+    without_skills,
+)
+from app.domains.content_engine.infrastructure.writer import WRITER_TOOLS, WriterStoppedError
+from app.domains.replay.application.recorder import Generation, GenerationLog, current_tags
+from app.shared.json_types import JsonObject, JsonValue
+
+
+def _entries(value: JsonValue | None) -> list[JsonObject]:
+    return [entry for entry in value if isinstance(entry, dict)] if isinstance(value, list) else []
+
+
+def _info(message: JsonObject) -> JsonObject:
+    info = message.get("info")
+    return info if isinstance(info, dict) else {}
+
+
+def _text(reply: JsonObject) -> str:
+    """What the agent said last, as its summary."""
+    parts = _entries(reply.get("parts"))
+    return "\n".join(str(part["text"]) for part in parts if part.get("type") == "text").strip()
+
+
+def _elapsed_ms(info: JsonObject) -> float | None:
+    time = info.get("time")
+    started = time.get("created") if isinstance(time, dict) else None
+    ended = time.get("completed") if isinstance(time, dict) else None
+    return float(ended - started) if isinstance(started, int) and isinstance(ended, int) else None
+
+
+def _step(
+    model: Model, message: JsonObject, tags: dict[str, object], workspace: JsonObject | None
+) -> Generation:
+    """One assistant message of the session, with the tokens OpenCode counted for it."""
+    info = _info(message)
+    tokens = info.get("tokens")
+    request: JsonObject = {
+        "harness": "opencode",
+        "message_id": info.get("id"),
+        "parent_id": info.get("parentID"),
+    }
+    if workspace is not None:
+        request["workspace"] = workspace
+    response = {
+        "parts": message.get("parts"),
+        "finish": info.get("finish"),
+        "error": info.get("error"),
+    }
+    usage = tokens if isinstance(tokens, dict) else None
+    return Generation(f"openai/{model.id}", dict(tags), request, response, _elapsed_ms(info), usage)
+
+
+class _Recorded:
+    def __init__(self, model: Model, log: GenerationLog | None) -> None:
+        self._model = model
+        self._log = log
+
+    def _record(self, steps: Steps, workspace: JsonObject | None = None) -> None:
+        """Log every model call of the session: OpenCode makes one assistant message each."""
+        if self._log is None:
+            return
+        tags = current_tags()
+        for step in steps.each():
+            self._log.record(_step(self._model, step, tags, workspace))
+
+
+def _answer(reply: JsonObject) -> object:
+    """The checker's answer: through structured output, else what it wrote as text.
+
+    OpenCode reports the text of a model that ignored the answer tool as a
+    ``StructuredOutputError``, though the text is often a valid verdict.
+    """
+    structured = _info(reply).get("structured")
+    return structured if structured is not None else written_answer(_text(reply))
+
+
+def _failure(reply: JsonObject) -> str:
+    error = _info(reply).get("error")
+    return str(error) if error else ""
+
+
+class OpenCodeWriter(_Recorded):
+    def __init__(
+        self,
+        model: Model,
+        log: GenerationLog | None = None,
+        *,
+        temperature: float | None = None,
+        native_skills: bool = False,
+    ) -> None:
+        """With ``native_skills`` the skills are files in the workspace, found by OpenCode."""
+        super().__init__(model, log)
+        self._temperature = temperature
+        self._native_skills = native_skills
+
+    async def write(
+        self, client: Client, draft: JsonObject, lesson: JsonObject, *, feedback: str
+    ) -> str:
+        """Fill the draft through ``client``. Returns the writer's summary of what it did."""
+        skills = skills_in(draft) if self._native_skills else []
+        prompt = NATIVE_SKILLS_WRITER_PROMPT if self._native_skills else WRITER_PROMPT
+        allowed = ("engine_*", "skill") if self._native_skills else ("engine_*",)
+        agent = Agent(prompt, turns_for(draft), allowed, self._temperature)
+        given = without_skills(draft) if self._native_skills else draft
+        async with relayed(client, frozenset(WRITER_TOOLS)) as relay:
+            mcp: JsonObject = {
+                "type": "remote",
+                "url": relay.url,
+                "headers": {"Authorization": "Bearer {env:ENGINE_RELAY_TOKEN}"},
+                "enabled": True,
+            }
+            token = {"ENGINE_RELAY_TOKEN": relay.token}
+            async with served(self._model, agent, mcp=mcp, env=token, skills=skills) as session:
+                reply, steps = await session.run(writer_message(given, lesson, feedback))
+        self._record(steps, manifest(skills) if self._native_skills else None)
+        if _failure(reply):
+            raise WriterStoppedError(f"the writer stopped: {_failure(reply)}")
+        return _text(reply)
+
+
+class OpenCodeChecker(_Recorded):
+    def __init__(
+        self, model: Model, log: GenerationLog | None = None, *, temperature: float | None = None
+    ) -> None:
+        super().__init__(model, log)
+        self._temperature = temperature
+
+    async def errors(
+        self, brief: JsonObject, unit: dict[str, object], part: JsonObject
+    ) -> list[str]:
+        """The part's real errors; empty when it has none."""
+        agent = Agent(CHECKER_PROMPT, CHECKER_STEPS, ("StructuredOutput",), self._temperature)
+        answer: JsonObject = {"type": "json_schema", "schema": Verdict.model_json_schema()}
+        async with served(self._model, agent) as session:
+            reply, steps = await session.run(checker_message(brief, unit, part), format=answer)
+            self._record(steps)
+            used = len(steps.each())
+            reason = refusal(_answer(reply))
+            # OpenCode fixes an agent's step limit per prompt, so the answer sent back is
+            # asked for only while the checker has steps left, not capped at those left.
+            if reason is not None and used < CHECKER_STEPS:
+                reply, steps = await session.run(answer_again(reason), format=answer)
+                self._record(steps)
+        answered = _answer(reply)
+        if answered is None:
+            raise CheckerStoppedError(f"the checker gave no answer: {_failure(reply)}")
+        return verdict_of(answered)

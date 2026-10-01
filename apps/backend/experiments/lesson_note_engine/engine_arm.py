@@ -8,11 +8,14 @@ nothing it stores outlives the run.
 from __future__ import annotations
 
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from pathlib import Path
+from time import perf_counter
 
 import dspy
+from mcp import Client
 from mcp.server import MCPServer
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -25,16 +28,23 @@ from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.wiring import build_content_service
 from app.domains.content_engine.application.content_destination import ContentDestination
 from app.domains.content_engine.application.drafting import DraftingService
-from app.domains.content_engine.infrastructure.checker import PartChecker
+from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.drafts import SqlAlchemyDrafts
 from app.domains.content_engine.infrastructure.drawings import TexDrawings
-from app.domains.content_engine.infrastructure.engine import Engine, Request
+from app.domains.content_engine.infrastructure.engine import (
+    Engine,
+    EngineIncompleteError,
+    Request,
+    Writer,
+)
+from app.domains.content_engine.infrastructure.harness.choice import Harness, SkillsMode, loop_for
 from app.domains.content_engine.infrastructure.lessons import SqlAlchemyLessons
 from app.domains.content_engine.infrastructure.planning import LessonPlanning
-from app.domains.content_engine.infrastructure.writer import EngineWriter
+from app.domains.content_engine.infrastructure.writer import WriterStoppedError
 from app.domains.content_engine.mcp.server import build_content_mcp
 from app.domains.replay.application.recorder import replay_context
+from app.domains.replay.application.spend import Spend, metered
 from app.shared.json_types import JsonObject, JsonValue
 from app.shared.llm_markup import reader_ready
 from app.shared.session_plan_view import SessionPlanView
@@ -134,6 +144,54 @@ async def _writable(db: AsyncSession, plan_version_id: str) -> str:
     return copy_id
 
 
+@dataclass
+class _Rounds:
+    """The writer, counting the rounds the engine runs it on one draft."""
+
+    writer: Writer
+    count: int = 0
+
+    async def write(
+        self, client: Client, draft: JsonObject, lesson: JsonObject, *, feedback: str
+    ) -> str:
+        self.count += 1
+        return await self.writer.write(client, draft, lesson, feedback=feedback)
+
+
+@dataclass(frozen=True)
+class EngineRun:
+    """Each step's note as markdown, by step ID, and what writing them took."""
+
+    notes: dict[str, str]
+    measures: JsonObject
+
+
+def _measures(
+    harness: Harness, skills: SkillsMode, rounds: _Rounds, spend: Spend, seconds: float
+) -> JsonObject:
+    return {
+        "harness": harness.value,
+        "skills": skills.value,
+        "rounds": rounds.count,
+        "calls": spend.calls,
+        "prompt_tokens": spend.prompt_tokens,
+        "completion_tokens": spend.completion_tokens,
+        "seconds": round(seconds, 1),
+    }
+
+
+async def _register(db: AsyncSession, chosen: JsonObject) -> None:
+    await build_content_catalogue().register(
+        db,
+        slug=str(chosen["type"]),
+        label=str(chosen["label"]),
+        audience=Audience(str(chosen["audience"])),
+        made_from_a_plan_version=True,
+        spec_fields=chosen["spec"],
+        created_by="lesson-note-comparison",
+    )
+
+
 async def engine_notes(
     plan: SessionPlanView,
     plan_version_id: str,
@@ -141,30 +199,48 @@ async def engine_notes(
     *,
     candidate: JsonObject | None = None,
     blocks: bool = True,
-) -> dict[str, str]:
-    """Each step's note as markdown, by step ID, written with ``candidate``'s type and spec."""
+    harness: Harness = Harness.DSPY,
+    skills: SkillsMode = SkillsMode.PINNED,
+    prepare: Callable[[AsyncSession], Awaitable[None]] | None = None,
+) -> EngineRun:
+    """The notes written with ``candidate``'s type and spec on ``harness``'s loop.
+
+    A draft the engine could not finish is recorded as such, with no notes, rather than
+    stopping the run: whether a loop finishes its drafts is one of the things measured.
+    ``prepare`` runs first in the transaction, such as to seed a lesson a trace writes.
+    """
     chosen = candidate or CANDIDATE
+    loop, started = loop_for(harness, lm=lm, skills=skills), perf_counter()
     async with _rolled_back() as db:
-        await build_content_catalogue().register(
-            db,
-            slug=str(chosen["type"]),
-            label=str(chosen["label"]),
-            audience=Audience(str(chosen["audience"])),
-            made_from_a_plan_version=True,
-            spec_fields=chosen["spec"],
-            created_by="lesson-note-comparison",
-        )
-        with replay_context(
-            kind="lesson_note_comparison", arm="engine", correlation_id=plan_version_id
+        if prepare is not None:
+            await prepare(db)
+        await _register(db, chosen)
+        with (
+            replay_context(
+                kind="lesson_note_comparison",
+                arm="engine",
+                harness=harness.value,
+                skills=skills.value,
+                correlation_id=plan_version_id,
+            ),
+            metered() as spend,
         ):
             writable = await _writable(db, plan_version_id)
-            engine = Engine(
-                lambda: _server(db, blocks=blocks),
-                lambda: EngineWriter(lm),
-                lambda: PartChecker(lm),
-            )
-            built = await engine.build(Request(str(chosen["type"]), plan_version_id=writable))
-    sections = built.content["sections"]
+            rounds = _Rounds(loop.writer())
+            engine = Engine(lambda: _server(db, blocks=blocks), lambda: rounds, loop.checker)
+            try:
+                built = await engine.build(Request(str(chosen["type"]), plan_version_id=writable))
+            except (EngineIncompleteError, WriterStoppedError, CheckerStoppedError) as error:
+                failed = _measures(harness, skills, rounds, spend, perf_counter() - started)
+                return EngineRun(
+                    {step.step_id: "" for step in plan.steps}, failed | {"failure": str(error)}
+                )
+    measures = _measures(harness, skills, rounds, spend, perf_counter() - started)
+    return EngineRun(_notes(built.content), measures | {"failure": None})
+
+
+def _notes(content: JsonObject) -> dict[str, str]:
+    sections = content["sections"]
     assert isinstance(sections, list)
     return {
         str(section["unit_id"]): note_markdown(section["part"])
