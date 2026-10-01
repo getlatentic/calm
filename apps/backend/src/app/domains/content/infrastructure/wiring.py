@@ -6,8 +6,10 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from mcp.server import MCPServer
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import AsyncSessionLocal
+from app.domains.artefact_revision.application.chat_feed import ChatFeed
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.domains.content.application.kinds import (
     ArtefactContent,
@@ -91,6 +93,8 @@ def build_content_engine() -> Engine:
 
 #: The conversations kept open between a thread's revision turns, for as long as the app runs.
 LIVE_CONVERSATIONS = LiveConversations()
+#: What happens in each chat: kept for the page to replay, and shown to whoever is watching.
+CHAT_FEED = ChatFeed(AsyncSessionLocal)
 
 
 def build_engine_revision_executor() -> EngineRevisionExecutor:
@@ -100,7 +104,24 @@ def build_engine_revision_executor() -> EngineRevisionExecutor:
         SqlAlchemyEngineContent(),
         build_content_catalogue(),
         LIVE_CONVERSATIONS,
+        CHAT_FEED,
     )
+
+
+async def _open_creation_chat(db: AsyncSession, content_id: str, key: str) -> str:
+    """The content's own chat, for the agent kept under ``key``."""
+    from app.domains.artefact_revision.infrastructure.wiring import (
+        build_artefact_revision_service,
+    )
+
+    stored = await SqlAlchemyEngineContent().get(db, content_id)
+    if stored is None:
+        raise LookupError(f"content_not_found:{content_id}")
+    service = build_artefact_revision_service(fallback=build_engine_revision_executor())
+    chat = await service.open_creation_chat(
+        db=db, artefact_type=stored.kind, subject_id=content_id, created_by=None, agent_key=key
+    )
+    return chat.chat_id
 
 
 def build_content_service() -> ContentService:
@@ -116,6 +137,6 @@ def build_content_service() -> ContentService:
             BuiltIn.LESSON_NOTE.value: LessonNoteGenerator(),
         },
         engine_kind=ArtefactContent(LifecycleApprover(), ArtefactRepository()),
-        engine_generator=EngineGenerator(build_content_engine()),
+        engine_generator=EngineGenerator(build_content_engine(), CHAT_FEED, _open_creation_chat),
         revisions=RevisionConversation(build_engine_revision_executor),
     )

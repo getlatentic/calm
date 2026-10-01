@@ -10,11 +10,12 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
+from app.domains.content_engine.infrastructure.chat import HeldTap
 from app.domains.content_engine.infrastructure.engine import Engine, EngineRefusedError, Request
 from app.domains.content_engine.infrastructure.harness import opencode
 from app.domains.content_engine.infrastructure.harness.opencode import OpenCodeWriter
-from app.domains.content_engine.infrastructure.harness.opencode_home import link
 from app.domains.content_engine.infrastructure.harness.opencode_server import Model
+from app.domains.content_engine.infrastructure.tap import tapping
 from tests.content_engine_support import (
     PLAN,
     TYPE,
@@ -219,7 +220,7 @@ def _creation_then_revision(body: dict[str, Any]) -> dict[str, Any]:
 
 
 @pytest.mark.skipif(shutil.which("opencode") is None, reason="npm i -g opencode-ai@1.18.32")
-async def test_a_comment_on_content_goes_to_the_agent_session_that_made_it(
+async def test_a_comment_under_the_key_the_content_was_made_with_goes_to_the_same_agent(
     db: AsyncSession,
 ) -> None:
     await seed_lesson(db)
@@ -229,9 +230,8 @@ async def test_a_comment_on_content_goes_to_the_agent_session_that_made_it(
         made = await engine.build_kept(
             Request(TYPE, plan_version_id=PLAN, feedback="Two steps."), key="new-1"
         )
-        link(made.saved_as, "new-1")
         revised_request = Request(TYPE, plan_version_id=PLAN, content_id=made.saved_as)
-        async with engine.converse(revised_request, key=made.saved_as) as chat:
+        async with engine.converse(revised_request, key="new-1") as chat:
             second = await chat.say("Clearer s1.", "1. asked: Two steps.")
 
     assert second.summary == "Clarified s1."
@@ -260,3 +260,26 @@ async def test_a_message_that_changes_nothing_saves_no_version(db: AsyncSession)
 
     assert (same.changed, different.changed) == (False, True)
     assert await _titles(db, content_id) == (2, ["A", "B, simpler"])
+
+
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="npm i -g opencode-ai@1.18.32")
+async def test_what_an_opencode_writer_does_reaches_the_tap_of_the_message_it_answers(
+    db: AsyncSession,
+) -> None:
+    await seed_lesson(db)
+    held = HeldTap()
+    with stub_model(_creation_then_revision) as (_, base_url):
+        model = Model("stub-model", base_url, "k")
+        engine = Engine(lambda: server_over(db), lambda: OpenCodeWriter(model))
+        with tapping(held):
+            await engine.build_kept(
+                Request(TYPE, plan_version_id=PLAN, feedback="Two steps."), key="new-1"
+            )
+
+    tools = [e.data for e in held.held if e.kind == "tool"]
+    said = [e.data["text"] for e in held.held if e.kind == "agent_text"]
+    assert [(t["tool"], t["status"], t["unit_id"]) for t in tools] == [
+        ("add_part", "completed", "s1"),
+        ("add_part", "completed", "s2"),
+    ]
+    assert said == ["Wrote both steps."]

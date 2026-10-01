@@ -24,6 +24,7 @@ from app.domains.content_engine.infrastructure.engine import (
     EngineIncompleteError,
     EngineRefusedError,
 )
+from app.domains.content_engine.infrastructure.tap import Tap, tapping
 from app.domains.content_engine.infrastructure.tools import ExternalServerError
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError
 
@@ -63,6 +64,8 @@ class _ClosedError(RuntimeError):
 class _Pending:
     message: str
     earlier: str
+    #: Where what the agent does in answering is reported, if anywhere.
+    tap: Tap | None = None
     done: asyncio.Future[Built] = field(
         default_factory=lambda: asyncio.get_running_loop().create_future()
     )
@@ -101,7 +104,8 @@ class _Live:
                 return
             self.working = True
             try:
-                built = await speaker.say(pending.message, pending.earlier)
+                with tapping(pending.tap):
+                    built = await speaker.say(pending.message, pending.earlier)
             except _RECOVERABLE as error:
                 self._answer(pending, error=error)
             except Exception as error:  # noqa: BLE001  (a broken conversation is closed)
@@ -143,14 +147,17 @@ class LiveConversations:
     def is_open(self, key: str) -> bool:
         return key in self._live
 
-    async def say(self, key: str, opener: Opener, message: str, earlier: str = "") -> Built:
+    async def say(
+        self, key: str, opener: Opener, message: str, earlier: str = "", tap: Tap | None = None
+    ) -> Built:
         """Say ``message`` in the conversation of ``key``, opened with ``opener`` if it is not.
 
-        ``earlier`` is what came before it, for an agent opened new that has not heard it.
+        ``earlier`` is what came before it, for an agent opened new that has not heard it. What
+        the agent does in answering is reported to ``tap``.
         """
         for _ in range(2):
             live = await self._for(key, opener)
-            pending = _Pending(message, earlier)
+            pending = _Pending(message, earlier, tap)
             live.inbox.put_nowait(pending)
             try:
                 return await pending.done

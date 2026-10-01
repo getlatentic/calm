@@ -6,7 +6,7 @@ from typing import Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefact_revision.application.service import RevisionRecord
+from app.domains.artefact_revision.application.service import ChatRecord, RevisionRecord
 from app.shared.json_types import JsonObject
 
 
@@ -43,8 +43,27 @@ class Revisions(Protocol):
         feedback: str,
         requested_by: str | None,
         highlight: JsonObject | None = None,
+        chat_id: str | None = None,
     ) -> RevisionRecord: ...
 
     async def history(
         self, db: AsyncSession, *, stored_type: str, subject_id: str
     ) -> list[RevisionRecord]: ...
+
+    async def chats(
+        self, db: AsyncSession, *, stored_type: str, subject_id: str
+    ) -> list[ChatRecord]: ...
+
+    async def new_chat(
+        self,
+        db: AsyncSession,
+        *,
+        stored_type: str,
+        subject_id: str,
+        requested_by: str | None,
+        title: str | None,
+    ) -> ChatRecord: ...
+
+    async def chat(
+        self, db: AsyncSession, *, stored_type: str, subject_id: str, chat_id: str
+    ) -> ChatRecord: ...

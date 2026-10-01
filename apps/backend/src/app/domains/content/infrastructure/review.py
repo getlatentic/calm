@@ -8,7 +8,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.errors import ArtefactRevisionError
 from app.domains.artefact_revision.application.executor import RevisionExecutor
-from app.domains.artefact_revision.application.service import RevisionRecord
+from app.domains.artefact_revision.application.service import (
+    ArtefactRevisionService,
+    ChatRecord,
+    RevisionRecord,
+)
 from app.domains.artefacts.core.application.build_jobs import ArtefactLifecycleError
 from app.domains.artefacts.core.application.service import ArtefactApplicationError
 from app.domains.artefacts.core.infrastructure.wiring import build_lifecycle_manager
@@ -72,6 +76,7 @@ class RevisionConversation:
         feedback: str,
         requested_by: str | None,
         highlight: JsonObject | None = None,
+        chat_id: str | None = None,
     ) -> RevisionRecord:
         from app.domains.artefact_revision.infrastructure.wiring import (
             build_artefact_revision_service,
@@ -79,12 +84,25 @@ class RevisionConversation:
 
         service = build_artefact_revision_service(fallback=self._engine_executor())
         try:
-            thread = await service.get_or_create_thread(
-                db=db, artefact_type=stored_type, subject_id=subject_id, created_by=requested_by
+            thread_id = (
+                (
+                    await service.chat_of(
+                        db=db, artefact_type=stored_type, subject_id=subject_id, chat_id=chat_id
+                    )
+                ).chat_id
+                if chat_id is not None
+                else (
+                    await service.get_or_create_thread(
+                        db=db,
+                        artefact_type=stored_type,
+                        subject_id=subject_id,
+                        created_by=requested_by,
+                    )
+                ).revision_thread_id
             )
             turn, _outcome = await service.submit_turn(
                 db=db,
-                thread_id=thread.revision_thread_id,
+                thread_id=thread_id,
                 instruction=feedback,
                 highlight=highlight,
             )
@@ -108,3 +126,46 @@ class RevisionConversation:
         return await ArtefactRevisionService(()).history(
             db=db, artefact_type=stored_type, subject_id=subject_id
         )
+
+    async def chats(
+        self, db: AsyncSession, *, stored_type: str, subject_id: str
+    ) -> list[ChatRecord]:
+        # Reading chats needs no executor, so no model is opened for it.
+        return await ArtefactRevisionService(()).chats(
+            db=db, artefact_type=stored_type, subject_id=subject_id
+        )
+
+    async def new_chat(
+        self,
+        db: AsyncSession,
+        *,
+        stored_type: str,
+        subject_id: str,
+        requested_by: str | None,
+        title: str | None,
+    ) -> ChatRecord:
+        from app.domains.artefact_revision.infrastructure.wiring import (
+            build_artefact_revision_service,
+        )
+
+        service = build_artefact_revision_service(fallback=self._engine_executor())
+        try:
+            return await service.create_chat(
+                db=db,
+                artefact_type=stored_type,
+                subject_id=subject_id,
+                created_by=requested_by,
+                title=title,
+            )
+        except ArtefactRevisionError as error:
+            raise ContentError(error.status_code, error.detail) from error
+
+    async def chat(
+        self, db: AsyncSession, *, stored_type: str, subject_id: str, chat_id: str
+    ) -> ChatRecord:
+        try:
+            return await ArtefactRevisionService(()).chat_of(
+                db=db, artefact_type=stored_type, subject_id=subject_id, chat_id=chat_id
+            )
+        except ArtefactRevisionError as error:
+            raise ContentError(error.status_code, error.detail) from error

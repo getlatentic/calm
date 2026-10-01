@@ -29,6 +29,7 @@ from app.main import app
 from app.shared import authz
 from app.shared.auth import Actor, get_actor
 from migrations.data.casbin_policy_seed import _CAPABILITY_POLICIES
+from tests.chat_support import feed_over
 from tests.content_engine_support import (
     PLAN,
     SPEC,
@@ -100,6 +101,7 @@ async def test_a_researcher_registers_a_type_and_a_teacher_generates_it(
 
     writer = ScriptedWriter({"s1": [part("One")], "s2": [part("Two")]})
     monkeypatch.setattr(content_wiring, "build_content_engine", lambda: engine_over(db, writer))
+    monkeypatch.setattr(content_wiring, "CHAT_FEED", feed_over(db))
     queued = await client.post("/content", json={"plan_version_id": PLAN, "type": NEW_TYPE})
     assert queued.status_code == 202, queued.text
     made = await run_queued_job(db, monkeypatch, queued.json()["job_id"])
@@ -125,6 +127,7 @@ async def test_the_teachers_words_reach_the_writer_of_an_engine_type_and_no_othe
     await client.post("/content/types", json=body)
     writer = ScriptedWriter({"s1": [part("One")], "s2": [part("Two")]})
     monkeypatch.setattr(content_wiring, "build_content_engine", lambda: engine_over(db, writer))
+    monkeypatch.setattr(content_wiring, "CHAT_FEED", feed_over(db))
 
     asked = {"plan_version_id": PLAN, "instructions": "Two short steps, with naira."}
     queued = await client.post("/content", json={**asked, "type": NEW_TYPE})

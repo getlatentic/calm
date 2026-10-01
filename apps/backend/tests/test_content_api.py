@@ -52,7 +52,7 @@ class _Revisions:
         self.calls: list[tuple[str, str]] = []
 
     async def revise(
-        self, db, *, stored_type, subject_id, feedback, requested_by, highlight=None
+        self, db, *, stored_type, subject_id, feedback, requested_by, highlight=None, chat_id=None
     ) -> RevisionRecord:  # type: ignore[no-untyped-def]
         self.calls.append((stored_type, subject_id))
         return RevisionRecord(1, feedback, "Changed it.", None, datetime.now(timezone.utc))

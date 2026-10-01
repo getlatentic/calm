@@ -62,6 +62,8 @@ class Built:
     content: JsonObject
     #: Whether this saved a new version; a revision that changed nothing leaves the content as is.
     changed: bool = True
+    #: The version the content is at now.
+    version: int | None = None
 
 
 async def tool_json(client: Client, name: str, arguments: JsonObject) -> JsonObject:
@@ -352,8 +354,14 @@ class Conversation:
             )
         saved_as = await _submit(self._client, str(draft["draft_id"]))
         stored = await resource_json(self._client, f"content://{saved_as}")
-        changed = before is None or stored.get("version") != before
-        return Built(saved_as, summary, _object(stored.get("content"), saved_as), changed)
+        after = stored.get("version")
+        return Built(
+            saved_as,
+            summary,
+            _object(stored.get("content"), saved_as),
+            before is None or after != before,
+            after if isinstance(after, int) else None,
+        )
 
     async def _version(self) -> object | None:
         """The version the content is at, when this conversation revises content that exists."""

@@ -9,17 +9,22 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import httpx
 
+from app.domains.content_engine.infrastructure.harness.opencode_feed import Feed
 from app.domains.content_engine.infrastructure.harness.opencode_home import (
     remember_session,
     remembered_session,
 )
+from app.domains.content_engine.infrastructure.tap import current_tap
 from app.shared.json_types import JsonObject
+
+_LOG = logging.getLogger(__name__)
 
 #: A run is bounded by its step limit and each model call's own timeout, not by this.
 RUN_TIMEOUT_SECONDS = 3600.0
@@ -110,13 +115,21 @@ class Session:
             remember_session(kept, session_id)
         return cls(http, session_id, model)
 
-    async def run(self, text: str, *, format: JsonObject | None = None) -> tuple[JsonObject, Steps]:
-        """Run the agent on ``text`` to the end: its last message, and every step it took."""
+    async def run(
+        self, text: str, *, format: JsonObject | None = None, report: bool = False
+    ) -> tuple[JsonObject, Steps]:
+        """Run the agent on ``text`` to the end: its last message, and every step it took.
+
+        With ``report``, what the agent writes and does is reported to the chat of the message
+        being answered, as it happens.
+        """
         steps = Steps(self.id)
+        tap = current_tap() if report else None
+        feed = Feed(self.id, tap) if tap is not None else None
         async with self.http.stream("GET", "/event") as stream:
             events = _events(stream.aiter_lines())
             await anext(events)
-            collecting = asyncio.ensure_future(_until_idle(events, steps))
+            collecting = asyncio.ensure_future(_until_idle(events, steps, feed))
             reply = await self._prompt(text, format)
             await asyncio.wait_for(collecting, timeout=_TRAILING_SECONDS)
         return reply, steps
@@ -135,7 +148,15 @@ class Session:
         return reply if isinstance(reply, dict) else {}
 
 
-async def _until_idle(events: AsyncIterator[JsonObject], steps: Steps) -> None:
+async def _until_idle(
+    events: AsyncIterator[JsonObject], steps: Steps, feed: Feed | None = None
+) -> None:
     async for event in events:
+        if feed is not None:
+            try:
+                await feed.take(event)
+            except Exception:  # noqa: BLE001  (a chat that cannot be told never stops the agent)
+                _LOG.warning("a chat could not be told of the agent's work", exc_info=True)
+                feed = None
         if steps.take(event):
             return

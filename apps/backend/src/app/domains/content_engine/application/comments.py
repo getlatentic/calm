@@ -3,7 +3,8 @@
 A comment goes to the content's revision thread, which keeps one agent open between turns, so
 the agent continues from the comment before. An agent's turn takes minutes, so the comment is
 taken at once and worked on after: the desk says whether it is working, how many comments wait,
-and what failed. Comments on one content run one at a time, in the order they came.
+and what failed. Comments in one chat run one at a time, in the order they came; chats on the
+same content take turns where the work is done.
 """
 
 from __future__ import annotations
@@ -35,6 +36,7 @@ class Reviser(Protocol):
         feedback: str,
         requested_by: str | None,
         highlight: JsonObject | None = None,
+        chat_id: str | None = None,
     ) -> RevisionRecord: ...
 
 
@@ -47,12 +49,16 @@ class Comment:
 
 @dataclass
 class _Standing:
-    """What one content's comments are doing."""
+    """What one chat's comments are doing."""
 
     waiting: deque[Comment] = field(default_factory=deque)
     working: bool = False
     error: str | None = None
     worker: asyncio.Task[None] | None = None
+
+
+def _key(content_id: str, chat_id: str | None) -> str:
+    return f"{content_id}|{chat_id or ''}"
 
 
 class CommentDesk:
@@ -61,17 +67,17 @@ class CommentDesk:
         self._sessions = sessions
         self._standing: dict[str, _Standing] = {}
 
-    def take(self, content_id: str, comment: Comment) -> int:
+    def take(self, content_id: str, comment: Comment, chat_id: str | None = None) -> int:
         """Take a comment to work on, and say how many are waiting, this one included."""
-        standing = self._standing.setdefault(content_id, _Standing())
+        standing = self._standing.setdefault(_key(content_id, chat_id), _Standing())
         standing.waiting.append(comment)
         if standing.worker is None or standing.worker.done():
-            standing.worker = asyncio.create_task(self._work(content_id, standing))
+            standing.worker = asyncio.create_task(self._work(content_id, chat_id, standing))
         return len(standing.waiting) + (1 if standing.working else 0)
 
-    def standing(self, content_id: str) -> JsonObject:
+    def standing(self, content_id: str, chat_id: str | None = None) -> JsonObject:
         """Whether the agent is working on a comment, how many wait, and the last failure."""
-        found = self._standing.get(content_id)
+        found = self._standing.get(_key(content_id, chat_id))
         if found is None:
             return {"working": False, "waiting": 0, "error": None}
         return {"working": found.working, "waiting": len(found.waiting), "error": found.error}
@@ -83,7 +89,7 @@ class CommentDesk:
             worker.cancel()
         await asyncio.gather(*workers, return_exceptions=True)
 
-    async def _work(self, content_id: str, standing: _Standing) -> None:
+    async def _work(self, content_id: str, chat_id: str | None, standing: _Standing) -> None:
         while standing.waiting:
             comment = standing.waiting.popleft()
             standing.working = True
@@ -95,6 +101,7 @@ class CommentDesk:
                         feedback=comment.text,
                         requested_by=comment.requested_by,
                         highlight=comment.highlight,
+                        chat_id=chat_id,
                     )
                 standing.error = None
             except ContentError as error:

@@ -6,7 +6,7 @@ from collections.abc import Mapping
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefact_revision.application.service import RevisionRecord
+from app.domains.artefact_revision.application.service import ChatRecord, RevisionRecord
 from app.domains.artefacts.core.application.ports import Approval
 from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.errors import ContentError
@@ -168,6 +168,7 @@ class ContentService:
         feedback: str,
         requested_by: str | None,
         highlight: JsonObject | None = None,
+        chat_id: str | None = None,
     ) -> RevisionRecord:
         record = await self.record(db, content_id)
         await self._refuse_if_concluded(db, record.plan_version_id)
@@ -180,9 +181,40 @@ class ContentService:
             feedback=feedback,
             requested_by=requested_by,
             highlight=highlight,
+            chat_id=chat_id,
         )
         await kind.revised(db, record)
         return revision
+
+    async def chats(self, db: AsyncSession, content_id: str) -> list[ChatRecord]:
+        record = await self.record(db, content_id)
+        return await self._revisions.chats(
+            db, stored_type=record.kind, subject_id=self._kind(record).revision_subject(record)
+        )
+
+    async def new_chat(
+        self, db: AsyncSession, *, content_id: str, requested_by: str | None, title: str | None
+    ) -> ChatRecord:
+        record = await self.record(db, content_id)
+        await self._refuse_if_concluded(db, record.plan_version_id)
+        kind = self._kind(record)
+        kind.refuse_revision(record)
+        return await self._revisions.new_chat(
+            db,
+            stored_type=record.kind,
+            subject_id=kind.revision_subject(record),
+            requested_by=requested_by,
+            title=title,
+        )
+
+    async def chat(self, db: AsyncSession, content_id: str, chat_id: str) -> ChatRecord:
+        record = await self.record(db, content_id)
+        return await self._revisions.chat(
+            db,
+            stored_type=record.kind,
+            subject_id=self._kind(record).revision_subject(record),
+            chat_id=chat_id,
+        )
 
     async def revisions(self, db: AsyncSession, content_id: str) -> list[RevisionRecord]:
         record = await self.record(db, content_id)

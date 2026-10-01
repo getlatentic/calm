@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -42,6 +42,31 @@ class RevisionRecord:
 
 
 @dataclass(frozen=True)
+class ChatRecord:
+    """One chat on an artefact, as a reader needs it."""
+
+    chat_id: str
+    #: 0 for the artefact's own conversation; each chat started after it takes the next number.
+    slot: int
+    title: str | None
+    created_by: str | None
+    created_at: datetime
+    #: The key the agent's kept session is stored under; none for a chat with no agent of its own.
+    agent_key: str | None = None
+
+
+def _record(thread: RevisionThread) -> ChatRecord:
+    return ChatRecord(
+        thread.revision_thread_id,
+        thread.slot,
+        thread.title,
+        thread.created_by,
+        thread.created_at,
+        thread.agent_key,
+    )
+
+
+@dataclass(frozen=True)
 class ThreadView:
     """A thread plus its turns and the current artefact (the chat seed)."""
 
@@ -74,25 +99,121 @@ class ArtefactRevisionService:
     async def get_or_create_thread(
         self, *, db: AsyncSession, artefact_type: str, subject_id: str, created_by: str | None
     ) -> RevisionThread:
+        """The artefact's own conversation (slot 0), opened if it is not yet."""
+        return await self._thread_in_slot(
+            db, artefact_type, subject_id, slot=0, created_by=created_by, title=None
+        )
+
+    async def create_chat(
+        self,
+        *,
+        db: AsyncSession,
+        artefact_type: str,
+        subject_id: str,
+        created_by: str | None,
+        title: str | None,
+    ) -> ChatRecord:
+        """Another chat on the artefact, with an agent of its own."""
+        key = f"chat-{new_public_id(PublicIdPrefix.REVISION_THREAD)}"
+        for _ in range(3):
+            taken = await db.scalar(
+                select(func.max(RevisionThread.slot))
+                .where(RevisionThread.artefact_type == artefact_type)
+                .where(RevisionThread.subject_id == subject_id)
+            )
+            try:
+                return _record(
+                    await self._thread_in_slot(
+                        db,
+                        artefact_type,
+                        subject_id,
+                        slot=0 if taken is None else taken + 1,
+                        created_by=created_by,
+                        title=title,
+                        agent_key=key,
+                        strict=True,
+                    )
+                )
+            except IntegrityError:
+                continue
+        raise ArtefactRevisionError(409, "chat_slot_conflict")
+
+    async def open_creation_chat(
+        self,
+        *,
+        db: AsyncSession,
+        artefact_type: str,
+        subject_id: str,
+        created_by: str | None,
+        agent_key: str,
+    ) -> ChatRecord:
+        """The artefact's own conversation, for the agent that made it, so it carries on."""
+        thread = await self._thread_in_slot(
+            db,
+            artefact_type,
+            subject_id,
+            slot=0,
+            created_by=created_by,
+            title="Creation",
+            agent_key=agent_key,
+        )
+        if thread.agent_key is None:
+            thread.agent_key = agent_key
+            await db.commit()
+        return _record(thread)
+
+    async def chats(
+        self, *, db: AsyncSession, artefact_type: str, subject_id: str
+    ) -> list[ChatRecord]:
+        """Every chat on the artefact, the first first."""
+        return [_record(t) for t in await self._threads(db, artefact_type, subject_id)]
+
+    @staticmethod
+    async def _threads(
+        db: AsyncSession, artefact_type: str, subject_id: str
+    ) -> list[RevisionThread]:
+        rows = await db.execute(
+            select(RevisionThread)
+            .where(RevisionThread.artefact_type == artefact_type)
+            .where(RevisionThread.subject_id == subject_id)
+            .order_by(RevisionThread.slot.asc())
+        )
+        return list(rows.scalars().all())
+
+    async def chat_of(
+        self, *, db: AsyncSession, artefact_type: str, subject_id: str, chat_id: str
+    ) -> ChatRecord:
+        """The chat ``chat_id``, when it is one of the artefact's."""
+        thread = await self._thread_or_error(db=db, thread_id=chat_id)
+        if (thread.artefact_type, thread.subject_id) != (artefact_type, subject_id):
+            raise ArtefactRevisionError(404, "revision_thread_not_found")
+        return _record(thread)
+
+    async def _thread_in_slot(
+        self,
+        db: AsyncSession,
+        artefact_type: str,
+        subject_id: str,
+        *,
+        slot: int,
+        created_by: str | None,
+        title: str | None,
+        agent_key: str | None = None,
+        strict: bool = False,
+    ) -> RevisionThread:
         if self._executor(artefact_type) is None:
             raise ArtefactRevisionError(422, f"unsupported_artefact_type:{artefact_type}")
-        existing = (
-            (
-                await db.execute(
-                    select(RevisionThread)
-                    .where(RevisionThread.artefact_type == artefact_type)
-                    .where(RevisionThread.subject_id == subject_id)
-                )
-            )
-            .scalars()
-            .first()
-        )
+        existing = await self._thread_at(db, artefact_type, subject_id, slot)
         if existing is not None:
             return existing
+        thread_id = new_public_id(PublicIdPrefix.REVISION_THREAD)
         thread = RevisionThread(
-            revision_thread_id=new_public_id(PublicIdPrefix.REVISION_THREAD),
+            revision_thread_id=thread_id,
             artefact_type=artefact_type,
             subject_id=subject_id,
+            slot=slot,
+            title=title,
+            agent_key=agent_key,
             created_by=created_by,
             created_at=utc_now(),
         )
@@ -103,22 +224,31 @@ class ArtefactRevisionService:
             # Concurrent "open revision chat" created the thread first — return
             # the winner's so both callers converge on one thread.
             await db.rollback()
-            existing = (
-                (
-                    await db.execute(
-                        select(RevisionThread)
-                        .where(RevisionThread.artefact_type == artefact_type)
-                        .where(RevisionThread.subject_id == subject_id)
-                    )
-                )
-                .scalars()
-                .first()
-            )
+            if strict:
+                raise
+            existing = await self._thread_at(db, artefact_type, subject_id, slot)
             if existing is None:
                 raise
             return existing
         await db.refresh(thread)
         return thread
+
+    @staticmethod
+    async def _thread_at(
+        db: AsyncSession, artefact_type: str, subject_id: str, slot: int
+    ) -> RevisionThread | None:
+        return (
+            (
+                await db.execute(
+                    select(RevisionThread)
+                    .where(RevisionThread.artefact_type == artefact_type)
+                    .where(RevisionThread.subject_id == subject_id)
+                    .where(RevisionThread.slot == slot)
+                )
+            )
+            .scalars()
+            .first()
+        )
 
     async def get_thread_view(self, *, db: AsyncSession, thread_id: str) -> ThreadView:
         thread = await self._thread_or_error(db=db, thread_id=thread_id)
@@ -200,30 +330,25 @@ class ArtefactRevisionService:
     async def history(
         self, *, db: AsyncSession, artefact_type: str, subject_id: str
     ) -> list[RevisionRecord]:
-        """An artefact's revision turns, oldest first, without opening a thread for it."""
-        thread = (
-            (
-                await db.execute(
-                    select(RevisionThread)
-                    .where(RevisionThread.artefact_type == artefact_type)
-                    .where(RevisionThread.subject_id == subject_id)
-                )
-            )
-            .scalars()
-            .first()
-        )
-        if thread is None:
-            return []
+        """An artefact's revision turns across its chats, oldest first, opening no thread."""
+        ordered = [
+            (turn, thread.slot)
+            for thread in await self._threads(db, artefact_type, subject_id)
+            for turn in await self._turns(db=db, thread=thread)
+        ]
+        # Times are whole seconds, so turns in one second keep their chat's order, then their own.
+        ordered.sort(key=lambda found: (found[0].created_at, found[1], found[0].turn_number))
+        turns = [turn for turn, _ in ordered]
         return [
             RevisionRecord(
-                turn_number=turn.turn_number,
+                turn_number=number,
                 instruction=turn.instruction,
                 summary=turn.summary,
                 result_version_id=turn.result_version_id,
                 created_at=turn.created_at,
                 highlight=turn.highlight,
             )
-            for turn in await self._turns(db=db, thread=thread)
+            for number, turn in enumerate(turns, start=1)
         ]
 
     async def _thread_or_error(self, *, db: AsyncSession, thread_id: str) -> RevisionThread:

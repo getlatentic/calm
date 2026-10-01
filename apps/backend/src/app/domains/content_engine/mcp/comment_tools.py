@@ -53,8 +53,11 @@ def add_comment_tools(
         unit_id: str | None = None,
         path: str | None = None,
         selected_text: str | None = None,
+        chat_id: str | None = None,
     ) -> Payload:
         """Comment on content, to the agent that wrote it; it carries on from where it was.
+
+        Leave out ``chat_id`` to comment in the content's own chat, or name another chat on it.
 
         Name where the comment is with ``unit_id``, the ``path`` of a field in its part and the
         ``selected_text``, or leave them out to comment on the whole. The comment is taken at
@@ -71,13 +74,19 @@ def add_comment_tools(
             )
             by = signed_in.actor.display_name if signed_in.actor is not None else APP
         waiting = comments.take(
-            content_id, Comment(text, _highlight(unit_id, path, selected_text), by)
+            content_id, Comment(text, _highlight(unit_id, path, selected_text), by), chat_id
         )
         return {"content_id": content_id, "accepted": True, "waiting": waiting}
 
     @server.tool()
-    async def conversation_state(content_id: str, ctx: Context) -> Payload:
-        """The conversation about content: its turns, its version, and whether the agent works."""
+    async def conversation_state(
+        content_id: str, ctx: Context, chat_id: str | None = None
+    ) -> Payload:
+        """The conversation about content: its turns, its version, and whether the agent works.
+
+        The turns are those of every chat on the content; whether the agent works is the content's
+        own chat's, or the chat ``chat_id`` names.
+        """
         async with sessions() as db:
             signed_in = await caller(db, ctx.headers)
             service = content()
@@ -88,7 +97,7 @@ def add_comment_tools(
             "content_id": content_id,
             "version": record.version,
             "review_status": record.review_status,
-            **comments.standing(content_id),
+            **comments.standing(content_id, chat_id),
             "turns": [
                 {
                     "turn_number": turn.turn_number,

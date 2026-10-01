@@ -268,10 +268,10 @@ Population — how much of each shape exists:
 
 | Census key | Count | What it counts |
 | --- | --- | --- |
-| `store_protocols` | 11 | `*Store` protocols; `commit`/`rollback` restricted to these by test |
-| `reader_protocols` | 46 | `*Reader` protocols |
-| `bare_name_protocols` | 85 | application protocols carrying no role suffix |
-| `port_modules` | 9 | modules ending `ports.py` |
+| `store_protocols` | 14 | `*Store` protocols; `commit`/`rollback` restricted to these by test |
+| `reader_protocols` | 47 | `*Reader` protocols |
+| `bare_name_protocols` | 94 | application protocols carrying no role suffix |
+| `port_modules` | 11 | modules ending `ports.py` |
 
 Debt — what the vocabulary has not finished:
 
