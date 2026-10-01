@@ -20,6 +20,9 @@
   question in `answer`.
 - Give a `worked_solution` where the answer alone would not show the learner what to do,
   such as a multi-step calculation. Put the working there, never in the question.
-- Practise what the worked examples taught, of the same kind, at the class's level.
+- Practise what the worked examples taught, of the same kind, at the class's level. When the
+  lesson taught a method, such as prime factorisation for the HCF, set questions that use it.
+- Put a calculation's working in `worked_solution`. `answer` holds the answer: the number,
+  the list or the statement the learner compares with.
 - A question that needs a drawing uses one in `figures`. Never put TikZ source in a
   question or an answer.
