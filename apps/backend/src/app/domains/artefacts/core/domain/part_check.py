@@ -71,6 +71,11 @@ class _Check:
         return raw
 
     def entries(self, raw: object, field: PartField, where: str) -> list[object]:
+        if isinstance(raw, str):
+            self.problems.append(
+                f'{where}: must be a list, not text: write each item in square brackets, ["a", "b"]'
+            )
+            return []
         if not isinstance(raw, list) or len(raw) < field.min_items:
             self.problems.append(f"{where}: must be a list{_at_least(field.min_items)}")
             return []
