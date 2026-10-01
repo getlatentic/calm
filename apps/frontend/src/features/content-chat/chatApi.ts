@@ -40,6 +40,16 @@ export const sendMessage = (
     },
   );
 
+/** Stops what the chat's agent is doing and drops the messages waiting. Nothing is saved. */
+export const stopChat = (
+  contentId: string,
+  chatId: string,
+): Promise<{ stopped: boolean; dropped: number }> =>
+  apiFetch<{ stopped: boolean; dropped: number }>(
+    `${chats(contentId)}/${encodeURIComponent(chatId)}/stop`,
+    { method: "POST" },
+  );
+
 /**
  * Follows a chat's stream from the event after `after`, calling `onEvent` for each, until the
  * server ends it, the connection drops, or `signal` aborts.

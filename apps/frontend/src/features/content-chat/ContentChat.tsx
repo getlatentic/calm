@@ -10,6 +10,7 @@ import {
   useContentChats,
   useSendMessage,
   useStartChat,
+  useStopChat,
 } from "./useContentChats";
 
 function Conversation({
@@ -22,6 +23,7 @@ function Conversation({
   const chats = useContentChats(contentId, open);
   const start = useStartChat(contentId);
   const send = useSendMessage(contentId);
+  const stop = useStopChat(contentId);
   const [chosen, setChosen] = useState<string | null>(null);
   const [text, setText] = useState("");
   const list = chats.data ?? [];
@@ -29,10 +31,8 @@ function Conversation({
     chosen && list.some((c) => c.chat_id === chosen)
       ? chosen
       : (list[0]?.chat_id ?? null);
-  const { transcript, queued, addQueued, dropQueued } = useChatTranscript(
-    contentId,
-    open ? chatId : null,
-  );
+  const { transcript, queued, addQueued, dropQueued, clearQueued } =
+    useChatTranscript(contentId, open ? chatId : null);
 
   useEffect(() => {
     if (chatId !== null && chosen === null) setChosen(chatId);
@@ -54,6 +54,11 @@ function Conversation({
   };
 
   const busy = transcript.working || queued.length > 0;
+  const halt = () => {
+    if (chatId === null) return;
+    clearQueued();
+    stop.mutate(chatId);
+  };
   return (
     <div className="flex h-full flex-col gap-3">
       <ChatPicker
@@ -100,9 +105,25 @@ function Conversation({
           aria-label="Message the agent"
           className="w-full border border-(--line) bg-(--surface) p-2 text-sm outline-none focus:border-(--accent)"
         />
-        <Button size="sm" disabled={!text.trim()} onClick={() => void submit()}>
-          {busy ? "Send (queued)" : "Send"}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            disabled={!text.trim()}
+            onClick={() => void submit()}
+          >
+            {busy ? "Send (queued)" : "Send"}
+          </Button>
+          {busy && chatId !== null ? (
+            <Button
+              size="sm"
+              variant="danger"
+              isLoading={stop.isPending}
+              onClick={halt}
+            >
+              Stop
+            </Button>
+          ) : null}
+        </div>
       </div>
     </div>
   );
