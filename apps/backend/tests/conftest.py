@@ -136,6 +136,16 @@ def pytest_sessionfinish() -> None:
 
 
 @pytest.fixture(autouse=True)
+def _kept_agents_in_a_temporary_folder(
+    monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    """A kept agent's home is a folder of the test, never the checkout's."""
+    from app.domains.content_engine.infrastructure.harness import opencode_home
+
+    monkeypatch.setattr(opencode_home, "SESSIONS_DIR", tmp_path_factory.mktemp("kept-agents"))
+
+
+@pytest.fixture(autouse=True)
 def _no_ambient_llm_config(monkeypatch: pytest.MonkeyPatch) -> None:
     """Every test starts with no LLM endpoint, key or model — see ``ROLE_SETTINGS``.
 

@@ -49,7 +49,9 @@ async def test_each_message_saves_the_next_version_of_the_same_content(db: Async
     writer = Messages([("s2", "B, simpler"), ("s1", "A, clearer")])
     engine = Engine(lambda: server_over(db), lambda: writer)
 
-    async with engine.converse(Request(TYPE, plan_version_id=PLAN, content_id=content_id)) as chat:
+    async with engine.converse(
+        Request(TYPE, plan_version_id=PLAN, content_id=content_id), key="T-1"
+    ) as chat:
         first = await chat.say("Simpler s2.")
         second = await chat.say("Clearer s1.")
 
@@ -66,7 +68,9 @@ async def test_a_writer_that_keeps_its_agent_is_opened_once_and_closed_with_the_
     writer = Kept([("s2", "B, simpler"), ("s1", "A, clearer")])
     engine = Engine(lambda: server_over(db), lambda: writer)
 
-    async with engine.converse(Request(TYPE, plan_version_id=PLAN, content_id=content_id)) as chat:
+    async with engine.converse(
+        Request(TYPE, plan_version_id=PLAN, content_id=content_id), key="T-1"
+    ) as chat:
         await chat.say("Simpler s2.")
         await chat.say("Clearer s1.")
         assert writer.events == ["opened"]
@@ -79,7 +83,7 @@ async def test_a_conversation_is_about_content_that_exists(db: AsyncSession) -> 
     engine = engine_over(db, ScriptedWriter({}))
 
     with pytest.raises(EngineRefusedError, match="content that exists"):
-        async with engine.converse(Request(TYPE, plan_version_id=PLAN)):
+        async with engine.converse(Request(TYPE, plan_version_id=PLAN), key="T-1"):
             pass
 
 
@@ -129,7 +133,7 @@ async def test_opencode_keeps_one_session_so_a_message_continues_from_the_last(
         model = Model("stub-model", base_url, "k")
         engine = Engine(lambda: server_over(db), lambda: OpenCodeWriter(model))
         request = Request(TYPE, plan_version_id=PLAN, content_id=content_id)
-        async with engine.converse(request) as chat:
+        async with engine.converse(request, key="T-1") as chat:
             first = await chat.say("Simpler s2.")
             second = await chat.say("Clearer s1.")
 
@@ -148,3 +152,34 @@ async def test_opencode_keeps_one_session_so_a_message_continues_from_the_last(
         m["role"] == "assistant" and "Simplified s2." in message_text(m)
         for m in second_turn["messages"]
     )
+
+
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="npm i -g opencode-ai@1.18.32")
+async def test_a_conversation_opened_again_continues_the_session_the_last_one_left(
+    db: AsyncSession,
+) -> None:
+    await seed_lesson(db)
+    content_id = await _first_version(db)
+    script = _plan(
+        [[("s2", "B, simpler")], [("s1", "A, clearer")]], ["Simplified s2.", "Clarified s1."]
+    )
+    with stub_model(script) as (stub, base_url):
+        model = Model("stub-model", base_url, "k")
+        engine = Engine(lambda: server_over(db), lambda: OpenCodeWriter(model))
+        request = Request(TYPE, plan_version_id=PLAN, content_id=content_id)
+        async with engine.converse(request, key="T-1") as chat:
+            await chat.say("Simpler s2.", "1. asked: shorter")
+        async with engine.converse(request, key="T-1") as chat:
+            second = await chat.say("Clearer s1.", "1. asked: shorter\n2. asked: Simpler s2.")
+
+    assert second.summary == "Clarified s1."
+    assert await _titles(db, content_id) == (3, ["A, clearer", "B, simpler"])
+    resumed = next(
+        body
+        for body in stub.requests
+        if sum(1 for m in body["messages"] if m["role"] == "user") == 2
+    )
+    users = [message_text(m) for m in resumed["messages"] if m["role"] == "user"]
+    assert "## lesson" in users[0] and "## lesson" not in users[1]
+    assert "1. asked: shorter" in users[0] and "asked:" not in users[1]
+    assert "Clearer s1." in users[1]

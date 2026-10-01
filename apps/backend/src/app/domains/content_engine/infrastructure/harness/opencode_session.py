@@ -11,9 +11,14 @@ import asyncio
 import json
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import httpx
 
+from app.domains.content_engine.infrastructure.harness.opencode_home import (
+    remember_session,
+    remembered_session,
+)
 from app.shared.json_types import JsonObject
 
 #: A run is bounded by its step limit and each model call's own timeout, not by this.
@@ -84,13 +89,26 @@ class Session:
     http: httpx.AsyncClient
     id: str
     model: Model
+    #: Whether the session is one an earlier server opened, with its history.
+    resumed: bool = False
 
     @classmethod
-    async def open(cls, http: httpx.AsyncClient, model: Model) -> Session:
+    async def open(
+        cls, http: httpx.AsyncClient, model: Model, *, kept: Path | None = None
+    ) -> Session:
+        """A session on the server: the one ``kept`` holds if the server has it, else a new one."""
+        if kept is not None and (earlier := remembered_session(kept)) is not None:
+            found = await http.get(f"/session/{earlier}")
+            if found.status_code == httpx.codes.OK:
+                remember_session(kept, earlier)
+                return cls(http, earlier, model, resumed=True)
         # A session opened with a title of its own is not given one by another model call.
         opened = await http.post("/session", json={"title": "engine run"})
         opened.raise_for_status()
-        return cls(http, str(opened.json()["id"]), model)
+        session_id = str(opened.json()["id"])
+        if kept is not None:
+            remember_session(kept, session_id)
+        return cls(http, session_id, model)
 
     async def run(self, text: str, *, format: JsonObject | None = None) -> tuple[JsonObject, Steps]:
         """Run the agent on ``text`` to the end: its last message, and every step it took."""

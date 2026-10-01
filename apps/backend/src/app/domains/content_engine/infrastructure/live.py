@@ -1,9 +1,11 @@
 """The conversations that are open, by the thread each belongs to.
 
 A conversation stays open after its last message, so the next one continues it, and it is closed
-when it has been idle a while, when another needs its place, and when the app stops. Each is
-owned by a task of its own: the connections and the agent it holds are closed by the task that
-opened them, and the messages reach that task through a queue.
+when it has been idle a while, when another needs its place, and when the app stops. Closing
+frees the agent's process, not its history: a writer that keeps its history under the thread's key
+continues it when the conversation is opened again. Each conversation is owned by a task of its
+own: the connections and the agent it holds are closed by the task that opened them, and the
+messages reach that task through a queue.
 """
 
 from __future__ import annotations
@@ -25,7 +27,7 @@ from app.domains.content_engine.infrastructure.engine import (
 from app.domains.content_engine.infrastructure.tools import ExternalServerError
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError
 
-#: How many conversations may be open at once: each holds an agent process and its workspace.
+#: How many conversations may be open at once: each holds an agent process.
 LIMIT = 3
 #: How long a conversation stays open with no message.
 IDLE_SECONDS = 600.0
@@ -41,16 +43,11 @@ _RECOVERABLE = (
 
 
 class Speaker(Protocol):
-    """What the registry needs of a conversation: it says a message, and may remember."""
+    """What the registry needs of a conversation: it says a message, given what came before."""
 
-    #: Whether it keeps what was said, so a message need not repeat what came before it.
-    remembers: bool
-
-    async def say(self, message: str) -> Built: ...
+    async def say(self, message: str, earlier: str = "") -> Built: ...
 
 
-#: Makes the message to say, given the conversation and whether it has just been opened.
-Message = Callable[[Speaker, bool], str]
 Opener = Callable[[], AbstractAsyncContextManager[Speaker]]
 
 
@@ -64,7 +61,8 @@ class _ClosedError(RuntimeError):
 
 @dataclass
 class _Pending:
-    message: Message
+    message: str
+    earlier: str
     done: asyncio.Future[Built] = field(
         default_factory=lambda: asyncio.get_running_loop().create_future()
     )
@@ -94,7 +92,6 @@ class _Live:
             self._refuse(_ClosedError("the conversation closed"))
 
     async def _serve(self, speaker: Speaker) -> None:
-        first = True
         while True:
             try:
                 pending = await asyncio.wait_for(self.inbox.get(), self._idle)
@@ -104,7 +101,7 @@ class _Live:
                 return
             self.working = True
             try:
-                built = await speaker.say(pending.message(speaker, first))
+                built = await speaker.say(pending.message, pending.earlier)
             except _RECOVERABLE as error:
                 self._answer(pending, error=error)
             except Exception as error:  # noqa: BLE001  (a broken conversation is closed)
@@ -115,7 +112,6 @@ class _Live:
             finally:
                 self.working = False
                 self.used = monotonic()
-            first = False
 
     @staticmethod
     def _answer(
@@ -147,11 +143,14 @@ class LiveConversations:
     def is_open(self, key: str) -> bool:
         return key in self._live
 
-    async def say(self, key: str, opener: Opener, message: Message) -> Built:
-        """Say ``message`` in the conversation of ``key``, opened with ``opener`` if it is not."""
+    async def say(self, key: str, opener: Opener, message: str, earlier: str = "") -> Built:
+        """Say ``message`` in the conversation of ``key``, opened with ``opener`` if it is not.
+
+        ``earlier`` is what came before it, for an agent opened new that has not heard it.
+        """
         for _ in range(2):
             live = await self._for(key, opener)
-            pending = _Pending(message)
+            pending = _Pending(message, earlier)
             live.inbox.put_nowait(pending)
             try:
                 return await pending.done
