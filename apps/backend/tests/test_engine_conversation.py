@@ -283,3 +283,36 @@ async def test_what_an_opencode_writer_does_reaches_the_tap_of_the_message_it_an
         ("add_part", "completed", "s2"),
     ]
     assert said == ["Wrote both steps."]
+
+
+class _AlwaysFinds:
+    """A second reader that always finds a fault in whatever part it is given."""
+
+    def __init__(self) -> None:
+        self.checked: list[str] = []
+
+    async def errors(self, brief, unit, part):  # type: ignore[no-untyped-def]
+        self.checked.append(str(part["title"]))
+        return ["this part is wrong."]
+
+
+async def test_a_revision_is_checked_only_where_it_changed_so_asking_for_nothing_changes_nothing(
+    db: AsyncSession,
+) -> None:
+    await seed_lesson(db)
+    content_id = await _first_version(db)
+    asks_nothing, asks_for_s2 = Messages([("s2", "B")]), Messages([("s2", "B, simpler")] * 4)
+    checker = _AlwaysFinds()
+
+    async def revise(writer: Messages) -> Any:
+        engine = Engine(lambda: server_over(db), lambda: writer, lambda: checker)
+        request = Request(TYPE, plan_version_id=PLAN, content_id=content_id)
+        async with engine.converse(request, key="T-1") as chat:
+            return await chat.say("Look at it.")
+
+    same = await revise(asks_nothing)
+    changed = await revise(asks_for_s2)
+
+    assert (same.changed, len(asks_nothing.heard)) == (False, 1)
+    assert "A" not in checker.checked and "B, simpler" in checker.checked
+    assert changed.changed is True and len(asks_for_s2.heard) > 1
