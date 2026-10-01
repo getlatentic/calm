@@ -52,7 +52,7 @@ from tests.openai_stub import answer, stub_model, tool_call
 pytestmark = [
     pytest.mark.asyncio,
     pytest.mark.skipif(
-        shutil.which("pi") is None, reason="npm i -g @earendil-works/pi-coding-agent@0.77.0"
+        shutil.which("pi") is None, reason="npm i -g @earendil-works/pi-coding-agent@0.99.1"
     ),
 ]
 
@@ -91,11 +91,11 @@ async def test_pi_writes_and_checks_a_draft_through_the_engine(db: AsyncSession)
     checks = [body for body in stub.requests if _system(body) == CHECKER_PROMPT]
     assert (len(writes), len(checks), len(stub.requests)) == (4, 2, 6)
     assert _tools(writes[0]) == [
-        "engine_add_part",
-        "engine_read_draft",
-        "engine_revise_part",
+        "mcp__engine__add_part",
+        "mcp__engine__read_draft",
+        "mcp__engine__revise_part",
     ]
-    assert _tools(checks[0]) == ["answer_give_verdict"]
+    assert _tools(checks[0]) == ["mcp__answer__give_verdict"]
     assert "examples: is required" in tool_replies(writes)[0]
     assert [event["token_usage"]["input_tokens"] for event in log.events] == [120] * 6
 
@@ -216,9 +216,9 @@ async def test_native_skills_are_files_pi_lists_and_reads_not_text_in_the_brief(
     listed = _system(writes[0])[len(NATIVE_SKILLS_WRITER_PROMPT) :]
     assert "<name>show-the-working</name>" in listed
     assert _tools(writes[0]) == [
-        "engine_add_part",
-        "engine_read_draft",
-        "engine_revise_part",
+        "mcp__engine__add_part",
+        "mcp__engine__read_draft",
+        "mcp__engine__revise_part",
         "read",
     ]
     assert "Work every example line by line" not in str(writes[0]["messages"])
@@ -288,7 +288,7 @@ async def test_pi_reaches_an_external_tool_the_type_lists_and_never_sees_its_tok
             async with mounted(spec.mcp, {"MATHS_TOKEN": "s3cret-token"}) as sources:
                 yield sources
 
-        script = calls_first("engine_maths__solve", {"number": 21})
+        script = calls_first("mcp__engine__maths__solve", {"number": 21})
         with stub_model(script) as (stub, base_url):
             model = PiModel("stub-model", base_url, "k")
             engine = Engine(
@@ -300,7 +300,7 @@ async def test_pi_reaches_an_external_tool_the_type_lists_and_never_sees_its_tok
             built = await engine.build(Request(type=TYPE, plan_version_id=PLAN))
 
     assert built.summary == SUMMARY
-    writes = [body for body in stub.requests if "engine_maths__solve" in _tools(body)]
+    writes = [body for body in stub.requests if "mcp__engine__maths__solve" in _tools(body)]
     assert writes
     assert any("the answer is 42" in text for text in tool_replies(stub.requests))
     assert "s3cret-token" not in json.dumps(stub.requests)
