@@ -1,69 +1,89 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
-import { RevisionSummary } from "@/shared/components/renderer/RevisionSummary";
 import { Button } from "@/shared/components/ui/Button";
 import { Drawer } from "@/shared/components/ui/Drawer";
 
-import type { Bubble } from "./chatState";
-import { useContentChat } from "./useContentChat";
+import { ChatPicker } from "./ChatPicker";
+import { ChatTranscript } from "./ChatTranscript";
+import { useChatTranscript } from "./useChatTranscript";
+import {
+  useContentChats,
+  useSendMessage,
+  useStartChat,
+} from "./useContentChats";
 
-const STYLE: Record<Bubble["from"], string> = {
-  teacher: "ml-8 border border-(--line) bg-(--accent-soft) text-(--ink)",
-  agent: "mr-8 border border-(--line) bg-(--surface) text-(--ink)",
-  status: "text-center text-xs text-(--muted)",
-  error: "border border-[#e7c9c5] bg-(--danger-tint) text-(--danger-ink)",
-};
-
-function Line({ bubble }: { bubble: Bubble }) {
-  return (
-    <li className={`px-3 py-2 text-sm ${STYLE[bubble.from]}`}>
-      {bubble.pointed ? (
-        <p className="mb-1 border-l-2 border-(--accent) pl-2 text-xs text-(--muted)">
-          {bubble.pointed}
-        </p>
-      ) : null}
-      {bubble.from === "agent" ? (
-        <RevisionSummary text={bubble.text} />
-      ) : (
-        <span className="whitespace-pre-wrap">{bubble.text}</span>
-      )}
-    </li>
-  );
-}
-
-function Conversation({ contentId, open }: { contentId: string; open: boolean }) {
-  const chat = useContentChat(contentId, open);
+function Conversation({
+  contentId,
+  open,
+}: {
+  contentId: string;
+  open: boolean;
+}) {
+  const chats = useContentChats(contentId, open);
+  const start = useStartChat(contentId);
+  const send = useSendMessage(contentId);
+  const [chosen, setChosen] = useState<string | null>(null);
   const [text, setText] = useState("");
-  const end = useRef<HTMLDivElement>(null);
+  const list = chats.data ?? [];
+  const chatId =
+    chosen && list.some((c) => c.chat_id === chosen)
+      ? chosen
+      : (list[0]?.chat_id ?? null);
+  const { transcript, queued, addQueued, dropQueued } = useChatTranscript(
+    contentId,
+    open ? chatId : null,
+  );
 
   useEffect(() => {
-    end.current?.scrollIntoView?.({ block: "end" });
-  }, [chat.bubbles.length]);
+    if (chatId !== null && chosen === null) setChosen(chatId);
+  }, [chatId, chosen]);
 
-  const submit = () => {
-    const comment = text.trim();
-    if (!comment) return;
-    chat.send(comment, { onSuccess: () => setText("") });
+  const submit = async () => {
+    const message = text.trim();
+    if (!message) return;
+    setText("");
+    addQueued(message);
+    try {
+      const target = chatId ?? (await start.mutateAsync(undefined)).chat_id;
+      setChosen(target);
+      await send.mutateAsync({ chatId: target, text: message });
+    } catch {
+      dropQueued(message);
+      setText(message);
+    }
   };
 
+  const busy = transcript.working || queued.length > 0;
   return (
     <div className="flex h-full flex-col gap-3">
-      <ul className="flex-1 space-y-2 overflow-y-auto" aria-live="polite">
-        {chat.isLoading ? <li className="text-xs text-(--muted)">Loading…</li> : null}
-        {chat.isError ? (
-          <li className="text-xs text-(--danger-ink)">The conversation could not be read.</li>
-        ) : null}
-        {!chat.isLoading && chat.bubbles.length === 0 ? (
-          <li className="text-xs text-(--muted)">
-            Say what to change. The agent that wrote this carries on from where it was.
-          </li>
-        ) : null}
-        {chat.bubbles.map((bubble) => (
-          <Line key={bubble.id} bubble={bubble} />
-        ))}
-        <div ref={end} />
-      </ul>
-      {chat.sendError ? <p className="text-xs text-(--danger-ink)">{chat.sendError}</p> : null}
+      <ChatPicker
+        chats={list}
+        selected={chatId}
+        onSelect={setChosen}
+        onStart={() =>
+          start.mutate(undefined, {
+            onSuccess: (chat) => setChosen(chat.chat_id),
+          })
+        }
+        starting={start.isPending}
+      />
+      {chats.isError ? (
+        <p className="text-xs text-(--danger-ink)">
+          The chats could not be read.
+        </p>
+      ) : null}
+      {chatId === null && !chats.isLoading ? (
+        <p className="text-xs text-(--muted)">
+          Say what to change. The agent that wrote this carries on from where it
+          was.
+        </p>
+      ) : null}
+      <ChatTranscript transcript={transcript} queued={queued} />
+      {send.isError || start.isError ? (
+        <p className="text-xs text-(--danger-ink)">
+          The message was refused. Try again.
+        </p>
+      ) : null}
       <div className="space-y-2">
         <textarea
           value={text}
@@ -73,22 +93,22 @@ function Conversation({ contentId, open }: { contentId: string; open: boolean })
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey) {
               event.preventDefault();
-              submit();
+              void submit();
             }
           }}
           placeholder="Message the agent"
           aria-label="Message the agent"
           className="w-full border border-(--line) bg-(--surface) p-2 text-sm outline-none focus:border-(--accent)"
         />
-        <Button size="sm" isLoading={chat.sending} disabled={!text.trim()} onClick={submit}>
-          {chat.working ? "Send (queued)" : "Send"}
+        <Button size="sm" disabled={!text.trim()} onClick={() => void submit()}>
+          {busy ? "Send (queued)" : "Send"}
         </Button>
       </div>
     </div>
   );
 }
 
-/** A button that opens the chat about one piece of content, for any type of content. */
+/** A button that opens the chats about one piece of content, for any type of content. */
 export function ContentChat({ contentId }: { contentId: string }) {
   const [open, setOpen] = useState(false);
   return (
@@ -96,7 +116,13 @@ export function ContentChat({ contentId }: { contentId: string }) {
       <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
         Chat with the agent
       </Button>
-      <Drawer open={open} onClose={() => setOpen(false)} title="Chat" side="right">
+      <Drawer
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Chat"
+        side="right"
+        width="w-[560px] max-w-[94vw]"
+      >
         <Conversation contentId={contentId} open={open} />
       </Drawer>
     </>
