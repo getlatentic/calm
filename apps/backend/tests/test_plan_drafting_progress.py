@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
+import pytest
+
 from app.domains.artefacts.types.lesson_plan.application.drafting_progress import (
     MAX_LINES,
     lines_after,
 )
 from app.domains.artefacts.types.lesson_plan.jobs import drafting_channel
-from app.domains.content_engine.infrastructure.progress_tap import line_of
+from app.domains.content_engine.infrastructure.progress_tap import ProgressTap
 from app.domains.content_engine.infrastructure.tap import ChatEvent
+from app.infra import progress
 
 
 def _event(kind: str, text: str) -> dict[str, object]:
-    return {"kind": kind, "text": text}
+    return {"kind": kind, "data": {"text": text}}
 
 
 def test_a_lessons_channel_is_the_same_for_both_spellings_of_its_id() -> None:
@@ -54,22 +57,27 @@ def test_a_long_run_returns_its_latest_lines() -> None:
     assert found[-1][0] == MAX_LINES + 19
 
 
-def test_a_tool_is_shown_as_the_step_it_took() -> None:
-    lesson = ChatEvent("tool", {"tool": "add_part", "status": "completed", "unit_id": "lesson"})
-    objective = ChatEvent("tool", {"tool": "revise_part", "unit_id": "jss1-math-po01"})
+@pytest.mark.asyncio
+async def test_the_agents_words_and_tools_are_published_as_the_chat_keeps_them(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    published: list[tuple[str, dict[str, object]]] = []
+    monkeypatch.setattr(
+        progress, "publish", lambda channel, event: published.append((channel, event))
+    )
+    tap = ProgressTap("lesson-draft:x")
 
-    assert line_of(lesson) == "Wrote the lesson's own part"
-    assert line_of(objective) == "Corrected an objective's part"
-    assert line_of(ChatEvent("tool", {"tool": "read_draft"})) == "Read the draft back"
+    await tap.start()
+    await tap.emit(ChatEvent("agent_text", {"text": "Reading the records"}))
+    await tap.emit(ChatEvent("tool", {"tool": "add_part", "unit_id": "lesson"}))
+    await tap.emit(ChatEvent("working_on", {"tool": "add_part"}))
+    await tap.emit(ChatEvent("turn_done", {}))
 
-
-def test_the_agents_own_words_are_not_a_step() -> None:
-    assert line_of(ChatEvent("agent_text", {"text": "We need to produce parts"})) is None
-
-
-def test_what_a_page_does_not_follow_is_left_out() -> None:
-    assert line_of(ChatEvent("working_on", {"tool": "add_part"})) is None
-    assert line_of(ChatEvent("turn_done", {})) is None
+    assert [event for _, event in published] == [
+        {"kind": "start", "data": {}},
+        {"kind": "agent_text", "data": {"text": "Reading the records"}},
+        {"kind": "tool", "data": {"tool": "add_part", "unit_id": "lesson"}},
+    ]
 
 
 def test_a_lesson_that_is_not_a_lesson_period_has_no_progress(monkeypatch) -> None:  # type: ignore[no-untyped-def]

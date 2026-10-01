@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.domains.artefacts.core.domain.types import ArtefactType
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import SessionPlan
+from app.shared.json_types import JsonObject
 from app.shared.schema_base import StrictRequest, UtcDatetime
 
 
@@ -16,11 +17,11 @@ class PlanGenerateRequest(StrictRequest):
 
 
 class ProgressLine(BaseModel):
-    """One thing the agent drafting a plan did, in the order it did it."""
+    """One thing the agent drafting a plan said or did, as the chat keeps it."""
 
     id: int
     kind: str
-    text: str
+    data: JsonObject
 
 
 class DraftingProgress(BaseModel):

@@ -6,8 +6,8 @@ from collections.abc import Sequence
 
 from app.shared.json_types import JsonObject
 
-#: The most lines of an agent's work one read returns.
-MAX_LINES = 60
+#: The most events of an agent's work one read returns.
+MAX_LINES = 300
 
 
 def lines_after(
