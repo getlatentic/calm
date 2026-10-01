@@ -6,6 +6,8 @@ import { RevisionSummary } from "@/shared/components/renderer/RevisionSummary";
 import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
 
+import { ContentChat } from "@/features/content-chat/ContentChat";
+
 import { ContentView } from "../components/ContentView";
 import {
   useApproveContent,
@@ -159,6 +161,7 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
           </p>
           {grounding ? <p className="text-xs text-(--muted)">{grounding}</p> : null}
         </header>
+        {item.read_only ? null : <ContentChat contentId={item.id} />}
         <ContentView item={item} />
       </div>
       <aside className="space-y-4">
