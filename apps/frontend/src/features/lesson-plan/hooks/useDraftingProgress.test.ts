@@ -20,6 +20,12 @@ describe("appendLines", () => {
       .toEqual([1, 2, 3]);
   });
 
+  it("drops what came before a run that starts", () => {
+    const start: ProgressLine = { id: 5, kind: "start", text: "Started" };
+
+    expect(appendLines([line(1), line(2)], [start, line(6)]).map((l) => l.id)).toEqual([5, 6]);
+  });
+
   it("keeps only the latest few", () => {
     const many = Array.from({ length: 20 }, (_, index) => line(index + 1));
 

@@ -24,13 +24,19 @@ export function stepsOf(lines: readonly { id: number; text: string }[]): Step[] 
   return steps;
 }
 
-/** The lines already read with the fresh ones after them, newest last, none twice. */
+/**
+ * The lines already read with the fresh ones after them, newest last, none twice. A run that
+ * starts is not a continuation of the one before, so what came before its start is dropped.
+ */
 export function appendLines(
   kept: ProgressLine[],
   fresh: ProgressLine[],
 ): ProgressLine[] {
   const seen = new Set(kept.map((line) => line.id));
-  return [...kept, ...fresh.filter((line) => !seen.has(line.id))].slice(-KEPT);
+  const added = fresh.filter((line) => !seen.has(line.id));
+  const starts = added.map((line) => line.kind).lastIndexOf("start");
+  const lines = starts < 0 ? [...kept, ...added] : added.slice(starts);
+  return lines.slice(-KEPT);
 }
 
 /**
