@@ -17,6 +17,7 @@ from app.domains.assessments.application.service import (
     AssessmentApplicationService,
 )
 from app.domains.content.application.errors import ContentError
+from app.shared.json_types import JsonObject
 
 
 class LifecycleApprover:
@@ -70,6 +71,7 @@ class RevisionConversation:
         subject_id: str,
         feedback: str,
         requested_by: str | None,
+        highlight: JsonObject | None = None,
     ) -> RevisionRecord:
         from app.domains.artefact_revision.infrastructure.wiring import (
             build_artefact_revision_service,
@@ -81,7 +83,10 @@ class RevisionConversation:
                 db=db, artefact_type=stored_type, subject_id=subject_id, created_by=requested_by
             )
             turn, _outcome = await service.submit_turn(
-                db=db, thread_id=thread.revision_thread_id, instruction=feedback, highlight=None
+                db=db,
+                thread_id=thread.revision_thread_id,
+                instruction=feedback,
+                highlight=highlight,
             )
         except ArtefactRevisionError as error:
             raise ContentError(error.status_code, error.detail) from error
@@ -91,6 +96,7 @@ class RevisionConversation:
             summary=turn.summary,
             result_version_id=turn.result_version_id,
             created_at=turn.created_at,
+            highlight=turn.highlight,
         )
 
     async def history(

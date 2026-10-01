@@ -33,6 +33,8 @@ class RevisionRecord:
     summary: str | None
     result_version_id: str | None
     created_at: datetime
+    #: Where the teacher pointed, when they did: unit, path and the selected text.
+    highlight: JsonObject | None = None
 
 
 @dataclass(frozen=True)
@@ -207,6 +209,7 @@ class ArtefactRevisionService:
                 summary=turn.summary,
                 result_version_id=turn.result_version_id,
                 created_at=turn.created_at,
+                highlight=turn.highlight,
             )
             for turn in await self._turns(db=db, thread=thread)
         ]

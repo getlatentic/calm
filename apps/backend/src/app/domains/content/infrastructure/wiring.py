@@ -31,6 +31,7 @@ from app.domains.content.infrastructure.review import (
     LifecycleApprover,
     RevisionConversation,
 )
+from app.domains.content_engine.application.comments import CommentDesk
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.engine import Engine
 from app.domains.content_engine.infrastructure.generator import EngineGenerator
@@ -59,12 +60,17 @@ def content_kinds(records: ContentRecords) -> dict[str, ContentKind]:
     }
 
 
+#: The comments on content that the agent that wrote it is working on, for as long as the app runs.
+COMMENT_DESK = CommentDesk(lambda: build_content_service(), AsyncSessionLocal)
+
+
 def build_content_mcp_server() -> MCPServer:
     return build_content_mcp(
         drafting=build_drafting_service,
         content=build_content_service,
         catalogue=build_content_catalogue,
         sessions=AsyncSessionLocal,
+        comments=COMMENT_DESK,
     )
 
 

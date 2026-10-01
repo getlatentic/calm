@@ -11,7 +11,7 @@ from fastapi import FastAPI
 from app.config import CONFIG
 from app.db.default_school import ensure_default_school
 from app.db.session import AsyncSessionLocal
-from app.domains.content.infrastructure.wiring import LIVE_CONVERSATIONS
+from app.domains.content.infrastructure.wiring import COMMENT_DESK, LIVE_CONVERSATIONS
 from app.infra.jobs.claims import JobClaims, this_runner
 from app.infra.jobs.runner import Runner
 
@@ -32,6 +32,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     running = asyncio.create_task(runner.run())
     async with app.state.content_mcp.session_manager.run():
         yield
+    await COMMENT_DESK.close()
     await LIVE_CONVERSATIONS.close_all()
     runner.stop()
     await running

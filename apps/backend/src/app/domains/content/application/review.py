@@ -7,6 +7,7 @@ from typing import Protocol
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.service import RevisionRecord
+from app.shared.json_types import JsonObject
 
 
 class Approver(Protocol):
@@ -41,6 +42,7 @@ class Revisions(Protocol):
         subject_id: str,
         feedback: str,
         requested_by: str | None,
+        highlight: JsonObject | None = None,
     ) -> RevisionRecord: ...
 
     async def history(

@@ -79,14 +79,19 @@ async def caller(db: AsyncSession, headers: Mapping[str, str] | None) -> Caller:
 
 
 async def permit(
-    db: AsyncSession, caller: Caller, act: str, *, plan_version_id: str | None = None
+    db: AsyncSession,
+    caller: Caller,
+    act: str,
+    *,
+    plan_version_id: str | None = None,
+    obj: str = "content:*",
 ) -> None:
     """Refuse what the caller's role or classes do not allow."""
     actor = caller.actor
     if actor is None:
         return
     try:
-        await enforce(actor, obj="content:*", act=act, db=db)
+        await enforce(actor, obj=obj, act=act, db=db)
     except HTTPException as error:
         raise PermissionRefusedError(str(error.detail)) from error
     if (

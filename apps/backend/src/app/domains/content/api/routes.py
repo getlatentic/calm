@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
+from app.domains.artefact_revision.api.schemas import RevisionHighlight
 from app.domains.artefact_revision.application.service import RevisionRecord
 from app.domains.artefacts.core.application.ports import Approval
 from app.domains.artefacts.types.lesson_plan.application.ownership import (
@@ -84,6 +85,9 @@ def _revision(record: RevisionRecord) -> RevisionResponse:
         feedback=record.instruction,
         summary=record.summary,
         created_at=record.created_at,
+        highlight=(
+            RevisionHighlight.model_validate(record.highlight) if record.highlight else None
+        ),
     )
 
 
@@ -277,7 +281,11 @@ async def revise_content(
     await _owned_record(actor, db, content_id)
     try:
         revision = await build_content_service().revise(
-            db, content_id=content_id, feedback=body.feedback, requested_by=actor.display_name
+            db,
+            content_id=content_id,
+            feedback=body.feedback,
+            requested_by=actor.display_name,
+            highlight=body.highlight.model_dump(exclude_none=True) if body.highlight else None,
         )
     except ContentError as error:
         _raise(error)
