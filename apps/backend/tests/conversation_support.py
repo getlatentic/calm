@@ -30,17 +30,30 @@ class Messages:
 
 
 class Kept(Messages):
-    """A writer that keeps its agent: it is opened once for the conversation and closed once."""
+    """A writer that keeps its agent: it is opened once for the conversation and closed once.
 
-    def __init__(self, titles: list[tuple[str, str]]) -> None:
+    With ``resumed`` its agent is one an earlier conversation opened, already briefed.
+    """
+
+    def __init__(self, titles: list[tuple[str, str]], *, resumed: bool = False) -> None:
         super().__init__(titles)
         self.events: list[str] = []
+        self.keys: list[str] = []
+        self.briefed = resumed
+
+    async def write(
+        self, client: Client, draft: JsonObject, lesson: JsonObject, *, feedback: str
+    ) -> str:
+        summary = await super().write(client, draft, lesson, feedback=feedback)
+        self.briefed = True
+        return summary
 
     @asynccontextmanager
     async def keep(
-        self, client: Client, draft: JsonObject, lesson: JsonObject
+        self, client: Client, draft: JsonObject, lesson: JsonObject, *, key: str
     ) -> AsyncIterator[Kept]:
         self.events.append("opened")
+        self.keys.append(key)
         try:
             yield self
         finally:

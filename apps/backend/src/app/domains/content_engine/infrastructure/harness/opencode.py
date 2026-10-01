@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from pathlib import Path
 
 from mcp import Client
 
@@ -30,6 +31,7 @@ from app.domains.content_engine.infrastructure.harness.brief import (
     writer_message,
     written_answer,
 )
+from app.domains.content_engine.infrastructure.harness.opencode_home import home_of
 from app.domains.content_engine.infrastructure.harness.opencode_server import Agent, served
 from app.domains.content_engine.infrastructure.harness.opencode_session import (
     Model,
@@ -160,7 +162,9 @@ class OpenCodeWriter(_Recorded):
         return writer_message(given, lesson, feedback, entry=entry)
 
     @asynccontextmanager
-    async def _served(self, client: Client, prepared: _Prepared) -> AsyncIterator[Session]:
+    async def _served(
+        self, client: Client, prepared: _Prepared, kept: Path | None = None
+    ) -> AsyncIterator[Session]:
         async with relayed(client, skills_hidden=self._native_skills) as relay:
             mcp: JsonObject = {
                 "type": "remote",
@@ -170,7 +174,7 @@ class OpenCodeWriter(_Recorded):
             }
             token = {"ENGINE_RELAY_TOKEN": relay.token}
             async with served(
-                self._model, prepared.agent, mcp=mcp, env=token, skills=prepared.skills
+                self._model, prepared.agent, mcp=mcp, env=token, skills=prepared.skills, kept=kept
             ) as session:
                 yield session
 
@@ -191,15 +195,16 @@ class OpenCodeWriter(_Recorded):
 
     @asynccontextmanager
     async def keep(
-        self, client: Client, draft: JsonObject, lesson: JsonObject
+        self, client: Client, draft: JsonObject, lesson: JsonObject, *, key: str
     ) -> AsyncIterator[_KeptWriter]:
         """One agent for several messages: the first brings the brief, the rest only the news.
 
-        The agent, its workspace and its relay stay until the block ends, and OpenCode keeps
-        the session's history, so each message continues from the last.
+        The agent and its relay stay until the block ends. OpenCode keeps the session's history
+        in the folders kept under ``key``, so each message continues from the last, including
+        the first message after the agent was closed and opened again.
         """
         prepared = await self._prepare(client, draft)
-        async with self._served(client, prepared) as session:
+        async with self._served(client, prepared, home_of(key)) as session:
             yield _KeptWriter(self, session, prepared)
 
 
@@ -210,17 +215,18 @@ class _KeptWriter:
         self._owner = owner
         self._session = session
         self._prepared = prepared
-        self._briefed = False
+        #: Whether the agent has its brief and what came after: it has spoken, or is resumed.
+        self.briefed = session.resumed
 
     async def write(
         self, client: Client, draft: JsonObject, lesson: JsonObject, *, feedback: str
     ) -> str:
         text = (
             follow_up_message(draft, feedback)
-            if self._briefed
+            if self.briefed
             else self._owner._opening(draft, lesson, feedback, self._prepared.entry)
         )
-        self._briefed = True
+        self.briefed = True
         reply, steps = await self._session.run(text)
         return self._owner._outcome(reply, steps, self._prepared)
 

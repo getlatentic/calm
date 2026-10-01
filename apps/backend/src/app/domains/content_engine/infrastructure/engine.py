@@ -107,16 +107,24 @@ class Writer(Protocol):
 
 
 @runtime_checkable
+class Kept(Writer, Protocol):
+    """A writer whose agent persists: it knows whether it has been told the brief and the thread."""
+
+    briefed: bool
+
+
+@runtime_checkable
 class Resident(Protocol):
     """A writer that can keep its agent, and so its history, across messages.
 
     ``keep`` opens the agent for the draft and lesson it is given and yields a writer whose
-    every ``write`` goes to that one agent, which is closed when the block ends.
+    every ``write`` goes to that one agent, which is closed when the block ends. The agent's
+    history is kept under ``key``, so an agent opened again under the same key continues it.
     """
 
     def keep(
-        self, client: Client, draft: JsonObject, lesson: JsonObject
-    ) -> AbstractAsyncContextManager[Writer]: ...
+        self, client: Client, draft: JsonObject, lesson: JsonObject, *, key: str
+    ) -> AbstractAsyncContextManager[Kept]: ...
 
 
 class Checker(Protocol):
@@ -170,19 +178,20 @@ class Engine:
 
     @asynccontextmanager
     async def converse(
-        self, request: Request, *, for_teacher: str | None = None
+        self, request: Request, *, key: str, for_teacher: str | None = None
     ) -> AsyncIterator[Conversation]:
         """Content kept open with one writer, to be revised a message at a time.
 
-        ``request.content_id`` names the content. A message that fails is raised by ``say``
-        inside this block, and a block that lets it leave would raise it as a group of errors,
-        so the caller handles it there.
+        ``request.content_id`` names the content, and ``key`` the conversation: a writer that
+        keeps its history under the key continues it when a conversation is opened again. A
+        message that fails is raised by ``say`` inside this block, and a block that lets it leave
+        would raise it as a group of errors, so the caller handles it there.
         """
         if request.content_id is None:
             raise EngineRefusedError("a conversation is about content that exists")
         with as_the_app(for_teacher):
             async with Client(self._server()) as client, AsyncExitStack() as stack:
-                yield Conversation(self, client, stack, request)
+                yield Conversation(self, client, stack, request, key)
 
     async def _run(self, client: Client, request: Request) -> Built:
         draft = await tool_json(client, "start_draft", request.opening())
@@ -277,19 +286,22 @@ class Conversation:
     """
 
     def __init__(
-        self, engine: Engine, client: Client, stack: AsyncExitStack, request: Request
+        self, engine: Engine, client: Client, stack: AsyncExitStack, request: Request, key: str
     ) -> None:
         self._engine = engine
         self._client = client
         self._stack = stack
         self._request = request
+        self._key = key
         self._offered: Client | None = None
-        self._kept: Writer | None = None
-        #: Whether the writer keeps what was said, so a message need not repeat what came before.
-        self.remembers = isinstance(engine._writer(), Resident)
+        self._kept: Kept | None = None
 
-    async def say(self, message: str) -> Built:
-        """Have the writer act on ``message`` and save the version it makes."""
+    async def say(self, message: str, earlier: str = "") -> Built:
+        """Have the writer act on ``message`` and save the version it makes.
+
+        ``earlier`` is what came before the message, told only to a writer that does not already
+        have it in its history.
+        """
         request = replace(self._request, feedback=message)
         draft = await tool_json(self._client, "start_draft", request.opening())
         lesson = await resource_json(self._client, str(draft["lesson_uri"]))
@@ -302,6 +314,8 @@ class Conversation:
         ):
             offered = await self._offer(str(draft["type"]))
             writer = await self._writer_for(offered, draft, lesson)
+            if not (isinstance(writer, Kept) and writer.briefed):
+                request = replace(request, feedback="\n\n".join(filter(None, (message, earlier))))
             summary = await self._engine._write(
                 self._client, offered, draft, lesson, request, writer
             )
@@ -319,7 +333,9 @@ class Conversation:
     async def _writer_for(self, offered: Client, draft: JsonObject, lesson: JsonObject) -> Writer:
         writer = self._kept or self._engine._writer()
         if self._kept is None and isinstance(writer, Resident):
-            self._kept = await self._stack.enter_async_context(writer.keep(offered, draft, lesson))
+            self._kept = await self._stack.enter_async_context(
+                writer.keep(offered, draft, lesson, key=self._key)
+            )
             return self._kept
         return writer
 

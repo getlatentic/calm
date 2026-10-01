@@ -24,7 +24,6 @@ from app.domains.content_engine.infrastructure.engine import (
 )
 from app.domains.content_engine.infrastructure.live import (
     LiveConversations,
-    Speaker,
     TooManyConversationsError,
 )
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError
@@ -34,25 +33,19 @@ from app.shared.json_types import JsonObject
 _ANCHORS = ("unit_id", "path")
 
 
-def _feedback(instruction: str, highlight: JsonObject | None, conversation_summary: str) -> str:
+def _feedback(instruction: str, highlight: JsonObject | None) -> str:
     lines = [instruction]
     if pointed := format_highlight(highlight, _ANCHORS):
         lines.append(f"The teacher pointed at: {pointed}")
-    if conversation_summary:
-        lines.append(f"Earlier turns of this conversation:\n{conversation_summary}")
     return "\n\n".join(lines)
 
 
-def _turn(
-    chat: Speaker,
-    first: bool,
-    instruction: str,
-    highlight: JsonObject | None,
-    conversation_summary: str,
-) -> str:
-    """What a turn says: the earlier turns too, unless the writer already has them."""
-    summary = conversation_summary if first or not chat.remembers else ""
-    return _feedback(instruction, highlight, summary)
+def _earlier(conversation_summary: str) -> str:
+    return (
+        f"Earlier turns of this conversation:\n{conversation_summary}"
+        if conversation_summary
+        else ""
+    )
 
 
 class EngineRevisionExecutor:
@@ -106,15 +99,19 @@ class EngineRevisionExecutor:
         )
         try:
             if self._live is None:
-                told = _feedback(instruction, highlight, conversation_summary)
+                told = "\n\n".join(
+                    filter(
+                        None,
+                        (_feedback(instruction, highlight), _earlier(conversation_summary)),
+                    )
+                )
                 built = await self._engine.build(replace(request, feedback=told))
             else:
                 built = await self._live.say(
                     thread_id,
-                    lambda: self._engine.converse(request),
-                    lambda chat, first: _turn(
-                        chat, first, instruction, highlight, conversation_summary
-                    ),
+                    lambda: self._engine.converse(request, key=thread_id),
+                    _feedback(instruction, highlight),
+                    _earlier(conversation_summary),
                 )
         except EngineRefusedError as error:
             raise ValueError(str(error)) from error

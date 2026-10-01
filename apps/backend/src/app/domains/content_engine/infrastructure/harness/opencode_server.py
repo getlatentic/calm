@@ -2,8 +2,10 @@
 
 Each run gets a server of its own, configured for it alone: the generator as its only model,
 the relay as its only MCP server, and one agent whose prompt is the whole system prompt.
-Its config and data live in a directory removed with it, so nothing a developer has set up
-for OpenCode (skills, instructions, other servers) reaches the model.
+Its config and data live in a directory of its own, so nothing a developer has set up for
+OpenCode (skills, instructions, other servers) reaches the model. The directory is removed with
+the server, unless the run is kept: then it stays, and the next server started on it continues
+the session.
 """
 
 from __future__ import annotations
@@ -13,8 +15,8 @@ import json
 import os
 import re
 import tempfile
-from collections.abc import AsyncIterator, Sequence
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Iterator, Sequence
+from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -130,6 +132,17 @@ async def check_version() -> None:
         )
 
 
+@contextmanager
+def _folder(kept: Path | None) -> Iterator[Path]:
+    """The run's directory: ``kept`` if the run is kept, else one removed when the run ends."""
+    if kept is None:
+        with tempfile.TemporaryDirectory(prefix="engine-opencode-") as folder:
+            yield Path(folder)
+    else:
+        kept.mkdir(parents=True, exist_ok=True)
+        yield kept
+
+
 @asynccontextmanager
 async def served(
     model: Model,
@@ -138,16 +151,18 @@ async def served(
     mcp: JsonObject | None = None,
     env: dict[str, str] | None = None,
     skills: Sequence[WorkspaceSkill] = (),
+    kept: Path | None = None,
 ) -> AsyncIterator[Session]:
     """A session on a server of its own, started in a workspace holding ``skills``.
 
-    The server, its workspace and its home are stopped and removed when the block ends.
+    The server stops when the block ends, and its workspace and home are removed with it. With
+    ``kept``, they stay in that folder, and a later call with the same folder continues the
+    session it holds.
     """
     await check_version()
-    with tempfile.TemporaryDirectory(prefix="engine-opencode-") as folder:
-        home = Path(folder)
+    with _folder(kept) as home:
         workspace = home / "workspace"
-        workspace.mkdir()
+        workspace.mkdir(exist_ok=True)
         write_skills(workspace, skills)
         environment = _environment(home, config(model, agent, mcp), model, agent) | (env or {})
         process = await asyncio.create_subprocess_exec(
@@ -160,7 +175,7 @@ async def served(
         try:
             base_url = await asyncio.wait_for(_address(process), timeout=120)
             async with httpx.AsyncClient(base_url=base_url, timeout=RUN_TIMEOUT_SECONDS) as http:
-                yield await Session.open(http, model)
+                yield await Session.open(http, model, kept=kept)
         finally:
             process.terminate()
             await process.wait()

@@ -81,6 +81,19 @@ async def test_a_kept_writer_is_told_the_earlier_turns_once_and_the_pointed_at_t
     assert "Earlier turns of this conversation" in first
     assert "Earlier turns" not in second and "pointed at" in second
     assert writer.events == ["opened", "closed"]
+    assert writer.keys == ["RT-1"]
+
+
+async def test_an_agent_resumed_from_an_earlier_conversation_is_not_told_the_turns_again(
+    db: AsyncSession,
+) -> None:
+    content_id = await _content(db)
+    writer, live = Kept([("s2", "B, simpler")], resumed=True), LiveConversations()
+
+    await _turn(_executor(db, writer, live), db, content_id, "Simpler.", "1. asked: shorter")
+    await live.close_all()
+
+    assert "Earlier turns" not in writer.heard[0] and "pointed at" in writer.heard[0]
 
 
 async def test_a_writer_that_forgets_is_told_the_earlier_turns_every_time(db: AsyncSession) -> None:
