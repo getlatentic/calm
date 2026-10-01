@@ -211,6 +211,7 @@ export function LessonContentCard({
           <ul className="space-y-3">
             {(types.data ?? [])
               .filter((info) => info.audience === section.audience)
+              .filter((info) => !info.retired || currentContent(loaded, info.type))
               .map((info) => (
                 <ContentRow
                   key={info.type}

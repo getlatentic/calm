@@ -61,6 +61,8 @@ export type ContentTypeInfo = {
   /** Whether a frozen plan version generates it; a lesson plan is made from its lesson. */
   made_from_a_plan_version: boolean;
   spec: Spec;
+  /** Its plugin was removed: the content made stays readable, and nothing new is generated. */
+  retired: boolean;
 };
 
 export type ReviewStatus = "pending" | "approved" | "rejected";
