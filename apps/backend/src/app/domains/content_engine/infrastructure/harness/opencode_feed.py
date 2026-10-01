@@ -20,7 +20,7 @@ _SHOWN = ("unit_id", "draft_id", "content_id")
 
 
 def _object(value: object) -> JsonObject:
-    return value if isinstance(value, dict) else {}
+    return {str(key): item for key, item in value.items()} if isinstance(value, dict) else {}
 
 
 @dataclass

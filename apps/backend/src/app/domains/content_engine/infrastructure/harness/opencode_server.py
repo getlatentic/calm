@@ -109,7 +109,8 @@ def _environment(home: Path, settings: JsonObject, model: Model, agent: Agent) -
 
 async def _address(process: asyncio.subprocess.Process) -> str:
     """The URL the server reports it listens on."""
-    assert process.stdout is not None
+    if process.stdout is None:
+        raise OpenCodeUnavailableError("opencode serve has no output to read")
     while line := await process.stdout.readline():
         if found := _LISTENING.search(line):
             return found.group(1).decode()

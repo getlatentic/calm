@@ -23,8 +23,12 @@ def _text_of(files: object) -> dict[str, str]:
 
 
 def _names_of(pinned: object) -> list[str]:
-    refs = pinned if isinstance(pinned, list) else []
-    return [str(ref["skill"]) for ref in refs if isinstance(ref, dict)]
+    names: list[str] = []
+    for ref in pinned if isinstance(pinned, list) else []:
+        named = {str(key): value for key, value in ref.items()} if isinstance(ref, dict) else {}
+        if "skill" in named:
+            names.append(str(named["skill"]))
+    return names
 
 
 async def plugin_skill_files(client: Client, draft: JsonObject) -> dict[str, dict[str, str]] | None:
