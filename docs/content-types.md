@@ -159,13 +159,24 @@ The app is an MCP Apps host. For engine content, the content page connects to `/
 
 - **The frame has no access to the app.** It is sandboxed with `allow-scripts` only, so it has no access to the app's storage, cookies or page. It talks to the app over `postMessage`.
 - **The page reaches only what its resource declares.** The app builds a Content-Security-Policy from the origins in the resource's `_meta.ui.csp` and puts it at the head of the page. Anything else is refused, and an origin that is not a plain `https`, `http`, `wss` or `ws` origin is left out.
-- **The page can ask the host for little.** The app does not pass the page's own tool or resource requests on to the server as the teacher, so a page cannot call a tool such as `start_draft` or `submit_draft`. It can ask the app to open a web link, and it reports its height. A page that must call a tool needs an explicit, listed handler in the app.
+- **The page can ask the host for little.** The app does not pass the page's tool or resource requests on to the server as the teacher. The page can call three tools only: `show_content`, `conversation_state` and `comment_on_content`. The app sets `content_id` to the item on show and passes on only the arguments each tool lists. A call to any other tool, such as `start_draft` or `submit_draft`, is refused. The page can also ask the app to open a web link and report its height.
 - **The page sizes its own frame.** It reports its height and the frame follows.
 - **The page follows the item.** The page is loaded again when the item's version or review status changes.
 - **Field order comes from the spec.** Storage does not keep the order of an object's keys, so `show_content` returns the `parts` of the spec the content was built with, and the page draws each part's fields in that order.
 - **When there is no page,** the app draws the content with its own components, for a server that has no page for the tool or cannot be reached.
 
 The frontend code is in `apps/frontend/src/features/mcp-app/`. `cypress/e2e/mcp_app_view.cy.ts` runs it against the real stack.
+
+## Comment on content
+
+The page carries its own comment box. A teacher selects text, writes a comment and sends it. The comment goes to the agent that wrote the content, in the same session, and the agent revises the content from there.
+
+- **One session per item.** The first comment opens an agent session. Later comments continue it, so the agent keeps its history, including the tool calls it made. A follow-up message holds the new draft, the comment and the selected text, and does not repeat the brief.
+- **Each comment makes a new version.** The agent opens a draft of the latest version, revises it, and submits it. The page reloads to the new version. The revision thread records each comment, the selected text, and the versions before and after.
+- **`conversation_state` tells the page** whether a session is open, so the box can show earlier turns.
+- **Limits.** The app keeps at most 3 sessions open and closes one after 600 seconds without a comment. A comment after that opens a new session. The agent then starts from the content and the thread, not from its earlier history. A restart of the API closes every session, and a comment in progress is lost.
+
+The code is in `apps/backend/src/app/domains/content_engine/` (`infrastructure/live.py`, `application/comments.py`, `mcp/comment_tools.py` and `mcp/viewer_conversation.js`).
 
 ## Import a lesson plan from a document
 
