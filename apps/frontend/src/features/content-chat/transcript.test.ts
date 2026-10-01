@@ -1,0 +1,136 @@
+import { describe, expect, it } from "vitest";
+
+import type { ServerEvent } from "./sse";
+import { reduce, transcriptOf } from "./transcript";
+
+const kept = (
+  seq: number,
+  kind: string,
+  data: Record<string, unknown>,
+): ServerEvent => ({
+  seq,
+  kind,
+  data,
+});
+const live = (kind: string, data: Record<string, unknown>): ServerEvent => ({
+  seq: null,
+  kind,
+  data,
+});
+
+describe("transcript", () => {
+  it("draws a turn as the message, what the agent did, what it said, and what was saved", () => {
+    const state = transcriptOf([
+      kept(1, "user_message", {
+        text: "Simpler.",
+        highlight: { selected_text: "3/4" },
+      }),
+      kept(2, "tool", {
+        tool: "revise_part",
+        status: "completed",
+        unit_id: "s2",
+      }),
+      kept(3, "agent_text", { part_id: "p1", text: "Simplified step 2." }),
+      kept(4, "turn_done", {
+        summary: "Simplified step 2.",
+        changed: true,
+        version: 3,
+      }),
+    ]);
+
+    expect(state.lines.map((l) => l.from)).toEqual([
+      "teacher",
+      "tool",
+      "agent",
+      "note",
+    ]);
+    expect(state.lines[0]).toMatchObject({ pointed: "3/4" });
+    expect(state.lines[1]).toMatchObject({
+      tool: "revise_part",
+      unit: "s2",
+      failed: false,
+    });
+    expect(state.lines[3]).toMatchObject({ text: "Saved as version 3." });
+    expect(state.working).toBe(false);
+    expect(state.lastSeq).toBe(4);
+  });
+
+  it("shows the agent's text as it grows, and replaces it with the finished line", () => {
+    let state = transcriptOf([kept(1, "user_message", { text: "Go." })]);
+    state = reduce(state, live("partial", { part_id: "p1", text: "Simpl" }));
+    state = reduce(
+      state,
+      live("partial", { part_id: "p1", text: "Simplified" }),
+    );
+
+    expect(state.partial).toEqual({ partId: "p1", text: "Simplified" });
+    expect(state.working).toBe(true);
+
+    state = reduce(
+      state,
+      kept(2, "agent_text", { part_id: "p1", text: "Simplified it." }),
+    );
+
+    expect(state.partial).toBeNull();
+    expect(state.lines.at(-1)).toMatchObject({
+      from: "agent",
+      text: "Simplified it.",
+    });
+  });
+
+  it("ignores a kept event it has already seen, so a reconnect cannot repeat a line", () => {
+    const once = transcriptOf([kept(1, "user_message", { text: "A" })]);
+
+    const again = reduce(once, kept(1, "user_message", { text: "A" }));
+
+    expect(again.lines).toHaveLength(1);
+  });
+
+  it("gives the summary as the agent's line only when the agent wrote no text", () => {
+    const old = transcriptOf([
+      kept(1, "user_message", { text: "Older." }),
+      kept(2, "turn_done", { summary: "Did it.", changed: true }),
+    ]);
+
+    expect(old.lines.map((l) => l.from)).toEqual(["teacher", "agent", "note"]);
+    expect(old.lines[1]).toMatchObject({ text: "Did it." });
+    expect(old.lines[2]).toMatchObject({ text: "Saved." });
+  });
+
+  it("says when nothing changed, and carries the version to the view that follows", () => {
+    const state = transcriptOf([
+      kept(1, "turn_done", { summary: "", changed: false }),
+      kept(2, "turn_done", { summary: "x", changed: true, version: 4 }),
+      kept(3, "view", { tool: "show_content", input: { content_id: "AT-1" } }),
+    ]);
+
+    expect(state.lines[0]).toMatchObject({
+      from: "note",
+      text: "No change was made.",
+    });
+    expect(state.lines.at(-1)).toMatchObject({
+      from: "view",
+      tool: "show_content",
+      input: { content_id: "AT-1" },
+      version: 4,
+    });
+  });
+
+  it("shows a failure, and a tool the agent has started and not finished", () => {
+    let state = transcriptOf([kept(1, "user_message", { text: "Go." })]);
+    state = reduce(state, live("working_on", { tool: "revise_part" }));
+
+    expect(state.workingOn).toBe("revise_part");
+
+    state = reduce(
+      state,
+      kept(2, "turn_failed", { error: "the agent stopped" }),
+    );
+
+    expect(state.lines.at(-1)).toMatchObject({
+      from: "error",
+      text: "the agent stopped",
+    });
+    expect(state).toMatchObject({ working: false, workingOn: null });
+  });
+});
