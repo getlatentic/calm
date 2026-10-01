@@ -2,19 +2,23 @@
 
 from __future__ import annotations
 
+import asyncio
 import re
 import shutil
+import time
 from typing import Any
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
+from app.domains.content_engine.domain.turn import TurnStoppedError
 from app.domains.content_engine.infrastructure.chat import HeldTap
 from app.domains.content_engine.infrastructure.engine import Engine, EngineRefusedError, Request
 from app.domains.content_engine.infrastructure.harness import opencode
 from app.domains.content_engine.infrastructure.harness.opencode import OpenCodeWriter
 from app.domains.content_engine.infrastructure.harness.opencode_server import Model
+from app.domains.content_engine.infrastructure.live import LiveConversations
 from app.domains.content_engine.infrastructure.tap import tapping
 from tests.content_engine_support import (
     PLAN,
@@ -316,3 +320,54 @@ async def test_a_revision_is_checked_only_where_it_changed_so_asking_for_nothing
     assert (same.changed, len(asks_nothing.heard)) == (False, 1)
     assert "A" not in checker.checked and "B, simpler" in checker.checked
     assert changed.changed is True and len(asks_for_s2.heard) > 1
+
+
+def _slow_then_revise(body: dict[str, Any]) -> dict[str, Any]:
+    """The first message waits on the model for a while; the second revises a part at once."""
+    messages = body["messages"]
+    users = [message_text(m) for m in messages if m["role"] == "user"]
+    if len(users) == 1:
+        time.sleep(3)
+        return answer("Too late.")
+    draft = re.findall(r"## draft_id\s+(\S+)", " ".join(users))[-1]
+    last_user = max(i for i, m in enumerate(messages) if m["role"] == "user")
+    if any(m["role"] == "tool" for m in messages[last_user:]):
+        return answer("Simplified s2.")
+    arguments = {"draft_id": draft, "unit_id": "s2", "part": part("B, simpler")}
+    return tool_call("engine_revise_part", arguments)
+
+
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="npm i -g opencode-ai@1.18.32")
+async def test_stopping_the_agent_mid_run_saves_nothing_and_the_next_message_goes_on_in_its_session(
+    db: AsyncSession,
+) -> None:
+    await seed_lesson(db)
+    content_id = await _first_version(db)
+    with stub_model(_slow_then_revise) as (stub, base_url):
+        model = Model("stub-model", base_url, "k")
+        engine = Engine(lambda: server_over(db), lambda: OpenCodeWriter(model))
+        request = Request(TYPE, plan_version_id=PLAN, content_id=content_id)
+        live = LiveConversations()
+
+        def opener():  # type: ignore[no-untyped-def]
+            return engine.converse(request, key="T-1")
+
+        slow = asyncio.create_task(live.say("T-1", opener, "Take your time."))
+        await asyncio.sleep(1.5)
+        stopped = await live.stop("T-1")
+        with pytest.raises(TurnStoppedError):
+            await slow
+        unchanged = await _titles(db, content_id)
+        after = await live.say("T-1", opener, "Simpler s2.")
+        await live.close_all()
+
+    assert stopped is True and unchanged == (1, ["A", "B"])
+    assert after.changed is True and after.summary == "Simplified s2."
+    assert await _titles(db, content_id) == (2, ["A", "B, simpler"])
+    resumed = next(
+        body
+        for body in stub.requests
+        if sum(1 for m in body["messages"] if m["role"] == "user") == 2
+    )
+    users = [message_text(m) for m in resumed["messages"] if m["role"] == "user"]
+    assert "Take your time." in users[0] and "## lesson" not in users[1]

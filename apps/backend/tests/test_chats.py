@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime
 
 import pytest
@@ -14,11 +15,13 @@ from app.domains.artefact_revision.application.errors import ArtefactRevisionErr
 from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
 from app.domains.artefact_revision.application.service import ArtefactRevisionService, ChatRecord
 from app.domains.artefact_revision.models.revision import RevisionThread, RevisionTurn
+from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.content.api import chat_routes
 from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.domain.types import Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content_engine.application.comments import Comment
+from app.domains.content_engine.domain.turn import TurnStoppedError
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.engine import Engine, Request
 from app.domains.content_engine.infrastructure.generator import EngineGenerator
@@ -308,3 +311,62 @@ async def test_chats_are_listed_started_and_written_to_over_http(
     assert taken[0][2] is None and taken[1][2] == second.json()["chat_id"]
     assert taken[0][1].text == "Simpler." and taken[0][1].highlight == {"selected_text": "3/4"}
     assert to_second.status_code == 202 and unknown.status_code == 404
+
+
+async def test_a_turn_stopped_tells_its_chat_so_and_saves_nothing(db: AsyncSession) -> None:
+    content_id = await _content(db)
+    chat = await _chat(db, content_id)
+    feed, live = feed_over(db), LiveConversations()
+    asked: list[str] = []
+
+    class _Slow(Kept):
+        async def write(self, *_: object, **__: object) -> str:
+            await asyncio.sleep(5)
+            return "late"
+
+        async def stop(self) -> None:
+            asked.append("stop")
+
+    executor = _executor(db, _Slow([("s2", "B, simpler")]), feed, live)
+    turn = asyncio.create_task(_turn(executor, db, content_id, chat))
+    await asyncio.sleep(0.3)
+
+    stopped = await live.stop(chat.chat_id)
+    with pytest.raises(TurnStoppedError):
+        await turn
+    await live.close_all()
+
+    events = await feed.since(chat.chat_id, 0)
+    assert [e.kind for e in events] == ["user_message", "turn_stopped"]
+    assert stopped is True and asked == ["stop"]
+    version = await db.scalar(select(Artefact.version).where(Artefact.artefact_id == content_id))
+    assert version == 1
+
+
+async def test_a_chat_is_stopped_over_http_and_its_waiting_messages_dropped(
+    http: tuple[AsyncClient, list[object]],  # noqa: F811
+    db: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, _ = http
+    content_id = await _content(db, seeded=True)
+    chat = (await client.post(f"/content/{content_id}/chats", json={})).json()
+    stopped: list[str] = []
+
+    class _Desk:
+        def drop_waiting(self, content: str, chat: str | None = None) -> int:
+            return 2
+
+    class _Live:
+        async def stop(self, key: str) -> bool:
+            stopped.append(key)
+            return True
+
+    monkeypatch.setattr(chat_routes, "COMMENT_DESK", _Desk())
+    monkeypatch.setattr(chat_routes, "LIVE_CONVERSATIONS", _Live())
+
+    answer = await client.post(f"/content/{content_id}/chats/{chat['chat_id']}/stop")
+    unknown = await client.post(f"/content/{content_id}/chats/RVT-nope/stop")
+
+    assert answer.json() == {"stopped": True, "dropped": 2}
+    assert stopped == [chat["chat_id"]] and unknown.status_code == 404

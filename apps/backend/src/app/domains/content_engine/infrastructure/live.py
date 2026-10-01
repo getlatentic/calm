@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from time import monotonic
 from typing import Protocol
 
+from app.domains.content_engine.domain.turn import TurnStoppedError
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
 from app.domains.content_engine.infrastructure.engine import (
     Built,
@@ -46,7 +47,14 @@ _RECOVERABLE = (
 class Speaker(Protocol):
     """What the registry needs of a conversation: it says a message, given what came before."""
 
+    @property
+    def stoppable(self) -> bool:
+        """Whether the message in progress can be stopped now."""
+        ...
+
     async def say(self, message: str, earlier: str = "") -> Built: ...
+
+    async def stop(self) -> None: ...
 
 
 Opener = Callable[[], AbstractAsyncContextManager[Speaker]]
@@ -80,6 +88,9 @@ class _Live:
         self.used = monotonic()
         self._idle = idle
         self.task: asyncio.Task[None] | None = None
+        self._speaker: Speaker | None = None
+        self._turn: asyncio.Future[Built] | None = None
+        self._stopping = False
 
     def start(self, opener: Opener, forget: Callable[[_Live], None]) -> None:
         self.task = asyncio.create_task(self._own(opener, forget))
@@ -103,9 +114,11 @@ class _Live:
             if pending is None:
                 return
             self.working = True
+            self._speaker = speaker
             try:
-                with tapping(pending.tap):
-                    built = await speaker.say(pending.message, pending.earlier)
+                built = await self._run(speaker, pending)
+            except TurnStoppedError as error:
+                self._answer(pending, error=error)
             except _RECOVERABLE as error:
                 self._answer(pending, error=error)
             except Exception as error:  # noqa: BLE001  (a broken conversation is closed)
@@ -116,6 +129,31 @@ class _Live:
             finally:
                 self.working = False
                 self.used = monotonic()
+
+    async def _run(self, speaker: Speaker, pending: _Pending) -> Built:
+        """The message said as its own task, so the teacher can stop it without closing the chat."""
+        with tapping(pending.tap):
+            self._turn = asyncio.ensure_future(speaker.say(pending.message, pending.earlier))
+            try:
+                return await self._turn
+            except asyncio.CancelledError:
+                if self._stopping:
+                    raise TurnStoppedError("the turn was stopped") from None
+                raise
+            finally:
+                self._turn, self._stopping = None, False
+
+    async def stop_turn(self) -> bool:
+        """Stop the message in progress, and drop those waiting; whether one was in progress."""
+        self._refuse(TurnStoppedError("the turn was stopped before it began"))
+        turn, speaker = self._turn, self._speaker
+        if turn is None or turn.done() or speaker is None or not speaker.stoppable:
+            return False
+        self._stopping = True
+        with contextlib.suppress(Exception):
+            await speaker.stop()
+        turn.cancel()
+        return True
 
     @staticmethod
     def _answer(
@@ -146,6 +184,15 @@ class LiveConversations:
 
     def is_open(self, key: str) -> bool:
         return key in self._live
+
+    async def stop(self, key: str) -> bool:
+        """Stop the message in progress in the conversation of ``key``, and drop those waiting.
+
+        Says whether a message was in progress. The conversation stays open, and its agent keeps
+        what it did, so the next message goes on from there.
+        """
+        live = self._live.get(key)
+        return await live.stop_turn() if live is not None else False
 
     async def say(
         self, key: str, opener: Opener, message: str, earlier: str = "", tap: Tap | None = None

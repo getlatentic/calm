@@ -128,6 +128,13 @@ class Kept(Writer, Protocol):
 
 
 @runtime_checkable
+class Stoppable(Protocol):
+    """A kept writer whose run in progress can be stopped."""
+
+    async def stop(self) -> None: ...
+
+
+@runtime_checkable
 class Resident(Protocol):
     """A writer that can keep its agent, and so its history, across messages.
 
@@ -334,6 +341,17 @@ class Conversation:
         self._key = key
         self._offered: Client | None = None
         self._kept: Kept | None = None
+        self._saving = False
+
+    @property
+    def stoppable(self) -> bool:
+        """Whether a message in progress can be stopped: not while its version is being saved."""
+        return not self._saving
+
+    async def stop(self) -> None:
+        """Ask the agent to stop what it is doing, when it can be asked."""
+        if isinstance(self._kept, Stoppable):
+            await self._kept.stop()
 
     async def say(self, message: str, earlier: str = "") -> Built:
         """Have the writer act on ``message`` and save the version it makes.
@@ -359,7 +377,11 @@ class Conversation:
             summary = await self._engine._write(
                 self._client, offered, draft, lesson, request, writer
             )
-        saved_as = await _submit(self._client, str(draft["draft_id"]))
+        self._saving = True
+        try:
+            saved_as = await _submit(self._client, str(draft["draft_id"]))
+        finally:
+            self._saving = False
         stored = await resource_json(self._client, f"content://{saved_as}")
         after = stored.get("version")
         return Built(
