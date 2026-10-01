@@ -21,7 +21,11 @@ from app.domains.replay.application.recorder import replay_context
 from app.shared.concluded import ConcludedLessonError
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
+from app.shared.keyed_locks import KeyedLocks
 from app.shared.time import utc_now
+
+#: A thread's turns run one at a time: each reads the turns before it and numbers the next.
+_TURNS = KeyedLocks()
 
 
 @dataclass(frozen=True)
@@ -136,6 +140,14 @@ class ArtefactRevisionService:
         thread_id: str,
         instruction: str,
         highlight: JsonObject | None,
+    ) -> tuple[RevisionTurn, RevisionExecutionOutcome]:
+        async with _TURNS.of(thread_id):
+            return await self._take_turn(
+                db=db, thread_id=thread_id, instruction=instruction, highlight=highlight
+            )
+
+    async def _take_turn(
+        self, *, db: AsyncSession, thread_id: str, instruction: str, highlight: JsonObject | None
     ) -> tuple[RevisionTurn, RevisionExecutionOutcome]:
         thread = await self._thread_or_error(db=db, thread_id=thread_id)
         executor = self._executor(thread.artefact_type)
