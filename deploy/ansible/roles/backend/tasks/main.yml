@@ -81,8 +81,9 @@
   register: alembic
   changed_when: "'Running upgrade' in alembic.stderr or 'Running upgrade' in alembic.stdout"
 
-# The seed corpus (dataset/processed/) is committed to the repo, so the git
-# checkout / local_sync already shipped it — nothing extra to do here.
+# The seed corpus (dataset/processed/) is not in the repo: the first step of the seed
+# chain downloads it at the versions dataset/datasets.lock.json pins, with the Hugging Face
+# token below, and checks every file.
 
 # The seed chain (scripts + order) lives in scripts/seed_all.py; migrations
 # already ran above, so seed only.
@@ -93,6 +94,7 @@
   become_user: "{{ app_user }}"
   environment:
     PYTHONPATH: "."
+    HF_TOKEN: "{{ hf_token }}"
   when: run_seeds | bool
   changed_when: true
 

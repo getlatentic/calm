@@ -55,9 +55,15 @@ apps/frontend/cypress/fixtures/e2e-run.json
 !apps/backend/docs/data-migrations/
 !apps/backend/docs/data-migrations/lesson_plan_payload_audit.json
 !apps/backend/docs/data-migrations/lesson_plan_payload_repairs.jsonl
-# dataset/processed/ IS committed — it's the seed corpus the deploy needs
-# (derived JSON/JSONL). Only the raw source PDFs are excluded: they're the
-# offline generation input, copyrighted, and not read at deploy/runtime.
+# The seed corpus is fetched, not committed: the seed chain runs
+# apps/backend/scripts/fetch_datasets.py, which downloads the datasets that
+# dataset/datasets.lock.json pins and checks every file. What it writes is ignored.
+# The study's own alignment record (the other folders under dataset/processed/) stays committed.
+dataset/processed/curriculum/
+dataset/processed/scheme-of-work/
+dataset/processed/textbook/
+dataset/processed/ao_textbook_linkage/manual/
+# The raw source PDFs: the offline generation input, copyrighted, not read at deploy.
 dataset/raw/
 backups/
 .e2e-artifacts/

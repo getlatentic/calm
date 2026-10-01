@@ -19,9 +19,11 @@ from pathlib import Path
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
 # The single definition of the seed chain — the Ansible deploy runs this script
-# (--no-migrate). Order matters: curriculum + textbook corpus before the AO linkage
-# that joins them; users (which bind to the seeded class/curriculum) come last.
+# (--no-migrate). Order matters: the corpus is fetched first, then the curriculum + textbook
+# corpus before the AO linkage that joins them; users (which bind to the seeded
+# class/curriculum) come last. The fetch needs HF_TOKEN: the datasets are gated.
 SEED_STEPS = (
+    "fetch_datasets",
     "seed_casbin_policies",
     "seed_content_specifications",
     "seed_jss1_curriculum",
