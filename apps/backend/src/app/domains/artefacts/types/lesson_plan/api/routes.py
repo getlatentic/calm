@@ -49,6 +49,7 @@ from app.infra.jobs.kinds import GENERATE_LESSON_PLAN
 from app.infra.jobs.queue import JobQueue
 from app.shared.auth import ROLE_TEACHER, Actor
 from app.shared.authz import requires
+from app.shared.json_types import JsonObject
 
 if TYPE_CHECKING:
     from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (
@@ -147,6 +148,11 @@ async def generate_plan(
     return JobAccepted(job_id=job_id)
 
 
+def _data_of(event: JsonObject) -> JsonObject:
+    data = event.get("data")
+    return data if isinstance(data, dict) else {}
+
+
 @router.get("/drafting-progress", response_model=DraftingProgress)
 async def drafting_progress(
     session_id: str,
@@ -160,7 +166,7 @@ async def drafting_progress(
     fresh = lines_after(await progress.after(db, drafting_channel(session_id), 0), after)
     return DraftingProgress(
         lines=[
-            ProgressLine(id=event_id, kind=str(event.get("kind")), text=str(event.get("text")))
+            ProgressLine(id=event_id, kind=str(event.get("kind")), data=_data_of(event))
             for event_id, event in fresh
         ],
         next=fresh[-1][0] if fresh else after,

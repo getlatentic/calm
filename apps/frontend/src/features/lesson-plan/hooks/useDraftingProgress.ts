@@ -2,27 +2,13 @@ import { useEffect, useState } from "react";
 
 import { apiFetch } from "@/shared/api/client";
 
-/** One thing the agent drafting a plan did. */
-export type ProgressLine = { id: number; kind: string; text: string };
+/** One thing the agent drafting a plan said or did, as the chat keeps it. */
+export type ProgressLine = { id: number; kind: string; data: Record<string, unknown> };
 
 type DraftingProgress = { lines: ProgressLine[]; next: number };
 
 const POLL_MS = 2000;
-const KEPT = 8;
-
-/** A step and how many times in a row the agent took it. */
-export type Step = { id: number; text: string; times: number };
-
-/** The lines as steps, a step the agent took again straight after itself counted once. */
-export function stepsOf(lines: readonly { id: number; text: string }[]): Step[] {
-  const steps: Step[] = [];
-  for (const line of lines) {
-    const last = steps[steps.length - 1];
-    if (last?.text === line.text) last.times += 1;
-    else steps.push({ id: line.id, text: line.text, times: 1 });
-  }
-  return steps;
-}
+const KEPT = 300;
 
 /**
  * The lines already read with the fresh ones after them, newest last, none twice. A run that
