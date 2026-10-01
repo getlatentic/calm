@@ -48,6 +48,19 @@ def test_an_optional_field_given_empty_is_not_given() -> None:
     assert "tips" not in stored
 
 
+def test_text_given_for_a_list_is_told_to_be_a_list() -> None:
+    schema = PartSchema.from_record(WORKED_EXAMPLES)
+
+    with pytest.raises(PartInvalidError) as refused:
+        schema.validate(
+            {"title": "T", "examples": [{"problem": "p", "solution": "s"}], "tips": "Check it"}
+        )
+
+    assert refused.value.problems == [
+        'tips: must be a list, not text: write each item in square brackets, ["a", "b"]'
+    ]
+
+
 def test_a_required_field_given_empty_is_still_refused() -> None:
     schema = PartSchema.from_record(WORKED_EXAMPLES)
 
