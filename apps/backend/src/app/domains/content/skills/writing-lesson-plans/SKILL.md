@@ -1,7 +1,7 @@
 ---
 name: Write a lesson plan
 description: Use when writing the plan for one lesson of a Nigerian secondary school class such as JSS1, whether from the curriculum and the textbook or from a teacher's own document. It covers the lesson objectives, the introduction, one core step for each objective, teacher and student activities, minutes, check questions, entry behaviour, instructional materials, misconceptions and references.
-revision: 2
+revision: 3
 ---
 Write the plan in parts. First the lesson's own part: the introduction, the evaluation and the
 lesson-wide lists. Then one part for each of the lesson's curriculum objectives: the lesson
@@ -39,7 +39,7 @@ question checks that objective. Where a part sits is the link.
 - The introduction teaches no lesson objective. It recalls what the lesson builds on and frames
   what the lesson will teach, in a few minutes.
 - Give every step a title, its content (a short summary for the teacher), its minutes and its
-  activities. The field is `content`; a step has no `summary`.
+  activities, in the fields named under Field names.
 - Every step takes 1 minute or more. All the steps together fit in the lesson's time: a 40
   minute lesson cannot hold steps of 10, 20, 15 and 10 minutes.
 - Before you write a core step, its blocks or its activities, read
@@ -62,6 +62,23 @@ question checks that objective. Where a part sits is the link.
 - Keep numbers and language right for the class's grade.
 - Use Nigerian contexts, and naira where money is involved.
 - Use the names the class is taught, such as BODMAS for the order of operations.
+
+## Field names
+
+Use these names exactly. A part with another name is refused.
+
+- The lesson's part: `theme`, `entry_behaviour`, `instructional_materials`, `misconceptions`,
+  `references`, `assessments` (each with `question`, `answer`, `rubric`), `intro` and
+  `evaluation`.
+- A step, which is `intro`, `evaluation` or a `core_step`: `title`, `content`,
+  `estimated_minutes`, `activities` (each with `who`, `what`, `sets_work`), and, for the
+  introduction and a core step, `blocks`.
+- A curriculum objective's part: `lesson_objectives`, each with `objective`, `kc_type`,
+  `kc_focus`, `source_form`, `target_form`, `core_step` and `check_questions` (each with
+  `question`, `answer`, `hints`).
+- A block has a `kind`. An `explanation` has `content`. A `worked_example` has `problem`,
+  `steps` (each with `label` and `content`) and `final_answer`. A `practice` has `question`,
+  `answer` and `hints`.
 
 ## The lesson's sources
 

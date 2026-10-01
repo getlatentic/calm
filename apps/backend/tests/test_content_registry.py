@@ -53,7 +53,7 @@ def test_the_seed_holds_every_kind_at_its_current_revision() -> None:
         ArtefactType.POST_CLASS_REVIEW_PACK: 1,
         ArtefactType.DIAGNOSTIC: 1,
         ArtefactType.LESSON_NOTE: 1,
-        ArtefactType.LESSON_PLAN: 5,
+        ArtefactType.LESSON_PLAN: 6,
         "exam_questions": 2,
     }
 
