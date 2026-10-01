@@ -22,6 +22,7 @@ from pathlib import Path
 
 import httpx
 
+from app.config import BACKEND_DIR
 from app.domains.content_engine.infrastructure.harness.opencode_session import (
     RUN_TIMEOUT_SECONDS,
     Model,
@@ -37,9 +38,10 @@ from app.shared.json_types import JsonObject
 #: The OpenCode release the adapter was traced on: ``npm i -g opencode-ai@1.18.32``.
 OPENCODE_VERSION = "1.18.32"
 #: What OpenCode installs on first use (the provider package, the prompt plugin's
-#: dependencies) is kept here between runs. It is the adapter's own folder, not the
-#: developer's OpenCode config, and the run's config reaches OpenCode in its environment.
-_CACHE = Path.home() / ".cache" / "lpcg-opencode"
+#: dependencies) is kept here between runs. It is the adapter's own folder inside the app's
+#: data folder, not the developer's OpenCode config or a home the API's user cannot write in,
+#: and the run's config reaches OpenCode in its environment.
+_CACHE = BACKEND_DIR / "var" / "opencode-cache"
 _PLUGIN = Path(__file__).with_name("opencode_prompt.js")
 #: The skill OpenCode ships with, which is not one the run's type pins.
 _BUILT_IN_SKILL = "customize-opencode"

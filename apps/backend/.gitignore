@@ -24,6 +24,7 @@ var/uploads/
 
 # The folders of the agents kept for revision threads (their OpenCode sessions)
 var/engine-sessions/
+var/opencode-cache/
 
 # Hypothesis example database (per-machine failure replay cache)
 .hypothesis/
