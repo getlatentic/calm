@@ -54,14 +54,17 @@ def test_a_long_run_returns_its_latest_lines() -> None:
     assert found[-1][0] == MAX_LINES + 19
 
 
-def test_a_tool_is_shown_with_the_unit_it_worked_on() -> None:
-    event = ChatEvent("tool", {"tool": "add_part", "status": "completed", "unit_id": "lesson"})
+def test_a_tool_is_shown_as_the_step_it_took() -> None:
+    lesson = ChatEvent("tool", {"tool": "add_part", "status": "completed", "unit_id": "lesson"})
+    objective = ChatEvent("tool", {"tool": "revise_part", "unit_id": "jss1-math-po01"})
 
-    assert line_of(event) == "Wrote a part: lesson"
+    assert line_of(lesson) == "Wrote the lesson's own part"
+    assert line_of(objective) == "Corrected an objective's part"
+    assert line_of(ChatEvent("tool", {"tool": "read_draft"})) == "Read the draft back"
 
 
-def test_the_agents_words_are_shown_and_cut_short() -> None:
-    assert line_of(ChatEvent("agent_text", {"text": "x" * 500})) == "x" * 280
+def test_the_agents_own_words_are_not_a_step() -> None:
+    assert line_of(ChatEvent("agent_text", {"text": "We need to produce parts"})) is None
 
 
 def test_what_a_page_does_not_follow_is_left_out() -> None:
