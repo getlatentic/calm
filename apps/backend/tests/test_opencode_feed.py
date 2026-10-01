@@ -123,6 +123,24 @@ async def test_a_tool_is_shown_working_then_kept_once_with_where_it_worked() -> 
     assert heard.events[1].data == {"tool": "revise_part", "status": "completed", "unit_id": "s2"}
 
 
+async def test_a_skill_and_a_file_read_are_named() -> None:
+    skill = {"id": "t1", "messageID": "a1", "type": "tool", "tool": "skill"}
+    read = {"id": "t2", "messageID": "a1", "type": "tool", "tool": "read"}
+    path = "/srv/run/.agents/skills/writing-lesson-plans/references/steps-and-activities.md"
+    heard = await _feed(
+        _message("a1", "assistant"),
+        _part(
+            {**skill, "state": {"status": "completed", "input": {"name": "writing-lesson-plans"}}}
+        ),
+        _part({**read, "state": {"status": "completed", "input": {"filePath": path}}}),
+    )
+
+    assert [event.data.get("detail") for event in heard.events] == [
+        "writing-lesson-plans",
+        "writing-lesson-plans/references/steps-and-activities.md",
+    ]
+
+
 async def test_busy_and_idle_are_shown_and_another_session_is_ignored() -> None:
     heard = await _feed(
         {

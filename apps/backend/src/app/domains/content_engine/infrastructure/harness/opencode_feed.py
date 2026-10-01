@@ -19,6 +19,20 @@ _PREFIX = "engine_"
 _SHOWN = ("unit_id", "draft_id", "content_id")
 
 
+#: Where the files a run is given sit in its workspace.
+_SKILL_FILES = ".agents/skills/"
+
+
+def _detail(name: str, given: JsonObject) -> JsonObject:
+    """The one thing a tool names that a person understands: the skill, or the file it read."""
+    if name == "skill" and isinstance(given.get("name"), str):
+        return {"detail": given["name"]}
+    path = given.get("filePath") or given.get("path")
+    if name == "read" and isinstance(path, str):
+        return {"detail": path.partition(_SKILL_FILES)[2] or path.rsplit("/", 1)[-1]}
+    return {}
+
+
 def _object(value: object) -> JsonObject:
     return {str(key): item for key, item in value.items()} if isinstance(value, dict) else {}
 
@@ -92,6 +106,7 @@ class Feed:
         name = name.removeprefix(_PREFIX)
         given = _object(state.get("input"))
         shown = {key: given[key] for key in _SHOWN if isinstance(given.get(key), str)}
+        shown |= _detail(name, given)
         if status in ("completed", "error") and part_id not in self._tools:
             self._tools.add(part_id)
             await self._send("tool", {"tool": name, "status": status, **shown})
