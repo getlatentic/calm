@@ -8,19 +8,30 @@ import {
 } from "@/features/lesson-plan/components/SessionPlanView";
 
 import { usePlanVersion } from "@/features/lesson-plan/hooks/usePlanVersion";
+import { McpAppView } from "@/features/mcp-app/McpAppView";
 
 import { useSpec } from "../hooks/useContent";
 import { ContentItem, EngineManifest, LessonNoteManifest } from "../types";
 import { EngineContentView } from "./EngineContentView";
 import { LessonNoteView } from "./LessonNoteView";
 
-/** Engine-built content, drawn from the part schemas of the spec revision it was built with. */
+/**
+ * Engine-built content, in the page the engine's MCP server draws it in. The app draws it from
+ * the part schemas of the spec revision it was built with when the server has no page for it.
+ */
 function EngineContent({ item }: { item: ContentItem }) {
   const spec = useSpec(item.type, item.provenance.specification?.revision);
   return (
-    <EngineContentView
-      manifest={item.content as unknown as EngineManifest}
-      spec={spec.data ?? null}
+    <McpAppView
+      tool="show_content"
+      input={{ content_id: item.id }}
+      revision={`${item.version}:${item.review_status}`}
+      fallback={
+        <EngineContentView
+          manifest={item.content as unknown as EngineManifest}
+          spec={spec.data ?? null}
+        />
+      }
     />
   );
 }

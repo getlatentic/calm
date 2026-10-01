@@ -153,6 +153,19 @@ The API serves MCP at `/mcp` over streamable HTTP. Sign in with an access code, 
 
 A teacher works only on the lessons of their own classes. A draft belongs to whoever started it.
 
+## Show content in the app
+
+The app is an MCP Apps host. For engine content, the content page connects to `/mcp` with the teacher's access code and reads the tool `show_content`. The tool's metadata names a `ui://` page. The app loads that page and draws it in a frame, then gives it the tool's result.
+
+- **The frame has no access to the app.** It is sandboxed with `allow-scripts` only, so it has no access to the app's storage, cookies or page. It talks to the app over `postMessage`.
+- **The page reaches only what its resource declares.** The app builds a Content-Security-Policy from the origins in the resource's `_meta.ui.csp` and puts it at the head of the page. Anything else is refused, and an origin that is not a plain `https`, `http`, `wss` or `ws` origin is left out.
+- **The page sizes its own frame.** It reports its height and the frame follows.
+- **The page follows the item.** The page is loaded again when the item's version or review status changes.
+- **Field order comes from the spec.** Storage does not keep the order of an object's keys, so `show_content` returns the `parts` of the spec the content was built with, and the page draws each part's fields in that order.
+- **When there is no page,** the app draws the content with its own components, for a server that has no page for the tool or cannot be reached.
+
+The frontend code is in `apps/frontend/src/features/mcp-app/`. `cypress/e2e/mcp_app_view.cy.ts` runs it against the real stack.
+
 ## Import a lesson plan from a document
 
 A teacher pastes their plan or sends the file (`.txt`, `.md`, `.docx` or `.pdf`) on the manual plan page. The app writes it into the lesson's plan and saves it as a draft for the teacher to approve.

@@ -140,8 +140,23 @@
     return box;
   }
 
-  // Any JSON the specific views do not know, field by field.
-  function value(data) {
+  // Any JSON the specific views do not know, field by field. A part's fields follow the order of
+  // the spec it was built with, which storage does not keep; any field the spec does not name
+  // follows, as stored.
+  function inOrder(object, specs) {
+    const named = (specs || []).map((field) => field.name);
+    const present = Object.keys(object || {});
+    return [...named.filter((name) => present.includes(name)), ...present.filter((name) => !named.includes(name))];
+  }
+  function specsOf(spec, entry) {
+    if (!spec) return null;
+    if (spec.kinds) {
+      const kind = spec.kinds.find((candidate) => candidate.name === (entry && entry.kind));
+      return kind ? kind.fields : null;
+    }
+    return spec.fields || null;
+  }
+  function value(data, spec) {
     if (Array.isArray(data)) {
       if (data.every((entry) => entry === null || typeof entry !== "object")) {
         const list = element("ul");
@@ -149,16 +164,18 @@
         return list;
       }
       const items = element("div");
-      data.forEach((entry) => { const item = element("div", "item"); fields(item, entry); items.append(item); });
+      data.forEach((entry) => { const item = element("div", "item"); fields(item, entry, specsOf(spec, entry)); items.append(item); });
       return items;
     }
-    if (data !== null && typeof data === "object") { const box = element("div"); fields(box, data); return box; }
+    if (data !== null && typeof data === "object") { const box = element("div"); fields(box, data, specsOf(spec, data)); return box; }
     return markdown(data);
   }
-  function fields(parent, object) {
-    Object.entries(object || {}).forEach(([name, data]) => {
+  function fields(parent, object, specs) {
+    inOrder(object, specs).forEach((name) => {
+      const data = object[name];
       if (data === null || data === undefined || name === "id") return;
-      parent.append(element("div", "field-name", title(name)), value(data));
+      const spec = (specs || []).find((field) => field.name === name);
+      parent.append(element("div", "field-name", title(name)), value(data, spec));
     });
   }
 
@@ -251,10 +268,11 @@
     });
   }
 
-  function engineContent(root, content) {
+  function engineContent(root, content, item) {
     (content.sections || []).forEach((section) => {
       const box = card(section.label || section.unit_id, null);
-      fields(box, section.part);
+      const specs = section.unit === "lesson" && item.lesson_parts ? item.lesson_parts : item.parts;
+      fields(box, section.part, specs);
       root.append(box);
     });
   }
@@ -277,7 +295,7 @@
     root.append(header);
     const content = item.content || {};
     const view = VIEWS[item.type] || (Array.isArray(content.sections) ? engineContent : null);
-    if (view) view(root, content);
+    if (view) view(root, content, item);
     else root.append(element("pre", "", JSON.stringify(content, null, 2)));
     typeset(root);
   }
@@ -331,6 +349,14 @@
     );
     if (context.theme) document.documentElement.dataset.theme = context.theme;
     send({ method: "ui/notifications/initialized", params: {} });
+    // The host sizes the frame to the page, so it is told whenever the page's height changes.
+    let reported = 0;
+    new ResizeObserver(() => {
+      const height = Math.ceil(document.body.getBoundingClientRect().height);
+      if (height === reported) return;
+      reported = height;
+      send({ method: "ui/notifications/size-changed", params: { height } });
+    }).observe(document.body);
   });
 </script>
 </body>
