@@ -90,3 +90,6 @@ apps/backend/experiments/h1_condition_eval/runs/*/sessions/
 
 # Playwright CLI output: page snapshots and downloads from browser sessions.
 .playwright-cli/
+
+# Internal working notes: the backlog, roadmap, research design and archive. Kept outside git.
+/planning/

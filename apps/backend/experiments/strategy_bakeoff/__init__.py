@@ -1,8 +1,8 @@
 """Lesson-plan generation strategy bake-off.
 
 Compares generation strategies (baseline / dspy.Refine / dspy.ReAct+verify /
-monolithic / RLM) under the pre-registered protocol in
-`planning/backend/lesson-plan-strategy-experiment-preregistration.md`.
+monolithic / RLM) under the pre-registered protocol (the lesson-plan strategy experiment
+pre-registration, which is not in this repository).
 
 Integrity backbone (see `check_split`): the deterministic semantic checks are
 split into an OPT set (drives self-correction / GEPA) and a HELD-OUT set
