@@ -24,7 +24,7 @@ Each instance is a host in the inventory, and both hosts point at the same serve
 
 | Name | Production (`greencloud`) | Staging (`greencloud-staging`) |
 | --- | --- | --- |
-| Code | a release tag, `-e release_tag=vYYYY.MM.DD` | `dev` |
+| Code | a release tag, `-e release_tag=vYYYY.MM.DD` | `main` |
 | `app_root` | `/opt/lpcg` | `/opt/lpcg-staging` |
 | `api_service` | `ptt-api` | `ptt-api-staging` |
 | `backend_port` | 8010 | 8011 |
@@ -37,7 +37,7 @@ Each instance is a host in the inventory, and both hosts point at the same serve
 | `.env` | `/opt/lpcg/apps/backend/.env` | `/opt/lpcg-staging/apps/backend/.env` |
 | Logs | `journalctl -u ptt-api` | `journalctl -u ptt-api-staging` |
 | Vault | `greencloud.vault.yml` | `greencloud-staging.vault.yml` |
-| Frontend | `https://lpcg.pages.dev` | `https://dev.lpcg.pages.dev` |
+| Frontend | `https://lpcg.pages.dev` | `https://main.lpcg.pages.dev` |
 
 [`host_vars/greencloud.yml`](host_vars/greencloud.yml) and [`host_vars/greencloud-staging.yml`](host_vars/greencloud-staging.yml) set these names.
 The defaults in [`group_vars/all.yml`](group_vars/all.yml) are the production names.
@@ -97,7 +97,7 @@ These variables have defaults that you can change in `host_vars/<host>.yml`:
 | Variable | Default | Controls |
 | --- | --- | --- |
 | `deploy_env` | `production` | `production` deploys a release tag only |
-| `repo_url`, `repo_branch` | `git@github.com:tosinamuda/lpcg.git`, `main` (staging: `dev`) | The code that the server pulls |
+| `repo_url`, `repo_branch` | `git@github.com:tosinamuda/lpcg.git`, `main` | The code that the server pulls |
 | `release_tag` | `""` | The tag to deploy. Production requires it. On another instance, it replaces `repo_branch`. |
 | `app_user`, `app_root` | `ptt`, `/opt/plan-to-tutor` | The service user and the checkout |
 | `api_service`, `nginx_site`, `db_backup_unit` | `ptt-api`, `plan-to-tutor`, `db-backup` | The unit, vhost and backup names of the instance |
@@ -143,7 +143,7 @@ Replace `VAULT` with `--vault-password-file ~/.config/lpcg/vault_pass.txt`, or u
 ### Staging
 
 ```bash
-git switch dev && git pull
+git switch main && git pull
 cd deploy/ansible
 ansible-playbook site.yml -l greencloud-staging VAULT
 ```
@@ -152,7 +152,7 @@ On the first run, add `-e run_seeds=true`.
 
 ### Release to production
 
-1. Deploy `dev` to staging, and test it on `https://dev.lpcg.pages.dev`. Merge `dev` into `main`.
+1. Deploy `main` to staging, and test it on `https://main.lpcg.pages.dev`.
 2. Tag the commit and push the tag:
 
    ```bash
@@ -285,7 +285,7 @@ The frontend calls the API from a different origin.
 | Instance | `cors_allowed_origins` |
 | --- | --- |
 | Production | `https://lpcg.pages.dev` |
-| Staging | `https://*.lpcg.pages.dev` (the `dev` branch and every preview deploy) |
+| Staging | `https://*.lpcg.pages.dev` (the `main` branch and every preview deploy) |
 
 ## Frontend
 
@@ -304,14 +304,14 @@ Set these in the Pages project `lpcg`:
 | `NODE_VERSION`, both | Settings > Variables and Secrets | `22` |
 
 Vite puts `VITE_API_BASE_URL` into the build, so a change applies at the next build.
-The `dev` branch deploys to `https://dev.lpcg.pages.dev`.
+The `main` branch deploys to `https://main.lpcg.pages.dev`.
 
 To build by hand:
 
 ```bash
 # From the repository root
 VITE_API_BASE_URL="https://lpcg-staging-api.tosinamuda.com/api" npm run build:frontend
-wrangler pages deploy apps/frontend/dist --project-name lpcg --branch dev
+wrangler pages deploy apps/frontend/dist --project-name lpcg --branch main
 ```
 
 ## TLS
