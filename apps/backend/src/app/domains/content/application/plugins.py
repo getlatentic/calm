@@ -1,0 +1,135 @@
+"""Install, update and remove artefact plugins.
+
+A plugin adds one content type. Its skills are stored as skill revisions, its spec as the type's
+spec revision, and each step is recorded as a plugin revision. Everything is checked before
+anything is written, so a plugin the reader accepted and the catalogue would refuse writes
+nothing.
+"""
+
+from __future__ import annotations
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.content.application.catalogue import ContentCatalogue
+from app.domains.content.application.errors import ContentError
+from app.domains.content.application.plugin_store import PluginStore
+from app.domains.content.domain.plugins import PluginRevision, PluginStatus
+from app.domains.content.domain.skills import Skill
+from app.domains.content.plugins.plugin import Plugin
+
+
+def _same(a: Skill, b: Skill) -> bool:
+    return (a.name, a.description, a.instructions, a.files) == (
+        b.name,
+        b.description,
+        b.instructions,
+        b.files,
+    )
+
+
+class PluginInstaller:
+    def __init__(self, catalogue: ContentCatalogue, store: PluginStore) -> None:
+        self._catalogue = catalogue
+        self._store = store
+
+    async def installed(self, db: AsyncSession) -> list[PluginRevision]:
+        return await self._store.all_latest(db)
+
+    async def install(
+        self, db: AsyncSession, plugin: Plugin, digest: str, by: str | None
+    ) -> PluginRevision:
+        """Register the plugin's type with its skills pinned; refuse a name or slug in use."""
+        name = plugin.manifest.name
+        if await self._store.latest(db, name) is not None:
+            raise ContentError(409, f"plugin_installed:{name}")
+        slug = plugin.definition.slug
+        if await self._catalogue.exists(db, slug):
+            raise ContentError(409, f"content_type_exists:{slug}")
+        fields = await self._fields(db, plugin)
+        _, spec = await self._catalogue.register(
+            db,
+            slug=slug,
+            label=plugin.definition.label,
+            audience=plugin.definition.audience,
+            made_from_a_plan_version=plugin.definition.made_from_a_plan_version,
+            spec_fields=fields,
+            created_by=by,
+        )
+        return await self._record(db, plugin, digest, spec.revision, PluginStatus.INSTALLED, by)
+
+    async def update(
+        self, db: AsyncSession, plugin: Plugin, digest: str, by: str | None
+    ) -> PluginRevision:
+        """Store what changed: new skill revisions, and a new spec revision if the spec changed."""
+        name = plugin.manifest.name
+        latest = await self._store.latest(db, name)
+        if latest is None:
+            raise ContentError(404, f"unknown_plugin:{name}")
+        if latest.installed and latest.digest == digest:
+            return latest
+        slug = plugin.definition.slug
+        await self._refuse_a_changed_type(db, plugin, latest)
+        fields = await self._fields(db, plugin)
+        current = await self._catalogue.current(db, slug)
+        revision = current.revision
+        if _spec_fields(current.to_record()) != _spec_fields({**fields}):
+            revision = (await self._catalogue.add(db, slug, fields, by)).revision
+        return await self._record(db, plugin, digest, revision, PluginStatus.INSTALLED, by)
+
+    async def remove(self, db: AsyncSession, name: str, by: str | None) -> PluginRevision:
+        """Stop new drafts of the plugin's type. Content already made stays readable."""
+        latest = await self._store.latest(db, name)
+        if latest is None:
+            raise ContentError(404, f"unknown_plugin:{name}")
+        if not latest.installed:
+            return latest
+        removed = PluginRevision(
+            name, 0, latest.version, latest.digest, latest.type_slug, latest.spec_revision,
+            PluginStatus.REMOVED, by,
+        )  # fmt: skip
+        return await self._store.add(db, removed)
+
+    async def _refuse_a_changed_type(
+        self, db: AsyncSession, plugin: Plugin, latest: PluginRevision
+    ) -> None:
+        definition = await self._catalogue.type(db, latest.type_slug)
+        new = plugin.definition
+        if (new.slug, new.label, new.audience, new.made_from_a_plan_version) != (
+            definition.slug,
+            definition.label,
+            definition.audience,
+            definition.made_from_a_plan_version,
+        ):
+            raise ContentError(422, f"plugin_type_is_fixed:{plugin.manifest.name}")
+
+    async def _fields(self, db: AsyncSession, plugin: Plugin) -> dict[str, object]:
+        """The spec's fields with each skill pinned at the revision it is stored at."""
+        pinned = []
+        for skill in plugin.skills:
+            latest = await self._catalogue.skills.find(db, skill.slug)
+            stored = latest if latest is not None and _same(latest, skill) else None
+            if stored is None:
+                stored = await self._catalogue.skills.add(db, skill, None)
+            pinned.append(stored.ref().to_record())
+        record = plugin.spec.to_record()
+        return {**record, "skills": pinned}
+
+    async def _record(
+        self,
+        db: AsyncSession,
+        plugin: Plugin,
+        digest: str,
+        spec_revision: int,
+        status: PluginStatus,
+        by: str | None,
+    ) -> PluginRevision:
+        revision = PluginRevision(
+            plugin.manifest.name, 0, plugin.manifest.version, digest,
+            plugin.definition.slug, spec_revision, status, by,
+        )  # fmt: skip
+        return await self._store.add(db, revision)
+
+
+def _spec_fields(record: dict[str, object]) -> dict[str, object]:
+    """A spec record without the fields that differ by revision."""
+    return {name: value for name, value in record.items() if name not in ("revision", "kind")}

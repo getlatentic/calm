@@ -199,3 +199,13 @@ def test_the_published_schema_accepts_the_artefact_file_and_refuses_an_unknown_k
         jsonschema.validate({**artefact_record(), "hooks": []}, SCHEMA)
     with pytest.raises(jsonschema.ValidationError):
         jsonschema.validate({**artefact_record(), "audience": "everyone"}, SCHEMA)
+
+
+def test_installing_a_folder_with_a_fault_exits_before_the_database_is_used(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    folder = write_plugin(tmp_path / "p")
+    _bad_name(folder)
+
+    assert main(["install", str(folder)]) == 1
+    assert "error: plugin.json: name is" in capsys.readouterr().out

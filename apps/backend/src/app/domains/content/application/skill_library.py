@@ -35,6 +35,10 @@ class SkillLibrary:
     async def skills(self, db: AsyncSession) -> list[Skill]:
         return await self._store.current(db)
 
+    async def find(self, db: AsyncSession, slug: str) -> Skill | None:
+        """The latest revision of the skill, or nothing when the slug is new."""
+        return await self._store.latest(db, slug)
+
     async def skill(self, db: AsyncSession, slug: str) -> Skill:
         found = await self._store.latest(db, slug)
         if found is None:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 from pathlib import Path
 
@@ -102,9 +103,12 @@ def read_plugin(folder: Path) -> tuple[Plugin | None, list[Problem]]:
     manifest, problems = read_manifest(folder)
     artefact, more = read_artefact(folder)
     problems += more
-    if manifest is None or artefact is None:
+    if artefact is None:
         return None, problems
-    skills, more = _skills(manifest, folder, artefact.skills)
+    # Without a manifest the skills are still checked, so one read reports every fault.
+    skills, more = _skills(manifest or PluginManifest("plugin", "", ""), folder, artefact.skills)
+    if manifest is None:
+        return None, problems + more
     servers, faults = read_servers(folder, artefact.servers)
     problems += more + faults
     definition, spec, faults = _specification(manifest, artefact, skills, servers)
@@ -112,3 +116,14 @@ def read_plugin(folder: Path) -> tuple[Plugin | None, list[Problem]]:
     if errors_in(problems) or definition is None or spec is None:
         return None, problems
     return Plugin(manifest, definition, spec, skills, servers), problems
+
+
+def folder_digest(folder: Path) -> str:
+    """A hash of every file in ``folder`` by path and content, so equal folders hash equal."""
+    digest = hashlib.sha256()
+    for path in sorted(p for p in folder.rglob("*") if p.is_file()):
+        digest.update(path.relative_to(folder).as_posix().encode())
+        digest.update(b"\0")
+        digest.update(path.read_bytes())
+        digest.update(b"\0")
+    return digest.hexdigest()
