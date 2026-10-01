@@ -5,7 +5,7 @@ from __future__ import annotations
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.content.domain.skills import Skill
+from app.domains.content.domain.skills import Skill, SkillFile
 from app.domains.content.infrastructure.models import ContentSkillRecord
 
 
@@ -16,6 +16,7 @@ def _skill(row: ContentSkillRecord) -> Skill:
         name=row.name,
         description=row.description,
         instructions=row.instructions,
+        files=tuple(SkillFile(str(f["path"]), str(f["text"])) for f in row.files or ()),
     )
 
 
@@ -66,6 +67,7 @@ class SqlAlchemySkills:
             name=skill.name,
             description=skill.description,
             instructions=skill.instructions,
+            files=skill.files,
         )
         db.add(
             ContentSkillRecord(
@@ -74,6 +76,7 @@ class SqlAlchemySkills:
                 name=stored.name,
                 description=stored.description,
                 instructions=stored.instructions,
+                files=[{"path": f.path, "text": f.text} for f in stored.files],
                 created_by=created_by,
             )
         )

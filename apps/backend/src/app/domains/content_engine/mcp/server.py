@@ -217,13 +217,13 @@ def _add_resources(
                 if words in f"{s.name} {s.description}".lower()
             ]
 
-    @server.resource("skill://{slug}", mime_type="application/json")
-    async def skill(slug: str, ctx: Context) -> Payload:
-        """One skill at its latest revision, with its instructions."""
+    @server.resource("skill://{slug}{?revision}", mime_type="application/json")
+    async def skill(slug: str, ctx: Context, revision: int | None = None) -> Payload:
+        """One skill with its instructions and reference files, at ``?revision=`` or its latest."""
         async with sessions() as db:
             await refusing(permit(db, await _signed_in(db, ctx), "read"), ResourceError)
-            found = await refusing(catalogue().skills.skill(db, slug), ResourceError)
-            return as_payload({**found.summary(), "instructions": found.instructions})
+            found = await refusing(catalogue().skills.at(db, slug, revision), ResourceError)
+            return as_payload(found.document())
 
     @server.resource("content-type://{type}", mime_type="application/json")
     async def content_type(type: str, ctx: Context) -> Payload:

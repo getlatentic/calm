@@ -41,6 +41,15 @@ class SkillLibrary:
             raise ContentError(404, f"unknown_skill:{slug}")
         return found
 
+    async def at(self, db: AsyncSession, slug: str, revision: int | None) -> Skill:
+        """The skill at ``revision``, or at its latest when none is given."""
+        if revision is None:
+            return await self.skill(db, slug)
+        found = await self._store.revision(db, slug, revision)
+        if found is None:
+            raise ContentError(404, f"unknown_skill_revision:{slug}@{revision}")
+        return found
+
     async def pinned(self, db: AsyncSession, refs: Sequence[SkillRef]) -> list[Skill]:
         """The skills ``refs`` pin, each at its revision; refused if one is not stored."""
         found: list[Skill] = []

@@ -95,6 +95,44 @@ def reads_skill_first() -> Reply:
     return reply
 
 
+def reads_reference_first(reference: str) -> Reply:
+    """The engine script for a writer that reads a skill's reference file, then writes.
+
+    The file is found beside the skill file its prompt lists, with whatever name the harness
+    gives the path argument of its ``read`` tool.
+    """
+    script = engine_script()
+
+    def reply(body: dict[str, Any]) -> dict[str, Any]:
+        loaded = any(message.get("tool_call_id") == SKILL_CALL for message in body["messages"])
+        system = " ".join(message_text(m) for m in body["messages"] if m["role"] == "system")
+        listed = re.search(r"<location>(.+?)/SKILL\.md</location>", system)
+        reader = next(
+            (t["function"] for t in body.get("tools", []) if t["function"]["name"] == "read"), None
+        )
+        if listed and reader and not loaded:
+            argument = "filePath" if "filePath" in reader["parameters"]["properties"] else "path"
+            return tool_call(
+                "read", {argument: f"{listed.group(1)}/{reference}"}, call_id=SKILL_CALL
+            )
+        return script(body)
+
+    return reply
+
+
+def calls_first(tool: str, arguments: dict[str, Any]) -> Reply:
+    """The engine script for a writer that calls ``tool`` once, if it is offered, then writes."""
+    script = engine_script()
+
+    def reply(body: dict[str, Any]) -> dict[str, Any]:
+        called = any(message.get("tool_call_id") == SKILL_CALL for message in body["messages"])
+        if tool in _tools(body) and not called:
+            return tool_call(tool, arguments, call_id=SKILL_CALL)
+        return script(body)
+
+    return reply
+
+
 def tool_replies(requests: list[dict[str, Any]]) -> list[str]:
     """Every tool result the harness sent back to the model, in order, once each."""
     seen: list[str] = []

@@ -30,6 +30,9 @@ class SpecBody(StrictRequest):
     lesson_parts: list[JsonObject] | None = None
     #: The skills its content is written with: ``{"skill": slug, "revision": n}`` each.
     skills: list[JsonObject] = Field(default_factory=list)
+    #: The external MCP servers its content is written with: ``{"server": name, "url": https URL,
+    #: "tools": the tools it may use, "secret": the environment variable holding its token}``.
+    mcp: list[JsonObject] = Field(default_factory=list)
 
     def as_fields(self) -> dict[str, object]:
         return {
@@ -43,6 +46,7 @@ class SpecBody(StrictRequest):
             "parts": self.parts,
             "lesson_parts": self.lesson_parts,
             "skills": self.skills,
+            "mcp": self.mcp,
         }
 
 
@@ -63,6 +67,8 @@ class SpecResponse(BaseModel):
     lesson_part_schema: JsonObject | None
     #: The skills its content is written with, each pinned at a revision.
     skills: list[JsonObject]
+    #: The external servers it is written with and the tools of each; where they are is not shown.
+    mcp: list[JsonObject]
 
     @classmethod
     def of(cls, spec: ContentSpecification) -> SpecResponse:
@@ -82,6 +88,7 @@ class SpecResponse(BaseModel):
             lesson_parts=lessons.to_record() if (lessons := spec.lesson_parts) else None,
             lesson_part_schema=lessons.json_schema() if lessons else None,
             skills=[ref.to_record() for ref in spec.skills],
+            mcp=[server.public() for server in spec.mcp],
         )
 
 

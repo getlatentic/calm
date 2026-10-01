@@ -43,6 +43,7 @@ _SPECIFICATIONS = sa.table(
     sa.column("parts", sa.JSON),
     sa.column("lesson_parts", sa.JSON),
     sa.column("skills", sa.JSON),
+    sa.column("mcp", sa.JSON),
     sa.column("created_by"),
 )
 
@@ -55,6 +56,7 @@ _SKILLS = sa.table(
     sa.column("name"),
     sa.column("description"),
     sa.column("instructions"),
+    sa.column("files", sa.JSON),
     sa.column("created_by"),
 )
 
@@ -74,6 +76,7 @@ def seed_content_skills(conn: sa.Connection) -> int:
                 name=skill.name,
                 description=skill.description,
                 instructions=skill.instructions,
+                files=[{"path": f.path, "text": f.text} for f in skill.files],
                 created_by="seed",
             )
         )

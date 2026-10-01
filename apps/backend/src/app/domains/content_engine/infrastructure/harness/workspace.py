@@ -2,39 +2,34 @@
 
 A harness looks for its project's skills in the folder it is started in, as ``SKILL.md`` files
 under ``.agents/skills/<name>/``. The engine's skills are already that format, pinned by a
-type's spec at a revision, so a run writes the pinned revisions into a folder of its own and
-starts the harness there. The harness then loads a skill when the model asks for it, where the
-brief would have carried the text of every skill in every call.
+type's spec at a revision, so a run reads the pinned revisions from the engine's server, writes
+them and their reference files into a folder of its own, and starts the harness there. The
+harness then loads a skill when the model asks for it, where the brief would have carried the
+text of every skill in every call.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
-import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from mcp import Client
+
+from app.domains.content.domain.skills import SkillFile
+from app.domains.content_engine.infrastructure.engine import resource_json
 from app.shared.json_types import JsonObject
 
 #: Where OpenCode and DeepSeek Harness look for a project's skills, from the folder they start in.
 SKILLS_DIR = Path(".agents") / "skills"
 #: The longest skill name and description an Agent Skills reader accepts.
-_NAME_LIMIT = 64
 _DESCRIPTION_LIMIT = 1024
 
 
 class SkillError(ValueError):
     """A pinned skill that a harness would not accept as a skill file."""
-
-
-def slug_of(name: str) -> str:
-    """A skill's name as a harness takes it: lowercase words joined by hyphens."""
-    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
-    if not slug or len(slug) > _NAME_LIMIT:
-        raise SkillError(f"a skill name is 1 to {_NAME_LIMIT} letters and digits: {name!r}")
-    return slug
 
 
 @dataclass(frozen=True)
@@ -44,6 +39,7 @@ class WorkspaceSkill:
     slug: str
     description: str
     instructions: str
+    files: tuple[SkillFile, ...] = ()
 
     def document(self) -> str:
         """The file: front matter naming the skill and saying when to use it, then the text.
@@ -60,19 +56,30 @@ class WorkspaceSkill:
         )
 
 
-def skills_in(draft: JsonObject) -> list[WorkspaceSkill]:
-    """The skills the draft's type pins, from its brief."""
-    brief = draft.get("brief")
-    pinned = brief.get("skills") if isinstance(brief, dict) else None
-    found = (
-        [entry for entry in pinned if isinstance(entry, dict)] if isinstance(pinned, list) else []
-    )
-    return [
-        WorkspaceSkill(
-            slug_of(str(entry["name"])), str(entry["use_when"]), str(entry["instructions"])
+async def pinned_skills(client: Client, draft: JsonObject) -> list[WorkspaceSkill]:
+    """The skills the draft's type pins, each read at its revision from the engine's server."""
+    pinned = draft.get("pinned_skills")
+    found: list[WorkspaceSkill] = []
+    for ref in pinned if isinstance(pinned, list) else []:
+        if not isinstance(ref, dict):
+            raise SkillError(f"a pinned skill names a skill and a revision: {ref!r}")
+        skill = await resource_json(client, f"skill://{ref['skill']}?revision={ref['revision']}")
+        files = skill.get("files")
+        found.append(
+            WorkspaceSkill(
+                str(ref["skill"]),
+                str(skill["description"]),
+                str(skill["instructions"]),
+                tuple(
+                    SkillFile(str(file["path"]), str(file["text"]))
+                    for file in files
+                    if isinstance(file, dict)
+                )
+                if isinstance(files, list)
+                else (),
+            )
         )
-        for entry in found
-    ]
+    return found
 
 
 def without_skills(draft: JsonObject) -> JsonObject:
@@ -89,10 +96,19 @@ def write_skills(workspace: Path, skills: Sequence[WorkspaceSkill]) -> None:
         folder = workspace / SKILLS_DIR / skill.slug
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "SKILL.md").write_text(skill.document(), encoding="utf-8")
+        for file in skill.files:
+            target = folder / file.path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(file.text, encoding="utf-8")
+
+
+def _digest(skill: WorkspaceSkill) -> str:
+    whole = [skill.document(), *(f"{file.path}\n{file.text}" for file in skill.files)]
+    return hashlib.sha256(json.dumps(whole).encode()).hexdigest()
 
 
 def manifest(skills: Sequence[WorkspaceSkill]) -> JsonObject:
     """What a run's workspace held, to record with it: each skill file's hash, and one for all."""
-    files = {skill.slug: hashlib.sha256(skill.document().encode()).hexdigest() for skill in skills}
+    files = {skill.slug: _digest(skill) for skill in skills}
     overall = hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
     return {"skills": dict(sorted(files.items())), "sha256": overall}

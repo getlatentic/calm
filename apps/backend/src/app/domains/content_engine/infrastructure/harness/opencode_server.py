@@ -26,6 +26,7 @@ from app.domains.content_engine.infrastructure.harness.opencode_session import (
     Session,
 )
 from app.domains.content_engine.infrastructure.harness.workspace import (
+    SKILLS_DIR,
     WorkspaceSkill,
     write_skills,
 )
@@ -57,9 +58,15 @@ class Agent:
     temperature: float | None = None
 
     def config(self) -> JsonObject:
+        """The agent's settings; ``read``, when allowed, reaches only skill files.
+
+        The home of the run holds no skills of its own, so the workspace's are the only ones.
+        """
         permission: JsonObject = {"*": "deny", **dict.fromkeys(self.allowed, "allow")}
         if "skill" in self.allowed:
             permission["skill"] = {"*": "allow", _BUILT_IN_SKILL: "deny"}
+        if "read" in self.allowed:
+            permission["read"] = {"*": "deny", f"*/{SKILLS_DIR.as_posix()}/*": "allow"}
         agent: JsonObject = {"mode": "primary", "prompt": self.prompt, "steps": self.steps}
         agent["permission"] = permission
         if self.temperature is not None:

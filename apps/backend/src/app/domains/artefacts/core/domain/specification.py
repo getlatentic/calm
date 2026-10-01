@@ -12,6 +12,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.domains.artefacts.core.domain.mcp_refs import McpServerRef
 from app.domains.artefacts.core.domain.parts import PartSchema, Unit
 from app.domains.artefacts.core.domain.skill_refs import SkillRef
 from app.domains.artefacts.core.domain.types import ArtefactScope
@@ -67,6 +68,8 @@ class ContentSpecification:
     lesson_parts: PartSchema | None = None
     #: The skills its content is written with, each pinned at a revision.
     skills: tuple[SkillRef, ...] = ()
+    #: The external MCP servers its content is written with, and the tools of each it may use.
+    mcp: tuple[McpServerRef, ...] = ()
 
     def __post_init__(self) -> None:
         """Refuse a specification whose levels, adaptation or parts disagree."""
@@ -82,6 +85,9 @@ class ContentSpecification:
             raise ValueError(f"{self.kind}: unit and parts are set together")
         if self.lesson_parts is not None and self.unit in (None, Unit.LESSON):
             raise ValueError(f"{self.kind}: lesson_parts sit beside the parts of a smaller unit")
+        names = [server.name for server in self.mcp]
+        if len(set(names)) != len(names):
+            raise ValueError(f"{self.kind}: each external server is listed once")
 
     def schema_for(self, unit: Unit) -> PartSchema:
         """The fields of the part a unit of this kind takes."""
@@ -111,6 +117,7 @@ class ContentSpecification:
             parts=schema,
             lesson_parts=lesson_schema,
             skills=tuple(SkillRef.from_record(ref) for ref in record.get("skills") or ()),
+            mcp=tuple(McpServerRef.from_record(ref) for ref in record.get("mcp") or ()),
         )
 
     def to_record(self) -> dict[str, Any]:
@@ -130,6 +137,7 @@ class ContentSpecification:
                 self.lesson_parts.to_record() if self.lesson_parts is not None else None
             ),
             "skills": [ref.to_record() for ref in self.skills],
+            "mcp": [server.to_record() for server in self.mcp],
         }
 
     def audience_for(self, reader: str) -> str:

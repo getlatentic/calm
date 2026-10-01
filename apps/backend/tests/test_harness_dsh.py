@@ -7,13 +7,19 @@ checker's answer through its one tool, and the tokens recorded for every model c
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 import pytest
+from mcp import Client
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.content.domain.skills import Skill, SkillFile
+from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
 from app.domains.content_engine.infrastructure.engine import (
@@ -31,9 +37,13 @@ from app.domains.content_engine.infrastructure.harness.brief import (
 )
 from app.domains.content_engine.infrastructure.harness.dsh import DshChecker, DshWriter
 from app.domains.content_engine.infrastructure.harness.dsh_agent import DshModel
+from app.domains.content_engine.infrastructure.harness.workspace import SkillError
+from app.domains.content_engine.infrastructure.tools import Source, mounted
+from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.replay.application.recorder import GenerationLog
 from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over
-from tests.harness_script import SUMMARY, engine_script, skill_first, tool_replies
+from tests.external_server import external_server
+from tests.harness_script import SUMMARY, calls_first, engine_script, skill_first, tool_replies
 from tests.openai_stub import answer, stub_model, tool_call
 
 pytestmark = [
@@ -208,3 +218,57 @@ async def test_native_skills_are_files_dsh_offers_and_loads_not_text_in_the_brie
     ]
     assert workspaces
     assert set(workspaces[0]["skills"]) == {"show-the-working"}
+
+
+async def test_dsh_refuses_a_skill_whose_reference_files_it_could_not_read(
+    db: AsyncSession,
+) -> None:
+    files = (SkillFile("references/rules.md", "Rule one."),)
+    skill = Skill("check-rules", 1, "Check rules", "Use to check a part.", "See the rules.", files)
+    await seed_lesson(db, skills=("check-rules",), new_skills=(skill,))
+    with as_the_app():
+        async with Client(server_over(db)) as client:
+            started = await client.call_tool("start_draft", {"type": TYPE, "plan_version_id": PLAN})
+            assert started.structured_content is not None
+            writer = DshWriter(
+                DshModel("stub-model", "http://127.0.0.1:1", "k"), native_skills=True
+            )
+            with pytest.raises(SkillError, match="reference files"):
+                await writer.write(client, started.structured_content, {}, feedback="")
+
+
+async def test_dsh_reaches_an_external_tool_the_type_lists_and_never_sees_its_token(
+    db: AsyncSession,
+) -> None:
+    async with external_server() as external:
+        maths = {
+            "server": "maths",
+            "url": external.url,
+            "tools": ["solve"],
+            "secret": "MATHS_TOKEN",
+        }
+        await seed_lesson(db, mcp=(maths,))
+
+        @asynccontextmanager
+        async def externals(slug: str) -> AsyncIterator[list[Source]]:
+            spec = await build_content_catalogue().current(db, slug)
+            async with mounted(spec.mcp, {"MATHS_TOKEN": "s3cret-token"}) as sources:
+                yield sources
+
+        script = calls_first("mcp__engine__maths__solve", {"number": 21})
+        with stub_model(script) as (stub, base_url):
+            model = DshModel("stub-model", base_url, "k")
+            engine = Engine(
+                lambda: server_over(db),
+                lambda: DshWriter(model),
+                lambda: DshChecker(model),
+                externals,
+            )
+            built = await engine.build(Request(type=TYPE, plan_version_id=PLAN))
+
+    assert built.summary == SUMMARY
+    writes = [body for body in stub.requests if "mcp__engine__maths__solve" in _tools(body)]
+    assert writes
+    assert any("the answer is 42" in text for text in tool_replies(stub.requests))
+    assert "s3cret-token" not in json.dumps(stub.requests)
+    assert set(external.seen) == {"Bearer s3cret-token"}

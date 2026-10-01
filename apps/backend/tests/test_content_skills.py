@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.domain.skill_refs import SkillRef, SkillRefError
 from app.domains.content.application.errors import ContentError
-from app.domains.content.domain.skills import Skill, SkillError
+from app.domains.content.domain.skills import Skill, SkillError, SkillFile
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.skill_seed import read_skills, seed_skills
 from app.domains.content_engine.infrastructure.writer import text_of
@@ -84,6 +84,21 @@ def test_a_revision_history_that_contradicts_itself_is_refused(
         read_skills(tmp_path)
 
 
+def test_a_skill_ships_the_markdown_under_its_references_folder(tmp_path: Path) -> None:
+    _write(tmp_path / "working" / "SKILL.md", 1)
+    (tmp_path / "working" / "references" / "steps").mkdir(parents=True)
+    (tmp_path / "working" / "references" / "layout.md").write_text("Layout.", encoding="utf-8")
+    (tmp_path / "working" / "references" / "steps" / "one.md").write_text("One.", "utf-8")
+    (tmp_path / "working" / "references" / "notes.txt").write_text("Skipped.", "utf-8")
+
+    (skill,) = read_skills(tmp_path)
+
+    assert [(f.path, f.text) for f in skill.files] == [
+        ("references/layout.md", "Layout."),
+        ("references/steps/one.md", "One."),
+    ]
+
+
 def test_a_reference_names_a_skill_and_the_revision_it_pins() -> None:
     assert SkillRef.from_record({"skill": "show-the-working", "revision": 1}).revision == 1
     with pytest.raises(SkillRefError, match="revision"):
@@ -142,6 +157,29 @@ async def test_a_draft_s_brief_carries_the_skills_its_spec_pins(db: AsyncSession
     assert isinstance(listing, TextResourceContents) and isinstance(found, TextResourceContents)
     assert [s["skill"] for s in json.loads(listing.text)] == ["show-the-working"]
     assert "instructions" in json.loads(found.text)
+
+
+@pytest.mark.asyncio
+async def test_a_skill_is_served_at_its_revision_with_its_reference_files(
+    db: AsyncSession,
+) -> None:
+    await seed_lesson(db)
+    library = build_content_catalogue().skills
+    files = (SkillFile("references/rules.md", "Rule one."),)
+    with_files = Skill("show-the-working", 1, "Working", "When.", "With rules.", files)
+    added = await library.add(db, with_files, "R")
+
+    with as_the_app():
+        async with Client(server_over(db)) as client:
+            old = await client.read_resource("skill://show-the-working?revision=1")
+            new = await client.read_resource(f"skill://show-the-working?revision={added.revision}")
+
+    first, second = old.contents[0], new.contents[0]
+    assert isinstance(first, TextResourceContents) and isinstance(second, TextResourceContents)
+    assert json.loads(first.text)["files"] == []
+    assert json.loads(second.text)["files"] == [
+        {"path": "references/rules.md", "text": "Rule one."}
+    ]
 
 
 def test_the_skills_routes_come_before_the_content_item_route() -> None:

@@ -7,12 +7,17 @@ checker's answer through its one tool, and the tokens recorded for every model c
 
 from __future__ import annotations
 
+import json
 import shutil
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.content.domain.skills import Skill, SkillFile
+from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
 from app.domains.content_engine.infrastructure.engine import (
@@ -30,9 +35,18 @@ from app.domains.content_engine.infrastructure.harness.brief import (
 )
 from app.domains.content_engine.infrastructure.harness.pi import PiChecker, PiWriter
 from app.domains.content_engine.infrastructure.harness.pi_agent import PiModel
+from app.domains.content_engine.infrastructure.tools import Source, mounted
 from app.domains.replay.application.recorder import GenerationLog
 from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over
-from tests.harness_script import SUMMARY, engine_script, reads_skill_first, tool_replies
+from tests.external_server import external_server
+from tests.harness_script import (
+    SUMMARY,
+    calls_first,
+    engine_script,
+    reads_reference_first,
+    reads_skill_first,
+    tool_replies,
+)
 from tests.openai_stub import answer, stub_model, tool_call
 
 pytestmark = [
@@ -235,3 +249,59 @@ async def test_read_loads_only_the_skills_the_run_gave(db: AsyncSession) -> None
         await engine.build(Request(type=TYPE, plan_version_id=PLAN))
 
     assert "read only loads the skills you were given" in tool_replies(stub.requests)[0]
+
+
+async def test_a_reference_file_of_a_skill_is_read_from_the_workspace_by_pi(
+    db: AsyncSession,
+) -> None:
+    files = (SkillFile("references/rules.md", "Rule one: keep every line."),)
+    skill = Skill("check-rules", 1, "Check rules", "Use to check a part.", "See the rules.", files)
+    await seed_lesson(db, skills=("check-rules",), new_skills=(skill,))
+    with stub_model(reads_reference_first("references/rules.md")) as (stub, base_url):
+        model = PiModel("stub-model", base_url, "k")
+        engine = Engine(
+            lambda: server_over(db),
+            lambda: PiWriter(model, native_skills=True),
+            lambda: PiChecker(model),
+        )
+        built = await engine.build(Request(type=TYPE, plan_version_id=PLAN))
+
+    assert built.summary == SUMMARY
+    assert any("Rule one: keep every line." in text for text in tool_replies(stub.requests))
+
+
+async def test_pi_reaches_an_external_tool_the_type_lists_and_never_sees_its_token(
+    db: AsyncSession,
+) -> None:
+    async with external_server() as external:
+        maths = {
+            "server": "maths",
+            "url": external.url,
+            "tools": ["solve"],
+            "secret": "MATHS_TOKEN",
+        }
+        await seed_lesson(db, mcp=(maths,))
+
+        @asynccontextmanager
+        async def externals(slug: str) -> AsyncIterator[list[Source]]:
+            spec = await build_content_catalogue().current(db, slug)
+            async with mounted(spec.mcp, {"MATHS_TOKEN": "s3cret-token"}) as sources:
+                yield sources
+
+        script = calls_first("engine_maths__solve", {"number": 21})
+        with stub_model(script) as (stub, base_url):
+            model = PiModel("stub-model", base_url, "k")
+            engine = Engine(
+                lambda: server_over(db),
+                lambda: PiWriter(model),
+                lambda: PiChecker(model),
+                externals,
+            )
+            built = await engine.build(Request(type=TYPE, plan_version_id=PLAN))
+
+    assert built.summary == SUMMARY
+    writes = [body for body in stub.requests if "engine_maths__solve" in _tools(body)]
+    assert writes
+    assert any("the answer is 42" in text for text in tool_replies(stub.requests))
+    assert "s3cret-token" not in json.dumps(stub.requests)
+    assert set(external.seen) == {"Bearer s3cret-token"}
