@@ -129,12 +129,14 @@ class PiAgent:
         return PiError(f"pi failed during {doing}: {error}; it said: {said}")
 
     async def _send(self, command: JsonObject) -> None:
-        assert self._process.stdin is not None
+        if self._process.stdin is None:
+            raise PiError("pi has no input to write to")
         self._process.stdin.write(json.dumps(command).encode() + b"\n")
         await self._process.stdin.drain()
 
     async def _events(self) -> AsyncIterator[JsonObject]:
-        assert self._process.stdout is not None
+        if self._process.stdout is None:
+            raise PiError("pi has no output to read")
         while line := await self._process.stdout.readline():
             event = json.loads(line)
             if isinstance(event, dict):

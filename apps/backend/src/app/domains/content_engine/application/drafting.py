@@ -104,7 +104,8 @@ class DraftingService:
             units = lesson_units(frame, spec)
         except LessonUnitsError as error:
             raise DraftError(str(error)) from error
-        assert spec.unit is not None
+        if spec.unit is None:
+            raise DraftError(f"{spec.kind} has no part schema, so it is not drafted")
         draft = Draft(
             draft_id=self._drafts.new_id(),
             type=definition.slug,
@@ -172,7 +173,8 @@ class DraftingService:
         draft.submitted(await destination.save(db, draft, await self._draft_spec(db, draft)))
         await self._drafts.save(db, draft)
         await db.commit()
-        assert draft.saved_as is not None
+        if draft.saved_as is None:
+            raise DraftError("the draft was submitted but nothing was saved")
         return draft.saved_as
 
     async def lesson(self, db: AsyncSession, plan_version_id: str) -> JsonObject:

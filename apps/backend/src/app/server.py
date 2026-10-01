@@ -61,5 +61,6 @@ def _allow_the_frontend(app: FastAPI) -> None:
 
 async def _concluded_lesson(_request: Request, exc: Exception) -> JSONResponse:
     """A write that reached a concluded study's record: 409, and the record stays as it was."""
-    assert isinstance(exc, ConcludedLessonError)  # the only class this handler is registered for
+    if not isinstance(exc, ConcludedLessonError):  # the only class this handler is registered for
+        raise exc
     return JSONResponse(status_code=409, content={"detail": exc.detail})

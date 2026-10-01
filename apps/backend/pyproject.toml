@@ -244,7 +244,10 @@ paths = ["src/app"]
 min_confidence = 80
 ignore_decorators = ["@app.*", "@router.*", "@field_validator", "@model_validator", "@abstractmethod"]
 ignore_names = ["settings_cls", "env_settings", "dotenv_settings", "file_secret_settings",
-                "class_level_plan", "artefact_scope", "job_id"]
+                "class_level_plan", "artefact_scope", "job_id",
+                # Arguments an interface requires and the callee does not use: the ACP client's
+                # callbacks and LangChain's chat-model callback.
+                "tool_call", "output_byte_limit", "terminal_id", "elicitation_id", "serialized"]
 
 # --- pylint: COMPLEMENTARY to ruff, not a replacement. ruff already owns style,
 # bugs, imports, naming, annotations, line-length and the PLR complexity codes
