@@ -28,7 +28,7 @@ from app.domains.content_engine.infrastructure.tools import (
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError, text_of
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.replay.application.recorder import replay_context
-from app.shared.json_types import JsonObject
+from app.shared.json_types import JsonObject, JsonValue
 
 #: How many times a writer that stops with work left is run again on its draft: enough to
 #: write units it left out, correct what the checker finds, and correct what a recheck finds.
@@ -314,7 +314,8 @@ class Engine:
                 if part == before.get(str(unit.get("unit_id"))):
                     continue
             if isinstance(unit, dict) and isinstance(part, dict):
-                errors = await checker.errors(brief, unit_context(lesson, unit), part)
+                held = _fields_of(state.get("part_schemas"), unit)
+                errors = await checker.errors(brief, unit_context(lesson, unit, held), part)
                 found.extend(f"the {unit['unit_id']} part: {error}" for error in errors)
         return (
             f"A second reader found these errors; correct each with revise_part: {found}."
@@ -416,6 +417,13 @@ class Conversation:
             )
             return self._kept
         return writer
+
+
+def _fields_of(schemas: JsonValue, unit: JsonObject) -> list[str]:
+    """The names of the fields a unit's part holds, from the JSON Schema of its kind of unit."""
+    schema = schemas.get(str(unit.get("unit"))) if isinstance(schemas, dict) else None
+    properties = schema.get("properties") if isinstance(schema, dict) else None
+    return [str(name) for name in properties] if isinstance(properties, dict) else []
 
 
 async def _parts_before(client: Client, draft: JsonObject, request: Request) -> JsonObject | None:

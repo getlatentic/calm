@@ -8,6 +8,7 @@ to the writer to correct, like any issue.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Sequence
 
 import dspy
 
@@ -45,8 +46,14 @@ class CheckPart(dspy.Signature):
     errors: list[str] = dspy.OutputField(desc="Each real error, where it is, and the correction.")
 
 
-def unit_context(lesson: JsonObject, unit: JsonObject) -> dict[str, object]:
-    """The unit as a checker reads it: the lesson's facts, and the plan step it covers."""
+def unit_context(
+    lesson: JsonObject, unit: JsonObject, fields: Sequence[str] = ()
+) -> dict[str, object]:
+    """The unit as a checker reads it: the lesson's facts, and the plan step it covers.
+
+    It also names the fields the unit's part holds, so the checker does not ask a part for what
+    another unit's part holds.
+    """
     steps = lesson.get("steps")
     step = (
         next(
@@ -57,7 +64,8 @@ def unit_context(lesson: JsonObject, unit: JsonObject) -> dict[str, object]:
         else None
     )
     facts = {name: lesson.get(name) for name in _LESSON_FACTS if lesson.get(name)}
-    return {**facts, "unit": unit, "plan_step": step}
+    held = {"fields_this_part_holds": [*fields]} if fields else {}
+    return {**facts, "unit": unit, "plan_step": step, **held}
 
 
 class PartChecker:
