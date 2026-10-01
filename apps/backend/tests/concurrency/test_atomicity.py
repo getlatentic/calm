@@ -37,7 +37,7 @@ _PR79_UNIQUE_CONSTRAINTS = frozenset(
         "uq_tcs_class_course_term_year",
         "uq_workspace_teacher_tcs",
         "uq_execution_attempt",
-        "uq_revision_thread_type_subject",
+        "uq_revision_thread_type_subject_slot",
         "uq_revision_turn_thread_number",
         "uq_evaluation_ratings_packet_rater",
         "uq_evaluation_audit_ratings_item_rater",

@@ -21,36 +21,13 @@ SESSIONS_DIR = BACKEND_DIR / "var" / "engine-sessions"
 KEEP_SECONDS = 30 * 24 * 3600.0
 _KEY = re.compile(r"[A-Za-z0-9_-]{1,100}")
 _SESSION_FILE = "session"
-#: Beside the homes, not among them: a key cannot hold a dot. Each file is named by a key and
-#: holds the key of the home that key stands for.
-_ALIASES = ".aliases"
-
-
-def _checked(key: str) -> str:
-    if not _KEY.fullmatch(key):
-        raise ValueError(f"a kept agent's key is letters, digits, hyphens and underscores: {key!r}")
-    return key
 
 
 def home_of(key: str, root: Path | None = None) -> Path:
-    """The folder of the agent kept under ``key``, in ``root`` or the sessions folder.
-
-    A key that stands for another one, as content stands for the agent that wrote it, finds
-    that agent's folder.
-    """
-    base = SESSIONS_DIR if root is None else root
-    try:
-        key = _checked((base / _ALIASES / _checked(key)).read_text().strip())
-    except FileNotFoundError:
-        pass
-    return base / key
-
-
-def link(key: str, to: str, root: Path | None = None) -> None:
-    """Make ``key`` stand for the agent kept under ``to``, so ``home_of(key)`` finds its folder."""
-    base = SESSIONS_DIR if root is None else root
-    (base / _ALIASES).mkdir(parents=True, exist_ok=True)
-    (base / _ALIASES / _checked(key)).write_text(_checked(to))
+    """The folder of the agent kept under ``key``, in ``root`` or the sessions folder."""
+    if not _KEY.fullmatch(key):
+        raise ValueError(f"a kept agent's key is letters, digits, hyphens and underscores: {key!r}")
+    return (SESSIONS_DIR if root is None else root) / key
 
 
 def remembered_session(home: Path) -> str | None:
@@ -72,22 +49,10 @@ def prune(root: Path | None = None, *, keep_seconds: float = KEEP_SECONDS) -> in
     if not root.is_dir():
         return 0
     cutoff = time.time() - keep_seconds
-    stale = [
-        home
-        for home in root.iterdir()
-        if home.is_dir() and home.name != _ALIASES and _last_used(home) < cutoff
-    ]
+    stale = [home for home in root.iterdir() if home.is_dir() and _last_used(home) < cutoff]
     for home in stale:
         shutil.rmtree(home, ignore_errors=True)
-    _drop_dangling_aliases(root)
     return len(stale)
-
-
-def _drop_dangling_aliases(root: Path) -> None:
-    aliases = root / _ALIASES
-    for alias in aliases.glob("*") if aliases.is_dir() else ():
-        if not (root / alias.read_text().strip()).is_dir():
-            alias.unlink()
 
 
 def _last_used(home: Path) -> float:

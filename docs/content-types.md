@@ -172,7 +172,33 @@ The frontend code is in `apps/frontend/src/features/mcp-app/`. `cypress/e2e/mcp_
 
 A lesson's content card shows a box on each engine type: "Tell the agent what you want". The words go with `POST /content` as `instructions`, up to 4000 characters, and the writer reads them with its brief. A built-in type refuses them (`instructions_apply_to_engine_types_only`).
 
-The agent that makes the content keeps its session. When the content exists, the app links its ID to that session's folder, so the first comment on it, from the page, goes to the same agent, which continues with what it already did. Content made without instructions is linked the same way.
+The agent that makes the content keeps its session. When the content exists, what the agent did becomes the content's own chat (slot 0, titled "Creation"), with the agent's key, so the first comment on it goes to the same agent, which continues with what it already did. Content made without instructions gets the same chat.
+
+## Chats on content
+
+Content has any number of chats. The first is its own (slot 0): the creation chat, or the one the first comment opens. Each chat started after it has an agent of its own, with its own session, and sees the content as it is now. Anyone who may read the content may read any of its chats.
+
+| Call | Does |
+| --- | --- |
+| `GET /content/{id}/chats` | Lists the chats: `chat_id`, `slot`, `title`, who started it, and whether its agent is working. |
+| `POST /content/{id}/chats` | Starts a chat. The first chat on content takes slot 0. |
+| `POST /content/{id}/chats/{chat}/messages` | Sends a message. It is taken at once (`202`) and answered in the background. |
+| `GET /content/{id}/chats/{chat}/events?after=N` | The chat as a server-sent stream: the events kept after sequence number `N`, then what happens next. |
+
+Chats on one content take turns where the work is done, because each turn starts from the version the one before made.
+
+An event has a `kind` and `data`. The app keeps these, and gives each a sequence number (`id` in the frame), so a page that lost its connection asks for what came after the last one it saw:
+
+| Kind | Holds |
+| --- | --- |
+| `user_message` | The message, and where it pointed. |
+| `agent_text` | A piece of the agent's text, when it is finished. |
+| `tool` | A tool the agent used: its name, its status, and the unit it worked on. |
+| `turn_done` | The agent's summary, whether the content changed, and its version. |
+| `view` | The content to draw in the chat: the tool `show_content` and its input. A page that is an MCP App host draws it inline. |
+| `turn_failed` | Why the turn failed. |
+
+A page that is watching also gets, without sequence numbers and never kept: `partial` (the agent's text so far), `working_on` (a tool just started) and `status` (the agent is busy or idle). A chat made before events were kept sends its turns as events on the first connection. The stream sends `: keep-alive` lines when quiet, and follows a chat worked on in another process by reading what was kept every second.
 
 ## Comment on content
 
@@ -183,7 +209,7 @@ The page carries its own comment box. A teacher selects text, writes a comment a
 - **One session per item.** The first comment opens an agent session. Later comments continue it, so the agent keeps its history, including the tool calls it made. A follow-up message holds the new draft, the comment and the selected text, and does not repeat the brief.
 - **Each comment makes a new version.** The agent opens a draft of the latest version, revises it, and submits it. The page reloads to the new version. The revision thread records each comment, the selected text, and the versions before and after.
 - **`conversation_state` tells the page** whether a session is open, so the box can show earlier turns.
-- **The session outlives the agent's process.** OpenCode keeps a session's messages in its data folder. The app keeps that folder and the agent's workspace in `apps/backend/var/engine-sessions/<thread id>/`, with the session id beside them. When the agent has been idle for 600 seconds, has made room for another, or the API restarts, the next comment starts a new process on the same folder and continues the same session. The app removes a thread's folder after 30 days without a comment.
+- **The session outlives the agent's process.** OpenCode keeps a session's messages in its data folder. The app keeps that folder and the agent's workspace in `apps/backend/var/engine-sessions/<agent key>/`, with the session id beside them, under the key the chat holds. When the agent has been idle for 600 seconds, has made room for another, or the API restarts, the next comment starts a new process on the same folder and continues the same session. The app removes a thread's folder after 30 days without a comment.
 - **Limits.** The app keeps at most 3 agent processes running. A comment that arrives while every one is working is refused until one finishes. A comment in progress when the API restarts is lost, and the teacher sends it again. Turns on one thread run one at a time, whether they come from the page or from the revise request.
 
 The code is in `apps/backend/src/app/domains/content_engine/` (`infrastructure/live.py`, `application/comments.py`, `mcp/comment_tools.py` and `mcp/viewer_conversation.js`).

@@ -9,6 +9,7 @@ from app.domains.artefacts.core.api import routes as artefacts
 from app.domains.assessments.api import routes as assessments
 from app.domains.assessments.api import study_classwork
 from app.domains.attachments.api import routes as attachments
+from app.domains.content.api import chat_routes as content_chats
 from app.domains.content.api import plugin_routes as content_plugins
 from app.domains.content.api import routes as content
 from app.domains.content.api import skill_routes as content_skills
@@ -43,6 +44,7 @@ _DOMAIN_ROUTERS: tuple[APIRouter, ...] = (
     # Before content: its /content/{content_id} would otherwise take /content/skills and /plugins.
     content_skills.router,
     content_plugins.router,
+    content_chats.router,
     content.router,
     plan_imports.router,
     curriculum.router,

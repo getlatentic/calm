@@ -62,6 +62,8 @@ class Built:
     content: JsonObject
     #: Whether this saved a new version; a revision that changed nothing leaves the content as is.
     changed: bool = True
+    #: The version the content is at now.
+    version: int | None = None
 
 
 async def tool_json(client: Client, name: str, arguments: JsonObject) -> JsonObject:
@@ -273,21 +275,25 @@ class Engine:
         missing, issues the draft reports, and then errors the checker finds in its parts.
         """
         feedback = request.feedback
+        before = await _parts_before(client, draft, request)
         summary = await _resumable(writer.write(offered, draft, lesson, feedback=feedback))
         for _ in range(RESUMES):
             state = await tool_json(client, "read_draft", {"draft_id": draft["draft_id"]})
-            left = _still_to_do(state) or await self._errors(state, lesson, request)
+            left = _still_to_do(state) or await self._errors(state, lesson, request, before)
             if not left:
                 break
             told = "\n\n".join((feedback, left)).strip()
             summary = await _resumable(writer.write(offered, state, lesson, feedback=told))
         return summary
 
-    async def _errors(self, state: JsonObject, lesson: JsonObject, request: Request) -> str:
+    async def _errors(
+        self, state: JsonObject, lesson: JsonObject, request: Request, before: JsonObject | None
+    ) -> str:
         """What the checker finds wrong in the finished parts; empty when nothing is.
 
         Content written from a teacher's own document is not checked: it keeps the
-        teacher's content, and correcting it is the teacher's call.
+        teacher's content, and correcting it is the teacher's call. A revision checks only the
+        parts it changed, so a message that asks for nothing changes nothing.
         """
         if self._checker is None or request.source:
             return ""
@@ -297,6 +303,9 @@ class Engine:
         found: list[str] = []
         for unit in state["units"] if isinstance(state["units"], list) else []:
             part = parts.get(str(unit.get("unit_id"))) if isinstance(unit, dict) else None
+            if before is not None and isinstance(unit, dict):
+                if part == before.get(str(unit.get("unit_id"))):
+                    continue
             if isinstance(unit, dict) and isinstance(part, dict):
                 errors = await checker.errors(brief, unit_context(lesson, unit), part)
                 found.extend(f"the {unit['unit_id']} part: {error}" for error in errors)
@@ -352,8 +361,14 @@ class Conversation:
             )
         saved_as = await _submit(self._client, str(draft["draft_id"]))
         stored = await resource_json(self._client, f"content://{saved_as}")
-        changed = before is None or stored.get("version") != before
-        return Built(saved_as, summary, _object(stored.get("content"), saved_as), changed)
+        after = stored.get("version")
+        return Built(
+            saved_as,
+            summary,
+            _object(stored.get("content"), saved_as),
+            before is None or after != before,
+            after if isinstance(after, int) else None,
+        )
 
     async def _version(self) -> object | None:
         """The version the content is at, when this conversation revises content that exists."""
@@ -377,6 +392,15 @@ class Conversation:
             )
             return self._kept
         return writer
+
+
+async def _parts_before(client: Client, draft: JsonObject, request: Request) -> JsonObject | None:
+    """The parts a revision starts from; none for content that is being made."""
+    if request.content_id is None:
+        return None
+    state = await tool_json(client, "read_draft", {"draft_id": draft["draft_id"]})
+    parts = state["parts"]
+    return {str(unit): part for unit, part in parts.items()} if isinstance(parts, dict) else {}
 
 
 async def _resumable(writing: Awaitable[str]) -> str:

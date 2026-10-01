@@ -190,7 +190,9 @@ class OpenCodeWriter(_Recorded):
         """Fill the draft through ``client``. Returns the writer's summary of what it did."""
         prepared = await self._prepare(client, draft)
         async with self._served(client, prepared) as session:
-            reply, steps = await session.run(self._opening(draft, lesson, feedback, prepared.entry))
+            reply, steps = await session.run(
+                self._opening(draft, lesson, feedback, prepared.entry), report=True
+            )
         return self._outcome(reply, steps, prepared)
 
     @asynccontextmanager
@@ -227,7 +229,7 @@ class _KeptWriter:
             else self._owner._opening(draft, lesson, feedback, self._prepared.entry)
         )
         self.briefed = True
-        reply, steps = await self._session.run(text)
+        reply, steps = await self._session.run(text, report=True)
         return self._owner._outcome(reply, steps, self._prepared)
 
 

@@ -8,15 +8,20 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefact_revision.application.chat_feed import ChatFeed
 from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
 from app.domains.artefact_revision.application.highlight import format_highlight
+from app.domains.artefact_revision.models.revision import RevisionThread
 from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.errors import ContentError
 from app.domains.content.domain.types import Engine as BuildEngine
 from app.domains.content_engine.application.drafting_ports import ContentStore
+from app.domains.content_engine.infrastructure.chat import ThreadTap
 from app.domains.content_engine.infrastructure.engine import (
+    Built,
     Engine,
     EngineIncompleteError,
     EngineRefusedError,
@@ -26,8 +31,13 @@ from app.domains.content_engine.infrastructure.live import (
     LiveConversations,
     TooManyConversationsError,
 )
+from app.domains.content_engine.infrastructure.tap import ChatEvent, Tap
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError
 from app.shared.json_types import JsonObject
+from app.shared.keyed_locks import KeyedLocks
+
+#: One chat works on a content at a time: each turn starts from the version the last one made.
+_CONTENT = KeyedLocks()
 
 #: Where in engine content a teacher can point: a unit, and the path of a field in its part.
 _ANCHORS = ("unit_id", "path")
@@ -59,15 +69,19 @@ class EngineRevisionExecutor:
         content: ContentStore,
         catalogue: ContentCatalogue,
         live: LiveConversations | None = None,
+        chat: ChatFeed | None = None,
     ) -> None:
-        """With ``live``, the writer is kept between a thread's turns, so each turn continues.
+        """With ``live``, the writer is kept between a chat's turns, so each turn continues.
 
-        Without it, each turn is a run of its own, told what the turns before it did.
+        Without it, each turn is a run of its own, told what the turns before it did. With
+        ``chat``, what happens in a turn is kept in the chat's transcript and shown to whoever
+        watches it.
         """
         self._engine = engine
         self._content = content
         self._catalogue = catalogue
         self._live = live
+        self._chat = chat
 
     async def current_artefact(
         self, *, db: AsyncSession, subject_id: str
@@ -85,6 +99,40 @@ class EngineRevisionExecutor:
         highlight: JsonObject | None,
         conversation_summary: str,
     ) -> RevisionExecutionOutcome:
+        request = await self._request(db, subject_id)
+        key = await db.scalar(
+            select(RevisionThread.agent_key).where(RevisionThread.revision_thread_id == thread_id)
+        )
+        tap = ThreadTap(self._chat, thread_id) if self._chat is not None else None
+        if tap is not None:
+            await tap.emit(ChatEvent("user_message", _said(instruction, highlight)))
+        try:
+            async with _CONTENT.of(subject_id):
+                built = await self._built(
+                    request,
+                    thread_id,
+                    key or subject_id,
+                    _feedback(instruction, highlight),
+                    _earlier(conversation_summary),
+                    tap,
+                )
+        except Exception as error:
+            problem = _translated(error)
+            if tap is not None:
+                await tap.emit(ChatEvent("turn_failed", {"error": str(problem) or "failed"}))
+            raise problem from error
+        if tap is not None:
+            await _report(tap, built, subject_id)
+        summary = built.summary if built.changed else f"No change was made. {built.summary}".strip()
+        return RevisionExecutionOutcome(
+            base_version_id=subject_id,
+            result_version_id=built.saved_as,
+            session_plan=built.content,
+            change_summary=summary,
+            validation_passed=True,
+        )
+
+    async def _request(self, db: AsyncSession, subject_id: str) -> Request:
         stored = await self._content.get(db, subject_id)
         if stored is None:
             raise LookupError("artefact_not_found")
@@ -94,34 +142,50 @@ class EngineRevisionExecutor:
             raise LookupError("artefact_not_found") from error
         if definition.engine is not BuildEngine.MCP:
             raise LookupError("artefact_not_found")
-        request = Request(
+        return Request(
             type=definition.slug, plan_version_id=stored.plan_version_id, content_id=subject_id
         )
-        try:
-            if self._live is None:
-                told = "\n\n".join(
-                    filter(
-                        None,
-                        (_feedback(instruction, highlight), _earlier(conversation_summary)),
-                    )
-                )
-                built = await self._engine.build(replace(request, feedback=told))
-            else:
-                built = await self._live.say(
-                    thread_id,
-                    lambda: self._engine.converse(request, key=subject_id),
-                    _feedback(instruction, highlight),
-                    _earlier(conversation_summary),
-                )
-        except EngineRefusedError as error:
-            raise ValueError(str(error)) from error
-        except (EngineIncompleteError, WriterStoppedError, TooManyConversationsError) as error:
-            raise RuntimeError(str(error)) from error
-        summary = built.summary if built.changed else f"No change was made. {built.summary}".strip()
-        return RevisionExecutionOutcome(
-            base_version_id=subject_id,
-            result_version_id=built.saved_as,
-            session_plan=built.content,
-            change_summary=summary,
-            validation_passed=True,
+
+    async def _built(
+        self,
+        request: Request,
+        thread_id: str,
+        key: str,
+        feedback: str,
+        earlier: str,
+        tap: Tap | None,
+    ) -> Built:
+        if self._live is None:
+            told = "\n\n".join(filter(None, (feedback, earlier)))
+            return await self._engine.build(replace(request, feedback=told))
+        return await self._live.say(
+            thread_id,
+            lambda: self._engine.converse(request, key=key),
+            feedback,
+            earlier,
+            tap,
         )
+
+
+def _said(instruction: str, highlight: JsonObject | None) -> JsonObject:
+    return {"text": instruction, **({"highlight": highlight} if highlight else {})}
+
+
+def _translated(error: Exception) -> Exception:
+    """The error as the revision service reads it: a refusal, or a failure to be retried."""
+    if isinstance(error, EngineRefusedError):
+        return ValueError(str(error))
+    if isinstance(error, EngineIncompleteError | WriterStoppedError | TooManyConversationsError):
+        return RuntimeError(str(error))
+    return error
+
+
+async def _report(tap: Tap, built: Built, content_id: str) -> None:
+    """The end of a turn: what the agent said it did, and, if the content changed, the content."""
+    done: JsonObject = {"summary": built.summary, "changed": built.changed}
+    if built.version is not None:
+        done["version"] = built.version
+    await tap.emit(ChatEvent("turn_done", done))
+    if built.changed:
+        view: JsonObject = {"tool": "show_content", "input": {"content_id": content_id}}
+        await tap.emit(ChatEvent("view", view))

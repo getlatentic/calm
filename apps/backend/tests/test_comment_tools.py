@@ -64,6 +64,7 @@ class _Reviser:
         feedback: str,
         requested_by: str | None,
         highlight: JsonObject | None = None,
+        chat_id: str | None = None,
     ) -> RevisionRecord:
         self._running += 1
         self.most_at_once = max(self.most_at_once, self._running)
