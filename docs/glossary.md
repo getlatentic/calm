@@ -1,6 +1,6 @@
 # Glossary — terms, codes, and their code mapping
 
-The vocabulary of the thesis and the code. The short codes `H1`, `H2`, `C0`–`C4` and `P0`–`P1` are the same everywhere. The research design, the database, the blinded packets and the Python enums all use them. Tables: [data-model.md](data-model.md). Experimental design: [eval.md](../planning/research/eval.md).
+The vocabulary of the thesis and the code. The short codes `H1`, `H2`, `C0`–`C4` and `P0`–`P1` are the same everywhere. The research design, the database, the blinded packets and the Python enums all use them. Tables: [data-model.md](data-model.md). Experimental design: the pre-registration, which is not in this repository.
 
 ---
 
@@ -157,7 +157,7 @@ Detail: [revision-note-generation.md](revision-note-generation.md), [architectur
 
 ## J. Evaluation
 
-Detail: [eval.md](../planning/research/eval.md).
+Detail: the pre-registration, which is not in this repository.
 
 | Term | Meaning | Code mapping |
 | --- | --- | --- |

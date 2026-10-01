@@ -1,6 +1,6 @@
 # Docs
 
-How Plan-to-Tutor works now. Internal plans and the research design are in [`planning/`](../planning/README.md).
+How Plan-to-Tutor works now.
 
 ## The system
 

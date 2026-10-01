@@ -86,7 +86,7 @@ Raters rate blinded packets. A packet never shows a condition code.
 | Rate H2 packets (a base note against a personalized note) | `/research/rater/h2`, `/research/rater/h2/:packetId` |
 | Score source-grounding audit items | `/research/rater/audit`, `/research/rater/audit/:itemId` |
 
-Rubric dimensions: [eval.md](../planning/research/eval.md).
+Rubric dimensions: the pre-registration, which is not in this repository.
 
 ## Researcher
 

@@ -46,7 +46,6 @@ apps/backend/      the API (README inside)
 dataset/processed/ the curriculum, textbook, and linkage data the seed chain loads: fetched from Hugging Face, not committed
 deploy/ansible/    the server setup and deploy (README inside)
 docs/              how the system works
-planning/          internal: the backlog, roadmap, research design, and archive
 ```
 
 ## Deploy
