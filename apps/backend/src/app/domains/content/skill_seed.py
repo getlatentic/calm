@@ -25,7 +25,8 @@ def _earlier(folder: Path) -> list[Skill]:
     return sorted(earlier, key=lambda skill: skill.revision)
 
 
-def _references(folder: Path) -> tuple[SkillFile, ...]:
+def references_of(folder: Path) -> tuple[SkillFile, ...]:
+    """The markdown files under a skill folder's ``references/``, by path."""
     files = sorted((folder / REFERENCES).rglob("*.md"))
     return tuple(
         SkillFile(file.relative_to(folder).as_posix(), file.read_text(encoding="utf-8"))
@@ -39,7 +40,7 @@ def read_skills(root: Path) -> tuple[Skill, ...]:
     for folder in sorted(root.iterdir()):
         if (folder / "SKILL.md").is_file():
             text = (folder / "SKILL.md").read_text("utf-8")
-            current = Skill.from_markdown(folder.name, text).with_files(_references(folder))
+            current = Skill.from_markdown(folder.name, text).with_files(references_of(folder))
             earlier = _earlier(folder)
             if any(skill.revision >= current.revision for skill in earlier):
                 raise SkillError(f"{folder.name}: SKILL.md is the latest revision")

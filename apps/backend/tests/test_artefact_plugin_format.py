@@ -1,0 +1,201 @@
+"""An artefact plugin folder is read into a plugin, or into what is wrong with it."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from pathlib import Path
+
+import jsonschema
+import pytest
+
+from app.domains.content.plugins.__main__ import main
+from app.domains.content.plugins.artefact import ARTEFACT_FILE
+from app.domains.content.plugins.problems import Severity, errors_in
+from app.domains.content.plugins.reader import read_plugin, skill_slug
+from tests.plugin_folder import artefact_record, rewrite, write_plugin
+
+SCHEMA = json.loads(
+    Path("src/app/domains/content/plugins/artefact.schema.json").read_text(encoding="utf-8")
+)
+
+
+def test_a_valid_folder_is_read_into_a_plugin_with_its_skills_and_servers(tmp_path: Path) -> None:
+    plugin, problems = read_plugin(write_plugin(tmp_path / "p"))
+
+    assert problems == []
+    assert plugin is not None
+    assert (plugin.manifest.name, plugin.definition.slug, plugin.definition.kind) == (
+        "worked-examples",
+        "worked-examples",
+        "worked_examples",
+    )
+    assert [skill.slug for skill in plugin.skills] == ["worked-examples-show-the-working"]
+    assert [ref.slug for ref in plugin.spec.skills] == ["worked-examples-show-the-working"]
+    assert [(s.name, s.tools, s.secret) for s in plugin.servers] == [
+        ("maths", ("solve",), "MATHS_TOKEN")
+    ]
+    assert [s.name for s in plugin.spec.mcp] == ["maths"]
+
+
+def test_two_plugins_may_each_have_a_skill_of_the_same_folder_name() -> None:
+    assert skill_slug("a", "working") != skill_slug("b", "working")
+    assert skill_slug("com.example.x", "working") == "com-example-x-working"
+
+
+def _no_manifest(folder: Path) -> None:
+    (folder / "plugin.json").unlink()
+
+
+def _bad_schema(folder: Path) -> None:
+    rewrite(folder / "plugin.json", lambda r: r.update({"$schema": "https://example.org/x"}))
+
+
+def _unknown_manifest_field(folder: Path) -> None:
+    rewrite(folder / "plugin.json", lambda r: r.update({"spec": {}}))
+
+
+def _bad_name(folder: Path) -> None:
+    rewrite(folder / "plugin.json", lambda r: r.update({"name": "Bad--Name"}))
+
+
+def _no_artefact(folder: Path) -> None:
+    (folder / ARTEFACT_FILE).unlink()
+
+
+def _unknown_artefact_key(folder: Path) -> None:
+    rewrite(folder / ARTEFACT_FILE, lambda r: r.update({"hooks": []}))
+
+
+def _missing_skill_file(folder: Path) -> None:
+    (folder / "skills" / "show-the-working" / "SKILL.md").unlink()
+
+
+def _skill_without_front_matter(folder: Path) -> None:
+    (folder / "skills" / "show-the-working" / "SKILL.md").write_text("no front matter")
+
+
+def _skill_folder_that_climbs(folder: Path) -> None:
+    rewrite(folder / ARTEFACT_FILE, lambda r: r.update({"skills": ["../x"]}))
+
+
+def _stdio_server(folder: Path) -> None:
+    def change(record: dict) -> None:
+        record["mcpServers"]["maths"] = {"type": "stdio", "command": "node"}
+
+    rewrite(folder / "mcp.json", change)
+
+
+def _literal_token(folder: Path) -> None:
+    def change(record: dict) -> None:
+        record["mcpServers"]["maths"]["headers"] = {"Authorization": "Bearer abc123"}
+
+    rewrite(folder / "mcp.json", change)
+
+
+def _other_header(folder: Path) -> None:
+    def change(record: dict) -> None:
+        record["mcpServers"]["maths"]["headers"] = {"X-Key": "${KEY}"}
+
+    rewrite(folder / "mcp.json", change)
+
+
+def _plain_http_server(folder: Path) -> None:
+    def change(record: dict) -> None:
+        record["mcpServers"]["maths"]["url"] = "http://tools.example.org/mcp"
+
+    rewrite(folder / "mcp.json", change)
+
+
+def _tools_not_listed(folder: Path) -> None:
+    rewrite(folder / ARTEFACT_FILE, lambda r: r.update({"servers": {}}))
+
+
+def _server_not_in_mcp_json(folder: Path) -> None:
+    rewrite(folder / ARTEFACT_FILE, lambda r: r["servers"].update({"other": ["x"]}))
+
+
+def _spec_without_parts(folder: Path) -> None:
+    rewrite(folder / ARTEFACT_FILE, lambda r: r["spec"].pop("parts"))
+
+
+def _learner_level_spec(folder: Path) -> None:
+    rewrite(folder / ARTEFACT_FILE, lambda r: r["spec"].update({"levels": ["learner_level"]}))
+
+
+@pytest.mark.parametrize(
+    ("break_it", "file", "words"),
+    [
+        (_no_manifest, "plugin.json", "add plugin.json"),
+        (_bad_schema, "plugin.json", "$schema"),
+        (_unknown_manifest_field, "plugin.json", "not a field of Agent Plugins"),
+        (_bad_name, "plugin.json", "name is"),
+        (_no_artefact, ARTEFACT_FILE, "add the file"),
+        (_unknown_artefact_key, ARTEFACT_FILE, "not a field"),
+        (_missing_skill_file, "skills/show-the-working/SKILL.md", "add SKILL.md"),
+        (_skill_without_front_matter, "skills/show-the-working/SKILL.md", "front matter"),
+        (_skill_folder_that_climbs, ARTEFACT_FILE, "folder of lowercase words"),
+        (_stdio_server, "mcp.json", "streamable-http"),
+        (_literal_token, "mcp.json", "never written"),
+        (_other_header, "mcp.json", "send only"),
+        (_plain_http_server, "mcp.json", "https"),
+        (_tools_not_listed, ARTEFACT_FILE, "servers lists the tools of maths"),
+        (_server_not_in_mcp_json, ARTEFACT_FILE, "other"),
+        (_spec_without_parts, ARTEFACT_FILE, "spec:"),
+        (_learner_level_spec, ARTEFACT_FILE, "spec:"),
+    ],
+)
+def test_each_fault_is_named_with_its_file_and_stops_the_plugin(
+    tmp_path: Path, break_it: Callable[[Path], None], file: str, words: str
+) -> None:
+    folder = write_plugin(tmp_path / "p")
+    break_it(folder)
+
+    plugin, problems = read_plugin(folder)
+
+    assert plugin is None
+    assert any(p.file == file and words in p.message for p in errors_in(problems)), problems
+
+
+def test_a_skill_no_spec_pins_is_a_warning_and_the_plugin_still_reads(tmp_path: Path) -> None:
+    folder = write_plugin(tmp_path / "p")
+    extra = folder / "skills" / "unused"
+    extra.mkdir()
+    (extra / "SKILL.md").write_text("---\nname: unused\ndescription: x\n---\nText.\n")
+
+    plugin, problems = read_plugin(folder)
+
+    assert plugin is not None
+    assert [(p.file, p.severity) for p in problems] == [("skills/unused", Severity.WARNING)]
+
+
+def test_a_skills_reference_files_come_with_it(tmp_path: Path) -> None:
+    folder = write_plugin(tmp_path / "p")
+    (folder / "skills" / "show-the-working" / "references").mkdir()
+    (folder / "skills" / "show-the-working" / "references" / "layout.md").write_text("Layout.")
+
+    plugin, _ = read_plugin(folder)
+
+    assert plugin is not None
+    assert [f.path for f in plugin.skills[0].files] == ["references/layout.md"]
+
+
+def test_the_validate_command_reports_and_exits_by_the_result(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    good = write_plugin(tmp_path / "good")
+    bad = write_plugin(tmp_path / "bad")
+    _bad_name(bad)
+
+    assert main(["validate", str(good)]) == 0
+    assert "valid (worked-examples, 1 skills)" in capsys.readouterr().out
+    assert main(["validate", str(bad)]) == 1
+    assert "error: plugin.json: name is" in capsys.readouterr().out
+
+
+def test_the_published_schema_accepts_the_artefact_file_and_refuses_an_unknown_key() -> None:
+    jsonschema.validate(artefact_record(), SCHEMA)
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate({**artefact_record(), "hooks": []}, SCHEMA)
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate({**artefact_record(), "audience": "everyone"}, SCHEMA)
