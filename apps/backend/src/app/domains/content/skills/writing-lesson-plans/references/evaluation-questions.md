@@ -11,10 +11,10 @@
 ## The evaluation step
 
 - The evaluation's questions are the check questions. Do not write questions into the
-  evaluation step itself: give it a title, a short summary for the teacher, its minutes and its
-  activities only.
+  evaluation step itself: give it a title, its content (a short summary for the teacher), its
+  minutes and its activities only.
 - Do not name a worksheet, an answer key, response cards or anything "attached" in the
-  evaluation's summary or activities, unless the instructional materials list it. Write "The
+  evaluation's content or activities, unless the instructional materials list it. Write "The
   students answer the questions in their exercise books", not "The teacher hands out the
   worksheet".
 

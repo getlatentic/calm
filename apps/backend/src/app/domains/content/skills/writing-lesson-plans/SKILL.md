@@ -1,7 +1,7 @@
 ---
 name: Write a lesson plan
 description: Use when writing the plan for one lesson of a Nigerian secondary school class such as JSS1, whether from the curriculum and the textbook or from a teacher's own document. It covers the lesson objectives, the introduction, one core step for each objective, teacher and student activities, minutes, check questions, entry behaviour, instructional materials, misconceptions and references.
-revision: 1
+revision: 2
 ---
 Write the plan in parts. First the lesson's own part: the introduction, the evaluation and the
 lesson-wide lists. Then one part for each of the lesson's curriculum objectives: the lesson
@@ -38,7 +38,8 @@ question checks that objective. Where a part sits is the link.
 - Each lesson objective has exactly one core step, and it teaches that objective only.
 - The introduction teaches no lesson objective. It recalls what the lesson builds on and frames
   what the lesson will teach, in a few minutes.
-- Give every step a title, a short summary for the teacher, its minutes and its activities.
+- Give every step a title, its content (a short summary for the teacher), its minutes and its
+  activities. The field is `content`; a step has no `summary`.
 - Every step takes 1 minute or more. All the steps together fit in the lesson's time: a 40
   minute lesson cannot hold steps of 10, 20, 15 and 10 minutes.
 - Before you write a core step, its blocks or its activities, read
