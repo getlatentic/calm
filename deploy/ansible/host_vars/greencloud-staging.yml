@@ -4,7 +4,7 @@
 # production's, so the two never share a unit, directory, port, database,
 # vhost, certificate or backup.
 #
-# Staging deploys dev. Secrets, and the staging frontend origins in
+# Staging deploys main. Secrets, and the staging frontend origins in
 # cors_allowed_origins, are in greencloud-staging.vault.yml (gitignored),
 # which the play loads for this host.
 
@@ -14,7 +14,7 @@ manage_app_user: false
 manage_default_site: false
 
 deploy_env: staging
-repo_branch: dev
+repo_branch: main
 api_service: ptt-api-staging
 nginx_site: plan-to-tutor-staging
 retired_units: [] # production's retired Celery units are not staging's to stop
