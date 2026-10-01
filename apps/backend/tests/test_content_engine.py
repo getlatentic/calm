@@ -427,3 +427,12 @@ class _Scripted:
     async def write(self, client, draft, lesson, *, feedback):  # type: ignore[no-untyped-def]
         writer = EngineWriter(DummyLM(self._script(draft["draft_id"])))
         return await writer.write(client, draft, lesson, feedback=feedback)
+
+
+def test_the_checker_is_told_which_fields_a_part_holds() -> None:
+    from app.domains.content_engine.infrastructure.checker import unit_context
+
+    held = unit_context({}, {"unit_id": "lesson"}, ["theme", "intro", "evaluation"])
+
+    assert held["fields_this_part_holds"] == ["theme", "intro", "evaluation"]
+    assert "fields_this_part_holds" not in unit_context({}, {"unit_id": "lesson"})
