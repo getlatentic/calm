@@ -113,7 +113,7 @@ class _Check:
         stored: JsonObject = {}
         for field in fields:
             value = given.get(field.name)
-            if value is None:
+            if value is None or (not field.required and value in ("", [])):
                 if field.required:
                     self.problems.append(f"{_at(where, field.name)}: is required")
                 continue
