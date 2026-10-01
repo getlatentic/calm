@@ -4,9 +4,10 @@ Each job gets a fresh interpreter (``spawn``): nothing is inherited from the API
 no database sockets, no event loop, no LLM client state — and the runner can stop exactly
 this job by stopping this process.
 
-While the job runs, a thread renews its claim. The process exits on its own when its claim
-is gone (the job was cancelled, or another runner took it after a lapse) or when the runner
-that started it has died, so no job outlives the runner responsible for it.
+From its start, a thread renews the job's claim, so preparing the process cannot outlast the
+lease. The process exits on its own when its claim is gone (the job was cancelled, or another
+runner took it after a lapse) or when the runner that started it has died, so no job outlives
+the runner responsible for it.
 """
 
 from __future__ import annotations
@@ -42,9 +43,9 @@ def run_job(claimed: ClaimedJob, kind: JobKind, config: JobsConfig, runner_pid: 
     The runner hands over the kind and its timings, so this process runs what the runner
     resolved rather than looking anything up again.
     """
-    _prepare_process()
     watch = threading.Thread(target=_keep_claim, args=(claimed, config, runner_pid), daemon=True)
     watch.start()
+    _prepare_process()
     try:
         handler = _handler(kind.handler)
         rerun = {"redelivered": claimed.rerun} if kind.told_of_rerun else {}
