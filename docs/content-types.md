@@ -7,12 +7,13 @@ Each type has a spec: what the content is, who reads it, and what it must do.
 
 | Engine | Types | How content is made |
 | --- | --- | --- |
-| `builtin` | `lesson-plan`, `lesson-note`, `class-test`, `revision-note` | Each type has its own generator. |
+| `builtin` | `lesson-note`, `class-test`, `revision-note` | Each type has its own generator. |
+| `builtin` | `lesson-plan` | The content engine drafts it, like an `mcp` type, and saves it as a plan version. |
 | `mcp` | Every type registered through the API | The content engine builds it part by part through MCP tools. |
 
 Every type is stored, listed, revised and approved the same way. A teacher approves content in the app before anyone else sees it.
 
-A lesson plan has its own generator. To write a plan from a teacher's document, the app uses the same MCP tools as for an `mcp` type.
+The content engine writes a lesson plan with the same MCP tools as for an `mcp` type. It writes from the curriculum and the textbook, or from a teacher's document. A teacher revises the plan in a chat.
 
 ## Register a type
 
@@ -216,27 +217,40 @@ The page carries its own comment box. A teacher selects text, writes a comment a
 
 The code is in `apps/backend/src/app/domains/content_engine/` (`infrastructure/live.py`, `application/comments.py`, `mcp/comment_tools.py` and `mcp/viewer_conversation.js`).
 
-## Import a lesson plan from a document
+## Write a lesson plan
 
-A teacher pastes their plan or sends the file (`.txt`, `.md`, `.docx` or `.pdf`) on the manual plan page. The app writes it into the lesson's plan and saves it as a draft for the teacher to approve.
+The content engine writes a lesson plan in two ways. Both save a draft plan version for the teacher to review and approve.
+
+| From | Request | Recorded as |
+| --- | --- | --- |
+| The curriculum and the textbook | `POST /artefacts/lesson-plans/generate` with `session_id` | `generated` |
+| A teacher's document (`.txt`, `.md`, `.docx` or `.pdf`) | `POST /plan-imports` with `session_id` and `file` or `text` | `document_import` |
 
 ```bash
 curl -X POST "$API/plan-imports" -H "x-teacher-code: teacher-1" \
   -F session_id=<lesson_period_id> -F file=@plan.docx
 ```
 
-The request queues a job and returns its `job_id`. The job's result names the new `plan_version_id`. Add `-F experiment_id=<id>` to make the plan the experiment's plan.
+Each request queues a job and returns its `job_id`. The job's result names the new plan. Add `-F experiment_id=<id>` to an import to make the plan the experiment's plan. An experiment's own plan is drafted the same way, from the curriculum.
 
-The job drafts the plan with the tools above: `start_draft("lesson-plan", session_id=..., source=...)`. The lesson plan's spec (revision 3) gives it two kinds of part:
+The job drafts the plan with the tools above: `start_draft("lesson-plan", session_id=..., source=...)`, with no `source` when it writes from the curriculum. The lesson plan's spec (revision 4) gives it two kinds of part, and pins the skill `writing-lesson-plans`. The spec's brief is the one the study's plans were asked:
 
 | Unit | The part holds |
 | --- | --- |
 | `lesson` | The introduction and the evaluation steps, and the entry behaviour, materials, misconceptions, references and assessments. |
 | Each `curriculum_objective` | The lesson objectives that teach it. Each has its core step and the questions that check it in the evaluation. An empty list means the lesson does not teach it. |
 
+The writer reads the lesson's resource, `lesson-period://{session_id}`. It holds the lesson's facts, the curriculum objectives, the curriculum's own notes for the lesson (`curriculum`), and every textbook record the lesson has, with the records each objective links to and their roles (`textbook`).
+
 The app puts the parts together into the plan. Every ID, and every link from an objective to the steps that teach and check it, comes from where a part sits. The writer does not write an ID.
 
-The issues are the same checks a teacher's own plan passes: the plan schema, the drafting rules, the lesson context and the plan model. Each issue names the part and the place in it, for example `the cur_obj01 part, at lesson_objectives.0.core_step`.
+The issues are the checks a teacher's own plan passes: the plan schema, the drafting rules, the lesson context and the plan model. A plan the app writes from the curriculum must also meet the spec's requirements. These are the lesson document grammar, the order of the steps, the work each student activity sets and the minutes. Every reference must name a source the lesson has. Each issue names the part and the place in it, for example `the cur_obj01 part, at lesson_objectives.0.core_step`.
+
+While the job runs, `GET /artefacts/lesson-plans/drafting-progress?session_id=...&after=<n>` returns what the agent is doing, from the latest run's start. When the plan is saved, the agent's work is the plan's first chat.
+
+### Revise a lesson plan
+
+A teacher revises a plan in its chat (`ContentChat`). The teacher may select text on the plan to point at a step or block. The engine reopens the plan as a draft with its parts (`split_plan`, the inverse of the assembly). The agent changes the parts the message concerns, and the next draft version is saved. A message that changes nothing saves no version. A figure is not a part. It stays in its step when a revision saves.
 
 ## Code
 
@@ -247,5 +261,8 @@ The issues are the same checks a teacher's own plan passes: the plan schema, the
 | Drafts and the engine | `apps/backend/src/app/domains/content_engine/` |
 | The MCP server | `apps/backend/src/app/domains/content_engine/mcp/server.py` |
 | Where a finished draft is saved | `apps/backend/src/app/domains/content_engine/application/content_destination.py`, `plan_destination.py` |
-| A plan put together from its parts | `apps/backend/src/app/domains/artefacts/types/lesson_plan/domain/plan_sections.py` |
+| A plan put together from its parts, and split back into them | `apps/backend/src/app/domains/artefacts/types/lesson_plan/domain/plan_sections.py` |
+| The lesson's sources for a writer | `apps/backend/src/app/domains/content_engine/infrastructure/plan_grounding.py` |
+| Drafting a plan as a job | `apps/backend/src/app/domains/content_engine/infrastructure/plan_generator.py`, `jobs.py` |
+| The skill the writer follows | `apps/backend/src/app/domains/content/skills/writing-lesson-plans/` |
 | Engine content in the app | `apps/frontend/src/features/content/components/EngineContentView.tsx` |

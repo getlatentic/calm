@@ -39,3 +39,13 @@ def test_the_message_names_the_entry_skill_only_when_given_one() -> None:
 def test_only_the_native_prompt_sends_the_writer_to_its_entry_skill() -> None:
     assert "entry_skill" in NATIVE_SKILLS_WRITER_PROMPT
     assert "entry_skill" not in WRITER_PROMPT
+
+
+def test_a_draft_that_revises_content_gives_the_writer_the_parts_it_holds() -> None:
+    revising = {**_DRAFT, "parts": {"lesson": {"intro": {"title": "Recall"}}}}
+
+    assert '## parts\n{"lesson": {"intro": {"title": "Recall"}}}' in writer_message(
+        revising, {}, ""
+    )
+    assert "## parts" not in writer_message({**_DRAFT, "parts": {}}, {}, "")
+    assert "## parts" not in writer_message(_DRAFT, {}, "")

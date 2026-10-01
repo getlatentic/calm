@@ -9,6 +9,7 @@ import { useTeachingWorkspace } from "@/features/teaching-workspace/context/Teac
 import { GeneratorForm } from "../components/GeneratorForm";
 import { GeneratorOutput } from "../components/GeneratorOutput";
 import { GeneratorStatus, parseGenerateError } from "../components/GeneratorStatus";
+import { useDraftingProgress } from "../hooks/useDraftingProgress";
 import { SessionHistoryCard } from "../components/SessionHistoryCard";
 import { SelectedLessonBar } from "../components/SelectedLessonBar";
 
@@ -40,6 +41,7 @@ export default function LessonPlanGeneratorPage({
     topic: string;
     subtopic_title: string;
   } | null>(null);
+  const progress = useDraftingProgress(selectedSession?.session_id, isGenerating);
 
   // Helper to resolve session details from scheme if we only have ID
   // (e.g. from URL params when starting fresh)
@@ -224,6 +226,7 @@ export default function LessonPlanGeneratorPage({
                 state={isGenerating ? "loading" : generateError ? "error" : "idle"}
                 errorMessage={generateError ? parseGenerateError(generateError) : undefined}
                 onRetry={generateError ? handleRegenerate : undefined}
+                progress={progress}
               />
             ) : (
               <GeneratorOutput

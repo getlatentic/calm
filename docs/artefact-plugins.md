@@ -95,9 +95,8 @@ The `plugins/` folder holds the engine types the app ships. Each has one entry s
 | `lesson-note-engine` | The teacher's note for one lesson step. | `plan_step` |
 | `class-test-engine` | Multiple-choice questions with a key and a misconception code on each wrong option. | `lesson_objective` |
 | `revision-note-engine` | A learner's revision section: explanation, worked examples and practice with answers. | `lesson_objective` |
-| `lesson-plan-engine` | A lesson plan: the lesson's own part, then one section for each curriculum objective. | `curriculum_objective` |
 
-An engine type saves its content under its own type. `lesson-plan-engine` does not save a plan version, which only the built-in `lesson-plan` type does.
+An engine type saves its content under its own type. The built-in `lesson-plan` type is drafted by the engine too, and saves a plan version.
 
 ## Manage plugins in the app
 

@@ -269,7 +269,7 @@ Population — how much of each shape exists:
 | Census key | Count | What it counts |
 | --- | --- | --- |
 | `store_protocols` | 14 | `*Store` protocols; `commit`/`rollback` restricted to these by test |
-| `reader_protocols` | 47 | `*Reader` protocols |
+| `reader_protocols` | 48 | `*Reader` protocols |
 | `bare_name_protocols` | 94 | application protocols carrying no role suffix |
 | `port_modules` | 11 | modules ending `ports.py` |
 

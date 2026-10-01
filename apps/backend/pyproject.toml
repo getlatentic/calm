@@ -619,7 +619,6 @@ ignore_imports = [
     "app.domains.artefacts.types.lesson_plan.drafting.application.runtime.service -> app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.whole_lesson_generator",
     # APP-003C binds the remaining leaf-domain services to stores.
     "app.domains.artefact_revision.application.diagnostic_executor -> app.domains.assessments.infrastructure.repository",
-    "app.domains.artefact_revision.application.lesson_plan_executor -> app.domains.artefacts.types.lesson_plan.infrastructure.repository",
     "app.domains.artefacts.types.lesson_plan.application.ownership -> app.domains.artefacts.types.lesson_plan.infrastructure.models.plans",
     "app.domains.artefacts.types.lesson_plan.application.service -> app.domains.artefacts.types.lesson_plan.infrastructure.repository",
     "app.domains.assessments.application.classwork_service -> app.domains.assessments.infrastructure.repository",

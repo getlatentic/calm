@@ -54,7 +54,8 @@ Runner:
 | `experiments.retry_condition_run` | `retry_condition` (`POST /experiments/{id}/conditions/{code}/retry`) | `experiments/application/condition_retry.py:retry_failed_condition` |
 | `content.generate` | `POST /content` | `content/jobs.py:generate_content` |
 | `assessments.generate_student_pack` | `LearnerPackGate` via `StudentPackGenerationJobService.enqueue` | `assessments/jobs.py:generate_student_pack` |
-| `lesson_plans.generate` | `POST /artefacts/lesson-plans/generate` | `artefacts/types/lesson_plan/jobs.py:generate_lesson_plan` |
+| `lesson_plans.generate` | `POST /artefacts/lesson-plans/generate` | `content_engine/jobs.py:generate_lesson_plan` |
+| `content_engine.import_lesson_plan` | `POST /plan-imports` | `content_engine/jobs.py:import_lesson_plan` |
 | `experiments.author_plan` | `POST /experiments/{id}/plan` | `experiments/jobs.py:draft_experiment_plan` |
 
 The synthetic kinds (`assessments.synthetic_students`, `evaluation.synthetic_*`) also run through this queue.

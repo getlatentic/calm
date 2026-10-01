@@ -1,7 +1,9 @@
 """Save a finished plan draft as the lesson's plan: a draft plan version for the teacher.
 
 The sections are put together into the plan, and the plan is checked and saved exactly as a
-teacher's own plan is, so it becomes a draft the teacher approves.
+teacher's own plan is, so it becomes a draft the teacher approves. A plan written from a
+document is saved as the teacher's; one written from the curriculum is also held to the
+spec's requirements.
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ from app.domains.artefacts.types.lesson_plan.domain.plan_sections import (
 )
 from app.domains.content_engine.application.planning_ports import Planning, PlanRefusedError
 from app.domains.content_engine.domain.draft import Draft, DraftError
+from app.domains.content_engine.domain.lesson import LESSON_UNIT_ID
 from app.shared.json_types import JsonObject
 
 
@@ -31,6 +34,11 @@ def _assembled(draft: Draft) -> AssembledPlan:
     return assemble_plan(lesson, sections)
 
 
+#: How a plan is recorded among plan versions: written from a teacher's document, or by the app.
+DOCUMENT_IMPORT = "document_import"
+GENERATED = "generated"
+
+
 def _session(draft: Draft) -> str:
     if draft.session_id is None:
         raise DraftError("a lesson plan is written for a lesson period")
@@ -42,9 +50,23 @@ class PlanDestination:
         self._planning = planning
 
     async def issues(self, db: AsyncSession, draft: Draft) -> list[str]:
+        if await self._unchanged(db, draft):
+            return []
         plan = _assembled(draft)
-        found = await self._planning.issues(db, _session(draft), plan.content)
+        found = await self._planning.issues(
+            db, _session(draft), plan.content, strict=not draft.source
+        )
         return issue_lines(found, plan.places)
+
+    async def _unchanged(self, db: AsyncSession, draft: Draft) -> bool:
+        """Whether a draft that revises a plan holds the plan as it stands, part for part."""
+        if draft.saved_as is None:
+            return False
+        record = await self._planning.current(db, draft.saved_as)
+        return record is not None and draft.parts == {
+            LESSON_UNIT_ID: record.lesson,
+            **record.sections,
+        }
 
     def preview(self, draft: Draft) -> JsonObject:
         return _assembled(draft).content
@@ -52,7 +74,17 @@ class PlanDestination:
     async def save(self, db: AsyncSession, draft: Draft, spec: ContentSpecification) -> str:
         plan = _assembled(draft)
         try:
-            return await self._planning.save(db, _session(draft), plan.content, draft.author)
+            if draft.saved_as is not None:
+                return await self._planning.revise(
+                    db, draft.saved_as, _session(draft), plan.content
+                )
+            return await self._planning.save(
+                db,
+                _session(draft),
+                plan.content,
+                draft.author,
+                source_type=DOCUMENT_IMPORT if draft.source else GENERATED,
+            )
         except PlanRefusedError as error:
             lines = issue_lines(error.issues, plan.places)
             raise DraftError("the plan cannot be saved yet: " + "; ".join(lines)) from error

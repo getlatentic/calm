@@ -1,0 +1,107 @@
+"""What a lesson plan's drafting agent reports while it works, and how a page reads it."""
+
+from __future__ import annotations
+
+from app.domains.artefacts.types.lesson_plan.application.drafting_progress import (
+    MAX_LINES,
+    lines_after,
+)
+from app.domains.artefacts.types.lesson_plan.jobs import drafting_channel
+from app.domains.content_engine.infrastructure.progress_tap import line_of
+from app.domains.content_engine.infrastructure.tap import ChatEvent
+
+
+def _event(kind: str, text: str) -> dict[str, object]:
+    return {"kind": kind, "text": text}
+
+
+def test_a_lessons_channel_is_the_same_for_both_spellings_of_its_id() -> None:
+    dashed = "04F1F1F6-4EB8-4BF6-829E-D1E23587F62F"
+
+    assert drafting_channel(dashed) == drafting_channel(dashed.replace("-", "").lower())
+
+
+def test_only_the_latest_run_is_read() -> None:
+    events = [
+        (1, _event("start", "Started")),
+        (2, _event("tool", "Wrote a part")),
+        (3, _event("start", "Started")),
+        (4, _event("agent_text", "Reading the records")),
+    ]
+
+    assert [event_id for event_id, _ in lines_after(events, 0)] == [3, 4]
+
+
+def test_a_page_reads_on_from_the_last_line_it_has() -> None:
+    events = [(1, _event("start", "Started")), (2, _event("tool", "a")), (3, _event("tool", "b"))]
+
+    assert [event_id for event_id, _ in lines_after(events, 2)] == [3]
+    assert lines_after(events, 3) == []
+
+
+def test_events_with_no_run_started_are_not_read() -> None:
+    assert lines_after([(1, _event("tool", "stale"))], 0) == []
+
+
+def test_a_long_run_returns_its_latest_lines() -> None:
+    events = [(1, _event("start", "Started"))] + [
+        (n, _event("tool", str(n))) for n in range(2, MAX_LINES + 20)
+    ]
+
+    found = lines_after(events, 0)
+
+    assert len(found) == MAX_LINES
+    assert found[-1][0] == MAX_LINES + 19
+
+
+def test_a_tool_is_shown_with_the_unit_it_worked_on() -> None:
+    event = ChatEvent("tool", {"tool": "add_part", "status": "completed", "unit_id": "lesson"})
+
+    assert line_of(event) == "Wrote a part: lesson"
+
+
+def test_the_agents_words_are_shown_and_cut_short() -> None:
+    assert line_of(ChatEvent("agent_text", {"text": "x" * 500})) == "x" * 280
+
+
+def test_what_a_page_does_not_follow_is_left_out() -> None:
+    assert line_of(ChatEvent("working_on", {"tool": "add_part"})) is None
+    assert line_of(ChatEvent("turn_done", {})) is None
+
+
+def test_a_lesson_that_is_not_a_lesson_period_has_no_progress(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+    from app.shared import authz
+    from app.shared.auth import Actor, get_actor
+
+    async def allow(*_args, **_kwargs) -> None:  # type: ignore[no-untyped-def]
+        return None
+
+    app.dependency_overrides[get_actor] = lambda: Actor(
+        role="research_manager", auth_id="code|manager", full_name="Manager"
+    )
+    monkeypatch.setattr(authz, "enforce", allow)
+    try:
+        response = TestClient(app).get(
+            "/artefacts/lesson-plans/drafting-progress", params={"session_id": "SS1-W01"}
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 404
+
+
+def test_progress_is_for_signed_in_users() -> None:
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    app.dependency_overrides.clear()
+    response = TestClient(app).get(
+        "/artefacts/lesson-plans/drafting-progress",
+        params={"session_id": "00000000-0000-0000-0000-000000000902"},
+    )
+
+    assert response.status_code in (401, 403)

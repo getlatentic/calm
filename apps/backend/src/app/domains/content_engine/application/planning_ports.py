@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,6 +19,24 @@ class PlanLesson:
     facts: JsonObject
     #: The curriculum objectives a lesson objective maps to, with their IDs.
     curriculum_objectives: list[JsonObject]
+    #: The curriculum's notes for the lesson and the textbook records its objectives link to.
+    grounding: JsonObject = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class PlanRecord:
+    """A lesson's plan as it stands, split into the parts a draft of it is written in."""
+
+    plan_id: str
+    #: The lesson period the plan is for.
+    session_id: str
+    #: The version the plan is at now.
+    version_id: str
+    #: The lesson's own part, and each curriculum objective's part by its ID.
+    lesson: JsonObject
+    sections: dict[str, JsonObject]
+    #: Its lesson's study has concluded, so it can be read and never changed.
+    concluded: bool = False
 
 
 class PlanRefusedError(ValueError):
@@ -34,12 +52,34 @@ class Planning(Protocol):
 
     async def lesson(self, db: AsyncSession, session_id: str) -> PlanLesson | None: ...
 
-    async def issues(self, db: AsyncSession, session_id: str, content: JsonObject) -> JsonObject:
-        """What stops ``content`` being saved as the lesson's plan; empty when nothing does."""
+    async def current(self, db: AsyncSession, plan_id: str) -> PlanRecord | None:
+        """The plan as it stands, to reopen it as a draft."""
+        ...
+
+    async def issues(
+        self, db: AsyncSession, session_id: str, content: JsonObject, *, strict: bool
+    ) -> JsonObject:
+        """What stops ``content`` being saved as the lesson's plan; empty when nothing does.
+
+        A plan the app writes is ``strict``ly held to the lesson-plan spec's requirements; a
+        teacher's own document is saved as it is.
+        """
         ...
 
     async def save(
-        self, db: AsyncSession, session_id: str, content: JsonObject, author: str | None
+        self,
+        db: AsyncSession,
+        session_id: str,
+        content: JsonObject,
+        author: str | None,
+        *,
+        source_type: str,
     ) -> str:
-        """Save ``content`` as a new draft plan version. Returns its ID."""
+        """Save ``content`` as a new draft plan version of ``source_type``. Returns its ID."""
+        ...
+
+    async def revise(
+        self, db: AsyncSession, plan_id: str, session_id: str, content: JsonObject
+    ) -> str:
+        """Save ``content`` as the next draft version of the plan. Returns its ID."""
         ...

@@ -24,6 +24,8 @@ type GeneratorStatusProps = {
   state: "idle" | "loading" | "error";
   errorMessage?: string;
   onRetry?: () => void;
+  /** What the agent has done so far, shown while it drafts. */
+  progress?: { id: number; text: string }[];
 };
 
 /**
@@ -32,7 +34,12 @@ type GeneratorStatusProps = {
  * failure, and the idle placeholder otherwise. Replaces the silent empty area so the
  * teacher always knows whether generation is running, done, or failed.
  */
-export function GeneratorStatus({ state, errorMessage, onRetry }: GeneratorStatusProps) {
+export function GeneratorStatus({
+  state,
+  errorMessage,
+  onRetry,
+  progress = [],
+}: GeneratorStatusProps) {
   if (state === "loading") {
     return (
       <section className="rounded-2xl border border-(--accent-soft) bg-(--accent-soft)/60">
@@ -40,9 +47,21 @@ export function GeneratorStatus({ state, errorMessage, onRetry }: GeneratorStatu
           <span className="mb-4 h-10 w-10 animate-spin rounded-none border-[3px] border-(--accent-soft) border-t-orange-500" />
           <h3 className="mb-1 font-medium text-(--ink)">Generating lesson plan…</h3>
           <p className="max-w-md text-sm text-(--ink-2)">
-            The model is drafting and validating the plan against the curriculum. This can
-            take a few minutes.
+            The agent is drafting the plan from the curriculum and the textbook, and checking
+            it. This can take a few minutes.
           </p>
+          {progress.length > 0 ? (
+            <ul
+              aria-label="What the agent is doing"
+              className="mt-6 w-full max-w-lg space-y-1 text-left text-xs text-(--ink-2)"
+            >
+              {progress.map((line) => (
+                <li key={line.id} className="truncate">
+                  {line.text}
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
       </section>
     );

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import AsyncIterator
-from types import SimpleNamespace
 
 import pytest
 import pytest_asyncio
@@ -13,12 +12,13 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
-from app.domains.artefacts.types.lesson_plan import deps as lesson_plan_deps
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
     LessonPlan,
     PlanVersion,
 )
+from app.domains.content_engine.infrastructure.plan_generator import DraftedPlan
+from app.domains.experiments import jobs as experiment_jobs
 from app.domains.experiments.infrastructure.models import Experiment
 from app.infra.jobs.kinds import AUTHOR_EXPERIMENT_PLAN
 from app.infra.jobs.models import Job
@@ -159,11 +159,11 @@ async def test_the_experiment_s_plan_is_drafted_and_bound_by_its_job(http, db, m
     await db.flush()
 
     class _Drafter:
-        async def generate(self, request, *, source_type):  # type: ignore[no-untyped-def]
-            assert source_type == "experiment_generated"
-            return SimpleNamespace(version_id="LPV-DRAFTED")
+        async def draft(self, db, *, session_id, for_teacher):  # type: ignore[no-untyped-def]
+            assert (session_id, for_teacher) == (str(lesson), None)
+            return DraftedPlan("LP-DRAFTED", "LPV-DRAFTED")
 
-    monkeypatch.setattr(lesson_plan_deps, "lesson_plan_service", lambda _db: _Drafter())
+    monkeypatch.setattr(experiment_jobs, "build_plan_generator", lambda: _Drafter())
 
     queued = await client.post(f"/experiments/{experiment_id}/plan")
     assert queued.status_code == 202, queued.text

@@ -104,5 +104,4 @@ content_plugins: # the folders under plugins/ that every deploy installs or upda
   - lesson-note-engine
   - class-test-engine
   - revision-note-engine
-  - lesson-plan-engine
 opencode_prefix: /opt/ptt-tools

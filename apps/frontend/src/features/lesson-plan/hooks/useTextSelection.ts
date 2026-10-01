@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { RevisionHighlight } from "../api/revisionChat";
+import type { ChatHighlight } from "@/features/content-chat/chatApi";
 
 /** Container id the plan content is rendered under; selections outside it are ignored. */
 export const PLAN_CONTENT_ID = "lesson-plan-content";
 
 /** Walk up from a selected node to collect the nearest step/block/objective anchors. */
-function resolveAnchor(node: Node | null): Partial<RevisionHighlight> {
+function resolveAnchor(node: Node | null): Partial<ChatHighlight> {
   let element: Element | null =
     node instanceof Element ? node : (node?.parentElement ?? null);
-  const anchor: Partial<RevisionHighlight> = {};
+  const anchor: Partial<ChatHighlight> = {};
   while (element && element.id !== PLAN_CONTENT_ID) {
     const block = element.getAttribute("data-block-id");
     const step = element.getAttribute("data-step-id");
@@ -27,7 +27,7 @@ function resolveAnchor(node: Node | null): Partial<RevisionHighlight> {
  * stable ids it falls under, so it can be sent as revision context.
  */
 export function useTextSelection() {
-  const [selection, setSelection] = useState<RevisionHighlight | null>(null);
+  const [selection, setSelection] = useState<ChatHighlight | null>(null);
 
   useEffect(() => {
     const handler = () => {

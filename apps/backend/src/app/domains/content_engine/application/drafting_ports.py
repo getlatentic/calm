@@ -42,11 +42,15 @@ class StoredContent:
     plan_version_id: str
     manifest: JsonObject
     spec_revision: int | None
+    #: The lesson period, for content made from a lesson rather than from a plan version.
+    session_id: str | None = None
 
 
-class ContentStore(Protocol):
+class ContentReader(Protocol):
     async def get(self, db: AsyncSession, content_id: str) -> StoredContent | None: ...
 
+
+class ContentStore(ContentReader, Protocol):
     async def add(
         self,
         db: AsyncSession,

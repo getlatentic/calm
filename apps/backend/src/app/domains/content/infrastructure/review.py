@@ -61,11 +61,26 @@ class AssessmentRelease:
 class RevisionConversation:
     """The existing revision conversation; building it opens the executors' models.
 
-    ``engine_executor`` builds the executor that revises content the engine built.
+    ``engine_executor`` builds the executor that revises content the engine built, and
+    ``plan_executor`` the one that revises a lesson plan.
     """
 
-    def __init__(self, engine_executor: Callable[[], RevisionExecutor]) -> None:
+    def __init__(
+        self,
+        engine_executor: Callable[[], RevisionExecutor],
+        plan_executor: Callable[[], RevisionExecutor],
+    ) -> None:
         self._engine_executor = engine_executor
+        self._plan_executor = plan_executor
+
+    def _service(self) -> ArtefactRevisionService:
+        from app.domains.artefact_revision.infrastructure.wiring import (
+            build_artefact_revision_service,
+        )
+
+        return build_artefact_revision_service(
+            fallback=self._engine_executor(), plans=self._plan_executor()
+        )
 
     async def revise(
         self,
@@ -78,11 +93,7 @@ class RevisionConversation:
         highlight: JsonObject | None = None,
         chat_id: str | None = None,
     ) -> RevisionRecord:
-        from app.domains.artefact_revision.infrastructure.wiring import (
-            build_artefact_revision_service,
-        )
-
-        service = build_artefact_revision_service(fallback=self._engine_executor())
+        service = self._service()
         try:
             thread_id = (
                 (
@@ -144,11 +155,7 @@ class RevisionConversation:
         requested_by: str | None,
         title: str | None,
     ) -> ChatRecord:
-        from app.domains.artefact_revision.infrastructure.wiring import (
-            build_artefact_revision_service,
-        )
-
-        service = build_artefact_revision_service(fallback=self._engine_executor())
+        service = self._service()
         try:
             return await service.create_chat(
                 db=db,

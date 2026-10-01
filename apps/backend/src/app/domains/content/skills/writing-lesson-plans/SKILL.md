@@ -1,6 +1,7 @@
 ---
-name: create-lesson-plan
-description: Use when creating a lesson plan for one lesson of a Nigerian secondary school class such as JSS1, or its lesson objectives, introduction, core teaching steps, teacher and student activities, minutes, evaluation questions, entry behaviour, instructional materials, misconceptions or references. Write the lesson's own part once, then one part for each curriculum objective, with one core step and its check questions for each lesson objective.
+name: Write a lesson plan
+description: Use when writing the plan for one lesson of a Nigerian secondary school class such as JSS1, whether from the curriculum and the textbook or from a teacher's own document. It covers the lesson objectives, the introduction, one core step for each objective, teacher and student activities, minutes, check questions, entry behaviour, instructional materials, misconceptions and references.
+revision: 1
 ---
 Write the plan in parts. First the lesson's own part: the introduction, the evaluation and the
 lesson-wide lists. Then one part for each of the lesson's curriculum objectives: the lesson
@@ -60,3 +61,40 @@ question checks that objective. Where a part sits is the link.
 - Keep numbers and language right for the class's grade.
 - Use Nigerian contexts, and naira where money is involved.
 - Use the names the class is taught, such as BODMAS for the order of operations.
+
+## The lesson's sources
+
+Read the lesson's resource before you write. Its `curriculum` holds the curriculum's own notes
+for the lesson. Its `textbook` holds every textbook record the lesson has, with the text of each
+(`records`), and, for each curriculum objective, the records it links to and the role each plays
+in teaching it (`by_objective`). A record that no objective links is shared foundation for the
+whole lesson.
+
+- Where the teacher gave a document, write from it first and keep its words, its order and its
+  method. Use the curriculum and the textbook only for what the document leaves out.
+- Where there is no document, write from the curriculum and the textbook. Base each core step on
+  the records its objective links to: an `instruction` or `worked_example` record is the
+  teaching to follow, a `foundation` record is what the students already know, and an
+  `exercise` record is where the practice questions come from.
+- Take the activities and the instructional materials from the curriculum's teacher and student
+  activities and its materials, and make them concrete for this lesson. Take the entry
+  behaviour from the curriculum's entry behaviour.
+- The textbook's own check question for an objective is a good model for a check question; write
+  your own in the same kind, and do not copy it word for word.
+- Name every textbook record you used in the references, by its record id and its title, for
+  example "ch14-b021: Bisecting a line segment". A reference that names no record of the lesson
+  is refused. Never name a source the lesson's resource does not hold.
+
+## Revising a plan
+
+A teacher may point at part of the plan. A step is named by its step id: `intro`, `evaluation`,
+or `core1`, `core2` and so on, the core step of the first lesson objective, the second, and so
+on in the order the parts give them. A block is named `<step id>-b<n>`, the nth block of that
+step. A lesson objective is named `lo1`, `lo2` and so on in the same order. Find the part the
+teacher pointed at, change it, and leave the parts they did not point at as they are.
+
+`revise_part` replaces a part whole. Read the draft, and send the part as it stands with your
+change made, every field of it. The lesson's own part is the unit `lesson`: its introduction and
+evaluation are inside it, and it holds no lesson objectives.
+
+Where the teacher only asks a question, answer it and change nothing.

@@ -5,8 +5,13 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.types import ArtefactReviewStatus, ArtefactScope
+from app.domains.artefacts.core.domain.types import (
+    ArtefactReviewStatus,
+    ArtefactScope,
+    ArtefactType,
+)
 from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.types.lesson_plan.infrastructure.repository import get_plan_row
 from app.domains.content_engine.application.drafting_ports import StoredContent
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
@@ -64,3 +69,21 @@ class SqlAlchemyEngineContent:
         artefact.review_status = ArtefactReviewStatus.PENDING
         artefact.version = artefact.version + 1
         await db.flush()
+
+
+class SqlAlchemyPlanContent:
+    """Lesson plans read as content: the plan's latest version, for the lesson period it is for."""
+
+    async def get(self, db: AsyncSession, content_id: str) -> StoredContent | None:
+        row = await get_plan_row(db, plan_or_version_id=content_id)
+        if row is None or row[1].lesson_period_id is None:
+            return None
+        version, plan = row
+        return StoredContent(
+            content_id=plan.plan_id,
+            kind=ArtefactType.LESSON_PLAN.value,
+            plan_version_id=version.version_id,
+            manifest=version.session_plan or {},
+            spec_revision=None,
+            session_id=str(plan.lesson_period_id),
+        )

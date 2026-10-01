@@ -18,6 +18,7 @@ from app.domains.artefacts.types.lesson_plan.application.manual_check import che
 from app.domains.artefacts.types.lesson_plan.application.payload_builder import (
     SessionContextPayloadBuilder,
 )
+from app.domains.artefacts.types.lesson_plan.domain.plan_sections import split_plan
 from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
 from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_service import (
     SessionPlanValidatorService,
@@ -28,7 +29,11 @@ from app.domains.content.infrastructure.wiring import build_content_service
 from app.domains.content_engine.application.content_destination import ContentDestination
 from app.domains.content_engine.application.drafting import DraftingService
 from app.domains.content_engine.application.plan_destination import PlanDestination
-from app.domains.content_engine.application.planning_ports import PlanLesson, PlanRefusedError
+from app.domains.content_engine.application.planning_ports import (
+    PlanLesson,
+    PlanRecord,
+    PlanRefusedError,
+)
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.drafts import SqlAlchemyDrafts
 from app.domains.content_engine.infrastructure.drawings import TexDrawings
@@ -74,6 +79,10 @@ class InMemoryPlanning:
 
     def __init__(self) -> None:
         self.saved: list[tuple[str, JsonObject, str | None]] = []
+        self.source_types: list[str] = []
+        #: The plans saved, by plan ID, each at its latest version.
+        self.plans: dict[str, tuple[str, JsonObject]] = {}
+        self.revised: list[JsonObject] = []
 
     async def lesson(self, db: AsyncSession, session_id: str) -> PlanLesson | None:
         if session_id != LESSON:
@@ -85,16 +94,48 @@ class InMemoryPlanning:
             list(curriculum.curriculum_objectives),
         )
 
-    async def issues(self, db: AsyncSession, session_id: str, content: JsonObject) -> JsonObject:
-        return check_manual_plan(CONTEXT, content, SessionPlanValidatorService()).issues
+    async def current(self, db: AsyncSession, plan_id: str) -> PlanRecord | None:
+        if plan_id not in self.plans:
+            return None
+        version_id, content = self.plans[plan_id]
+        lesson, sections = split_plan(content)
+        return PlanRecord(plan_id, LESSON, version_id, lesson, sections)
+
+    async def revise(
+        self, db: AsyncSession, plan_id: str, session_id: str, content: JsonObject
+    ) -> str:
+        issues = await self.issues(db, session_id, content, strict=True)
+        if issues:
+            raise PlanRefusedError(issues)
+        version_id, saved = self.plans[plan_id]
+        if split_plan(saved) == split_plan(content):
+            return version_id
+        self.revised.append(content)
+        self.plans[plan_id] = (f"LPV-REVISED-{len(self.revised)}", content)
+        return self.plans[plan_id][0]
+
+    async def issues(
+        self, db: AsyncSession, session_id: str, content: JsonObject, *, strict: bool = False
+    ) -> JsonObject:
+        return check_manual_plan(
+            CONTEXT, content, SessionPlanValidatorService(), strict=strict
+        ).issues
 
     async def save(
-        self, db: AsyncSession, session_id: str, content: JsonObject, author: str | None
+        self,
+        db: AsyncSession,
+        session_id: str,
+        content: JsonObject,
+        author: str | None,
+        *,
+        source_type: str,
     ) -> str:
         issues = await self.issues(db, session_id, content)
         if issues:
             raise PlanRefusedError(issues)
         self.saved.append((session_id, content, author))
+        self.source_types.append(source_type)
+        self.plans[f"LP-IMPORTED-{len(self.saved)}"] = (f"LPV-IMPORTED-{len(self.saved)}", content)
         return f"LPV-IMPORTED-{len(self.saved)}"
 
 

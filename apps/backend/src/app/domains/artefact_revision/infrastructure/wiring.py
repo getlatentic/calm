@@ -30,20 +30,17 @@ from app.infra.dspy_lm import build_dspy_lm
 
 
 def build_artefact_revision_service(
-    fallback: RevisionExecutor | None = None,
+    fallback: RevisionExecutor | None = None, plans: RevisionExecutor | None = None
 ) -> ArtefactRevisionService:
     """The revision conversation: one executor per built-in type, ``fallback`` for the rest.
 
-    The content engine's executor is the fallback where content is revised; its wiring
-    passes it in, so this root builds no content engine of its own.
+    The content engine revises engine content, and a lesson plan, which it drafts too. Its
+    wiring passes those executors in as ``fallback`` and ``plans``, so this root builds no
+    content engine of its own.
     """
-    from app.domains.artefact_revision.application.lesson_plan_executor import (
-        LessonPlanRevisionExecutor,
-    )
-
     return ArtefactRevisionService(
         (
-            LessonPlanRevisionExecutor(),
+            *((plans,) if plans is not None else ()),
             ReviewPackRevisionExecutor(ArtefactRepository()),
             DiagnosticRevisionExecutor(),
             LessonNoteRevisionExecutor(

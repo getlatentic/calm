@@ -1,7 +1,8 @@
 """Check a teacher's plan content against its lesson without saving it.
 
-The manual-entry path saves only a plan that passes, and a plan import shows a writer every
-issue after each change, so both read their issues from here.
+The manual-entry path saves only a plan that passes, and a plan a writer drafts shows it every
+issue after each change, so both read their issues from here. A plan the app writes is also held
+to the lesson-plan spec's requirements, which a teacher's own plan is not.
 """
 
 from __future__ import annotations
@@ -19,6 +20,8 @@ from app.domains.artefacts.types.lesson_plan.application.manual_entry import (
 from app.domains.artefacts.types.lesson_plan.application.payload_builder import (
     SessionContextPayloadBuilder,
 )
+from app.domains.artefacts.types.lesson_plan.domain.lesson_document import as_document, violations
+from app.domains.artefacts.types.lesson_plan.domain.plan_requirements import unmet
 from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import SessionPlan
 from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_service import (
@@ -48,9 +51,17 @@ class ManualPlanCheck:
 
 
 def check_manual_plan(
-    session_context: SessionContext, content: JsonObject, validator: PlanValidator
+    session_context: SessionContext,
+    content: JsonObject,
+    validator: PlanValidator,
+    *,
+    strict: bool = False,
 ) -> ManualPlanCheck:
-    """Every issue that stops ``content`` being saved as the lesson's plan."""
+    """Every issue that stops ``content`` being saved as the lesson's plan.
+
+    ``strict`` also holds a plan that passes to the spec's requirements: the lesson document's
+    grammar, the order of the steps, the work its activities set, and its minutes.
+    """
     payloads = SessionContextPayloadBuilder().build(session_context)
     curriculum = payloads.curriculum_scope.curriculum_objectives
     session_plan = assemble_manual_session_plan(session_context, curriculum, content)
@@ -76,7 +87,42 @@ def check_manual_plan(
         ]
     if model_issues := _model_issues(session_plan):
         issues["plan"] = [*model_issues]
+    if strict and not issues:
+        issues |= _requirement_issues(session_plan, session_context)
     return ManualPlanCheck(session_plan, issues)
+
+
+def _requirement_issues(session_plan: JsonObject, context: SessionContext) -> JsonObject:
+    found: JsonObject = {}
+    if grammar := violations(as_document(session_plan)):
+        found["lesson_document"] = [*grammar]
+    if requirements := unmet(session_plan, duration_minutes=context.duration_minutes):
+        found["requirements"] = [*requirements]
+    if invented := _invented_references(session_plan, context):
+        found["references"] = invented
+    return found
+
+
+def _invented_references(session_plan: JsonObject, context: SessionContext) -> list[JsonValue]:
+    """The references that name no source the lesson has: its textbook, or a record of it."""
+    sources = [
+        str(source).lower()
+        for source in (
+            *(
+                record.get("record_id") or record.get("section_ref")
+                for record in context.textbook_references
+            ),
+            *(material.get("title") for material in context.reference_materials),
+        )
+        if source
+    ]
+    references = session_plan.get("references")
+    return [
+        f"references.{position}: {reference!r} names no source this lesson has; "
+        "name a textbook record by its record id, or leave the references out"
+        for position, reference in enumerate(references if isinstance(references, list) else [])
+        if not any(source in str(reference).lower() for source in sources)
+    ]
 
 
 def _scalar(value: object) -> JsonValue:
