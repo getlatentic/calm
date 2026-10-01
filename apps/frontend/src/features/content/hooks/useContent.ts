@@ -82,9 +82,15 @@ export function useGenerateContent(planVersionId: string | null, type: ContentTy
   };
   const followed = useFollowJob(GENERATE_CONTENT, subject, refresh);
   const mutation = useMutation({
-    mutationFn: ({ sources }: { sources?: ExpertSources } = {}) =>
+    mutationFn: ({ sources, instructions }: { sources?: ExpertSources; instructions?: string } = {}) =>
       runJob<{ content_id: string }>(async () => {
-        const accepted = await generateContent(planVersionId as string, type, "class", sources);
+        const accepted = await generateContent(
+          planVersionId as string,
+          type,
+          "class",
+          sources,
+          instructions
+        );
         void queryClient.invalidateQueries({ queryKey: followedJobKey(GENERATE_CONTENT, subject) });
         return accepted;
       }),

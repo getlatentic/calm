@@ -109,7 +109,7 @@ class EngineRevisionExecutor:
             else:
                 built = await self._live.say(
                     thread_id,
-                    lambda: self._engine.converse(request, key=thread_id),
+                    lambda: self._engine.converse(request, key=subject_id),
                     _feedback(instruction, highlight),
                     _earlier(conversation_summary),
                 )

@@ -131,6 +131,8 @@ class ContentService:
         definition = await self._catalogue.type(db, type)
         if choices.made() and not definition.is_(BuiltIn.REVISION_NOTE):
             raise ContentError(422, "generation_choices_apply_to_the_revision_note_only")
+        if choices.instructions and definition.engine is not Engine.MCP:
+            raise ContentError(422, "instructions_apply_to_engine_types_only")
         await self._refuse_if_concluded(db, plan_version_id)
         await self._refuse_a_second_class_pack(db, plan_version_id, definition, level)
         generator = self._generator(definition)

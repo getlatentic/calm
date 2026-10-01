@@ -13,6 +13,7 @@ from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content_engine.infrastructure.engine import Engine, EngineRefusedError, Request
 from app.domains.content_engine.infrastructure.harness import opencode
 from app.domains.content_engine.infrastructure.harness.opencode import OpenCodeWriter
+from app.domains.content_engine.infrastructure.harness.opencode_home import link
 from app.domains.content_engine.infrastructure.harness.opencode_server import Model
 from tests.content_engine_support import (
     PLAN,
@@ -183,3 +184,63 @@ async def test_a_conversation_opened_again_continues_the_session_the_last_one_le
     assert "## lesson" in users[0] and "## lesson" not in users[1]
     assert "1. asked: shorter" in users[0] and "asked:" not in users[1]
     assert "Clearer s1." in users[1]
+
+
+async def test_content_made_with_instructions_is_saved_with_the_first_message_as_feedback(
+    db: AsyncSession,
+) -> None:
+    await seed_lesson(db)
+    writer = ScriptedWriter({"s1": [part("A")], "s2": [part("B")]})
+    request = Request(TYPE, plan_version_id=PLAN, feedback="Two steps, plainly.")
+
+    built = await engine_over(db, writer).build_kept(request, key="new-1")
+
+    assert writer.seen["feedback"] == "Two steps, plainly."
+    assert await _titles(db, built.saved_as) == (1, ["A", "B"])
+
+
+def _creation_then_revision(body: dict[str, Any]) -> dict[str, Any]:
+    """Add each step's part in the first message, then revise one in the second."""
+    messages = body["messages"]
+    users = [message_text(m) for m in messages if m["role"] == "user"]
+    draft = re.findall(r"## draft_id\s+(\S+)", " ".join(users))[-1]
+    last_user = max(i for i, m in enumerate(messages) if m["role"] == "user")
+    done = sum(1 for m in messages[last_user:] if m["role"] == "tool")
+    if len(users) == 1:
+        if done >= 2:
+            return answer("Wrote both steps.")
+        unit, title = [("s1", "A"), ("s2", "B")][done]
+        arguments = {"draft_id": draft, "unit_id": unit, "part": part(title)}
+        return tool_call("engine_add_part", arguments, call_id=f"add-{done}")
+    if done >= 1:
+        return answer("Clarified s1.")
+    arguments = {"draft_id": draft, "unit_id": "s1", "part": part("A, clearer")}
+    return tool_call("engine_revise_part", arguments, call_id="revise-1")
+
+
+@pytest.mark.skipif(shutil.which("opencode") is None, reason="npm i -g opencode-ai@1.18.32")
+async def test_a_comment_on_content_goes_to_the_agent_session_that_made_it(
+    db: AsyncSession,
+) -> None:
+    await seed_lesson(db)
+    with stub_model(_creation_then_revision) as (stub, base_url):
+        model = Model("stub-model", base_url, "k")
+        engine = Engine(lambda: server_over(db), lambda: OpenCodeWriter(model))
+        made = await engine.build_kept(
+            Request(TYPE, plan_version_id=PLAN, feedback="Two steps."), key="new-1"
+        )
+        link(made.saved_as, "new-1")
+        revised_request = Request(TYPE, plan_version_id=PLAN, content_id=made.saved_as)
+        async with engine.converse(revised_request, key=made.saved_as) as chat:
+            second = await chat.say("Clearer s1.", "1. asked: Two steps.")
+
+    assert second.summary == "Clarified s1."
+    assert await _titles(db, made.saved_as) == (2, ["A, clearer", "B"])
+    revising = next(
+        body
+        for body in stub.requests
+        if sum(1 for m in body["messages"] if m["role"] == "user") == 2
+    )
+    users = [message_text(m) for m in revising["messages"] if m["role"] == "user"]
+    assert "Two steps." in users[0] and "## lesson" in users[0]
+    assert "## lesson" not in users[1] and "asked:" not in users[1]

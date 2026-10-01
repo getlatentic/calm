@@ -20,6 +20,7 @@ async def generate_content(
     level: str,
     pipeline: str | None = None,
     sources: str | None = None,
+    instructions: str | None = None,
 ) -> JsonObject:
     """Make the content, and say where it is."""
     async with AsyncSessionLocal() as db:
@@ -28,6 +29,8 @@ async def generate_content(
             plan_version_id=plan_version_id,
             type=type,
             level=Level(level),
-            choices=GenerationChoices(pipeline=pipeline, sources=sources),
+            choices=GenerationChoices(
+                pipeline=pipeline, sources=sources, instructions=instructions
+            ),
         )
     return {"content_id": item.record.content_id}

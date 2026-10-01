@@ -43,6 +43,16 @@ class EngineIncompleteError(RuntimeError):
     """The writer finished without a part for every unit, or with issues left."""
 
 
+#: What a run can fail with that the caller is to read, not a crash.
+_REFUSALS = (
+    EngineRefusedError,
+    EngineIncompleteError,
+    WriterStoppedError,
+    CheckerStoppedError,
+    ExternalServerError,
+)
+
+
 @dataclass(frozen=True)
 class Built:
     #: What the draft was saved as: a content ID, or a plan version ID for a lesson plan.
@@ -164,13 +174,7 @@ class Engine:
                 # exception group, so it is kept and raised once the client has closed.
                 try:
                     outcome: Built | Exception = await self._run(client, request)
-                except (
-                    EngineRefusedError,
-                    EngineIncompleteError,
-                    WriterStoppedError,
-                    CheckerStoppedError,
-                    ExternalServerError,
-                ) as error:
+                except _REFUSALS as error:
                     outcome = error
         if isinstance(outcome, Exception):
             raise outcome
@@ -184,11 +188,35 @@ class Engine:
 
         ``request.content_id`` names the content, and ``key`` the conversation: a writer that
         keeps its history under the key continues it when a conversation is opened again. A
-        message that fails is raised by ``say`` inside this block, and a block that lets it leave
-        would raise it as a group of errors, so the caller handles it there.
+        message that fails is raised by ``say`` inside this block, and a block that lets it
+        leave would raise it as a group of errors, so the caller handles it there.
         """
         if request.content_id is None:
             raise EngineRefusedError("a conversation is about content that exists")
+        async with self._conversation(request, key, for_teacher) as conversation:
+            yield conversation
+
+    async def build_kept(
+        self, request: Request, *, key: str, for_teacher: str | None = None
+    ) -> Built:
+        """Write new content like ``build``, with a writer that keeps its history under ``key``.
+
+        A later conversation under the same key, or one linked to it, continues the writer's
+        session, so what the teacher asks of the finished content goes to the agent that made it.
+        """
+        async with self._conversation(request, key, for_teacher) as conversation:
+            try:
+                outcome: Built | Exception = await conversation.say(request.feedback)
+            except _REFUSALS as error:
+                outcome = error
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    @asynccontextmanager
+    async def _conversation(
+        self, request: Request, key: str, for_teacher: str | None
+    ) -> AsyncIterator[Conversation]:
         with as_the_app(for_teacher):
             async with Client(self._server()) as client, AsyncExitStack() as stack:
                 yield Conversation(self, client, stack, request, key)
