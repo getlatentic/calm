@@ -55,8 +55,11 @@ class SkillsMode(str, Enum):
     NATIVE = "native"
 
 
-#: The loop the app's engine runs. DSPy until an experiment says otherwise (#208).
-ENGINE_HARNESS = Harness.DSPY
+#: The loop the app's engine runs, and where its writer gets the skills a type pins: OpenCode
+#: loading them from its workspace, as compared against DSPy's loop (experiments/lesson_note_engine/
+#: HARNESSES.md).
+ENGINE_HARNESS = Harness.OPENCODE
+ENGINE_SKILLS = SkillsMode.NATIVE
 
 
 @dataclass(frozen=True)
@@ -124,12 +127,15 @@ def loop_for(
     harness: Harness = ENGINE_HARNESS,
     *,
     lm: dspy.BaseLM | None = None,
-    skills: SkillsMode = SkillsMode.PINNED,
+    skills: SkillsMode | None = None,
 ) -> Loop:
     """The writer and checker of ``harness``; ``lm`` is DSPy's model, when it is given.
 
+    ``skills`` is native for the app's own loop and pinned for another unless it says otherwise.
     Only OpenCode, dsh and pi load skills from a workspace; asking it of another loop is an error.
     """
+    if skills is None:
+        skills = ENGINE_SKILLS if harness is ENGINE_HARNESS else SkillsMode.PINNED
     if skills is SkillsMode.NATIVE and harness not in (
         Harness.OPENCODE,
         Harness.DEEPSEEK,

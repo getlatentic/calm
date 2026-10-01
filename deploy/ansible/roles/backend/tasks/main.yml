@@ -120,6 +120,18 @@
   register: casbin_policies
   changed_when: "casbin_policies.stdout is search('(capabilities|grants)_added\\s+= [1-9]')"
 
+# The lesson note type is a plugin folder in the checkout. sync installs it the first time and
+# updates it after, and an unchanged folder updates to nothing. Idempotent.
+- name: Lesson note plugin (every deploy)
+  ansible.builtin.command:
+    cmd: /usr/local/bin/uv run python -m app.domains.content.plugins sync ../../plugins/lesson-note-engine
+    chdir: "{{ app_root }}/apps/backend"
+  become_user: "{{ app_user }}"
+  environment:
+    PYTHONPATH: "."
+  register: lesson_note_plugin
+  changed_when: "lesson_note_plugin.stdout is search('revision 1,') or lesson_note_plugin.stdout is search('revision [2-9]')"
+
 # A QUEUED or RUNNING generation always has the job that runs it; one queued before jobs
 # existed, or left by a run the deploy cut short, is given its job here. Idempotent.
 - name: Unfinished work queued as jobs (every deploy)
