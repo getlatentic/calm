@@ -8,8 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from app.domains.content.plugins.artefact import ARTEFACT_FILE
-from app.domains.content.plugins.manifest import PLUGIN_SCHEMA
-from app.domains.content.plugins.servers import MCP_SCHEMA
+from app.domains.content.plugins.standard import MCP_SCHEMA, PLUGIN_SCHEMA
 from tests.content_engine_support import PARTS
 
 SKILL_MD = """---
