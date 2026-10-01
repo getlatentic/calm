@@ -20,6 +20,8 @@ class GenerationChoices:
 
     pipeline: str | None = None
     sources: str | None = None
+    #: What the teacher asked for in their own words, for an engine type's first draft.
+    instructions: str | None = None
 
     def made(self) -> bool:
         return self.pipeline is not None or self.sources is not None

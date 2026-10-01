@@ -113,6 +113,30 @@ async def test_a_researcher_registers_a_type_and_a_teacher_generates_it(
     assert learner.status_code == 422
 
 
+@pytest.mark.asyncio
+async def test_the_teachers_words_reach_the_writer_of_an_engine_type_and_no_other(
+    http,
+    db,
+    monkeypatch,  # type: ignore[no-untyped-def]
+) -> None:
+    client, _ = http
+    spec = {**SPEC, "levels": ["class"]}
+    body = {"type": NEW_TYPE, "label": "Practice sheet", "audience": "learner", "spec": spec}
+    await client.post("/content/types", json=body)
+    writer = ScriptedWriter({"s1": [part("One")], "s2": [part("Two")]})
+    monkeypatch.setattr(content_wiring, "build_content_engine", lambda: engine_over(db, writer))
+
+    asked = {"plan_version_id": PLAN, "instructions": "Two short steps, with naira."}
+    queued = await client.post("/content", json={**asked, "type": NEW_TYPE})
+    await run_queued_job(db, monkeypatch, queued.json()["job_id"])
+    builtin = await client.post("/content", json={**asked, "type": "class-test"})
+
+    assert queued.status_code == 202, queued.text
+    assert writer.seen["feedback"] == "Two short steps, with naira."
+    assert builtin.status_code == 422
+    assert "instructions_apply_to_engine_types_only" in builtin.text
+
+
 @asynccontextmanager
 async def _mcp_over_http(db) -> AsyncIterator[AsyncClient]:  # type: ignore[no-untyped-def]
     server = server_over(db)

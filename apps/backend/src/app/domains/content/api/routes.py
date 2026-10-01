@@ -210,7 +210,9 @@ async def generate_content(
     """
     await _assert_owns(actor, db, body.plan_version_id)
     choices = GenerationChoices(
-        pipeline=body.pipeline, sources=body.sources.value if body.sources else None
+        pipeline=body.pipeline,
+        sources=body.sources.value if body.sources else None,
+        instructions=body.instructions,
     )
     try:
         await build_content_service().check_generation(
@@ -229,6 +231,7 @@ async def generate_content(
         body.level.value,
         choices.pipeline,
         choices.sources,
+        choices.instructions,
         subject=generation_subject(body.plan_version_id, body.type, body.level),
         requested_by=actor.auth_id,
     )

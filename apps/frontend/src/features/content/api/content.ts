@@ -54,17 +54,19 @@ export const contentGenerationSubject = (
 /**
  * Queue content of one type from a frozen plan version; it stays pending until approved.
  * A revision note can name the expert content it is grounded in; the lesson note otherwise.
+ * An engine type can be given `instructions`, what the teacher wants in their own words.
  * Answers with the job making it, or the one already making it.
  */
 export const generateContent = (
   planVersionId: string,
   type: ContentTypeSlug,
   level: Level = "class",
-  sources?: ExpertSources
+  sources?: ExpertSources,
+  instructions?: string
 ): Promise<JobAccepted> =>
   apiFetch<JobAccepted>(CONTENT, {
     method: "POST",
-    body: JSON.stringify({ plan_version_id: planVersionId, type, level, sources }),
+    body: JSON.stringify({ plan_version_id: planVersionId, type, level, sources, instructions }),
   });
 
 /** Revise it with the teacher's feedback; it goes back to pending review. */

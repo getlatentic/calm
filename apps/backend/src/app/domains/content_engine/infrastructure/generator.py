@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import uuid
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.application.errors import ContentError
@@ -14,6 +16,7 @@ from app.domains.content_engine.infrastructure.engine import (
     EngineRefusedError,
     Request,
 )
+from app.domains.content_engine.infrastructure.harness.opencode_home import link
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError
 
 
@@ -35,8 +38,12 @@ class EngineGenerator:
         choices: GenerationChoices,
     ) -> str:
         self.check(level, choices)
+        kept = f"new-{uuid.uuid4().hex}"
+        request = Request(
+            type=type, plan_version_id=plan_version_id, feedback=choices.instructions or ""
+        )
         try:
-            built = await self._engine.build(Request(type=type, plan_version_id=plan_version_id))
+            built = await self._engine.build_kept(request, key=kept)
         except EngineRefusedError as error:
             raise ContentError(422, str(error)) from error
         except (EngineIncompleteError, WriterStoppedError, CheckerStoppedError) as error:
@@ -44,4 +51,5 @@ class EngineGenerator:
         # The engine stores the content in sessions of its own. Ending this session's
         # transaction lets its next read see the new row under repeatable read.
         await db.commit()
+        link(built.saved_as, kept)
         return built.saved_as

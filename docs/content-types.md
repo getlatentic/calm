@@ -167,6 +167,12 @@ The app is an MCP Apps host. For engine content, the content page connects to `/
 
 The frontend code is in `apps/frontend/src/features/mcp-app/`. `cypress/e2e/mcp_app_view.cy.ts` runs it against the real stack.
 
+## Create content by describing it
+
+A lesson's content card shows a box on each engine type: "Tell the agent what you want". The words go with `POST /content` as `instructions`, up to 4000 characters, and the writer reads them with its brief. A built-in type refuses them (`instructions_apply_to_engine_types_only`).
+
+The agent that makes the content keeps its session. When the content exists, the app links its ID to that session's folder, so the first comment on it, from the page, goes to the same agent, which continues with what it already did. Content made without instructions is linked the same way.
+
 ## Comment on content
 
 The page carries its own comment box. A teacher selects text, writes a comment and sends it. The comment goes to the agent that wrote the content, in the same session, and the agent revises the content from there.

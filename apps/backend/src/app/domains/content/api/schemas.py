@@ -138,6 +138,8 @@ class GenerateContentRequest(StrictRequest):
     pipeline: str | None = None
     #: The expert content a revision note is grounded in; the lesson note when omitted.
     sources: ExpertSources | None = None
+    #: What to make, in the teacher's own words. An engine type's writer reads it with its brief.
+    instructions: str | None = Field(None, min_length=1, max_length=4000)
 
 
 class ContentSummary(BaseModel):
