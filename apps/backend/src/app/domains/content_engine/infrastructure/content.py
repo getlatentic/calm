@@ -58,6 +58,8 @@ class SqlAlchemyEngineContent:
         )
         if artefact is None:
             raise LookupError(f"content_not_found:{content_id}")
+        if artefact.manifest == manifest:
+            return
         artefact.manifest = manifest
         artefact.review_status = ArtefactReviewStatus.PENDING
         artefact.version = artefact.version + 1

@@ -60,6 +60,8 @@ class Built:
     summary: str
     #: Content made from a plan version, as stored, read back through the server.
     content: JsonObject
+    #: Whether this saved a new version; a revision that changed nothing leaves the content as is.
+    changed: bool = True
 
 
 async def tool_json(client: Client, name: str, arguments: JsonObject) -> JsonObject:
@@ -331,6 +333,7 @@ class Conversation:
         have it in its history.
         """
         request = replace(self._request, feedback=message)
+        before = await self._version()
         draft = await tool_json(self._client, "start_draft", request.opening())
         lesson = await resource_json(self._client, str(draft["lesson_uri"]))
         with replay_context(
@@ -349,7 +352,15 @@ class Conversation:
             )
         saved_as = await _submit(self._client, str(draft["draft_id"]))
         stored = await resource_json(self._client, f"content://{saved_as}")
-        return Built(saved_as, summary, _object(stored.get("content"), saved_as))
+        changed = before is None or stored.get("version") != before
+        return Built(saved_as, summary, _object(stored.get("content"), saved_as), changed)
+
+    async def _version(self) -> object | None:
+        """The version the content is at, when this conversation revises content that exists."""
+        if self._request.content_id is None:
+            return None
+        stored = await resource_json(self._client, f"content://{self._request.content_id}")
+        return stored.get("version")
 
     async def _offer(self, type_slug: str) -> Client:
         if self._offered is None:

@@ -117,10 +117,11 @@ class EngineRevisionExecutor:
             raise ValueError(str(error)) from error
         except (EngineIncompleteError, WriterStoppedError, TooManyConversationsError) as error:
             raise RuntimeError(str(error)) from error
+        summary = built.summary if built.changed else f"No change was made. {built.summary}".strip()
         return RevisionExecutionOutcome(
             base_version_id=subject_id,
             result_version_id=built.saved_as,
             session_plan=built.content,
-            change_summary=built.summary,
+            change_summary=summary,
             validation_passed=True,
         )

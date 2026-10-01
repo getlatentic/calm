@@ -468,7 +468,7 @@
     },
     {
       "kind": "exam_questions",
-      "revision": 1,
+      "revision": 2,
       "material": "end-of-term exam questions on one lesson objective, each with its marking scheme",
       "audience": "{reader} sitting the end-of-term examination",
       "levels": [
@@ -503,8 +503,8 @@
             },
             {
               "name": "marks",
-              "description": "The marks it carries, as a whole number",
-              "type": "text"
+              "description": "The marks it carries",
+              "type": "whole_number"
             },
             {
               "name": "answer",
