@@ -18,6 +18,13 @@ export function LegacyExperimentRedirect() {
   return <Navigate to={`/research/experiments/${experimentId}`} replace />;
 }
 
+/** `/lesson-plan/:planId` → the generator editing that plan under the teacher routes. */
+export function LegacyLessonPlanRedirect() {
+  const { planId = "" } = useParams();
+  const { search } = useLocation();
+  return <Navigate to={`/research/teacher/lesson-plan/${planId}${search}`} replace />;
+}
+
 /** `/experiments/setup/:schoolId(?tab=…)` → research setup, query preserved. */
 export function LegacySchoolSetupRedirect() {
   const { schoolId = "" } = useParams();

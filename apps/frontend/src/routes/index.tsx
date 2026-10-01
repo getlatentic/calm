@@ -2,20 +2,18 @@ import type { RouteObject } from "react-router";
 import { Navigate, Outlet } from "react-router";
 
 import HomePage from "@/features/home/pages/HomePage";
-import LessonPlanGeneratorPage from "@/features/lesson-plan/pages/LessonPlanGeneratorPage";
 import ReplayPage from "@/features/replay/pages/ReplayPage";
-import { TeachingWorkspaceProvider } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import { ResearchShell } from "@/shared/components/layouts/ResearchShell";
 
 import {
   LegacyExperimentRedirect,
+  LegacyLessonPlanRedirect,
   LegacySchoolSetupRedirect,
   NavigateWithSearch,
   NotFoundRoute,
 } from "./redirects";
 import { researchRoutes } from "./research-routes";
 import { RootLayout } from "./RootLayout";
-import { LessonPlanEditTopRoute } from "./top-routes";
 
 function ResearchLayout() {
   return (
@@ -25,12 +23,6 @@ function ResearchLayout() {
   );
 }
 
-/** The lesson-plan generator outside `/research` keeps its own workspace
- *  provider wrapper, exactly as its Next page did. */
-function WorkspaceScopedGenerator({ children }: { children: React.ReactNode }) {
-  return <TeachingWorkspaceProvider>{children}</TeachingWorkspaceProvider>;
-}
-
 /** Full route table — mirrors the deleted Next `src/app/` tree 1:1. */
 export const routes: RouteObject[] = [
   {
@@ -38,23 +30,12 @@ export const routes: RouteObject[] = [
     children: [
       { path: "/", element: <HomePage /> },
       { path: "/home", element: <HomePage /> },
-      {
-        path: "/lesson-plan",
-        element: (
-          <WorkspaceScopedGenerator>
-            <LessonPlanGeneratorPage />
-          </WorkspaceScopedGenerator>
-        ),
-      },
+      { path: "/lesson-plan", element: <NavigateWithSearch to="/research/teacher/lesson-plan" /> },
       {
         path: "/lesson-plan/new",
-        element: (
-          <WorkspaceScopedGenerator>
-            <LessonPlanGeneratorPage />
-          </WorkspaceScopedGenerator>
-        ),
+        element: <NavigateWithSearch to="/research/teacher/lesson-plan/new" />,
       },
-      { path: "/lesson-plan/:planId", element: <LessonPlanEditTopRoute /> },
+      { path: "/lesson-plan/:planId", element: <LegacyLessonPlanRedirect /> },
       { path: "/replay", element: <ReplayPage /> },
       // Legacy URL space — server `redirect()` pages under Next.
       { path: "/experiments", element: <Navigate to="/research" replace /> },
