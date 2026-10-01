@@ -69,14 +69,24 @@ export type PlanGenerationResponse = {
   artefact_id?: string;
 };
 
+/**
+ * A plan as it stands. A page opened by a version's id shows that plan's latest version, since a
+ * chat with the agent that wrote it adds versions to the plan, not to the one that was opened.
+ */
+export async function latestVersionOf(id: string): Promise<PlanGenerationResponse> {
+  const opened = await apiFetch<PlanGenerationResponse>(`/artefacts/lesson-plans/${id}`);
+  return opened.plan_id === id
+    ? opened
+    : apiFetch<PlanGenerationResponse>(`/artefacts/lesson-plans/${opened.plan_id}`);
+}
+
 export const usePlanGenerator = (initialPlanId?: string) => {
   const queryClient = useQueryClient();
   const activePlanId = initialPlanId && initialPlanId !== "new" ? initialPlanId : undefined;
 
   const { data: fetchedPlan, isLoading: isFetching } = useQuery({
     queryKey: ["plan", activePlanId],
-    queryFn: () =>
-      apiFetch<PlanGenerationResponse>(`/artefacts/lesson-plans/${activePlanId}`),
+    queryFn: () => latestVersionOf(activePlanId as string),
     enabled: !!activePlanId,
   });
 
