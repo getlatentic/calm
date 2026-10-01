@@ -23,9 +23,11 @@ GRANT ALL PRIVILEGES ON lpcg.* TO 'lpcg'@'localhost';
 SQL
 cp apps/backend/.env.example apps/backend/.env   # set DATABASE_URL and BEDROCK_MANTLE_API_KEY
 npm install
-cd apps/backend && PYTHONPATH=. uv run python scripts/seed_all.py   # the schema, then the seed data
+export HF_TOKEN=...   # a Hugging Face read token with access to the gated tosinamuda/ng-jss1-math-* datasets
+cd apps/backend && PYTHONPATH=. uv run python scripts/seed_all.py   # the schema, the corpus, then the seed data
 ```
 
+The setup downloads the seed corpus into `dataset/processed/` at the versions `dataset/datasets.lock.json` pins, and checks every file. The folders it fills are ignored by git.
 The last line of the setup is `✓ Database setup complete (migrate + seed).`
 
 ## Run
@@ -41,7 +43,7 @@ The API also runs the background jobs, so this is the whole system.
 ```
 apps/frontend/     the web app (README inside)
 apps/backend/      the API (README inside)
-dataset/processed/ the curriculum, textbook, and linkage data that the seed chain loads
+dataset/processed/ the curriculum, textbook, and linkage data the seed chain loads: fetched from Hugging Face, not committed
 deploy/ansible/    the server setup and deploy (README inside)
 docs/              how the system works
 planning/          internal: the backlog, roadmap, research design, and archive
