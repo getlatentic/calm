@@ -14,6 +14,16 @@ export type Chat = {
   working: boolean;
 };
 
+/** Where in the content the teacher pointed, and the text they selected there. */
+export type ChatHighlight = {
+  selected_text: string;
+  unit_id?: string;
+  path?: string;
+  step_id?: string;
+  block_id?: string;
+  lesson_objective_id?: string;
+};
+
 const chats = (contentId: string) =>
   `/content/${encodeURIComponent(contentId)}/chats`;
 
@@ -31,12 +41,13 @@ export const sendMessage = (
   contentId: string,
   chatId: string,
   text: string,
+  highlight?: ChatHighlight | null,
 ): Promise<{ waiting: number }> =>
   apiFetch<{ waiting: number }>(
     `${chats(contentId)}/${encodeURIComponent(chatId)}/messages`,
     {
       method: "POST",
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text, ...highlight }),
     },
   );
 

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/shared/components/ui/Button";
 import { Drawer } from "@/shared/components/ui/Drawer";
 
+import type { ChatHighlight } from "./chatApi";
 import { ChatPicker } from "./ChatPicker";
 import { ChatTranscript } from "./ChatTranscript";
 import { useChatTranscript } from "./useChatTranscript";
@@ -16,9 +17,13 @@ import {
 function Conversation({
   contentId,
   open,
+  highlight,
+  onSent,
 }: {
   contentId: string;
   open: boolean;
+  highlight: ChatHighlight | null;
+  onSent: () => void;
 }) {
   const chats = useContentChats(contentId, open);
   const start = useStartChat(contentId);
@@ -46,7 +51,8 @@ function Conversation({
     try {
       const target = chatId ?? (await start.mutateAsync(undefined)).chat_id;
       setChosen(target);
-      await send.mutateAsync({ chatId: target, text: message });
+      await send.mutateAsync({ chatId: target, text: message, highlight });
+      onSent();
     } catch {
       dropQueued(message);
       setText(message);
@@ -84,6 +90,12 @@ function Conversation({
         </p>
       ) : null}
       <ChatTranscript transcript={transcript} queued={queued} />
+      {highlight ? (
+        <p className="line-clamp-2 border border-(--line) bg-(--sunken) p-2 text-xs text-(--ink-2)">
+          <span className="font-semibold">Pointing at:</span>{" "}
+          {highlight.selected_text}
+        </p>
+      ) : null}
       {send.isError || start.isError ? (
         <p className="text-xs text-(--danger-ink)">
           The message was refused. Try again.
@@ -129,8 +141,20 @@ function Conversation({
   );
 }
 
-/** A button that opens the chats about one piece of content, for any type of content. */
-export function ContentChat({ contentId }: { contentId: string }) {
+/**
+ * A button that opens the chats about one piece of content, for any type of content. A page that
+ * lets the teacher select part of the content passes it as `highlight`, which goes with the
+ * next message and is cleared by `onSent`.
+ */
+export function ContentChat({
+  contentId,
+  highlight = null,
+  onSent = () => undefined,
+}: {
+  contentId: string;
+  highlight?: ChatHighlight | null;
+  onSent?: () => void;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -144,7 +168,12 @@ export function ContentChat({ contentId }: { contentId: string }) {
         side="right"
         width="w-[560px] max-w-[94vw]"
       >
-        <Conversation contentId={contentId} open={open} />
+        <Conversation
+          contentId={contentId}
+          open={open}
+          highlight={highlight}
+          onSent={onSent}
+        />
       </Drawer>
     </>
   );

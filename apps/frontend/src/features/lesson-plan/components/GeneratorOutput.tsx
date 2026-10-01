@@ -1,10 +1,11 @@
+import { ContentChat } from "@/features/content-chat/ContentChat";
 import { LessonContentCard } from "@/features/content/components/LessonContentCard";
 import { Card, CardTitle } from "@/shared/components/ui/Card";
 import { Button } from "@/shared/components/ui/Button";
 import { Badge } from "@/shared/components/ui/Badge";
 import { PlanGenerationResponse } from "../hooks/usePlanGenerator";
 import { SessionPlanView } from "./SessionPlanView";
-import { RevisionChatPanel } from "./RevisionChatPanel";
+import { useTextSelection } from "../hooks/useTextSelection";
 
 interface GeneratorOutputProps {
   planData: PlanGenerationResponse | null;
@@ -15,7 +16,7 @@ interface GeneratorOutputProps {
 
 /**
  * Renders a generated lesson plan with its approve / regenerate actions and the
- * revision (feedback) chat. Once approved, the lesson's content (lesson note, class
+ * chat with the agent that wrote it. Once approved, the lesson's content (lesson note, class
  * test, revision note) is created and reviewed below the plan.
  */
 export const GeneratorOutput = ({
@@ -24,6 +25,7 @@ export const GeneratorOutput = ({
   onApprove,
   onRegenerate,
 }: GeneratorOutputProps) => {
+  const { selection, clear } = useTextSelection();
   if (!planData) {
     return (
       <Card
@@ -55,6 +57,13 @@ export const GeneratorOutput = ({
         </div>
 
         <div className="flex items-center gap-2">
+          {!isApproved ? (
+            <ContentChat
+              contentId={planData.plan_id}
+              highlight={selection}
+              onSent={clear}
+            />
+          ) : null}
           {!isApproved ? (
             <Button
               onClick={() => onApprove(planData.version_id)}
@@ -88,12 +97,6 @@ export const GeneratorOutput = ({
         </h3>
         <SessionPlanView sessionPlan={planData.session_plan} />
       </div>
-
-      {!isApproved && (
-        <div className="mt-2">
-          <RevisionChatPanel planId={planData.plan_id} />
-        </div>
-      )}
     </Card>
   );
 };

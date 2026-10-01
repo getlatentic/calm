@@ -4,9 +4,10 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { LessonPlanManualEditor } from "@/features/lesson-plan/components/LessonPlanManualEditor";
-import { RevisionChatPanel } from "@/features/lesson-plan/components/RevisionChatPanel";
+import { ContentChat } from "@/features/content-chat/ContentChat";
 import { SessionPlanView } from "@/features/lesson-plan/components/SessionPlanView";
 import { useManualEdit } from "@/features/lesson-plan/hooks/useManualEdit";
+import { useTextSelection } from "@/features/lesson-plan/hooks/useTextSelection";
 import {
   PlanGenerationResponse,
   usePlanGenerator,
@@ -112,8 +113,8 @@ export function TeacherExperimentPlanReviewPage({
 }
 
 /**
- * The plan body + revision loop, keyed entirely on ``planId`` so RevisionChatPanel's
- * in-place cache update (``["plan", planId]``) re-renders the plan after each turn.
+ * The plan body + revision loop, keyed entirely on ``planId`` so a chat turn that changes the
+ * plan refreshes ``["plan", planId]`` and re-renders it.
  */
 function PlanReviewWorkspace({
   experimentId,
@@ -129,6 +130,7 @@ function PlanReviewWorkspace({
   const freeze = useFreezeExperimentPlan(experimentId);
   const manualEdit = useManualEdit(planId);
   const [editing, setEditing] = useState(false);
+  const { selection, clear } = useTextSelection();
 
   const handleAccept = async () => {
     // Pass the current head version so the feedback-loop / manual revisions are
@@ -177,21 +179,21 @@ function PlanReviewWorkspace({
     <div className="space-y-5">
       <Card padding="lg" className="space-y-6">
         {!isAccepted ? (
-          <div className="flex justify-end">
+          <div className="flex justify-end gap-2">
+            <ContentChat contentId={planId} highlight={selection} onSent={clear} />
             <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
               Edit the plan
             </Button>
           </div>
         ) : null}
         <SessionPlanView sessionPlan={planData.session_plan} />
-        {!isAccepted ? <RevisionChatPanel planId={planId} /> : null}
       </Card>
 
       {!isAccepted && planData.unmet_requirements?.length ? (
         <section className="space-y-2">
           <h2 className="text-sm font-semibold text-(--ink)">Not yet met</h2>
           <p className="text-sm text-(--muted)">
-            Ask for a revision above to fix these, or accept the plan as it is.
+            Ask the agent in the chat to fix these, or accept the plan as it is.
           </p>
           <ul className="list-disc space-y-1 pl-5 text-sm text-(--ink-2)">
             {planData.unmet_requirements.map((item) => (
