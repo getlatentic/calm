@@ -7,6 +7,10 @@ structured output, which OpenCode asks for as a tool call.
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+
 from mcp import Client
 
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
@@ -19,6 +23,7 @@ from app.domains.content_engine.infrastructure.harness.brief import (
     answer_again,
     checker_message,
     entry_skill,
+    follow_up_message,
     refusal,
     turns_for,
     verdict_of,
@@ -26,9 +31,14 @@ from app.domains.content_engine.infrastructure.harness.brief import (
     written_answer,
 )
 from app.domains.content_engine.infrastructure.harness.opencode_server import Agent, served
-from app.domains.content_engine.infrastructure.harness.opencode_session import Model, Steps
+from app.domains.content_engine.infrastructure.harness.opencode_session import (
+    Model,
+    Session,
+    Steps,
+)
 from app.domains.content_engine.infrastructure.harness.relay import relayed
 from app.domains.content_engine.infrastructure.harness.workspace import (
+    WorkspaceSkill,
     manifest,
     pinned_skills,
     without_skills,
@@ -111,6 +121,15 @@ def _failure(reply: JsonObject) -> str:
     return str(error) if error else ""
 
 
+@dataclass(frozen=True)
+class _Prepared:
+    """What a run of the writer is set up with: its skills, its agent and its first skill."""
+
+    skills: list[WorkspaceSkill]
+    agent: Agent
+    entry: str | None
+
+
 class OpenCodeWriter(_Recorded):
     def __init__(
         self,
@@ -125,18 +144,23 @@ class OpenCodeWriter(_Recorded):
         self._temperature = temperature
         self._native_skills = native_skills
 
-    async def write(
-        self, client: Client, draft: JsonObject, lesson: JsonObject, *, feedback: str
-    ) -> str:
-        """Fill the draft through ``client``. Returns the writer's summary of what it did."""
+    async def _prepare(self, client: Client, draft: JsonObject) -> _Prepared:
         skills = await pinned_skills(client, draft) if self._native_skills else []
         prompt = NATIVE_SKILLS_WRITER_PROMPT if self._native_skills else WRITER_PROMPT
         entry = entry_skill(draft) if self._native_skills else None
         allowed = ("engine_*",)
         if self._native_skills:
             allowed += ("skill", *(("read",) if any(s.has_references for s in skills) else ()))
-        agent = Agent(prompt, turns_for(draft), allowed, self._temperature)
+        return _Prepared(skills, Agent(prompt, turns_for(draft), allowed, self._temperature), entry)
+
+    def _opening(
+        self, draft: JsonObject, lesson: JsonObject, feedback: str, entry: str | None
+    ) -> str:
         given = without_skills(draft) if self._native_skills else draft
+        return writer_message(given, lesson, feedback, entry=entry)
+
+    @asynccontextmanager
+    async def _served(self, client: Client, prepared: _Prepared) -> AsyncIterator[Session]:
         async with relayed(client, skills_hidden=self._native_skills) as relay:
             mcp: JsonObject = {
                 "type": "remote",
@@ -145,14 +169,60 @@ class OpenCodeWriter(_Recorded):
                 "enabled": True,
             }
             token = {"ENGINE_RELAY_TOKEN": relay.token}
-            async with served(self._model, agent, mcp=mcp, env=token, skills=skills) as session:
-                reply, steps = await session.run(
-                    writer_message(given, lesson, feedback, entry=entry)
-                )
-        self._record(steps, manifest(skills) if self._native_skills else None)
+            async with served(
+                self._model, prepared.agent, mcp=mcp, env=token, skills=prepared.skills
+            ) as session:
+                yield session
+
+    def _outcome(self, reply: JsonObject, steps: Steps, prepared: _Prepared) -> str:
+        self._record(steps, manifest(prepared.skills) if self._native_skills else None)
         if _failure(reply):
             raise WriterStoppedError(f"the writer stopped: {_failure(reply)}")
         return _text(reply)
+
+    async def write(
+        self, client: Client, draft: JsonObject, lesson: JsonObject, *, feedback: str
+    ) -> str:
+        """Fill the draft through ``client``. Returns the writer's summary of what it did."""
+        prepared = await self._prepare(client, draft)
+        async with self._served(client, prepared) as session:
+            reply, steps = await session.run(self._opening(draft, lesson, feedback, prepared.entry))
+        return self._outcome(reply, steps, prepared)
+
+    @asynccontextmanager
+    async def keep(
+        self, client: Client, draft: JsonObject, lesson: JsonObject
+    ) -> AsyncIterator[_KeptWriter]:
+        """One agent for several messages: the first brings the brief, the rest only the news.
+
+        The agent, its workspace and its relay stay until the block ends, and OpenCode keeps
+        the session's history, so each message continues from the last.
+        """
+        prepared = await self._prepare(client, draft)
+        async with self._served(client, prepared) as session:
+            yield _KeptWriter(self, session, prepared)
+
+
+class _KeptWriter:
+    """The writer of one kept agent."""
+
+    def __init__(self, owner: OpenCodeWriter, session: Session, prepared: _Prepared) -> None:
+        self._owner = owner
+        self._session = session
+        self._prepared = prepared
+        self._briefed = False
+
+    async def write(
+        self, client: Client, draft: JsonObject, lesson: JsonObject, *, feedback: str
+    ) -> str:
+        text = (
+            follow_up_message(draft, feedback)
+            if self._briefed
+            else self._owner._opening(draft, lesson, feedback, self._prepared.entry)
+        )
+        self._briefed = True
+        reply, steps = await self._session.run(text)
+        return self._owner._outcome(reply, steps, self._prepared)
 
 
 class OpenCodeChecker(_Recorded):

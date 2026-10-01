@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
+from app.domains.artefact_revision.api.schemas import RevisionHighlight
 from app.domains.artefacts.core.domain.parts import Unit
 from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import ExpertSources
@@ -153,6 +154,8 @@ class ContentResponse(ContentSummary):
 
 class RevisionRequest(StrictRequest):
     feedback: str = Field(..., min_length=1)
+    #: Where the teacher pointed: a unit, the path of a field in its part, and the text selected.
+    highlight: RevisionHighlight | None = None
 
 
 class RevisionResponse(BaseModel):
@@ -160,6 +163,7 @@ class RevisionResponse(BaseModel):
     feedback: str
     summary: str | None
     created_at: UtcDatetime
+    highlight: RevisionHighlight | None = None
 
 
 class ApprovalRequest(StrictRequest):

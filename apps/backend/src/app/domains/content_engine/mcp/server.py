@@ -22,9 +22,11 @@ from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.records import ContentItem
 from app.domains.content.application.service import ContentService
+from app.domains.content_engine.application.comments import CommentDesk
 from app.domains.content_engine.application.draft_view import DraftView
 from app.domains.content_engine.application.drafting import DraftingService, LessonRef
 from app.domains.content_engine.mcp.caller import Caller, caller, permit, permit_planning
+from app.domains.content_engine.mcp.comment_tools import add_comment_tools
 from app.domains.content_engine.mcp.refusals import Sessions, refusing
 from app.domains.content_engine.mcp.skill_resources import add_skill_resources
 from app.domains.content_engine.mcp.viewer import content_viewer
@@ -59,8 +61,12 @@ def build_content_mcp(
     content: Callable[[], ContentService],
     catalogue: Callable[[], ContentCatalogue],
     sessions: Sessions,
+    comments: CommentDesk | None = None,
 ) -> MCPServer:
-    """The server, over services built per call so each call opens only what it uses."""
+    """The server, over services built per call so each call opens only what it uses.
+
+    With ``comments``, a client can comment on content and read the conversation about it.
+    """
     viewer = content_viewer(
         lambda content_id, ctx: _read_content(
             content, catalogue, sessions, content_id, ctx, ToolError
@@ -73,6 +79,8 @@ def build_content_mcp(
         server, drafting=drafting, content=content, catalogue=catalogue, sessions=sessions
     )
     add_skill_resources(server, catalogue, sessions)
+    if comments is not None:
+        add_comment_tools(server, content, comments, sessions)
     return server
 
 

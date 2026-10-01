@@ -16,6 +16,7 @@ from app.domains.content.application.records import ContentItem, ContentRecord, 
 from app.domains.content.application.review import Revisions
 from app.domains.content.domain.types import BuiltIn, ContentTypeDefinition, Engine, Level
 from app.shared.concluded import ConcludedLessonError
+from app.shared.json_types import JsonObject
 
 
 class ContentService:
@@ -158,7 +159,13 @@ class ContentService:
         return await self._kind(record).approvals(db, record)
 
     async def revise(
-        self, db: AsyncSession, *, content_id: str, feedback: str, requested_by: str | None
+        self,
+        db: AsyncSession,
+        *,
+        content_id: str,
+        feedback: str,
+        requested_by: str | None,
+        highlight: JsonObject | None = None,
     ) -> RevisionRecord:
         record = await self.record(db, content_id)
         await self._refuse_if_concluded(db, record.plan_version_id)
@@ -170,6 +177,7 @@ class ContentService:
             subject_id=kind.revision_subject(record),
             feedback=feedback,
             requested_by=requested_by,
+            highlight=highlight,
         )
         await kind.revised(db, record)
         return revision

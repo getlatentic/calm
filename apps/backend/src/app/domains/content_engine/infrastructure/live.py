@@ -1,0 +1,191 @@
+"""The conversations that are open, by the thread each belongs to.
+
+A conversation stays open after its last message, so the next one continues it, and it is closed
+when it has been idle a while, when another needs its place, and when the app stops. Each is
+owned by a task of its own: the connections and the agent it holds are closed by the task that
+opened them, and the messages reach that task through a queue.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+from collections.abc import Callable
+from contextlib import AbstractAsyncContextManager
+from dataclasses import dataclass, field
+from time import monotonic
+from typing import Protocol
+
+from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
+from app.domains.content_engine.infrastructure.engine import (
+    Built,
+    EngineIncompleteError,
+    EngineRefusedError,
+)
+from app.domains.content_engine.infrastructure.tools import ExternalServerError
+from app.domains.content_engine.infrastructure.writer import WriterStoppedError
+
+#: How many conversations may be open at once: each holds an agent process and its workspace.
+LIMIT = 3
+#: How long a conversation stays open with no message.
+IDLE_SECONDS = 600.0
+
+#: What a message can fail with and leave the conversation open to be continued.
+_RECOVERABLE = (
+    EngineRefusedError,
+    EngineIncompleteError,
+    WriterStoppedError,
+    CheckerStoppedError,
+    ExternalServerError,
+)
+
+
+class Speaker(Protocol):
+    """What the registry needs of a conversation: it says a message, and may remember."""
+
+    #: Whether it keeps what was said, so a message need not repeat what came before it.
+    remembers: bool
+
+    async def say(self, message: str) -> Built: ...
+
+
+#: Makes the message to say, given the conversation and whether it has just been opened.
+Message = Callable[[Speaker, bool], str]
+Opener = Callable[[], AbstractAsyncContextManager[Speaker]]
+
+
+class TooManyConversationsError(RuntimeError):
+    """Every place for an open conversation is taken by one that is working."""
+
+
+class _ClosedError(RuntimeError):
+    """The conversation closed before it took the message."""
+
+
+@dataclass
+class _Pending:
+    message: Message
+    done: asyncio.Future[Built] = field(
+        default_factory=lambda: asyncio.get_running_loop().create_future()
+    )
+
+
+class _Live:
+    """One open conversation and the task that owns it."""
+
+    def __init__(self, idle: float) -> None:
+        self.inbox: asyncio.Queue[_Pending | None] = asyncio.Queue()
+        self.working = False
+        self.used = monotonic()
+        self._idle = idle
+        self.task: asyncio.Task[None] | None = None
+
+    def start(self, opener: Opener, forget: Callable[[_Live], None]) -> None:
+        self.task = asyncio.create_task(self._own(opener, forget))
+
+    async def _own(self, opener: Opener, forget: Callable[[_Live], None]) -> None:
+        try:
+            async with opener() as speaker:
+                await self._serve(speaker)
+        except Exception as error:  # noqa: BLE001  (every waiting message is told why)
+            self._refuse(error)
+        finally:
+            forget(self)
+            self._refuse(_ClosedError("the conversation closed"))
+
+    async def _serve(self, speaker: Speaker) -> None:
+        first = True
+        while True:
+            try:
+                pending = await asyncio.wait_for(self.inbox.get(), self._idle)
+            except TimeoutError:
+                return
+            if pending is None:
+                return
+            self.working = True
+            try:
+                built = await speaker.say(pending.message(speaker, first))
+            except _RECOVERABLE as error:
+                self._answer(pending, error=error)
+            except Exception as error:  # noqa: BLE001  (a broken conversation is closed)
+                self._answer(pending, error=error)
+                return
+            else:
+                self._answer(pending, built=built)
+            finally:
+                self.working = False
+                self.used = monotonic()
+            first = False
+
+    @staticmethod
+    def _answer(
+        pending: _Pending, *, built: Built | None = None, error: Exception | None = None
+    ) -> None:
+        if pending.done.done():
+            return
+        if error is not None:
+            pending.done.set_exception(error)
+        elif built is not None:
+            pending.done.set_result(built)
+
+    def _refuse(self, error: Exception) -> None:
+        while not self.inbox.empty():
+            pending = self.inbox.get_nowait()
+            if pending is not None and not pending.done.done():
+                pending.done.set_exception(error)
+
+    def stop(self) -> None:
+        self.inbox.put_nowait(None)
+
+
+class LiveConversations:
+    def __init__(self, *, limit: int = LIMIT, idle_seconds: float = IDLE_SECONDS) -> None:
+        self._limit = limit
+        self._idle = idle_seconds
+        self._live: dict[str, _Live] = {}
+
+    def is_open(self, key: str) -> bool:
+        return key in self._live
+
+    async def say(self, key: str, opener: Opener, message: Message) -> Built:
+        """Say ``message`` in the conversation of ``key``, opened with ``opener`` if it is not."""
+        for _ in range(2):
+            live = await self._for(key, opener)
+            pending = _Pending(message)
+            live.inbox.put_nowait(pending)
+            try:
+                return await pending.done
+            except _ClosedError:
+                continue
+        raise _ClosedError("the conversation closed twice")
+
+    async def close_all(self) -> None:
+        """Close every open conversation, as the app stops."""
+        tasks = [live.task for live in self._live.values() if live.task is not None]
+        for live in list(self._live.values()):
+            live.stop()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+    async def _for(self, key: str, opener: Opener) -> _Live:
+        if key in self._live:
+            return self._live[key]
+        await self._make_room()
+        live = _Live(self._idle)
+        self._live[key] = live
+        live.start(opener, lambda gone: self._forget(key, gone))
+        return live
+
+    def _forget(self, key: str, gone: _Live) -> None:
+        if self._live.get(key) is gone:
+            del self._live[key]
+
+    async def _make_room(self) -> None:
+        while len(self._live) >= self._limit:
+            idle = [live for live in self._live.values() if not live.working]
+            if not idle:
+                raise TooManyConversationsError("every open conversation is working")
+            oldest = min(idle, key=lambda live: live.used)
+            oldest.stop()
+            if oldest.task is not None:
+                with contextlib.suppress(Exception):
+                    await oldest.task

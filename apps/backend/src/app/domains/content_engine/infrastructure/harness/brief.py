@@ -97,6 +97,21 @@ def writer_message(
     )
 
 
+def follow_up_message(draft: JsonObject, feedback: str) -> str:
+    """What a writer that already has its brief is sent next: the draft to use, and the feedback."""
+    return _message(
+        {
+            "draft_id": draft["draft_id"],
+            "feedback": feedback,
+            "note": (
+                "This draft is open for you with the parts of the latest version. Use this "
+                "draft_id with your tools from now on. Carry on from where you were: apply "
+                "the feedback with revise_part, and write any part still missing with add_part."
+            ),
+        }
+    )
+
+
 def checker_message(brief: JsonObject, unit: dict[str, object], part: JsonObject) -> str:
     """The checker's inputs, as the DSPy checker is given them."""
     return _message({"brief": brief, "unit": unit, "part": part})

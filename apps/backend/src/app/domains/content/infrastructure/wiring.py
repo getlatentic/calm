@@ -31,10 +31,12 @@ from app.domains.content.infrastructure.review import (
     LifecycleApprover,
     RevisionConversation,
 )
+from app.domains.content_engine.application.comments import CommentDesk
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.engine import Engine
 from app.domains.content_engine.infrastructure.generator import EngineGenerator
 from app.domains.content_engine.infrastructure.harness.choice import loop_for
+from app.domains.content_engine.infrastructure.live import LiveConversations
 from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
 from app.domains.content_engine.infrastructure.tools import Source, mounted
 from app.domains.content_engine.infrastructure.wiring import build_drafting_service
@@ -58,12 +60,17 @@ def content_kinds(records: ContentRecords) -> dict[str, ContentKind]:
     }
 
 
+#: The comments on content that the agent that wrote it is working on, for as long as the app runs.
+COMMENT_DESK = CommentDesk(lambda: build_content_service(), AsyncSessionLocal)
+
+
 def build_content_mcp_server() -> MCPServer:
     return build_content_mcp(
         drafting=build_drafting_service,
         content=build_content_service,
         catalogue=build_content_catalogue,
         sessions=AsyncSessionLocal,
+        comments=COMMENT_DESK,
     )
 
 
@@ -82,10 +89,17 @@ def build_content_engine() -> Engine:
     return Engine(build_content_mcp_server, loop.writer, loop.checker, external_servers)
 
 
+#: The conversations kept open between a thread's revision turns, for as long as the app runs.
+LIVE_CONVERSATIONS = LiveConversations()
+
+
 def build_engine_revision_executor() -> EngineRevisionExecutor:
     """Revises content the engine built. Its model opens only when it writes."""
     return EngineRevisionExecutor(
-        build_content_engine(), SqlAlchemyEngineContent(), build_content_catalogue()
+        build_content_engine(),
+        SqlAlchemyEngineContent(),
+        build_content_catalogue(),
+        LIVE_CONVERSATIONS,
     )
 
 

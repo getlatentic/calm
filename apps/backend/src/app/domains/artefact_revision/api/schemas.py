@@ -12,6 +12,9 @@ class RevisionHighlight(BaseModel):
     """The part of the artefact the teacher highlighted (all anchors optional)."""
 
     step_id: str | None = None
+    #: A unit of engine content, and the path of the field in its part, as the viewer sees them.
+    unit_id: str | None = None
+    path: str | None = None
     block_id: str | None = None
     lesson_objective_id: str | None = None
     selected_text: str = ""

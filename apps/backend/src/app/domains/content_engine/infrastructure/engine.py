@@ -11,8 +11,8 @@ import contextvars
 import json
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
-from dataclasses import dataclass
-from typing import Protocol
+from dataclasses import dataclass, replace
+from typing import Protocol, runtime_checkable
 
 from mcp import Client
 from mcp.server import MCPServer
@@ -106,6 +106,19 @@ class Writer(Protocol):
     ) -> str: ...
 
 
+@runtime_checkable
+class Resident(Protocol):
+    """A writer that can keep its agent, and so its history, across messages.
+
+    ``keep`` opens the agent for the draft and lesson it is given and yields a writer whose
+    every ``write`` goes to that one agent, which is closed when the block ends.
+    """
+
+    def keep(
+        self, client: Client, draft: JsonObject, lesson: JsonObject
+    ) -> AbstractAsyncContextManager[Writer]: ...
+
+
 class Checker(Protocol):
     """Reads a finished part again and lists its real errors; empty when it has none."""
 
@@ -155,6 +168,22 @@ class Engine:
             raise outcome
         return outcome
 
+    @asynccontextmanager
+    async def converse(
+        self, request: Request, *, for_teacher: str | None = None
+    ) -> AsyncIterator[Conversation]:
+        """Content kept open with one writer, to be revised a message at a time.
+
+        ``request.content_id`` names the content. A message that fails is raised by ``say``
+        inside this block, and a block that lets it leave would raise it as a group of errors,
+        so the caller handles it there.
+        """
+        if request.content_id is None:
+            raise EngineRefusedError("a conversation is about content that exists")
+        with as_the_app(for_teacher):
+            async with Client(self._server()) as client, AsyncExitStack() as stack:
+                yield Conversation(self, client, stack, request)
+
     async def _run(self, client: Client, request: Request) -> Built:
         draft = await tool_json(client, "start_draft", request.opening())
         lesson = await resource_json(client, str(draft["lesson_uri"]))
@@ -166,7 +195,7 @@ class Engine:
             content_type=request.type,
         ):
             async with self._offered(client, str(draft["type"])) as offered:
-                summary = await self._write(client, offered, draft, lesson, request)
+                summary = await self._write(client, offered, draft, lesson, request, self._writer())
         saved_as = await _submit(client, str(draft["draft_id"]))
         if request.plan_version_id is None:
             return Built(saved_as, summary, {})
@@ -196,6 +225,7 @@ class Engine:
         draft: JsonObject,
         lesson: JsonObject,
         request: Request,
+        writer: Writer,
     ) -> str:
         """Have the writer fill the draft, resuming it while work or errors are left.
 
@@ -203,7 +233,7 @@ class Engine:
         writer is run again on the draft as it stands, told what is still to do: units still
         missing, issues the draft reports, and then errors the checker finds in its parts.
         """
-        writer, feedback = self._writer(), request.feedback
+        feedback = request.feedback
         summary = await _resumable(writer.write(offered, draft, lesson, feedback=feedback))
         for _ in range(RESUMES):
             state = await tool_json(client, "read_draft", {"draft_id": draft["draft_id"]})
@@ -236,6 +266,62 @@ class Engine:
             if found
             else ""
         )
+
+
+class Conversation:
+    """One piece of content kept open with one writer, so each message continues the last.
+
+    Every message opens the latest version as a draft, has the writer work on it and saves the
+    next version. A writer that keeps its agent between messages keeps its history with it,
+    and any other writer is run afresh on each message.
+    """
+
+    def __init__(
+        self, engine: Engine, client: Client, stack: AsyncExitStack, request: Request
+    ) -> None:
+        self._engine = engine
+        self._client = client
+        self._stack = stack
+        self._request = request
+        self._offered: Client | None = None
+        self._kept: Writer | None = None
+        #: Whether the writer keeps what was said, so a message need not repeat what came before.
+        self.remembers = isinstance(engine._writer(), Resident)
+
+    async def say(self, message: str) -> Built:
+        """Have the writer act on ``message`` and save the version it makes."""
+        request = replace(self._request, feedback=message)
+        draft = await tool_json(self._client, "start_draft", request.opening())
+        lesson = await resource_json(self._client, str(draft["lesson_uri"]))
+        with replay_context(
+            kind="engine_content",
+            correlation_id=draft["draft_id"],
+            plan_version_id=request.plan_version_id,
+            session_id=request.session_id,
+            content_type=request.type,
+        ):
+            offered = await self._offer(str(draft["type"]))
+            writer = await self._writer_for(offered, draft, lesson)
+            summary = await self._engine._write(
+                self._client, offered, draft, lesson, request, writer
+            )
+        saved_as = await _submit(self._client, str(draft["draft_id"]))
+        stored = await resource_json(self._client, f"content://{saved_as}")
+        return Built(saved_as, summary, _object(stored.get("content"), saved_as))
+
+    async def _offer(self, type_slug: str) -> Client:
+        if self._offered is None:
+            self._offered = await self._stack.enter_async_context(
+                self._engine._offered(self._client, type_slug)
+            )
+        return self._offered
+
+    async def _writer_for(self, offered: Client, draft: JsonObject, lesson: JsonObject) -> Writer:
+        writer = self._kept or self._engine._writer()
+        if self._kept is None and isinstance(writer, Resident):
+            self._kept = await self._stack.enter_async_context(writer.keep(offered, draft, lesson))
+            return self._kept
+        return writer
 
 
 async def _resumable(writing: Awaitable[str]) -> str:
