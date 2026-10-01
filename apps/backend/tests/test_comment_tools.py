@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -26,6 +27,7 @@ from app.domains.content_engine.infrastructure.revision import EngineRevisionExe
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError, text_of
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.content_engine.mcp.server import build_content_mcp
+from app.domains.content_engine.mcp.viewer import _VIEWER_HTML
 from app.shared.json_types import JsonObject
 from tests.content_engine_support import (
     PLAN,
@@ -303,3 +305,15 @@ async def test_comments_reach_one_kept_agent_and_each_saves_the_next_version(
     first = turns[0]
     assert isinstance(first, dict) and first["highlight"] == POINTED
     assert writer.events == ["opened", "closed"]
+
+
+async def test_the_page_calls_only_tools_the_server_has(db: AsyncSession) -> None:
+    page = _VIEWER_HTML
+    called = set(re.findall(r'const (?:COMMENT|STATE|CONTENT) = "([a-z_]+)"', page))
+
+    async with _server(db, _Reviser()) as (client, _):
+        offered = {tool.name for tool in (await client.list_tools()).tools}
+
+    assert called == {"comment_on_content", "conversation_state", "show_content"}
+    assert called <= offered
+    assert "<!--conversation-->" not in page

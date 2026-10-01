@@ -59,10 +59,27 @@
   pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
   code { background: var(--panel); border-radius: 4px; padding: 0 3px; }
   .waiting { color: var(--muted); }
+  #conversation { padding: 0 16px 16px; }
+  #conversation h2 { margin-top: 18px; }
+  .turn { border-top: 1px solid var(--line); padding: 8px 0; }
+  .turn .quote { border-left: 3px solid var(--accent); color: var(--muted); font-size: 12px; margin: 0 0 4px; padding-left: 8px; }
+  .turn .you { font-weight: 600; }
+  .turn .agent { color: var(--muted); margin-top: 2px; }
+  .status { color: var(--muted); font-size: 12px; min-height: 18px; margin: 6px 0; }
+  .status.error { color: #b3261e; }
+  #conversation textarea, .comment-box textarea { box-sizing: border-box; width: 100%; min-height: 60px; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  button.talk { font: inherit; font-size: 12px; font-weight: 600; color: #fff; background: var(--accent); border: 0; border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+  button.talk.quiet { color: var(--ink); background: var(--panel); }
+  button.talk:disabled { opacity: .5; cursor: default; }
+  .pin { position: absolute; z-index: 10; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+  .comment-box { position: absolute; z-index: 10; width: min(360px, calc(100% - 32px)); box-sizing: border-box; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+  .comment-box .quote { border-left: 3px solid var(--accent); color: var(--muted); font-size: 12px; margin-bottom: 6px; padding-left: 8px; max-height: 60px; overflow: hidden; }
+  .comment-box .row { display: flex; gap: 6px; justify-content: flex-end; margin-top: 6px; }
 </style>
 </head>
 <body>
 <main id="root"><p class="waiting">Waiting for the content…</p></main>
+<section id="conversation" hidden></section>
 <script>
   "use strict";
 
@@ -156,26 +173,37 @@
     }
     return spec.fields || null;
   }
-  function value(data, spec) {
+  // Where a field is, so a comment can say: the unit it belongs to and the path inside its part.
+  function tag(node, here) {
+    if (here) { node.dataset.unit = here.unit; node.dataset.path = here.path.join("."); }
+    return node;
+  }
+  function inside(here, step) { return here && { unit: here.unit, path: here.path.concat(step) }; }
+  function value(data, spec, here) {
     if (Array.isArray(data)) {
       if (data.every((entry) => entry === null || typeof entry !== "object")) {
         const list = element("ul");
-        data.forEach((entry) => { const li = element("li"); li.append(markdown(entry)); list.append(li); });
-        return list;
+        data.forEach((entry, index) => { const li = tag(element("li"), inside(here, index)); li.append(markdown(entry)); list.append(li); });
+        return tag(list, here);
       }
       const items = element("div");
-      data.forEach((entry) => { const item = element("div", "item"); fields(item, entry, specsOf(spec, entry)); items.append(item); });
-      return items;
+      data.forEach((entry, index) => {
+        const at = inside(here, index);
+        const item = tag(element("div", "item"), at);
+        fields(item, entry, specsOf(spec, entry), at);
+        items.append(item);
+      });
+      return tag(items, here);
     }
-    if (data !== null && typeof data === "object") { const box = element("div"); fields(box, data, specsOf(spec, data)); return box; }
-    return markdown(data);
+    if (data !== null && typeof data === "object") { const box = element("div"); fields(box, data, specsOf(spec, data), here); return tag(box, here); }
+    return tag(markdown(data), here);
   }
-  function fields(parent, object, specs) {
+  function fields(parent, object, specs, here) {
     inOrder(object, specs).forEach((name) => {
       const data = object[name];
       if (data === null || data === undefined || name === "id") return;
       const spec = (specs || []).find((field) => field.name === name);
-      parent.append(element("div", "field-name", title(name)), value(data, spec));
+      parent.append(element("div", "field-name", title(name)), value(data, spec, inside(here, name)));
     });
   }
 
@@ -272,7 +300,9 @@
     (content.sections || []).forEach((section) => {
       const box = card(section.label || section.unit_id, null);
       const specs = section.unit === "lesson" && item.lesson_parts ? item.lesson_parts : item.parts;
-      fields(box, section.part, specs);
+      const here = { unit: section.unit_id, path: [] };
+      box.dataset.unit = section.unit_id;
+      fields(box, section.part, specs, here);
       root.append(box);
     });
   }
@@ -298,6 +328,7 @@
     if (view) view(root, content, item);
     else root.append(element("pre", "", JSON.stringify(content, null, 2)));
     typeset(root);
+    talk.rendered(item);
   }
 
   // Maths, when the host lets the page load KaTeX; plain $…$ text otherwise.
@@ -348,6 +379,7 @@
       document.documentElement.style.setProperty(name, cssValue)
     );
     if (context.theme) document.documentElement.dataset.theme = context.theme;
+    talk.enable(result && result.hostCapabilities);
     send({ method: "ui/notifications/initialized", params: {} });
     // The host sizes the frame to the page, so it is told whenever the page's height changes.
     let reported = 0;
@@ -359,5 +391,6 @@
     }).observe(document.body);
   });
 </script>
+<!--conversation-->
 </body>
 </html>

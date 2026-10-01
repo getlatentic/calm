@@ -46,15 +46,8 @@ export async function loadView(tool: string, input: Record<string, unknown>): Pr
   }
 }
 
-/**
- * Loads the page a tool of the MCP server draws its result in, and its result. It loads again
- * when ``revision`` changes, so a result that has changed on the server is not shown stale.
- */
-export function useMcpView(
-  tool: string,
-  input: Record<string, unknown>,
-  revision: string
-): McpViewState {
+/** Loads the page a tool of the MCP server draws its result in, and its result. */
+export function useMcpView(tool: string, input: Record<string, unknown>): McpViewState {
   const [state, setState] = useState<McpViewState>({ status: "loading" });
   const key = JSON.stringify(input);
 
@@ -75,7 +68,7 @@ export function useMcpView(
       current = false;
       void loaded?.client.close();
     };
-  }, [tool, key, revision]);
+  }, [tool, key]);
 
   return state;
 }

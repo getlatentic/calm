@@ -14,7 +14,18 @@ from mcp.server.mcpserver import Context
 from app.domains.content_engine.mcp.views import Payload
 
 VIEWER_URI = "ui://content/viewer.html"
-_VIEWER_HTML = Path(__file__).with_name("viewer.html").read_text(encoding="utf-8")
+_CONVERSATION_SLOT = "<!--conversation-->"
+
+
+def _page() -> str:
+    """The page, with the script that talks to the agent put where the page leaves its place."""
+    here = Path(__file__).parent
+    page = (here / "viewer.html").read_text(encoding="utf-8")
+    script = (here / "viewer_conversation.js").read_text(encoding="utf-8")
+    return page.replace(_CONVERSATION_SLOT, f"<script>\n{script}</script>")
+
+
+_VIEWER_HTML = _page()
 
 #: Reads one item as the caller may see it: content, or a draft.
 Read = Callable[[str, Context], Awaitable[Payload]]
