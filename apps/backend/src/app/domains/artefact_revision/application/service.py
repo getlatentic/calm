@@ -46,17 +46,29 @@ class ThreadView:
 
 
 class ArtefactRevisionService:
-    """One chat-style revision conversation per artefact, dispatched by type."""
+    """One chat-style revision conversation per artefact, dispatched by type.
 
-    def __init__(self, executors: Sequence[RevisionExecutor]) -> None:
+    ``fallback`` revises every kind without an executor of its own: the content engine's
+    types, registered as data.
+    """
+
+    def __init__(
+        self,
+        executors: Sequence[RevisionExecutor],
+        fallback: RevisionExecutor | None = None,
+    ) -> None:
         self._executors: dict[str, RevisionExecutor] = {
             executor.artefact_type: executor for executor in executors
         }
+        self._fallback = fallback
+
+    def _executor(self, artefact_type: str) -> RevisionExecutor | None:
+        return self._executors.get(artefact_type, self._fallback)
 
     async def get_or_create_thread(
         self, *, db: AsyncSession, artefact_type: str, subject_id: str, created_by: str | None
     ) -> RevisionThread:
-        if artefact_type not in self._executors:
+        if self._executor(artefact_type) is None:
             raise ArtefactRevisionError(422, f"unsupported_artefact_type:{artefact_type}")
         existing = (
             (
@@ -124,7 +136,7 @@ class ArtefactRevisionService:
         highlight: JsonObject | None,
     ) -> tuple[RevisionTurn, RevisionExecutionOutcome]:
         thread = await self._thread_or_error(db=db, thread_id=thread_id)
-        executor = self._executors.get(thread.artefact_type)
+        executor = self._executor(thread.artefact_type)
         if executor is None:
             raise ArtefactRevisionError(422, f"unsupported_artefact_type:{thread.artefact_type}")
 
@@ -225,7 +237,7 @@ class ArtefactRevisionService:
         self, *, db: AsyncSession, thread: RevisionThread
     ) -> tuple[str | None, JsonObject | None]:
         """Delegate to the per-type executor — the registry decides; the service forwards."""
-        executor = self._executors.get(thread.artefact_type)
+        executor = self._executor(thread.artefact_type)
         if executor is None:
             return None, None
         return await executor.current_artefact(db=db, subject_id=thread.subject_id)

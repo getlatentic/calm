@@ -24,7 +24,7 @@ from typing import Any
 
 from dspy.utils.callback import BaseCallback
 
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tracing import COMPLETED
+from app.infra.dspy_agent_loop import COMPLETED
 
 
 class LoopObserver(BaseCallback):

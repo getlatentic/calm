@@ -217,7 +217,7 @@ class ExperimentApplicationService:
             db, actor=actor, lesson_period_id=experiment.lesson_period_id
         )
 
-        from app.domains.artefacts.types.lesson_plan.application.service import (
+        from app.domains.artefacts.types.lesson_plan.application.errors import (
             PlanValidationError,
         )
         from app.domains.artefacts.types.lesson_plan.deps import (

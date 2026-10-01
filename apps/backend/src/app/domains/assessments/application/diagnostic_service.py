@@ -167,8 +167,8 @@ class DiagnosticGenerationService:
     async def _specification(self, db: AsyncSession) -> ContentSpecification:
         """The class test's current stored specification; the seed when none is wired."""
         if self.specifications is None:
-            return seed_specification(ArtefactType.DIAGNOSTIC)
-        return await self.specifications.current(db, ArtefactType.DIAGNOSTIC)
+            return seed_specification(ArtefactType.DIAGNOSTIC.value)
+        return await self.specifications.current(db, ArtefactType.DIAGNOSTIC.value)
 
     async def _taught(
         self, db: AsyncSession, plan_version_id: str, session_plan: SessionPlanView

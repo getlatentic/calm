@@ -35,6 +35,9 @@ dependencies = [
     "boto3>=1.43.75",
     "huggingface-hub>=1.8,<2",
     "pyyaml>=6.0.3",
+    "mcp>=2.2,<3",
+    "pypdf>=6",
+    "python-docx>=1.2",
 ]
 
 [dependency-groups]

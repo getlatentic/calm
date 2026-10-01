@@ -16,13 +16,13 @@ from app.domains.artefacts.types.post_class_review_pack.domain.section.assembly 
 from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
     ReviewPackSection,
 )
+from app.infra.dspy_agent_loop import run_agent_loop, trajectory_of
 
-from .agent_loop import run_agent_loop
 from .contracts.write_section import WriteSectionFromSources
 from .prompt_fingerprint import record_prompt
 from .prompt_projection import prompt_lesson, prompt_unit
 from .tools.source_reading import Toolset
-from .tracing import record, trajectory_of
+from .tracing import record
 
 
 class GenerateSectionFromSources(dspy.Module):

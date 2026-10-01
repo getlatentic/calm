@@ -97,3 +97,34 @@ def _run(command: tuple[str, ...], directory: Path, source: str) -> bool:
             source.strip().replace("\n", " "),
         )
     return not result.returncode
+
+
+@lru_cache(maxsize=512)
+def tikz_problem(source: str) -> str | None:
+    """Why the picture will not draw, in TeX's words; ``None`` when it draws or TeX is absent.
+
+    A writer that can read the reason can mend its drawing, so the first error TeX reports
+    is returned rather than a bare refusal.
+    """
+    if not tikz_available():
+        return None
+    if "\\begin{tikzpicture}" not in source:
+        return "a drawing is one tikzpicture environment"
+    with tempfile.TemporaryDirectory(prefix="tikz-") as workspace:
+        directory = Path(workspace)
+        (directory / "figure.tex").write_text(_DOCUMENT % source, encoding="utf-8")
+        try:
+            result = subprocess.run(  # noqa: S603  # nosec B603
+                _LATEX,
+                cwd=directory,
+                capture_output=True,
+                timeout=_TIMEOUT_SECONDS,
+                check=False,
+                env=_PARANOID,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return "TeX could not finish drawing it"
+    if not result.returncode:
+        return None
+    log = result.stdout.decode("utf-8", errors="replace").splitlines()
+    return next((line[2:].strip() for line in log if line.startswith("! ")), "TeX refused it")

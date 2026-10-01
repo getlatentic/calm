@@ -84,7 +84,7 @@
     },
     {
       "kind": "lesson_plan",
-      "revision": 2,
+      "revision": 3,
       "material": "the lesson plan for one lesson: the objectives it teaches and the steps that teach them",
       "audience": "the teacher who will teach this lesson to the class",
       "levels": [
@@ -103,7 +103,422 @@
         "Say for every student activity in a core step whether it sets the students work of their own.",
         "Fit the steps into the lesson's time."
       ],
-      "adaptable": []
+      "adaptable": [],
+      "unit": "curriculum_objective",
+      "parts": [
+        {
+          "name": "lesson_objectives",
+          "description": "The lesson objectives that teach this curriculum objective, in teaching order; an empty list when the lesson does not teach it. The lesson has 1 to 4 lesson objectives in all.",
+          "type": "items",
+          "min_items": 0,
+          "fields": [
+            {
+              "name": "objective",
+              "description": "The lesson objective in the source's own words: what the students will be able to do by the end of the lesson.",
+              "type": "markdown"
+            },
+            {
+              "name": "kc_type",
+              "description": "What kind of knowledge the objective is.",
+              "type": "text",
+              "options": [
+                "concept",
+                "procedure",
+                "representation"
+              ]
+            },
+            {
+              "name": "kc_focus",
+              "description": "What exactly the objective teaches. Objectives of one curriculum objective differ in it.",
+              "type": "text"
+            },
+            {
+              "name": "source_form",
+              "description": "For a representation: the form the students start from.",
+              "type": "text",
+              "required": false
+            },
+            {
+              "name": "target_form",
+              "description": "For a representation: the form they change it to.",
+              "type": "text",
+              "required": false
+            },
+            {
+              "name": "core_step",
+              "description": "The core step that teaches this objective: the teaching the source gives for it.",
+              "type": "group",
+              "fields": [
+                {
+                  "name": "title",
+                  "description": "The step's title.",
+                  "type": "text"
+                },
+                {
+                  "name": "content",
+                  "description": "What the step covers.",
+                  "type": "markdown"
+                },
+                {
+                  "name": "estimated_minutes",
+                  "description": "How many minutes the step takes.",
+                  "type": "whole_number"
+                },
+                {
+                  "name": "activities",
+                  "description": "What happens in the step, in order: who does it, and what.",
+                  "type": "items",
+                  "fields": [
+                    {
+                      "name": "who",
+                      "description": "Who does it.",
+                      "type": "text",
+                      "options": [
+                        "teacher",
+                        "student"
+                      ]
+                    },
+                    {
+                      "name": "what",
+                      "description": "What they do.",
+                      "type": "markdown"
+                    },
+                    {
+                      "name": "sets_work",
+                      "description": "For a student activity: true when it gives the students work of their own, false when they take part in the teaching. Leave it out for a teacher activity.",
+                      "type": "yes_no",
+                      "required": false
+                    }
+                  ]
+                },
+                {
+                  "name": "blocks",
+                  "description": "What the step teaches, in order, starting with an explanation. A concept objective's step has no worked example; a procedure or representation objective's step has a worked example and practice.",
+                  "type": "items",
+                  "kinds": [
+                    {
+                      "name": "explanation",
+                      "description": "What the teacher explains.",
+                      "fields": [
+                        {
+                          "name": "content",
+                          "description": "The explanation, as the teacher gives it.",
+                          "type": "markdown"
+                        }
+                      ]
+                    },
+                    {
+                      "name": "worked_example",
+                      "description": "A problem solved step by step.",
+                      "fields": [
+                        {
+                          "name": "problem",
+                          "description": "The problem.",
+                          "type": "markdown"
+                        },
+                        {
+                          "name": "steps",
+                          "description": "The working, one step at a time.",
+                          "type": "items",
+                          "fields": [
+                            {
+                              "name": "label",
+                              "description": "What the step does.",
+                              "type": "text"
+                            },
+                            {
+                              "name": "content",
+                              "description": "The working of the step.",
+                              "type": "markdown"
+                            }
+                          ]
+                        },
+                        {
+                          "name": "final_answer",
+                          "description": "The answer.",
+                          "type": "markdown"
+                        }
+                      ]
+                    },
+                    {
+                      "name": "practice",
+                      "description": "A question the students answer.",
+                      "fields": [
+                        {
+                          "name": "question",
+                          "description": "The question.",
+                          "type": "markdown"
+                        },
+                        {
+                          "name": "answer",
+                          "description": "The answer expected.",
+                          "type": "markdown"
+                        },
+                        {
+                          "name": "hints",
+                          "description": "Hints, in the order to give them.",
+                          "type": "list",
+                          "required": false
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "check_questions",
+              "description": "Questions in the evaluation that check this objective.",
+              "type": "items",
+              "fields": [
+                {
+                  "name": "question",
+                  "description": "The question.",
+                  "type": "markdown"
+                },
+                {
+                  "name": "answer",
+                  "description": "The answer expected.",
+                  "type": "markdown"
+                },
+                {
+                  "name": "hints",
+                  "description": "Hints, in the order to give them.",
+                  "type": "list",
+                  "required": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "lesson_parts": [
+        {
+          "name": "theme",
+          "description": "The lesson's theme, when the document names one.",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "entry_behaviour",
+          "description": "What the students already know or can do.",
+          "type": "list",
+          "required": false
+        },
+        {
+          "name": "instructional_materials",
+          "description": "What the teacher uses in the lesson.",
+          "type": "list",
+          "required": false
+        },
+        {
+          "name": "misconceptions",
+          "description": "Mistakes students are likely to make in this lesson.",
+          "type": "list",
+          "required": false
+        },
+        {
+          "name": "references",
+          "description": "The books and sources the lesson draws on.",
+          "type": "list",
+          "required": false
+        },
+        {
+          "name": "assessments",
+          "description": "Assessment questions set for after the lesson.",
+          "type": "items",
+          "required": false,
+          "fields": [
+            {
+              "name": "question",
+              "description": "The question.",
+              "type": "markdown"
+            },
+            {
+              "name": "answer",
+              "description": "The answer expected.",
+              "type": "markdown"
+            },
+            {
+              "name": "rubric",
+              "description": "How an answer is marked.",
+              "type": "markdown",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "intro",
+          "description": "The introduction: how the lesson opens, such as a starter or a recap, in a few minutes. It teaches no lesson objective; each objective is taught in its own core step.",
+          "type": "group",
+          "fields": [
+            {
+              "name": "title",
+              "description": "The step's title.",
+              "type": "text"
+            },
+            {
+              "name": "content",
+              "description": "What the step covers.",
+              "type": "markdown"
+            },
+            {
+              "name": "estimated_minutes",
+              "description": "How many minutes the step takes.",
+              "type": "whole_number"
+            },
+            {
+              "name": "activities",
+              "description": "What happens in the step, in order: who does it, and what.",
+              "type": "items",
+              "fields": [
+                {
+                  "name": "who",
+                  "description": "Who does it.",
+                  "type": "text",
+                  "options": [
+                    "teacher",
+                    "student"
+                  ]
+                },
+                {
+                  "name": "what",
+                  "description": "What they do.",
+                  "type": "markdown"
+                },
+                {
+                  "name": "sets_work",
+                  "description": "For a student activity: true when it gives the students work of their own, false when they take part in the teaching. Leave it out for a teacher activity.",
+                  "type": "yes_no",
+                  "required": false
+                }
+              ]
+            },
+            {
+              "name": "blocks",
+              "description": "What the introduction explains, if anything.",
+              "type": "items",
+              "kinds": [
+                {
+                  "name": "explanation",
+                  "description": "What the teacher explains.",
+                  "fields": [
+                    {
+                      "name": "content",
+                      "description": "The explanation, as the teacher gives it.",
+                      "type": "markdown"
+                    }
+                  ]
+                }
+              ],
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "evaluation",
+          "description": "The evaluation that ends the lesson. Its questions are the check questions written with each lesson objective.",
+          "type": "group",
+          "fields": [
+            {
+              "name": "title",
+              "description": "The step's title.",
+              "type": "text"
+            },
+            {
+              "name": "content",
+              "description": "What the step covers.",
+              "type": "markdown"
+            },
+            {
+              "name": "estimated_minutes",
+              "description": "How many minutes the step takes.",
+              "type": "whole_number"
+            },
+            {
+              "name": "activities",
+              "description": "What happens in the step, in order: who does it, and what.",
+              "type": "items",
+              "fields": [
+                {
+                  "name": "who",
+                  "description": "Who does it.",
+                  "type": "text",
+                  "options": [
+                    "teacher",
+                    "student"
+                  ]
+                },
+                {
+                  "name": "what",
+                  "description": "What they do.",
+                  "type": "markdown"
+                },
+                {
+                  "name": "sets_work",
+                  "description": "For a student activity: true when it gives the students work of their own, false when they take part in the teaching. Leave it out for a teacher activity.",
+                  "type": "yes_no",
+                  "required": false
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "exam_questions",
+      "revision": 1,
+      "material": "end-of-term exam questions on one lesson objective, each with its marking scheme",
+      "audience": "{reader} sitting the end-of-term examination",
+      "levels": [
+        "class_level"
+      ],
+      "structure": [],
+      "requirements": [
+        "Ask only what this lesson objective teaches, at the level of the lesson's class.",
+        "Write two to four questions that rise in difficulty: recall first, then application.",
+        "Give each question its marks as a whole number, and a model answer with the working shown.",
+        "The marking scheme says what earns each mark, so two teachers marking the same script give the same score.",
+        "Every answer and every mark must be mathematically correct.",
+        "Use names, money and places a learner in Nigeria knows."
+      ],
+      "adaptable": [],
+      "unit": "lesson_objective",
+      "parts": [
+        {
+          "name": "title",
+          "description": "The objective the questions test, as a short heading",
+          "type": "text"
+        },
+        {
+          "name": "questions",
+          "description": "The questions, easiest first",
+          "type": "items",
+          "fields": [
+            {
+              "name": "question",
+              "description": "The question as the learner reads it",
+              "type": "markdown"
+            },
+            {
+              "name": "marks",
+              "description": "The marks it carries, as a whole number",
+              "type": "text"
+            },
+            {
+              "name": "answer",
+              "description": "The model answer, with the working shown",
+              "type": "markdown"
+            },
+            {
+              "name": "marking_scheme",
+              "description": "What earns each mark",
+              "type": "markdown"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

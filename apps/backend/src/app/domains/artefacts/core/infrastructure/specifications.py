@@ -6,7 +6,6 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.domain.specification import ContentSpecification
-from app.domains.artefacts.core.domain.types import ArtefactType
 from app.domains.artefacts.core.infrastructure.models import ContentSpecificationRecord
 
 
@@ -25,6 +24,10 @@ def _specification(row: ContentSpecificationRecord) -> ContentSpecification:
             "structure": row.structure,
             "requirements": row.requirements,
             "adaptable": row.adaptable,
+            "unit": row.unit,
+            "parts": row.parts,
+            "lesson_parts": row.lesson_parts,
+            "skills": row.skills,
         }
     )
 
@@ -32,33 +35,29 @@ def _specification(row: ContentSpecificationRecord) -> ContentSpecification:
 class SqlAlchemyContentSpecifications:
     """Reads the highest revision of each kind."""
 
-    async def current(self, db: AsyncSession, kind: ArtefactType) -> ContentSpecification:
+    async def current(self, db: AsyncSession, kind: str) -> ContentSpecification:
         row = (
             await db.execute(
                 select(ContentSpecificationRecord)
-                .where(ContentSpecificationRecord.kind == kind.value)
+                .where(ContentSpecificationRecord.kind == kind)
                 .order_by(ContentSpecificationRecord.revision.desc())
                 .limit(1)
             )
         ).scalar_one_or_none()
         if row is None:
-            raise ContentSpecificationNotSeededError(
-                f"content_specification_not_seeded:{kind.value}"
-            )
+            raise ContentSpecificationNotSeededError(f"content_specification_not_seeded:{kind}")
         return _specification(row)
 
-    async def revision(
-        self, db: AsyncSession, kind: ArtefactType, revision: int
-    ) -> ContentSpecification:
+    async def revision(self, db: AsyncSession, kind: str, revision: int) -> ContentSpecification:
         row = (
             await db.execute(
                 select(ContentSpecificationRecord)
-                .where(ContentSpecificationRecord.kind == kind.value)
+                .where(ContentSpecificationRecord.kind == kind)
                 .where(ContentSpecificationRecord.revision == revision)
             )
         ).scalar_one_or_none()
         if row is None:
-            raise LookupError(f"content_specification_not_found:{kind.value}:{revision}")
+            raise LookupError(f"content_specification_not_found:{kind}:{revision}")
         return _specification(row)
 
     async def all_current(self, db: AsyncSession) -> list[ContentSpecification]:
@@ -83,11 +82,11 @@ class SqlAlchemyContentSpecifications:
         ).scalars()
         return [_specification(row) for row in rows]
 
-    async def history(self, db: AsyncSession, kind: ArtefactType) -> list[ContentSpecification]:
+    async def history(self, db: AsyncSession, kind: str) -> list[ContentSpecification]:
         rows = (
             await db.execute(
                 select(ContentSpecificationRecord)
-                .where(ContentSpecificationRecord.kind == kind.value)
+                .where(ContentSpecificationRecord.kind == kind)
                 .order_by(ContentSpecificationRecord.revision)
             )
         ).scalars()
@@ -99,7 +98,7 @@ class SqlAlchemyContentSpecifications:
         latest = (
             await db.execute(
                 select(func.max(ContentSpecificationRecord.revision)).where(
-                    ContentSpecificationRecord.kind == specification.kind.value
+                    ContentSpecificationRecord.kind == specification.kind
                 )
             )
         ).scalar_one_or_none()

@@ -1,5 +1,33 @@
-/** A content type, as the API names it. */
-export type ContentTypeSlug = "revision-note" | "class-test" | "lesson-note" | "lesson-plan";
+/** A content type, as the API names it: a built-in type, or any type registered since. */
+export type ContentTypeSlug = string;
+
+/** How content of a type is built: its own generator, or the content engine over MCP. */
+export type Engine = "builtin" | "mcp";
+
+/** What one part of drafted content covers. */
+export type Unit = "lesson" | "curriculum_objective" | "lesson_objective" | "plan_step";
+
+/** One shape an item of a mixed list may take, named by the item's `kind`. */
+export type PartKind = {
+  name: string;
+  description: string;
+  fields: PartField[];
+};
+
+/**
+ * One field of a part. A `group` holds one object with `fields`; an `items` field lists
+ * objects with `fields`, or with the fields of one of its `kinds` each.
+ */
+export type PartField = {
+  name: string;
+  description: string;
+  type: "text" | "markdown" | "tikz" | "whole_number" | "yes_no" | "list" | "group" | "items";
+  required: boolean;
+  fields?: PartField[];
+  kinds?: PartKind[];
+  options?: string[];
+  min_items?: number;
+};
 
 export type Level = "class" | "learner";
 
@@ -12,6 +40,13 @@ export type Spec = {
   structure: string[];
   requirements: string[];
   adaptable: string[];
+  /** Set for a type drafted part by part: what one part covers, and the fields of a part. */
+  unit: Unit | null;
+  parts: PartField[] | null;
+  /** The fields of the part written once for the whole lesson, when there is one. */
+  lesson_parts: PartField[] | null;
+  /** The skills its content is written with, each pinned at a revision. */
+  skills: { skill: string; revision: number }[];
 };
 
 /** Teaching content is for the teacher; learning material is for learners. */
@@ -22,6 +57,7 @@ export type ContentTypeInfo = {
   /** What a person calls it. */
   label: string;
   audience: Audience;
+  engine: Engine;
   /** Whether a frozen plan version generates it; a lesson plan is made from its lesson. */
   made_from_a_plan_version: boolean;
   spec: Spec;
@@ -80,4 +116,20 @@ export type LessonNoteManifest = {
   artefact_type: "lesson_note";
   plan_version_id: string;
   sections: NoteSection[];
+};
+
+/** Engine-built content: one checked part per unit, in the lesson's order. */
+export type EngineManifest = {
+  content_type: ContentTypeSlug;
+  plan_version_id: string;
+  unit: Unit;
+  sections: EngineSection[];
+};
+
+export type EngineSection = {
+  unit_id: string;
+  /** Which kind of unit the section is for; content stored before it was recorded has none. */
+  unit?: Unit;
+  label: string;
+  part: Record<string, unknown>;
 };

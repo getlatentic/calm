@@ -14,7 +14,7 @@ from contextlib import asynccontextmanager
 import pytest
 
 from app.domains.artefact_revision.application.errors import ArtefactRevisionError
-from app.domains.artefacts.types.lesson_plan.application.service import PlanValidationError
+from app.domains.artefacts.types.lesson_plan.application.errors import PlanValidationError
 from app.domains.assessments.application.service import AssessmentApplicationError
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.learners.application.service import LearnerApplicationError

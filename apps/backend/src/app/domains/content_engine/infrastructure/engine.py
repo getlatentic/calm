@@ -1,0 +1,220 @@
+"""One run of the engine: open a draft, have the writer fill it, check it, submit it.
+
+The run goes through the MCP server in memory, so the app's writer is held to exactly the
+tools, checks and schema an outside client is.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from typing import Protocol
+
+from mcp import Client
+from mcp.server import MCPServer
+from mcp.types import TextResourceContents
+
+from app.domains.content_engine.infrastructure.checker import unit_context
+from app.domains.content_engine.infrastructure.writer import WriterStoppedError, text_of
+from app.domains.content_engine.mcp.caller import as_the_app
+from app.domains.replay.application.recorder import replay_context
+from app.shared.json_types import JsonObject
+
+#: How many times a writer that stops with work left is run again on its draft: enough to
+#: write units it left out, correct what the checker finds, and correct what a recheck finds.
+RESUMES = 3
+
+
+class EngineRefusedError(ValueError):
+    """The engine refused the request before any writing: the message says why."""
+
+
+class EngineIncompleteError(RuntimeError):
+    """The writer finished without a part for every unit, or with issues left."""
+
+
+@dataclass(frozen=True)
+class Built:
+    #: What the draft was saved as: a content ID, or a plan version ID for a lesson plan.
+    saved_as: str
+    summary: str
+    #: Content made from a plan version, as stored, read back through the server.
+    content: JsonObject
+
+
+async def tool_json(client: Client, name: str, arguments: JsonObject) -> JsonObject:
+    """A tool's JSON result; a refusal raises with the tool's reason."""
+    result = await client.call_tool(name, arguments)
+    if result.is_error:
+        raise EngineRefusedError(text_of(result))
+    return _object(json.loads(text_of(result)), name)
+
+
+async def _resource(client: Client, uri: str) -> JsonObject:
+    result = await client.read_resource(uri)
+    first = result.contents[0]
+    if not isinstance(first, TextResourceContents):
+        raise EngineRefusedError(f"{uri} is not text")
+    return _object(json.loads(first.text), uri)
+
+
+def _object(loaded: object, source: str) -> JsonObject:
+    if not isinstance(loaded, dict):
+        raise EngineRefusedError(f"{source} did not answer with a JSON object")
+    return {str(key): value for key, value in loaded.items()}
+
+
+@dataclass(frozen=True)
+class Request:
+    """What to write: a type, what it is made from, and what to write it from."""
+
+    type: str
+    plan_version_id: str | None = None
+    session_id: str | None = None
+    source: str = ""
+    #: The content to revise, with the teacher's feedback.
+    content_id: str | None = None
+    feedback: str = ""
+
+    def opening(self) -> JsonObject:
+        """The arguments that open the draft."""
+        fields: JsonObject = {
+            "type": self.type,
+            "plan_version_id": self.plan_version_id,
+            "session_id": self.session_id,
+            "source": self.source or None,
+            "content_id": self.content_id,
+        }
+        return {name: value for name, value in fields.items() if value is not None}
+
+
+class Writer(Protocol):
+    """Fills an open draft through the client's tools. Returns a summary of what it did."""
+
+    async def write(
+        self, client: Client, draft: JsonObject, lesson: JsonObject, *, feedback: str
+    ) -> str: ...
+
+
+class Checker(Protocol):
+    """Reads a finished part again and lists its real errors; empty when it has none."""
+
+    async def errors(
+        self, brief: JsonObject, unit: dict[str, object], part: JsonObject
+    ) -> list[str]: ...
+
+
+class Engine:
+    def __init__(
+        self,
+        server: Callable[[], MCPServer],
+        writer: Callable[[], Writer],
+        checker: Callable[[], Checker] | None = None,
+    ) -> None:
+        """``checker`` reads each finished part again before it is saved, when given."""
+        self._server = server
+        self._writer = writer
+        self._checker = checker
+
+    async def build(self, request: Request, *, for_teacher: str | None = None) -> Built:
+        """Write the requested content, as the app acting for ``for_teacher``."""
+        with as_the_app(for_teacher):
+            async with Client(self._server()) as client:
+                # Raised inside the client's task group, a failure would leave as an
+                # exception group, so it is kept and raised once the client has closed.
+                try:
+                    outcome: Built | Exception = await self._run(client, request)
+                except (EngineRefusedError, EngineIncompleteError, WriterStoppedError) as error:
+                    outcome = error
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    async def _run(self, client: Client, request: Request) -> Built:
+        draft = await tool_json(client, "start_draft", request.opening())
+        lesson = await _resource(client, str(draft["lesson_uri"]))
+        with replay_context(
+            kind="engine_content",
+            correlation_id=draft["draft_id"],
+            plan_version_id=request.plan_version_id,
+            session_id=request.session_id,
+            content_type=request.type,
+        ):
+            summary = await self._write(client, draft, lesson, request)
+        saved_as = await _submit(client, str(draft["draft_id"]))
+        if request.plan_version_id is None:
+            return Built(saved_as, summary, {})
+        stored = await _resource(client, f"content://{saved_as}")
+        return Built(saved_as, summary, _object(stored.get("content"), saved_as))
+
+    async def _write(
+        self, client: Client, draft: JsonObject, lesson: JsonObject, request: Request
+    ) -> str:
+        """Have the writer fill the draft, resuming it while work or errors are left.
+
+        A writer can end its loop early, and the draft keeps every part it wrote, so the
+        writer is run again on the draft as it stands, told what is still to do: units still
+        missing, issues the draft reports, and then errors the checker finds in its parts.
+        """
+        writer, feedback = self._writer(), request.feedback
+        summary = await _resumable(writer.write(client, draft, lesson, feedback=feedback))
+        for _ in range(RESUMES):
+            state = await tool_json(client, "read_draft", {"draft_id": draft["draft_id"]})
+            left = _still_to_do(state) or await self._errors(state, lesson, request)
+            if not left:
+                break
+            told = "\n\n".join((feedback, left)).strip()
+            summary = await _resumable(writer.write(client, state, lesson, feedback=told))
+        return summary
+
+    async def _errors(self, state: JsonObject, lesson: JsonObject, request: Request) -> str:
+        """What the checker finds wrong in the finished parts; empty when nothing is.
+
+        Content written from a teacher's own document is not checked: it keeps the
+        teacher's content, and correcting it is the teacher's call.
+        """
+        if self._checker is None or request.source:
+            return ""
+        checker, parts, brief = self._checker(), state["parts"], state["brief"]
+        if not isinstance(parts, dict) or not isinstance(brief, dict):
+            return ""
+        found: list[str] = []
+        for unit in state["units"] if isinstance(state["units"], list) else []:
+            part = parts.get(str(unit.get("unit_id"))) if isinstance(unit, dict) else None
+            if isinstance(unit, dict) and isinstance(part, dict):
+                errors = await checker.errors(brief, unit_context(lesson, unit), part)
+                found.extend(f"the {unit['unit_id']} part: {error}" for error in errors)
+        return (
+            f"A second reader found these errors; correct each with revise_part: {found}."
+            if found
+            else ""
+        )
+
+
+async def _resumable(writing: Awaitable[str]) -> str:
+    """The writer's summary; a writer that ran out of turns is resumed on its draft instead."""
+    try:
+        return await writing
+    except WriterStoppedError:
+        return ""
+
+
+def _still_to_do(state: JsonObject) -> str:
+    """What a resumed writer is told is left; empty when nothing is."""
+    lines = []
+    if state["missing"]:
+        lines.append(f"Write the parts still missing, for the units: {state['missing']}.")
+    if state["issues"]:
+        lines.append(f"Fix these issues with revise_part: {state['issues']}.")
+    return " ".join(lines)
+
+
+async def _submit(client: Client, draft_id: str) -> str:
+    state = await tool_json(client, "read_draft", {"draft_id": draft_id})
+    if state["missing"]:
+        raise EngineIncompleteError(f"the writer left units without a part: {state['missing']}")
+    if state["issues"]:
+        raise EngineIncompleteError(f"the writer left issues: {state['issues']}")
+    submitted = await tool_json(client, "submit_draft", {"draft_id": draft_id})
+    return str(submitted["saved_as"])

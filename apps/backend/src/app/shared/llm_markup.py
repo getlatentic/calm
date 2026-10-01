@@ -36,6 +36,7 @@ from app.shared.llm_text import (
     split_math_runs,
     strip_json_residue,
 )
+from app.shared.tikz_figures import FIGURE
 
 # A LaTeX command written in prose with no delimiter around it: "Perimeter = 4
 # \times side", which reaches the learner with the backslash showing. The command
@@ -156,8 +157,21 @@ def reader_ready(text: str) -> str:
 
     Every step is idempotent, so a section cleaned at generation passes through
     unchanged on its way to a page, and one stored before any of this existed is
-    repaired on the way.
+    repaired on the way. A drawing is TikZ, not maths in prose, so each ``tikzpicture``
+    is left exactly as written and only the text around it is cleaned.
     """
+    pieces: list[str] = []
+    last = 0
+    for drawing in FIGURE.finditer(text):
+        pieces.extend((_prose_ready(text[last : drawing.start()]), drawing.group(0)))
+        last = drawing.end()
+    pieces.append(_prose_ready(text[last:]))
+    return "".join(pieces)
+
+
+def _prose_ready(text: str) -> str:
+    if not text:
+        return text
     decoded = repair_math_control_chars(decode_llm_json_escapes(text))
     prose = demote_html(strip_json_residue(decoded))
     return delimit_bare_math(close_unclosed_math(prose))

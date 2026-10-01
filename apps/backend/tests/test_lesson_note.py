@@ -113,7 +113,7 @@ class _Reviser:
         return (revised[::-1] if self.reorder else revised), "Added the instruction to step 1."
 
 
-LESSON_NOTE = seed_specification(ArtefactType.LESSON_NOTE)
+LESSON_NOTE = seed_specification(ArtefactType.LESSON_NOTE.value)
 
 
 def test_the_lesson_note_is_a_seeded_class_level_kind() -> None:

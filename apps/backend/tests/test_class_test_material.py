@@ -37,7 +37,7 @@ class _RecordingGenerator:
         ]
 
 
-CLASS_TEST = seed_specification(ArtefactType.DIAGNOSTIC)
+CLASS_TEST = seed_specification(ArtefactType.DIAGNOSTIC.value)
 
 
 def test_the_class_test_is_seeded_class_level_and_never_adapted() -> None:

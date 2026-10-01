@@ -8,7 +8,7 @@ from typing import Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.content.domain.types import ContentType, Level
+from app.domains.content.domain.types import Level
 from app.shared.json_types import JsonObject
 
 
@@ -17,7 +17,10 @@ class ContentRecord:
     """A stored content item, without its body."""
 
     content_id: str
-    type: ContentType
+    #: The slug of its registered type.
+    type: str
+    #: The artefact kind it is stored as.
+    kind: str
     level: Level
     plan_version_id: str
     student_id: str | None
@@ -49,7 +52,7 @@ class ContentRecords(Protocol):
         db: AsyncSession,
         *,
         plan_version_id: str | None,
-        type: ContentType | None,
+        type: str | None,
         level: Level | None,
         student_id: str | None,
     ) -> list[ContentRecord]: ...

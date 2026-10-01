@@ -7,6 +7,7 @@ import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
 import { RichContentEditor } from "@/shared/components/ui/RichContentEditor";
 
+import { ImportFromDocument } from "../components/ImportFromDocument";
 import { ManualObjectiveCard } from "../components/ManualObjectiveCard";
 import { StringListField } from "../components/StringListField";
 import {
@@ -131,6 +132,16 @@ export default function ManualPlanEntryPage({
               {context.data.curriculum_objectives.length === 1 ? "" : "s"} to map your objectives to.
             </p>
           </Card>
+
+          <ImportFromDocument
+            sessionId={context.data.session_id}
+            experimentId={experimentId}
+            onImported={(plan) =>
+              experimentId
+                ? router.push(`/research/teacher/experiment-plans/${experimentId}`)
+                : setCreatedVersionId(plan.plan_version_id)
+            }
+          />
 
           {experimentId ? (
             <Card variant="glass" padding="lg" className="space-y-2">

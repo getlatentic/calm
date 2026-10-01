@@ -8,7 +8,6 @@ from pathlib import Path
 
 from app.domains.artefacts.core.domain.registry import ContentRegistry
 from app.domains.artefacts.core.domain.specification import ContentSpecification
-from app.domains.artefacts.core.domain.types import ArtefactType
 
 SEED_PATH = Path(__file__).with_name("seed.json")
 
@@ -20,6 +19,6 @@ def seed_specifications() -> ContentRegistry:
     return ContentRegistry(ContentSpecification.from_record(record) for record in records)
 
 
-def seed_specification(kind: ArtefactType) -> ContentSpecification:
+def seed_specification(kind: str) -> ContentSpecification:
     """The seeded revision of one kind."""
     return seed_specifications().specification(kind)

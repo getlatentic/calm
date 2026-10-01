@@ -1,0 +1,43 @@
+"""Read the skills shipped beside this module, one folder per skill.
+
+A folder's ``SKILL.md`` is the skill's current revision, and ``revisions/<n>.md`` keeps each
+earlier revision as it was, so a spec that pins one can still be built on a new database.
+"""
+
+from __future__ import annotations
+
+from functools import cache
+from pathlib import Path
+
+from app.domains.content.domain.skills import Skill, SkillError
+
+SKILLS_PATH = Path(__file__).with_name("skills")
+
+
+def _earlier(folder: Path) -> list[Skill]:
+    earlier = []
+    for file in (folder / "revisions").glob("*.md"):
+        skill = Skill.from_markdown(folder.name, file.read_text(encoding="utf-8"))
+        if file.stem != str(skill.revision):
+            raise SkillError(f"{folder.name}: {file.name} holds revision {skill.revision}")
+        earlier.append(skill)
+    return sorted(earlier, key=lambda skill: skill.revision)
+
+
+def read_skills(root: Path) -> tuple[Skill, ...]:
+    """Every revision of every skill under ``root``, by slug and then revision."""
+    shipped: list[Skill] = []
+    for folder in sorted(root.iterdir()):
+        if (folder / "SKILL.md").is_file():
+            current = Skill.from_markdown(folder.name, (folder / "SKILL.md").read_text("utf-8"))
+            earlier = _earlier(folder)
+            if any(skill.revision >= current.revision for skill in earlier):
+                raise SkillError(f"{folder.name}: SKILL.md is the latest revision")
+            shipped.extend([*earlier, current])
+    return tuple(shipped)
+
+
+@cache
+def seed_skills() -> tuple[Skill, ...]:
+    """Every shipped revision of every skill."""
+    return read_skills(SKILLS_PATH)

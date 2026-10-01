@@ -22,10 +22,11 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pa
     the_lessons_class_pack,
 )
 from app.domains.assessments import jobs
-from app.domains.content.domain.types import ContentType, Level
+from app.domains.content.domain.types import BuiltIn, Level
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.experiments.domain.types import ConditionRunStatus
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
+from migrations.data.content_registry_seed import seed_content_types
 
 PLAN = "LPV-LCP"
 _START = datetime(2026, 9, 1, tzinfo=timezone.utc)
@@ -55,6 +56,7 @@ def _pack(
 
 
 async def _seed(db: AsyncSession, *rows: Artefact) -> None:
+    await (await db.connection()).run_sync(seed_content_types)
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
     db.add_all(
         [
@@ -86,7 +88,7 @@ async def test_an_experiment_lessons_class_pack_is_c4s_even_beside_a_newer_frees
     )
 
     packs = await SqlAlchemyContentRecords().find(
-        db, plan_version_id=PLAN, type=ContentType.REVISION_NOTE, level=None, student_id=None
+        db, plan_version_id=PLAN, type=BuiltIn.REVISION_NOTE.value, level=None, student_id=None
     )
 
     class_pack = await the_lessons_class_pack(db, PLAN)
