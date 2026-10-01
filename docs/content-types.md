@@ -63,7 +63,8 @@ curl -X POST "$API/content/types" \
 | --- | --- |
 | `text` | One line of text. `options` limits it to a list of values. |
 | `tikz` | One `tikzpicture` environment. The app draws it with TeX before the draft is saved, and reports a drawing that does not draw as an issue. |
-| `markdown` | Text with markdown and maths. |
+| `markdown` | Text with markdown and maths. The app refuses text with a `$` that is never closed, or with `\n`, `\t`, `\;`, `\,` or `\!` outside a formula, because each would reach a learner as those characters. |
+| `maths` | One line of mathematics in LaTeX between `$` signs, such as a line of a worked solution. The app refuses a line without a formula, and a line that is a sentence in `\text{}`. It checks the text as `markdown` does. |
 | `whole_number` | A number such as minutes. |
 | `yes_no` | `true` or `false`. |
 | `list` | A list of text. |

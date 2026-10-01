@@ -63,7 +63,7 @@
               {
                 "name": "working",
                 "description": "One line of the working, in LaTeX between $ signs",
-                "type": "markdown"
+                "type": "maths"
               },
               {
                 "name": "commentary",

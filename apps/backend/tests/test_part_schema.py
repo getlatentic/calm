@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from app.domains.artefacts.core.domain.part_fields import PartInvalidError, PartSchemaError
@@ -323,3 +325,53 @@ def test_a_drawing_is_a_tikzpicture_and_is_found_wherever_it_sits() -> None:
     assert schema.drawings(stored) == [("figures.0.drawing", picture)]
     with pytest.raises(PartInvalidError, match="must be a tikzpicture environment"):
         schema.validate({"title": "T", "figures": [{"drawing": "a line from A to B"}]})
+
+
+@pytest.mark.parametrize(
+    ("line", "problem"),
+    [
+        ("$\\frac{80^\\circ}{2} = 40^\\circ$", None),
+        ("$x = 5$ cm", None),
+        ("$\\text{Place the set square on } AB$", "a sentence in \\text{}"),
+        ("Half of 80 is 40", "between $ signs"),
+    ],
+)
+def test_a_line_of_working_is_mathematics(line: str, problem: str | None) -> None:
+    schema = PartSchema.from_record(
+        [{"name": "working", "description": "One line of working", "type": "maths"}]
+    )
+
+    if problem is None:
+        assert schema.validate({"working": line}) == {"working": line}
+    else:
+        with pytest.raises(PartInvalidError, match=re.escape(problem)):
+            schema.validate({"working": line})
+
+
+@pytest.mark.parametrize(
+    ("text", "problem"),
+    [
+        ("Add the numerators: $\\frac{1}{4} + \\frac{2}{4}$.\nThen simplify.", None),
+        ("It costs \\$5 and $x^2 = \\nu$.", None),
+        ("The factors are 1, 3\\;\\nThe common factors are 1", "\\n outside a formula"),
+        ("Spaced\\;out", "\\; outside a formula"),
+        ("Find $x = 4 here", "never closed"),
+    ],
+)
+def test_markdown_that_would_show_as_code_is_refused(text: str, problem: str | None) -> None:
+    schema = PartSchema.from_record(
+        [{"name": "body", "description": "Some text", "type": "markdown"}]
+    )
+
+    if problem is None:
+        assert schema.validate({"body": text}) == {"body": text}
+    else:
+        with pytest.raises(PartInvalidError, match=re.escape(problem)):
+            schema.validate({"body": text})
+
+
+def test_a_number_given_for_a_text_field_is_told_to_be_written_as_text() -> None:
+    schema = PartSchema.from_record([{"name": "marks", "description": "The marks", "type": "text"}])
+
+    with pytest.raises(PartInvalidError, match=re.escape('write it between quotes, such as "2"')):
+        schema.validate({"marks": 2})
