@@ -86,6 +86,19 @@ The file holds the type:
 - The only header a run can send is `Authorization: Bearer ${VARIABLE}`. The app reads the token from that environment variable. The file never holds a token.
 - A harness never sees the URL or the token. See [External MCP servers](content-types.md#external-mcp-servers).
 
+## Shipped plugins
+
+The `plugins/` folder holds the engine types the app ships. Each has one entry skill, with reference files for the parts that need them. Every deploy installs or updates each folder listed in `content_plugins` in `deploy/ansible/group_vars/all.yml`.
+
+| Folder | Makes | Unit |
+| --- | --- | --- |
+| `lesson-note-engine` | The teacher's note for one lesson step. | `plan_step` |
+| `class-test-engine` | Multiple-choice questions with a key and a misconception code on each wrong option. | `lesson_objective` |
+| `revision-note-engine` | A learner's revision section: explanation, worked examples and practice with answers. | `lesson_objective` |
+| `lesson-plan-engine` | A lesson plan: the lesson's own part, then one section for each curriculum objective. | `curriculum_objective` |
+
+An engine type saves its content under its own type. `lesson-plan-engine` does not save a plan version, which only the built-in `lesson-plan` type does.
+
 ## Check a plugin
 
 ```bash

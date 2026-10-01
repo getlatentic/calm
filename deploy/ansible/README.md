@@ -218,7 +218,7 @@ The roles in [`site.yml`](site.yml) run in this order:
    uv run python scripts/seed_all.py --no-migrate                # only with run_seeds=true
    uv run python -m scripts.seed_content_specifications          # adds new specification revisions
    uv run python -m scripts.seed_casbin_policies                 # adds new authorisation rows
-   uv run python -m app.domains.content.plugins sync ../../plugins/lesson-note-engine   # installs or updates the lesson note plugin
+   uv run python -m app.domains.content.plugins sync ../../plugins/<folder>                # installs or updates each plugin in content_plugins
    uv run python -m migrations.data.requeue_unfinished_work      # gives each unfinished generation a job
    ```
 

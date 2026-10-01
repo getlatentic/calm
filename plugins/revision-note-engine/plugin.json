@@ -1,0 +1,12 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "revision-note-engine",
+  "version": "1.0.0",
+  "description": "A class revision note for a learner revising a lesson alone at home, one section per lesson objective, written by the content engine with one skill.",
+  "license": "UNLICENSED",
+  "extensions": {
+    "com.tosinamuda.lpcg": {
+      "artefact": "./com.tosinamuda.lpcg/artefact.json"
+    }
+  }
+}
