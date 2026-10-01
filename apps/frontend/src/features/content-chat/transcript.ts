@@ -105,6 +105,19 @@ export function reduce(state: Transcript, event: ServerEvent): Transcript {
         : { ...next, working: false, workingOn: null };
     case "turn_done":
       return finished(next, id, data);
+    case "turn_stopped": {
+      const line: Line = {
+        id,
+        from: "note",
+        text: "Stopped. Nothing was saved.",
+      };
+      return {
+        ...next,
+        lines: [...mutedBeforeTheLast(next.lines), line],
+        wrote: false,
+        ...idle,
+      };
+    }
     case "turn_failed": {
       const line: Line = {
         id,

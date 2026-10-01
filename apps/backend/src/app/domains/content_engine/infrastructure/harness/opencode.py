@@ -232,6 +232,10 @@ class _KeptWriter:
         reply, steps = await self._session.run(text, report=True)
         return self._owner._outcome(reply, steps, self._prepared)
 
+    async def stop(self) -> None:
+        """Stop the agent's run in progress."""
+        await self._session.abort()
+
 
 class OpenCodeChecker(_Recorded):
     def __init__(

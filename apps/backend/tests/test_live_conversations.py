@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 
 import pytest
 
+from app.domains.content_engine.domain.turn import TurnStoppedError
 from app.domains.content_engine.infrastructure.engine import Built, EngineIncompleteError
 from app.domains.content_engine.infrastructure.live import (
     LiveConversations,
@@ -27,6 +28,10 @@ class _Chat:
         self.name = name
         self.delay = delay
         self.fail: Exception | None = None
+        self.stoppable = True
+
+    async def stop(self) -> None:
+        self.journal.append(f"stop {self.name}")
 
     async def say(self, message: str, earlier: str = "") -> Built:
         self.journal.append(f"{self.name}: {message}" + (f" (after {earlier})" if earlier else ""))
@@ -149,3 +154,57 @@ async def test_a_conversation_that_cannot_be_opened_says_why() -> None:
     with pytest.raises(LookupError, match="no such content"):
         await live.say("t1", refuses, "x")
     assert not live.is_open("t1")
+
+
+async def test_a_message_in_progress_can_be_stopped_and_the_conversation_goes_on() -> None:
+    desk, live = _Desk(delay=5.0), LiveConversations()
+    working = asyncio.create_task(live.say("t1", desk.opener("a"), "slow"))
+    await asyncio.sleep(0.1)
+
+    stopped = await live.stop("t1")
+    with pytest.raises(TurnStoppedError):
+        await working
+    desk.opened[0].delay = 0.0
+    after = await live.say("t1", desk.opener("a"), "again")
+    await live.close_all()
+
+    assert stopped is True and after.summary == "heard again"
+    assert desk.journal == ["open a", "a: slow", "stop a", "a: again", "close a"]
+
+
+async def test_messages_waiting_behind_the_one_stopped_are_dropped() -> None:
+    desk, live = _Desk(delay=5.0), LiveConversations()
+    first = asyncio.create_task(live.say("t1", desk.opener("a"), "first"))
+    await asyncio.sleep(0.1)
+    second = asyncio.create_task(live.say("t1", desk.opener("a"), "second"))
+    await asyncio.sleep(0.1)
+
+    await live.stop("t1")
+
+    for waiting in (first, second):
+        with pytest.raises(TurnStoppedError):
+            await waiting
+    await live.close_all()
+    assert "a: second" not in desk.journal
+
+
+async def test_there_is_nothing_to_stop_in_a_conversation_that_is_idle_or_not_open() -> None:
+    desk, live = _Desk(), LiveConversations()
+    await live.say("t1", desk.opener("a"), "x")
+
+    assert await live.stop("t1") is False
+    assert await live.stop("nobody") is False
+    await live.close_all()
+
+
+async def test_a_message_that_cannot_be_stopped_runs_on() -> None:
+    desk, live = _Desk(delay=0.3), LiveConversations()
+    working = asyncio.create_task(live.say("t1", desk.opener("a"), "saving"))
+    await asyncio.sleep(0.1)
+    desk.opened[0].stoppable = False
+
+    stopped = await live.stop("t1")
+    answer = await working
+    await live.close_all()
+
+    assert stopped is False and answer.summary == "heard saving"

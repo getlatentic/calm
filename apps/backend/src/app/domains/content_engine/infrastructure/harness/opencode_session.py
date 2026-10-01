@@ -134,6 +134,11 @@ class Session:
             await asyncio.wait_for(collecting, timeout=_TRAILING_SECONDS)
         return reply, steps
 
+    async def abort(self) -> None:
+        """Ask the server to stop the agent's run, which makes the running prompt return."""
+        stopped = await self.http.post(f"/session/{self.id}/abort")
+        stopped.raise_for_status()
+
     async def _prompt(self, text: str, format: JsonObject | None) -> JsonObject:
         body: JsonObject = {
             "agent": "engine",

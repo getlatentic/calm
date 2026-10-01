@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.service import RevisionRecord
 from app.domains.content.application.errors import ContentError
+from app.domains.content_engine.domain.turn import TurnStoppedError
 from app.shared.json_types import JsonObject
 
 Sessions = Callable[[], AbstractAsyncContextManager[AsyncSession]]
@@ -75,6 +76,15 @@ class CommentDesk:
             standing.worker = asyncio.create_task(self._work(content_id, chat_id, standing))
         return len(standing.waiting) + (1 if standing.working else 0)
 
+    def drop_waiting(self, content_id: str, chat_id: str | None = None) -> int:
+        """Drop the comments in a chat that have not begun; how many there were."""
+        found = self._standing.get(_key(content_id, chat_id))
+        if found is None:
+            return 0
+        dropped = len(found.waiting)
+        found.waiting.clear()
+        return dropped
+
     def standing(self, content_id: str, chat_id: str | None = None) -> JsonObject:
         """Whether the agent is working on a comment, how many wait, and the last failure."""
         found = self._standing.get(_key(content_id, chat_id))
@@ -103,6 +113,8 @@ class CommentDesk:
                         highlight=comment.highlight,
                         chat_id=chat_id,
                     )
+                standing.error = None
+            except TurnStoppedError:
                 standing.error = None
             except ContentError as error:
                 standing.error = error.detail

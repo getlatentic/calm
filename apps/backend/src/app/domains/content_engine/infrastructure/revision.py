@@ -19,6 +19,7 @@ from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.errors import ContentError
 from app.domains.content.domain.types import Engine as BuildEngine
 from app.domains.content_engine.application.drafting_ports import ContentStore
+from app.domains.content_engine.domain.turn import TurnStoppedError
 from app.domains.content_engine.infrastructure.chat import ThreadTap
 from app.domains.content_engine.infrastructure.engine import (
     Built,
@@ -116,6 +117,10 @@ class EngineRevisionExecutor:
                     _earlier(conversation_summary),
                     tap,
                 )
+        except TurnStoppedError:
+            if tap is not None:
+                await tap.emit(ChatEvent("turn_stopped", {}))
+            raise
         except Exception as error:
             problem = _translated(error)
             if tap is not None:

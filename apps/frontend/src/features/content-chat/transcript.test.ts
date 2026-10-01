@@ -139,6 +139,24 @@ describe("transcript", () => {
     });
   });
 
+  it("shows a stopped turn as stopped, with the agent idle and its half-written text gone", () => {
+    let state = transcriptOf([kept(1, "user_message", { text: "Go." })]);
+    state = reduce(state, live("partial", { part_id: "p1", text: "Simpl" }));
+    state = reduce(state, live("working_on", { tool: "revise_part" }));
+
+    state = reduce(state, kept(2, "turn_stopped", {}));
+
+    expect(state.lines.at(-1)).toMatchObject({
+      from: "note",
+      text: "Stopped. Nothing was saved.",
+    });
+    expect(state).toMatchObject({
+      working: false,
+      workingOn: null,
+      partial: null,
+    });
+  });
+
   it("shows a failure, and a tool the agent has started and not finished", () => {
     let state = transcriptOf([kept(1, "user_message", { text: "Go." })]);
     state = reduce(state, live("working_on", { tool: "revise_part" }));

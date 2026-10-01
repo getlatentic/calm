@@ -183,6 +183,7 @@ Content has any number of chats. The first is its own (slot 0): the creation cha
 | `GET /content/{id}/chats` | Lists the chats: `chat_id`, `slot`, `title`, who started it, and whether its agent is working. |
 | `POST /content/{id}/chats` | Starts a chat. The first chat on content takes slot 0. |
 | `POST /content/{id}/chats/{chat}/messages` | Sends a message. It is taken at once (`202`) and answered in the background. |
+| `POST /content/{id}/chats/{chat}/stop` | Stops what the chat's agent is doing and drops the messages waiting. Nothing is saved: the content stays as it was, and the agent keeps what it did, so the next message goes on from there. Says whether a turn was running and how many messages were dropped. A turn cannot be stopped while its version is being saved. |
 | `GET /content/{id}/chats/{chat}/events?after=N` | The chat as a server-sent stream: the events kept after sequence number `N`, then what happens next. |
 
 Chats on one content take turns where the work is done, because each turn starts from the version the one before made.
@@ -197,12 +198,13 @@ An event has a `kind` and `data`. The app keeps these, and gives each a sequence
 | `turn_done` | The agent's summary, whether the content changed, and its version. |
 | `view` | The content to draw in the chat: the tool `show_content` and its input. A page that is an MCP App host draws it inline. |
 | `turn_failed` | Why the turn failed. |
+| `turn_stopped` | The teacher stopped the turn. |
 
 A page that is watching also gets, without sequence numbers and never kept: `partial` (the agent's text so far), `working_on` (a tool just started) and `status` (the agent is busy or idle). A chat made before events were kept sends its turns as events on the first connection. The stream sends `: keep-alive` lines when quiet, and follows a chat worked on in another process by reading what was kept every second.
 
 ## Comment on content
 
-The content page has **Chat with the agent** for every kind of content. It opens a panel that lists the content's chats, any of which can be opened, with **+ New chat** to start another. The open chat is followed over its event stream: the messages, what the agent does ("Revised a part · lop02"), its text as it is written, and "Saved as version 3". The agent's text in a turn is muted but for the last. When the content changes, the content is drawn inline by the MCP server's own page, with only the latest open. A dropped connection is followed again from the last event, so nothing is missed. Engine content is answered by its chat's agent. The other kinds are answered by their own reviser.
+The content page has **Chat with the agent** for every kind of content. It opens a panel that lists the content's chats, any of which can be opened, with **+ New chat** to start another. The open chat is followed over its event stream: the messages, what the agent does ("Revised a part · lop02"), its text as it is written, and "Saved as version 3". The agent's text in a turn is muted but for the last. When the content changes, the content is drawn inline by the MCP server's own page, with only the latest open. **Stop** appears while the agent works or a message waits. A dropped connection is followed again from the last event, so nothing is missed. Engine content is answered by its chat's agent. The other kinds are answered by their own reviser.
 
 The page carries its own comment box. A teacher selects text, writes a comment and sends it. The comment goes to the agent that wrote the content, in the same session, and the agent revises the content from there.
 

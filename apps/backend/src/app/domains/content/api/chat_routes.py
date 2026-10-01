@@ -21,6 +21,7 @@ from app.domains.content.application.records import ContentRecord
 from app.domains.content.infrastructure.wiring import (
     CHAT_FEED,
     COMMENT_DESK,
+    LIVE_CONVERSATIONS,
     build_content_service,
 )
 from app.domains.content_engine.application.comments import Comment
@@ -67,6 +68,13 @@ class MessageRequest(BaseModel):
 
 class Accepted(BaseModel):
     waiting: int
+
+
+class Stopped(BaseModel):
+    #: Whether a turn was in progress and was stopped.
+    stopped: bool
+    #: How many messages that had not begun were dropped.
+    dropped: int
 
 
 def _desk_chat(chat: ChatRecord) -> str | None:
@@ -154,6 +162,27 @@ async def send_message(
     }
     comment = Comment(body.text.strip(), highlight or None, actor.display_name)
     return Accepted(waiting=COMMENT_DESK.take(content_id, comment, _desk_chat(chat)))
+
+
+@router.post("/{content_id}/chats/{chat_id}/stop", response_model=Stopped)
+async def stop_chat(
+    content_id: str,
+    chat_id: str,
+    actor: Actor = Depends(requires(obj="artefact_revision:*", act="revise")),
+    db: AsyncSession = Depends(get_db),
+) -> Stopped:
+    """Stop what the chat's agent is doing, and drop the messages waiting. Nothing is saved.
+
+    The content stays as it was, and the agent keeps what it did, so the next message goes on
+    from there. The chat's stream says the turn stopped.
+    """
+    await _owned(actor, db, content_id)
+    try:
+        chat = await build_content_service().chat(db, content_id, chat_id)
+    except ContentError as error:
+        _raise(error)
+    dropped = COMMENT_DESK.drop_waiting(content_id, _desk_chat(chat))
+    return Stopped(stopped=await LIVE_CONVERSATIONS.stop(chat.chat_id), dropped=dropped)
 
 
 @router.get("/{content_id}/chats/{chat_id}/events")

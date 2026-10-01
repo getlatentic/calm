@@ -49,7 +49,7 @@ export function useChatTranscript(contentId: string, chatId: string | null) {
       if (event.kind === "turn_done" && event.data.changed !== false) {
         void queryClient.invalidateQueries({ queryKey: ["content"] });
       }
-      if (event.kind === "turn_done" || event.kind === "turn_failed") {
+      if (["turn_done", "turn_failed", "turn_stopped"].includes(event.kind)) {
         void queryClient.invalidateQueries({
           queryKey: ["contentChats", contentId],
         });
@@ -82,5 +82,7 @@ export function useChatTranscript(contentId: string, chatId: string | null) {
     [],
   );
 
-  return { transcript: state, queued, addQueued, dropQueued };
+  const clearQueued = useCallback(() => setQueued([]), []);
+
+  return { transcript: state, queued, addQueued, dropQueued, clearQueued };
 }
