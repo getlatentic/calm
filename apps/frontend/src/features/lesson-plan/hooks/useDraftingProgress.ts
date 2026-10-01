@@ -10,6 +10,20 @@ type DraftingProgress = { lines: ProgressLine[]; next: number };
 const POLL_MS = 2000;
 const KEPT = 8;
 
+/** A step and how many times in a row the agent took it. */
+export type Step = { id: number; text: string; times: number };
+
+/** The lines as steps, a step the agent took again straight after itself counted once. */
+export function stepsOf(lines: readonly { id: number; text: string }[]): Step[] {
+  const steps: Step[] = [];
+  for (const line of lines) {
+    const last = steps[steps.length - 1];
+    if (last?.text === line.text) last.times += 1;
+    else steps.push({ id: line.id, text: line.text, times: 1 });
+  }
+  return steps;
+}
+
 /** The lines already read with the fresh ones after them, newest last, none twice. */
 export function appendLines(
   kept: ProgressLine[],

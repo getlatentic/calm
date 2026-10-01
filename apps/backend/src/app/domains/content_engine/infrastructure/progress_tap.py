@@ -1,4 +1,4 @@
-"""What the agent is doing, as lines a page can show while the work has no chat yet.
+"""What the agent is doing, as steps a page can show while the work has no chat yet.
 
 A lesson plan's chat exists once the plan does. Until then the page follows the work through a
 progress channel, which the job's process writes and the API reads, as other jobs' progress is.
@@ -13,28 +13,30 @@ from app.domains.content_engine.infrastructure.tap import ChatEvent
 from app.infra import progress
 from app.shared.json_types import JsonObject
 
-_SHOWN_CHARACTERS = 280
-_TOOLS = {
+_LESSON_UNIT = "lesson"
+_STEPS = {
     "start_draft": "Opened the draft",
-    "add_part": "Wrote a part",
-    "revise_part": "Corrected a part",
-    "read_draft": "Read the draft",
+    "read_draft": "Read the draft back",
     "submit_draft": "Saved the plan",
-    "skill": "Loaded a skill",
-    "read": "Read a reference",
+    "skill": "Read the writing guidance",
+    "read": "Read a guidance file",
 }
+_PARTS = {"add_part": "Wrote", "revise_part": "Corrected"}
 
 
 def line_of(event: ChatEvent) -> str | None:
-    """The line an event shows, or nothing for one a page does not follow."""
-    if event.kind == "agent_text":
-        return str(event.data.get("text") or "").strip()[:_SHOWN_CHARACTERS] or None
+    """The step an event shows. The agent's own words are in the chat, which opens with the plan."""
     if event.kind != "tool":
         return None
     tool = str(event.data.get("tool"))
-    said = _TOOLS.get(tool, f"Used {tool}")
-    unit = event.data.get("unit_id")
-    return f"{said}: {unit}" if isinstance(unit, str) else said
+    if tool in _PARTS:
+        part = (
+            "the lesson's own part"
+            if event.data.get("unit_id") == _LESSON_UNIT
+            else "an objective's part"
+        )
+        return f"{_PARTS[tool]} {part}"
+    return _STEPS.get(tool, f"Used {tool}")
 
 
 @dataclass(frozen=True)

@@ -1,3 +1,5 @@
+import { stepsOf } from "../hooks/useDraftingProgress";
+
 /** Turns a raw apiFetch error body into a readable message (handles the 422 validation shape). */
 export function parseGenerateError(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error ?? "");
@@ -18,6 +20,29 @@ export function parseGenerateError(error: unknown): string {
     /* not JSON — fall through to the raw text */
   }
   return raw || "Generation failed. Please try again.";
+}
+
+/** What the agent has done so far: each step ticked, the latest still going. */
+function Steps({ lines }: { lines: { id: number; text: string }[] }) {
+  const steps = stepsOf(lines);
+  return (
+    <ol
+      aria-label="What the agent is doing"
+      className="mt-6 w-full max-w-sm space-y-1.5 text-left text-sm text-(--ink-2)"
+    >
+      {steps.map((step, index) => (
+        <li key={step.id} className="flex items-baseline gap-2">
+          <span aria-hidden className="w-4 text-center text-(--accent)">
+            {index === steps.length - 1 ? "…" : "✓"}
+          </span>
+          <span>
+            {step.text}
+            {step.times > 1 ? ` (${step.times} times)` : ""}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
 }
 
 type GeneratorStatusProps = {
@@ -50,18 +75,10 @@ export function GeneratorStatus({
             The agent is drafting the plan from the curriculum and the textbook, and checking
             it. This can take a few minutes.
           </p>
-          {progress.length > 0 ? (
-            <ul
-              aria-label="What the agent is doing"
-              className="mt-6 w-full max-w-lg space-y-1 text-left text-xs text-(--ink-2)"
-            >
-              {progress.map((line) => (
-                <li key={line.id} className="truncate">
-                  {line.text}
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          {progress.length > 0 ? <Steps lines={progress} /> : null}
+          <p className="mt-6 text-xs text-(--muted)">
+            Chat with the agent opens here when the plan is ready.
+          </p>
         </div>
       </section>
     );
