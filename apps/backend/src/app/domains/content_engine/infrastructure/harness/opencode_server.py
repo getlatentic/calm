@@ -117,10 +117,27 @@ async def _address(process: asyncio.subprocess.Process) -> str:
     raise OpenCodeUnavailableError(f"opencode serve exited with {await process.wait()}")
 
 
+def _kept_in_cache() -> dict[str, str]:
+    """Where OpenCode keeps its data when it only reports its version.
+
+    It writes under the user's home even then, and the API's user has a home it cannot write
+    in, so every folder it uses is in the adapter's cache.
+    """
+    return {
+        "XDG_CONFIG_HOME": str(_CACHE / "config"),
+        "XDG_DATA_HOME": str(_CACHE / "data"),
+        "XDG_STATE_HOME": str(_CACHE / "state"),
+        "XDG_CACHE_HOME": str(_CACHE / "cache"),
+    }
+
+
 async def check_version() -> None:
     try:
         process = await asyncio.create_subprocess_exec(
-            "opencode", "--version", stdout=asyncio.subprocess.PIPE
+            "opencode",
+            "--version",
+            stdout=asyncio.subprocess.PIPE,
+            env=os.environ | _kept_in_cache(),
         )
     except FileNotFoundError as error:
         raise OpenCodeUnavailableError(
