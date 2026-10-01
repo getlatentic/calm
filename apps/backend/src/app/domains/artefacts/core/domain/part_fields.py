@@ -20,6 +20,8 @@ class FieldType(str, Enum):
     MARKDOWN = "markdown"
     #: A drawing: one ``tikzpicture`` environment, drawn to check it before it is saved.
     TIKZ = "tikz"
+    #: One line of mathematics in LaTeX, such as a line of a worked solution.
+    MATHS = "maths"
     WHOLE_NUMBER = "whole_number"
     YES_NO = "yes_no"
     LIST = "list"

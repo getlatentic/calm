@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
+from app.domains.artefacts.core.domain import latex_text, maths_line
 from app.domains.artefacts.core.domain.part_fields import (
     KIND_KEY,
     FieldType,
@@ -26,6 +27,11 @@ class _Check:
         self.problems: list[str] = []
 
     def text(self, raw: object, field: PartField, where: str) -> str | None:
+        if isinstance(raw, int | float) and not isinstance(raw, bool):
+            self.problems.append(
+                f'{where}: must be text, not a number: write it between quotes, such as "{raw}"'
+            )
+            return None
         if not isinstance(raw, str) or not raw.strip():
             self.problems.append(f"{where}: must be text that is not empty")
             return None
@@ -39,13 +45,26 @@ class _Check:
             self.problems.append(f"{where}: must be a tikzpicture environment")
         return source
 
-    def whole_number(self, raw: object, where: str) -> int | None:
+    def markdown(self, raw: object, field: PartField, where: str) -> str | None:
+        text = self.text(raw, field, where)
+        if text is not None:
+            self.problems.extend(f"{where}: {problem}" for problem in latex_text.problems(text))
+        return text
+
+    def maths(self, raw: object, field: PartField, where: str) -> str | None:
+        line = self.markdown(raw, field, where)
+        wrong = maths_line.problem(line) if line is not None else None
+        if wrong:
+            self.problems.append(f"{where}: {wrong}")
+        return line
+
+    def whole_number(self, raw: object, field: PartField, where: str) -> int | None:
         if isinstance(raw, bool) or not isinstance(raw, int) or raw < 0:
             self.problems.append(f"{where}: must be a whole number")
             return None
         return raw
 
-    def yes_no(self, raw: object, where: str) -> bool | None:
+    def yes_no(self, raw: object, field: PartField, where: str) -> bool | None:
         if not isinstance(raw, bool):
             self.problems.append(f"{where}: must be true or false")
             return None
@@ -58,14 +77,9 @@ class _Check:
         return list(raw)
 
     def field(self, raw: object, field: PartField, where: str) -> JsonValue:
-        if field.type in (FieldType.TEXT, FieldType.MARKDOWN):
-            return self.text(raw, field, where)
-        if field.type is FieldType.TIKZ:
-            return self.drawing(raw, field, where)
-        if field.type is FieldType.WHOLE_NUMBER:
-            return self.whole_number(raw, where)
-        if field.type is FieldType.YES_NO:
-            return self.yes_no(raw, where)
+        scalar = _SCALARS.get(field.type)
+        if scalar is not None:
+            return scalar(self, raw, field, where)
         if field.type is FieldType.GROUP:
             return self.record(raw, field.fields, where)
         entries = self.entries(raw, field, where)
@@ -111,6 +125,16 @@ class _Check:
             if name not in known
         )
         return stored
+
+
+_SCALARS: dict[FieldType, Callable[[_Check, object, PartField, str], JsonValue]] = {
+    FieldType.TEXT: _Check.text,
+    FieldType.MARKDOWN: _Check.markdown,
+    FieldType.TIKZ: _Check.drawing,
+    FieldType.MATHS: _Check.maths,
+    FieldType.WHOLE_NUMBER: _Check.whole_number,
+    FieldType.YES_NO: _Check.yes_no,
+}
 
 
 def _at_least(count: int) -> str:

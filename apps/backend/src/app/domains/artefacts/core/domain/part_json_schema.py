@@ -17,6 +17,7 @@ _SCALARS: dict[FieldType, JsonObject] = {
     FieldType.TEXT: _TEXT,
     FieldType.MARKDOWN: _TEXT,
     FieldType.TIKZ: {**_TEXT, "pattern": r"\\begin\{tikzpicture\}"},
+    FieldType.MATHS: {**_TEXT, "pattern": r"\$"},
     FieldType.WHOLE_NUMBER: {"type": "integer", "minimum": 0},
     FieldType.YES_NO: {"type": "boolean"},
 }

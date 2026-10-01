@@ -50,6 +50,13 @@ hold what the teacher and the pupils do, so the content never says who does what
 - Use Nigerian contexts, and naira where money is involved.
 - Use the names the class is taught, such as BODMAS for the order of operations.
 
+## What the app checks
+
+The app refuses a part that would show as code: a `working` line that is not a formula between
+`$` signs, or is only a sentence in `\text{}`; a `$` that is never closed; `\n`, `\t` or `\;`
+typed as text outside a formula. The refusal names the part and the line. Rewrite that line,
+keep the rest as it is, and send the part again.
+
 ## When a part needs more
 
 - Before you write a worked example, a solution or an answer, read
