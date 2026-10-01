@@ -167,7 +167,7 @@ async def client(db, monkeypatch) -> AsyncIterator[tuple[AsyncClient, _Caller]]:
     )
     monkeypatch.setattr(
         "app.domains.artefact_revision.infrastructure.wiring.build_artefact_revision_service",
-        lambda fallback=None: ArtefactRevisionService(
+        lambda fallback=None, plans=None: ArtefactRevisionService(
             (
                 LessonNoteRevisionExecutor(
                     SqlAlchemyLessonNotes(), _Reviser(), SqlAlchemyContentSpecifications()
@@ -245,7 +245,7 @@ async def test_a_teacher_generates_revises_and_approves_content_over_http(
         "class-test": 1,
         "exam-questions": 2,
         "lesson-note": 1,
-        "lesson-plan": 3,
+        "lesson-plan": 4,
         "revision-note": 1,
     }
 

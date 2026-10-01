@@ -47,8 +47,8 @@ async def test_concurrent_revision_thread_converges(run_race, count_rows) -> Non
     async def op(session, i):
         return await service.get_or_create_thread(
             db=session,
-            artefact_type="lesson_plan",
-            subject_id="PLAN-RACE",
+            artefact_type="post_class_review_pack",
+            subject_id="PACK-RACE",
             created_by=f"user-{i}",
         )
 
@@ -59,7 +59,7 @@ async def test_concurrent_revision_thread_converges(run_race, count_rows) -> Non
     # Every caller converged on the SAME thread...
     assert len({thread.revision_thread_id for thread in out.wins}) == 1
     # ...and exactly one row exists (no fork into two threads).
-    assert await count_rows(RevisionThread, subject_id="PLAN-RACE") == 1
+    assert await count_rows(RevisionThread, subject_id="PACK-RACE") == 1
 
 
 async def test_concurrent_workspace_provision_converges(

@@ -1,10 +1,10 @@
-"""Writing a lesson plan from a teacher's document, as a job."""
+"""Writing a lesson plan, from a teacher's document or from the curriculum, as a job."""
 
 from __future__ import annotations
 
 from app.db.session import AsyncSessionLocal
 from app.domains.content.domain.types import BuiltIn
-from app.domains.content.infrastructure.wiring import build_content_engine
+from app.domains.content.infrastructure.wiring import build_content_engine, build_plan_generator
 from app.domains.content_engine.infrastructure.engine import Request
 from app.domains.experiments.application.experiment_authoring import bind_experiment_plan_version
 from app.domains.experiments.infrastructure.sqlalchemy_experiment_store import (
@@ -35,3 +35,12 @@ async def import_lesson_plan(
                 plan_version_id=imported.saved_as,
             )
     return {"plan_version_id": imported.saved_as, "summary": imported.summary}
+
+
+async def generate_lesson_plan(session_id: str, for_teacher: str | None = None) -> JsonObject:
+    """Write the lesson's plan from the curriculum and the textbook, and say where it is."""
+    async with AsyncSessionLocal() as db:
+        drafted = await build_plan_generator().draft(
+            db, session_id=session_id, for_teacher=for_teacher
+        )
+    return {"plan_id": drafted.plan_id, "version_id": drafted.version_id}

@@ -36,6 +36,17 @@ class Tap(Protocol):
     async def emit(self, event: ChatEvent) -> None: ...
 
 
+@dataclass(frozen=True)
+class TapGroup:
+    """Several taps that hear the same events."""
+
+    taps: tuple[Tap, ...]
+
+    async def emit(self, event: ChatEvent) -> None:
+        for tap in self.taps:
+            await tap.emit(event)
+
+
 _CURRENT: ContextVar[Tap | None] = ContextVar("chat_tap", default=None)
 
 

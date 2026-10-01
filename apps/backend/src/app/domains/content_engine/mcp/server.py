@@ -176,7 +176,12 @@ def _add_tools(
 
     @server.tool()
     async def revise_part(draft_id: str, unit_id: str, part: Payload, ctx: Context) -> Payload:
-        """Replace the part already written for one unit, as add_part writes one."""
+        """Replace the part already written for one unit, as add_part writes one.
+
+        The new part replaces the old one whole, so send every field of it: read the draft, and
+        send the part as it stands with your change made. A part that holds only what you
+        changed is refused for what it leaves out.
+        """
         return await _put(draft_id, unit_id, part, ctx, replace=True)
 
     @server.tool()

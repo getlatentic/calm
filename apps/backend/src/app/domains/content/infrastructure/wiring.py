@@ -34,11 +34,15 @@ from app.domains.content.infrastructure.review import (
     RevisionConversation,
 )
 from app.domains.content_engine.application.comments import CommentDesk
-from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
+from app.domains.content_engine.infrastructure.content import (
+    SqlAlchemyEngineContent,
+    SqlAlchemyPlanContent,
+)
 from app.domains.content_engine.infrastructure.engine import Engine
 from app.domains.content_engine.infrastructure.generator import EngineGenerator
 from app.domains.content_engine.infrastructure.harness.choice import loop_for
 from app.domains.content_engine.infrastructure.live import LiveConversations
+from app.domains.content_engine.infrastructure.plan_generator import PlanGenerator
 from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
 from app.domains.content_engine.infrastructure.tools import Source, mounted
 from app.domains.content_engine.infrastructure.wiring import build_drafting_service
@@ -108,20 +112,39 @@ def build_engine_revision_executor() -> EngineRevisionExecutor:
     )
 
 
+def build_plan_revision_executor() -> EngineRevisionExecutor:
+    """Revises a lesson plan, which the engine drafts. Its model opens only when it writes."""
+    return EngineRevisionExecutor(
+        build_content_engine(),
+        SqlAlchemyPlanContent(),
+        build_content_catalogue(),
+        LIVE_CONVERSATIONS,
+        CHAT_FEED,
+        artefact_type="lesson_plan",
+    )
+
+
 async def _open_creation_chat(db: AsyncSession, content_id: str, key: str) -> str:
     """The content's own chat, for the agent kept under ``key``."""
     from app.domains.artefact_revision.infrastructure.wiring import (
         build_artefact_revision_service,
     )
 
-    stored = await SqlAlchemyEngineContent().get(db, content_id)
+    stored = await SqlAlchemyContentRecords().get(db, content_id)
     if stored is None:
         raise LookupError(f"content_not_found:{content_id}")
-    service = build_artefact_revision_service(fallback=build_engine_revision_executor())
+    service = build_artefact_revision_service(
+        fallback=build_engine_revision_executor(), plans=build_plan_revision_executor()
+    )
     chat = await service.open_creation_chat(
         db=db, artefact_type=stored.kind, subject_id=content_id, created_by=None, agent_key=key
     )
     return chat.chat_id
+
+
+def build_plan_generator() -> PlanGenerator:
+    """Drafts a lesson plan with the engine. Its model opens only when it writes."""
+    return PlanGenerator(build_content_engine(), CHAT_FEED, _open_creation_chat)
 
 
 def build_content_service() -> ContentService:
@@ -138,5 +161,7 @@ def build_content_service() -> ContentService:
         },
         engine_kind=ArtefactContent(LifecycleApprover(), ArtefactRepository()),
         engine_generator=EngineGenerator(build_content_engine(), CHAT_FEED, _open_creation_chat),
-        revisions=RevisionConversation(build_engine_revision_executor),
+        revisions=RevisionConversation(
+            build_engine_revision_executor, build_plan_revision_executor
+        ),
     )

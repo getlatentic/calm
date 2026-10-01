@@ -57,7 +57,7 @@ KINDS: dict[str, JobKind] = {
     SYNTHETIC_LOOP: JobKind("app.domains.evaluation.jobs:synthetic_loop", runs=1),
     GENERATE_CONTENT: JobKind("app.domains.content.jobs:generate_content", runs=TEACHER_RUNS),
     GENERATE_LESSON_PLAN: JobKind(
-        "app.domains.artefacts.types.lesson_plan.jobs:generate_lesson_plan", runs=TEACHER_RUNS
+        "app.domains.content_engine.jobs:generate_lesson_plan", runs=TEACHER_RUNS
     ),
     AUTHOR_EXPERIMENT_PLAN: JobKind(
         "app.domains.experiments.jobs:draft_experiment_plan", runs=TEACHER_RUNS

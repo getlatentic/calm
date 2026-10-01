@@ -382,7 +382,9 @@ class Conversation:
             saved_as = await _submit(self._client, str(draft["draft_id"]))
         finally:
             self._saving = False
-        stored = await resource_json(self._client, f"content://{saved_as}")
+        if request.plan_version_id is None and request.content_id is None:
+            return Built(saved_as, summary, {})
+        stored = await resource_json(self._client, f"content://{request.content_id or saved_as}")
         after = stored.get("version")
         return Built(
             saved_as,

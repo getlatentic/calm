@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Awaitable, Callable
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,19 +12,15 @@ from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.domain.types import Level
 from app.domains.content_engine.infrastructure.chat import HeldTap
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
+from app.domains.content_engine.infrastructure.creation_chat import OpenChat, keep_creation_chat
 from app.domains.content_engine.infrastructure.engine import (
-    Built,
     Engine,
     EngineIncompleteError,
     EngineRefusedError,
     Request,
 )
-from app.domains.content_engine.infrastructure.tap import ChatEvent, tapping
+from app.domains.content_engine.infrastructure.tap import tapping
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError
-from app.shared.json_types import JsonObject
-
-#: Opens the content's own chat, for the agent kept under a key, and says what the chat is.
-OpenChat = Callable[[AsyncSession, str, str], Awaitable[str]]
 
 
 class EngineGenerator:
@@ -65,28 +60,15 @@ class EngineGenerator:
         # The engine stores the content in sessions of its own. Ending this session's
         # transaction lets its next read see the new row under repeatable read.
         await db.commit()
-        await self._keep_chat(db, built, kept, held, choices.instructions)
+        if self._feed is not None and self._open_chat is not None:
+            await keep_creation_chat(
+                self._feed,
+                self._open_chat,
+                db,
+                content_id=built.saved_as,
+                key=kept,
+                held=held,
+                built=built,
+                instructions=choices.instructions,
+            )
         return built.saved_as
-
-    async def _keep_chat(
-        self, db: AsyncSession, built: Built, kept: str, held: HeldTap, instructions: str | None
-    ) -> None:
-        """Make the agent's work the content's first chat, which its comments continue."""
-        if self._feed is None or self._open_chat is None:
-            return
-        chat = await self._open_chat(db, built.saved_as, kept)
-        events = [
-            *([ChatEvent("user_message", {"text": instructions})] if instructions else []),
-            *held.held,
-            ChatEvent("turn_done", _done(built)),
-            ChatEvent("view", {"tool": "show_content", "input": {"content_id": built.saved_as}}),
-        ]
-        for event in events:
-            await self._feed.record(chat, event.kind, event.data)
-
-
-def _done(built: Built) -> JsonObject:
-    done: JsonObject = {"summary": built.summary, "changed": True}
-    if built.version is not None:
-        done["version"] = built.version
-    return done

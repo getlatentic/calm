@@ -18,7 +18,7 @@ from app.domains.artefact_revision.models.revision import RevisionThread
 from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.errors import ContentError
 from app.domains.content.domain.types import Engine as BuildEngine
-from app.domains.content_engine.application.drafting_ports import ContentStore
+from app.domains.content_engine.application.drafting_ports import ContentReader
 from app.domains.content_engine.domain.turn import TurnStoppedError
 from app.domains.content_engine.infrastructure.chat import ThreadTap
 from app.domains.content_engine.infrastructure.engine import (
@@ -40,8 +40,9 @@ from app.shared.keyed_locks import KeyedLocks
 #: One chat works on a content at a time: each turn starts from the version the last one made.
 _CONTENT = KeyedLocks()
 
-#: Where in engine content a teacher can point: a unit, and the path of a field in its part.
-_ANCHORS = ("unit_id", "path")
+#: Where in content a teacher can point: a unit and the path of a field in its part, or, in a
+#: lesson plan, a step, a block of it, or a lesson objective.
+_ANCHORS = ("unit_id", "path", "step_id", "block_id", "lesson_objective_id")
 
 
 def _feedback(instruction: str, highlight: JsonObject | None) -> str:
@@ -60,17 +61,20 @@ def _earlier(conversation_summary: str) -> str:
 
 
 class EngineRevisionExecutor:
-    """The revision executor for every engine type; the service falls back to it."""
+    """The revision executor for engine types, and for lesson plans, which the engine drafts too.
 
-    artefact_type = "engine"
+    Registered under ``artefact_type``: the service falls back to the default one for every
+    type that has no executor of its own.
+    """
 
     def __init__(
         self,
         engine: Engine,
-        content: ContentStore,
+        content: ContentReader,
         catalogue: ContentCatalogue,
         live: LiveConversations | None = None,
         chat: ChatFeed | None = None,
+        artefact_type: str = "engine",
     ) -> None:
         """With ``live``, the writer is kept between a chat's turns, so each turn continues.
 
@@ -83,6 +87,7 @@ class EngineRevisionExecutor:
         self._catalogue = catalogue
         self._live = live
         self._chat = chat
+        self.artefact_type = artefact_type
 
     async def current_artefact(
         self, *, db: AsyncSession, subject_id: str
@@ -145,6 +150,10 @@ class EngineRevisionExecutor:
             definition = await self._catalogue.type_of_kind(db, stored.kind)
         except ContentError as error:
             raise LookupError("artefact_not_found") from error
+        if stored.session_id is not None:
+            return Request(
+                type=definition.slug, session_id=stored.session_id, content_id=subject_id
+            )
         if definition.engine is not BuildEngine.MCP:
             raise LookupError("artefact_not_found")
         return Request(

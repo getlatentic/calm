@@ -23,7 +23,6 @@ from app.domains.content_engine.infrastructure.harness.workspace import (
 )
 from app.domains.content_engine.mcp.caller import as_the_app
 from tests.content_engine_support import PLAN, SESSION_PLAN, seed_lesson, server_over
-from tests.plan_import_support import SECTIONS
 
 PLUGINS = Path(__file__).resolve().parents[3] / "plugins"
 GROUP_VARS = Path(__file__).resolve().parents[3] / "deploy" / "ansible" / "group_vars" / "all.yml"
@@ -56,18 +55,6 @@ KINDS = [
         "create-revision-note",
         ("references/figures.md", "references/worked-examples-and-practice.md"),
     ),
-    Kind(
-        "lesson-plan-engine",
-        "teacher",
-        "curriculum_objective",
-        ("lesson_objectives",),
-        "create-lesson-plan",
-        (
-            "references/evaluation-questions.md",
-            "references/lesson-context.md",
-            "references/steps-and-activities.md",
-        ),
-    ),
 ]
 IDS = [kind.folder for kind in KINDS]
 
@@ -86,17 +73,6 @@ def test_the_plugin_is_valid_with_one_entry_skill_and_its_reference_files(kind: 
     assert [part.name for part in plugin.spec.parts.fields] == list(kind.parts)
     assert [skill.slug for skill in plugin.skills] == [kind.skill]
     assert sorted(file.path for file in plugin.skills[0].files) == list(kind.references)
-
-
-def test_the_lesson_plan_plugin_accepts_the_parts_a_plan_is_assembled_from() -> None:
-    plugin, _ = read_plugin(PLUGINS / "lesson-plan-engine")
-    assert plugin is not None and plugin.spec.parts is not None
-    assert plugin.spec.lesson_parts is not None
-
-    lesson = plugin.spec.lesson_parts.validate(SECTIONS["lesson"])
-    objective = plugin.spec.parts.validate(SECTIONS["cur_obj01"])
-
-    assert lesson["intro"] and objective["lesson_objectives"]
 
 
 @pytest.mark.parametrize("kind", KINDS, ids=IDS)

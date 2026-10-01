@@ -24,11 +24,11 @@ from app.domains.content_engine.application.drafting_ports import (
     Drafts,
     Drawings,
     Lessons,
-    StoredContent,
 )
 from app.domains.content_engine.application.planning_ports import Planning
 from app.domains.content_engine.domain.draft import Draft, DraftError, parts_of
 from app.domains.content_engine.domain.lesson import (
+    LESSON_UNIT_ID,
     LessonFrame,
     LessonUnitsError,
     lesson_material,
@@ -44,6 +44,14 @@ class LessonRef:
 
     plan_version_id: str | None = None
     session_id: str | None = None
+
+
+@dataclass(frozen=True)
+class Revising:
+    """Content a draft revises: the spec revision it was written with, and its parts."""
+
+    spec_revision: int | None
+    parts: dict[str, JsonObject]
 
 
 @dataclass(frozen=True)
@@ -122,7 +130,7 @@ class DraftingService:
         )
         if revising is not None:
             known = set(draft.unit_ids())
-            draft.parts = {k: v for k, v in parts_of(revising.manifest).items() if k in known}
+            draft.parts = {k: v for k, v in revising.parts.items() if k in known}
         await self._drafts.add(db, draft)
         await db.commit()
         return await self._view(db, draft, spec, frame)
@@ -190,7 +198,11 @@ class DraftingService:
         lesson = await self._planning.lesson(db, session_id)
         if lesson is None:
             raise DraftError(f"there is no lesson {session_id!r}")
-        return {**lesson.facts, "curriculum_objectives": [*lesson.curriculum_objectives]}
+        return {
+            **lesson.facts,
+            "curriculum_objectives": [*lesson.curriculum_objectives],
+            **lesson.grounding,
+        }
 
     async def _issues(self, db: AsyncSession, draft: Draft) -> list[str]:
         """What stops a finished draft being saved: drawings that will not draw, then the rest."""
@@ -266,9 +278,11 @@ class DraftingService:
         definition: ContentTypeDefinition,
         lesson: LessonRef,
         content_id: str | None,
-    ) -> StoredContent | None:
+    ) -> Revising | None:
         if content_id is None:
             return None
+        if not definition.made_from_a_plan_version:
+            return await self._revising_plan(db, definition, lesson, content_id)
         if lesson.plan_version_id is None:
             raise DraftError(f"a {definition.slug} draft does not revise saved content")
         stored = await self._content.get(db, content_id)
@@ -276,7 +290,20 @@ class DraftingService:
             raise DraftError(f"there is no {definition.slug} {content_id!r} to revise")
         if stored.plan_version_id != lesson.plan_version_id:
             raise DraftError(f"{content_id} belongs to plan version {stored.plan_version_id}")
-        return stored
+        return Revising(stored.spec_revision, parts_of(stored.manifest))
+
+    async def _revising_plan(
+        self, db: AsyncSession, definition: ContentTypeDefinition, lesson: LessonRef, plan_id: str
+    ) -> Revising:
+        """A lesson's plan as it stands, split into the parts it is written in."""
+        record = await self._planning.current(db, plan_id)
+        if record is None:
+            raise DraftError(f"there is no {definition.slug} {plan_id!r} to revise")
+        if _bare(record.session_id) != _bare(lesson.session_id):
+            raise DraftError(f"{plan_id} is the plan of lesson {record.session_id}")
+        if record.concluded:
+            raise DraftError("the lesson's study has concluded, so its content cannot change")
+        return Revising(None, {LESSON_UNIT_ID: record.lesson, **record.sections})
 
     async def _frame(self, db: AsyncSession, lesson: LessonRef) -> LessonFrame:
         if lesson.plan_version_id is not None:
@@ -306,6 +333,11 @@ class DraftingService:
         if draft is None or draft.created_by != by:
             raise DraftError(f"there is no draft {draft_id!r} of yours")
         return draft
+
+
+def _bare(session_id: str | None) -> str:
+    """A lesson period's ID without its dashes, so both spellings of one UUID compare equal."""
+    return (session_id or "").replace("-", "").lower()
 
 
 def _ref(draft: Draft) -> LessonRef:

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import uuid
 from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -9,18 +10,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.deps import get_db
 from app.domains.artefacts.core.application.specifications import ContentSpecifications
 from app.domains.artefacts.types.lesson_plan.api.schemas import (
+    DraftingProgress,
     ManualPlanContextResponse,
     PlanGenerateRequest,
     PlanGenerateResponse,
     PlanManualCreateRequest,
     PlanManualEditRequest,
     PlanVersionSummary,
+    ProgressLine,
 )
+from app.domains.artefacts.types.lesson_plan.application.drafting_progress import lines_after
 from app.domains.artefacts.types.lesson_plan.application.errors import (
     PlanLookupNotFoundError,
     PlanNotOwnedByTeacherError,
     PlanValidationError,
     SessionNotFoundError,
+)
+from app.domains.artefacts.types.lesson_plan.application.ownership import (
+    teacher_owns_lesson_period,
 )
 from app.domains.artefacts.types.lesson_plan.application.service import (
     LessonPlanApplicationService,
@@ -33,13 +40,14 @@ from app.domains.artefacts.types.lesson_plan.drafting.deps import (
     get_lesson_generation_service,
     get_session_plan_validator,
 )
-from app.domains.artefacts.types.lesson_plan.jobs import drafting_subject
+from app.domains.artefacts.types.lesson_plan.jobs import drafting_channel, drafting_subject
 from app.domains.assessments.infrastructure.wiring import build_diagnostic_service
 from app.domains.jobs.api.schemas import JobAccepted
 from app.domains.learners.infrastructure.repository import LearnerRepository
+from app.infra import progress
 from app.infra.jobs.kinds import GENERATE_LESSON_PLAN
 from app.infra.jobs.queue import JobQueue
-from app.shared.auth import Actor
+from app.shared.auth import ROLE_TEACHER, Actor
 from app.shared.authz import requires
 
 if TYPE_CHECKING:
@@ -100,6 +108,26 @@ async def manual_edit_plan(
         raise HTTPException(status_code=422, detail=error.detail) from None
 
 
+async def _own_lesson(
+    actor: Actor, db: AsyncSession, service: LessonPlanApplicationService, session_id: str
+) -> None:
+    """Refuse a lesson that does not exist, or that a teacher does not teach."""
+    try:
+        lesson_period_id = uuid.UUID(session_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="session not found") from None
+    if not await service.has_session(session_id):
+        raise HTTPException(status_code=404, detail="session not found")
+    if (
+        actor.role == ROLE_TEACHER
+        and actor.teacher_id is not None
+        and not await teacher_owns_lesson_period(
+            db, teacher_id=actor.teacher_id, lesson_period_id=lesson_period_id
+        )
+    ):
+        raise HTTPException(status_code=403, detail="not_your_class")
+
+
 @router.post("/generate", response_model=JobAccepted, status_code=202)
 async def generate_plan(
     payload: PlanGenerateRequest,
@@ -108,15 +136,35 @@ async def generate_plan(
     db: AsyncSession = Depends(get_db),
 ) -> JobAccepted:
     """Queue a lesson plan's draft and return the job to follow. An author only: it spends."""
-    if not await service.has_session(payload.session_id):
-        raise HTTPException(status_code=404, detail="session not found")
+    await _own_lesson(actor, db, service, payload.session_id)
     job_id = await JobQueue(db).ensure(
         GENERATE_LESSON_PLAN,
-        payload.model_dump(mode="json"),
+        payload.session_id,
+        payload.teacher_id,
         subject=drafting_subject(payload.session_id),
         requested_by=actor.auth_id,
     )
     return JobAccepted(job_id=job_id)
+
+
+@router.get("/drafting-progress", response_model=DraftingProgress)
+async def drafting_progress(
+    session_id: str,
+    after: int = Query(0, ge=0),
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="read")),
+    service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
+    db: AsyncSession = Depends(get_db),
+) -> DraftingProgress:
+    """What the agent drafting the lesson's plan is doing, from the latest draft's start on."""
+    await _own_lesson(actor, db, service, session_id)
+    fresh = lines_after(await progress.after(db, drafting_channel(session_id), 0), after)
+    return DraftingProgress(
+        lines=[
+            ProgressLine(id=event_id, kind=str(event.get("kind")), text=str(event.get("text")))
+            for event_id, event in fresh
+        ],
+        next=fresh[-1][0] if fresh else after,
+    )
 
 
 @router.get("", response_model=list[PlanVersionSummary])

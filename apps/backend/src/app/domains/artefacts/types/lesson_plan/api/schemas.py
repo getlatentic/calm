@@ -15,6 +15,21 @@ class PlanGenerateRequest(StrictRequest):
     evidence_selection_strategy: Literal["per_kc_rlm", "global_rlm"] | None = Field(default=None)
 
 
+class ProgressLine(BaseModel):
+    """One thing the agent drafting a plan did, in the order it did it."""
+
+    id: int
+    kind: str
+    text: str
+
+
+class DraftingProgress(BaseModel):
+    """What the agent has done since the caller last read, and where to read on from."""
+
+    lines: list[ProgressLine]
+    next: int
+
+
 class PlanGenerateResponse(BaseModel):
     artefact_type: ArtefactType = ArtefactType.LESSON_PLAN
     plan_id: str

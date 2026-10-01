@@ -53,13 +53,13 @@ def test_the_seed_holds_every_kind_at_its_current_revision() -> None:
         ArtefactType.POST_CLASS_REVIEW_PACK: 1,
         ArtefactType.DIAGNOSTIC: 1,
         ArtefactType.LESSON_NOTE: 1,
-        ArtefactType.LESSON_PLAN: 3,
+        ArtefactType.LESSON_PLAN: 4,
         "exam_questions": 2,
     }
 
 
 def test_the_plan_spec_asks_its_generator_what_the_study_s_plans_were_asked() -> None:
-    """Revision 3 adds only the parts a plan is drafted in; its brief is revision 2's."""
+    """Revisions 3 and 4 change only the parts a plan is drafted in; the brief is revision 2's."""
     record = seed_specifications().specification(ArtefactType.LESSON_PLAN.value).to_record()
     brief = {
         name: record[name]

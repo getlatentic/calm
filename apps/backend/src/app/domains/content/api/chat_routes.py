@@ -63,6 +63,10 @@ class MessageRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=MAX_MESSAGE)
     unit_id: str | None = None
     path: str | None = None
+    #: Where in a lesson plan the teacher pointed: a step, a block of it, a lesson objective.
+    step_id: str | None = Field(None, max_length=64)
+    block_id: str | None = Field(None, max_length=64)
+    lesson_objective_id: str | None = Field(None, max_length=64)
     selected_text: str | None = Field(None, max_length=2000)
 
 
@@ -156,6 +160,9 @@ async def send_message(
         for key, value in (
             ("unit_id", body.unit_id),
             ("path", body.path),
+            ("step_id", body.step_id),
+            ("block_id", body.block_id),
+            ("lesson_objective_id", body.lesson_objective_id),
             ("selected_text", (body.selected_text or "").strip() or None),
         )
         if value
