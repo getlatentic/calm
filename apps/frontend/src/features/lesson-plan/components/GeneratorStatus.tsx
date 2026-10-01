@@ -27,7 +27,7 @@ type GeneratorStatusProps = {
   state: "idle" | "loading" | "error";
   errorMessage?: string;
   onRetry?: () => void;
-  /** What the agent has done so far, shown while it drafts. */
+  /** What the agent has said and done so far, shown as its chat while it drafts. */
   progress?: ProgressLine[];
 };
 
@@ -43,25 +43,7 @@ export function GeneratorStatus({
   onRetry,
   progress = [],
 }: GeneratorStatusProps) {
-  if (state === "loading") {
-    return (
-      <section className="rounded-2xl border border-(--accent-soft) bg-(--accent-soft)/60">
-        <div className="flex min-h-[24rem] flex-col items-center justify-center px-8 py-12 text-center">
-          <span className="mb-4 h-10 w-10 animate-spin rounded-none border-[3px] border-(--accent-soft) border-t-orange-500" />
-          <h3 className="mb-1 font-medium text-(--ink)">Generating lesson plan…</h3>
-          <p className="max-w-md text-sm text-(--ink-2)">
-            The agent is drafting the plan from the curriculum and the textbook, and checking
-            it. This can take a few minutes.
-          </p>
-          {progress.length > 0 ? (
-            <div className="mt-6 flex w-full justify-center">
-              <DraftingChat events={progress} />
-            </div>
-          ) : null}
-        </div>
-      </section>
-    );
-  }
+  if (state === "loading") return <DraftingChat events={progress} />;
 
   if (state === "error") {
     return (
