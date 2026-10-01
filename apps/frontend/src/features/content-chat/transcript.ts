@@ -3,7 +3,7 @@ import type { ServerEvent } from "./sse";
 /** One line of a chat as it is drawn. */
 export type Line =
   | { id: string; from: "teacher"; text: string; pointed?: string }
-  | { id: string; from: "agent"; text: string }
+  | { id: string; from: "agent"; text: string; minor?: boolean }
   | { id: string; from: "tool"; tool: string; unit?: string; failed: boolean }
   | { id: string; from: "note"; text: string }
   | { id: string; from: "error"; text: string }
@@ -135,7 +135,7 @@ function finished(
   id: string,
   data: Record<string, unknown>,
 ): Transcript {
-  const lines = [...state.lines];
+  const lines = mutedBeforeTheLast(state.lines);
   if (!state.wrote && text(data.summary)) {
     lines.push({ id: `${id}s`, from: "agent", text: text(data.summary) });
   }
@@ -149,6 +149,20 @@ function finished(
         : "Saved.";
   lines.push({ id, from: "note", text: note });
   return { ...state, lines, version, wrote: false, ...idle };
+}
+
+/**
+ * The lines with the agent's text in the turn just ended muted but for its last: the rest is the
+ * agent working things out, and the last is what it tells the teacher.
+ */
+function mutedBeforeTheLast(lines: readonly Line[]): Line[] {
+  const turn = lines.map((line) => line.from).lastIndexOf("teacher") + 1;
+  const last = lines.map((line) => line.from).lastIndexOf("agent");
+  return lines.map((line, index) =>
+    index >= turn && index < last && line.from === "agent"
+      ? { ...line, minor: true }
+      : line,
+  );
 }
 
 /** The transcript of a chat made of these events, in order. */

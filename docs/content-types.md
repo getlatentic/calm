@@ -202,7 +202,7 @@ A page that is watching also gets, without sequence numbers and never kept: `par
 
 ## Comment on content
 
-The content page has **Chat with the agent** for every kind of content. It opens a panel with the conversation: each comment and the agent's answer, and a note while the agent works. A message goes through `comment_on_content` and is answered in the background, and the panel reads `conversation_state` every 3 seconds while it is open and visible. The page loads the new version when one is saved. Engine content is answered by the agent that wrote it. The other kinds are answered by their own reviser.
+The content page has **Chat with the agent** for every kind of content. It opens a panel that lists the content's chats, any of which can be opened, with **+ New chat** to start another. The open chat is followed over its event stream: the messages, what the agent does ("Revised a part · lop02"), its text as it is written, and "Saved as version 3". The agent's text in a turn is muted but for the last. When the content changes, the content is drawn inline by the MCP server's own page, with only the latest open. A dropped connection is followed again from the last event, so nothing is missed. Engine content is answered by its chat's agent. The other kinds are answered by their own reviser.
 
 The page carries its own comment box. A teacher selects text, writes a comment and sends it. The comment goes to the agent that wrote the content, in the same session, and the agent revises the content from there.
 

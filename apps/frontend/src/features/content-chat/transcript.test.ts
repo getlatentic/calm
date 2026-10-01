@@ -78,6 +78,29 @@ describe("transcript", () => {
     });
   });
 
+  it("mutes the agent's text in a turn but for the last, which is what it tells the teacher", () => {
+    const state = transcriptOf([
+      kept(1, "user_message", { text: "Go." }),
+      kept(2, "agent_text", { part_id: "a", text: "Working it out." }),
+      kept(3, "tool", { tool: "revise_part", status: "completed" }),
+      kept(4, "agent_text", { part_id: "b", text: "Done: simpler." }),
+      kept(5, "turn_done", {
+        summary: "Done: simpler.",
+        changed: true,
+        version: 2,
+      }),
+      kept(6, "user_message", { text: "Again." }),
+      kept(7, "agent_text", { part_id: "c", text: "Thinking." }),
+    ]);
+
+    const agents = state.lines.filter((line) => line.from === "agent");
+    expect(agents.map((line) => line.from === "agent" && line.minor)).toEqual([
+      true,
+      undefined,
+      undefined,
+    ]);
+  });
+
   it("ignores a kept event it has already seen, so a reconnect cannot repeat a line", () => {
     const once = transcriptOf([kept(1, "user_message", { text: "A" })]);
 

@@ -93,7 +93,11 @@ function LineView({
     case "view":
       return <View line={line} open={line.id === latestView} />;
     case "agent":
-      return (
+      return line.minor ? (
+        <li className="mr-8 border-l-2 border-(--line) pl-3 text-xs text-(--muted)">
+          <RevisionSummary text={line.text} />
+        </li>
+      ) : (
         <li className={`px-3 py-2 text-sm ${BUBBLE.agent}`}>
           <RevisionSummary text={line.text} />
         </li>
