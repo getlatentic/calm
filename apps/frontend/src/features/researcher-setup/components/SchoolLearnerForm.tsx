@@ -29,6 +29,7 @@ export function SchoolLearnerForm({
   isLoading,
   onSubmit,
 }: SchoolLearnerFormProps) {
+  "use no memo"; // react-hook-form 7 fills a registered input only when register() runs again on render.
   const form = useForm<LearnerFormValues>({
     resolver: zodResolver(learnerSchema),
     defaultValues: {

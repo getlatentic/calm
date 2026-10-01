@@ -1,15 +1,16 @@
-import path from "node:path";
+import { defineConfig, mergeConfig } from "vitest/config";
 
-import { defineConfig } from "vitest/config";
+import viteConfig from "./vite.config";
 
-export default defineConfig({
-  // Mirror the app's `@` → src alias so tests can import components by the same
-  // path the app uses.
-  resolve: {
-    alias: { "@": path.resolve(__dirname, "src") },
-  },
-  test: {
-    include: ["src/**/*.test.ts"],
-    environment: "node",
-  },
-});
+// Built on the app's own Vite config, so a component under test is compiled by the same
+// React Compiler the app ships with. A component test opts into a DOM with a
+// `// @vitest-environment jsdom` comment.
+export default mergeConfig(
+  viteConfig,
+  defineConfig({
+    test: {
+      include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+      environment: "node",
+    },
+  })
+);

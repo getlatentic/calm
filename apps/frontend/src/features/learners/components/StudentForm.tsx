@@ -33,6 +33,7 @@ export function StudentForm({
   subjectSummary,
   onFieldOfStudyChange,
 }: StudentFormProps) {
+  "use no memo"; // react-hook-form 7 fills a registered input only when register() runs again on render.
   return (
     <div className="panel animate-fade-up delay-2 h-full flex flex-col">
       <div className="panel__title shrink-0">
