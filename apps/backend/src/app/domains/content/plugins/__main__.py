@@ -1,7 +1,9 @@
 """Check, install, update and remove artefact plugins from a shell.
 
 python -m app.domains.content.plugins validate <folder>
-python -m app.domains.content.plugins install|update <folder>
+python -m app.domains.content.plugins install|update|sync <folder>
+
+``sync`` installs the plugin when it is not installed and updates it otherwise.
 python -m app.domains.content.plugins remove <name>
 python -m app.domains.content.plugins list
 """
@@ -29,6 +31,7 @@ def _read(folder: Path) -> tuple[Plugin | None, str]:
 
 async def _run(command: str, target: str) -> int:
     """Install, update or remove against the database the app is set up for."""
+    import app.db.metadata  # noqa: F401, PLC0415  (registers every ORM model; mappers need them all)
     from app.db.session import AsyncSessionLocal, engine  # noqa: PLC0415
     from app.domains.content.application.errors import ContentError  # noqa: PLC0415
     from app.domains.content.application.plugins import PluginInstaller  # noqa: PLC0415
@@ -51,7 +54,9 @@ async def _run(command: str, target: str) -> int:
                 plugin, digest = _read(Path(target))
                 if plugin is None:
                     return 1
-                act = installer.install if command == "install" else installer.update
+                act = {"install": installer.install, "update": installer.update}.get(
+                    command, installer.sync
+                )
                 done = await act(db, plugin, digest, _BY)
             await db.commit()
         print(f"{done.name}: {done.status.value}, revision {done.revision}, type {done.type_slug}")
@@ -68,7 +73,7 @@ def main(argv: list[str]) -> int:
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("validate", "install", "update", "remove"):
+    for name in ("validate", "install", "update", "sync", "remove"):
         commands.add_parser(name).add_argument("target", type=str)
     commands.add_parser("list")
     arguments = parser.parse_args(argv)

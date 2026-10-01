@@ -83,6 +83,24 @@ async def test_a_plugin_installed_twice_or_over_a_type_in_use_is_refused(
         await _install(db, other)
 
 
+async def test_sync_installs_then_updates_and_changes_nothing_when_nothing_changed(
+    db: AsyncSession, tmp_path: Path
+) -> None:
+    await seed_lesson(db)
+    folder = _plugin(tmp_path)
+    plugin, _ = read_plugin(folder)
+    assert plugin is not None
+
+    first = await _installer().sync(db, plugin, folder_digest(folder), "Researcher")
+    again = await _installer().sync(db, plugin, folder_digest(folder), "Researcher")
+    _skill_file(folder).write_text(_skill_file(folder).read_text() + "Check every answer.\n")
+    changed_plugin, _ = read_plugin(folder)
+    assert changed_plugin is not None
+    changed = await _installer().sync(db, changed_plugin, folder_digest(folder), "Researcher")
+
+    assert (first.revision, again.revision, changed.revision) == (1, 1, 2)
+
+
 async def test_a_skill_name_is_shared_by_equal_text_and_refused_for_different_text(
     db: AsyncSession, tmp_path: Path
 ) -> None:

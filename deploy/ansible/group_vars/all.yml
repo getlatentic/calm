@@ -95,3 +95,9 @@ hf_token: CHANGE_ME
 # false after the first successful run; the seeds are idempotent but there is no
 # reason to re-run them on every deploy.
 run_seeds: false
+
+# ── Content engine harness ──────────────────────────────────────────────────
+# The release of OpenCode the engine's adapter was traced on. It is the adapter's
+# OPENCODE_VERSION; a test fails when the two differ.
+opencode_version: "1.18.32"
+opencode_prefix: /opt/ptt-tools

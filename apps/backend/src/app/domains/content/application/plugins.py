@@ -58,6 +58,14 @@ class PluginInstaller:
         )
         return await self._record(db, plugin, digest, spec.revision, PluginStatus.INSTALLED, by)
 
+    async def sync(
+        self, db: AsyncSession, plugin: Plugin, digest: str, by: str | None
+    ) -> PluginRevision:
+        """Install the plugin if it is new, else update it, so a deploy can always call it."""
+        if await self._store.latest(db, plugin.manifest.name) is None:
+            return await self.install(db, plugin, digest, by)
+        return await self.update(db, plugin, digest, by)
+
     async def update(
         self, db: AsyncSession, plugin: Plugin, digest: str, by: str | None
     ) -> PluginRevision:

@@ -207,22 +207,24 @@ The roles in [`site.yml`](site.yml) run in this order:
 
 1. The play checks that the run has one instance, that the vault loaded, and that production has a release tag.
 2. `common` installs git, uv, the WeasyPrint libraries, and TeX with TikZ and `dvisvgm`.
-3. `mysql` installs MySQL if it is missing, and creates the instance database and its user.
-4. `backend` checks that `release_tag` exists on origin, pulls the code, writes `apps/backend/.env`, and runs `uv sync`.
-5. `backend` stops and deletes the units in `retired_units`, if they exist.
-6. `backend` runs these commands in `apps/backend`:
+3. `opencode` installs the release in `opencode_version` with the box's own npm, in `opencode_prefix`, and links it to `/usr/local/bin/opencode`. The engine's adapter refuses any other release. The role installs nothing when the release is already there.
+4. `mysql` installs MySQL if it is missing, and creates the instance database and its user.
+5. `backend` checks that `release_tag` exists on origin, pulls the code, writes `apps/backend/.env`, and runs `uv sync`.
+6. `backend` stops and deletes the units in `retired_units`, if they exist.
+7. `backend` runs these commands in `apps/backend`:
 
    ```bash
    uv run alembic upgrade head                                   # migrations/schema
    uv run python scripts/seed_all.py --no-migrate                # only with run_seeds=true
    uv run python -m scripts.seed_content_specifications          # adds new specification revisions
    uv run python -m scripts.seed_casbin_policies                 # adds new authorisation rows
+   uv run python -m app.domains.content.plugins sync ../../plugins/lesson-note-engine   # installs or updates the lesson note plugin
    uv run python -m migrations.data.requeue_unfinished_work      # gives each unfinished generation a job
    ```
 
-7. `backend` installs and starts `api_service`. It restarts the unit when the code, `.env` or the unit file changed.
-8. `nginx` writes the vhost and, with `enable_tls: true`, gets the certificate.
-9. `db_backup` installs the backup script and its timer.
+8. `backend` installs and starts `api_service`. It restarts the unit when the code, `.env` or the unit file changed.
+9. `nginx` writes the vhost and, with `enable_tls: true`, gets the certificate.
+10. `db_backup` installs the backup script and its timer.
 
 A failed task stops the play before the restart.
 Fix the cause, then run the playbook again.
@@ -374,7 +376,7 @@ The seed chain needs a real `hf_token` in `.lima/<host>.vault.yml`.
 
 ```
 deploy/ansible/
-├── site.yml                          # the play: checks, then common, mysql, backend, nginx, db_backup
+├── site.yml                          # the play: checks, then common, opencode, mysql, backend, nginx, db_backup
 ├── group_vars/all.yml                # defaults for every host (production names)
 ├── host_vars/greencloud.yml          # production on the shared host
 ├── host_vars/greencloud-staging.yml  # staging on the same host
@@ -383,6 +385,7 @@ deploy/ansible/
 ├── requirements.yml                  # Ansible collections
 └── roles/
     ├── common/                       # packages, WeasyPrint libraries, TeX, uv, app user
+    ├── opencode/                     # the engine's harness, pinned
     ├── mysql/                        # MySQL 9, the instance database and user
     ├── backend/                      # checkout, .env, migrations, seeds, API unit
     ├── nginx/                        # the API vhost and TLS
