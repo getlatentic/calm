@@ -244,3 +244,19 @@ async def test_a_comment_on_content_goes_to_the_agent_session_that_made_it(
     users = [message_text(m) for m in revising["messages"] if m["role"] == "user"]
     assert "Two steps." in users[0] and "## lesson" in users[0]
     assert "## lesson" not in users[1] and "asked:" not in users[1]
+
+
+async def test_a_message_that_changes_nothing_saves_no_version(db: AsyncSession) -> None:
+    await seed_lesson(db)
+    content_id = await _first_version(db)
+    writer = Messages([("s2", "B"), ("s2", "B, simpler")])
+    engine = Engine(lambda: server_over(db), lambda: writer)
+
+    async with engine.converse(
+        Request(TYPE, plan_version_id=PLAN, content_id=content_id), key="T-1"
+    ) as chat:
+        same = await chat.say("Leave s2.")
+        different = await chat.say("Simpler s2.")
+
+    assert (same.changed, different.changed) == (False, True)
+    assert await _titles(db, content_id) == (2, ["A", "B, simpler"])

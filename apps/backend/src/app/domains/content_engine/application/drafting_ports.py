@@ -60,7 +60,7 @@ class ContentStore(Protocol):
         ...
 
     async def replace(self, db: AsyncSession, content_id: str, manifest: JsonObject) -> None:
-        """Store a revised version, pending review again."""
+        """Store a revised version, pending review again; text that changed nothing is not one."""
         ...
 
 
