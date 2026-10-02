@@ -1,9 +1,14 @@
-import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useEffectEvent, useState } from "react";
 
 import { Button } from "@/shared/components/ui/Button";
+import {
+  COMMENT_EVENT,
+  type ViewComment,
+} from "@/features/mcp-app/viewMessage";
 import { Drawer } from "@/shared/components/ui/Drawer";
 
-import type { ChatHighlight } from "./chatApi";
+import { listChats, type ChatHighlight } from "./chatApi";
 import { ChatPicker } from "./ChatPicker";
 import { ChatTranscript } from "./ChatTranscript";
 import { useChatTranscript } from "./useChatTranscript";
@@ -25,6 +30,7 @@ function Conversation({
   highlight: ChatHighlight | null;
   onSent: () => void;
 }) {
+  const queryClient = useQueryClient();
   const chats = useContentChats(contentId, open);
   const start = useStartChat(contentId);
   const send = useSendMessage(contentId);
@@ -43,21 +49,55 @@ function Conversation({
     if (chatId !== null && chosen === null) setChosen(chatId);
   }, [chatId, chosen]);
 
+  // A message goes to the chat that is open, or starts one when the content has none.
+  const deliver = async (message: string, pointed: ChatHighlight | null) => {
+    addQueued(message);
+    try {
+      const known = await queryClient.ensureQueryData({
+        queryKey: ["contentChats", contentId],
+        queryFn: () => listChats(contentId),
+      });
+      const open =
+        chosen && known.some((c) => c.chat_id === chosen)
+          ? chosen
+          : known[0]?.chat_id;
+      const target = open ?? (await start.mutateAsync(undefined)).chat_id;
+      setChosen(target);
+      await send.mutateAsync({
+        chatId: target,
+        text: message,
+        highlight: pointed,
+      });
+    } catch (error) {
+      dropQueued(message);
+      throw error;
+    }
+  };
+
   const submit = async () => {
     const message = text.trim();
     if (!message) return;
     setText("");
-    addQueued(message);
     try {
-      const target = chatId ?? (await start.mutateAsync(undefined)).chat_id;
-      setChosen(target);
-      await send.mutateAsync({ chatId: target, text: message, highlight });
+      await deliver(message, highlight);
       onSent();
     } catch {
-      dropQueued(message);
       setText(message);
     }
   };
+
+  // A comment a view of this content sends is a message from the teacher, like one typed here.
+  const takeComment = useEffectEvent((comment: ViewComment) => {
+    void deliver(comment.text, comment.highlight).catch(() => undefined);
+  });
+  useEffect(() => {
+    const onComment = (event: Event) => {
+      const comment = (event as CustomEvent<ViewComment>).detail;
+      if (comment.contentId === contentId) takeComment(comment);
+    };
+    window.addEventListener(COMMENT_EVENT, onComment);
+    return () => window.removeEventListener(COMMENT_EVENT, onComment);
+  }, [contentId]);
 
   const busy = transcript.working || queued.length > 0;
   const halt = () => {
@@ -156,6 +196,14 @@ export function ContentChat({
   onSent?: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const onComment = (event: Event) => {
+      if ((event as CustomEvent<ViewComment>).detail.contentId === contentId)
+        setOpen(true);
+    };
+    window.addEventListener(COMMENT_EVENT, onComment);
+    return () => window.removeEventListener(COMMENT_EVENT, onComment);
+  }, [contentId]);
   return (
     <>
       <Button size="sm" variant="outline" onClick={() => setOpen(true)}>

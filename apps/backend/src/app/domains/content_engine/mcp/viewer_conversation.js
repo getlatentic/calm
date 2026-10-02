@@ -4,6 +4,9 @@
 // Select text and comment on it, or write to the agent below the content; the agent keeps its
 // place between comments and carries on. It is offered only where the host passes tool calls on
 // to the server (the host says so as `serverTools`), so a host without that shows the content only.
+// A host that has a chat of its own says so as `message`: the page then offers only the comment
+// on selected text, and sends it to that chat as a message (`ui/message`), which the host shows
+// as the teacher's own.
 const talk = (() => {
   const COMMENT = "comment_on_content";
   const STATE = "conversation_state";
@@ -14,6 +17,8 @@ const talk = (() => {
 
   const panel = document.getElementById("conversation");
   let enabled = false;
+  let hostChat = false;
+  let listening = false;
   let version = null;
   let watching = false;
   let thread = null;
@@ -94,6 +99,27 @@ const talk = (() => {
     }
   }
 
+  // The comment goes to the host's chat as a message, which the host shows and answers there.
+  function notice(text, failed) {
+    const toast = element("div", failed ? "toast error" : "toast", text);
+    document.body.append(toast);
+    setTimeout(() => toast.remove(), 2500);
+  }
+
+  async function tell(text, pointedAt) {
+    try {
+      const result = await request("ui/message", {
+        role: "user",
+        // Where the teacher pointed rides on the text block: a host reads a block's own _meta.
+        content: [{ type: "text", text, _meta: { highlight: pointedAt || null } }],
+      });
+      if (result && result.isError) throw new Error("The chat could not take the comment.");
+      notice("Sent to the chat.");
+    } catch (error) {
+      notice(error.message, true);
+    }
+  }
+
   // ── Where the teacher pointed ────────────────────────────────────────────
   function pointed() {
     const selection = window.getSelection();
@@ -104,11 +130,17 @@ const talk = (() => {
     if (!text || !start || !document.getElementById("root").contains(start)) return null;
     const field = start.closest("[data-path]");
     const unit = start.closest("[data-unit]");
+    const step = start.closest("[data-step-id]");
+    const block = start.closest("[data-block-id]");
+    const objective = start.closest("[data-objective-id]");
     return {
       rect: selection.getRangeAt(0).getBoundingClientRect(),
       selected_text: text.slice(0, MAX_SELECTED),
       ...(unit ? { unit_id: unit.dataset.unit } : {}),
       ...(field ? { path: field.dataset.path } : {}),
+      ...(step ? { step_id: step.dataset.stepId } : {}),
+      ...(block ? { block_id: block.dataset.blockId } : {}),
+      ...(objective ? { lesson_objective_id: objective.dataset.objectiveId } : {}),
     };
   }
 
@@ -134,7 +166,7 @@ const talk = (() => {
     const cancel = element("button", "talk quiet", "Cancel");
     post.onclick = () => {
       if (!text.value.trim()) return;
-      say(text.value.trim(), pointedAt);
+      (hostChat ? tell : say)(text.value.trim(), pointedAt);
       clear();
     };
     cancel.onclick = clear;
@@ -160,6 +192,11 @@ const talk = (() => {
     place(pin, where.rect);
   }
 
+  function listen() {
+    document.addEventListener("mouseup", () => setTimeout(offer, 0));
+    document.addEventListener("keyup", (event) => { if (event.key === "Escape") clear(); });
+  }
+
   function build() {
     input = element("textarea");
     input.maxLength = MAX_COMMENT;
@@ -175,17 +212,21 @@ const talk = (() => {
     status = element("div", "status");
     panel.replaceChildren(element("h2", "", "Conversation"), thread, status, input, send);
     panel.hidden = false;
-    document.addEventListener("mouseup", () => setTimeout(offer, 0));
-    document.addEventListener("keyup", (event) => { if (event.key === "Escape") clear(); });
+    listen();
   }
 
   return {
     enable(capabilities) {
-      enabled = Boolean(capabilities && capabilities.serverTools);
-      if (enabled && !thread) build();
+      hostChat = Boolean(capabilities && capabilities.message);
+      enabled = hostChat || Boolean(capabilities && capabilities.serverTools);
+      if (!enabled || listening) return;
+      listening = true;
+      if (hostChat) listen();
+      else build();
     },
     rendered(item) {
       if (!enabled) return;
+      if (hostChat) { clear(); return; }
       if (version === null) version = item.version;
       clear();
       call(STATE).then((state) => { show(state); version = state.version; if (state.working || state.waiting) watch(); }).catch(() => {});
