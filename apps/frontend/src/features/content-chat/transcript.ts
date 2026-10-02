@@ -12,6 +12,7 @@ export type Line =
       detail?: string;
       failed: boolean;
     }
+  | { id: string; from: "thinking"; text: string }
   | { id: string; from: "note"; text: string }
   | { id: string; from: "error"; text: string }
   | {
@@ -93,6 +94,10 @@ export function reduce(state: Transcript, event: ServerEvent): Transcript {
         partial: same ? null : next.partial,
         wrote: true,
       };
+    }
+    case "thinking": {
+      const line: Line = { id, from: "thinking", text: text(data.text) };
+      return { ...next, lines: [...next.lines, line], working: true };
     }
     case "working_on":
       return { ...next, working: true, workingOn: text(data.tool) };

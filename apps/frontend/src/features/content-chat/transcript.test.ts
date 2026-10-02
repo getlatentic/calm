@@ -101,6 +101,24 @@ describe("transcript", () => {
     ]);
   });
 
+  it("keeps the agent's thinking as a line of its own, apart from what it says", () => {
+    const state = transcriptOf([
+      kept(1, "thinking", { part_id: "r", text: "Plan the parts." }),
+      kept(2, "tool", { tool: "start_draft", status: "completed" }),
+      kept(3, "agent_text", { part_id: "a", text: "All written." }),
+    ]);
+
+    expect(state.lines.map((line) => line.from)).toEqual([
+      "thinking",
+      "tool",
+      "agent",
+    ]);
+    expect(state.lines[2]).toMatchObject({
+      from: "agent",
+      text: "All written.",
+    });
+  });
+
   it("ignores a kept event it has already seen, so a reconnect cannot repeat a line", () => {
     const once = transcriptOf([kept(1, "user_message", { text: "A" })]);
 

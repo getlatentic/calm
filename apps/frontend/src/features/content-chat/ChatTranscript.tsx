@@ -65,6 +65,20 @@ function View({
   );
 }
 
+/** What the agent thought before it acted: one line, and the whole on a click. */
+function Thought({ text }: { text: string }) {
+  return (
+    <li className="text-xs text-(--muted)">
+      <details>
+        <summary className="cursor-pointer select-none px-1">Thought</summary>
+        <p className="mt-1 whitespace-pre-wrap border-l-2 border-(--line) pl-3">
+          {text}
+        </p>
+      </details>
+    </li>
+  );
+}
+
 function LineView({
   line,
   latestView,
@@ -75,6 +89,8 @@ function LineView({
   switch (line.from) {
     case "tool":
       return <Tool line={line} />;
+    case "thinking":
+      return <Thought text={line.text} />;
     case "note":
       return (
         <li className="text-center text-xs text-(--muted)">{line.text}</li>

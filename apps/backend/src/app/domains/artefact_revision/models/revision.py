@@ -63,7 +63,7 @@ class ChatEvent(Base):
     thread_db_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("revision_threads.id"), index=True
     )
-    # user_message | agent_text | tool | view | turn_done | turn_failed
+    # user_message | agent_text | thinking | tool | view | turn_done | turn_failed
     kind: Mapped[str] = mapped_column(String(32))
     data: Mapped[dict] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(

@@ -18,7 +18,16 @@ from app.shared.json_types import JsonObject
 #: Kept in the chat's transcript; the page replays it. The rest is only for a page that is
 #: watching: the text so far, and whether the agent is busy.
 PERSISTED = frozenset(
-    {"user_message", "agent_text", "tool", "view", "turn_done", "turn_failed", "turn_stopped"}
+    {
+        "user_message",
+        "agent_text",
+        "thinking",
+        "tool",
+        "view",
+        "turn_done",
+        "turn_failed",
+        "turn_stopped",
+    }
 )
 
 
