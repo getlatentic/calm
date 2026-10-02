@@ -9,9 +9,8 @@ import { blocksOf, type Block } from "./steps";
 import { runningLine } from "./toolLine";
 import type { Line, Transcript } from "./transcript";
 
-const BUBBLE: Record<"teacher" | "agent" | "error", string> = {
+const BUBBLE: Record<"teacher" | "error", string> = {
   teacher: "ml-8 border border-(--line) bg-(--accent-soft) text-(--ink)",
-  agent: "mr-8 border border-(--line) bg-(--surface) text-(--ink)",
   error: "border border-[#e7c9c5] bg-(--danger-tint) text-(--danger-ink)",
 };
 
@@ -37,7 +36,7 @@ function View({
     );
   }
   return (
-    <li className="border border-(--line) bg-(--surface) p-2" data-chat-view>
+    <li data-chat-view>
       <p className="mb-1 text-[11px] uppercase tracking-[0.12em] text-(--muted)">
         The content now
         {line.version !== null ? ` · version ${line.version}` : ""}
@@ -76,7 +75,7 @@ function LineView({
           <RevisionSummary text={line.text} />
         </li>
       ) : (
-        <li className={`px-3 py-2 text-sm ${BUBBLE.agent}`}>
+        <li className="px-1 py-1 text-sm text-(--ink)">
           <RevisionSummary text={line.text} />
         </li>
       );
@@ -151,7 +150,7 @@ export function ChatTranscript({
         </li>
       ))}
       {transcript.partial ? (
-        <li className={`px-3 py-2 text-sm ${BUBBLE.agent}`} data-partial>
+        <li className="px-1 py-1 text-sm text-(--ink)" data-partial>
           <span className="whitespace-pre-wrap">{transcript.partial.text}</span>
           <span className="animate-pulse text-(--muted)"> ▍</span>
         </li>
