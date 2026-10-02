@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from app.domains.content_engine.infrastructure import tap as taps
+from app.domains.content_engine.infrastructure.harness.opencode_observation import observation
 from app.domains.content_engine.infrastructure.tap import Tap
 from app.shared.json_types import JsonObject
 
@@ -124,7 +125,9 @@ class Feed:
         shown |= _detail(name, given)
         if status in ("completed", "error") and part_id not in self._tools:
             self._tools.add(part_id)
-            await self._send("tool", {"tool": name, "status": status, **shown})
+            found = observation(name, state)
+            observed = {"observed": found} if found else {}
+            await self._send("tool", {"tool": name, "status": status, **shown, **observed})
         elif status in ("pending", "running"):
             await self._send("working_on", {"tool": name, **shown})
 

@@ -82,11 +82,21 @@ export function StepsCard({
             ) : (
               <li
                 key={step.id}
-                className={`flex items-center gap-2 ${step.failed ? "text-(--danger-ink)" : ""}`}
+                className={step.failed ? "text-(--danger-ink)" : ""}
               >
-                <Mark failed={step.failed} />
-                {step.failed ? "Could not: " : ""}
-                {toolLine(step)}
+                <div className="flex items-center gap-2">
+                  <Mark failed={step.failed} />
+                  {step.failed ? "Could not: " : ""}
+                  {toolLine(step)}
+                </div>
+                {step.observed ? (
+                  <p
+                    className={`ml-5 line-clamp-2 ${step.failed ? "" : "text-(--muted)"}`}
+                    title={step.observed}
+                  >
+                    {step.observed}
+                  </p>
+                ) : null}
               </li>
             ),
           )}

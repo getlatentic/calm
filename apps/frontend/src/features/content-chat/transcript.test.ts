@@ -119,6 +119,22 @@ describe("transcript", () => {
     });
   });
 
+  it("keeps what a tool call found on its line", () => {
+    const state = transcriptOf([
+      kept(1, "tool", {
+        tool: "add_part",
+        unit_id: "lesson",
+        status: "completed",
+        observed: "2 parts still to write",
+      }),
+    ]);
+
+    expect(state.lines[0]).toMatchObject({
+      from: "tool",
+      observed: "2 parts still to write",
+    });
+  });
+
   it("ignores a kept event it has already seen, so a reconnect cannot repeat a line", () => {
     const once = transcriptOf([kept(1, "user_message", { text: "A" })]);
 

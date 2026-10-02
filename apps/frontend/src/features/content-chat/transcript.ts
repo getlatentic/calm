@@ -10,6 +10,8 @@ export type Line =
       tool: string;
       unit?: string;
       detail?: string;
+      /** What the call found, in a line. */
+      observed?: string;
       failed: boolean;
     }
   | { id: string; from: "thinking"; text: string }
@@ -108,6 +110,7 @@ export function reduce(state: Transcript, event: ServerEvent): Transcript {
         tool: text(data.tool),
         unit: text(data.unit_id) || undefined,
         detail: text(data.detail) || undefined,
+        observed: text(data.observed) || undefined,
         failed: data.status === "error",
       };
       return { ...next, lines: [...next.lines, line], workingOn: null };
