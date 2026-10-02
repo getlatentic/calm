@@ -62,7 +62,7 @@ function Part({
       <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-(--faint)">
         {label}
       </p>
-      <p className="max-h-48 overflow-y-auto whitespace-pre-wrap">{children}</p>
+      <p className="whitespace-pre-wrap">{children}</p>
     </div>
   );
 }
