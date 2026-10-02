@@ -82,15 +82,14 @@ describe("transcript", () => {
     const state = transcriptOf([
       kept(1, "user_message", { text: "Go." }),
       kept(2, "agent_text", { part_id: "a", text: "Working it out." }),
-      kept(3, "tool", { tool: "revise_part", status: "completed" }),
-      kept(4, "agent_text", { part_id: "b", text: "Done: simpler." }),
-      kept(5, "turn_done", {
+      kept(3, "agent_text", { part_id: "b", text: "Done: simpler." }),
+      kept(4, "turn_done", {
         summary: "Done: simpler.",
         changed: true,
         version: 2,
       }),
-      kept(6, "user_message", { text: "Again." }),
-      kept(7, "agent_text", { part_id: "c", text: "Thinking." }),
+      kept(5, "user_message", { text: "Again." }),
+      kept(6, "agent_text", { part_id: "c", text: "Thinking." }),
     ]);
 
     const agents = state.lines.filter((line) => line.from === "agent");
@@ -101,22 +100,32 @@ describe("transcript", () => {
     ]);
   });
 
-  it("keeps the agent's thinking as a line of its own, apart from what it says", () => {
+  it("holds what the agent thought and said before a tool call in that call's step", () => {
     const state = transcriptOf([
       kept(1, "thinking", { part_id: "r", text: "Plan the parts." }),
-      kept(2, "tool", { tool: "start_draft", status: "completed" }),
-      kept(3, "agent_text", { part_id: "a", text: "All written." }),
+      kept(2, "agent_text", { part_id: "a", text: "Reading the guidance." }),
+      kept(3, "tool", { tool: "read", status: "completed" }),
+      kept(4, "agent_text", { part_id: "b", text: "All written." }),
     ]);
 
-    expect(state.lines.map((line) => line.from)).toEqual([
-      "thinking",
-      "tool",
-      "agent",
-    ]);
-    expect(state.lines[2]).toMatchObject({
+    expect(state.lines.map((line) => line.from)).toEqual(["tool", "agent"]);
+    expect(state.lines[0]).toMatchObject({
+      from: "tool",
+      said: "Plan the parts.\n\nReading the guidance.",
+    });
+    expect(state.lines[1]).toMatchObject({
       from: "agent",
       text: "All written.",
     });
+  });
+
+  it("keeps a thought that no tool call follows as a line of its own", () => {
+    const state = transcriptOf([
+      kept(1, "tool", { tool: "read", status: "completed" }),
+      kept(2, "thinking", { part_id: "r", text: "Last check." }),
+    ]);
+
+    expect(state.lines.map((line) => line.from)).toEqual(["tool", "thinking"]);
   });
 
   it("keeps what a tool call found on its line", () => {

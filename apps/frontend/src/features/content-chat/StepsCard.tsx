@@ -46,18 +46,20 @@ function Row({
   );
 }
 
-/** A step with something to open: the title and what it found are one row, opened by a click. */
+/** A step with something to open: the title, what the agent said before it, and what it found. */
 function Detailed({
   title,
-  detail,
+  said,
+  found,
   failed,
 }: {
   title: string;
-  detail: string | undefined;
+  said?: string;
+  found?: string;
   failed: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  if (!detail) return <div className="px-2 py-1">{title}</div>;
+  if (!said && !found) return <div className="px-2 py-1">{title}</div>;
   return (
     <>
       <button
@@ -72,11 +74,20 @@ function Detailed({
         </span>
       </button>
       {open ? (
-        <p
-          className={`mx-2 mb-2 whitespace-pre-wrap border px-3 py-2 ${failed ? "border-[#e7c9c5] bg-(--surface)" : "border-(--line) bg-(--surface) text-(--ink-2)"}`}
+        <div
+          className={`mx-2 mb-2 space-y-2 border px-3 py-2 ${failed ? "border-[#e7c9c5] bg-(--surface)" : "border-(--line) bg-(--surface) text-(--ink-2)"}`}
         >
-          {detail}
-        </p>
+          {said ? (
+            <p className="whitespace-pre-wrap text-(--muted)">{said}</p>
+          ) : null}
+          {found ? (
+            <p
+              className={`whitespace-pre-wrap ${failed ? "" : "text-(--ink)"}`}
+            >
+              {found}
+            </p>
+          ) : null}
+        </div>
       ) : null}
     </>
   );
@@ -124,7 +135,7 @@ export function StepsCard({
           {steps.map((step) =>
             step.from === "thinking" ? (
               <Row key={step.id} mark={<Mark failed={false} />}>
-                <Detailed title="Thought" detail={step.text} failed={false} />
+                <Detailed title="Thought" said={step.text} failed={false} />
               </Row>
             ) : (
               <Row
@@ -134,7 +145,8 @@ export function StepsCard({
               >
                 <Detailed
                   title={`${step.failed ? "Could not: " : ""}${toolLine(step)}`}
-                  detail={step.observed}
+                  said={step.said}
+                  found={step.observed}
                   failed={step.failed}
                 />
               </Row>

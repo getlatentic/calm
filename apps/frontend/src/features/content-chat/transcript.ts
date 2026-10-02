@@ -12,6 +12,8 @@ export type Line =
       detail?: string;
       /** What the call found, in a line. */
       observed?: string;
+      /** What the agent thought or said just before the call: why it made it. */
+      said?: string;
       failed: boolean;
     }
   | { id: string; from: "thinking"; text: string }
@@ -104,6 +106,7 @@ export function reduce(state: Transcript, event: ServerEvent): Transcript {
     case "working_on":
       return { ...next, working: true, workingOn: text(data.tool) };
     case "tool": {
+      const { kept, said } = takeSaid(next.lines);
       const line: Line = {
         id,
         from: "tool",
@@ -111,9 +114,10 @@ export function reduce(state: Transcript, event: ServerEvent): Transcript {
         unit: text(data.unit_id) || undefined,
         detail: text(data.detail) || undefined,
         observed: text(data.observed) || undefined,
+        said: said || undefined,
         failed: data.status === "error",
       };
-      return { ...next, lines: [...next.lines, line], workingOn: null };
+      return { ...next, lines: [...kept, line], workingOn: null };
     }
     case "status":
       return data.working === true
@@ -178,6 +182,25 @@ function finished(
         : "Saved.";
   lines.push({ id, from: "note", text: note });
   return { ...state, lines, version, wrote: false, ...idle };
+}
+
+/**
+ * The lines without the thoughts and text the agent wrote just before a tool call, and what
+ * they said: they are why it made the call, and the call's step holds them.
+ */
+function takeSaid(lines: readonly Line[]): { kept: Line[]; said: string } {
+  let start = lines.length;
+  while (
+    start > 0 &&
+    (lines[start - 1].from === "thinking" || lines[start - 1].from === "agent")
+  )
+    start -= 1;
+  const said = lines
+    .slice(start)
+    .map((line) => ("text" in line ? line.text : ""))
+    .filter(Boolean)
+    .join("\n\n");
+  return { kept: lines.slice(0, start), said };
 }
 
 /**
