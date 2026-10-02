@@ -4,49 +4,70 @@ import { runningLine, toolLine } from "./toolLine";
 import type { Step } from "./steps";
 import { toolCount } from "./steps";
 
-function Spinner() {
+type State = "done" | "failed" | "running";
+
+const MARK: Record<State, string> = {
+  done: "bg-(--success-tint) text-(--success-ink)",
+  failed: "bg-(--danger-tint) text-(--danger-ink)",
+  running: "bg-(--surface) text-(--accent)",
+};
+
+/** A step's state as a small round mark: ticked, failed, or turning while it runs. */
+function Mark({ state }: { state: State }) {
   return (
     <span
       aria-hidden
-      className="inline-block h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-(--line) border-t-(--accent)"
-    />
+      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${MARK[state]}`}
+    >
+      {state === "running" ? (
+        <span className="h-3 w-3 animate-spin rounded-full border-2 border-(--line-2) border-t-(--accent)" />
+      ) : state === "failed" ? (
+        "!"
+      ) : (
+        "✓"
+      )}
+    </span>
   );
 }
 
-function Mark({ failed }: { failed: boolean }) {
+function Chevron({ open }: { open: boolean }) {
   return (
-    <span
-      aria-hidden
-      className={`flex h-4 w-4 items-center justify-center rounded-full text-[10px] text-white ${failed ? "bg-(--danger-ink)" : "bg-(--accent)"}`}
-    >
-      {failed ? "!" : "✓"}
+    <span aria-hidden className="ml-auto pl-2 text-[10px] text-(--faint)">
+      {open ? "▾" : "▸"}
     </span>
   );
 }
 
 /** One step on the timeline: its mark sits on the line that joins the steps. */
-function Row({
-  mark,
-  children,
-  failed = false,
-}: {
-  mark: React.ReactNode;
-  children: React.ReactNode;
-  failed?: boolean;
-}) {
+function Row({ state, children }: { state: State; children: React.ReactNode }) {
   return (
-    <li
-      className={`relative pl-7 before:absolute before:left-[7px] before:top-0 before:bottom-0 before:w-px before:bg-(--faint) ${failed ? "bg-(--danger-tint) text-(--danger-ink)" : ""}`}
-    >
-      <span className="absolute left-0 top-1.5 flex h-4 w-4 items-center justify-center">
-        {mark}
+    <li className="relative pl-7 before:absolute before:left-[7px] before:top-0 before:bottom-0 before:w-px before:bg-(--line-2)">
+      <span className="absolute left-0 top-[7px]">
+        <Mark state={state} />
       </span>
       {children}
     </li>
   );
 }
 
-/** A step with something to open: the title, what the agent said before it, and what it found. */
+function Part({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-(--faint)">
+        {label}
+      </p>
+      <p className="max-h-48 overflow-y-auto whitespace-pre-wrap">{children}</p>
+    </div>
+  );
+}
+
+/** A step with something to open: the title, and in a click what came before it and what it found. */
 function Detailed({
   title,
   said,
@@ -59,33 +80,31 @@ function Detailed({
   failed: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  if (!said && !found) return <div className="px-2 py-1">{title}</div>;
+  const tone = failed ? "text-(--danger-ink)" : "text-(--ink)";
+  if (!said && !found)
+    return <div className={`px-2 py-1.5 ${tone}`}>{title}</div>;
   return (
     <>
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-2 px-2 py-1 text-left hover:bg-black/5"
+        className={`flex w-full items-center px-2 py-1.5 text-left hover:bg-(--sunken) ${tone}`}
       >
         <span>{title}</span>
-        <span aria-hidden className="ml-auto opacity-60">
-          {open ? "▾" : "▸"}
-        </span>
+        <Chevron open={open} />
       </button>
       {open ? (
-        <div
-          className={`mx-2 mb-2 space-y-2 border px-3 py-2 ${failed ? "border-[#e7c9c5] bg-(--surface)" : "border-(--line) bg-(--surface) text-(--ink-2)"}`}
-        >
+        <div className="mx-2 mb-2 space-y-3 border-l-2 border-(--line-2) bg-(--sunken) px-3 py-2 text-[13px] leading-relaxed">
           {said ? (
-            <p className="whitespace-pre-wrap text-(--muted)">{said}</p>
+            <div className="text-(--ink-2)">
+              <Part label="Before this step">{said}</Part>
+            </div>
           ) : null}
           {found ? (
-            <p
-              className={`whitespace-pre-wrap ${failed ? "" : "text-(--ink)"}`}
-            >
-              {found}
-            </p>
+            <div className={failed ? "text-(--danger-ink)" : "text-(--ink)"}>
+              <Part label={failed ? "Why it failed" : "Found"}>{found}</Part>
+            </div>
           ) : null}
         </div>
       ) : null}
@@ -95,9 +114,9 @@ function Detailed({
 
 /**
  * The agent's tool calls in one turn, as steps on a timeline that grows as it works. A step is
- * one row, ticked when it is done, and a click on it opens what it found. The card is open while
- * the agent is at work and closes to a count once it has finished, so the reply that follows is
- * what the teacher reads.
+ * one row, ticked when it is done, and a click on it opens what came before it and what it
+ * found. The card is open while the agent is at work and closes to a count once it has
+ * finished, so the reply that follows is what the teacher reads.
  */
 export function StepsCard({
   steps,
@@ -112,37 +131,31 @@ export function StepsCard({
   const open = chosen ?? active;
   const count = toolCount(steps);
   return (
-    <li className="border border-(--line) bg-(--sunken) text-xs text-(--ink-2)">
+    <li className="overflow-hidden border border-(--line) bg-(--surface) text-xs">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setChosen(!open)}
-        className="flex w-full items-center gap-2 px-3 py-2 text-left"
+        className="flex w-full items-center gap-2 bg-(--sunken) px-3 py-2 text-left"
       >
-        {active ? <Spinner /> : <Mark failed={false} />}
-        <span className="font-medium text-(--ink)">
+        <Mark state={active ? "running" : "done"} />
+        <span className="text-[13px] font-semibold text-(--ink)">
           {active ? "Working on it" : "Worked on it"}
         </span>
         <span className="text-(--muted)">
           {count} {count === 1 ? "step" : "steps"}
         </span>
-        <span aria-hidden className="ml-auto text-(--muted)">
-          {open ? "▾" : "▸"}
-        </span>
+        <Chevron open={open} />
       </button>
       {open ? (
-        <ol className="border-t border-(--line) px-2 py-2">
+        <ol className="px-2 py-2">
           {steps.map((step) =>
             step.from === "thinking" ? (
-              <Row key={step.id} mark={<Mark failed={false} />}>
+              <Row key={step.id} state="done">
                 <Detailed title="Thought" said={step.text} failed={false} />
               </Row>
             ) : (
-              <Row
-                key={step.id}
-                mark={<Mark failed={step.failed} />}
-                failed={step.failed}
-              >
+              <Row key={step.id} state={step.failed ? "failed" : "done"}>
                 <Detailed
                   title={`${step.failed ? "Could not: " : ""}${toolLine(step)}`}
                   said={step.said}
@@ -153,8 +166,8 @@ export function StepsCard({
             ),
           )}
           {active && workingOn ? (
-            <Row mark={<Spinner />}>
-              <div className="px-2 py-1 text-(--ink)">
+            <Row state="running">
+              <div className="px-2 py-1.5 text-(--ink)">
                 {runningLine(workingOn)}…
               </div>
             </Row>
