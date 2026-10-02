@@ -198,8 +198,10 @@ export function ContentChat({
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const onComment = (event: Event) => {
-      if ((event as CustomEvent<ViewComment>).detail.contentId === contentId)
-        setOpen(true);
+      const comment = (event as CustomEvent<ViewComment>).detail;
+      if (comment.contentId !== contentId) return;
+      comment.taken = true;
+      setOpen(true);
     };
     window.addEventListener(COMMENT_EVENT, onComment);
     return () => window.removeEventListener(COMMENT_EVENT, onComment);

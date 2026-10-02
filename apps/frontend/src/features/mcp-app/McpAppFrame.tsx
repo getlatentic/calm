@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 
 import type { LoadedView } from "./useMcpView";
 import { isOpenableLink, viewDocument } from "./uiResource";
-import { COMMENT_EVENT, commentFromMessage } from "./viewMessage";
+import { commentFromMessage, deliverComment } from "./viewMessage";
 
 const HOST = { name: "plan-to-tutor-web", version: "1" };
 const FIRST_HEIGHT = 160;
@@ -69,9 +69,7 @@ export function McpAppFrame({ view, revision }: { view: LoadedView; revision: st
     // shows it, and answers it, as it does a message typed there.
     bridge.onmessage = async (params) => {
       const comment = commentFromMessage(params, view.input.content_id);
-      if (!comment) return { isError: true };
-      window.dispatchEvent(new CustomEvent(COMMENT_EVENT, { detail: comment }));
-      return {};
+      return comment && deliverComment(comment) ? {} : { isError: true };
     };
     bridge.onsizechange = ({ height: next }) => {
       if (next && live) setHeight(Math.ceil(next));

@@ -1,6 +1,12 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 
-import { commentFromMessage } from "./viewMessage";
+import {
+  COMMENT_EVENT,
+  commentFromMessage,
+  deliverComment,
+  type ViewComment,
+} from "./viewMessage";
 
 const params = (meta: unknown) => ({
   role: "user",
@@ -46,5 +52,24 @@ describe("commentFromMessage", () => {
     ).toBeNull();
     expect(commentFromMessage(params(undefined), undefined)).toBeNull();
     expect(commentFromMessage("nope", "AT-1")).toBeNull();
+  });
+});
+
+describe("deliverComment", () => {
+  const comment = { contentId: "AT-1", text: "Simpler.", highlight: null };
+
+  it("says no when no chat takes the comment", () => {
+    expect(deliverComment(comment)).toBe(false);
+  });
+
+  it("says yes when the chat of the content takes it", () => {
+    const take = (event: Event) => {
+      (event as CustomEvent<ViewComment>).detail.taken = true;
+    };
+    window.addEventListener(COMMENT_EVENT, take);
+
+    expect(deliverComment(comment)).toBe(true);
+
+    window.removeEventListener(COMMENT_EVENT, take);
   });
 });

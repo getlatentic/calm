@@ -7,6 +7,8 @@ export type ViewComment = {
   contentId: string;
   text: string;
   highlight: ChatHighlight | null;
+  /** Set by the chat of this content that takes the comment. */
+  taken?: boolean;
 };
 
 const POINTS = [
@@ -56,4 +58,11 @@ export function commentFromMessage(
   if (!said || !id) return null;
   const pointed = blocks.map((block) => highlightOf(block._meta)).find(Boolean);
   return { contentId: id, text: said, highlight: pointed ?? null };
+}
+
+/** Hand a view's comment to the chat of its content; whether a chat took it. */
+export function deliverComment(comment: ViewComment): boolean {
+  const offered: ViewComment = { ...comment, taken: false };
+  window.dispatchEvent(new CustomEvent(COMMENT_EVENT, { detail: offered }));
+  return offered.taken === true;
 }
