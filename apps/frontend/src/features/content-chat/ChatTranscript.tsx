@@ -4,7 +4,9 @@ import { McpAppView } from "@/features/mcp-app/McpAppView";
 import { RevisionSummary } from "@/shared/components/renderer/RevisionSummary";
 import { Button } from "@/shared/components/ui/Button";
 
-import { toolLine } from "./toolLine";
+import { StepsCard } from "./StepsCard";
+import { blocksOf, type Block } from "./steps";
+import { runningLine } from "./toolLine";
 import type { Line, Transcript } from "./transcript";
 
 const BUBBLE: Record<"teacher" | "agent" | "error", string> = {
@@ -12,17 +14,6 @@ const BUBBLE: Record<"teacher" | "agent" | "error", string> = {
   agent: "mr-8 border border-(--line) bg-(--surface) text-(--ink)",
   error: "border border-[#e7c9c5] bg-(--danger-tint) text-(--danger-ink)",
 };
-
-function Tool({ line }: { line: Extract<Line, { from: "tool" }> }) {
-  return (
-    <li
-      className={`px-1 text-xs ${line.failed ? "text-(--danger-ink)" : "text-(--muted)"}`}
-    >
-      {line.failed ? "Could not: " : ""}
-      {toolLine(line)}
-    </li>
-  );
-}
 
 /**
  * The content the agent saved, drawn by the server's own page inside the chat. Only the latest
@@ -65,32 +56,14 @@ function View({
   );
 }
 
-/** What the agent thought before it acted: one line, and the whole on a click. */
-function Thought({ text }: { text: string }) {
-  return (
-    <li className="text-xs text-(--muted)">
-      <details>
-        <summary className="cursor-pointer select-none px-1">Thought</summary>
-        <p className="mt-1 whitespace-pre-wrap border-l-2 border-(--line) pl-3">
-          {text}
-        </p>
-      </details>
-    </li>
-  );
-}
-
 function LineView({
   line,
   latestView,
 }: {
-  line: Line;
+  line: Extract<Block, { kind: "line" }>["line"];
   latestView: string | null;
 }) {
   switch (line.from) {
-    case "tool":
-      return <Tool line={line} />;
-    case "thinking":
-      return <Thought text={line.text} />;
     case "note":
       return (
         <li className="text-center text-xs text-(--muted)">{line.text}</li>
@@ -133,6 +106,8 @@ export function ChatTranscript({
   const latestView =
     [...transcript.lines].reverse().find((line) => line.from === "view")?.id ??
     null;
+  const blocks = blocksOf(transcript.lines);
+  const inSteps = blocks.at(-1)?.kind === "steps";
   const growing = transcript.partial?.text.length ?? 0;
 
   useEffect(() => {
@@ -141,9 +116,22 @@ export function ChatTranscript({
 
   return (
     <ul className="flex-1 space-y-2 overflow-y-auto" aria-live="polite">
-      {transcript.lines.map((line) => (
-        <LineView key={line.id} line={line} latestView={latestView} />
-      ))}
+      {blocks.map((block, index) =>
+        block.kind === "steps" ? (
+          <StepsCard
+            key={block.id}
+            steps={block.steps}
+            active={transcript.working && index === blocks.length - 1}
+            workingOn={transcript.workingOn}
+          />
+        ) : (
+          <LineView
+            key={block.line.id}
+            line={block.line}
+            latestView={latestView}
+          />
+        ),
+      )}
       {queued.map((text, index) => (
         <li
           key={`q${index}`}
@@ -159,10 +147,10 @@ export function ChatTranscript({
           <span className="animate-pulse text-(--muted)"> ▍</span>
         </li>
       ) : null}
-      {transcript.working && !transcript.partial ? (
+      {transcript.working && !transcript.partial && !inSteps ? (
         <li className="text-center text-xs text-(--muted)">
           {transcript.workingOn
-            ? `${toolLine({ id: "working", from: "tool", tool: transcript.workingOn, failed: false })}…`
+            ? `${runningLine(transcript.workingOn)}…`
             : "The agent is working…"}
         </li>
       ) : null}
