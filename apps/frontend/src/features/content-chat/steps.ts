@@ -8,14 +8,24 @@ export type Block =
 const isStep = (line: Line): line is Step =>
   line.from === "tool" || line.from === "thinking";
 
-/** The lines with each run of the agent's tool calls and thoughts gathered into one block. */
+/**
+ * The lines with every tool call and thought of a turn gathered into one block, placed where the
+ * turn's first one came. A turn runs from the teacher's message to the next, so a reply in the
+ * middle of the work does not split it.
+ */
 export function blocksOf(lines: readonly Line[]): Block[] {
   const blocks: Block[] = [];
+  let card: Extract<Block, { kind: "steps" }> | null = null;
   for (const line of lines) {
-    const last = blocks.at(-1);
-    if (!isStep(line)) blocks.push({ kind: "line", line });
-    else if (last?.kind === "steps") last.steps.push(line);
-    else blocks.push({ kind: "steps", id: line.id, steps: [line] });
+    if (!isStep(line)) {
+      if (line.from === "teacher") card = null;
+      blocks.push({ kind: "line", line });
+    } else if (card) {
+      card.steps.push(line);
+    } else {
+      card = { kind: "steps", id: line.id, steps: [line] };
+      blocks.push(card);
+    }
   }
   return blocks;
 }

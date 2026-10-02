@@ -94,6 +94,13 @@ function LineView({
   }
 }
 
+/** The teacher wrote after the card, so the agent has not begun its work on it. */
+function lastTeacherAfter(blocks: readonly Block[], index: number): boolean {
+  return blocks
+    .slice(index + 1)
+    .some((block) => block.kind === "line" && block.line.from === "teacher");
+}
+
 /** A chat drawn from its events: messages, the agent's text as it is written, tools, and views. */
 export function ChatTranscript({
   transcript,
@@ -107,7 +114,9 @@ export function ChatTranscript({
     [...transcript.lines].reverse().find((line) => line.from === "view")?.id ??
     null;
   const blocks = blocksOf(transcript.lines);
-  const inSteps = blocks.at(-1)?.kind === "steps";
+  const lastCard = blocks.findLastIndex((block) => block.kind === "steps");
+  const inSteps =
+    transcript.working && lastCard >= 0 && !lastTeacherAfter(blocks, lastCard);
   const growing = transcript.partial?.text.length ?? 0;
 
   useEffect(() => {
@@ -121,7 +130,7 @@ export function ChatTranscript({
           <StepsCard
             key={block.id}
             steps={block.steps}
-            active={transcript.working && index === blocks.length - 1}
+            active={transcript.working && index === lastCard}
             workingOn={transcript.workingOn}
           />
         ) : (
