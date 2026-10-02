@@ -2,7 +2,8 @@
 
 OpenCode reports each part of a message as it changes. A text part grows by deltas and is
 done when it has an end time; a tool part goes from pending to completed or failed. The
-user's own message arrives as events too, and is left out.
+user's own message arrives as events too, and is left out, as is the model's reasoning: its
+deltas arrive as text but belong to a reasoning part.
 """
 
 from __future__ import annotations
@@ -47,6 +48,7 @@ class Feed:
     _texts: dict[str, str] = field(default_factory=dict)
     _message_of: dict[str, str] = field(default_factory=dict)
     _said: set[str] = field(default_factory=set)
+    _reasoning: set[str] = field(default_factory=set)
     _tools: set[str] = field(default_factory=set)
 
     async def take(self, event: JsonObject) -> None:
@@ -83,6 +85,9 @@ class Feed:
                 await self._say(part_id)
             elif text:
                 await self._send("partial", {"part_id": part_id, "text": text})
+        elif kind == "reasoning":
+            self._reasoning.add(part_id)
+            self._texts.pop(part_id, None)
         elif kind == "tool":
             await self._tool(part, part_id)
         elif kind == "step-finish":
@@ -92,7 +97,7 @@ class Feed:
         part_id, message_id = str(properties.get("partID")), str(properties.get("messageID"))
         if self._roles.get(message_id) == "user" or properties.get("field") != "text":
             return
-        if part_id in self._said:
+        if part_id in self._said or part_id in self._reasoning:
             return
         self._message_of.setdefault(part_id, message_id)
         text = self._texts.get(part_id, "") + str(properties.get("delta") or "")

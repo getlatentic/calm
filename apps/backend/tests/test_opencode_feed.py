@@ -59,6 +59,33 @@ async def _feed(*events: JsonObject) -> _Heard:
     return heard
 
 
+async def test_reasoning_is_not_shown_though_its_deltas_arrive_as_text() -> None:
+    heard = await _feed(
+        _message("a1", "assistant"),
+        _part({"id": "r1", "messageID": "a1", "type": "reasoning", "text": ""}),
+        _delta("a1", "r1", "We need to write the plan."),
+        _part(
+            {
+                "id": "r1",
+                "messageID": "a1",
+                "type": "reasoning",
+                "text": "We need to write the plan.",
+                "time": {"end": 1},
+            }
+        ),
+        _part({"id": "p1", "messageID": "a1", "type": "text", "text": ""}),
+        _delta("a1", "p1", "Done."),
+        _part({"id": "p1", "messageID": "a1", "type": "text", "text": "Done.", "time": {"end": 2}}),
+        _part({"id": "s1", "messageID": "a1", "type": "step-finish"}),
+    )
+
+    spoken = [event.data["text"] for event in heard.events if event.kind == "agent_text"]
+    assert spoken == ["Done."]
+    assert all(
+        "write the plan" not in str(event.data) for event in heard.events if event.kind == "partial"
+    )
+
+
 async def test_text_is_shown_as_it_grows_and_kept_once_when_it_is_done() -> None:
     heard = await _feed(
         _message("u1", "user"),
