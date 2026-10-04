@@ -75,3 +75,28 @@ def test_a_long_observation_is_cut() -> None:
     state = {"status": "error", "error": "Error executing tool add_part: " + "x" * 500}
 
     assert len(observation("add_part", state) or "") <= 220
+
+
+def test_a_text_search_says_where_it_found_the_text() -> None:
+    one = _done(
+        {
+            "count": 1,
+            "matches": [
+                {
+                    "unit_id": "jss1-lcm-po01",
+                    "path": "lesson_objectives.0.core_step.blocks.1.question",
+                }
+            ],
+        }
+    )
+    several = _done({"count": 3, "matches": [{"unit_id": "lesson", "path": "materials.1"}]})
+
+    assert observation("locate_text", one) == (
+        "Found in objective 1 \u00b7 lesson_objectives.0.core_step.blocks.1.question"
+    )
+    assert (
+        observation("locate_text", several) == "Found in 3 places, first lesson \u00b7 materials.1"
+    )
+    assert observation("locate_text", _done({"count": 0, "matches": []})) == (
+        "Not in any part of the draft"
+    )

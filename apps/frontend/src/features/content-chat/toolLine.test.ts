@@ -47,3 +47,7 @@ it("says a running tool in the present tense", () => {
   expect(runningLine("revise_part")).toBe("Revising a part");
   expect(runningLine("something_new")).toBe("something_new");
 });
+
+it("says a text search as a person would", () => {
+  expect(runningLine("locate_text")).toBe("Looking for the selected text");
+});

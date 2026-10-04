@@ -52,6 +52,13 @@ def _feedback(instruction: str, highlight: JsonObject | None) -> str:
     return "\n\n".join(lines)
 
 
+def _unplaced_text(highlight: JsonObject | None) -> str:
+    """The text a highlight selects when it does not say where in the content it is."""
+    if highlight is None or any(highlight.get(anchor) for anchor in _ANCHORS):
+        return ""
+    return str(highlight.get("selected_text") or "").strip()
+
+
 def _earlier(conversation_summary: str) -> str:
     return (
         f"Earlier turns of this conversation:\n{conversation_summary}"
@@ -121,6 +128,7 @@ class EngineRevisionExecutor:
                     _feedback(instruction, highlight),
                     _earlier(conversation_summary),
                     tap,
+                    _unplaced_text(highlight),
                 )
         except TurnStoppedError:
             if tap is not None:
@@ -168,6 +176,7 @@ class EngineRevisionExecutor:
         feedback: str,
         earlier: str,
         tap: Tap | None,
+        pointed: str,
     ) -> Built:
         if self._live is None:
             told = "\n\n".join(filter(None, (feedback, earlier)))
@@ -178,6 +187,7 @@ class EngineRevisionExecutor:
             feedback,
             earlier,
             tap,
+            pointed,
         )
 
 

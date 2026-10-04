@@ -11,6 +11,7 @@ from app.shared.json_types import JsonObject
 _LONGEST = 220
 _REFUSED = re.compile(r"^Error executing tool \w+:\s*")
 _OBJECTIVE_PART = re.compile(r"the [\w-]+-po(\d+) part, at ")
+_OBJECTIVE_UNIT = re.compile(r"-po(\d+)$")
 _NUMBERED = re.compile(r"^\d+: ", re.MULTILINE)
 
 
@@ -45,6 +46,27 @@ def _draft_state(result: JsonObject, *, opening: bool) -> str | None:
     return "Every part is written and the checks pass"
 
 
+def _where(matches: object) -> str:
+    """Where the first match of a text search is, said as a person would."""
+    first = matches[0] if isinstance(matches, list) and matches else None
+    if not isinstance(first, dict):
+        return ""
+    unit = str(first.get("unit_id", ""))
+    objective = _OBJECTIVE_UNIT.search(unit)
+    name = f"objective {int(objective[1])}" if objective else unit
+    return f"{name} \u00b7 {first.get('path', '')}"
+
+
+def _found(result: JsonObject) -> str:
+    count = result.get("count")
+    if not isinstance(count, int):
+        return ""
+    if count == 0:
+        return "Not in any part of the draft"
+    place = _where(result.get("matches"))
+    return f"Found in {place}" if count == 1 else f"Found in {count} places, first {place}"
+
+
 def observation(name: str, state: JsonObject) -> str | None:
     """The one line a finished call says to a person, or none when it has nothing to add."""
     if state.get("status") == "error":
@@ -53,6 +75,8 @@ def observation(name: str, state: JsonObject) -> str | None:
     output = state.get("output")
     if name in ("add_part", "revise_part", "read_draft", "start_draft"):
         return _draft_state(_object_of(output), opening=name == "start_draft")
+    if name == "locate_text":
+        return _short(_found(_object_of(output))) or None
     if name == "submit_draft":
         return "Saved for the teacher to review" if _object_of(output).get("saved_as") else None
     if name == "read" and isinstance(output, str):

@@ -193,6 +193,25 @@ def _add_tools(
             return as_payload(view.as_json())
 
     @server.tool()
+    async def locate_text(draft_id: str, text: str, ctx: Context) -> Payload:
+        """Find where text the teacher selected is in the draft.
+
+        Returns the unit and the path of each field of a part that holds the text. Use it when
+        the teacher pointed at text without saying where it is, then revise that unit's part.
+        No match means the text is not in any part: it may be drawn by the page, such as a
+        heading made from the lesson's own details.
+        """
+        async with sessions() as db:
+            signed_in = await _signed_in(db, ctx)
+            found = await refusing(
+                drafting().locate(db, draft_id=draft_id, text=text, by=signed_in.by)
+            )
+            return {
+                "count": len(found),
+                "matches": [{"unit_id": p.unit_id, "path": p.path, "text": p.text} for p in found],
+            }
+
+    @server.tool()
     async def submit_draft(draft_id: str, ctx: Context) -> Payload:
         """Save the finished draft for the teacher to review and approve in the app."""
         async with sessions() as db:

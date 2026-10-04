@@ -235,19 +235,13 @@
     if (objectives.length) {
       intro.append(element("div", "field-name", "Objectives"));
       const list = element("ol");
-      objectives.forEach((o) => {
-        const li = element("li");
-        if (o.lesson_objective_id) li.dataset.objectiveId = o.lesson_objective_id;
-        inline(li, o.objective_text || "");
-        list.append(li);
-      });
+      objectives.forEach((o) => { const li = element("li"); inline(li, o.objective_text || ""); list.append(li); });
       intro.append(list);
     }
     root.append(intro);
     (plan.steps || []).forEach((step, index) => {
       const minutes = step.estimated_minutes ? ` · ${step.estimated_minutes} min` : "";
       const box = card(`Step ${index + 1} · ${step.step_kind || ""}${minutes}`, step.title);
-      if (step.step_id) box.dataset.stepId = step.step_id;
       if (step.content) box.append(markdown(step.content));
       if ((step.activities || []).length) {
         box.append(element("div", "field-name", "Activities"));
@@ -260,12 +254,7 @@
         });
         box.append(list);
       }
-      (step.blocks || []).forEach((block) => {
-        const item = element("div", "item");
-        if (block.id) item.dataset.blockId = block.id;
-        fields(item, block);
-        box.append(item);
-      });
+      (step.blocks || []).forEach((block) => { const item = element("div", "item"); fields(item, block); box.append(item); });
       root.append(box);
     });
     if ((plan.assessments || []).length) {

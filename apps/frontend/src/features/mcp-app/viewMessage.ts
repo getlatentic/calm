@@ -11,13 +11,8 @@ export type ViewComment = {
   taken?: boolean;
 };
 
-const POINTS = [
-  "unit_id",
-  "path",
-  "step_id",
-  "block_id",
-  "lesson_objective_id",
-] as const;
+/** Where in the content the page itself knows the teacher pointed. */
+const POINTS = ["unit_id", "path"] as const;
 
 const record = (value: unknown): Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value)

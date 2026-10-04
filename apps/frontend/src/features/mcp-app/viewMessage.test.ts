@@ -19,10 +19,10 @@ describe("commentFromMessage", () => {
       params({
         highlight: {
           selected_text: "3/4",
-          step_id: "s2",
+          unit_id: "s2",
+          path: "examples.0.solution",
           block_id: "b1",
           junk: "x",
-          path: 7,
         },
       }),
       "AT-1",
@@ -31,7 +31,11 @@ describe("commentFromMessage", () => {
     expect(comment).toEqual({
       contentId: "AT-1",
       text: "Simpler.",
-      highlight: { selected_text: "3/4", step_id: "s2", block_id: "b1" },
+      highlight: {
+        selected_text: "3/4",
+        unit_id: "s2",
+        path: "examples.0.solution",
+      },
     });
   });
 

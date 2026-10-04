@@ -130,17 +130,11 @@ const talk = (() => {
     if (!text || !start || !document.getElementById("root").contains(start)) return null;
     const field = start.closest("[data-path]");
     const unit = start.closest("[data-unit]");
-    const step = start.closest("[data-step-id]");
-    const block = start.closest("[data-block-id]");
-    const objective = start.closest("[data-objective-id]");
     return {
       rect: selection.getRangeAt(0).getBoundingClientRect(),
       selected_text: text.slice(0, MAX_SELECTED),
       ...(unit ? { unit_id: unit.dataset.unit } : {}),
       ...(field ? { path: field.dataset.path } : {}),
-      ...(step ? { step_id: step.dataset.stepId } : {}),
-      ...(block ? { block_id: block.dataset.blockId } : {}),
-      ...(objective ? { lesson_objective_id: objective.dataset.objectiveId } : {}),
     };
   }
 
