@@ -93,6 +93,7 @@ def where_said(found: JsonObject) -> str:
     matches = found.get("matches")
     places = [
         f"unit_id={m['unit_id']}, path={m['path']}"
+        + (f", line {m['line']}" if m.get("line") else "")
         for m in (matches if isinstance(matches, list) else [])
         if isinstance(m, dict)
     ]

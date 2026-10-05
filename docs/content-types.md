@@ -139,7 +139,7 @@ The API serves MCP at `/mcp` over streamable HTTP. Sign in with an access code, 
 | `add_part(draft_id, unit_id, part)` | Stores the part for a unit. Returns the units still missing. When no unit is missing, it also returns the issues that stop the draft being saved. |
 | `revise_part(draft_id, unit_id, part)` | Replaces the part for a unit. Returns the same as `add_part`. |
 | `read_draft(draft_id)` | Returns the draft, the units still missing and the issues. |
-| `locate_text(draft_id, text)` | Finds where text the teacher selected is in the draft. Returns the unit and the field path of each part field that holds the text. It reads the parts as plain data, so it works for every type. |
+| `locate_text(draft_id, text)` | Finds where text the teacher selected is in the draft. Returns the unit and the field path of each part field that holds the text, the line of the field it is on when the field has several lines, and the text around it. It reads the parts as plain data, so it works for every type. |
 | `submit_draft(draft_id)` | Saves the draft for the teacher's review. Returns what it is saved as. |
 | `show_draft(draft_id)` | Returns what the draft saves as so far. A host with MCP Apps shows it as a page. |
 | `show_content(content_id)` | Returns the content. A host with MCP Apps shows it as a page (`ui://content/viewer.html`) drawn for its type: a plan's steps, a class test's questions and key, a note's sections, a revision note's practice with its answers. |

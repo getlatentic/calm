@@ -196,8 +196,9 @@ def _add_tools(
     async def locate_text(draft_id: str, text: str, ctx: Context) -> Payload:
         """Find where text the teacher selected is in the draft.
 
-        Returns the unit and the path of each field of a part that holds the text. Use it when
-        the teacher pointed at text without saying where it is, then revise that unit's part.
+        Returns the unit and the path of each field of a part that holds the text, the line of
+        the field it is on when the field has several, and the text around it. Use it when the
+        teacher pointed at text without saying where it is, then revise that unit's part.
         No match means the text is not in any part: it may be drawn by the page, such as a
         heading made from the lesson's own details.
         """
@@ -208,7 +209,15 @@ def _add_tools(
             )
             return {
                 "count": len(found),
-                "matches": [{"unit_id": p.unit_id, "path": p.path, "text": p.text} for p in found],
+                "matches": [
+                    {
+                        "unit_id": p.unit_id,
+                        "path": p.path,
+                        **({"line": p.line} if p.line else {}),
+                        "context": p.context,
+                    }
+                    for p in found
+                ],
             }
 
     @server.tool()

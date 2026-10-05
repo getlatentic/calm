@@ -412,6 +412,26 @@ async def test_selected_text_is_found_in_the_draft_by_unit_and_field(db) -> None
     assert json.loads(none.content[0].text) == {"count": 0, "matches": []}  # type: ignore[union-attr]
 
 
+async def test_the_writer_is_told_each_place_and_the_line_in_a_long_field() -> None:
+    from app.domains.content_engine.infrastructure.engine import where_said
+
+    said = where_said(
+        {
+            "count": 2,
+            "matches": [
+                {"unit_id": "po1", "path": "core_step.content", "line": 3, "context": "…"},
+                {"unit_id": "po1", "path": "core_step.blocks.0.problem", "context": "…"},
+            ],
+        }
+    )
+
+    assert said == (
+        "The selected text is in the draft at: unit_id=po1, path=core_step.content, line 3; "
+        "unit_id=po1, path=core_step.blocks.0.problem."
+    )
+    assert "in no part" in where_said({"count": 0, "matches": []})
+
+
 async def test_the_real_writer_fills_a_draft_through_the_real_tools(db) -> None:  # type: ignore[no-untyped-def]
     """ReActV2 over the in-memory MCP client, with only the model's replies scripted.
 

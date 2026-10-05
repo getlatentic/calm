@@ -77,10 +77,38 @@ def test_text_that_is_not_in_the_draft_finds_nothing() -> None:
     assert locate(PARTS, "   ") == []
 
 
-def test_a_long_field_is_clipped_and_the_places_are_capped() -> None:
+def test_a_match_in_a_long_field_shows_the_text_around_it_and_the_line() -> None:
+    body = (
+        "First line of the step.\nSecond line, with the **lowest common multiple** defined.\nThird."
+    )
+    parts: dict[str, JsonObject] = {"u": {"content": body + " " + "x" * 300}}
+
+    (place,) = locate(parts, "lowest common multiple")
+
+    assert (place.unit_id, place.path, place.line) == ("u", "content", 2)
+    assert "lowest common multiple" in place.context
+    assert place.context.endswith("\u2026")
+    assert not place.context.startswith("\u2026")
+
+
+def test_a_field_of_one_line_has_no_line() -> None:
+    (place,) = locate(PARTS, "Flash cards")
+
+    assert place.line is None
+    assert place.context == "Flash cards"
+
+
+def test_a_match_far_into_a_field_is_shown_with_its_own_surroundings() -> None:
+    parts: dict[str, JsonObject] = {"u": {"content": "x" * 400 + " the needle phrase " + "y" * 400}}
+
+    (place,) = locate(parts, "needle phrase")
+
+    assert "needle phrase" in place.context
+    assert place.context.startswith("\u2026") and place.context.endswith("\u2026")
+    assert len(place.context) < 200
+
+
+def test_the_places_are_capped() -> None:
     many: dict[str, JsonObject] = {"u": {"items": ["same words " + "x" * 300] * (MOST_PLACES + 5)}}
 
-    found = locate(many, "same words")
-
-    assert len(found) == MOST_PLACES
-    assert len(found[0].text) <= 160
+    assert len(locate(many, "same words")) == MOST_PLACES
