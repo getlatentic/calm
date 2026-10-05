@@ -131,14 +131,17 @@ A revision reopens the content as a draft with its parts. The writer changes the
 
 ## Connect an MCP client
 
-The API serves MCP at `/mcp` over streamable HTTP. Sign in with an access code, the same as in the app: the `x-teacher-code` header, or `Authorization: Bearer <code>`.
+The API serves MCP at `/mcp` over streamable HTTP. Sign in with an access code, the same as in the app: the `x-teacher-code` header, or `Authorization: Bearer <code>`. A host that supplies its own model can use the tools alone: `integrations/codex/README.md` shows how to use them from Codex.
 
 | Tool | Does |
 | --- | --- |
 | `start_draft(type, plan_version_id or session_id, source?, content_id?)` | Opens a draft. A type made from a plan version takes `plan_version_id`. A lesson plan takes the lesson period's `session_id`. `source` is a document to write from. With `content_id`, the draft opens that content to revise it. Returns the brief, the units, the part schema for each kind of unit, and `lesson_uri`. |
 | `add_part(draft_id, unit_id, part)` | Stores the part for a unit. Returns the units still missing. When no unit is missing, it also returns the issues that stop the draft being saved. |
 | `revise_part(draft_id, unit_id, part)` | Replaces the part for a unit. Returns the same as `add_part`. |
-| `read_draft(draft_id)` | Returns the draft, the units still missing and the issues. |
+| `list_content_types()` | Lists the types, what each is made from, and whether it is drafted with these tools. |
+| `find_lessons(query?)` | Finds the lessons of the caller's own classes by words such as a topic, a week or a class. Each has a `lesson_id`, which is the `session_id` of `start_draft`, and a `plan_id` when it has a plan. |
+| `read_lesson(draft_id)` | Returns what the draft's `lesson_uri` holds, for a client that reads only tools. |
+| `read_draft(draft_id, fields?)` | Returns the draft, the units still missing and the issues. Name `fields` to get only those. |
 | `locate_text(draft_id, text)` | Finds where text the teacher selected is in the draft. Returns the unit and the field path of each part field that holds the text, the line of the field it is on when the field has several lines, and the text around it. It reads the parts as plain data, so it works for every type. |
 | `submit_draft(draft_id)` | Saves the draft for the teacher's review. Returns what it is saved as. |
 | `show_draft(draft_id)` | Returns what the draft saves as so far. A host with MCP Apps shows it as a page. |
