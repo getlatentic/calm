@@ -5,11 +5,11 @@ from __future__ import annotations
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.domain.specification import ContentSpecification
-from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (
-    StudentPackGenerationError,
+from app.domains.artefacts.types.post_class_review_pack.application.engine_base_pack import (
+    EngineBasePackError,
 )
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring import (
-    build_student_pack_service,
+    build_engine_base_pack,
 )
 from app.domains.content_engine.domain.draft import Draft, DraftError
 from app.shared.json_types import JsonObject
@@ -37,12 +37,12 @@ class RevisionNoteDestination:
             raise DraftError("a revision note is revised in its chat, not drafted again")
         written = {unit.unit_id: part for unit, part in draft.written()}
         try:
-            stored = await build_student_pack_service().store_engine_base(
+            stored = await build_engine_base_pack().store(
                 db=db,
                 plan_version_id=draft.plan_version_id,
                 written=written,
                 generator=generator,
             )
-        except StudentPackGenerationError as error:
+        except EngineBasePackError as error:
             raise DraftError(f"the revision note cannot be saved yet: {error}") from error
-        return stored.artefact_id
+        return str(stored.artefact_id)

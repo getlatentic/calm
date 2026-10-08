@@ -11,12 +11,16 @@ from app.domains.artefacts.core.infrastructure.specifications import (
     SqlAlchemyContentSpecifications,
 )
 from app.domains.artefacts.core.infrastructure.wiring import build_lifecycle_manager
+from app.domains.artefacts.types.post_class_review_pack.application.engine_base_pack import (
+    EngineBasePack,
+)
 from app.domains.artefacts.types.post_class_review_pack.application.generation_job_service import (
     StudentPackGenerationJobService,
 )
 from app.domains.artefacts.types.post_class_review_pack.application.learner_pack_gate import (
     LearnerPackGate,
 )
+from app.domains.artefacts.types.post_class_review_pack.application.pack_inputs import PackInputs
 from app.domains.artefacts.types.post_class_review_pack.application.review_pack_workflow_service import (  # noqa: E501  # noqa: E501
     ReviewPackWorkflowService,
 )
@@ -64,6 +68,13 @@ def build_student_pack_service(
         lesson_notes=SqlAlchemyApprovedLessonNotes(),
         specifications=SqlAlchemyContentSpecifications(),
         pipeline=pipeline,
+    )
+
+
+def build_engine_base_pack() -> EngineBasePack:
+    """Stores the class pack the engine wrote. It opens no language model."""
+    return EngineBasePack(
+        PackInputs(SqlAlchemyApprovedLessonNotes(), SqlAlchemyContentSpecifications())
     )
 
 
