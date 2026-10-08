@@ -20,15 +20,12 @@ from app.domains.assessments.application.diagnostic_service import (
     ClassTestMaterialRecords,
 )
 from app.domains.assessments.application.exit_ticket_payload import exit_ticket_payload
-from app.domains.assessments.application.item_reader import (
-    ItemReader,
-    ItemToRead,
-    reads_as_keyed,
-)
+from app.domains.assessments.application.item_reader import ItemReader
 from app.domains.assessments.domain.item_checks import is_sound, says_what_it_asks
 from app.domains.content_engine.domain.draft import Draft, DraftError
+from app.domains.content_engine.infrastructure.class_test_reading import Question, SecondReading
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
-from app.shared.json_types import JsonObject, JsonValue
+from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
 
 _LETTERS = ("A", "B", "C", "D")
@@ -91,18 +88,30 @@ class ClassTestDestination:
         reader: ItemReader | None = None,
     ) -> None:
         self._materials = materials
-        self._lesson_notes = lesson_notes
-        self._reader = reader
+        self._reading = SecondReading(reader, lesson_notes) if reader is not None else None
 
     async def issues(self, db: AsyncSession, draft: Draft) -> list[str]:
+        """What stops the draft being saved: the shape of each question, then a second reading.
+
+        A second reader answers each well-formed question without its key. The agent is told
+        of a doubtful key here, while it can still rewrite the question, rather than at submit.
+        """
         found: list[str] = []
+        readable: list[Question] = []
         for unit, part in draft.written():
             questions = _questions(part)
             for number, question in enumerate(questions, start=1):
-                found += _problems(f"{unit.unit_id} question {number}", _item(question))
+                where = f"{unit.unit_id} question {number}"
+                item = _item(question)
+                problems = _problems(where, item)
+                found += problems
+                if not problems:
+                    readable.append(Question(where, unit.unit_id, item))
             stems = [str(q.get("stem", "")).strip() for q in questions]
             if len(set(stems)) != len(stems):
                 found.append(f"{unit.unit_id}: two questions have the same stem")
+        if self._reading is not None and draft.plan_version_id is not None and readable:
+            found += await self._reading.problems(db, draft.plan_version_id, readable)
         return found
 
     def preview(self, draft: Draft) -> JsonObject:
@@ -153,17 +162,10 @@ class ClassTestDestination:
         subtopic_id: str,
         plan: SessionPlanView,
     ) -> list[dict[str, object]]:
-        taught = await self._taught(db, plan_version_id, plan)
-        objectives = {
-            o.lesson_objective_id: o.objective_text or "" for o in plan.lesson_plan_objectives
-        }
         payloads: list[dict[str, object]] = []
         for unit, part in draft.written():
             for question in _questions(part):
                 item = _item(question)
-                await self._refuse_a_second_right_answer(
-                    item, objectives.get(unit.unit_id, ""), taught, plan
-                )
                 payloads.append(
                     exit_ticket_payload(
                         item,
@@ -173,33 +175,3 @@ class ClassTestDestination:
                     )
                 )
         return payloads
-
-    async def _taught(self, db: AsyncSession, plan_version_id: str, plan: SessionPlanView) -> str:
-        note = await self._lesson_notes.text(db, plan_version_id)
-        if note:
-            return note
-        steps: list[JsonValue] = [
-            step.model_dump(mode="json", exclude_none=True) for step in plan.steps
-        ]
-        return json.dumps(steps, ensure_ascii=False)
-
-    async def _refuse_a_second_right_answer(
-        self, item: DiagnosticMCQItem, objective_text: str, taught: str, plan: SessionPlanView
-    ) -> None:
-        if self._reader is None:
-            return
-        read = await self._reader.correct_options(
-            ItemToRead(
-                lesson=taught,
-                objective_text=objective_text,
-                subject=plan.subject or "Mathematics",
-                grade=plan.grade or "JSS1",
-                stem=item.stem,
-                options=item.options,
-            )
-        )
-        if not reads_as_keyed(read, item.correct_option):
-            raise DraftError(
-                f"a second reader found {', '.join(sorted(read)) or 'no option'} right for "
-                f"{item.stem!r}, not only {item.correct_option}: rewrite the question"
-            )

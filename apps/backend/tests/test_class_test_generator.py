@@ -19,10 +19,9 @@ from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.plugins.reader import folder_digest, read_plugin
-from app.domains.content_engine.infrastructure import wiring
+from app.domains.content_engine.infrastructure import class_test_reading, wiring
 from app.domains.content_engine.infrastructure.engine import (
     EngineIncompleteError,
-    EngineRefusedError,
     Request,
 )
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
@@ -32,6 +31,11 @@ from tests.plugin_folder import rewrite_artefact
 
 WRITER = Path(__file__).parents[3] / "plugins" / "class-test-writer"
 TEST = BuiltIn.CLASS_TEST.value
+
+
+@pytest.fixture(autouse=True)
+def _no_reads_kept() -> None:
+    class_test_reading._READ.clear()
 
 
 def _question(stem: str, correct: str = "A") -> dict[str, object]:
@@ -125,8 +129,59 @@ async def test_the_questions_are_stored_as_the_rows_grading_reads(
     }
 
 
+class _RewritingWriter:
+    """Writes a part, and rewrites it with the next one each time it is told what is wrong."""
+
+    def __init__(self, *attempts: dict[str, object]) -> None:
+        self.attempts = list(attempts)
+        self.told: list[str] = []
+
+    async def write(self, client, draft, lesson, *, feedback: str) -> str:  # type: ignore[no-untyped-def]
+        written = draft.get("parts") if isinstance(draft.get("parts"), dict) else {}
+        tool = "revise_part" if "lop01" in written else "add_part"
+        self.told.append(feedback)
+        part = self.attempts.pop(0) if self.attempts else {}
+        result = await client.call_tool(
+            tool, {"draft_id": draft["draft_id"], "unit_id": "lop01", "part": part}
+        )
+        assert not result.is_error, result.content
+        return "Wrote the questions."
+
+
 @pytest.mark.asyncio
-async def test_a_question_a_second_reader_finds_two_answers_to_is_sent_back(
+async def test_the_agent_is_told_a_second_reader_doubts_a_key_and_rewrites_the_question(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class _ByStem(_Reader):
+        async def correct_options(self, item: ItemToRead) -> set[str]:
+            self.seen.append(item)
+            return {"A", "B"} if "1/4" in item.stem else {"A"}
+
+    reader = _ByStem(set())
+    await _installed(db, monkeypatch, reader)
+    doubtful = {"questions": [_question("What is 1/4 + 2/4?"), _question("What is 1/8 + 2/8?")]}
+    fixed = {
+        "questions": [
+            _question("What is 3/8 + 2/8?"),
+            _question("What is 1/8 + 2/8?"),
+        ]
+    }
+    writer = _RewritingWriter(doubtful, fixed)
+
+    built = await engine_over(db, writer).build(Request(type=TEST, plan_version_id=PLAN))  # type: ignore[arg-type]
+
+    assert any("a second reader found A, B right" in told for told in writer.told)
+    rows = (
+        (await db.execute(select(ExitTicketItem).where(ExitTicketItem.plan_version_id == PLAN)))
+        .scalars()
+        .all()
+    )
+    assert sorted(row.stem for row in rows) == ["What is 1/8 + 2/8?", "What is 3/8 + 2/8?"]
+    assert built.saved_as
+
+
+@pytest.mark.asyncio
+async def test_a_question_the_agent_leaves_doubtful_stops_the_run_with_the_reason(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     await _installed(db, monkeypatch, _Reader({"A", "B"}))
@@ -138,7 +193,7 @@ async def test_a_question_a_second_reader_finds_two_answers_to_is_sent_back(
         }
     )
 
-    with pytest.raises(EngineRefusedError, match="a second reader found A, B right"):
+    with pytest.raises(EngineIncompleteError, match="a second reader found A, B right"):
         await engine_over(db, writer).build(Request(type=TEST, plan_version_id=PLAN))
 
     rows = (
