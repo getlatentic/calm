@@ -26,7 +26,7 @@ from app.domains.assessments.application.item_reader import (
     ItemToRead,
     reads_as_keyed,
 )
-from app.domains.assessments.domain.item_checks import is_sound
+from app.domains.assessments.domain.item_checks import is_sound, says_what_it_asks
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.replay.application.recorder import replay_context
 from app.shared.readers import reader_for
@@ -234,8 +234,12 @@ class DiagnosticGenerationService:
                 stem = item.stem.strip()
                 if len(kept) >= item_count or stem in kept:
                     continue
-                if is_sound(item.options, item.correct_option) and await self._reads_as_keyed(
-                    item, lesson=lesson, objective_text=objective_text
+                if (
+                    is_sound(item.options, item.correct_option)
+                    and says_what_it_asks(item.stem, item.options)
+                    and await self._reads_as_keyed(
+                        item, lesson=lesson, objective_text=objective_text
+                    )
                 ):
                     kept[stem] = item
             if len(kept) >= item_count:
