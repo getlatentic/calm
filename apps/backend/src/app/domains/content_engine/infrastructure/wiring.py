@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 from app.domains.artefacts.lesson_note.infrastructure.repository import SqlAlchemyLessonNotes
+from app.domains.assessments.application.item_reader import DspyItemReader
+from app.domains.assessments.infrastructure.lesson_notes import ApprovedLessonNoteText
+from app.domains.assessments.infrastructure.repository import ClassTestMaterials
 from app.domains.content.domain.types import BuiltIn
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content_engine.application.content_destination import ContentDestination
 from app.domains.content_engine.application.drafting import DraftingService
 from app.domains.content_engine.application.lesson_note_destination import LessonNoteDestination
 from app.domains.content_engine.application.plan_destination import PlanDestination
+from app.domains.content_engine.infrastructure.class_test_destination import ClassTestDestination
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.drafts import SqlAlchemyDrafts
 from app.domains.content_engine.infrastructure.drawings import TexDrawings
@@ -27,6 +31,9 @@ def build_drafting_service() -> DraftingService:
         destinations={
             BuiltIn.LESSON_PLAN.value: PlanDestination(planning),
             BuiltIn.LESSON_NOTE.value: LessonNoteDestination(SqlAlchemyLessonNotes()),
+            BuiltIn.CLASS_TEST.value: ClassTestDestination(
+                ClassTestMaterials(), ApprovedLessonNoteText(), DspyItemReader()
+            ),
         },
         engine_destination=ContentDestination(content),
         drawings=TexDrawings(),
