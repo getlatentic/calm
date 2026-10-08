@@ -81,7 +81,7 @@ async def test_a_type_that_takes_no_generator_refuses_one(db: AsyncSession, tmp_
     await seed_lesson(db)
     own = await build_content_catalogue().current(db, PLAN)
     folder = implementing_plan(tmp_path / "p", own)
-    rewrite_artefact(folder, lambda a: a.update(implements=BuiltIn.CLASS_TEST.value))
+    rewrite_artefact(folder, lambda a: a.update(implements=BuiltIn.REVISION_NOTE.value))
     with pytest.raises(ContentError) as refused:
         await _install(db, folder)
     assert "takes no generator" in refused.value.detail
