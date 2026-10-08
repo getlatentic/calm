@@ -387,6 +387,51 @@ async def test_a_draft_is_shown_as_it_would_save_so_far(db) -> None:  # type: ig
     assert [s["unit_id"] for s in item["content"]["sections"]] == ["s1"]
 
 
+async def test_selected_text_is_found_in_the_draft_by_unit_and_field(db) -> None:  # type: ignore[no-untyped-def]
+    """Any type's draft is plain parts, so one tool finds text in all of them."""
+    await seed_lesson(db)
+    with as_the_app():
+        async with Client(server_over(db)) as client:
+            started = await client.call_tool("start_draft", {"type": TYPE, "plan_version_id": PLAN})
+            draft_id = json.loads(started.content[0].text)["draft_id"]  # type: ignore[union-attr]
+            await client.call_tool(
+                "add_part", {"draft_id": draft_id, "unit_id": "s1", "part": part("A")}
+            )
+            await client.call_tool(
+                "add_part", {"draft_id": draft_id, "unit_id": "s2", "part": part("B")}
+            )
+            found = await client.call_tool("locate_text", {"draft_id": draft_id, "text": "1/4 + 2"})
+            none = await client.call_tool("locate_text", {"draft_id": draft_id, "text": "nowhere"})
+
+    result = json.loads(found.content[0].text)  # type: ignore[union-attr]
+    assert result["count"] == 2
+    assert {(m["unit_id"], m["path"]) for m in result["matches"]} == {
+        ("s1", "examples.0.problem"),
+        ("s2", "examples.0.problem"),
+    }
+    assert json.loads(none.content[0].text) == {"count": 0, "matches": []}  # type: ignore[union-attr]
+
+
+async def test_the_writer_is_told_each_place_and_the_line_in_a_long_field() -> None:
+    from app.domains.content_engine.infrastructure.engine import where_said
+
+    said = where_said(
+        {
+            "count": 2,
+            "matches": [
+                {"unit_id": "po1", "path": "core_step.content", "line": 3, "context": "…"},
+                {"unit_id": "po1", "path": "core_step.blocks.0.problem", "context": "…"},
+            ],
+        }
+    )
+
+    assert said == (
+        "The selected text is in the draft at: unit_id=po1, path=core_step.content, line 3; "
+        "unit_id=po1, path=core_step.blocks.0.problem."
+    )
+    assert "in no part" in where_said({"count": 0, "matches": []})
+
+
 async def test_the_real_writer_fills_a_draft_through_the_real_tools(db) -> None:  # type: ignore[no-untyped-def]
     """ReActV2 over the in-memory MCP client, with only the model's replies scripted.
 
@@ -429,7 +474,7 @@ class _Scripted:
         return await writer.write(client, draft, lesson, feedback=feedback)
 
 
-def test_the_checker_is_told_which_fields_a_part_holds() -> None:
+async def test_the_checker_is_told_which_fields_a_part_holds() -> None:
     from app.domains.content_engine.infrastructure.checker import unit_context
 
     held = unit_context({}, {"unit_id": "lesson"}, ["theme", "intro", "evaluation"])

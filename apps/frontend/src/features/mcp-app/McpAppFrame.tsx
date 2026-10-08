@@ -4,12 +4,11 @@ import {
   McpUiStyles,
   PostMessageTransport,
 } from "@modelcontextprotocol/ext-apps/app-bridge";
-import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
 import type { LoadedView } from "./useMcpView";
 import { isOpenableLink, viewDocument } from "./uiResource";
-import { callForView, versionOf } from "./viewCalls";
+import { commentFromMessage, deliverComment } from "./viewMessage";
 
 const HOST = { name: "plan-to-tutor-web", version: "1" };
 const FIRST_HEIGHT = 160;
@@ -44,7 +43,6 @@ function hostStyles(): McpUiStyles {
 export function McpAppFrame({ view, revision }: { view: LoadedView; revision: string }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const bridgeRef = useRef<AppBridge | null>(null);
-  const queryClient = useQueryClient();
   const [height, setHeight] = useState(FIRST_HEIGHT);
   const [shown, setShown] = useState(false);
 
@@ -54,13 +52,12 @@ export function McpAppFrame({ view, revision }: { view: LoadedView; revision: st
     if (!iframe || !target) return;
     let live = true;
     let started = false;
-    let seenVersion: number | null = null;
     // No client is given, so the bridge does not pass the view's own tool or resource requests on
     // to the server as the teacher: a view can ask the host only for what the host handles below.
     const bridge = new AppBridge(
       null,
       HOST,
-      { openLinks: {}, serverTools: {} },
+      { openLinks: {}, message: { text: {} } },
       { hostContext: { theme: "light", displayMode: "inline", styles: { variables: hostStyles() } } }
     );
     bridge.oninitialized = () => {
@@ -68,16 +65,11 @@ export function McpAppFrame({ view, revision }: { view: LoadedView; revision: st
       void bridge.sendToolInput({ arguments: view.input });
       void bridge.sendToolResult(view.result).then(() => live && setShown(true));
     };
-    // A view may call the three tools of a conversation about what it shows, and no others. When
-    // the agent has saved a new version, what the page around the view shows is read again.
-    bridge.oncalltool = async (request) => {
-      const result = await view.client.callTool(callForView(request, view.input));
-      const version = versionOf(result);
-      if (version !== null && seenVersion !== null && version !== seenVersion) {
-        void queryClient.invalidateQueries({ queryKey: ["content"] });
-      }
-      if (version !== null) seenVersion = version;
-      return result;
+    // A comment the view sends is the teacher's own message: the chat of this content takes it,
+    // shows it, and answers it, as it does a message typed there.
+    bridge.onmessage = async (params) => {
+      const comment = commentFromMessage(params, view.input.content_id);
+      return comment && deliverComment(comment) ? {} : { isError: true };
     };
     bridge.onsizechange = ({ height: next }) => {
       if (next && live) setHeight(Math.ceil(next));
@@ -106,7 +98,7 @@ export function McpAppFrame({ view, revision }: { view: LoadedView; revision: st
         .catch(() => undefined)
         .finally(() => bridge.close());
     };
-  }, [view, queryClient]);
+  }, [view]);
 
   // The page draws what is on the server again when the item's version or status changes.
   const drawn = useRef(revision);

@@ -88,6 +88,25 @@ def _object(loaded: object, source: str) -> JsonObject:
     return {str(key): value for key, value in loaded.items()}
 
 
+def where_said(found: JsonObject) -> str:
+    """The result of a text search, as a line telling the writer where the text is."""
+    matches = found.get("matches")
+    places = [
+        f"unit_id={m['unit_id']}, path={m['path']}"
+        + (f", line {m['line']}" if m.get("line") else "")
+        for m in (matches if isinstance(matches, list) else [])
+        if isinstance(m, dict)
+    ]
+    if not places:
+        return (
+            "The selected text is in no part of the draft; the page may draw it from the "
+            "lesson's own details."
+        )
+    shown = "; ".join(places[:3])
+    more = f" (and {len(places) - 3} more places)" if len(places) > 3 else ""
+    return f"The selected text is in the draft at: {shown}{more}."
+
+
 @dataclass(frozen=True)
 class Request:
     """What to write: a type, what it is made from, and what to write it from."""
@@ -354,15 +373,18 @@ class Conversation:
         if isinstance(self._kept, Stoppable):
             await self._kept.stop()
 
-    async def say(self, message: str, earlier: str = "") -> Built:
+    async def say(self, message: str, earlier: str = "", pointed: str = "") -> Built:
         """Have the writer act on ``message`` and save the version it makes.
 
         ``earlier`` is what came before the message, told only to a writer that does not already
-        have it in its history.
+        have it in its history. ``pointed`` is text the teacher selected without saying where it
+        is: the draft is searched for it, and the writer is told the unit and field it is in.
         """
-        request = replace(self._request, feedback=message)
         before = await self._version()
-        draft = await tool_json(self._client, "start_draft", request.opening())
+        draft = await tool_json(self._client, "start_draft", self._request.opening())
+        if pointed:
+            message = f"{message}\n\n{await self._where(draft, pointed)}"
+        request = replace(self._request, feedback=message)
         lesson = await resource_json(self._client, str(draft["lesson_uri"]))
         with replay_context(
             kind="engine_content",
@@ -394,6 +416,13 @@ class Conversation:
             before is None or after != before,
             after if isinstance(after, int) else None,
         )
+
+    async def _where(self, draft: JsonObject, pointed: str) -> str:
+        """Where the text the teacher selected is in the open draft, said for the writer."""
+        found = await tool_json(
+            self._client, "locate_text", {"draft_id": draft["draft_id"], "text": pointed}
+        )
+        return where_said(found)
 
     async def _version(self) -> object | None:
         """The version the content is at, when this conversation revises content that exists."""

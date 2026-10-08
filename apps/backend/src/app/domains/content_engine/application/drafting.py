@@ -34,6 +34,7 @@ from app.domains.content_engine.domain.lesson import (
     lesson_material,
     lesson_units,
 )
+from app.domains.content_engine.domain.locate import Place, locate
 from app.shared.json_types import JsonObject
 from app.shared.readers import reader_for
 
@@ -162,6 +163,11 @@ class DraftingService:
         draft = await self._own_draft(db, draft_id, by, for_update=False)
         spec = await self._draft_spec(db, draft)
         return await self._view(db, draft, spec, await self._frame(db, _ref(draft)))
+
+    async def locate(self, db: AsyncSession, *, draft_id: str, text: str, by: str) -> list[Place]:
+        """Where text the teacher selected is in the draft: the unit and field of each place."""
+        draft = await self._own_draft(db, draft_id, by, for_update=False)
+        return locate(draft.parts, text)
 
     async def preview(self, db: AsyncSession, *, draft_id: str, by: str) -> DraftPreview:
         """What the draft would save as from the parts written so far, and what stops it."""

@@ -10,6 +10,7 @@ from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineCo
 from app.domains.content_engine.infrastructure.engine import Engine, Request
 from app.domains.content_engine.infrastructure.live import LiveConversations
 from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
+from app.shared.json_types import JsonObject
 from tests.content_engine_support import (
     PLAN,
     TYPE,
@@ -82,6 +83,50 @@ async def test_a_kept_writer_is_told_the_earlier_turns_once_and_the_pointed_at_t
     assert "Earlier turns" not in second and "pointed at" in second
     assert writer.events == ["opened", "closed"]
     assert writer.keys == [content_id]
+
+
+async def _heard_for(db: AsyncSession, highlight: JsonObject) -> str:
+    content_id = await _content(db)
+    writer, live = Kept([("s2", "B, simpler")]), LiveConversations()
+
+    await _executor(db, writer, live).revise(
+        db=db,
+        subject_id=content_id,
+        thread_id="RT-1",
+        instruction="Simpler.",
+        highlight=highlight,
+        conversation_summary="",
+    )
+    await live.close_all()
+    return writer.heard[0]
+
+
+async def test_text_selected_with_no_place_is_found_in_the_draft_for_the_writer(
+    db: AsyncSession,
+) -> None:
+    heard = await _heard_for(db, {"selected_text": "3/4"})
+
+    assert 'selected text: "3/4"' in heard
+    assert (
+        "The selected text is in the draft at: unit_id=s1, path=examples.0.solution; "
+        "unit_id=s2, path=examples.0.solution."
+    ) in heard
+
+
+async def test_text_that_is_in_no_part_is_said_to_be_in_none(db: AsyncSession) -> None:
+    heard = await _heard_for(db, {"selected_text": "A heading the page draws"})
+
+    assert "The selected text is in no part of the draft" in heard
+
+
+async def test_a_selection_that_names_its_place_is_not_searched_for(db: AsyncSession) -> None:
+    content_id = await _content(db)
+    writer, live = Kept([("s2", "B, simpler")]), LiveConversations()
+
+    await _turn(_executor(db, writer, live), db, content_id, "Simpler.", "")
+    await live.close_all()
+
+    assert "The selected text is in" not in writer.heard[0]
 
 
 async def test_an_agent_resumed_from_an_earlier_conversation_is_not_told_the_turns_again(

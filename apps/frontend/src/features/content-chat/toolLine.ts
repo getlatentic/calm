@@ -10,6 +10,7 @@ const VERBS: Record<string, string> = {
 const FIXED: Record<string, string> = {
   start_draft: "Opened a draft",
   read_draft: "Read the draft back",
+  locate_text: "Looked for the selected text",
   submit_draft: "Saved the draft",
 };
 
@@ -41,6 +42,7 @@ const RUNNING: Record<string, string> = {
   revise_part: "Revising a part",
   start_draft: "Opening a draft",
   read_draft: "Reading the draft back",
+  locate_text: "Looking for the selected text",
   submit_draft: "Saving the draft",
   skill: "Loading a skill",
   read: "Reading a file",
