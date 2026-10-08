@@ -37,6 +37,8 @@ class PluginResponse(BaseModel):
     type: str
     spec_revision: int
     status: str
+    #: The plugin adds a generator to ``type`` instead of adding the type.
+    implements: bool
     installed_by: str | None
     #: Whether the plugin ships with the app, so only a deploy changes it.
     system: bool
@@ -50,6 +52,7 @@ class PluginResponse(BaseModel):
             type=plugin.type_slug,
             spec_revision=plugin.spec_revision,
             status=plugin.status.value,
+            implements=plugin.implements,
             installed_by=plugin.installed_by,
             system=plugin.name in shipped_names(),
         )

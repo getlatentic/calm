@@ -7,6 +7,8 @@ export type PluginRevision = {
   type: string;
   spec_revision: number;
   status: "installed" | "removed";
+  /** It adds a generator to `type` instead of adding the type. */
+  implements: boolean;
   installed_by: string | null;
   /** Ships with the app: only a deploy changes it. */
   system: boolean;

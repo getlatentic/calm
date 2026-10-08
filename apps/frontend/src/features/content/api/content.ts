@@ -20,18 +20,37 @@ const id = (contentId: string) => `${CONTENT}/${encodeURIComponent(contentId)}`;
 export const listContentTypes = (): Promise<ContentTypeInfo[]> =>
   apiFetch<ContentTypeInfo[]>(`${CONTENT}/types`);
 
+/** Make a generator the one new content of the type is made with. */
+export const setDefaultGenerator = (
+  type: ContentTypeSlug,
+  level: Level,
+  generator: string,
+): Promise<ContentTypeInfo> =>
+  apiFetch<ContentTypeInfo>(
+    `${CONTENT}/types/${encodeURIComponent(type)}/default-generator`,
+    {
+      method: "PUT",
+      body: JSON.stringify({ level, generator }),
+    },
+  );
+
 /** One revision of a type's spec: what content built against it was asked to be. */
-export const getSpec = (type: ContentTypeSlug, revision: number): Promise<Spec> =>
-  apiFetch<Spec>(`${CONTENT}/types/${encodeURIComponent(type)}/specs/${revision}`);
+export const getSpec = (
+  type: ContentTypeSlug,
+  revision: number,
+): Promise<Spec> =>
+  apiFetch<Spec>(
+    `${CONTENT}/types/${encodeURIComponent(type)}/specs/${revision}`,
+  );
 
 /** The content made from one plan version, newest first; one type of it when named. */
 export const findContent = (
   planVersionId: string,
-  type?: ContentTypeSlug
+  type?: ContentTypeSlug,
 ): Promise<ContentSummary[]> =>
   apiFetch<ContentSummary[]>(
     `${CONTENT}?plan_version_id=${encodeURIComponent(planVersionId)}` +
-      (type ? `&type=${encodeURIComponent(type)}` : "")
+      (type ? `&type=${encodeURIComponent(type)}` : ""),
   );
 
 /** Every per-student revision note the caller may read, newest first. */
@@ -48,7 +67,7 @@ export const GENERATE_CONTENT = "content.generate";
 export const contentGenerationSubject = (
   planVersionId: string,
   type: ContentTypeSlug,
-  level: Level = "class"
+  level: Level = "class",
 ): string => `${planVersionId}:${type}:${level}`;
 
 /**
@@ -62,15 +81,24 @@ export const generateContent = (
   type: ContentTypeSlug,
   level: Level = "class",
   sources?: ExpertSources,
-  instructions?: string
+  instructions?: string,
 ): Promise<JobAccepted> =>
   apiFetch<JobAccepted>(CONTENT, {
     method: "POST",
-    body: JSON.stringify({ plan_version_id: planVersionId, type, level, sources, instructions }),
+    body: JSON.stringify({
+      plan_version_id: planVersionId,
+      type,
+      level,
+      sources,
+      instructions,
+    }),
   });
 
 /** Revise it with the teacher's feedback; it goes back to pending review. */
-export const reviseContent = (contentId: string, feedback: string): Promise<Revision> =>
+export const reviseContent = (
+  contentId: string,
+  feedback: string,
+): Promise<Revision> =>
   apiFetch<Revision>(`${id(contentId)}/revisions`, {
     method: "POST",
     body: JSON.stringify({ feedback }),
@@ -80,7 +108,10 @@ export const listRevisions = (contentId: string): Promise<Revision[]> =>
   apiFetch<Revision[]>(`${id(contentId)}/revisions`);
 
 /** Approve the version the teacher reviewed; a class test is then sent to its students. */
-export const approveContent = (contentId: string, expectedVersion: number): Promise<ContentItem> =>
+export const approveContent = (
+  contentId: string,
+  expectedVersion: number,
+): Promise<ContentItem> =>
   apiFetch<ContentItem>(`${id(contentId)}/approvals`, {
     method: "POST",
     body: JSON.stringify({ expected_version: expectedVersion }),
@@ -90,11 +121,15 @@ export const listApprovals = (contentId: string): Promise<Approval[]> =>
   apiFetch<Approval[]>(`${id(contentId)}/approvals`);
 
 /** Approve the lesson plan a version belongs to, only while that version is still its latest. */
-export const approveLessonPlan = async (planVersionId: string): Promise<ContentItem> => {
+export const approveLessonPlan = async (
+  planVersionId: string,
+): Promise<ContentItem> => {
   const [plan] = await findContent(planVersionId, "lesson-plan");
   if (!plan) throw new Error("This lesson plan was not found.");
   if (plan.plan_version_id !== planVersionId) {
-    throw new Error("This plan has a newer version. Review that one before approving.");
+    throw new Error(
+      "This plan has a newer version. Review that one before approving.",
+    );
   }
   return approveContent(plan.id, plan.version);
 };

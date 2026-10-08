@@ -174,9 +174,29 @@ class ContentCatalogue:
         """Make an available generator the one used when a request pins none."""
         definition = await self.type(db, slug)
         binding = await self.generator(db, definition, level, generator)
-        if binding.status is not GeneratorStatus.DEFAULT:
-            await self._generators.set_default(db, binding, by)
+        if binding.status is GeneratorStatus.DEFAULT:
+            return binding
+        current = await self.generator(db, definition, level)
+        if Harness.DSPY_PIPELINE in (binding.harness, current.harness):
+            raise ContentError(409, f"native_generator_is_locked:{slug}")
+        await self._generators.set_default(db, binding, by)
         return binding
+
+    async def generators_of(
+        self, db: AsyncSession, definition: ContentTypeDefinition
+    ) -> list[GeneratorBinding]:
+        """Every generator of the type at every level, the default first.
+
+        An engine type without a row has the engine as its one generator.
+        """
+        found: list[GeneratorBinding] = []
+        for level in Level:
+            registered = await self._generators.of(db, definition.slug, level)
+            if registered:
+                found += sorted(registered, key=lambda b: b.status is not GeneratorStatus.DEFAULT)
+        if not found and definition.engine is Engine.MCP:
+            found.append(await self.generator(db, definition, Level.CLASS))
+        return found
 
     async def generator_of_spec(
         self, db: AsyncSession, definition: ContentTypeDefinition, revision: int

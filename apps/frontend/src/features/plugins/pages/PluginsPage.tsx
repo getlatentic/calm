@@ -13,6 +13,7 @@ import {
 import { problemsOf } from "../lib/problems";
 import type { PluginRevision } from "../types";
 import { FolderPicker } from "./FolderPicker";
+import { GeneratorsPanel } from "./GeneratorsPanel";
 
 const SHIPS_WITH_APP = "Ships with the app: a deploy installs and updates it.";
 
@@ -33,9 +34,9 @@ export function PluginsPage() {
           </p>
           <h1 className="text-2xl font-semibold text-(--ink)">Plugins</h1>
           <p className="max-w-2xl text-sm text-(--muted)">
-            Each plugin adds one kind of content: its spec, its skills and its
-            tools. Add a plugin by choosing its folder. Teachers can generate an
-            installed kind from any lesson.
+            Each plugin adds one kind of content, or a generator for a kind that
+            exists: its spec, its skills and its tools. Add a plugin by choosing
+            its folder. Teachers can generate an installed kind from any lesson.
           </p>
         </div>
         <FolderPicker
@@ -85,6 +86,8 @@ export function PluginsPage() {
           </table>
         </div>
       )}
+
+      <GeneratorsPanel />
     </main>
   );
 }
@@ -144,6 +147,11 @@ function PluginRow({
       </td>
       <td className="px-4 py-3">
         <div className="text-(--ink)">{label ?? plugin.type}</div>
+        {plugin.implements ? (
+          <div className="text-[11px] text-(--muted)">
+            Generator for this kind
+          </div>
+        ) : null}
         <div className="font-mono text-[11px] text-(--muted)">
           {plugin.type}
         </div>

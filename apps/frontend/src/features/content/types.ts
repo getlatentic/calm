@@ -5,7 +5,8 @@ export type ContentTypeSlug = string;
 export type Engine = "builtin" | "mcp";
 
 /** What one part of drafted content covers. */
-export type Unit = "lesson" | "curriculum_objective" | "lesson_objective" | "plan_step";
+export type Unit =
+  "lesson" | "curriculum_objective" | "lesson_objective" | "plan_step";
 
 /** One shape an item of a mixed list may take, named by the item's `kind`. */
 export type PartKind = {
@@ -61,6 +62,19 @@ export type Spec = {
 /** Teaching content is for the teacher; learning material is for learners. */
 export type Audience = "teacher" | "learner";
 
+/** One way of making a type's content; the default is what new content is made with. */
+export type GeneratorInfo = {
+  level: Level;
+  /** What drives the model: a DSPy program (`dspy-pipeline`) or the content engine (`engine`). */
+  harness: "dspy-pipeline" | "engine";
+  /** Where the content's schema lives: written in the program, or read from a spec. */
+  schema_source: "code" | "spec";
+  /** A pipeline name such as `2026-09-02`, or the plugin that holds the spec. */
+  ref: string;
+  status: "default" | "available" | "retired";
+  spec_revision: number | null;
+};
+
 export type ContentTypeInfo = {
   type: ContentTypeSlug;
   /** What a person calls it. */
@@ -72,6 +86,7 @@ export type ContentTypeInfo = {
   spec: Spec;
   /** Its plugin was removed: the content made stays readable, and nothing new is generated. */
   retired: boolean;
+  generators: GeneratorInfo[];
 };
 
 export type ReviewStatus = "pending" | "approved" | "rejected";
@@ -93,6 +108,13 @@ export type ContentSummary = {
     origin?: Origin;
     specification?: { kind: string; revision: number };
     pipeline?: string;
+    /** The generator that made it: its harness, schema source and ref. */
+    generator?: {
+      harness: string;
+      schema: string;
+      ref: string;
+      spec_revision?: number;
+    };
     expert_sources?: ExpertSources;
     lesson_note?: { id: string; version: number; origin: Origin | null } | null;
   };

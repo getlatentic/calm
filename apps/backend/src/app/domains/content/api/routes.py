@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import NoReturn
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -21,6 +22,7 @@ from app.domains.content.api.schemas import (
     ContentResponse,
     ContentSummary,
     ContentTypeResponse,
+    DefaultGeneratorRequest,
     GenerateContentRequest,
     RegisterTypeRequest,
     RevisionRequest,
@@ -41,6 +43,7 @@ from app.infra.jobs.queue import JobQueue
 from app.shared.auth import ROLE_TEACHER, Actor
 from app.shared.authz import requires
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/content", tags=["content"])
 
 
@@ -112,7 +115,10 @@ async def list_content_types(
     catalogue = build_content_catalogue()
     return [
         ContentTypeResponse.of(
-            definition, spec, retired=await catalogue.retired(db, definition.slug)
+            definition,
+            spec,
+            retired=await catalogue.retired(db, definition.slug),
+            generators=await catalogue.generators_of(db, definition),
         )
         for definition, spec in await catalogue.types(db)
     ]
@@ -151,7 +157,41 @@ async def get_content_type(
         definition, spec = await catalogue.type(db, type), await catalogue.current(db, type)
     except ContentError as error:
         _raise(error)
-    return ContentTypeResponse.of(definition, spec)
+    return ContentTypeResponse.of(
+        definition, spec, generators=await catalogue.generators_of(db, definition)
+    )
+
+
+@router.put("/types/{type}/default-generator", response_model=ContentTypeResponse)
+async def set_default_generator(
+    type: str,
+    body: DefaultGeneratorRequest,
+    actor: Actor = Depends(requires(obj="content_type:*", act="set_default")),
+    db: AsyncSession = Depends(get_db),
+) -> ContentTypeResponse:
+    """Make a generator the one new content of the type is made with.
+
+    Content already made keeps the generator it records. A native pipeline is never switched.
+    """
+    catalogue = build_content_catalogue()
+    try:
+        binding = await catalogue.make_default(
+            db, type, body.level, body.generator, actor.display_name
+        )
+        definition, spec = await catalogue.type(db, type), await catalogue.current(db, type)
+    except ContentError as error:
+        _raise(error)
+    await db.commit()
+    logger.info(
+        "default generator of %s at %s is now %s (by %s)",
+        type,
+        body.level.value,
+        binding.ref,
+        actor.display_name,
+    )
+    return ContentTypeResponse.of(
+        definition, spec, generators=await catalogue.generators_of(db, definition)
+    )
 
 
 @router.get("/types/{type}/specs", response_model=list[SpecResponse])
