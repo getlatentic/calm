@@ -10,10 +10,11 @@
       "Each question has a clear stem that prints every number it asks about, exactly four options keyed A-D and one correct option.",
       "The correct option is the only option that is right by the lesson's own definitions and examples.",
       "No two options of a question say the same thing.",
-      "Each wrong option is a mistake a learner could make with the numbers in the stem; no filler such as 'Both are equal' or 'Cannot be determined'.",
+      "Each wrong option is a mistake a learner could make with the numbers in the stem, written as the answer alone; no filler such as 'Both are equal' or 'Cannot be determined'.",
       "Each of the three wrong options has a short snake_case misconception code naming the specific error a learner who picks it likely holds.",
       "Each question has a difficulty of easy, medium or hard that fits the work it needs.",
-      "The two questions test different parts of the objective and stay strictly within it; keep numbers right for the class's grade."
+      "The two questions test different parts of the objective and stay strictly within it; keep numbers right for the class's grade.",
+      "Numbers, units and amounts are plain text; maths symbols go between $ signs only where a symbol is needed."
     ],
     "unit": "lesson_objective",
     "parts": [
