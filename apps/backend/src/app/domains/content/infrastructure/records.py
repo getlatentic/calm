@@ -26,7 +26,7 @@ from app.domains.experiments.domain.types import ExperimentLifecycleStatus
 from app.domains.experiments.infrastructure.models import Experiment
 from app.shared.json_types import JsonObject
 
-_PROVENANCE_KEYS = ("origin", "specification", "pipeline")
+_PROVENANCE_KEYS = ("origin", "specification", "pipeline", "generator")
 _REVISION_PACK = ArtefactType.POST_CLASS_REVIEW_PACK.value
 
 
@@ -110,6 +110,19 @@ class _ArtefactRecords:
         artefact.review_status = ArtefactReviewStatus.PENDING
         await db.commit()
 
+    async def record_generator(
+        self, db: AsyncSession, content_id: str, generator: JsonObject
+    ) -> None:
+        artefact = (
+            await db.execute(
+                select(Artefact).where(Artefact.artefact_id == content_id).with_for_update()
+            )
+        ).scalar_one_or_none()
+        if artefact is None or "generator" in (artefact.artefact_refs or {}):
+            return
+        artefact.artefact_refs = {**(artefact.artefact_refs or {}), "generator": generator}
+        await db.commit()
+
 
 class SqlAlchemyContentRecords:
     """Every content type, wherever it is stored."""
@@ -146,6 +159,11 @@ class SqlAlchemyContentRecords:
 
     async def mark_changed(self, db: AsyncSession, content_id: str) -> None:
         await self._artefacts.mark_changed(db, content_id)
+
+    async def record_generator(
+        self, db: AsyncSession, content_id: str, generator: JsonObject
+    ) -> None:
+        await self._artefacts.record_generator(db, content_id, generator)
 
     async def concluded(self, db: AsyncSession, plan_version_id: str) -> bool:
         return await is_concluded(db, plan_version_id)

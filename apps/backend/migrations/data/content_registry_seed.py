@@ -12,7 +12,8 @@ import uuid
 import sqlalchemy as sa
 
 from app.domains.artefacts.specifications.seed import seed_specifications
-from app.domains.content.seed import seed_types
+from app.domains.content.domain.generators import GeneratorStatus
+from app.domains.content.seed import seed_generators, seed_types
 from app.domains.content.skill_seed import seed_skills
 
 _TYPES = sa.table(
@@ -47,6 +48,19 @@ _SPECIFICATIONS = sa.table(
     sa.column("created_by"),
 )
 
+_GENERATORS = sa.table(
+    "content_type_generators",
+    sa.column("id", sa.Uuid),
+    sa.column("type_slug"),
+    sa.column("level"),
+    sa.column("harness"),
+    sa.column("schema_source"),
+    sa.column("ref"),
+    sa.column("spec_revision", sa.Integer),
+    sa.column("status"),
+    sa.column("default_key"),
+    sa.column("changed_by"),
+)
 
 _SKILLS = sa.table(
     "content_skills",
@@ -127,6 +141,53 @@ def seed_content_specifications(conn: sa.Connection) -> int:
     return added
 
 
-def seed_content_registry(conn: sa.Connection) -> tuple[int, int, int]:
-    """Seed the types, the skills, then the specifications. Returns how many of each were added."""
-    return seed_content_types(conn), seed_content_skills(conn), seed_content_specifications(conn)
+def seed_content_generators(conn: sa.Connection) -> int:
+    """Insert every built-in generator not already stored. Returns how many were added.
+
+    A stored row keeps its status, so a default someone changed is not put back.
+    """
+    stored = set(
+        conn.execute(
+            sa.select(
+                _GENERATORS.c.type_slug,
+                _GENERATORS.c.level,
+                _GENERATORS.c.harness,
+                _GENERATORS.c.ref,
+            )
+        ).tuples()
+    )
+    taken = set(conn.execute(sa.select(_GENERATORS.c.default_key)).scalars())
+    added = 0
+    for binding in seed_generators():
+        if (binding.type_slug, binding.level.value, binding.harness.value, binding.ref) in stored:
+            continue
+        default_key = f"{binding.type_slug}:{binding.level.value}"
+        is_default = binding.status is GeneratorStatus.DEFAULT and default_key not in taken
+        conn.execute(
+            _GENERATORS.insert().values(
+                id=uuid.uuid4(),
+                type_slug=binding.type_slug,
+                level=binding.level.value,
+                harness=binding.harness.value,
+                schema_source=binding.schema.value,
+                ref=binding.ref,
+                spec_revision=binding.spec_revision,
+                status=(GeneratorStatus.DEFAULT if is_default else GeneratorStatus.AVAILABLE).value,
+                default_key=default_key if is_default else None,
+                changed_by="seed",
+            )
+        )
+        if is_default:
+            taken.add(default_key)
+        added += 1
+    return added
+
+
+def seed_content_registry(conn: sa.Connection) -> tuple[int, int, int, int]:
+    """Seed types, skills, specifications, then generators. Returns how many of each were added."""
+    return (
+        seed_content_types(conn),
+        seed_content_skills(conn),
+        seed_content_specifications(conn),
+        seed_content_generators(conn),
+    )

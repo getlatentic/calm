@@ -74,3 +74,32 @@ class ContentPluginRecord(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
     )
+
+
+class ContentTypeGeneratorRecord(Base):
+    """One generator of a content type at one level. Seeded rows are never overwritten.
+
+    ``default_key`` is the type and level while the row is the default, and NULL otherwise.
+    MySQL allows repeated NULLs in a unique index, so this says "one default for each type and
+    level" without a partial index.
+    """
+
+    __tablename__ = "content_type_generators"
+    __table_args__ = (
+        UniqueConstraint("type_slug", "level", "harness", "ref", name="uq_content_type_generators"),
+        UniqueConstraint("default_key", name="uq_content_type_generators_default"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    type_slug: Mapped[str] = mapped_column(String(64), index=True)
+    level: Mapped[str] = mapped_column(String(16))
+    harness: Mapped[str] = mapped_column(String(32))
+    schema_source: Mapped[str] = mapped_column(String(16))
+    ref: Mapped[str] = mapped_column(String(128))
+    spec_revision: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    status: Mapped[str] = mapped_column(String(16))
+    default_key: Mapped[str | None] = mapped_column(String(96), nullable=True)
+    changed_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    changed_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
+    )

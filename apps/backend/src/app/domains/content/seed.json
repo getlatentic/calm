@@ -40,5 +40,63 @@
       "engine": "mcp",
       "made_from_a_plan_version": true
     }
+  ],
+  "generators": [
+    {
+      "type": "lesson-plan",
+      "level": "class",
+      "harness": "engine",
+      "schema": "spec",
+      "ref": "builtin",
+      "status": "default"
+    },
+    {
+      "type": "lesson-note",
+      "level": "class",
+      "harness": "dspy-pipeline",
+      "schema": "code",
+      "ref": "builtin",
+      "status": "default"
+    },
+    {
+      "type": "class-test",
+      "level": "class",
+      "harness": "dspy-pipeline",
+      "schema": "code",
+      "ref": "builtin",
+      "status": "default"
+    },
+    {
+      "type": "revision-note",
+      "level": "class",
+      "harness": "dspy-pipeline",
+      "schema": "code",
+      "ref": "2026-09-02",
+      "status": "default"
+    },
+    {
+      "type": "revision-note",
+      "level": "class",
+      "harness": "dspy-pipeline",
+      "schema": "code",
+      "ref": "2026-08-25",
+      "status": "available"
+    },
+    {
+      "type": "revision-note",
+      "level": "learner",
+      "harness": "dspy-pipeline",
+      "schema": "code",
+      "ref": "2026-09-02",
+      "status": "default"
+    },
+    {
+      "type": "revision-note",
+      "level": "learner",
+      "harness": "dspy-pipeline",
+      "schema": "code",
+      "ref": "2026-08-25",
+      "status": "available"
+    }
   ]
 }

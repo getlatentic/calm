@@ -1,4 +1,4 @@
-"""Seed the built-in content types, the shipped skills and every kind's seed specification.
+"""Seed the built-in content types, skills, every kind's seed specification and generators.
 
 Invocation::
 
@@ -19,10 +19,11 @@ from migrations.data.content_registry_seed import seed_content_registry
 
 def main() -> int:
     with sync_engine.begin() as conn:
-        types, skills, specifications = seed_content_registry(conn)
+        types, skills, specifications, generators = seed_content_registry(conn)
     print(
         "content registry seed complete: "
-        f"types added = {types}, skills added = {skills}, specs added = {specifications}"
+        f"types added = {types}, skills added = {skills}, specs added = {specifications}, "
+        f"generators added = {generators}"
     )
     return 0
 
