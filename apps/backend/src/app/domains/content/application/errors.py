@@ -9,3 +9,7 @@ from dataclasses import dataclass
 class ContentError(Exception):
     status_code: int
     detail: str
+
+
+class NoGeneratorError(ContentError):
+    """The type has no generator at the level asked for."""

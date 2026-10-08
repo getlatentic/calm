@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.application.specifications import ContentSpecifications
 from app.domains.artefacts.core.domain.specification import ContentSpecification
-from app.domains.content.application.errors import ContentError
+from app.domains.content.application.errors import ContentError, NoGeneratorError
 from app.domains.content.application.generator_store import GeneratorBindings
 from app.domains.content.application.plugin_store import PluginStore
 from app.domains.content.application.skill_library import SkillLibrary
@@ -101,7 +101,7 @@ class ContentCatalogue:
                 status=GeneratorStatus.DEFAULT,
                 spec_revision=spec.revision,
             )
-        raise ContentError(422, f"no_generator:{definition.slug}:{level.value}")
+        raise NoGeneratorError(422, f"no_generator:{definition.slug}:{level.value}")
 
     async def add_generator(
         self,
@@ -171,13 +171,17 @@ class ContentCatalogue:
     async def make_default(
         self, db: AsyncSession, slug: str, level: Level, generator: str, by: str | None
     ) -> GeneratorBinding:
-        """Make an available generator the one used when a request pins none."""
+        """Make an available generator the one used when a request pins none.
+
+        One native pipeline is never made the default in place of another; a plugin may take
+        the default, and a native pipeline may take it back.
+        """
         definition = await self.type(db, slug)
         binding = await self.generator(db, definition, level, generator)
         if binding.status is GeneratorStatus.DEFAULT:
             return binding
         current = await self.generator(db, definition, level)
-        if Harness.DSPY_PIPELINE in (binding.harness, current.harness):
+        if binding.harness is current.harness is Harness.DSPY_PIPELINE:
             raise ContentError(409, f"native_generator_is_locked:{slug}")
         await self._generators.set_default(db, binding, by)
         return binding

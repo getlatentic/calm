@@ -1,0 +1,142 @@
+"""A plugin that implements the lesson note writes parts that are saved as the note's markdown."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.artefacts.core.domain.part_markdown import part_as_markdown
+from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
+from app.domains.content.application.errors import ContentError
+from app.domains.content.application.generation import GenerationChoices
+from app.domains.content.application.kinds import ArtefactContent
+from app.domains.content.application.plugins import PluginInstaller
+from app.domains.content.application.service import ContentService
+from app.domains.content.domain.generators import Harness
+from app.domains.content.domain.types import BuiltIn, Level
+from app.domains.content.infrastructure.catalogue import build_content_catalogue
+from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
+from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
+from app.domains.content.infrastructure.review import LifecycleApprover
+from app.domains.content.infrastructure.wiring import content_kinds
+from app.domains.content.plugins.reader import folder_digest, read_plugin
+from app.domains.content_engine.infrastructure.engine import Request
+from tests.content_engine_support import PLAN, ScriptedWriter, engine_over, seed_lesson
+from tests.test_content_api import _Generator, _Revisions
+
+WRITER = Path(__file__).parents[3] / "plugins" / "lesson-note-writer"
+NOTE = BuiltIn.LESSON_NOTE.value
+
+
+async def _installed(db: AsyncSession) -> None:
+    await seed_lesson(db)
+    plugin, problems = read_plugin(WRITER)
+    assert plugin is not None, problems
+    await PluginInstaller(build_content_catalogue(), SqlAlchemyPlugins()).install(
+        db, plugin, folder_digest(WRITER), "Researcher"
+    )
+
+
+@pytest.mark.asyncio
+async def test_the_shipped_plugin_implements_the_lesson_note_beside_the_pipeline(
+    db: AsyncSession,
+) -> None:
+    await _installed(db)
+    catalogue = build_content_catalogue()
+    definition = await catalogue.type(db, NOTE)
+
+    assert (await catalogue.generator(db, definition, Level.CLASS)).harness is Harness.DSPY_PIPELINE
+    mine = await catalogue.generator(db, definition, Level.CLASS, "lesson-note-writer")
+    assert (mine.harness, mine.spec_revision) == (Harness.ENGINE, 2)
+    assert (await catalogue.current(db, NOTE)).revision == 1
+
+
+@pytest.mark.asyncio
+async def test_a_drafted_note_is_stored_as_a_lesson_note_with_a_markdown_section_for_each_step(
+    db: AsyncSession,
+) -> None:
+    await _installed(db)
+    catalogue = build_content_catalogue()
+    await catalogue.make_default(db, NOTE, Level.CLASS, "lesson-note-writer", "Researcher")
+    step = {
+        "explanation": "A fraction is a part of a whole.",
+        "classwork": [{"question": "What is $\\frac{1}{2}$ of 10?", "answer": "5"}],
+    }
+    writer = ScriptedWriter({"s1": [step], "s2": [step]})
+
+    built = await engine_over(db, writer).build(Request(type=NOTE, plan_version_id=PLAN))
+
+    record = await SqlAlchemyContentRecords().get(db, built.saved_as)
+    assert record is not None
+    assert (record.type, record.kind, record.review_status) == (NOTE, "lesson_note", "pending")
+    assert [s["step_id"] for s in record.manifest["sections"]] == ["s1", "s2"]
+    body = str(record.manifest["sections"][0]["body"])
+    assert body.startswith("#### Explanation\n\nA fraction is a part of a whole.")
+    assert "#### Classwork" in body and "**1.**\n\n**Question.**" in body
+    assert record.provenance["generator"] == {
+        "harness": "engine",
+        "schema": "spec",
+        "ref": "lesson-note-writer",
+        "spec_revision": 2,
+    }
+
+
+@pytest.mark.asyncio
+async def test_generation_goes_to_the_engine_when_a_plugin_is_the_default(
+    db: AsyncSession,
+) -> None:
+    await _installed(db)
+    catalogue = build_content_catalogue()
+    pipeline, engine = _Generator("AT-pipeline"), _Generator("AT-engine")
+    records = SqlAlchemyContentRecords()
+    service = ContentService(
+        catalogue=catalogue,
+        records=records,
+        kinds=content_kinds(records),
+        generators={t.value: pipeline for t in BuiltIn if t is not BuiltIn.LESSON_PLAN},
+        engine_kind=ArtefactContent(LifecycleApprover(), ArtefactRepository()),
+        engine_generator=engine,
+        revisions=_Revisions(),
+    )
+    asked = GenerationChoices(instructions="Keep it short.")
+
+    with pytest.raises(ContentError) as native:
+        await service.check_generation(
+            db, plan_version_id=PLAN, type=NOTE, level=Level.CLASS, choices=asked
+        )
+    assert native.value.detail == "instructions_apply_to_engine_types_only"
+
+    await catalogue.make_default(db, NOTE, Level.CLASS, "lesson-note-writer", "Researcher")
+    await service.check_generation(
+        db, plan_version_id=PLAN, type=NOTE, level=Level.CLASS, choices=asked
+    )
+
+    await catalogue.make_default(db, NOTE, Level.CLASS, "builtin", "Researcher")
+    with pytest.raises(ContentError):
+        await service.check_generation(
+            db, plan_version_id=PLAN, type=NOTE, level=Level.CLASS, choices=asked
+        )
+
+
+def test_a_part_is_set_down_as_headed_markdown_in_the_specs_order() -> None:
+    plugin, _ = read_plugin(WRITER)
+    assert plugin is not None and plugin.spec.parts is not None
+    part = {
+        "worked_examples": [
+            {
+                "problem": "Add $\\frac{1}{4}+\\frac{1}{4}$.",
+                "solution": [{"working": "$\\frac{2}{4}$", "commentary": "Add the tops."}],
+                "answer": "$\\frac{1}{2}$",
+            }
+        ],
+        "explanation": "Fractions share a denominator.",
+    }
+
+    text = part_as_markdown(part, plugin.spec.parts.fields)
+
+    assert text.index("#### Explanation") < text.index("#### Worked examples")
+    assert "**1.**\n\n**Problem.**" in text
+    assert "- $\\frac{2}{4}$ — Add the tops." in text
+    assert "**Answer.**\n\n$\\frac{1}{2}$" in text

@@ -10,7 +10,8 @@ import { Button } from "@/shared/components/ui/Button";
 
 import { problemsOf } from "../lib/problems";
 
-const NATIVE = "A DSPy pipeline from the study is never switched here.";
+const NATIVE =
+  "One DSPy pipeline from the study is never made the default in place of another.";
 
 /** Researcher: for each kind of content, how it can be made and which way new content uses. */
 export function GeneratorsPanel() {
@@ -99,7 +100,7 @@ function GeneratorRow({
       other.status === "default" &&
       other.harness === "dspy-pipeline",
   );
-  const locked = native || defaultIsNative;
+  const locked = native && defaultIsNative;
 
   return (
     <tr className="border-b border-(--line) last:border-b-0">

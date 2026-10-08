@@ -102,6 +102,7 @@ run_seeds: false
 opencode_version: "1.18.32"
 content_plugins: # the folders under plugins/ that every deploy installs or updates
   - lesson-note-engine
+  - lesson-note-writer
   - class-test-engine
   - revision-note-engine
   - lesson-plan-engine

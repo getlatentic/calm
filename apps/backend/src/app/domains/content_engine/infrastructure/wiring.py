@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from app.domains.artefacts.lesson_note.infrastructure.repository import SqlAlchemyLessonNotes
 from app.domains.content.domain.types import BuiltIn
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content_engine.application.content_destination import ContentDestination
 from app.domains.content_engine.application.drafting import DraftingService
+from app.domains.content_engine.application.lesson_note_destination import LessonNoteDestination
 from app.domains.content_engine.application.plan_destination import PlanDestination
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.drafts import SqlAlchemyDrafts
@@ -22,7 +24,10 @@ def build_drafting_service() -> DraftingService:
         lessons=SqlAlchemyLessons(),
         planning=planning,
         content=content,
-        destinations={BuiltIn.LESSON_PLAN.value: PlanDestination(planning)},
+        destinations={
+            BuiltIn.LESSON_PLAN.value: PlanDestination(planning),
+            BuiltIn.LESSON_NOTE.value: LessonNoteDestination(SqlAlchemyLessonNotes()),
+        },
         engine_destination=ContentDestination(content),
         drawings=TexDrawings(),
     )
