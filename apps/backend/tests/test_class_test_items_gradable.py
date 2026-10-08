@@ -15,7 +15,7 @@ from app.domains.assessments.application.diagnostic_service import (
     DiagnosticGenerationService,
 )
 from app.domains.assessments.application.item_reader import ItemToRead
-from app.domains.assessments.domain.item_checks import is_sound
+from app.domains.assessments.domain.item_checks import is_sound, says_what_it_asks
 from app.shared.session_plan_view import LessonPlanObjectiveView
 
 
@@ -161,3 +161,42 @@ def test_an_item_that_fails_the_shape_check_is_never_read() -> None:
     )
 
     assert [item.stem for item in reader.read] == ["one", "two"]
+
+
+def test_a_stem_that_leaves_out_the_numbers_it_asks_about_is_refused() -> None:
+    options = {
+        "A": "4,523; 45,023",
+        "B": "45,023; 4,523",
+        "C": "45,236; 4,523",
+        "D": "4,523; 45,236",
+    }
+    assert not says_what_it_asks(
+        "Arrange the following three numbers from smallest to largest:", options
+    )
+    assert says_what_it_asks("Arrange 45,236; 4,523 and 45,023 from smallest to largest.", options)
+    assert says_what_it_asks(
+        "Arrange 36 million, 3.6 billion and 360 million from smallest.", options
+    )
+    assert says_what_it_asks(
+        "Which of the following lists the numbers in order from largest to smallest?", options
+    )
+    both = {"A": "4,527", "B": "Both numbers are equal", "C": "4,572", "D": "4,257"}
+    assert not says_what_it_asks("Which of the following numbers is larger?", both)
+    assert says_what_it_asks("Which number is larger: 4,527 or 4,572?", both)
+    assert says_what_it_asks("Which of the following numbers is the greatest?", _SOUND)
+    embedded = "Which is true?\n\nA) 3,456 is larger than 2,987\nB) 2,987 is larger than 3,456"
+    assert not says_what_it_asks(embedded, {"A": "x", "B": "y", "C": "z", "D": "w"})
+
+
+def test_the_pipeline_draws_again_for_an_item_whose_stem_names_no_numbers() -> None:
+    options = {"A": "1", "B": "2", "C": "3", "D": "4"}
+    bare = _item("Arrange the following numbers from smallest to largest:", options)
+    whole = _item("Arrange 3, 1 and 2 from smallest to largest.", options)
+    generator = _Draws([bare, bare], [whole, _item("Arrange 9, 7 and 8 from smallest.", options)])
+
+    payloads = _payloads(generator)
+
+    assert [p["stem"] for p in payloads] == [
+        "Arrange 3, 1 and 2 from smallest to largest.",
+        "Arrange 9, 7 and 8 from smallest.",
+    ]

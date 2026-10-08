@@ -25,7 +25,7 @@ from app.domains.assessments.application.item_reader import (
     ItemToRead,
     reads_as_keyed,
 )
-from app.domains.assessments.domain.item_checks import is_sound
+from app.domains.assessments.domain.item_checks import is_sound, says_what_it_asks
 from app.domains.content_engine.domain.draft import Draft, DraftError
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.shared.json_types import JsonObject, JsonValue
@@ -67,6 +67,8 @@ def _problems(where: str, item: DiagnosticMCQItem) -> list[str]:
     found: list[str] = []
     if not is_sound(item.options, item.correct_option):
         found.append(f"{where}: the options must differ and the correct option must be one of A-D")
+    if not says_what_it_asks(item.stem, item.options):
+        found.append(f"{where}: print the numbers the question is about in the stem")
     if sorted(item.distractor_misconceptions) != wrong:
         found.append(
             f"{where}: give a misconception code for each wrong option: {', '.join(wrong)}"
