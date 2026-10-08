@@ -16,3 +16,7 @@ the learner's revision note is written to correct it.
   - Right: `numerator_denominator_swapped`, `fraction_equal_one_misconception`.
 - Give the same error the same code in both questions on the objective. The learner's
   misconception for the objective is the code they pick most often.
+- Draw a wrong option from the numbers in the stem, or from the answer a specific error gives.
+  Never bring in a number the stem does not hold, and never use a filler option such as "Both
+  are equal", "Cannot be determined" or "All of the above". Use "Both are equal" only when
+  the two numbers really are equal and that is the misconception being tested.
