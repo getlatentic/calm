@@ -9,11 +9,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.artefact_revision.application.service import ChatRecord, RevisionRecord
 from app.domains.artefacts.core.application.ports import Approval
 from app.domains.content.application.catalogue import ContentCatalogue
-from app.domains.content.application.errors import ContentError
+from app.domains.content.application.errors import ContentError, NoGeneratorError
 from app.domains.content.application.generation import ContentGenerator, GenerationChoices
 from app.domains.content.application.kinds import ContentKind
 from app.domains.content.application.records import ContentItem, ContentRecord, ContentRecords
 from app.domains.content.application.review import Revisions
+from app.domains.content.domain.generators import GeneratorBinding, Harness
 from app.domains.content.domain.types import BuiltIn, ContentTypeDefinition, Engine, Level
 from app.shared.concluded import ConcludedLessonError
 from app.shared.json_types import JsonObject
@@ -48,8 +49,11 @@ class ContentService:
     def _kind(self, record: ContentRecord) -> ContentKind:
         return self._kinds.get(record.type, self._engine_kind)
 
-    def _generator(self, definition: ContentTypeDefinition) -> ContentGenerator | None:
-        if definition.engine is Engine.MCP:
+    def _generator(
+        self, definition: ContentTypeDefinition, binding: GeneratorBinding
+    ) -> ContentGenerator | None:
+        """The engine builds what its generator is, and any engine type; else the type's own."""
+        if definition.engine is Engine.MCP or binding.harness is Harness.ENGINE:
             return self._engine_generator
         return self._generators.get(definition.slug)
 
@@ -97,11 +101,8 @@ class ContentService:
         level: Level,
         choices: GenerationChoices,
     ) -> ContentItem:
-        generator = await self._generator_for(
+        generator, binding = await self._generator_for(
             db, plan_version_id=plan_version_id, type=type, level=level, choices=choices
-        )
-        binding = await self._catalogue.generator(
-            db, await self._catalogue.type(db, type), level, choices.pipeline
         )
         content_id = await generator.generate(
             db, plan_version_id=plan_version_id, type=type, level=level, choices=choices
@@ -123,6 +124,14 @@ class ContentService:
             db, plan_version_id=plan_version_id, type=type, level=level, choices=choices
         )
 
+    def _refuse_what_the_type_never_makes(
+        self, definition: ContentTypeDefinition, level: Level, choices: GenerationChoices
+    ) -> None:
+        """Say what the type's own generator says about a level it has no generator for."""
+        native = self._generators.get(definition.slug)
+        if native is not None:
+            native.check(level, choices)
+
     async def _generator_for(
         self,
         db: AsyncSession,
@@ -131,20 +140,24 @@ class ContentService:
         type: str,
         level: Level,
         choices: GenerationChoices,
-    ) -> ContentGenerator:
+    ) -> tuple[ContentGenerator, GeneratorBinding]:
         definition = await self._catalogue.type(db, type)
         if choices.made() and not definition.is_(BuiltIn.REVISION_NOTE):
             raise ContentError(422, "generation_choices_apply_to_the_revision_note_only")
-        if choices.instructions and definition.engine is not Engine.MCP:
-            raise ContentError(422, "instructions_apply_to_engine_types_only")
         await self._refuse_if_concluded(db, plan_version_id)
         await self._refuse_a_second_class_pack(db, plan_version_id, definition, level)
-        generator = self._generator(definition)
+        try:
+            binding = await self._catalogue.generator(db, definition, level, choices.pipeline)
+        except NoGeneratorError:
+            self._refuse_what_the_type_never_makes(definition, level, choices)
+            raise
+        if choices.instructions and binding.harness is not Harness.ENGINE:
+            raise ContentError(422, "instructions_apply_to_engine_types_only")
+        generator = self._generator(definition, binding)
         if generator is None or not definition.made_from_a_plan_version:
             raise ContentError(422, f"{definition.slug}_is_not_generated_from_a_plan_version")
         generator.check(level, choices)
-        await self._catalogue.generator(db, definition, level, choices.pipeline)
-        return generator
+        return generator, binding
 
     async def approve(
         self,
