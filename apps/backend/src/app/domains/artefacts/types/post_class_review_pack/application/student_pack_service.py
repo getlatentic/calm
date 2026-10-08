@@ -27,6 +27,9 @@ from app.domains.artefacts.core.domain.types import (
 )
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import get_plan_row
+from app.domains.artefacts.types.post_class_review_pack.application.errors import (
+    StudentPackGenerationError,
+)
 from app.domains.artefacts.types.post_class_review_pack.application.generation_roles import (
     BaseReviewPackGenerator,
     ReviewPackPersonaliser,
@@ -35,20 +38,20 @@ from app.domains.artefacts.types.post_class_review_pack.application.grounding im
     ApprovedLessonNotes,
     Grounding,
     chosen_grounding,
-    recorded_grounding,
+    written_grounding,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.learner_inputs import (
+    learner_inputs,
 )
 from app.domains.artefacts.types.post_class_review_pack.application.learner_names import (
     learner_names,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.learner_state_input import (
-    to_session_signals,
-    to_spec_objective_state,
 )
 from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
     review_pack_manifest_to_sections,
 )
 from app.domains.artefacts.types.post_class_review_pack.application.pack_inputs import (
     PackInputs,
+    base_pack_id,
     materialise_pack,
 )
 from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
@@ -73,7 +76,6 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pa
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.learner_state.application.service import LearnerStateService
-from app.domains.learners.models import LearnerProfile
 from app.domains.replay.application.recorder import replay_context
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
@@ -82,10 +84,6 @@ from app.shared.session_plan_view import SessionPlanView
 class MissingPackStudent(TypedDict):
     student_id: str
     full_name: str
-
-
-class StudentPackGenerationError(Exception):
-    """Raised when a student's pack cannot be generated."""
 
 
 class StudentPackGenerationService:
@@ -125,9 +123,8 @@ class StudentPackGenerationService:
 
     async def _learner_grounding(self, db: AsyncSession, class_pack: Artefact) -> Grounding:
         """A learner's note is grounded as the class note it adapts; else by the study's rule."""
-        recorded = await recorded_grounding(self.lesson_notes, db, class_pack.artefact_refs)
-        return recorded or await chosen_grounding(
-            self.lesson_notes, db, class_pack.plan_version_id, ExpertSources.LESSON_NOTE
+        return await written_grounding(
+            self.lesson_notes, db, class_pack.artefact_refs, class_pack.plan_version_id
         )
 
     async def generate_for_student(
@@ -140,45 +137,9 @@ class StudentPackGenerationService:
         class_pack = await self._approved_class_pack(db, plan_version_id)
         grounding = await self._learner_grounding(db, class_pack)
         session_plan, sources = await self._inputs.lesson_inputs(db, plan_version, grounding)
-
-        student_profile = (
-            (
-                await db.execute(
-                    select(LearnerProfile).where(LearnerProfile.student_id == student_id)
-                )
-            )
-            .scalars()
-            .first()
+        learner = await learner_inputs(
+            db, self.learner_state_service, student_id=student_id, plan_version_id=plan_version_id
         )
-        if student_profile is None:
-            raise StudentPackGenerationError("student_not_found")
-
-        submission = (
-            (
-                await db.execute(
-                    select(ExitTicketSubmission)
-                    .where(ExitTicketSubmission.student_id == student_id)
-                    .where(ExitTicketSubmission.plan_version_id == plan_version_id)
-                    .order_by(ExitTicketSubmission.created_at.desc())
-                )
-            )
-            .scalars()
-            .first()
-        )
-        if submission is None:
-            raise StudentPackGenerationError("diagnostic_not_found")
-
-        learner_state = self.learner_state_service.build(
-            student_id=student_id,
-            student_profile=student_profile,
-            diagnostic_id=submission.diagnostic_id,
-            diagnostic_results=submission.results,
-        )
-        spec_states = {
-            objective.lesson_objective_id: to_spec_objective_state(objective)
-            for objective in learner_state.objective_states
-        }
-
         specification = await self._inputs.specification(db)
         with replay_context(
             kind="student_pack",
@@ -191,11 +152,11 @@ class StudentPackGenerationService:
                 base_sections=review_pack_manifest_to_sections(
                     PostClassReviewPack.model_validate(class_pack.manifest)
                 ),
-                learner_states=spec_states,
-                base_pack_id=f"c3-base:{plan_version_id}",
+                learner_states=learner.states,
+                base_pack_id=base_pack_id(plan_version_id),
                 focal_learner_id=student_id,
                 policy=PERSONALISED_REVIEW_PACK_POLICY,
-                session_signals=to_session_signals(learner_state),
+                session_signals=learner.signals,
                 sources=sources,
                 specification=specification,
             )
@@ -209,12 +170,8 @@ class StudentPackGenerationService:
             student_id=student_id,
             review_status=ArtefactReviewStatus.PENDING,
             artefact_refs=self._provenance(specification, grounding),
-            # The learner's band per objective (remediate / reinforce / extend),
-            # so the student's revision note can explain how it was pitched.
-            personalisation_bands={
-                objective.lesson_objective_id: objective.band
-                for objective in learner_state.objective_states
-            },
+            # So the student's revision note can explain how it was pitched.
+            personalisation_bands=learner.bands,
         )
         await db.commit()
         await db.refresh(artefact)

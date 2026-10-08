@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.lesson_note.application.service import LessonNoteError
 from app.domains.artefacts.lesson_note.infrastructure.wiring import build_lesson_note_service
-from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (
+from app.domains.artefacts.types.post_class_review_pack.application.errors import (
     StudentPackGenerationError,
 )
 from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import ExpertSources

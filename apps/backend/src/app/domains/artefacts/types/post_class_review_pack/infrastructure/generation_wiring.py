@@ -98,11 +98,21 @@ def build_base_review_pack_generator(
     """Build the live base review-pack generator."""
     collaborators = collaborators or live_section_collaborators()
     return GenerateBaseReviewPack(
-        # The teacher's drawings travel as their source, as they did for the rated notes.
-        request_builder=BaseReviewPackRequestBuilder(figures="source"),
+        request_builder=class_note_requests(),
         generator=collaborators.generator,
         finalise=_finalise(collaborators, validator),
     )
+
+
+def class_note_requests() -> BaseReviewPackRequestBuilder:
+    """How a class revision note's request is built when the pipeline writes or checks it."""
+    # The teacher's drawings travel as their source, as they did for the rated notes.
+    return BaseReviewPackRequestBuilder(figures="source")
+
+
+def live_finalise(pipeline: ReviewPackPipeline) -> FinaliseReviewPack:
+    """The checks and bounded repair of one pipeline version, over the configured model."""
+    return _finalise(live_section_collaborators(pipeline), None)
 
 
 def build_review_pack_personaliser(

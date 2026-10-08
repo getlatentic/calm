@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 
 from app.db.session import AsyncSessionLocal
-from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (
+from app.domains.artefacts.types.post_class_review_pack.application.errors import (
     StudentPackGenerationError,
 )
 from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (

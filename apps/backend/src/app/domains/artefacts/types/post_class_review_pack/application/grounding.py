@@ -94,3 +94,14 @@ async def recorded_grounding(
     )
     note = await notes.get(db, note_id) if isinstance(note_id, str) else None
     return Grounding(ExpertSources(recorded), note)
+
+
+async def written_grounding(
+    notes: ApprovedLessonNotes,
+    db: AsyncSession,
+    refs: Mapping[str, object] | None,
+    plan_version_id: str,
+) -> Grounding:
+    """The grounding a revision note records; the newest approved note where it records none."""
+    recorded = await recorded_grounding(notes, db, refs)
+    return recorded or await chosen_grounding(notes, db, plan_version_id, ExpertSources.LESSON_NOTE)
