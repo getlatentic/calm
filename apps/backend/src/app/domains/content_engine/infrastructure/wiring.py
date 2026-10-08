@@ -18,6 +18,9 @@ from app.domains.content_engine.infrastructure.drafts import SqlAlchemyDrafts
 from app.domains.content_engine.infrastructure.drawings import TexDrawings
 from app.domains.content_engine.infrastructure.lessons import SqlAlchemyLessons
 from app.domains.content_engine.infrastructure.planning import LessonPlanning
+from app.domains.content_engine.infrastructure.revision_note_destination import (
+    RevisionNoteDestination,
+)
 
 
 def build_drafting_service() -> DraftingService:
@@ -31,6 +34,7 @@ def build_drafting_service() -> DraftingService:
         destinations={
             BuiltIn.LESSON_PLAN.value: PlanDestination(planning),
             BuiltIn.LESSON_NOTE.value: LessonNoteDestination(SqlAlchemyLessonNotes()),
+            BuiltIn.REVISION_NOTE.value: RevisionNoteDestination(),
             BuiltIn.CLASS_TEST.value: ClassTestDestination(
                 ClassTestMaterials(), ApprovedLessonNoteText(), DspyItemReader()
             ),

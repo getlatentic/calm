@@ -153,6 +153,8 @@ class ContentService:
             raise
         if choices.instructions and binding.harness is not Harness.ENGINE:
             raise ContentError(422, "instructions_apply_to_engine_types_only")
+        if choices.sources and binding.harness is Harness.ENGINE:
+            raise ContentError(422, "sources_apply_to_the_pipeline_only")
         generator = self._generator(definition, binding)
         if generator is None or not definition.made_from_a_plan_version:
             raise ContentError(422, f"{definition.slug}_is_not_generated_from_a_plan_version")
