@@ -118,7 +118,7 @@ def add_discovery_tools(
                         "made_from": "plan_version_id"
                         if t.made_from_a_plan_version
                         else "session_id",
-                        "draftable": service.drafts(t),
+                        "draftable": await service.drafts(db, t),
                     }
                     for t, spec in await catalogue().types(db)
                 ]

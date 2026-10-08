@@ -23,6 +23,7 @@ from app.domains.content.infrastructure.review import LifecycleApprover
 from app.domains.content.infrastructure.wiring import content_kinds
 from app.domains.content.plugins.reader import folder_digest, read_plugin
 from app.domains.content_engine.infrastructure.engine import Request
+from app.domains.content_engine.infrastructure.wiring import build_drafting_service
 from tests.content_engine_support import PLAN, ScriptedWriter, engine_over, seed_lesson
 from tests.test_content_api import _Generator, _Revisions
 
@@ -140,3 +141,17 @@ def test_a_part_is_set_down_as_headed_markdown_in_the_specs_order() -> None:
     assert "**1.**\n\n**Problem.**" in text
     assert "- $\\frac{2}{4}$ — Add the tops." in text
     assert "**Answer.**\n\n$\\frac{1}{2}$" in text
+
+
+@pytest.mark.asyncio
+async def test_the_note_is_draftable_only_while_a_plugin_is_its_default(db: AsyncSession) -> None:
+    await _installed(db)
+    catalogue = build_content_catalogue()
+    note = await catalogue.type(db, NOTE)
+    drafting = build_drafting_service()
+
+    assert not await drafting.drafts(db, note)
+    await catalogue.make_default(db, NOTE, Level.CLASS, "lesson-note-writer", "Researcher")
+    assert await drafting.drafts(db, note)
+    await catalogue.make_default(db, NOTE, Level.CLASS, "builtin", "Researcher")
+    assert not await drafting.drafts(db, note)

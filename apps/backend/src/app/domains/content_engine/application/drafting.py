@@ -16,7 +16,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.errors import ContentError
-from app.domains.content.domain.types import ContentTypeDefinition, Engine
+from app.domains.content.domain.generators import Harness
+from app.domains.content.domain.types import ContentTypeDefinition, Engine, Level
 from app.domains.content_engine.application.draft_view import DraftView
 from app.domains.content_engine.application.drafting_ports import (
     ContentStore,
@@ -249,13 +250,18 @@ class DraftingService:
             raise DraftError(f"the plugin that added {slug!r} has been removed")
         return definition
 
-    def drafts(self, definition: ContentTypeDefinition) -> bool:
-        """Whether the type is drafted with these tools."""
+    async def drafts(self, db: AsyncSession, definition: ContentTypeDefinition) -> bool:
+        """Whether a new draft of the type can be started with these tools now.
+
+        The type needs a destination, and its default generator must be the engine's: a native
+        pipeline default makes the type's content itself.
+        """
         try:
             self._destination(definition)
-        except DraftError:
+            binding = await self._catalogue.generator(db, definition, Level.CLASS)
+        except (DraftError, ContentError):
             return False
-        return True
+        return binding.harness is Harness.ENGINE
 
     def _destination(self, definition: ContentTypeDefinition) -> Destination:
         if definition.engine is Engine.MCP:
