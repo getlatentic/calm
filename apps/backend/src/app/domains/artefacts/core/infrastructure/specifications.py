@@ -34,13 +34,18 @@ def _specification(row: ContentSpecificationRecord) -> ContentSpecification:
 
 
 class SqlAlchemyContentSpecifications:
-    """Reads the highest revision of each kind."""
+    """Reads the highest revision of each kind among the type's own specs.
+
+    A spec that belongs to a plugin's generator takes a revision number of the kind but is never
+    its current one; it is read by its number.
+    """
 
     async def current(self, db: AsyncSession, kind: str) -> ContentSpecification:
         row = (
             await db.execute(
                 select(ContentSpecificationRecord)
                 .where(ContentSpecificationRecord.kind == kind)
+                .where(ContentSpecificationRecord.generator.is_(None))
                 .order_by(ContentSpecificationRecord.revision.desc())
                 .limit(1)
             )
@@ -67,6 +72,7 @@ class SqlAlchemyContentSpecifications:
                 ContentSpecificationRecord.kind,
                 func.max(ContentSpecificationRecord.revision).label("revision"),
             )
+            .where(ContentSpecificationRecord.generator.is_(None))
             .group_by(ContentSpecificationRecord.kind)
             .subquery()
         )
@@ -88,13 +94,18 @@ class SqlAlchemyContentSpecifications:
             await db.execute(
                 select(ContentSpecificationRecord)
                 .where(ContentSpecificationRecord.kind == kind)
+                .where(ContentSpecificationRecord.generator.is_(None))
                 .order_by(ContentSpecificationRecord.revision)
             )
         ).scalars()
         return [_specification(row) for row in rows]
 
     async def add_revision(
-        self, db: AsyncSession, specification: ContentSpecification, created_by: str | None
+        self,
+        db: AsyncSession,
+        specification: ContentSpecification,
+        created_by: str | None,
+        generator: str | None = None,
     ) -> ContentSpecification:
         latest = (
             await db.execute(
@@ -104,6 +115,6 @@ class SqlAlchemyContentSpecifications:
             )
         ).scalar_one_or_none()
         record = {**specification.to_record(), "revision": (latest or 0) + 1}
-        db.add(ContentSpecificationRecord(**record, created_by=created_by))
+        db.add(ContentSpecificationRecord(**record, generator=generator, created_by=created_by))
         await db.commit()
         return ContentSpecification.from_record(record)

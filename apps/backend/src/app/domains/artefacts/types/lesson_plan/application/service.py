@@ -377,6 +377,7 @@ class LessonPlanApplicationService:
         owner_teacher_id: uuid.UUID | None = None,
         source_type: str = "manual",
         original_document_attachment_id: str | None = None,
+        generator: JsonObject | None = None,
     ) -> PlanGenerateResponse:
         """Persist a hand-entered teacher lesson plan as a new draft version.
 
@@ -423,14 +424,19 @@ class LessonPlanApplicationService:
                 session_context,
                 GeneratedLessonPlan(
                     session_plan=session_plan,
-                    run_metadata=(
-                        {
-                            "source": "manual_entry",
-                            "original_document": {"attachment_id": original_document_attachment_id},
-                        }
-                        if original_document_attachment_id
-                        else {"source": "manual_entry"}
-                    ),
+                    run_metadata={
+                        "source": "manual_entry",
+                        **(
+                            {
+                                "original_document": {
+                                    "attachment_id": original_document_attachment_id
+                                }
+                            }
+                            if original_document_attachment_id
+                            else {}
+                        ),
+                        **({"generator": generator} if generator is not None else {}),
+                    },
                 ),
                 created_by=teacher_id,
                 source_type=source_type,

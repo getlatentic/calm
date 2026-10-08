@@ -4,9 +4,6 @@
   "description": "What kind of material an artefact plugin adds to the app.",
   "type": "object",
   "required": [
-    "type",
-    "label",
-    "audience",
     "spec"
   ],
   "additionalProperties": false,
@@ -135,6 +132,55 @@
         "uniqueItems": true
       },
       "description": "The tools of each server in mcp.json the writer may use."
+    },
+    "implements": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+      "maxLength": 64,
+      "description": "The slug of a content type that exists. The plugin adds a generator for it instead of a type."
     }
-  }
+  },
+  "oneOf": [
+    {
+      "required": [
+        "type",
+        "label",
+        "audience"
+      ],
+      "not": {
+        "required": [
+          "implements"
+        ]
+      }
+    },
+    {
+      "required": [
+        "implements"
+      ],
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "type"
+            ]
+          },
+          {
+            "required": [
+              "label"
+            ]
+          },
+          {
+            "required": [
+              "audience"
+            ]
+          },
+          {
+            "required": [
+              "made_from_a_plan_version"
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

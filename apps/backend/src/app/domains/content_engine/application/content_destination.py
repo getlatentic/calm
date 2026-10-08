@@ -25,7 +25,9 @@ class ContentDestination:
     def preview(self, draft: Draft) -> JsonObject:
         return {"content_type": draft.type, "sections": draft.sections()}
 
-    async def save(self, db: AsyncSession, draft: Draft, spec: ContentSpecification) -> str:
+    async def save(
+        self, db: AsyncSession, draft: Draft, spec: ContentSpecification, generator: JsonObject
+    ) -> str:
         if draft.plan_version_id is None:
             raise DraftError(f"{draft.type} is made from a plan version")
         manifest: JsonObject = {
@@ -45,6 +47,7 @@ class ContentDestination:
             refs={
                 **specification_ref(spec),
                 "origin": "generated",
+                "generator": generator,
                 "engine": {"draft_id": draft.draft_id},
             },
         )

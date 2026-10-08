@@ -80,6 +80,7 @@ class InMemoryPlanning:
     def __init__(self) -> None:
         self.saved: list[tuple[str, JsonObject, str | None]] = []
         self.source_types: list[str] = []
+        self.generators: list[JsonObject] = []
         #: The plans saved, by plan ID, each at its latest version.
         self.plans: dict[str, tuple[str, JsonObject]] = {}
         self.revised: list[JsonObject] = []
@@ -102,7 +103,13 @@ class InMemoryPlanning:
         return PlanRecord(plan_id, LESSON, version_id, lesson, sections)
 
     async def revise(
-        self, db: AsyncSession, plan_id: str, session_id: str, content: JsonObject
+        self,
+        db: AsyncSession,
+        plan_id: str,
+        session_id: str,
+        content: JsonObject,
+        *,
+        generator: JsonObject,
     ) -> str:
         issues = await self.issues(db, session_id, content, strict=True)
         if issues:
@@ -111,6 +118,7 @@ class InMemoryPlanning:
         if split_plan(saved) == split_plan(content):
             return version_id
         self.revised.append(content)
+        self.generators.append(generator)
         self.plans[plan_id] = (f"LPV-REVISED-{len(self.revised)}", content)
         return self.plans[plan_id][0]
 
@@ -129,12 +137,14 @@ class InMemoryPlanning:
         author: str | None,
         *,
         source_type: str,
+        generator: JsonObject,
     ) -> str:
         issues = await self.issues(db, session_id, content)
         if issues:
             raise PlanRefusedError(issues)
         self.saved.append((session_id, content, author))
         self.source_types.append(source_type)
+        self.generators.append(generator)
         self.plans[f"LP-IMPORTED-{len(self.saved)}"] = (f"LPV-IMPORTED-{len(self.saved)}", content)
         return f"LPV-IMPORTED-{len(self.saved)}"
 

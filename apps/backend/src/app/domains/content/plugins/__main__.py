@@ -81,9 +81,7 @@ def main(argv: list[str]) -> int:
         plugin, _ = _read(Path(arguments.target))
         if plugin is None:
             return 1
-        print(
-            f"{plugin.manifest.name}: valid ({plugin.definition.slug}, {len(plugin.skills)} skills)"
-        )
+        print(f"{plugin.manifest.name}: valid ({plugin.slug}, {len(plugin.skills)} skills)")
         return 0
     return asyncio.run(_run(arguments.command, getattr(arguments, "target", "")))
 

@@ -74,12 +74,22 @@ class Planning(Protocol):
         author: str | None,
         *,
         source_type: str,
+        generator: JsonObject,
     ) -> str:
-        """Save ``content`` as a new draft plan version of ``source_type``. Returns its ID."""
+        """Save ``content`` as a new draft plan version of ``source_type``, made by ``generator``.
+
+        Returns its ID.
+        """
         ...
 
     async def revise(
-        self, db: AsyncSession, plan_id: str, session_id: str, content: JsonObject
+        self,
+        db: AsyncSession,
+        plan_id: str,
+        session_id: str,
+        content: JsonObject,
+        *,
+        generator: JsonObject,
     ) -> str:
         """Save ``content`` as the next draft version of the plan. Returns its ID."""
         ...

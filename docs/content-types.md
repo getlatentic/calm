@@ -263,6 +263,14 @@ A type can have more than one generator. `content_type_generators` holds one row
 
 Each generated item records the generator in `provenance.generator` (`harness`, `schema`, `ref`, and `spec_revision` for the engine).
 
+### Add a generator to a type
+
+A plugin's `artefact.json` has `type` (a new slug) or `implements` (a slug that exists), never both. A plugin with `implements` has no `label`, `audience` or `made_from_a_plan_version`. Only the lesson plan accepts a generator today (`TAKES_GENERATORS`).
+
+Installing stores the plugin's spec under the plugin's name (`content_specifications.generator`), so the type's own current spec does not change. The generator is `available`, never the default. The spec may change the skills and the requirements. It may not change `unit`, `parts` or `lesson_parts`, and it is class level only. `ContentCatalogue.make_default` makes a generator the default, and a new draft is written to the default generator's spec. A default generator cannot be removed; make another the default first.
+
+A lesson plan version records its generator in `run_metadata.generator`, and a plan item shows it as `provenance.generator`. Engine content records it in `artefact_refs.generator`. A draft's `spec_revision` names the plugin's spec.
+
 ## Code
 
 | Part | Path |

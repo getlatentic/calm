@@ -7,6 +7,7 @@ lookup and the plan's saving are in memory, as in the plan import tests.
 from __future__ import annotations
 
 import copy
+from pathlib import Path
 
 import pytest
 from mcp import Client
@@ -25,6 +26,11 @@ from app.domains.artefacts.types.lesson_plan.domain.plan_sections import (
 from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_service import (
     SessionPlanValidatorService,
 )
+from app.domains.content.application.plugins import PluginInstaller
+from app.domains.content.domain.types import Level
+from app.domains.content.infrastructure.catalogue import build_content_catalogue
+from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
+from app.domains.content.plugins.reader import read_plugin
 from app.domains.content_engine.infrastructure.engine import (
     Engine,
     EngineIncompleteError,
@@ -44,8 +50,10 @@ from tests.plan_import_support import (
     plan_server,
     seed_types,
 )
+from tests.plugin_folder import implementing_plan as _implementing
 
 pytestmark = pytest.mark.asyncio
+PLAN_SLUG = "lesson-plan"
 OBJECTIVE = "cur_obj01"
 OBJECTIVE_TEXT = "add fractions with a common denominator"
 
@@ -290,3 +298,28 @@ async def test_a_plan_that_does_not_exist_cannot_be_revised(db: AsyncSession) ->
         await _engine(db, planning, _Writer({})).build(
             Request(PLAN_TYPE, session_id=LESSON, content_id="LP-NO-SUCH-PLAN")
         )
+
+
+async def test_a_plan_records_the_generator_whose_spec_it_was_written_to(
+    db: AsyncSession, tmp_path: Path
+) -> None:
+    await seed_types(db)
+    catalogue = build_content_catalogue()
+    own = await catalogue.current(db, PLAN_SLUG)
+    plugin, problems = read_plugin(_implementing(tmp_path / "p", own))
+    assert plugin is not None, problems
+    installer = PluginInstaller(catalogue, SqlAlchemyPlugins())
+    installed = await installer.install(db, plugin, "digest", "Researcher")
+    planning = InMemoryPlanning()
+
+    await _engine(db, planning, _Writer(SECTIONS)).build(Request(PLAN_TYPE, session_id=LESSON))
+    assert planning.generators[-1] == {"harness": "engine", "schema": "spec", "ref": "builtin",
+                                       "spec_revision": own.revision}  # fmt: skip
+
+    await catalogue.make_default(db, PLAN_SLUG, Level.CLASS, "plan-writer", "Researcher")
+    writer = _Writer(SECTIONS)
+    await _engine(db, planning, writer).build(Request(PLAN_TYPE, session_id=LESSON))
+    assert writer.draft["spec_revision"] == installed.spec_revision
+    assert planning.generators[-1] == {"harness": "engine", "schema": "spec",
+                                       "ref": "plan-writer",
+                                       "spec_revision": installed.spec_revision}  # fmt: skip

@@ -85,6 +85,8 @@ class Destination(Protocol):
         """What the draft would save as, from the parts written so far."""
         ...
 
-    async def save(self, db: AsyncSession, draft: Draft, spec: ContentSpecification) -> str:
-        """Save the finished draft. Returns what it is saved as."""
+    async def save(
+        self, db: AsyncSession, draft: Draft, spec: ContentSpecification, generator: JsonObject
+    ) -> str:
+        """Save the finished draft, recording its generator. Returns what it is saved as."""
         ...

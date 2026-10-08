@@ -384,6 +384,7 @@ async def _plan_versions(db, *statuses: PlanVersionStatus) -> None:  # type: ign
                 plan_id="P-LP",
                 source_type="manual" if number == 1 else "revised",
                 session_plan={"title": f"version {number}", "lesson_plan_objectives": []},
+                run_metadata={"generator": {"ref": "plan-writer"}} if number == 2 else None,
                 status=status,
                 approved_at=datetime(2026, 9, 1, tzinfo=timezone.utc)
                 if status == PlanVersionStatus.APPROVED
@@ -406,7 +407,7 @@ async def test_a_lesson_plan_is_content_found_through_any_of_its_versions(db) ->
     assert [record.content_id for record in found] == ["P-LP"]
     assert (plan.record.version, plan.record.review_status) == (2, "pending")
     assert plan.record.plan_version_id == "LPV-LP2"
-    assert plan.record.provenance == {"origin": "teacher"}
+    assert plan.record.provenance == {"origin": "teacher", "generator": {"ref": "plan-writer"}}
     assert plan.content == {"title": "version 2", "lesson_plan_objectives": []}
 
 

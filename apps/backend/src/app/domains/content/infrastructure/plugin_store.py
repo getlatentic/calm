@@ -21,6 +21,7 @@ def _revision(row: ContentPluginRecord) -> PluginRevision:
         spec_revision=row.spec_revision,
         status=PluginStatus(row.status),
         installed_by=row.installed_by,
+        implements=row.implements,
     )
 
 
@@ -36,7 +37,10 @@ class SqlAlchemyPlugins:
 
     async def of_type(self, db: AsyncSession, type_slug: str) -> PluginRevision | None:
         row = await db.scalar(
-            select(ContentPluginRecord).where(ContentPluginRecord.type_slug == type_slug).limit(1)
+            select(ContentPluginRecord)
+            .where(ContentPluginRecord.type_slug == type_slug)
+            .where(ContentPluginRecord.implements.is_(False))
+            .limit(1)
         )
         return await self.latest(db, row.name) if row is not None else None
 
@@ -95,6 +99,7 @@ class SqlAlchemyPlugins:
             spec_revision=revision.spec_revision,
             status=revision.status.value,
             installed_by=revision.installed_by,
+            implements=revision.implements,
             files=dict(files) if files is not None else None,
         )
         db.add(row)
