@@ -49,6 +49,8 @@
   .label { color: var(--accent); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; }
   .field-name { font-size: 12px; font-weight: 600; color: var(--muted); margin: 8px 0 2px; }
   .item { border-left: 3px solid var(--line); padding-left: 10px; margin: 8px 0; }
+  .card > .item { border-left: 0; padding-left: 0; margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); }
+  .item > .label { margin: 0 0 2px; }
   .options { list-style: none; padding: 0; margin: 6px 0; }
   .options li { padding: 4px 8px; border-radius: 8px; margin: 2px 0; }
   .options li.correct { background: var(--panel); color: var(--good); font-weight: 600; }
@@ -198,11 +200,26 @@
     if (data !== null && typeof data === "object") { const box = element("div"); fields(box, data, specsOf(spec, data), here); return tag(box, here); }
     return tag(markdown(data), here);
   }
+  function isEmpty(data) {
+    if (data === null || data === undefined || data === "") return true;
+    if (Array.isArray(data)) return data.length === 0;
+    return typeof data === "object" && Object.keys(data).length === 0;
+  }
   function fields(parent, object, specs, here) {
     inOrder(object, specs).forEach((name) => {
       const data = object[name];
-      if (data === null || data === undefined || name === "id") return;
+      if (name === "id" || isEmpty(data)) return;
+      if ((name === "type" || name === "kind") && typeof data === "string") {
+        parent.append(element("div", "label", title(data)));
+        return;
+      }
       const spec = (specs || []).find((field) => field.name === name);
+      if (name === "source_refs" && Array.isArray(data) && data.every((entry) => typeof entry === "string")) {
+        const chips = element("div", "chips");
+        data.forEach((entry) => chips.append(element("span", "", entry)));
+        parent.append(element("div", "field-name", "Sources"), chips);
+        return;
+      }
       parent.append(element("div", "field-name", title(name)), value(data, spec, inside(here, name)));
     });
   }

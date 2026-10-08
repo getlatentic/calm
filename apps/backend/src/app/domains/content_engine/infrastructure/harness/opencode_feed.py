@@ -2,7 +2,8 @@
 
 OpenCode reports each part of a message as it changes. A text part grows by deltas and is
 done when it has an end time; a tool part goes from pending to completed or failed. The
-user's own message arrives as events too, and is left out.
+user's own message arrives as events too, and is left out. The model's reasoning is a part of
+its own: its deltas arrive as text, but it is kept apart from the agent's reply as ``thinking``.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from app.domains.content_engine.infrastructure import tap as taps
+from app.domains.content_engine.infrastructure.harness.opencode_observation import observation
 from app.domains.content_engine.infrastructure.tap import Tap
 from app.shared.json_types import JsonObject
 
@@ -47,6 +49,8 @@ class Feed:
     _texts: dict[str, str] = field(default_factory=dict)
     _message_of: dict[str, str] = field(default_factory=dict)
     _said: set[str] = field(default_factory=set)
+    _reasoning: set[str] = field(default_factory=set)
+    _thoughts: dict[str, str] = field(default_factory=dict)
     _tools: set[str] = field(default_factory=set)
 
     async def take(self, event: JsonObject) -> None:
@@ -83,6 +87,13 @@ class Feed:
                 await self._say(part_id)
             elif text:
                 await self._send("partial", {"part_id": part_id, "text": text})
+        elif kind == "reasoning":
+            self._reasoning.add(part_id)
+            self._texts.pop(part_id, None)
+            if part_id not in self._said:
+                self._thoughts[part_id] = str(part.get("text") or self._thoughts.get(part_id, ""))
+            if _object(part.get("time")).get("end") is not None:
+                await self._think(part_id)
         elif kind == "tool":
             await self._tool(part, part_id)
         elif kind == "step-finish":
@@ -91,6 +102,11 @@ class Feed:
     async def _delta(self, properties: JsonObject) -> None:
         part_id, message_id = str(properties.get("partID")), str(properties.get("messageID"))
         if self._roles.get(message_id) == "user" or properties.get("field") != "text":
+            return
+        if part_id in self._reasoning:
+            self._thoughts[part_id] = self._thoughts.get(part_id, "") + str(
+                properties.get("delta") or ""
+            )
             return
         if part_id in self._said:
             return
@@ -109,7 +125,9 @@ class Feed:
         shown |= _detail(name, given)
         if status in ("completed", "error") and part_id not in self._tools:
             self._tools.add(part_id)
-            await self._send("tool", {"tool": name, "status": status, **shown})
+            found = observation(name, state)
+            observed = {"observed": found} if found else {}
+            await self._send("tool", {"tool": name, "status": status, **shown, **observed})
         elif status in ("pending", "running"):
             await self._send("working_on", {"tool": name, **shown})
 
@@ -120,7 +138,15 @@ class Feed:
         self._said.add(part_id)
         await self._send("agent_text", {"part_id": part_id, "text": text})
 
+    async def _think(self, part_id: str) -> None:
+        text = self._thoughts.pop(part_id, "").strip()
+        if text and part_id not in self._said:
+            self._said.add(part_id)
+            await self._send("thinking", {"part_id": part_id, "text": text})
+
     async def _flush(self, message_id: str | None = None) -> None:
         for part_id in list(self._texts):
             if message_id is None or self._message_of.get(part_id) == message_id:
                 await self._say(part_id)
+        for part_id in list(self._thoughts):
+            await self._think(part_id)

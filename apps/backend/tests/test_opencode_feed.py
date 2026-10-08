@@ -59,6 +59,48 @@ async def _feed(*events: JsonObject) -> _Heard:
     return heard
 
 
+async def test_reasoning_is_kept_apart_from_the_reply_though_its_deltas_arrive_as_text() -> None:
+    done = {
+        "id": "r1",
+        "messageID": "a1",
+        "type": "reasoning",
+        "text": "Plan it.",
+        "time": {"end": 1},
+    }
+    heard = await _feed(
+        _message("a1", "assistant"),
+        _part({"id": "r1", "messageID": "a1", "type": "reasoning", "text": ""}),
+        _delta("a1", "r1", "Plan "),
+        _delta("a1", "r1", "it."),
+        _part(done),
+        _part(done),
+        _part({"id": "p1", "messageID": "a1", "type": "text", "text": ""}),
+        _delta("a1", "p1", "Done."),
+        _part({"id": "p1", "messageID": "a1", "type": "text", "text": "Done.", "time": {"end": 2}}),
+        _part({"id": "s1", "messageID": "a1", "type": "step-finish"}),
+    )
+
+    said = [(event.kind, event.data["text"]) for event in heard.events if "text" in event.data]
+    assert ("thinking", "Plan it.") in said
+    assert said.count(("thinking", "Plan it.")) == 1
+    assert [text for kind, text in said if kind == "agent_text"] == ["Done."]
+    assert all("Plan" not in str(e.data) for e in heard.events if e.kind == "partial")
+
+
+async def test_reasoning_that_never_ends_is_kept_when_the_session_goes_idle() -> None:
+    heard = await _feed(
+        _message("a1", "assistant"),
+        _part({"id": "r1", "messageID": "a1", "type": "reasoning", "text": ""}),
+        _delta("a1", "r1", "Half a thought."),
+        {
+            "type": "session.status",
+            "properties": {"sessionID": SESSION, "status": {"type": "idle"}},
+        },
+    )
+
+    assert [e.data["text"] for e in heard.events if e.kind == "thinking"] == ["Half a thought."]
+
+
 async def test_text_is_shown_as_it_grows_and_kept_once_when_it_is_done() -> None:
     heard = await _feed(
         _message("u1", "user"),
