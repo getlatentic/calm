@@ -71,12 +71,14 @@ class PlanDestination:
     def preview(self, draft: Draft) -> JsonObject:
         return _assembled(draft).content
 
-    async def save(self, db: AsyncSession, draft: Draft, spec: ContentSpecification) -> str:
+    async def save(
+        self, db: AsyncSession, draft: Draft, spec: ContentSpecification, generator: JsonObject
+    ) -> str:
         plan = _assembled(draft)
         try:
             if draft.saved_as is not None:
                 return await self._planning.revise(
-                    db, draft.saved_as, _session(draft), plan.content
+                    db, draft.saved_as, _session(draft), plan.content, generator=generator
                 )
             return await self._planning.save(
                 db,
@@ -84,6 +86,7 @@ class PlanDestination:
                 plan.content,
                 draft.author,
                 source_type=DOCUMENT_IMPORT if draft.source else GENERATED,
+                generator=generator,
             )
         except PlanRefusedError as error:
             lines = issue_lines(error.issues, plan.places)

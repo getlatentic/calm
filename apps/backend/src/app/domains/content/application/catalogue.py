@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -176,6 +177,18 @@ class ContentCatalogue:
         if binding.status is not GeneratorStatus.DEFAULT:
             await self._generators.set_default(db, binding, by)
         return binding
+
+    async def generator_of_spec(
+        self, db: AsyncSession, definition: ContentTypeDefinition, revision: int
+    ) -> GeneratorBinding:
+        """The generator whose spec is the type's revision: a plugin's, else the type's own."""
+        registered = await self._generators.of(db, definition.slug, Level.CLASS)
+        owner = [b for b in registered if b.spec_revision == revision]
+        if owner:
+            return owner[0]
+        own = [b for b in registered if b.spec_revision is None and b.schema is SchemaSource.SPEC]
+        base = own[0] if own else await self.generator(db, definition, Level.CLASS)
+        return replace(base, spec_revision=revision)
 
     async def drafting_spec(self, db: AsyncSession, slug: str) -> ContentSpecification:
         """The spec a new draft of the type is written to: the default generator's, else current."""

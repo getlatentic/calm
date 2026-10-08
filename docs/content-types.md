@@ -266,6 +266,8 @@ A plugin's `artefact.json` has `type` (a new slug) or `implements` (a slug that 
 
 Installing stores the plugin's spec under the plugin's name (`content_specifications.generator`), so the type's own current spec does not change. The generator is `available`, never the default. The spec may change the skills and the requirements. It may not change `unit`, `parts` or `lesson_parts`, and it is class level only. `ContentCatalogue.make_default` makes a generator the default, and a new draft is written to the default generator's spec. A default generator cannot be removed; make another the default first.
 
+A lesson plan version records its generator in `run_metadata.generator`, and a plan item shows it as `provenance.generator`. Engine content records it in `artefact_refs.generator`. A draft's `spec_revision` names the plugin's spec.
+
 ## Code
 
 | Part | Path |

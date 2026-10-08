@@ -3,12 +3,10 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.domain.generators import GeneratorStatus, Harness
@@ -18,36 +16,15 @@ from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.plugins.reader import folder_digest, read_plugin
 from tests.content_engine_support import PARTS, seed_lesson
-from tests.plugin_folder import rewrite_artefact, write_plugin
+from tests.plugin_folder import implementing_plan, rewrite_artefact, write_plugin
 
 pytestmark = pytest.mark.asyncio
 
 PLAN = BuiltIn.LESSON_PLAN.value
-SPEC_FIELDS = (
-    "material", "audience", "levels", "structure", "requirements", "adaptable",
-    "unit", "parts", "lesson_parts",
-)  # fmt: skip
 
 
 def _installer() -> PluginInstaller:
     return PluginInstaller(build_content_catalogue(), SqlAlchemyPlugins())
-
-
-def _implementing(folder: Path, own: ContentSpecification, **spec: Any) -> Path:
-    """A plugin folder that implements the lesson plan with the plan's own shape."""
-    write_plugin(folder, "plan-writer", "unused")
-    record = own.to_record()
-
-    def change(artefact: dict[str, Any]) -> None:
-        for key in ("type", "label", "audience"):
-            del artefact[key]
-        artefact["implements"] = PLAN
-        artefact["spec"] = {**{k: record[k] for k in SPEC_FIELDS if record[k] is not None}, **spec}
-        artefact["servers"] = {}
-
-    rewrite_artefact(folder, change)
-    (folder / "mcp.json").unlink()
-    return folder
 
 
 async def _install(db: AsyncSession, folder: Path) -> PluginRevision:
@@ -63,7 +40,9 @@ async def test_installing_a_generator_keeps_the_types_spec_and_default(
     catalogue = build_content_catalogue()
     own = await catalogue.current(db, PLAN)
 
-    recorded = await _install(db, _implementing(tmp_path / "p", own, requirements=["Be brief."]))
+    recorded = await _install(
+        db, implementing_plan(tmp_path / "p", own, requirements=["Be brief."])
+    )
 
     assert (await catalogue.current(db, PLAN)).revision == own.revision
     assert [s.revision for s in await catalogue.history(db, PLAN)][-1] == own.revision
@@ -90,7 +69,7 @@ async def test_a_generator_may_not_change_the_types_schemas_or_level(
 ) -> None:
     await seed_lesson(db)
     own = await build_content_catalogue().current(db, PLAN)
-    folder = _implementing(tmp_path / "p", own, parts=PARTS)
+    folder = implementing_plan(tmp_path / "p", own, parts=PARTS)
     with pytest.raises(ContentError) as changed:
         await _install(db, folder)
     assert changed.value.status_code == 422
@@ -101,7 +80,7 @@ async def test_a_generator_may_not_change_the_types_schemas_or_level(
 async def test_a_type_that_takes_no_generator_refuses_one(db: AsyncSession, tmp_path: Path) -> None:
     await seed_lesson(db)
     own = await build_content_catalogue().current(db, PLAN)
-    folder = _implementing(tmp_path / "p", own)
+    folder = implementing_plan(tmp_path / "p", own)
     rewrite_artefact(folder, lambda a: a.update(implements=BuiltIn.LESSON_NOTE.value))
     with pytest.raises(ContentError) as refused:
         await _install(db, folder)
@@ -114,7 +93,7 @@ async def test_an_update_changes_the_spec_and_removing_retires_the_generator(
     await seed_lesson(db)
     catalogue = build_content_catalogue()
     own = await catalogue.current(db, PLAN)
-    folder = _implementing(tmp_path / "p", own, requirements=["Be brief."])
+    folder = implementing_plan(tmp_path / "p", own, requirements=["Be brief."])
     first = await _install(db, folder)
 
     rewrite_artefact(folder, lambda a: a["spec"].update(requirements=["Be thorough."]))
@@ -140,7 +119,9 @@ async def test_a_new_draft_is_written_to_the_default_generators_spec(
     await seed_lesson(db)
     catalogue = build_content_catalogue()
     own = await catalogue.current(db, PLAN)
-    installed = await _install(db, _implementing(tmp_path / "p", own, requirements=["Be brief."]))
+    installed = await _install(
+        db, implementing_plan(tmp_path / "p", own, requirements=["Be brief."])
+    )
 
     assert (await catalogue.drafting_spec(db, PLAN)).revision == own.revision
 

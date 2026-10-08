@@ -91,6 +91,7 @@ class LessonPlanning:
         author: str | None,
         *,
         source_type: str,
+        generator: JsonObject,
     ) -> str:
         try:
             saved = await lesson_plan_service(db).create_manual(
@@ -98,6 +99,7 @@ class LessonPlanning:
                 session_plan_content=content,
                 teacher_id=author,
                 source_type=source_type,
+                generator=generator,
             )
         except PlanValidationError as error:
             detail = error.detail
@@ -110,7 +112,13 @@ class LessonPlanning:
         return saved.version_id
 
     async def revise(
-        self, db: AsyncSession, plan_id: str, session_id: str, content: JsonObject
+        self,
+        db: AsyncSession,
+        plan_id: str,
+        session_id: str,
+        content: JsonObject,
+        *,
+        generator: JsonObject,
     ) -> str:
         context = await build_session_context(db, session_id)
         row = await get_plan_row(db, plan_or_version_id=plan_id)
@@ -130,6 +138,6 @@ class LessonPlanning:
             plan_id=plan_id,
             revised_session_plan=checked.session_plan,
             parent_version_id=version.version_id,
-            run_metadata={"revised_by": "engine"},
+            run_metadata={"revised_by": "engine", "generator": generator},
         )
         return revised.version_id

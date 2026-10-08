@@ -46,7 +46,14 @@ def _record(versions: list[PlanVersion]) -> ContentRecord:
         version=len(versions),
         review_status="approved" if latest.status == PlanVersionStatus.APPROVED else "pending",
         created_at=latest.created_at,
-        provenance={"origin": origin} if origin else {},
+        provenance={
+            **({"origin": origin} if origin else {}),
+            **(
+                {"generator": made_by}
+                if (made_by := (latest.run_metadata or {}).get("generator"))
+                else {}
+            ),
+        },
         manifest=latest.session_plan or {},
         read_only=any(version.concluded_at is not None for version in versions),
     )

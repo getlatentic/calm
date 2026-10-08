@@ -178,7 +178,11 @@ class DraftingService:
         if issues:
             raise DraftError("fix these first: " + "; ".join(issues))
         destination = await self._destination_of(db, draft)
-        draft.submitted(await destination.save(db, draft, await self._draft_spec(db, draft)))
+        spec = await self._draft_spec(db, draft)
+        generator = await self._catalogue.generator_of_spec(
+            db, await self._draftable(db, draft.type), spec.revision
+        )
+        draft.submitted(await destination.save(db, draft, spec, generator.provenance()))
         await self._drafts.save(db, draft)
         await db.commit()
         if draft.saved_as is None:
