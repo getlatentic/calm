@@ -16,7 +16,10 @@ class PluginStore(Protocol):
     async def latest(self, db: AsyncSession, name: str) -> PluginRevision | None: ...
 
     async def of_type(self, db: AsyncSession, type_slug: str) -> PluginRevision | None:
-        """The latest revision of the plugin that added the type, if a plugin did."""
+        """The latest revision of the plugin that added the type, if a plugin did.
+
+        A plugin that only implements the type is not the one that added it.
+        """
         ...
 
     async def all_latest(self, db: AsyncSession) -> list[PluginRevision]:

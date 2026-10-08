@@ -26,6 +26,8 @@ class PluginRevision:
     spec_revision: int
     status: PluginStatus
     installed_by: str | None = None
+    #: The plugin adds a generator to ``type_slug``, which another source registered.
+    implements: bool = False
 
     @property
     def installed(self) -> bool:

@@ -13,6 +13,7 @@ from app.domains.content.application.generator_store import GeneratorBindings
 from app.domains.content.application.plugin_store import PluginStore
 from app.domains.content.application.skill_library import SkillLibrary
 from app.domains.content.application.type_registry import ContentTypes
+from app.domains.content.domain.generator_contract import refuse_unfit_spec
 from app.domains.content.domain.generators import (
     GeneratorBinding,
     GeneratorStatus,
@@ -101,6 +102,104 @@ class ContentCatalogue:
             )
         raise ContentError(422, f"no_generator:{definition.slug}:{level.value}")
 
+    async def add_generator(
+        self,
+        db: AsyncSession,
+        slug: str,
+        generator: str,
+        fields: Mapping[str, object],
+        created_by: str | None,
+    ) -> GeneratorBinding:
+        """Store a plugin's spec for the type and register the generator that builds from it.
+
+        The spec must keep what the type's stored shape needs. The generator is available and
+        never the default; a person makes it the default.
+        """
+        definition = await self.type(db, slug)
+        specification = specification_for(
+            definition, {**fields, "kind": definition.kind, "revision": 0}, engine_type=False
+        )
+        try:
+            refuse_unfit_spec(slug, await self.current(db, slug), specification)
+        except ValueError as error:
+            raise ContentError(422, f"invalid_generator:{error}") from error
+        await self.skills_of(db, specification)
+        stored = await self._specifications.add_revision(db, specification, created_by, generator)
+        binding = GeneratorBinding(
+            type_slug=slug,
+            level=Level.CLASS,
+            harness=Harness.ENGINE,
+            schema=SchemaSource.SPEC,
+            ref=generator,
+            status=GeneratorStatus.AVAILABLE,
+            spec_revision=stored.revision,
+        )
+        await self._generators.add(db, binding, created_by)
+        return binding
+
+    async def update_generator(
+        self,
+        db: AsyncSession,
+        slug: str,
+        generator: str,
+        fields: Mapping[str, object] | None,
+        by: str | None,
+    ) -> int:
+        """Bring a plugin's generator up to date; ``fields`` is a changed spec, if it changed.
+
+        Returns the spec revision the generator builds from.
+        """
+        binding = await self._generator_of(db, slug, generator)
+        revision = binding.spec_revision or 0
+        if fields is not None:
+            definition = await self.type(db, slug)
+            specification = specification_for(
+                definition, {**fields, "kind": definition.kind, "revision": 0}, engine_type=False
+            )
+            try:
+                refuse_unfit_spec(slug, await self.current(db, slug), specification)
+            except ValueError as error:
+                raise ContentError(422, f"invalid_generator:{error}") from error
+            await self.skills_of(db, specification)
+            revision = (
+                await self._specifications.add_revision(db, specification, by, generator)
+            ).revision
+        await self._generators.set_spec_revision(db, binding, revision, by)
+        return revision
+
+    async def make_default(
+        self, db: AsyncSession, slug: str, level: Level, generator: str, by: str | None
+    ) -> GeneratorBinding:
+        """Make an available generator the one used when a request pins none."""
+        definition = await self.type(db, slug)
+        binding = await self.generator(db, definition, level, generator)
+        if binding.status is not GeneratorStatus.DEFAULT:
+            await self._generators.set_default(db, binding, by)
+        return binding
+
+    async def drafting_spec(self, db: AsyncSession, slug: str) -> ContentSpecification:
+        """The spec a new draft of the type is written to: the default generator's, else current."""
+        definition = await self.type(db, slug)
+        binding = await self.generator(db, definition, Level.CLASS)
+        if binding.schema is SchemaSource.SPEC and binding.spec_revision is not None:
+            return await self.revision(db, slug, binding.spec_revision)
+        return await self.current(db, slug)
+
+    async def retire_generator(
+        self, db: AsyncSession, slug: str, generator: str, by: str | None
+    ) -> None:
+        """Stop offering a plugin's generator. The default cannot be retired."""
+        binding = await self._generator_of(db, slug, generator)
+        if binding.status is GeneratorStatus.DEFAULT:
+            raise ContentError(409, f"generator_is_default:{slug}:{generator}")
+        await self._generators.retire(db, binding, by)
+
+    async def _generator_of(self, db: AsyncSession, slug: str, generator: str) -> GeneratorBinding:
+        found = [b for b in await self._generators.of(db, slug, Level.CLASS) if b.ref == generator]
+        if not found:
+            raise ContentError(404, f"unknown_generator:{slug}:{generator}")
+        return found[0]
+
     async def exists(self, db: AsyncSession, slug: str) -> bool:
         return await self._types.get(db, slug) is not None
 
@@ -188,12 +287,16 @@ class ContentCatalogue:
 
 
 def specification_for(
-    definition: ContentTypeDefinition, record: Mapping[str, object]
+    definition: ContentTypeDefinition, record: Mapping[str, object], *, engine_type: bool = True
 ) -> ContentSpecification:
-    """The spec ``record`` describes, if it is valid and fits the type."""
+    """The spec ``record`` describes, if it is valid and, for an engine type, fits the type.
+
+    A generator's spec is checked against the type's contract instead (``engine_type=False``).
+    """
     try:
         specification = ContentSpecification.from_record(record)
-        definition.check(specification)
+        if engine_type:
+            definition.check(specification)
     except (KeyError, TypeError, ValueError) as error:
         raise ContentError(422, f"invalid_spec:{error}") from error
     return specification

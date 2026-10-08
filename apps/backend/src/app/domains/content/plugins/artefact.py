@@ -9,13 +9,25 @@ from pathlib import Path
 from app.domains.content.plugins.problems import Problem
 
 _KEYS = frozenset(
-    {"type", "label", "audience", "made_from_a_plan_version", "spec", "skills", "servers"}
+    {
+        "type",
+        "implements",
+        "label",
+        "audience",
+        "made_from_a_plan_version",
+        "spec",
+        "skills",
+        "servers",
+    }
 )
 
 
 @dataclass(frozen=True)
 class ArtefactFile:
-    type: str
+    #: The slug of the type the plugin adds; none when it implements a type instead.
+    type: str | None
+    #: The slug of the existing type the plugin adds a generator to.
+    implements: str | None
     label: str
     audience: str
     made_from_a_plan_version: bool
@@ -53,6 +65,24 @@ def _object(value: object) -> dict[str, object] | None:
     return {str(key): item for key, item in value.items()} if isinstance(value, dict) else None
 
 
+def _what_it_adds(file: str, record: dict[str, object]) -> list[Problem]:
+    """A plugin adds a type, or implements one that exists, and says so with one field."""
+    if "implements" in record:
+        extra = sorted({"type", "label", "audience", "made_from_a_plan_version"} & set(record))
+        found = [
+            Problem(file, f"{key} is not a field of a plugin that implements a type")
+            for key in extra
+        ]
+        if _text(record["implements"]) is None:
+            found.append(Problem(file, "implements is the slug of a type that exists"))
+        return found
+    return [
+        Problem(file, f"{field} is a non-empty string")
+        for field in ("type", "label", "audience")
+        if _text(record.get(field)) is None
+    ]
+
+
 def read_artefact(folder: Path, relative: str) -> tuple[ArtefactFile | None, list[Problem]]:
     """The artefact file at ``relative`` in ``folder``, and everything wrong with it."""
     file = relative.removeprefix("./")
@@ -70,12 +100,10 @@ def read_artefact(folder: Path, relative: str) -> tuple[ArtefactFile | None, lis
 
 def _artefact(file: str, record: dict[str, object]) -> tuple[ArtefactFile | None, list[Problem]]:
     problems = [Problem(file, f"{key} is not a field here") for key in sorted(set(record) - _KEYS)]
-    text = {field: _text(record.get(field)) for field in ("type", "label", "audience")}
-    problems += [
-        Problem(file, f"{field} is a non-empty string")
-        for field, value in text.items()
-        if value is None
-    ]
+    problems += _what_it_adds(file, record)
+    text = {
+        field: _text(record.get(field)) for field in ("type", "implements", "label", "audience")
+    }
     skills, servers = _strings(record.get("skills", [])), _tools(record.get("servers", {}))
     spec = _object(record.get("spec"))
     if skills is None:
@@ -87,9 +115,10 @@ def _artefact(file: str, record: dict[str, object]) -> tuple[ArtefactFile | None
     if problems or skills is None or servers is None or spec is None:
         return None, problems
     return ArtefactFile(
-        type=str(text["type"]),
-        label=str(text["label"]),
-        audience=str(text["audience"]),
+        type=text["type"],
+        implements=text["implements"],
+        label=text["label"] or "",
+        audience=text["audience"] or "",
         made_from_a_plan_version=bool(record.get("made_from_a_plan_version", True)),
         spec=spec,
         skills=tuple(skills),

@@ -264,7 +264,7 @@ class DraftingService:
     ) -> ContentSpecification:
         try:
             if revision is None:
-                return await self._catalogue.current(db, definition.slug)
+                return await self._catalogue.drafting_spec(db, definition.slug)
             return await self._catalogue.revision(db, definition.slug, revision)
         except ContentError as error:
             raise DraftError(error.detail) from error

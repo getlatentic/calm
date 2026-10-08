@@ -15,10 +15,22 @@ from app.domains.content.plugins.manifest import PluginManifest
 @dataclass(frozen=True)
 class Plugin:
     manifest: PluginManifest
-    definition: ContentTypeDefinition
-    #: The spec as written, its skills pinned at revision 1 until they are installed.
+    #: The type the plugin adds; none when it implements a type that exists.
+    definition: ContentTypeDefinition | None
+    #: The slug of the type the plugin adds a generator to.
+    implements: str | None
+    #: The spec as written, its skills pinned at revision 1 until they are installed. For a
+    #: plugin that implements a type its kind is a placeholder: installing sets the type's.
     spec: ContentSpecification
     skills: tuple[Skill, ...]
     servers: tuple[McpServerRef, ...]
     #: Every file of the folder by its path, as text, so a run can copy them.
     files: Mapping[str, str]
+
+    @property
+    def slug(self) -> str:
+        """The type the plugin adds, or the one it implements."""
+        if self.definition is not None:
+            return self.definition.slug
+        assert self.implements is not None
+        return self.implements

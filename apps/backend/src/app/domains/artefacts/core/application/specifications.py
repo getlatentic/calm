@@ -10,7 +10,7 @@ from app.domains.artefacts.core.domain.specification import ContentSpecification
 
 
 class ContentSpecifications(Protocol):
-    """The stored specifications; the highest revision of a kind is its current one."""
+    """The stored specifications; the highest revision of a kind's own specs is its current one."""
 
     async def current(self, db: AsyncSession, kind: str) -> ContentSpecification: ...
 
@@ -23,7 +23,14 @@ class ContentSpecifications(Protocol):
     async def history(self, db: AsyncSession, kind: str) -> list[ContentSpecification]: ...
 
     async def add_revision(
-        self, db: AsyncSession, specification: ContentSpecification, created_by: str | None
+        self,
+        db: AsyncSession,
+        specification: ContentSpecification,
+        created_by: str | None,
+        generator: str | None = None,
     ) -> ContentSpecification:
-        """Store ``specification`` as the kind's next revision; its own number is ignored."""
+        """Store ``specification`` as the kind's next revision; its own number is ignored.
+
+        A ``generator`` names the plugin it belongs to; such a revision is never the current one.
+        """
         ...

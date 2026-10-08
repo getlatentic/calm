@@ -103,6 +103,25 @@ def _skills(
     return tuple(found), problems
 
 
+def _slug(artefact: ArtefactFile) -> str:
+    return artefact.type or artefact.implements or ""
+
+
+def _definition(artefact: ArtefactFile) -> ContentTypeDefinition | None:
+    """The type a plugin adds; none for a plugin that implements a type that exists."""
+    if artefact.type is None:
+        return None
+    return ContentTypeDefinition(
+        slug=artefact.type,
+        kind=ContentTypeDefinition.kind_for(artefact.type),
+        label=artefact.label,
+        audience=Audience(artefact.audience),
+        engine=Engine.MCP,
+        made_from_a_plan_version=artefact.made_from_a_plan_version,
+        position=0,
+    )
+
+
 def _specification(
     manifest: PluginManifest,
     artefact: ArtefactFile,
@@ -111,24 +130,18 @@ def _specification(
 ) -> tuple[ContentTypeDefinition | None, ContentSpecification | None, list[Problem]]:
     """The type and spec the artefact file describes, refused as the API would refuse them."""
     try:
-        definition = ContentTypeDefinition(
-            slug=artefact.type,
-            kind=ContentTypeDefinition.kind_for(artefact.type),
-            label=artefact.label,
-            audience=Audience(artefact.audience),
-            engine=Engine.MCP,
-            made_from_a_plan_version=artefact.made_from_a_plan_version,
-            position=0,
-        )
+        definition = _definition(artefact)
+        kind = definition.kind if definition else ContentTypeDefinition.kind_for(_slug(artefact))
         record = {
             **artefact.spec,
-            "kind": definition.kind,
+            "kind": kind,
             "revision": 1,
             "skills": [skill.ref().to_record() for skill in skills],
             "mcp": [server.to_record() for server in servers],
         }
         spec = ContentSpecification.from_record(record)
-        definition.check(spec)
+        if definition is not None:
+            definition.check(spec)
     except (KeyError, TypeError, ValueError, SkillRefError) as error:
         return None, None, [Problem(manifest.artefact_file, f"spec: {error}")]
     return definition, spec, []
@@ -149,9 +162,9 @@ def read_plugin(folder: Path) -> tuple[Plugin | None, list[Problem]]:
     definition, spec, faults = _specification(manifest, artefact, skills, servers)
     files, more = read_files(folder)
     problems += faults + more
-    if errors_in(problems) or definition is None or spec is None:
+    if errors_in(problems) or spec is None:
         return None, problems
-    return Plugin(manifest, definition, spec, skills, servers, files), problems
+    return Plugin(manifest, definition, artefact.implements, spec, skills, servers, files), problems
 
 
 def _plugin_paths(folder: Path) -> list[Path]:
