@@ -1,0 +1,182 @@
+"""A plugin that implements the class test writes the questions grading reads."""
+
+from __future__ import annotations
+
+import shutil
+import uuid
+from pathlib import Path
+
+import pytest
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import LessonPlan
+from app.domains.assessments.application.item_reader import ItemToRead
+from app.domains.content.application.errors import ContentError
+from app.domains.content.application.plugins import PluginInstaller
+from app.domains.content.domain.types import BuiltIn, Level
+from app.domains.content.infrastructure.catalogue import build_content_catalogue
+from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
+from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
+from app.domains.content.plugins.reader import folder_digest, read_plugin
+from app.domains.content_engine.infrastructure import wiring
+from app.domains.content_engine.infrastructure.engine import (
+    EngineIncompleteError,
+    EngineRefusedError,
+    Request,
+)
+from app.domains.curriculum.models.exit_tickets import ExitTicketItem
+from app.domains.teaching.models.syllabus import LessonPeriod
+from tests.content_engine_support import PLAN, ScriptedWriter, engine_over, seed_lesson
+from tests.plugin_folder import rewrite_artefact
+
+WRITER = Path(__file__).parents[3] / "plugins" / "class-test-writer"
+TEST = BuiltIn.CLASS_TEST.value
+
+
+def _question(stem: str, correct: str = "A") -> dict[str, object]:
+    wrong = [letter for letter in "ABCD" if letter != correct]
+    return {
+        "stem": stem,
+        "options": {"a": "3/4", "b": "3/8", "c": "1/4", "d": "2/4"},
+        "correct_option": correct,
+        "distractors": [
+            {"option": letter, "misconception_code": f"error_{letter.lower()}"} for letter in wrong
+        ],
+        "difficulty": "easy",
+    }
+
+
+class _Reader:
+    def __init__(self, answer: set[str]) -> None:
+        self.answer = answer
+        self.seen: list[ItemToRead] = []
+
+    async def correct_options(self, item: ItemToRead) -> set[str]:
+        self.seen.append(item)
+        return self.answer
+
+
+async def _installed(db: AsyncSession, monkeypatch: pytest.MonkeyPatch, reader: _Reader) -> None:
+    monkeypatch.setattr(wiring, "DspyItemReader", lambda: reader)
+    await seed_lesson(db)
+    period = uuid.uuid4()
+    db.add_all(
+        [
+            LessonPeriod(
+                id=period, scheme_of_work_id=uuid.uuid4(), period_number=1, subtopic_id="sub-1"
+            ),
+            LessonPlan(
+                plan_id="P-ENGINE-1",
+                lesson_period_id=period,
+                title="Adding fractions",
+                subject="Mathematics",
+                track="General",
+                grade="JSS1",
+            ),
+        ]
+    )
+    await db.flush()
+    plugin, problems = read_plugin(WRITER)
+    assert plugin is not None, problems
+    catalogue = build_content_catalogue()
+    await PluginInstaller(catalogue, SqlAlchemyPlugins()).install(
+        db, plugin, folder_digest(WRITER), "Researcher"
+    )
+    await catalogue.make_default(db, TEST, Level.CLASS, "class-test-writer", "Researcher")
+
+
+@pytest.mark.asyncio
+async def test_the_questions_are_stored_as_the_rows_grading_reads(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    reader = _Reader({"A"})
+    await _installed(db, monkeypatch, reader)
+    writer = ScriptedWriter(
+        {
+            "lop01": [
+                {"questions": [_question("What is 1/4 + 2/4?"), _question("What is 1/8 + 2/8?")]}
+            ]
+        }
+    )
+
+    built = await engine_over(db, writer).build(Request(type=TEST, plan_version_id=PLAN))
+
+    rows = (
+        (await db.execute(select(ExitTicketItem).where(ExitTicketItem.plan_version_id == PLAN)))
+        .scalars()
+        .all()
+    )
+    assert sorted(row.stem for row in rows) == ["What is 1/4 + 2/4?", "What is 1/8 + 2/8?"]
+    first = rows[0]
+    assert first.lesson_objective_id == "lop01" and first.subtopic_id == "sub-1"
+    assert sorted(first.options) == ["A", "B", "C", "D"]
+    assert sorted(first.option_misconceptions or {}) == sorted(
+        letter for letter in "ABCD" if letter != first.correct_option
+    )
+    assert len(reader.seen) == 2 and reader.seen[0].objective_text.startswith("Add fractions")
+    record = await SqlAlchemyContentRecords().get(db, built.saved_as)
+    assert record is not None and (record.type, record.kind) == (TEST, "diagnostic")
+    assert record.provenance["generator"] == {
+        "harness": "engine",
+        "schema": "spec",
+        "ref": "class-test-writer",
+        "spec_revision": 2,
+    }
+
+
+@pytest.mark.asyncio
+async def test_a_question_a_second_reader_finds_two_answers_to_is_sent_back(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await _installed(db, monkeypatch, _Reader({"A", "B"}))
+    writer = ScriptedWriter(
+        {
+            "lop01": [
+                {"questions": [_question("What is 1/4 + 2/4?"), _question("What is 1/8 + 2/8?")]}
+            ]
+        }
+    )
+
+    with pytest.raises(EngineRefusedError, match="a second reader found A, B right"):
+        await engine_over(db, writer).build(Request(type=TEST, plan_version_id=PLAN))
+
+    rows = (
+        (await db.execute(select(ExitTicketItem).where(ExitTicketItem.plan_version_id == PLAN)))
+        .scalars()
+        .all()
+    )
+    assert rows == []
+
+
+@pytest.mark.asyncio
+async def test_a_question_without_a_code_for_each_wrong_option_is_sent_back(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await _installed(db, monkeypatch, _Reader({"A"}))
+    broken = _question("What is 1/4 + 2/4?")
+    broken["distractors"] = broken["distractors"][:2]  # type: ignore[index]
+    writer = ScriptedWriter({"lop01": [{"questions": [broken, _question("What is 1/8 + 2/8?")]}]})
+
+    with pytest.raises(EngineIncompleteError):
+        await engine_over(db, writer).build(Request(type=TEST, plan_version_id=PLAN))
+
+
+@pytest.mark.asyncio
+async def test_a_generator_may_not_change_the_question_fields(
+    db: AsyncSession, tmp_path: Path
+) -> None:
+    await seed_lesson(db)
+    folder = tmp_path / "other"
+    shutil.copytree(WRITER, folder)
+    rewrite_artefact(folder, lambda a: a["spec"]["parts"][0]["fields"].pop())
+    manifest = folder / "plugin.json"
+    manifest.write_text(manifest.read_text().replace("class-test-writer", "other-writer"))
+    plugin, problems = read_plugin(folder)
+    assert plugin is not None, problems
+
+    with pytest.raises(ContentError) as changed:
+        await PluginInstaller(build_content_catalogue(), SqlAlchemyPlugins()).install(
+            db, plugin, folder_digest(folder), "Researcher"
+        )
+    assert "keeps the question fields grading reads" in changed.value.detail

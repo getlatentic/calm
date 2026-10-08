@@ -20,13 +20,13 @@ from app.domains.assessments.application.diagnostic_generator import (
     DiagnosticItemGenerator,
     DiagnosticMCQItem,
 )
+from app.domains.assessments.application.exit_ticket_payload import exit_ticket_payload
 from app.domains.assessments.application.item_reader import (
     ItemReader,
     ItemToRead,
     reads_as_keyed,
 )
 from app.domains.assessments.domain.item_checks import is_sound
-from app.domains.assessments.domain.option_order import placed
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.replay.application.recorder import replay_context
 from app.shared.readers import reader_for
@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 #: How many draws an objective gets to yield enough gradable items.
 _DRAWS = 3
 
-_SUBTOPIC_SQL = text(
+SUBTOPIC_SQL = text(
     """
     select lp.subtopic_id as subtopic_id,
            pv.session_plan as session_plan
@@ -110,7 +110,7 @@ class DiagnosticGenerationService:
         that window. Deleting only after generation succeeds also means a failed
         generation leaves the previous diagnostic intact.
         """
-        row = (await db.execute(_SUBTOPIC_SQL, {"version_id": plan_version_id})).first()
+        row = (await db.execute(SUBTOPIC_SQL, {"version_id": plan_version_id})).first()
         if row is None:
             raise DiagnosticGenerationError("plan_version_not_found")
         subtopic_id, raw_session_plan = row[0], row[1]
@@ -269,23 +269,13 @@ class DiagnosticGenerationService:
                 )
             if not items:
                 raise DiagnosticGenerationError("objective_has_no_gradable_items")
-            for item in items:
-                distractors = {
-                    key: code
-                    for key, code in item.distractor_misconceptions.items()
-                    if key in item.options and key != item.correct_option
-                }
-                options = placed(item.options, item.correct_option, distractors, stem=item.stem)
-                payloads.append(
-                    {
-                        "subtopic_id": subtopic_id,
-                        "plan_version_id": plan_version_id,
-                        "lesson_objective_id": objective.lesson_objective_id,
-                        "stem": item.stem,
-                        "correct_option": options.correct_option,
-                        "options": options.options,
-                        "option_misconceptions": options.misconceptions or None,
-                        "difficulty": item.difficulty,
-                    }
+            payloads += [
+                exit_ticket_payload(
+                    item,
+                    subtopic_id=subtopic_id,
+                    plan_version_id=plan_version_id,
+                    lesson_objective_id=objective.lesson_objective_id,
                 )
+                for item in items
+            ]
         return payloads
