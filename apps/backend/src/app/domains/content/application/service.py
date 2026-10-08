@@ -100,9 +100,13 @@ class ContentService:
         generator = await self._generator_for(
             db, plan_version_id=plan_version_id, type=type, level=level, choices=choices
         )
+        binding = await self._catalogue.generator(
+            db, await self._catalogue.type(db, type), level, choices.pipeline
+        )
         content_id = await generator.generate(
             db, plan_version_id=plan_version_id, type=type, level=level, choices=choices
         )
+        await self._records.record_generator(db, content_id, binding.provenance())
         return await self.get(db, content_id)
 
     async def check_generation(
@@ -139,6 +143,7 @@ class ContentService:
         if generator is None or not definition.made_from_a_plan_version:
             raise ContentError(422, f"{definition.slug}_is_not_generated_from_a_plan_version")
         generator.check(level, choices)
+        await self._catalogue.generator(db, definition, level, choices.pipeline)
         return generator
 
     async def approve(

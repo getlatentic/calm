@@ -252,11 +252,19 @@ While the job runs, `GET /artefacts/lesson-plans/drafting-progress?session_id=..
 
 A teacher revises a plan in its chat (`ContentChat`). The teacher may select text on the plan to point at a step or block. The engine reopens the plan as a draft with its parts (`split_plan`, the inverse of the assembly). The agent changes the parts the message concerns, and the next draft version is saved. A message that changes nothing saves no version. A figure is not a part. It stays in its step when a revision saves.
 
+## Generators
+
+A type can have more than one generator. `content_type_generators` holds one row for each generator of a type at a level: its harness (`dspy-pipeline` or `engine`), where its schema lives (`code` or `spec`), a `ref` (a pipeline name such as `2026-09-02`), and a status (`default`, `available` or `retired`). The database allows one default for each type and level.
+
+`ContentCatalogue.generator` resolves a request. A pinned `ref` wins if the row is not retired, and the revision note's `pipeline` choice is such a pin. Otherwise the default row applies. An engine type with no row resolves to the engine at the type's current spec. Seeding adds the generators in use today, and a stored row keeps its status.
+
+Each generated item records the generator in `provenance.generator` (`harness`, `schema`, `ref`, and `spec_revision` for the engine).
+
 ## Code
 
 | Part | Path |
 | --- | --- |
-| Types and specs | `apps/backend/src/app/domains/content/` |
+| Types, specs and generators | `apps/backend/src/app/domains/content/` (`domain/generators.py`, `infrastructure/generator_store.py`) |
 | The part schema | `apps/backend/src/app/domains/artefacts/core/domain/parts.py`, `part_fields.py`, `part_check.py` |
 | Drafts and the engine | `apps/backend/src/app/domains/content_engine/` |
 | The MCP server | `apps/backend/src/app/domains/content_engine/mcp/server.py` |

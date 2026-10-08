@@ -33,7 +33,7 @@ from app.domains.experiments.infrastructure.lesson_conclusions import (
 from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
 from app.shared.concluded import ConcludedLessonError
 from app.shared.experiment_enums import PacketStatus
-from migrations.data.content_registry_seed import seed_content_types
+from migrations.data.content_registry_seed import seed_content_generators, seed_content_types
 
 CONCLUDED, OPEN = "LPV-CONCLUDED", "LPV-OPEN"
 
@@ -62,6 +62,7 @@ def _artefact(artefact_id: str, plan_version_id: str) -> Artefact:
 
 async def _seed(db: AsyncSession) -> None:
     await (await db.connection()).run_sync(seed_content_types)
+    await (await db.connection()).run_sync(seed_content_generators)
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
     db.add_all(
         [

@@ -27,7 +27,11 @@ from app.domains.content.infrastructure.wiring import content_kinds
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.experiments.domain.types import ExperimentLifecycleStatus
 from app.domains.experiments.infrastructure.models import Experiment
-from migrations.data.content_registry_seed import seed_content_registry, seed_content_types
+from migrations.data.content_registry_seed import (
+    seed_content_generators,
+    seed_content_registry,
+    seed_content_types,
+)
 
 PLAN = "LPV-M1"
 
@@ -94,6 +98,7 @@ def _artefact(
 
 async def _seed(db) -> None:  # type: ignore[no-untyped-def]
     await (await db.connection()).run_sync(seed_content_types)
+    await (await db.connection()).run_sync(seed_content_generators)
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
     db.add_all(
         [
@@ -180,6 +185,11 @@ async def test_generation_goes_to_the_types_generator_with_the_revision_notes_ch
     )
 
     assert made.record.content_id == "AT-pack"
+    assert made.record.provenance["generator"] == {
+        "harness": "dspy-pipeline",
+        "schema": "code",
+        "ref": "2026-08-25",
+    }
     assert generator.calls == [(PLAN, Level.CLASS, choices)]
     for choice in (GenerationChoices(pipeline="2026-08-25"), GenerationChoices(sources="both")):
         with pytest.raises(ContentError) as not_a_revision_note:
@@ -365,6 +375,7 @@ async def test_research_condition_runs_are_not_a_lessons_content_but_c4_is(db) -
 async def _plan_versions(db, *statuses: PlanVersionStatus) -> None:  # type: ignore[no-untyped-def]
     """Plan P-LP: a teacher's first version, then revisions, created a minute apart."""
     await (await db.connection()).run_sync(seed_content_types)
+    await (await db.connection()).run_sync(seed_content_generators)
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
     for number, status in enumerate(statuses, start=1):
         db.add(

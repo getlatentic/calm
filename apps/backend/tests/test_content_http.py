@@ -254,6 +254,7 @@ async def test_a_teacher_generates_revises_and_approves_content_over_http(
     assert draft["provenance"] == {
         "origin": "generated",
         "specification": {"kind": "lesson_note", "revision": 1},
+        "generator": {"harness": "dspy-pipeline", "schema": "code", "ref": "builtin"},
     }
     assert draft["content"]["sections"][0]["body"].startswith("#### BODMAS")
 

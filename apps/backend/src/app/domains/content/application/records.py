@@ -61,6 +61,12 @@ class ContentRecords(Protocol):
         """Record that the content changed: a new version, back to pending review."""
         ...
 
+    async def record_generator(
+        self, db: AsyncSession, content_id: str, generator: JsonObject
+    ) -> None:
+        """Record which generator made the item, unless an earlier generation already did."""
+        ...
+
     async def concluded(self, db: AsyncSession, plan_version_id: str) -> bool:
         """Whether the lesson's study has concluded, leaving its record read-only."""
         ...
