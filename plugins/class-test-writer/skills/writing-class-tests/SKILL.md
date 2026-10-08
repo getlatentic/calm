@@ -37,8 +37,10 @@ The lesson is the approved lesson note, or the plan's steps when the note is not
   the objective names it.
 - Set the difficulty by the work: easy is one step in one unit; medium needs a conversion
   between units or two steps; hard needs several steps.
-- Write maths between $ signs, as plain words and digits otherwise. Write the naira sign and
-  an amount as text, such as ₦435.01 billion, and never inside $ signs or \( \).
+- Write numbers, units and amounts as plain text: 3,600 million, 0.36 trillion, ₦435.01 billion.
+  Use $ signs only for maths that needs a symbol, such as a fraction or a power, and never
+  around a plain number, a unit or an amount. Never write \( \) or \text.
+- An option is the answer and nothing else: no reason, no "because".
 
 ## The classroom
 
