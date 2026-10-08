@@ -47,7 +47,11 @@ from app.domains.assessments.application.diagnostic_generator import DiagnosticM
 from app.domains.assessments.application.diagnostic_service import DiagnosticGenerationService
 from app.domains.assessments.infrastructure.repository import ClassTestMaterials
 from app.domains.content.api import routes as content_routes
+from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.infrastructure import generators
+from app.domains.content.infrastructure.catalogue import build_content_catalogue
+from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
+from app.domains.content.plugins.reader import read_plugin
 from app.domains.teaching.models.syllabus import LessonPeriod
 from app.infra.jobs.models import Job
 from app.main import app
@@ -55,6 +59,7 @@ from app.shared import authz
 from app.shared.auth import Actor, get_actor
 from migrations.data.casbin_policy_seed import _CAPABILITY_POLICIES
 from migrations.data.content_registry_seed import seed_content_registry
+from tests.plugin_folder import implementing_plan
 from tests.queued_jobs import run_queued_job
 
 PLAN = "LPV-HTTP-1"
@@ -433,3 +438,49 @@ async def test_asking_again_while_it_is_made_follows_the_same_job(client) -> Non
         "queued",
         f"{PLAN}:lesson-note:class",
     )
+
+
+@pytest.mark.asyncio
+async def test_only_a_researcher_changes_the_default_generator_and_never_a_native_one(
+    client, db, tmp_path
+) -> None:  # type: ignore[no-untyped-def]
+    http, caller = client
+    listed = {t["type"]: t for t in (await http.get("/content/types")).json()}
+    notes = [g for g in listed["revision-note"]["generators"] if g["level"] == "class"]
+    assert {g["ref"]: g["status"] for g in notes} == {
+        "2026-09-02": "default",
+        "2026-08-25": "available",
+    }
+    assert [g["ref"] for g in listed["lesson-plan"]["generators"]] == ["builtin"]
+
+    catalogue = build_content_catalogue()
+    own = await catalogue.current(db, "lesson-plan")
+    plugin, problems = read_plugin(implementing_plan(tmp_path / "p", own))
+    assert plugin is not None, problems
+    await PluginInstaller(catalogue, SqlAlchemyPlugins()).install(db, plugin, "digest", "R")
+    body = {"level": "class", "generator": "plan-writer"}
+
+    forbidden = await http.put("/content/types/lesson-plan/default-generator", json=body)
+    assert forbidden.status_code == 403
+
+    caller.actor = _actor(RESEARCHER, "research_manager")
+    switched = await http.put("/content/types/lesson-plan/default-generator", json=body)
+    assert switched.status_code == 200, switched.text
+    assert {g["ref"]: g["status"] for g in switched.json()["generators"]} == {
+        "plan-writer": "default",
+        "builtin": "available",
+    }
+    assert switched.json()["spec"]["revision"] == own.revision
+
+    locked = await http.put(
+        "/content/types/revision-note/default-generator",
+        json={"level": "class", "generator": "2026-08-25"},
+    )
+    assert (locked.status_code, locked.json()["detail"]) == (
+        409,
+        "native_generator_is_locked:revision-note",
+    )
+    missing = await http.put(
+        "/content/types/lesson-plan/default-generator", json={"generator": "nobody"}
+    )
+    assert missing.status_code == 422

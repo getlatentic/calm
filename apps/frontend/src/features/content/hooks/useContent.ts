@@ -15,20 +15,38 @@ import {
   listContentTypes,
   listRevisions,
   reviseContent,
+  setDefaultGenerator,
 } from "../api/content";
-import { ContentTypeSlug, ExpertSources } from "../types";
+import { ContentTypeSlug, ExpertSources, Level } from "../types";
 
 const keys = {
   types: ["contentTypes"] as const,
-  spec: (type: ContentTypeSlug, revision: number) => ["contentSpec", type, revision] as const,
-  lesson: (planVersionId: string | null) => ["content", "lesson", planVersionId] as const,
+  spec: (type: ContentTypeSlug, revision: number) =>
+    ["contentSpec", type, revision] as const,
+  lesson: (planVersionId: string | null) =>
+    ["content", "lesson", planVersionId] as const,
   one: (contentId: string) => ["content", "one", contentId] as const,
-  revisions: (contentId: string) => ["content", "revisions", contentId] as const,
-  approvals: (contentId: string) => ["content", "approvals", contentId] as const,
+  revisions: (contentId: string) =>
+    ["content", "revisions", contentId] as const,
+  approvals: (contentId: string) =>
+    ["content", "approvals", contentId] as const,
 };
 
 export function useContentTypes() {
   return useQuery({ queryKey: keys.types, queryFn: listContentTypes });
+}
+
+/** Switching the default changes what the types list says, so it is read again. */
+export function useSetDefaultGenerator() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (choice: {
+      type: ContentTypeSlug;
+      level: Level;
+      generator: string;
+    }) => setDefaultGenerator(choice.type, choice.level, choice.generator),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.types }),
+  });
 }
 
 /** A spec revision never changes once stored, so it is read once. */
@@ -58,11 +76,17 @@ export function useContent(contentId: string) {
 }
 
 export function useContentRevisions(contentId: string) {
-  return useQuery({ queryKey: keys.revisions(contentId), queryFn: () => listRevisions(contentId) });
+  return useQuery({
+    queryKey: keys.revisions(contentId),
+    queryFn: () => listRevisions(contentId),
+  });
 }
 
 export function useContentApprovals(contentId: string) {
-  return useQuery({ queryKey: keys.approvals(contentId), queryFn: () => listApprovals(contentId) });
+  return useQuery({
+    queryKey: keys.approvals(contentId),
+    queryFn: () => listApprovals(contentId),
+  });
 }
 
 /**
@@ -71,9 +95,14 @@ export function useContentApprovals(contentId: string) {
  * `isPending` holds from the click until the content exists, and across a reload: the
  * page picks up the job still making it. Asking again while it runs follows the same job.
  */
-export function useGenerateContent(planVersionId: string | null, type: ContentTypeSlug) {
+export function useGenerateContent(
+  planVersionId: string | null,
+  type: ContentTypeSlug,
+) {
   const queryClient = useQueryClient();
-  const subject = planVersionId ? contentGenerationSubject(planVersionId, type) : null;
+  const subject = planVersionId
+    ? contentGenerationSubject(planVersionId, type)
+    : null;
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["content"] });
     void queryClient.invalidateQueries({ queryKey: ["assessmentStatus"] });
@@ -82,16 +111,21 @@ export function useGenerateContent(planVersionId: string | null, type: ContentTy
   };
   const followed = useFollowJob(GENERATE_CONTENT, subject, refresh);
   const mutation = useMutation({
-    mutationFn: ({ sources, instructions }: { sources?: ExpertSources; instructions?: string } = {}) =>
+    mutationFn: ({
+      sources,
+      instructions,
+    }: { sources?: ExpertSources; instructions?: string } = {}) =>
       runJob<{ content_id: string }>(async () => {
         const accepted = await generateContent(
           planVersionId as string,
           type,
           "class",
           sources,
-          instructions
+          instructions,
         );
-        void queryClient.invalidateQueries({ queryKey: followedJobKey(GENERATE_CONTENT, subject) });
+        void queryClient.invalidateQueries({
+          queryKey: followedJobKey(GENERATE_CONTENT, subject),
+        });
         return accepted;
       }),
     onSuccess: refresh,
@@ -116,7 +150,8 @@ export function useReviseContent(contentId: string) {
 export function useApproveContent(contentId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (expectedVersion: number) => approveContent(contentId, expectedVersion),
+    mutationFn: (expectedVersion: number) =>
+      approveContent(contentId, expectedVersion),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["content"] });
       void queryClient.invalidateQueries({ queryKey: ["assessmentStatus"] });

@@ -8,6 +8,7 @@ from app.domains.artefact_revision.api.schemas import RevisionHighlight
 from app.domains.artefacts.core.domain.parts import Unit
 from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import ExpertSources
+from app.domains.content.domain.generators import GeneratorBinding
 from app.domains.content.domain.types import Audience, ContentTypeDefinition, Engine, Level
 from app.shared.json_types import JsonObject
 from app.shared.schema_base import StrictRequest, UtcDatetime
@@ -93,6 +94,33 @@ class SpecResponse(BaseModel):
         )
 
 
+class GeneratorResponse(BaseModel):
+    """One way of making a type's content, and whether it is the default."""
+
+    level: Level
+    harness: str
+    schema_source: str
+    ref: str
+    status: str
+    spec_revision: int | None
+
+    @classmethod
+    def of(cls, binding: GeneratorBinding) -> GeneratorResponse:
+        return cls(
+            level=binding.level,
+            harness=binding.harness.value,
+            schema_source=binding.schema.value,
+            ref=binding.ref,
+            status=binding.status.value,
+            spec_revision=binding.spec_revision,
+        )
+
+
+class DefaultGeneratorRequest(StrictRequest):
+    level: Level = Level.CLASS
+    generator: str = Field(..., min_length=1, max_length=128)
+
+
 class ContentTypeResponse(BaseModel):
     type: str
     label: str
@@ -103,10 +131,16 @@ class ContentTypeResponse(BaseModel):
     #: Whether the plugin that added the type has been removed: content stays readable, and
     #: there are no new drafts of it.
     retired: bool = False
+    generators: list[GeneratorResponse] = []
 
     @classmethod
     def of(
-        cls, type: ContentTypeDefinition, spec: ContentSpecification, *, retired: bool = False
+        cls,
+        type: ContentTypeDefinition,
+        spec: ContentSpecification,
+        *,
+        retired: bool = False,
+        generators: list[GeneratorBinding] | None = None,
     ) -> ContentTypeResponse:
         return cls(
             type=type.slug,
@@ -116,6 +150,7 @@ class ContentTypeResponse(BaseModel):
             made_from_a_plan_version=type.made_from_a_plan_version,
             spec=SpecResponse.of(spec),
             retired=retired,
+            generators=[GeneratorResponse.of(binding) for binding in generators or []],
         )
 
 

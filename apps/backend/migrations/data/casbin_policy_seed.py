@@ -77,6 +77,9 @@ _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
     # Ops panel: worker/queue health, in-flight tasks, and execution recovery
     # (re-dispatch a stranded queued run, cancel a runaway one). ``read`` drives
     # the dashboard; ``manage`` gates the terminate / re-dispatch / cancel actions.
+    # Which generator new content of a type is made with. A researcher holds it through the
+    # wildcard; installing or changing a plugin stays the researcher's (content_type:*, revise).
+    (CASBIN_ROLE_ADMIN, "content_type:*", "set_default"),
     (CASBIN_ROLE_ADMIN, "ops:*", "read"),
     (CASBIN_ROLE_ADMIN, "ops:*", "manage"),
     # Admin runs the "Assign raters" picker on each experiment — explicit
