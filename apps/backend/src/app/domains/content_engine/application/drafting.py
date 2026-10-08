@@ -245,6 +245,14 @@ class DraftingService:
             raise DraftError(f"the plugin that added {slug!r} has been removed")
         return definition
 
+    def drafts(self, definition: ContentTypeDefinition) -> bool:
+        """Whether the type is drafted with these tools."""
+        try:
+            self._destination(definition)
+        except DraftError:
+            return False
+        return True
+
     def _destination(self, definition: ContentTypeDefinition) -> Destination:
         if definition.engine is Engine.MCP:
             return self._engine_destination

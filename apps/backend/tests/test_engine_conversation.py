@@ -6,6 +6,7 @@ import asyncio
 import re
 import shutil
 import time
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -322,6 +323,15 @@ async def test_a_revision_is_checked_only_where_it_changed_so_asking_for_nothing
     assert changed.changed is True and len(asks_for_s2.heard) > 1
 
 
+async def _until(condition: Callable[[], bool], timeout: float = 60.0) -> None:
+    """Wait until something has happened, such as the model receiving a request."""
+    deadline = time.monotonic() + timeout
+    while not condition():
+        if time.monotonic() > deadline:
+            raise TimeoutError("it did not happen")
+        await asyncio.sleep(0.05)
+
+
 def _slow_then_revise(body: dict[str, Any]) -> dict[str, Any]:
     """The first message waits on the model for a while; the second revises a part at once."""
     messages = body["messages"]
@@ -353,7 +363,7 @@ async def test_stopping_the_agent_mid_run_saves_nothing_and_the_next_message_goe
             return engine.converse(request, key="T-1")
 
         slow = asyncio.create_task(live.say("T-1", opener, "Take your time."))
-        await asyncio.sleep(1.5)
+        await _until(lambda: bool(stub.requests))
         stopped = await live.stop("T-1")
         with pytest.raises(TurnStoppedError):
             await slow

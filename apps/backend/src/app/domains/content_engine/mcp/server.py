@@ -27,6 +27,7 @@ from app.domains.content_engine.application.draft_view import DraftView
 from app.domains.content_engine.application.drafting import DraftingService, LessonRef
 from app.domains.content_engine.mcp.caller import Caller, caller, permit, permit_planning
 from app.domains.content_engine.mcp.comment_tools import add_comment_tools
+from app.domains.content_engine.mcp.discovery_tools import add_discovery_tools
 from app.domains.content_engine.mcp.refusals import Sessions, refusing
 from app.domains.content_engine.mcp.skill_resources import add_skill_resources
 from app.domains.content_engine.mcp.viewer import content_viewer
@@ -38,7 +39,9 @@ Write content of a registered type for one lesson, one part per unit.
    takes plan_version_id; a lesson plan is made from its lesson period and takes session_id.
 2. start_draft(type, plan_version_id or session_id) opens a draft. Pass source to write from
    a document, such as a teacher's own plan. It returns the brief, the units, the part
-   schema for each kind of unit, and lesson_uri: read it for what the lesson is.
+   schema for each kind of unit, and lesson_uri: read it, or call read_lesson(draft_id), for
+   what the lesson is. list_content_types lists what can be written, and find_lessons(query)
+   finds a teacher's lessons by topic, week or class.
 3. Write one part per unit with add_part; each part must match its unit's schema. Change a
    part with revise_part. Each returns what is still missing and, once nothing is, the
    issues that stop the draft being saved.
@@ -79,6 +82,7 @@ def build_content_mcp(
         server, drafting=drafting, content=content, catalogue=catalogue, sessions=sessions
     )
     add_skill_resources(server, catalogue, sessions)
+    add_discovery_tools(server, drafting, catalogue, sessions)
     if comments is not None:
         add_comment_tools(server, content, comments, sessions)
     return server
@@ -185,12 +189,22 @@ def _add_tools(
         return await _put(draft_id, unit_id, part, ctx, replace=True)
 
     @server.tool()
-    async def read_draft(draft_id: str, ctx: Context) -> Payload:
-        """The draft: its brief, units, parts so far, what is missing, and its issues."""
+    async def read_draft(draft_id: str, ctx: Context, fields: list[str] | None = None) -> Payload:
+        """The draft: its brief, units, parts so far, what is missing, and its issues.
+
+        It is long. Name the ``fields`` you need, such as ["parts", "missing", "issues"], to
+        get only those; the draft_id is always there. The fields are brief, units, missing,
+        issues, parts, part_schemas and pinned_skills.
+        """
         async with sessions() as db:
             signed_in = await _signed_in(db, ctx)
             view = await refusing(drafting().read(db, draft_id=draft_id, by=signed_in.by))
-            return as_payload(view.as_json())
+            whole = as_payload(view.as_json())
+            if fields is None:
+                return whole
+            return {
+                name: value for name, value in whole.items() if name == "draft_id" or name in fields
+            }
 
     @server.tool()
     async def locate_text(draft_id: str, text: str, ctx: Context) -> Payload:
