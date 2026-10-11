@@ -44,6 +44,12 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.sche
     LessonContextForGeneration,
     ObjectiveLearnerState,
 )
+from app.domains.artefacts.types.post_class_review_pack.application.revision.revised_pack_checks import (  # noqa: E501
+    CheckedPack,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.validation.schemas import (
+    ValidationResult,
+)
 from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
     ReviewPackBlock,
     ReviewPackPracticeItem,
@@ -196,6 +202,16 @@ class _FakeRepository:
         return self.artefact
 
 
+class _PassingChecks:
+    """Reports every revision as passing: these tests are about the manifest round trip."""
+
+    async def for_pack(self, db: AsyncSession, pack: Artefact) -> _PassingChecks:
+        return self
+
+    async def check(self, sections: list[ReviewPackSection]) -> CheckedPack:
+        return CheckedPack(sections=sections, validation=ValidationResult(passed=True, checks=[]))
+
+
 _REF_MENTION = re.compile(r"REF-\d+")
 
 
@@ -253,7 +269,9 @@ async def test_repeated_revision_never_stacks_attribution_lines(seed: int) -> No
     plan = build_canary_plan(random.Random(seed))
     artefact = _artefact(await _approved_base(plan))
     executor = ReviewPackRevisionExecutor(
-        reviser=_CitingReviser(), repository=_FakeRepository(artefact)
+        reviser=_CitingReviser(),
+        repository=_FakeRepository(artefact),
+        checks=_PassingChecks(),
     )
     before = _sources_lines(artefact.manifest)
 
@@ -272,7 +290,9 @@ async def test_revision_introduces_no_context_the_pack_did_not_have(seed: int) -
     original = await _approved_base(plan)
     artefact = _artefact(dict(original))
     executor = ReviewPackRevisionExecutor(
-        reviser=_CitingReviser(), repository=_FakeRepository(artefact)
+        reviser=_CitingReviser(),
+        repository=_FakeRepository(artefact),
+        checks=_PassingChecks(),
     )
 
     await _revise(executor)

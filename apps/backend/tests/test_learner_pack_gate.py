@@ -14,8 +14,10 @@ from app.domains.artefacts.core.infrastructure.wiring import build_artefact_serv
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.artefacts.types.post_class_review_pack.application import student_pack_service
-from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (
+from app.domains.artefacts.types.post_class_review_pack.application.errors import (
     StudentPackGenerationError,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (
     StudentPackGenerationService,
 )
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.models import (

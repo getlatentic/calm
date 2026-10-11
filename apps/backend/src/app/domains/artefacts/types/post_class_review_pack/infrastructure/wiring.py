@@ -21,8 +21,11 @@ from app.domains.artefacts.types.post_class_review_pack.application.learner_pack
     LearnerPackGate,
 )
 from app.domains.artefacts.types.post_class_review_pack.application.pack_inputs import PackInputs
-from app.domains.artefacts.types.post_class_review_pack.application.review_pack_workflow_service import (  # noqa: E501  # noqa: E501
+from app.domains.artefacts.types.post_class_review_pack.application.review_pack_workflow_service import (  # noqa: E501
     ReviewPackWorkflowService,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.revision.revised_pack_checks import (  # noqa: E501
+    RevisedPackChecks,
 )
 from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (
     StudentPackGenerationService,
@@ -34,6 +37,8 @@ from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
     build_base_review_pack_generator,
     build_review_pack_personaliser,
+    class_note_requests,
+    live_finalise,
     live_section_collaborators,
 )
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.learner_pack_readiness import (  # noqa: E501
@@ -75,6 +80,15 @@ def build_engine_base_pack() -> EngineBasePack:
     """Stores the class pack the engine wrote. It opens no language model."""
     return EngineBasePack(
         PackInputs(SqlAlchemyApprovedLessonNotes(), SqlAlchemyContentSpecifications())
+    )
+
+
+def build_revised_pack_checks() -> RevisedPackChecks:
+    """The checks a teacher's revision is put through; constructing this opens no model."""
+    return RevisedPackChecks(
+        inputs=PackInputs(SqlAlchemyApprovedLessonNotes(), SqlAlchemyContentSpecifications()),
+        finalise_for=live_finalise,
+        class_requests=class_note_requests(),
     )
 
 

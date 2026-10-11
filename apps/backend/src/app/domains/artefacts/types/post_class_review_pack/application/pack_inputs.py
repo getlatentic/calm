@@ -78,6 +78,11 @@ class PackInputs:
         )
 
 
+def base_pack_id(plan_version_id: str) -> str:
+    """The id a learner's request names the class pack it adapts by."""
+    return f"c3-base:{plan_version_id}"
+
+
 def materialise_pack(
     *,
     db: AsyncSession,
