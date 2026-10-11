@@ -33,8 +33,13 @@ The lesson is the approved lesson note, or the plan's steps when the note is not
 - Give each question a difficulty: easy, medium or hard.
 - Never ask the same question twice. The two questions test different parts of the objective,
   not the same skill with other numbers.
+- Test at the size the objective names. If it names billions and trillions, at least one
+  question for it uses numbers that large; a set of four-digit numbers does not test it. The
+  app sends such a set back.
 - Test the objective's own skill. Do not set division, percentage or other arithmetic unless
   the objective names it.
+- Mark a question medium at least when it mixes sizes (millions with billions) or writes a size
+  as a decimal (0.055 trillion). The app raises an "easy" label that these stems cannot have.
 - Set the difficulty by the work: easy is one step in one unit; medium needs a conversion
   between units or two steps; hard needs several steps.
 - Write numbers, units and amounts as plain text: 3,600 million, 0.36 trillion, ₦435.01 billion.

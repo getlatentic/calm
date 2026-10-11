@@ -73,12 +73,16 @@ class _Reader:
         return self.reads.get(item.stem, {"B"})
 
 
-def _payloads(generator: _Draws, reader: _Reader | None = None) -> list[dict[str, object]]:
+def _payloads(
+    generator: _Draws, reader: _Reader | None = None, objective: str = "x"
+) -> list[dict[str, object]]:
     service = DiagnosticGenerationService(generator=generator, reader=reader)  # type: ignore[arg-type]
     return asyncio.run(
         service._build_item_payloads(
             specification=seed_specification(ArtefactType.DIAGNOSTIC.value),
-            objectives=[LessonPlanObjectiveView(lesson_objective_id="lop01", objective_text="x")],
+            objectives=[
+                LessonPlanObjectiveView(lesson_objective_id="lop01", objective_text=objective)
+            ],
             subtopic_id="sub",
             plan_version_id="LPV-1",
             lesson=ClassTestLesson(
@@ -200,3 +204,37 @@ def test_the_pipeline_draws_again_for_an_item_whose_stem_names_no_numbers() -> N
         "Arrange 3, 1 and 2 from smallest to largest.",
         "Arrange 9, 7 and 8 from smallest.",
     ]
+
+
+def test_a_later_draw_brings_the_set_up_to_the_size_the_objective_names() -> None:
+    small = {"A": "4,527", "B": "4,572", "C": "4,257", "D": "4,725"}
+    large = {"A": "3 billion", "B": "3,600 million", "C": "0.36 trillion", "D": "30 million"}
+    generator = _Draws(
+        [
+            _item("Which is larger, 4,527 or 4,572?", small),
+            _item("Which is larger, 4,257 or 4,725?", small),
+        ],
+        [_item("Which is larger, 3 billion or 30 million?", large)],
+    )
+
+    payloads = _payloads(generator, objective="Compare numbers in billions and trillions")
+
+    assert [p["stem"] for p in payloads] == [
+        "Which is larger, 4,527 or 4,572?",
+        "Which is larger, 3 billion or 30 million?",
+    ]
+    assert generator.asked == [0, 1]
+
+
+def test_a_set_that_never_reaches_the_size_is_still_kept_after_the_draws() -> None:
+    small = {"A": "4,527", "B": "4,572", "C": "4,257", "D": "4,725"}
+    items = [
+        _item("Which is larger, 4,527 or 4,572?", small),
+        _item("Which is larger, 4,257 or 4,725?", small),
+    ]
+    generator = _Draws(items, items, items)
+
+    payloads = _payloads(generator, objective="Compare numbers in billions and trillions")
+
+    assert len(payloads) == 2
+    assert generator.asked == [0, 1, 2]

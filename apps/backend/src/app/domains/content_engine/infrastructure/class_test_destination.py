@@ -22,8 +22,13 @@ from app.domains.assessments.application.diagnostic_service import (
 from app.domains.assessments.application.exit_ticket_payload import exit_ticket_payload
 from app.domains.assessments.application.item_reader import ItemReader
 from app.domains.assessments.domain.item_checks import is_sound, says_what_it_asks
+from app.domains.assessments.domain.item_level import reaches_scale
 from app.domains.content_engine.domain.draft import Draft, DraftError
-from app.domains.content_engine.infrastructure.class_test_reading import Question, SecondReading
+from app.domains.content_engine.infrastructure.class_test_reading import (
+    Question,
+    SecondReading,
+    plan_of,
+)
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
@@ -110,8 +115,29 @@ class ClassTestDestination:
             stems = [str(q.get("stem", "")).strip() for q in questions]
             if len(set(stems)) != len(stems):
                 found.append(f"{unit.unit_id}: two questions have the same stem")
+        found += await self._scale_problems(db, draft)
         if self._reading is not None and draft.plan_version_id is not None and readable:
             found += await self._reading.problems(db, draft.plan_version_id, readable)
+        return found
+
+    async def _scale_problems(self, db: AsyncSession, draft: Draft) -> list[str]:
+        """An objective that names a size, such as billions, is tested at that size."""
+        if draft.plan_version_id is None:
+            return []
+        plan = await plan_of(db, draft.plan_version_id)
+        if plan is None:
+            return []
+        objectives = {
+            o.lesson_objective_id: o.objective_text or "" for o in plan.lesson_plan_objectives
+        }
+        found: list[str] = []
+        for unit, part in draft.written():
+            items = [(item.stem, item.options) for item in map(_item, _questions(part))]
+            if items and not reaches_scale(objectives.get(unit.unit_id, ""), items):
+                found.append(
+                    f"{unit.unit_id}: the objective names numbers as large as "
+                    f"{objectives[unit.unit_id]!r}: use that size in at least one question"
+                )
         return found
 
     def preview(self, draft: Draft) -> JsonObject:

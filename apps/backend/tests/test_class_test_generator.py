@@ -7,10 +7,13 @@ import uuid
 from pathlib import Path
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import LessonPlan
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
+    LessonPlan,
+    PlanVersion,
+)
 from app.domains.assessments.application.item_reader import ItemToRead
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.plugins import PluginInstaller
@@ -26,7 +29,13 @@ from app.domains.content_engine.infrastructure.engine import (
 )
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.teaching.models.syllabus import LessonPeriod
-from tests.content_engine_support import PLAN, ScriptedWriter, engine_over, seed_lesson
+from tests.content_engine_support import (
+    PLAN,
+    SESSION_PLAN,
+    ScriptedWriter,
+    engine_over,
+    seed_lesson,
+)
 from tests.plugin_folder import rewrite_artefact
 
 WRITER = Path(__file__).parents[3] / "plugins" / "class-test-writer"
@@ -235,3 +244,35 @@ async def test_a_generator_may_not_change_the_question_fields(
             db, plugin, folder_digest(folder), "Researcher"
         )
     assert "keeps the question fields grading reads" in changed.value.detail
+
+
+@pytest.mark.asyncio
+async def test_an_objective_that_names_a_size_is_not_tested_below_it(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await _installed(db, monkeypatch, _Reader({"A"}))
+    await db.execute(
+        update(PlanVersion)
+        .where(PlanVersion.version_id == PLAN)
+        .values(
+            session_plan={
+                **SESSION_PLAN,
+                "lesson_plan_objectives": [
+                    {
+                        "lesson_objective_id": "lop01",
+                        "objective_text": "Compare numbers in billions and trillions",
+                    }
+                ],
+            }
+        )
+    )
+    writer = ScriptedWriter(
+        {
+            "lop01": [
+                {"questions": [_question("What is 1/4 + 2/4?"), _question("What is 1/8 + 2/8?")]}
+            ]
+        }
+    )
+
+    with pytest.raises(EngineIncompleteError, match="the objective names numbers as large as"):
+        await engine_over(db, writer).build(Request(type=TEST, plan_version_id=PLAN))
