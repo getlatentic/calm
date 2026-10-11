@@ -40,6 +40,15 @@ class Question:
         return (plan_version_id, self.objective_id, item.stem, tuple(sorted(item.options.items())))
 
 
+async def plan_of(db: AsyncSession, plan_version_id: str) -> SessionPlanView | None:
+    """The plan version's plan as class-test items are written and read against it."""
+    row = (await db.execute(SUBTOPIC_SQL, {"version_id": plan_version_id})).first()
+    if row is None:
+        return None
+    raw = json.loads(row[1]) if isinstance(row[1], str) else row[1]
+    return SessionPlanView.model_validate(raw)
+
+
 class SecondReading:
     def __init__(self, reader: ItemReader, lesson_notes: ApprovedLessonNotes) -> None:
         self._reader = reader
@@ -66,11 +75,9 @@ class SecondReading:
     async def _read(
         self, db: AsyncSession, plan_version_id: str, questions: Sequence[Question]
     ) -> None:
-        row = (await db.execute(SUBTOPIC_SQL, {"version_id": plan_version_id})).first()
-        if row is None:
+        plan = await plan_of(db, plan_version_id)
+        if plan is None:
             return
-        raw = json.loads(row[1]) if isinstance(row[1], str) else row[1]
-        plan = SessionPlanView.model_validate(raw)
         taught = await self._taught(db, plan_version_id, plan)
         objectives = {
             o.lesson_objective_id: o.objective_text or "" for o in plan.lesson_plan_objectives

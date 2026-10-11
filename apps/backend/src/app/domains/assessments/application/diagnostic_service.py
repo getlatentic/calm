@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -27,6 +28,7 @@ from app.domains.assessments.application.item_reader import (
     reads_as_keyed,
 )
 from app.domains.assessments.domain.item_checks import is_sound, says_what_it_asks
+from app.domains.assessments.domain.item_level import reaches_scale
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.replay.application.recorder import replay_context
 from app.shared.readers import reader_for
@@ -69,6 +71,26 @@ class ClassTestLesson:
     subject: str
     grade: str
     topic: str
+
+
+def _reaches(objective_text: str, items: Iterable[DiagnosticMCQItem]) -> bool:
+    return reaches_scale(objective_text, ((i.stem, i.options) for i in items))
+
+
+def _wanted(
+    item: DiagnosticMCQItem,
+    kept: dict[str, DiagnosticMCQItem],
+    objective_text: str,
+    item_count: int,
+) -> bool:
+    """A room is left for the item, or it brings the objective's set up to the size it names.
+
+    Once the set is full, a later item replaces the last only when the set stays below the size
+    the objective names and this item reaches it.
+    """
+    if len(kept) < item_count:
+        return True
+    return not _reaches(objective_text, kept.values()) and _reaches(objective_text, [item])
 
 
 class DiagnosticGenerationError(Exception):
@@ -232,7 +254,7 @@ class DiagnosticGenerationService:
             )
             for item in items:
                 stem = item.stem.strip()
-                if len(kept) >= item_count or stem in kept:
+                if stem in kept or not _wanted(item, kept, objective_text, item_count):
                     continue
                 if (
                     is_sound(item.options, item.correct_option)
@@ -241,8 +263,10 @@ class DiagnosticGenerationService:
                         item, lesson=lesson, objective_text=objective_text
                     )
                 ):
+                    if len(kept) >= item_count:
+                        kept.popitem()
                     kept[stem] = item
-            if len(kept) >= item_count:
+            if len(kept) >= item_count and _reaches(objective_text, kept.values()):
                 break
         return list(kept.values())
 

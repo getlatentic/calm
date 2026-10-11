@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from app.domains.assessments.application.diagnostic_generator import DiagnosticMCQItem
+from app.domains.assessments.domain.item_level import labelled
 from app.domains.assessments.domain.option_order import placed
 
 
@@ -13,7 +14,7 @@ def exit_ticket_payload(
     plan_version_id: str,
     lesson_objective_id: str,
 ) -> dict[str, object]:
-    """The item with its answer placed, and a misconception code on each wrong option."""
+    """The item with its answer placed, a code on each wrong option, and a label its stem allows."""
     distractors = {
         key: code
         for key, code in item.distractor_misconceptions.items()
@@ -28,5 +29,5 @@ def exit_ticket_payload(
         "correct_option": options.correct_option,
         "options": options.options,
         "option_misconceptions": options.misconceptions or None,
-        "difficulty": item.difficulty,
+        "difficulty": labelled(item.difficulty, item.stem),
     }

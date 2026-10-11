@@ -14,7 +14,8 @@
       "Each of the three wrong options has a short snake_case misconception code naming the specific error a learner who picks it likely holds.",
       "Each question has a difficulty of easy, medium or hard that fits the work it needs.",
       "The two questions test different parts of the objective and stay strictly within it; keep numbers right for the class's grade.",
-      "Numbers, units and amounts are plain text; maths symbols go between $ signs only where a symbol is needed."
+      "Numbers, units and amounts are plain text; maths symbols go between $ signs only where a symbol is needed.",
+      "An objective that names a size, such as billions, is tested at that size in at least one question."
     ],
     "unit": "lesson_objective",
     "parts": [
