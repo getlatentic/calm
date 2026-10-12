@@ -102,11 +102,17 @@ def _live_checks() -> RevisionChecks:
     return build_revised_pack_checks()
 
 
-def _turn_summary(change_summary: str, unresolved: list[str]) -> str:
-    """What the turn changed, and what the checks still flag after the last repair round."""
-    if not unresolved:
-        return change_summary
-    return f"{change_summary}\n\n**Still flagged after repair:** {'; '.join(unresolved)}"
+def _turn_summary(change_summary: str, unresolved: list[str], rewritten: list[str]) -> str:
+    """What the turn changed, what repair wrote again, and what the checks still flag."""
+    summary = change_summary
+    if rewritten:
+        summary += (
+            f"\n\n**Written again from scratch by the checks:** {'; '.join(rewritten)}. "
+            "What you asked for may not be in them: ask again if it is missing."
+        )
+    if unresolved:
+        summary += f"\n\n**Still flagged after repair:** {'; '.join(unresolved)}"
+    return summary
 
 
 def _opt_str(value: object) -> str | None:
@@ -239,7 +245,9 @@ class ReviewPackRevisionExecutor:
             base_version_id=artefact.artefact_id,
             result_version_id=artefact.artefact_id,
             session_plan=new_manifest,
-            change_summary=_turn_summary(result.change_summary, checked.unresolved),
+            change_summary=_turn_summary(
+                result.change_summary, checked.unresolved, checked.regenerated_titles
+            ),
             validation_passed=checked.validation.passed,
         )
 

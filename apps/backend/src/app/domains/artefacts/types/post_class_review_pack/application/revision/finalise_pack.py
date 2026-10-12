@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     ReviewPackRequest,
+    SectionGenerationUnit,
 )
 from app.domains.artefacts.types.post_class_review_pack.application.section_generation import (
     SectionCritic,
@@ -85,6 +86,7 @@ class FinaliseReviewPack:
         first_pass = validation
         round_results = [validation]
         retries_completed = 0
+        regenerated: list[str] = []
 
         while True:
             decision = evaluate_revision(
@@ -101,6 +103,7 @@ class FinaliseReviewPack:
                 sections=sections,
                 validation=validation,
                 base_sections=base_sections,
+                rewritten=regenerated,
             )
             retries_completed += 1
             validation = await self._validate(
@@ -118,6 +121,7 @@ class FinaliseReviewPack:
             validation_before_repair=first_pass,
             validation_rounds=round_results,
             repaired=retries_completed > 0,
+            regenerated=regenerated,
         )
 
     async def _validate(
@@ -141,6 +145,31 @@ class FinaliseReviewPack:
         )
         return evaluate_validation(structural=structural, critiques=critiques).as_result()
 
+    async def _regenerate(
+        self,
+        request: ReviewPackRequest,
+        unit: SectionGenerationUnit,
+        section_id: str,
+        issues: list[str],
+        rewritten: list[str] | None,
+    ) -> ReviewPackSection:
+        """The section written again from its unit, told what the failed draft got wrong.
+
+        ``rewritten`` gains the section's id, so a caller can say which sections were replaced.
+        """
+        if rewritten is not None and section_id not in rewritten:
+            rewritten.append(section_id)
+        constraints = "\n".join(f"- {issue}" for issue in issues)
+        constrained = unit.model_copy(
+            update={
+                "objective_text": (
+                    unit.objective_text + "\n\nA previous draft of this section failed review. "
+                    "Do not repeat these mistakes:\n" + constraints
+                )
+            }
+        )
+        return await self._generator.generate_section(request=request, unit=constrained)
+
     async def _revise(
         self,
         *,
@@ -149,7 +178,9 @@ class FinaliseReviewPack:
         sections: list[ReviewPackSection],
         validation: ValidationResult,
         base_sections: list[ReviewPackSection] | None,
+        rewritten: list[str] | None = None,
     ) -> list[ReviewPackSection]:
+        """The sections after one repair round; ``rewritten`` gains the ids written from scratch."""
         issues = issue_messages(validation)
         if not issues:
             return sections
@@ -178,20 +209,9 @@ class FinaliseReviewPack:
             elif decision.strategy == "regenerate":
                 if unit is None:
                     raise RuntimeError("regeneration strategy requires a generation unit")
-                constraints = "\n".join(f"- {issue}" for issue in section_issues)
-                constrained = unit.model_copy(
-                    update={
-                        "objective_text": (
-                            unit.objective_text
-                            + "\n\nA previous draft of this section failed review. "
-                            "Do not repeat these mistakes:\n" + constraints
-                        )
-                    }
-                )
                 revised.append(
-                    await self._generator.generate_section(
-                        request=request,
-                        unit=constrained,
+                    await self._regenerate(
+                        request, unit, section.section_id, section_issues, rewritten
                     )
                 )
             elif decision.strategy == "edit":
