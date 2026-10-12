@@ -79,6 +79,14 @@ class CheckedPack:
 
     sections: list[ReviewPackSection]
     validation: ValidationResult
+    #: Section ids the repair rounds wrote again from scratch.
+    regenerated: tuple[str, ...] = ()
+
+    @property
+    def regenerated_titles(self) -> list[str]:
+        """The titles of the sections written again, as the teacher reads them."""
+        titles = {section.section_id: section.title for section in self.sections}
+        return [titles.get(section_id, section_id) for section_id in self.regenerated]
 
     @property
     def unresolved(self) -> list[str]:
@@ -105,7 +113,11 @@ class PackChecks:
         )
         if result.validation is None:
             raise RuntimeError("revision_policy_runs_no_checks")
-        return CheckedPack(sections=result.sections, validation=result.validation)
+        return CheckedPack(
+            sections=result.sections,
+            validation=result.validation,
+            regenerated=tuple(result.regenerated),
+        )
 
 
 @dataclass(frozen=True)

@@ -30,5 +30,8 @@ class GeneratedReviewPack(BaseModel):
     validation_before_repair: ValidationResult | None = None
     validation_rounds: list[ValidationResult] = Field(default_factory=list)
     repaired: bool = False
+    #: The sections the repair rounds rewrote from scratch, by section id, so what a reviser
+    #: or a teacher asked of them may not be in the result.
+    regenerated: list[str] = Field(default_factory=list)
     prompt_provenance: PromptProvenance = Field(default_factory=PromptProvenance)
     personalisation: list[SectionPersonalisation] = Field(default_factory=list)

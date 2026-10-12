@@ -43,6 +43,12 @@ from app.domains.artefacts.types.post_class_review_pack.application.revision.fin
 from app.domains.artefacts.types.post_class_review_pack.application.revision.revised_pack_checks import (  # noqa: E501
     RevisedPackChecks,
 )
+from app.domains.artefacts.types.post_class_review_pack.application.validation.schemas import (
+    CheckResult,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
+    ValidationCheck,
+)
 from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import ReviewPackPipeline
 from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
     ReviewPackBlock,
@@ -227,6 +233,19 @@ class _Repairer:
         self.rounds.append(issues)
         copy = failed_section.model_copy(deep=True)
         return self.fix(copy) if self.fix else copy
+
+
+class _Regenerating:
+    """Writes a section again from its unit, with practice, as a regeneration would."""
+
+    def __init__(self) -> None:
+        self.units: list[str] = []
+
+    async def generate_section(
+        self, *, request: ReviewPackRequest, unit: SectionGenerationUnit
+    ) -> ReviewPackSection:
+        self.units.append(unit.unit_id)
+        return _add_practice(_section(unit))
 
 
 class _NoRegeneration:
@@ -444,3 +463,64 @@ async def test_a_pack_whose_plan_version_is_gone_is_refused_and_left_unchanged(
         1,
         {"steps": []},
     )
+
+
+class _FindingCritic:
+    """Finds four problems in the first objective's section the first time it reads, then none."""
+
+    def __init__(self) -> None:
+        self.reads = 0
+
+    async def review(
+        self,
+        *,
+        request: ReviewPackRequest,
+        sections: list[ReviewPackSection],
+        checks: tuple[ValidationCheck, ...],
+    ) -> list[CheckResult]:
+        self.reads += 1
+        first = self.reads == 1
+        return [
+            CheckResult(
+                check=check,
+                passed=not (first and check == "content_grounding"),
+                message="the section drifts from the lesson" if first else None,
+                details=(
+                    {
+                        "sections_with_findings": ["lo1"],
+                        "findings": [f"finding {number}" for number in range(4)],
+                    }
+                    if first and check == "content_grounding"
+                    else {}
+                ),
+            )
+            for check in checks
+        ]
+
+
+@pytest.mark.asyncio
+async def test_a_section_the_checks_write_again_is_named_in_the_turn_summary(
+    db: AsyncSession,
+) -> None:
+    await _seed_lesson(db)
+    regenerating = _Regenerating()
+
+    def finalise_for(pipeline: ReviewPackPipeline) -> FinaliseReviewPack:
+        return FinaliseReviewPack(
+            generator=regenerating, repairer=_Repairer(), critic=_FindingCritic()
+        )
+
+    checks = RevisedPackChecks(
+        inputs=PackInputs(SqlAlchemyApprovedLessonNotes(), None),
+        finalise_for=finalise_for,
+        class_requests=class_note_requests(),
+    )
+    pack = await _pack(db, checks, scope=ArtefactScope.CLASS_LEVEL, artefact_id="AT-RVC-9")
+
+    outcome = await _revise(db, pack, _Reviser(_reword), checks)
+
+    assert len(regenerating.units) == 1
+    assert outcome.change_summary.startswith("Simplified the wording.")
+    assert "Written again from scratch by the checks:" in outcome.change_summary
+    assert "ask again if it is missing" in outcome.change_summary
+    assert outcome.validation_passed is True
