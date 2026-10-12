@@ -73,6 +73,16 @@ The app refuses a part that would show as code: a `working` line that is not a f
 typed as text outside a formula. The refusal names the part and the line. Rewrite that line,
 keep the rest as it is, and send the part again.
 
+## The questions for the class
+
+- Ask only what this note taught. A question on something no teaching point or example covers
+  tests the class on what it was not taught, such as "seconds in ten years" or "write a number
+  in words" in a lesson on comparing sizes.
+- Give the question and its expected answer in the same size and form the note teaches.
+- Never leave a second thought in the text: no "Wait" or "Actually, we made a mistake". Work it
+  out first and write only the corrected version. The app sends such a step back.
+- Never name a record id from the plan, such as ch01-b044-i01. Say "the textbook" instead.
+
 ## When a part needs more
 
 - Before you write a worked example, a solution or an answer, read

@@ -48,10 +48,13 @@ class DSPyNoteStepWriter:
         self._write = dspy.ChainOfThought(WriteNoteStep)
 
     async def write(
-        self, *, brief: ArtefactSpec, lesson: NoteLesson, step: NoteStepInput
+        self, *, brief: ArtefactSpec, lesson: NoteLesson, step: NoteStepInput, draw: int = 0
     ) -> NoteStepDraft:
+        config = {"rollout_id": draw} if draw else {}
         with dspy.settings.context(lm=self._lm):
-            result = await self._write.acall(artefact_spec=brief, lesson=lesson, step=step)
+            result = await self._write.acall(
+                artefact_spec=brief, lesson=lesson, step=step, config=config
+            )
         part: NoteStepDraft = result.part
         return part
 

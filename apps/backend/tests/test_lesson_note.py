@@ -87,7 +87,7 @@ class _Writer:
         self.tags: list[dict[str, object]] = []
 
     async def write(
-        self, *, brief: ArtefactSpec, lesson: NoteLesson, step: NoteStepInput
+        self, *, brief: ArtefactSpec, lesson: NoteLesson, step: NoteStepInput, draw: int = 0
     ) -> NoteStepDraft:
         self.calls.append((brief, step))
         self.tags.append(active_replay_tags())
