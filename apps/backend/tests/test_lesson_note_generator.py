@@ -22,7 +22,7 @@ from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.review import LifecycleApprover
 from app.domains.content.infrastructure.wiring import content_kinds
 from app.domains.content.plugins.reader import folder_digest, read_plugin
-from app.domains.content_engine.infrastructure.engine import Request
+from app.domains.content_engine.infrastructure.engine import EngineIncompleteError, Request
 from app.domains.content_engine.infrastructure.wiring import build_drafting_service
 from tests.content_engine_support import PLAN, ScriptedWriter, engine_over, seed_lesson
 from tests.test_content_api import _Generator, _Revisions
@@ -62,8 +62,17 @@ async def test_a_drafted_note_is_stored_as_a_lesson_note_with_a_markdown_section
     catalogue = build_content_catalogue()
     await catalogue.make_default(db, NOTE, Level.CLASS, "lesson-note-writer", "Researcher")
     step = {
-        "explanation": "A fraction is a part of a whole.",
-        "classwork": [{"question": "What is $\\frac{1}{2}$ of 10?", "answer": "5"}],
+        "teaching_points": [
+            "A fraction is a part of a whole: in 3/4 the denominator 4 says the whole is cut "
+            "into four equal parts and the numerator 3 says how many parts are taken.",
+            "Fractions with the same denominator add by adding their numerators and keeping "
+            "the denominator, so 1/4 + 2/4 = 3/4.",
+        ],
+        "questions_for_the_class": [
+            {"question": "What is $\\frac{1}{2}$ of 10?", "expected_answer": "5"},
+            {"question": "What is 1/4 + 2/4?", "expected_answer": "3/4"},
+        ],
+        "on_the_board": "Same denominator: add the numerators, keep the denominator.",
     }
     writer = ScriptedWriter({"s1": [step], "s2": [step]})
 
@@ -74,8 +83,9 @@ async def test_a_drafted_note_is_stored_as_a_lesson_note_with_a_markdown_section
     assert (record.type, record.kind, record.review_status) == (NOTE, "lesson_note", "pending")
     assert [s["step_id"] for s in record.manifest["sections"]] == ["s1", "s2"]
     body = str(record.manifest["sections"][0]["body"])
-    assert body.startswith("#### Explanation\n\nA fraction is a part of a whole.")
-    assert "#### Classwork" in body and "**1.**\n\n**Question.**" in body
+    assert body.startswith("#### Teaching points\n\n- A fraction is a part of a whole")
+    assert "#### Questions for the class" in body and "**Expected answer.**" in body
+    assert body.rstrip().endswith("keep the denominator.")
     assert record.provenance["generator"] == {
         "harness": "engine",
         "schema": "spec",
@@ -132,12 +142,12 @@ def test_a_part_is_set_down_as_headed_markdown_in_the_specs_order() -> None:
                 "answer": "$\\frac{1}{2}$",
             }
         ],
-        "explanation": "Fractions share a denominator.",
+        "teaching_points": ["Fractions share a denominator."],
     }
 
     text = part_as_markdown(part, plugin.spec.parts.fields)
 
-    assert text.index("#### Explanation") < text.index("#### Worked examples")
+    assert text.index("#### Teaching points") < text.index("#### Worked examples")
     assert "**1.**\n\n**Problem.**" in text
     assert "- $\\frac{2}{4}$ — Add the tops." in text
     assert "**Answer.**\n\n$\\frac{1}{2}$" in text
@@ -155,3 +165,23 @@ async def test_the_note_is_draftable_only_while_a_plugin_is_its_default(db: Asyn
     assert await drafting.drafts(db, note)
     await catalogue.make_default(db, NOTE, Level.CLASS, "builtin", "Researcher")
     assert not await drafting.drafts(db, note)
+
+
+@pytest.mark.asyncio
+async def test_a_step_with_too_little_to_teach_from_is_sent_back(db: AsyncSession) -> None:
+    await _installed(db)
+    await build_content_catalogue().make_default(
+        db, NOTE, Level.CLASS, "lesson-note-writer", "Researcher"
+    )
+    thin = {
+        "teaching_points": ["Place value.", "Fractions."],
+        "questions_for_the_class": [
+            {"question": "What is 1/2 of 10?", "expected_answer": "5"},
+            {"question": "What is 1/4 + 2/4?", "expected_answer": "3/4"},
+        ],
+        "on_the_board": "Add numerators.",
+    }
+    writer = ScriptedWriter({"s1": [thin], "s2": [thin]})
+
+    with pytest.raises(EngineIncompleteError, match="characters of text; add substance"):
+        await engine_over(db, writer).build(Request(type=NOTE, plan_version_id=PLAN))

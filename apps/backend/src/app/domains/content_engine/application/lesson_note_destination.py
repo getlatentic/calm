@@ -13,8 +13,22 @@ from app.domains.artefacts.core.domain.specification import (
 from app.domains.artefacts.lesson_note.application.store import LessonNotes
 from app.domains.artefacts.lesson_note.domain.note import LessonNote, NoteSection
 from app.domains.content_engine.domain.draft import Draft, DraftError
-from app.shared.json_types import JsonObject
+from app.shared.json_types import JsonObject, JsonValue
 from app.shared.llm_markup import reader_ready
+
+#: The least text a step's note holds. The shortest steps of the pipeline's own notes run to 400.
+MIN_NOTE_CHARS = 300
+
+
+def _text_chars(value: JsonValue) -> int:
+    """The characters of text in a part, however deeply its lists and groups nest."""
+    if isinstance(value, str):
+        return len(value.strip())
+    if isinstance(value, list):
+        return sum(_text_chars(item) for item in value)
+    if isinstance(value, dict):
+        return sum(_text_chars(item) for item in value.values())
+    return 0
 
 
 def _sections(draft: Draft, schema: PartSchema) -> list[NoteSection]:
@@ -34,7 +48,14 @@ class LessonNoteDestination:
         self._notes = notes
 
     async def issues(self, db: AsyncSession, draft: Draft) -> list[str]:
-        return []
+        """A step's note says enough to teach from: it is not a few headings."""
+        return [
+            f"{unit.unit_id}: the note holds {words} characters of text; add substance, such as "
+            "more teaching points, a worked example or questions, until a teacher can teach "
+            "from it"
+            for unit, part in draft.written()
+            if (words := _text_chars(part)) < MIN_NOTE_CHARS
+        ]
 
     def preview(self, draft: Draft) -> JsonObject:
         return {"content_type": draft.type, "sections": draft.sections()}
