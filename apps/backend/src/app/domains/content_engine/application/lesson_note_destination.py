@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.domain.part_markdown import part_as_markdown
@@ -15,6 +17,7 @@ from app.domains.artefacts.lesson_note.domain.note import LessonNote, NoteSectio
 from app.domains.content_engine.domain.draft import Draft, DraftError
 from app.shared.json_types import JsonObject, JsonValue
 from app.shared.llm_markup import reader_ready
+from app.shared.note_text import corrects_itself, without_record_ids
 
 #: The least text a step's note holds. The shortest steps of the pipeline's own notes run to 400.
 MIN_NOTE_CHARS = 300
@@ -33,7 +36,10 @@ def _text_chars(value: JsonValue) -> int:
 
 def _sections(draft: Draft, schema: PartSchema) -> list[NoteSection]:
     sections = [
-        NoteSection(step_id=unit.unit_id, body=reader_ready(part_as_markdown(part, schema.fields)))
+        NoteSection(
+            step_id=unit.unit_id,
+            body=without_record_ids(reader_ready(part_as_markdown(part, schema.fields))),
+        )
         for unit, part in draft.written()
     ]
     if any(not section.body.strip() for section in sections):
@@ -55,6 +61,11 @@ class LessonNoteDestination:
             "from it"
             for unit, part in draft.written()
             if (words := _text_chars(part)) < MIN_NOTE_CHARS
+        ] + [
+            f"{unit.unit_id}: the note leaves a second thought in its text ('Wait', 'Actually, "
+            "we made a mistake'): work it out first and write only the corrected version"
+            for unit, part in draft.written()
+            if corrects_itself(json.dumps(part, ensure_ascii=False))
         ]
 
     def preview(self, draft: Draft) -> JsonObject:

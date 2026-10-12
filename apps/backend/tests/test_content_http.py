@@ -96,7 +96,7 @@ def _actor(user_id: uuid.UUID | None, role: str) -> Actor:
 
 class _Writer:
     async def write(
-        self, *, brief: ArtefactSpec, lesson: NoteLesson, step: NoteStepInput
+        self, *, brief: ArtefactSpec, lesson: NoteLesson, step: NoteStepInput, draw: int = 0
     ) -> NoteStepDraft:
         return NoteStepDraft(
             title=step.title,

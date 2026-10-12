@@ -83,6 +83,10 @@ _SIMPLE_ESCAPES = {
 }
 
 
+#: ``\u20a6`` typed as text inside a formula is the naira sign, not a LaTeX command.
+_UNICODE_ESCAPE_RE = re.compile(r"\\(u[0-9a-fA-F]{4})")
+
+
 def _decode_one(match: re.Match[str]) -> str:
     seq = match.group(1)
     if seq.startswith("u"):
@@ -95,9 +99,10 @@ def decode_llm_json_escapes(text: str) -> str:
 
     Handles every JSON escape (``\n``, ``\r``, ``\t``, ``\b``, ``\f``, ``\"``,
     ``\\``, ``\/``, ``\uXXXX``) the LLM might leave behind as literal text.
-    Math regions (``$…$`` / ``$$…$$`` and ``\(…\)`` / ``\[…\]``) are passed
-    through unchanged because LaTeX shares the escape syntax (``\times``,
-    ``\frac``, ``\\``) and must not be decoded.
+    Math regions
+    (``$…$`` / ``$$…$$`` and ``\(…\)`` / ``\[…\]``) are passed through unchanged, except
+    for ``\uXXXX``, because LaTeX shares the rest of the escape syntax (``\times``, ``\frac``,
+    ``\\``) and it must not be decoded.
 
     Idempotent: re-running on already-decoded text is a no-op because none of
     the decoded outputs match the escape pattern again.
@@ -115,7 +120,7 @@ def decode_llm_json_escapes(text: str) -> str:
     out: list[str] = []
     for part in parts:
         if is_math_run(part):
-            out.append(part)
+            out.append(_UNICODE_ESCAPE_RE.sub(_decode_one, part))
         else:
             out.append(_JSON_ESCAPE_RE.sub(_decode_one, part))
     return "".join(out)

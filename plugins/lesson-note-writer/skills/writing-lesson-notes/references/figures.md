@@ -8,3 +8,6 @@
   does not draw.
 - A construction gives its procedure as numbered steps that work with ruler and compasses as
   written.
+- Never draw a place-value chart, table or ladder as a drawing. Write it as a markdown table
+  inside a teaching point, with one column for every place named, in order. A drawing whose
+  boxes and labels disagree teaches the class the wrong layout.

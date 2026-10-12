@@ -22,6 +22,7 @@ from app.domains.artefacts.lesson_note.domain.note import (
 )
 from app.domains.replay.application.recorder import replay_context
 from app.shared.json_types import JsonObject
+from app.shared.note_text import corrects_itself, without_record_ids
 from app.shared.readers import reader_for
 from app.shared.session_plan_view import SessionPlanView
 
@@ -68,8 +69,10 @@ class NoteStepWriter(Protocol):
     """Writes one step's note."""
 
     async def write(
-        self, *, brief: ArtefactSpec, lesson: NoteLesson, step: NoteStepInput
-    ) -> NoteStepDraft: ...
+        self, *, brief: ArtefactSpec, lesson: NoteLesson, step: NoteStepInput, draw: int = 0
+    ) -> NoteStepDraft:
+        """One draw of the step's note; draw 0 is the cached one, each later a fresh sample."""
+        ...
 
 
 def _questions(blocks: list[JsonObject]) -> list[ClassQuestion]:
@@ -120,6 +123,10 @@ def note_inputs(plan: SessionPlanView) -> tuple[NoteLesson, list[NoteStepInput]]
     return lesson, steps
 
 
+#: How many times a step's note is drawn when it leaves a second thought in the text.
+_DRAWS = 3
+
+
 class DraftLessonNote:
     """Write every step's note against the registered brief and assemble the manifest."""
 
@@ -142,13 +149,21 @@ class DraftLessonNote:
         with replay_context(
             kind="lesson_note", correlation_id=plan_version_id, plan_version_id=plan_version_id
         ):
-            written = await asyncio.gather(
-                *(self._writer.write(brief=brief, lesson=lesson, step=step) for step in steps)
-            )
+            bodies = await asyncio.gather(*(self._body(brief, lesson, step) for step in steps))
         return LessonNote(
             plan_version_id=plan_version_id,
             sections=[
-                NoteSection(step_id=step.step_id, body=part.as_markdown())
-                for step, part in zip(steps, written, strict=True)
+                NoteSection(step_id=step.step_id, body=body)
+                for step, body in zip(steps, bodies, strict=True)
             ],
         )
+
+    async def _body(self, brief: ArtefactSpec, lesson: NoteLesson, step: NoteStepInput) -> str:
+        """The step's note without the plan's record ids, drawn again while it corrects itself."""
+        body = ""
+        for draw in range(_DRAWS):
+            part = await self._writer.write(brief=brief, lesson=lesson, step=step, draw=draw)
+            body = without_record_ids(part.as_markdown())
+            if not corrects_itself(body):
+                break
+        return body
