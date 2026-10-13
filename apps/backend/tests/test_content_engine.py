@@ -481,3 +481,23 @@ async def test_the_checker_is_told_which_fields_a_part_holds() -> None:
 
     assert held["fields_this_part_holds"] == ["theme", "intro", "evaluation"]
     assert "fields_this_part_holds" not in unit_context({}, {"unit_id": "lesson"})
+
+
+async def test_a_part_sent_as_json_text_is_read_as_the_object_it_writes_out(db) -> None:  # type: ignore[no-untyped-def]
+    import json
+
+    await seed_lesson(db)
+    with as_the_app():
+        async with Client(server_over(db)) as client:
+            opened = await client.call_tool("start_draft", {"type": TYPE, "plan_version_id": PLAN})
+            draft_id = opened.structured_content["draft_id"]  # type: ignore[index]
+            sent = await client.call_tool(
+                "add_part",
+                {"draft_id": draft_id, "unit_id": "s1", "part": json.dumps(part("A"))},
+            )
+            not_json = await client.call_tool(
+                "add_part", {"draft_id": draft_id, "unit_id": "s2", "part": "{not json"}
+            )
+
+    assert not sent.is_error, sent.content
+    assert not_json.is_error and "not valid JSON" in not_json.content[0].text  # type: ignore[union-attr]

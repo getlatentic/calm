@@ -28,7 +28,7 @@ from app.domains.content_engine.application.drafting import DraftingService, Les
 from app.domains.content_engine.mcp.caller import Caller, caller, permit, permit_planning
 from app.domains.content_engine.mcp.comment_tools import add_comment_tools
 from app.domains.content_engine.mcp.discovery_tools import add_discovery_tools
-from app.domains.content_engine.mcp.refusals import Sessions, refusing
+from app.domains.content_engine.mcp.refusals import Sessions, a_part, refusing
 from app.domains.content_engine.mcp.skill_resources import add_skill_resources
 from app.domains.content_engine.mcp.viewer import content_viewer
 from app.domains.content_engine.mcp.views import Payload, as_payload, content_json, type_json
@@ -153,8 +153,9 @@ def _add_tools(
             return as_payload(view.as_json())
 
     async def _put(
-        draft_id: str, unit_id: str, part: Payload, ctx: Context, *, replace: bool
+        draft_id: str, unit_id: str, part: Payload | str, ctx: Context, *, replace: bool
     ) -> Payload:
+        part = a_part(part)
         async with sessions() as db:
             signed_in = await _signed_in(db, ctx)
             stored = await refusing(
@@ -170,7 +171,7 @@ def _add_tools(
             return as_payload(stored)
 
     @server.tool()
-    async def add_part(draft_id: str, unit_id: str, part: Payload, ctx: Context) -> Payload:
+    async def add_part(draft_id: str, unit_id: str, part: Payload | str, ctx: Context) -> Payload:
         """Write the part for one unit of the draft. It must match its unit's part schema.
 
         Returns the part as stored, the units still missing, and, once none is, the issues
@@ -179,7 +180,9 @@ def _add_tools(
         return await _put(draft_id, unit_id, part, ctx, replace=False)
 
     @server.tool()
-    async def revise_part(draft_id: str, unit_id: str, part: Payload, ctx: Context) -> Payload:
+    async def revise_part(
+        draft_id: str, unit_id: str, part: Payload | str, ctx: Context
+    ) -> Payload:
         """Replace the part already written for one unit, as add_part writes one.
 
         The new part replaces the old one whole, so send every field of it: read the draft, and
