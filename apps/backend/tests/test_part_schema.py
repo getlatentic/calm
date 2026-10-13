@@ -407,3 +407,42 @@ def test_a_number_given_for_a_text_field_is_told_to_be_written_as_text() -> None
 
     with pytest.raises(PartInvalidError, match=re.escape('write it between quotes, such as "2"')):
         schema.validate({"marks": 2})
+
+
+_OPTIONS = [
+    {
+        "name": "options",
+        "description": "The four options",
+        "type": "group",
+        "fields": [
+            {"name": letter, "description": f"Option {letter.upper()}", "type": "markdown"}
+            for letter in "abcd"
+        ],
+    },
+]
+
+
+def test_a_field_keyed_in_capitals_is_the_field_of_that_name() -> None:
+    schema = PartSchema.from_record(_OPTIONS)
+
+    stored = schema.validate({"options": {"A": "3/4", "B": "3/8", "C": "1/4", "D": "2/4"}})
+
+    assert stored == {"options": {"a": "3/4", "b": "3/8", "c": "1/4", "d": "2/4"}}
+
+
+def test_a_capital_key_does_not_override_the_lowercase_one_the_part_also_gives() -> None:
+    schema = PartSchema.from_record(_OPTIONS)
+
+    with pytest.raises(PartInvalidError) as refused:
+        schema.validate({"options": {"a": "x", "A": "y", "b": "1", "c": "2", "d": "3"}})
+
+    assert "options.A: is not a field of this part" in str(refused.value)
+
+
+def test_a_key_that_names_no_field_in_any_case_is_still_refused() -> None:
+    schema = PartSchema.from_record(_OPTIONS)
+
+    with pytest.raises(PartInvalidError) as refused:
+        schema.validate({"options": {"a": "1", "b": "2", "c": "3", "d": "4", "E": "5"}})
+
+    assert "options.E: is not a field of this part" in str(refused.value)

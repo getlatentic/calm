@@ -29,13 +29,17 @@ The lesson is the approved lesson note, or the plan's steps when the note is not
 - Never put a lettered list of your own in a stem. The options are the only A-D list.
 - A question is text only. Never refer to a diagram, figure or table that the stem does not
   hold.
-- Give exactly four options, A, B, C and D.
+- Give exactly four options. In the part, the options group has the lowercase fields a, b, c
+  and d; `correct_option` and each distractor's `option` use the capitals A, B, C and D.
 - Give each question a difficulty: easy, medium or hard.
 - Never ask the same question twice. The two questions test different parts of the objective,
   not the same skill with other numbers.
 - Test at the size the objective names. If it names billions and trillions, at least one
   question for it uses numbers that large; a set of four-digit numbers does not test it. The
   app sends such a set back.
+- Never teach or test a comparison rule as "the larger unit wins" or "the larger leading digit
+  wins": 0.08 trillion is less than 800 billion. Convert both numbers to the same unit, or
+  write them in full, then compare digit by digit from the left.
 - Test the objective's own skill. Do not set division, percentage or other arithmetic unless
   the objective names it.
 - Mark a question medium at least when it mixes sizes (millions with billions) or writes a size

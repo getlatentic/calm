@@ -53,6 +53,11 @@ A note a teacher can teach from is not a list of headings. Each part carries the
 
 ## Writing the teaching points
 
+- Never state a comparison rule as "the number with the larger unit is larger" or "the larger
+  leading digit decides": 0.08 trillion is less than 800 billion. Teach the rule that holds:
+  convert both numbers to the same unit, or write them in full, then compare digit by digit from
+  the left, and a number with more digits is larger when neither starts with zero.
+
 State the mathematics itself. A short direction to the teacher is fine only when it carries
 the mathematics too: "Remind the class that 1 billion is 1,000 million, so 3,600 million is
 3.6 billion."
