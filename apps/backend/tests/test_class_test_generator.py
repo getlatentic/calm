@@ -276,3 +276,38 @@ async def test_an_objective_that_names_a_size_is_not_tested_below_it(
 
     with pytest.raises(EngineIncompleteError, match="the objective names numbers as large as"):
         await engine_over(db, writer).build(Request(type=TEST, plan_version_id=PLAN))
+
+
+@pytest.mark.asyncio
+async def test_options_keyed_in_capitals_are_accepted_and_stored(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await _installed(db, monkeypatch, _Reader({"A"}))
+
+    def capitals(question: dict[str, object]) -> dict[str, object]:
+        options = question["options"]
+        assert isinstance(options, dict)
+        return {**question, "options": {letter.upper(): text for letter, text in options.items()}}
+
+    writer = ScriptedWriter(
+        {
+            "lop01": [
+                {
+                    "questions": [
+                        capitals(_question("What is 1/4 + 2/4?")),
+                        capitals(_question("What is 1/8 + 2/8?")),
+                    ]
+                }
+            ]
+        }
+    )
+
+    await engine_over(db, writer).build(Request(type=TEST, plan_version_id=PLAN))
+
+    assert writer.refusals == []
+    rows = (
+        (await db.execute(select(ExitTicketItem).where(ExitTicketItem.plan_version_id == PLAN)))
+        .scalars()
+        .all()
+    )
+    assert len(rows) == 2 and sorted(rows[0].options) == ["A", "B", "C", "D"]

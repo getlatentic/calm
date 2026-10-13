@@ -114,7 +114,7 @@ class _Check:
         if not isinstance(raw, dict):
             self.problems.append(f"{where or 'the part'}: must be an object")
             return {}
-        given = {str(key): value for key, value in raw.items()}
+        given = _named_as_fields({str(key): value for key, value in raw.items()}, fields)
         stored: JsonObject = {}
         for field in fields:
             value = given.get(field.name)
@@ -130,6 +130,26 @@ class _Check:
             if name not in known
         )
         return stored
+
+
+def _named_as_fields(
+    given: dict[str, JsonValue], fields: Sequence[PartField]
+) -> dict[str, JsonValue]:
+    """The part's keys, with one written in capitals taken for the field of that name.
+
+    Field names are lowercase, and a writer who keys options "A" to "D" means the fields a to d.
+    A key whose lowercase form is a field and which the part does not also give in lowercase is
+    renamed; every other key is left to be refused.
+    """
+    names = {field.name for field in fields}
+    return {
+        (
+            key.lower()
+            if key not in names and key.lower() in names and key.lower() not in given
+            else key
+        ): value
+        for key, value in given.items()
+    }
 
 
 _SCALARS: dict[FieldType, Callable[[_Check, object, PartField, str], JsonValue]] = {
