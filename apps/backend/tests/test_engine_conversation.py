@@ -381,3 +381,21 @@ async def test_stopping_the_agent_mid_run_saves_nothing_and_the_next_message_goe
     )
     users = [message_text(m) for m in resumed["messages"] if m["role"] == "user"]
     assert "Take your time." in users[0] and "## lesson" not in users[1]
+
+
+async def test_a_held_event_keeps_the_time_it_happened_when_it_is_written_into_a_chat_later() -> (
+    None
+):
+    import time
+
+    from app.domains.content_engine.infrastructure.chat import HeldTap
+    from app.domains.content_engine.infrastructure.tap import ChatEvent
+
+    held = HeldTap()
+    before = time.time()
+    await held.emit(ChatEvent("tool", {"tool": "add_part", "status": "completed"}))
+    await held.emit(ChatEvent("working_on", {"unit_id": "s1"}))
+
+    assert [event.kind for event in held.held] == ["tool"]
+    stamped = held.held[0].data
+    assert stamped["tool"] == "add_part" and before - 1 <= float(stamped["at"]) <= time.time() + 1  # type: ignore[arg-type]
