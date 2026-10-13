@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field
 
 from app.domains.artefact_revision.application.chat_feed import ChatFeed
@@ -29,8 +30,9 @@ class HeldTap:
     held: list[ChatEvent] = field(default_factory=list)
 
     async def emit(self, event: ChatEvent) -> None:
+        """Keep the event with the time it happened: written later, its row would say when."""
         if event.persisted:
-            self.held.append(event)
+            self.held.append(ChatEvent(event.kind, {**event.data, "at": round(time.time(), 2)}))
 
     async def write_into(self, feed: ChatFeed, thread_id: str) -> None:
         for event in self.held:
