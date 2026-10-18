@@ -86,8 +86,7 @@ $rewritten_count of the $file_count files differ from the study's own record, an
 
 ## Consent and privacy
 
-The teacher's plans are published with her written consent. The class work is published under
-written parental consent that covers publication. Learners appear only as `student-01` to
+The school's permission covers the publication of the teacher's plans and of the class work. Learners appear only as `student-01` to
 `student-09`: their names were covered before the work was photographed, and no key links an id to
 a child. The photographs the class work was transcribed from are not released.
 
