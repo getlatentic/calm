@@ -168,7 +168,7 @@ def _judge(sources: Sources) -> list[Result]:
     paired = [v for v in passes.values() if {"a", "b"} <= v.keys()]
     common = {
         "question": "Model judge (supplementary)",
-        "location": sources.where("sec:the-model-judge"),
+        "location": sources.where("sec:the-llm-judge"),
         "computed_from": JUDGE,
     }
     lesson_test = {
