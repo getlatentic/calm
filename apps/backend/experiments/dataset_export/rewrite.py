@@ -38,7 +38,7 @@ CLASSWORK_WARNING = (
 CLASSWORK_RELEASE = (
     "<!--\n"
     "  Student classwork, structured and de-identified: each learner's marked answers for\n"
-    "  one lesson, released under written parental consent that covers publication. Names\n"
+    "  one lesson, released with the school's permission, which covers publication. Names\n"
     "  were covered before capture and no key links an id to a child. The photographs it\n"
     "  was transcribed from are not released.\n"
     "-->"

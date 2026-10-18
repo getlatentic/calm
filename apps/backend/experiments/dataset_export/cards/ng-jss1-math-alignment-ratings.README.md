@@ -111,7 +111,7 @@ $rewritten_count of the $file_count files differ from the study's own record, an
 Raters appear only as `rater-1` to `rater-4`, learners only as `student-01` to `student-09`, and no
 learner is named in any document or comment. The Part 2 documents carry a learner's transcribed
 class work, because a rater had to see it to judge the personalisation; it is released under the
-same written parental consent as `ng-jss1-math-lesson-plans`.
+same school permission as `ng-jss1-math-lesson-plans`.
 
 ## Limitations
 
