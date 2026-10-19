@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { checkLabel, passageFor, sectionCitations } from "./evidence";
+import {
+  checkLabel,
+  passageFor,
+  sectionCitations,
+  specRevisionOf,
+} from "./evidence";
 import { ContentItem, ReviewRecord } from "./types";
 
 const item = (content: Record<string, unknown>): ContentItem => ({
@@ -71,5 +76,26 @@ describe("passageFor", () => {
       "A million is 1,000,000.",
     );
     expect(passageFor(record, "REF-9")).toBeUndefined();
+  });
+});
+
+describe("specRevisionOf", () => {
+  it("is the spec its generator wrote to when it has one, else the type's", () => {
+    const written = item({});
+    written.provenance = {
+      specification: { kind: "post_class_review_pack", revision: 1 },
+      generator: {
+        harness: "engine",
+        schema: "spec",
+        ref: "revision-note-learner-writer",
+        spec_revision: 5,
+      },
+    };
+    expect(specRevisionOf(written)).toBe(5);
+
+    written.provenance = {
+      specification: { kind: "post_class_review_pack", revision: 1 },
+    };
+    expect(specRevisionOf(written)).toBe(1);
   });
 });

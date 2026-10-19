@@ -131,7 +131,8 @@ async def test_a_learners_note_is_stored_pending_from_the_class_version_with_its
     sections = review_pack_manifest_to_sections(PostClassReviewPack.model_validate(stored.manifest))
     kinds = [block.block_type for block in sections[0].blocks]
     assert "misconception_repair" in kinds
-    assert stored.artefact_refs["review"]["checks"]
+    held = {c["check"] for c in stored.artefact_refs["review"]["checks"]}
+    assert {"adaptation_limits", "misconception_repair", "explanation_present"} <= held
 
 
 @pytest.mark.asyncio

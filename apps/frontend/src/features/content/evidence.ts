@@ -9,6 +9,10 @@ const CHECK_LABELS: Record<string, string> = {
   no_added_objectives: "No objective added to the class note",
   practice_is_checkable: "Every section has practice, each with an answer",
   explanation_present: "Every section explains the idea in full",
+  adaptation_limits:
+    "The class note's title and drawings kept, and only what may adapt changed",
+  misconception_repair:
+    "A misconception repaired where the learner's state names one",
   content_grounding: "No claim outside the passages (a model's reading)",
   internal_consistency: "No contradiction inside a section (a model's reading)",
   learner_facing_register: "Written for the learner (a model's reading)",
@@ -17,6 +21,17 @@ const CHECK_LABELS: Record<string, string> = {
 /** A check as a teacher reads it; a check this app does not know is shown by its own name. */
 export function checkLabel(check: string): string {
   return CHECK_LABELS[check] ?? check.replaceAll("_", " ");
+}
+
+/**
+ * The spec revision the note was written to: its generator's own when it has one, since a
+ * plugin's spec is stored under the plugin, and the type's when the pipeline wrote it.
+ */
+export function specRevisionOf(item: ContentItem): number | undefined {
+  return (
+    item.provenance.generator?.spec_revision ??
+    item.provenance.specification?.revision
+  );
 }
 
 export type SectionCitations = {

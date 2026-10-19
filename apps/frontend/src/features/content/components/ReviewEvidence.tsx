@@ -1,7 +1,12 @@
 import { Badge } from "@/shared/components/ui/Badge";
 
 import { useSpec } from "../hooks/useContent";
-import { checkLabel, passageFor, sectionCitations } from "../evidence";
+import {
+  checkLabel,
+  passageFor,
+  sectionCitations,
+  specRevisionOf,
+} from "../evidence";
 import { ContentItem } from "../types";
 
 function Checks({ item }: { item: ContentItem }) {
@@ -72,7 +77,7 @@ function Passages({ item }: { item: ContentItem }) {
 }
 
 function ForYouToJudge({ item }: { item: ContentItem }) {
-  const spec = useSpec(item.type, item.provenance.specification?.revision);
+  const spec = useSpec(item.type, specRevisionOf(item));
   const requirements = spec.data?.requirements ?? [];
   if (requirements.length === 0) return null;
   return (
