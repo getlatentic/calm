@@ -169,7 +169,8 @@ class GenerateContentRequest(StrictRequest):
     plan_version_id: str = Field(..., min_length=1)
     type: str = Field(..., min_length=1)
     level: Level = Level.CLASS
-    #: The revision note's pipeline version, by date; the latest when omitted.
+    #: The generator to use, by its ref: a revision note's pipeline version by date, a plugin's
+    #: name, or `builtin` for the original program. The type's default when omitted.
     pipeline: str | None = None
     #: The expert content a revision note is grounded in; the lesson note when omitted.
     sources: ExpertSources | None = None

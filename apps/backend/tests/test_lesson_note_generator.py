@@ -185,3 +185,50 @@ async def test_a_step_with_too_little_to_teach_from_is_sent_back(db: AsyncSessio
 
     with pytest.raises(EngineIncompleteError, match="characters of text; add substance"):
         await engine_over(db, writer).build(Request(type=NOTE, plan_version_id=PLAN))
+
+
+@pytest.mark.asyncio
+async def test_the_original_generator_can_be_named_while_a_plugin_is_the_default(
+    db: AsyncSession,
+) -> None:
+    await _installed(db)
+    catalogue = build_content_catalogue()
+    pipeline, engine = _Generator("AT-pipeline"), _Generator("AT-engine")
+    records = SqlAlchemyContentRecords()
+    service = ContentService(
+        catalogue=catalogue,
+        records=records,
+        kinds=content_kinds(records),
+        generators={t.value: pipeline for t in BuiltIn if t is not BuiltIn.LESSON_PLAN},
+        engine_kind=ArtefactContent(LifecycleApprover(), ArtefactRepository()),
+        engine_generator=engine,
+        revisions=_Revisions(),
+    )
+    await catalogue.make_default(db, NOTE, Level.CLASS, "lesson-note-writer", "Researcher")
+
+    async def chosen(pin: str | None):  # type: ignore[no-untyped-def]
+        return await service._generator_for(
+            db,
+            plan_version_id=PLAN,
+            type=NOTE,
+            level=Level.CLASS,
+            choices=GenerationChoices(pipeline=pin),
+        )
+
+    default, default_binding = await chosen(None)
+    original, original_binding = await chosen("builtin")
+
+    assert (default is engine, default_binding.ref) == (True, "lesson-note-writer")
+    assert (original is pipeline, original_binding.ref) == (True, "builtin")
+    with pytest.raises(ContentError) as unknown:
+        await chosen("no-such-generator")
+    assert unknown.value.detail == "unknown_generator:lesson-note:no-such-generator"
+    with pytest.raises(ContentError) as sources:
+        await service._generator_for(
+            db,
+            plan_version_id=PLAN,
+            type=NOTE,
+            level=Level.CLASS,
+            choices=GenerationChoices(sources="both"),
+        )
+    assert sources.value.detail == "sources_apply_to_the_revision_note_only"
