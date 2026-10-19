@@ -1,22 +1,18 @@
 """What a learner's section may change from the class note's, and what it must keep.
 
 The specification names what adaptation may change (``adaptable``). Everything else of the
-section stays as the class note has it, which a plain comparison can check. The title is the
-class note's by construction: the store sets it, so the writer's title is never held to it. A
-misconception is repaired only where the learner's state names one: a missing repair goes back
-to the writer, and an unwanted one is dropped by the store.
+section stays as the class note has it, which a plain comparison can check. The title and the
+drawings are the class note's by construction: the app sets them, so the writer's are never held
+to them. A misconception is repaired only where the learner's state names one: a missing repair
+goes back to the writer, and an unwanted one is dropped by the app.
 """
 
 from __future__ import annotations
 
-import re
 from collections.abc import Sequence
 
 from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     ObjectiveLearnerState,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.engine_draft import (
-    draft_from_part,
 )
 from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
     ReviewPackSection,
@@ -32,19 +28,10 @@ _FIELDS = {
     "practice difficulty": ("practice",),
     "misconception repair": ("misconception_repair",),
 }
-_DRAWING = re.compile(r"\\begin\{tikzpicture\}.*?\\end\{tikzpicture\}", re.DOTALL)
 
 
 def _squash(text: object) -> str:
     return " ".join(str(text or "").split())
-
-
-def _drawings(text: str) -> list[str]:
-    return sorted(_squash(found) for found in _DRAWING.findall(text))
-
-
-def _base_explanation(base: ReviewPackSection) -> str:
-    return "\n\n".join(b.text for b in base.blocks if b.block_type == "explanation")
 
 
 def adaptation_faults(
@@ -56,9 +43,6 @@ def adaptation_faults(
     """What a learner's part changes that the specification does not let adaptation change."""
     adapted = {field for dimension in adaptable for field in _FIELDS.get(dimension, ())}
     faults: list[str] = []
-    drawn = _drawings(draft_from_part(part).instructional_support)
-    if drawn != _drawings(_base_explanation(base)):
-        faults.append("keep the class note's drawings exactly as they are, and add none")
     if "practice" not in adapted:
         written = [(_squash(i.get("question")), _squash(i.get("answer"))) for i in _items(part)]
         kept = [(_squash(i.prompt), _squash(i.answer)) for i in base.practice]

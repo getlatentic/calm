@@ -22,11 +22,18 @@ def _records(value: JsonValue | None) -> list[JsonObject]:
     return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
 
 
+def _figure(figure: JsonObject) -> str:
+    """A drawing as TikZ, then its caption in italics when it has one."""
+    caption = _text(figure.get("caption"))
+    return "\n\n".join(
+        piece
+        for piece in (_text(figure.get("drawing")), f"*{caption}*" if caption else "")
+        if piece
+    )
+
+
 def _explanation(part: JsonObject) -> str:
-    drawings = [
-        f"{_text(figure.get('drawing'))}\n\n*{_text(figure.get('caption'))}*"
-        for figure in _records(part.get("figures"))
-    ]
+    drawings = [_figure(figure) for figure in _records(part.get("figures"))]
     return "\n\n".join(block for block in (_text(part.get("explanation")), *drawings) if block)
 
 

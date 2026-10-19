@@ -26,9 +26,9 @@ more challenge for one who was interested.
 
 ## What to adapt, and what to keep
 
-Write the class section's `title` as it is; the app keeps it. Keep every drawing in the section exactly as it is: copy each
-`tikzpicture` of the class section into `figures` unchanged and add no other drawing. Keep the
-mathematics it teaches and the method it uses. Adapt only these:
+The app keeps the class section's `title` and every drawing in it: write `title` as the class
+section has it, and leave `figures` empty. Keep the mathematics the section teaches and the
+method it uses. Adapt only these:
 
 Each objective with `adapt: true` has an `adaptation` entry: the settings to write to. Follow it;
 do not work them out from the band.
@@ -59,7 +59,8 @@ the other.
 
 Lay the section out the way a learner working alone needs it: the idea in `explanation`, then
 `misconception_repair` where the state names a misconception, then `worked_examples`, then
-`practice`. The explanation holds at least 300 characters, there are at least two worked
+`practice`. The explanation runs to about 500 characters (the app sends back one under 300),
+there are at least two worked
 examples, and there are at least three practice questions that each ask something different,
 every one with its answer. The app sends back a section that falls short, and one whose practice
 repeats a worked example.
