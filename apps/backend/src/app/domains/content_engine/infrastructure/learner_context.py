@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefacts.types.post_class_review_pack.application.adaptation_parameters import (
+    resolve_parameters,
+)
 from app.domains.artefacts.types.post_class_review_pack.application.engine_learner_pack import (
     EngineLearnerPack,
     EngineLearnerPackError,
@@ -55,6 +58,11 @@ class LessonLearners:
                     "marked_questions": work.learner.marked_questions.get(objective, 0),
                     "class_section": _section(base),
                     "learner_state": state.model_dump(mode="json") if state else None,
+                    "adaptation": (
+                        resolve_parameters(state).model_dump(mode="json")
+                        if state and work.adapts(objective)
+                        else None
+                    ),
                 }
             )
         return {

@@ -21,6 +21,8 @@ from app.domains.teaching.schemas import (
     SchemeOfWorkUpdateRequest,
     TermClassSubjectResponse,
 )
+from app.shared.auth import Actor
+from app.shared.authz import requires
 
 router = APIRouter(tags=["teaching"])
 
@@ -83,6 +85,7 @@ async def get_scheme_of_work_week(
 async def update_scheme_of_work_week(
     week_id: uuid.UUID,
     payload: SchemeOfWorkUpdateRequest,
+    _actor: Actor = Depends(requires(obj="workspace:*", act="update")),
     db: AsyncSession = Depends(get_db),
 ) -> SchemeOfWorkResponse:
     service = TeachingSequenceApplicationService()
@@ -101,6 +104,7 @@ async def update_scheme_of_work_week(
 async def create_lesson_period(
     week_id: uuid.UUID,
     payload: LessonPeriodCreateRequest,
+    _actor: Actor = Depends(requires(obj="workspace:*", act="update")),
     db: AsyncSession = Depends(get_db),
 ) -> LessonPeriodResponse:
     service = TeachingSequenceApplicationService()
@@ -119,6 +123,7 @@ async def create_lesson_period(
 async def update_lesson_period(
     lesson_period_id: uuid.UUID,
     payload: LessonPeriodUpdateRequest,
+    _actor: Actor = Depends(requires(obj="workspace:*", act="update")),
     db: AsyncSession = Depends(get_db),
 ) -> LessonPeriodResponse:
     service = TeachingSequenceApplicationService()
@@ -136,6 +141,7 @@ async def update_lesson_period(
 @router.delete("/lesson-periods/{lesson_period_id}")
 async def delete_lesson_period(
     lesson_period_id: uuid.UUID,
+    _actor: Actor = Depends(requires(obj="workspace:*", act="update")),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, bool]:
     service = TeachingSequenceApplicationService()

@@ -9,14 +9,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
 from app.domains.learners.application import LearnerApplicationError, LearnerApplicationService
+from app.domains.learners.application.identity import student_id_of
 from app.domains.learners.schemas import (
     LearnerCreateRequest,
     LearnerResponse,
     LearnerUpdateRequest,
     PaginatedLearnerResponse,
 )
-from app.shared.auth import Actor
-from app.shared.authz import requires
+from app.shared.auth import ROLE_STUDENT, Actor, get_actor
+from app.shared.authz import enforce, requires
 
 if TYPE_CHECKING:
     # Type-annotation-only — see ``api ↛ models`` rule.
@@ -74,6 +75,7 @@ async def list_learners(
     field_of_study: str | None = None,
     page: int = 1,
     page_size: int = 10,
+    _actor: Actor = Depends(requires(obj="learner:*", act="read")),
     db: AsyncSession = Depends(get_db),
 ) -> PaginatedLearnerResponse:
     service = LearnerApplicationService()
@@ -101,8 +103,15 @@ async def list_learners(
 @router.get("/learners/{learner_id}", response_model=LearnerResponse)
 async def get_learner(
     learner_id: str,
+    actor: Actor = Depends(get_actor),
     db: AsyncSession = Depends(get_db),
 ) -> LearnerResponse:
+    """A learner's profile: a learner reads their own, a teacher, admin or researcher any."""
+    if actor.role == ROLE_STUDENT:
+        if learner_id != await student_id_of(actor, db):
+            raise HTTPException(status_code=403, detail="You can only see your own profile.")
+    else:
+        await enforce(actor, obj="learner:*", act="read", db=db)
     service = LearnerApplicationService()
     try:
         learner, class_name = await service.get_learner(db=db, learner_id=learner_id)

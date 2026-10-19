@@ -42,11 +42,12 @@ async def test_the_approved_note_names_its_student(db: AsyncSession) -> None:
     )
     await db.commit()
 
-    read = await get_review_pack("AT-NAMED", db=db)
+    researcher = Actor(role=ROLE_RESEARCH_MANAGER, auth_id="code|researcher")
+    read = await get_review_pack("AT-NAMED", actor=researcher, db=db)
     approved = await approve_review_pack(
         "AT-NAMED",
         ApprovePackRequest(expected_version=read.version),
-        actor=Actor(role=ROLE_RESEARCH_MANAGER, auth_id="code|researcher"),
+        actor=researcher,
         db=db,
     )
 
