@@ -353,7 +353,7 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
             <MissingPackPanel planVersionId={item.plan_version_id} />
           </div>
         ) : null}
-        {item.type === "revision-note" && item.review ? (
+        {item.review ? (
           <div className="p-4">
             <ReviewEvidence item={item} section={section} />
           </div>

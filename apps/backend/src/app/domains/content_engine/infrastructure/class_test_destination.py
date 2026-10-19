@@ -23,6 +23,7 @@ from app.domains.assessments.application.exit_ticket_payload import exit_ticket_
 from app.domains.assessments.application.item_reader import ItemReader
 from app.domains.assessments.domain.item_checks import is_sound, says_what_it_asks
 from app.domains.assessments.domain.item_level import reaches_scale
+from app.domains.content_engine.application.held_checks import held_checks_record
 from app.domains.content_engine.domain.draft import Draft, DraftError
 from app.domains.content_engine.infrastructure.class_test_reading import (
     Question,
@@ -34,6 +35,8 @@ from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
 
 _LETTERS = ("A", "B", "C", "D")
+HELD_CHECKS = ("question_shape", "distinct_stems", "scale_reached")
+SECOND_READING = "second_reading"
 _CODE = re.compile(r"^[a-z][a-z0-9]*(_[a-z0-9]+)*$")
 
 
@@ -164,6 +167,9 @@ class ClassTestDestination:
             "origin": "generated",
             "generator": generator,
             "engine": {"draft_id": draft.draft_id},
+            "review": held_checks_record(
+                (*HELD_CHECKS, SECOND_READING) if self._reading is not None else HELD_CHECKS
+            ),
         }
 
         async def persist() -> str:

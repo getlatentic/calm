@@ -14,6 +14,7 @@ from app.domains.artefacts.core.domain.specification import (
 )
 from app.domains.artefacts.lesson_note.application.store import LessonNotes
 from app.domains.artefacts.lesson_note.domain.note import LessonNote, NoteSection
+from app.domains.content_engine.application.held_checks import held_checks_record
 from app.domains.content_engine.domain.draft import Draft, DraftError
 from app.shared.json_types import JsonObject
 from app.shared.llm_markup import reader_ready
@@ -27,6 +28,7 @@ from app.shared.note_text import (
 
 #: The least text a step's note holds. The shortest steps of the pipeline's own notes run to 400.
 MIN_NOTE_CHARS = 300
+HELD_CHECKS = ("note_substance", "no_second_thoughts", "size_rule_correct")
 
 
 def _sections(draft: Draft, schema: PartSchema) -> list[NoteSection]:
@@ -93,6 +95,7 @@ class LessonNoteDestination:
                 "origin": "generated",
                 "generator": generator,
                 "engine": {"draft_id": draft.draft_id},
+                "review": held_checks_record(HELD_CHECKS),
             },
         )
         await db.commit()
