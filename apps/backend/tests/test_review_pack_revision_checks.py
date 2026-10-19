@@ -139,6 +139,14 @@ async def _seed_lesson(db: AsyncSession) -> None:
     await db.flush()
 
 
+EXPLANATION = (
+    "The area of a rectangle is the number of unit squares that cover it. A rectangle 2 units "
+    "wide and 3 units long is covered by 2 rows of 3 squares, so its area is 2 times 3, which is "
+    "6 square units. In general, multiply the two side lengths. The units of area are square "
+    "units because each cover is a square, not a length, so write cm squared and not cm."
+)
+
+
 def _section(unit: SectionGenerationUnit) -> ReviewPackSection:
     """A section that passes every structural check against its unit."""
     return ReviewPackSection(
@@ -149,7 +157,7 @@ def _section(unit: SectionGenerationUnit) -> ReviewPackSection:
             ReviewPackBlock(
                 block_id=f"{unit.unit_id}:b0",
                 block_type="explanation",
-                text="Multiply the two side lengths.",
+                text=EXPLANATION,
                 lesson_objective_id=unit.lesson_objective_id,
                 source_refs=[unit.source_evidence[0].source_ref],
             )
@@ -270,7 +278,7 @@ def _checks(repairer: _Repairer) -> RevisedPackChecks:
 
 def _reword(section: ReviewPackSection) -> ReviewPackSection:
     for block in section.blocks:
-        block.text = "Length times width gives the area."
+        block.text = f"Length times width gives the area. {EXPLANATION}"
     return section
 
 

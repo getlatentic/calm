@@ -42,7 +42,7 @@ DEBT_CEILINGS = {
     "port_suffixed_files": 25,
     "persistence_suffixed_protocols": 1,
     "domain_wide_port_modules": 2,
-    "application_to_infrastructure_exemptions": 114,
+    "application_to_infrastructure_exemptions": 111,
     "application_to_transport_exemptions": 11,
     "application_signatures_returning_orm": 276,
     "duplicated_reader_signatures": 15,

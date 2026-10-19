@@ -24,6 +24,7 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.sche
 from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
     BASE_REVIEW_PACK_POLICY,
     PERSONALISED_REVIEW_PACK_POLICY,
+    as_the_study_ran_it,
 )
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import (
@@ -106,12 +107,11 @@ def test_personalisation_properties_are_not_interchangeable() -> None:
 
 def test_production_policies_match_the_study_treatments_that_were_rated() -> None:
     """The class note as the rated Part 1 run wrote C3 — context variant v7-full, not the
-    frozen v3 — and a learner's note as Part 2 wrote P1."""
+    frozen v3 — and a learner's note as Part 2 wrote P1, apart from the checks added since."""
     rated_c3 = profiles_for_variant("v7-full")[ConditionCode.C3]
-    assert rated_c3.generation_policy() == BASE_REVIEW_PACK_POLICY
-    assert (
-        profile_for(Hypothesis.H2, ConditionCode.P1).generation_policy()
-        == PERSONALISED_REVIEW_PACK_POLICY
+    assert rated_c3.generation_policy() == as_the_study_ran_it(BASE_REVIEW_PACK_POLICY)
+    assert profile_for(Hypothesis.H2, ConditionCode.P1).generation_policy() == as_the_study_ran_it(
+        PERSONALISED_REVIEW_PACK_POLICY
     )
 
 
