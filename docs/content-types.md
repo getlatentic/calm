@@ -259,7 +259,7 @@ A teacher revises a plan in its chat (`ContentChat`). The teacher may select tex
 
 A type can have more than one generator. `content_type_generators` holds one row for each generator of a type at a level: its harness (`dspy-pipeline` or `engine`), where its schema lives (`code` or `spec`), a `ref` (a pipeline name such as `2026-09-02`), and a status (`default`, `available` or `retired`). The database allows one default for each type and level.
 
-`ContentCatalogue.generator` resolves a request. A pinned `ref` wins if the row is not retired, and the revision note's `pipeline` choice is such a pin. Otherwise the default row applies. An engine type with no row resolves to the engine at the type's current spec. Seeding adds the generators in use today, and a stored row keeps its status.
+`ContentCatalogue.generator` resolves a request. A pinned `ref` wins if the row is not retired. The request's `pipeline` field is that pin for every type: a plugin's name, `builtin` for the original program, or a revision note's version by date. That is how an experiment names the original generator while a plugin is the default. Otherwise the default row applies. An engine type with no row resolves to the engine at the type's current spec. Seeding adds the generators in use today, and a stored row keeps its status.
 
 Each generated item records the generator in `provenance.generator` (`harness`, `schema`, `ref`, and `spec_revision` for the engine).
 

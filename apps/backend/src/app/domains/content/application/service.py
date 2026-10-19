@@ -142,8 +142,8 @@ class ContentService:
         choices: GenerationChoices,
     ) -> tuple[ContentGenerator, GeneratorBinding]:
         definition = await self._catalogue.type(db, type)
-        if choices.made() and not definition.is_(BuiltIn.REVISION_NOTE):
-            raise ContentError(422, "generation_choices_apply_to_the_revision_note_only")
+        if choices.sources and not definition.is_(BuiltIn.REVISION_NOTE):
+            raise ContentError(422, "sources_apply_to_the_revision_note_only")
         await self._refuse_if_concluded(db, plan_version_id)
         await self._refuse_a_second_class_pack(db, plan_version_id, definition, level)
         try:
