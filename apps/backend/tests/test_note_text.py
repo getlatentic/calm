@@ -9,7 +9,7 @@ import pytest
 from app.domains.artefacts.lesson_note.application.draft import DraftLessonNote
 from app.domains.artefacts.lesson_note.domain.note import NoteStepDraft
 from app.shared.llm_text import decode_llm_json_escapes
-from app.shared.note_text import corrects_itself, without_record_ids
+from app.shared.note_text import corrects_itself, states_false_size_rule, without_record_ids
 from app.shared.session_plan_view import SessionPlanView
 from tests.test_lesson_note import LESSON_NOTE, SESSION_PLAN
 
@@ -102,3 +102,28 @@ def test_the_pipeline_draws_a_step_again_while_it_corrects_itself_and_drops_reco
     for section in note.sections:
         assert "Actually" not in section.body
         assert "ch01" not in section.body and "See the textbook." in section.body
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Each unit is 1,000 times the previous, so the larger unit guarantees a larger number.",
+        "The number with the bigger unit is automatically larger.",
+        "The larger group wins; if equal, compare the next group.",
+        "The number with the bigger leading digit is larger.",
+    ],
+)
+def test_a_false_rule_for_comparing_sizes_is_recognised(text: str) -> None:
+    assert states_false_size_rule(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Convert both to billions, then the number with more digits is larger.",
+        "A larger unit is worth 1,000 of the one before it.",
+        "0.08 trillion is less than 800 billion.",
+    ],
+)
+def test_a_correct_statement_about_units_is_not_taken_for_the_false_rule(text: str) -> None:
+    assert not states_false_size_rule(text)

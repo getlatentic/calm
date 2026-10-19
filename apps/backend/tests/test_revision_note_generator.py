@@ -182,3 +182,24 @@ async def test_a_thin_section_goes_back_to_the_writer_with_what_it_lacks(
         "two practice questions are the same",
     ):
         assert lack in message
+
+
+@pytest.mark.asyncio
+async def test_a_practice_question_that_is_a_worked_example_and_a_false_size_rule_go_back(
+    db: AsyncSession,
+) -> None:
+    await _installed(db)
+    section = _section()
+    section["practice"] = [
+        {"question": section["worked_examples"][0]["problem"], "answer": "3"},  # type: ignore[index]
+        _question(2, 3),
+        _question(1, 5),
+    ]
+    section["explanation"] = f"{_EXPLANATION} The larger unit name always wins."
+    writer = ScriptedWriter({"lop01": [section]})
+
+    with pytest.raises(EngineIncompleteError) as sent_back:
+        await engine_over(db, writer).build(Request(type=NOTE, plan_version_id=PLAN))
+
+    assert "is a worked example again" in str(sent_back.value)
+    assert "larger unit name or leading digit" in str(sent_back.value)

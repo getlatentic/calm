@@ -1,4 +1,4 @@
-"""Text a note must not carry: the app's own record ids, and the writer's second thoughts."""
+"""Text a note must not carry: record ids, second thoughts, and a false rule for comparing sizes."""
 
 from __future__ import annotations
 
@@ -18,6 +18,19 @@ _SECOND_THOUGHT = re.compile(
     r"\b(?:wait[,.!]|actually,\s+(?:we|i)\s+(?:made|need|should)|let(?:'s|\s+us|\s+me)\s+(?:re-?compute|re-?check|"
     r"try again)|oops|on second thought|that is wrong|i made a mistake|we made a mistake)",
     re.IGNORECASE,
+)
+_SIZE = r"(?:larger|bigger|higher|greater)"
+_RANKED = r"(?:named\s+)?(?:unit|group|leading\s+digit|first\s+digit)"
+_FALSE_SIZE_RULE = re.compile(
+    rf"\b{_SIZE}\s+{_RANKED}\b[^.]{{0,40}}\b(?:guarantees?|automatically|wins?|always|decides?)"
+    rf"|\b(?:with|has)\s+the\s+{_SIZE}\s+{_RANKED}\b",
+    re.IGNORECASE,
+)
+
+FALSE_SIZE_RULE_FIX = (
+    "the text says the larger unit name or leading digit makes the larger number, which is "
+    "false (0.08 trillion is less than 800 billion): convert to one unit, then compare digit "
+    "counts and digits"
 )
 
 
@@ -42,3 +55,8 @@ def text_chars(value: JsonValue) -> int:
     if isinstance(value, dict):
         return sum(text_chars(item) for item in value.values())
     return 0
+
+
+def states_false_size_rule(text: str) -> bool:
+    """A rule that the larger unit name or leading digit makes the larger number, which is false."""
+    return _FALSE_SIZE_RULE.search(text) is not None

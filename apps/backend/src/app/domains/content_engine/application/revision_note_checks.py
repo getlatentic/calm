@@ -6,7 +6,12 @@ import json
 
 from app.domains.content_engine.domain.draft import Draft
 from app.shared.json_types import JsonObject
-from app.shared.note_text import corrects_itself, text_chars
+from app.shared.note_text import (
+    FALSE_SIZE_RULE_FIX,
+    corrects_itself,
+    states_false_size_rule,
+    text_chars,
+)
 
 #: A few lines state a rule but do not teach it to a learner revising alone.
 MIN_EXPLANATION_CHARS = 300
@@ -41,6 +46,13 @@ def _faults(part: JsonObject) -> list[str]:
         )
     if len({_stem(question) for question in questions}) < len(questions):
         faults.append("two practice questions are the same; vary what each one asks")
+    problems = {_stem(item.get("problem")) for item in _items(part, "worked_examples")}
+    if any(_stem(question) in problems for question in questions):
+        faults.append(
+            "a practice question is a worked example again; change its numbers or what it asks"
+        )
+    if states_false_size_rule(json.dumps(part, ensure_ascii=False)):
+        faults.append(FALSE_SIZE_RULE_FIX)
     if corrects_itself(json.dumps(part, ensure_ascii=False)):
         faults.append(
             "the text leaves a second thought in it ('Wait', 'Actually, we made a mistake'): "
