@@ -9,7 +9,7 @@ from app.shared.json_types import JsonObject
 from app.shared.note_text import corrects_itself, text_chars
 
 #: A few lines state a rule but do not teach it to a learner revising alone.
-MIN_EXPLANATION_CHARS = 400
+MIN_EXPLANATION_CHARS = 300
 MIN_WORKED_EXAMPLES = 2
 MIN_PRACTICE_QUESTIONS = 3
 
