@@ -15,10 +15,10 @@ export function PackManifestPreview({ manifest }: { manifest: PackManifest }) {
     .join(" · ");
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h2 className="text-2xl font-semibold text-(--ink)">{heading}</h2>
-        <p className="text-sm text-(--muted)">{meta}</p>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-baseline gap-x-3">
+        <h2 className="text-xl font-semibold text-(--ink)">{heading}</h2>
+        <p className="text-xs text-(--muted)">{meta}</p>
       </div>
 
       <ReviewNotePager sections={manifest.steps} capped />

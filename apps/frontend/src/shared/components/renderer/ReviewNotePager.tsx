@@ -7,7 +7,7 @@ import { ReviewNoteSectionCard } from "./ReviewNoteSectionCard";
 
 /**
  * A revision note for the teacher, one section at a time: "Section X of Y" with Previous and
- * Next, as the student reader pages it. A note of one section has no controls.
+ * Next above the section, so they stay in reach however long it is. A note of one section has no controls.
  */
 export function ReviewNotePager({
   sections,
@@ -33,9 +33,29 @@ export function ReviewNotePager({
   return (
     <div className="space-y-3">
       {paged ? (
-        <p className="text-xs font-semibold text-(--muted)">
-          Section {index + 1} of {total}
-        </p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs font-semibold text-(--muted)">
+            Section {index + 1} of {total}
+          </p>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setChosen(Math.max(index - 1, 0))}
+              disabled={index === 0}
+            >
+              Previous
+            </Button>
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => setChosen(Math.min(index + 1, total - 1))}
+              disabled={index === total - 1}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
       ) : null}
       <ReviewNoteSectionCard
         section={section}
@@ -43,24 +63,6 @@ export function ReviewNotePager({
         showBand={showBand}
         capped={capped}
       />
-      {paged ? (
-        <div className="flex items-center justify-between gap-3">
-          <Button
-            variant="outline"
-            onClick={() => setChosen(Math.max(index - 1, 0))}
-            disabled={index === 0}
-          >
-            Previous
-          </Button>
-          <Button
-            variant="primary"
-            onClick={() => setChosen(Math.min(index + 1, total - 1))}
-            disabled={index === total - 1}
-          >
-            Next
-          </Button>
-        </div>
-      ) : null}
     </div>
   );
 }
