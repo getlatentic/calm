@@ -115,15 +115,23 @@ class DraftingService:
         author: str | None = None,
         source: str = "",
         content_id: str | None = None,
+        generator: str | None = None,
     ) -> DraftView:
-        """Open a draft of ``type`` for the lesson, or of existing content to revise it."""
+        """Open a draft of ``type`` for the lesson, or of existing content to revise it.
+
+        ``generator`` names the generator to write with when it is not the type's default.
+        """
         definition = await self._draftable(db, type)
         self._refuse_wrong_lesson(definition, lesson)
         self._refuse_wrong_learner(definition, lesson, content_id)
         frame = await self._open_frame(db, lesson)
         revising = await self._revising(db, definition, lesson, content_id)
         spec = await self._spec(
-            db, definition, revising.spec_revision if revising else None, _level_of(lesson)
+            db,
+            definition,
+            revising.spec_revision if revising else None,
+            _level_of(lesson),
+            generator,
         )
         try:
             units = lesson_units(frame, spec)
@@ -341,10 +349,11 @@ class DraftingService:
         definition: ContentTypeDefinition,
         revision: int | None,
         level: Level = Level.CLASS,
+        generator: str | None = None,
     ) -> ContentSpecification:
         try:
             if revision is None:
-                return await self._catalogue.drafting_spec(db, definition.slug, level)
+                return await self._catalogue.drafting_spec(db, definition.slug, level, generator)
             return await self._catalogue.revision(db, definition.slug, revision)
         except ContentError as error:
             raise DraftError(error.detail) from error

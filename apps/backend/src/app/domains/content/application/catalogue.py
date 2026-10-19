@@ -223,11 +223,11 @@ class ContentCatalogue:
         return replace(base, spec_revision=revision)
 
     async def drafting_spec(
-        self, db: AsyncSession, slug: str, level: Level = Level.CLASS
+        self, db: AsyncSession, slug: str, level: Level = Level.CLASS, pin: str | None = None
     ) -> ContentSpecification:
-        """The spec a new draft of the type is written to: the default generator's, else current."""
+        """The spec a new draft is written to: the pinned generator's, else the default's."""
         definition = await self.type(db, slug)
-        binding = await self.generator(db, definition, level)
+        binding = await self.generator(db, definition, level, pin)
         if binding.schema is SchemaSource.SPEC and binding.spec_revision is not None:
             return await self.revision(db, slug, binding.spec_revision)
         return await self.current(db, slug)
