@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { createPackRevisionThread, submitPackRevisionTurn } from "../api/packReview";
+import {
+  createPackRevisionThread,
+  submitPackRevisionTurn,
+} from "../api/packReview";
 import { PackManifest, SubmitPackTurnResult } from "../types";
 
 /**
@@ -10,7 +13,7 @@ import { PackManifest, SubmitPackTurnResult } from "../types";
  */
 export function usePackRevisionChat(
   artefactId: string | undefined,
-  onRevised: (manifest: PackManifest) => void
+  onRevised: (manifest: PackManifest) => void,
 ) {
   const queryClient = useQueryClient();
 
@@ -27,7 +30,9 @@ export function usePackRevisionChat(
       submitPackRevisionTurn(threadId as string, payload),
     onSuccess: (result: SubmitPackTurnResult) => {
       onRevised(result.session_plan);
-      void queryClient.invalidateQueries({ queryKey: ["packRevisionThread", artefactId] });
+      void queryClient.invalidateQueries({
+        queryKey: ["packRevisionThread", artefactId],
+      });
     },
   });
 

@@ -11,9 +11,11 @@ import {
 const REVIEW_PACK = "/artefacts/post-class-review-packs";
 
 /** List students who submitted this lesson's exit assessment but have no pack yet. */
-export const listMissingPacks = (planVersionId: string): Promise<MissingPackStudent[]> =>
+export const listMissingPacks = (
+  planVersionId: string,
+): Promise<MissingPackStudent[]> =>
   apiFetch<MissingPackStudent[]>(
-    `${REVIEW_PACK}/missing?plan_version_id=${encodeURIComponent(planVersionId)}`
+    `${REVIEW_PACK}/missing?plan_version_id=${encodeURIComponent(planVersionId)}`,
   );
 
 /**
@@ -22,27 +24,34 @@ export const listMissingPacks = (planVersionId: string): Promise<MissingPackStud
  */
 export const regenerateStudentPack = (
   planVersionId: string,
-  studentId?: string
+  studentId?: string,
 ): Promise<{ plan_version_id: string; queued_student_ids: string[] }> =>
   apiFetch(`${REVIEW_PACK}/regenerate`, {
     method: "POST",
-    body: JSON.stringify({ plan_version_id: planVersionId, student_id: studentId ?? null }),
+    body: JSON.stringify({
+      plan_version_id: planVersionId,
+      student_id: studentId ?? null,
+    }),
   });
 
 /** The teacher's generation queue: each student's current attempt (queued/running/failed). */
 export const listGenerationStatuses = (
-  planVersionId: string
+  planVersionId: string,
 ): Promise<StudentPackGenerationStatusRow[]> =>
   apiFetch<StudentPackGenerationStatusRow[]>(
-    `${REVIEW_PACK}/generation-statuses?plan_version_id=${encodeURIComponent(planVersionId)}`
+    `${REVIEW_PACK}/generation-statuses?plan_version_id=${encodeURIComponent(planVersionId)}`,
   );
 
 /** List per-student packs awaiting teacher approval (optionally scoped to a lesson). */
-export const listPendingPacks = (planVersionId?: string): Promise<PackArtefact[]> => {
+export const listPendingPacks = (
+  planVersionId?: string,
+): Promise<PackArtefact[]> => {
   const params = new URLSearchParams();
   if (planVersionId) params.set("plan_version_id", planVersionId);
   const query = params.toString();
-  return apiFetch<PackArtefact[]>(`${REVIEW_PACK}/pending${query ? `?${query}` : ""}`);
+  return apiFetch<PackArtefact[]>(
+    `${REVIEW_PACK}/pending${query ? `?${query}` : ""}`,
+  );
 };
 
 /** Fetch one pack artefact (manifest + review state) by id. */
@@ -58,26 +67,37 @@ export const getPackArtefact = (artefactId: string): Promise<PackArtefact> =>
  */
 export const approvePack = (
   artefactId: string,
-  expectedVersion?: number | null
+  expectedVersion?: number | null,
 ): Promise<PackArtefact> =>
-  apiFetch<PackArtefact>(`${REVIEW_PACK}/${encodeURIComponent(artefactId)}/approve`, {
-    method: "POST",
-    body: JSON.stringify({ expected_version: expectedVersion ?? null }),
-  });
+  apiFetch<PackArtefact>(
+    `${REVIEW_PACK}/${encodeURIComponent(artefactId)}/approve`,
+    {
+      method: "POST",
+      body: JSON.stringify({ expected_version: expectedVersion ?? null }),
+    },
+  );
 
 /** Get or create the revision thread for a pack, with its turns + manifest seed. */
-export const createPackRevisionThread = (artefactId: string): Promise<PackRevisionThread> =>
+export const createPackRevisionThread = (
+  artefactId: string,
+): Promise<PackRevisionThread> =>
   apiFetch<PackRevisionThread>("/artefact-revisions/threads", {
     method: "POST",
-    body: JSON.stringify({ artefact_type: "post_class_review_pack", subject_id: artefactId }),
+    body: JSON.stringify({
+      artefact_type: "post_class_review_pack",
+      subject_id: artefactId,
+    }),
   });
 
 /** Submit a teacher instruction; returns the new turn + the revised pack manifest. */
 export const submitPackRevisionTurn = (
   threadId: string,
-  payload: { instruction: string }
+  payload: { instruction: string },
 ): Promise<SubmitPackTurnResult> =>
-  apiFetch<SubmitPackTurnResult>(`/artefact-revisions/threads/${threadId}/turns`, {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
+  apiFetch<SubmitPackTurnResult>(
+    `/artefact-revisions/threads/${threadId}/turns`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  );

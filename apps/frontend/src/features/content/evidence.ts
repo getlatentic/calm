@@ -44,19 +44,17 @@ type StoredStep = {
   blocks?: { source_refs?: string[] }[];
 };
 
-/** The passages each section of a stored note cites, each reference once, in the order used. */
+/** The passages each section of a stored note cites, each reference once, in the note's order. */
 export function sectionCitations(item: ContentItem): SectionCitations[] {
   const steps = (item.content as { steps?: StoredStep[] }).steps ?? [];
-  return steps
-    .map((step, index) => ({
-      title: step.title?.trim() || `Section ${index + 1}`,
-      refs: [
-        ...new Set(
-          (step.blocks ?? []).flatMap((block) => block.source_refs ?? []),
-        ),
-      ],
-    }))
-    .filter((section) => section.refs.length > 0);
+  return steps.map((step, index) => ({
+    title: step.title?.trim() || `Section ${index + 1}`,
+    refs: [
+      ...new Set(
+        (step.blocks ?? []).flatMap((block) => block.source_refs ?? []),
+      ),
+    ],
+  }));
 }
 
 /** The recorded passage for a reference, when the record holds it. */

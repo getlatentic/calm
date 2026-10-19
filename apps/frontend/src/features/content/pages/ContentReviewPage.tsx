@@ -103,7 +103,7 @@ function Decision({ item }: { item: ContentItem }) {
   const withdrawable = !(isClassTest && approved) && !rejected;
 
   return (
-    <section className="space-y-3 rounded-2xl border border-(--line) bg-(--surface) p-5">
+    <section className="space-y-3">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-semibold text-(--ink)">Your decision</h2>
         <Badge variant={contentStatus(item).variant}>
@@ -116,13 +116,16 @@ function Decision({ item }: { item: ContentItem }) {
           approve again.
         </p>
       ) : null}
-      <Button
-        isLoading={approve.isPending}
-        disabled={approved || rejected}
-        onClick={() => approve.mutate(item.version)}
-      >
-        {isClassTest ? "Approve and send to students" : "Approve"}
-      </Button>
+      <div className="flex flex-wrap items-start gap-2">
+        <Button
+          isLoading={approve.isPending}
+          disabled={approved || rejected}
+          onClick={() => approve.mutate(item.version)}
+        >
+          {isClassTest ? "Approve and send to students" : "Approve"}
+        </Button>
+        {withdrawable ? <Rejection item={item} /> : null}
+      </div>
       {rejected ? (
         <p className="text-xs text-(--muted)">
           Rejected
@@ -132,46 +135,45 @@ function Decision({ item }: { item: ContentItem }) {
           . Revise it to review it again.
         </p>
       ) : null}
-      {withdrawable ? <Rejection item={item} /> : null}
+
       {isClassTest && approved ? (
         <p className="text-xs text-(--muted)">
           Sent to students; it can no longer be revised.
         </p>
       ) : (
-        <div className="space-y-2">
-          <label
-            htmlFor="content-feedback"
-            className="text-sm font-semibold text-(--ink)"
-          >
+        <details className="text-sm">
+          <summary className="cursor-pointer font-semibold text-(--ink)">
             Revise with feedback
-          </label>
-          <textarea
-            id="content-feedback"
-            rows={3}
-            value={feedback}
-            onChange={(event) => setFeedback(event.target.value)}
-            placeholder="Say what to change; everything else is kept as it is."
-            className="w-full rounded-lg border border-(--line) p-2 text-sm outline-none focus:border-accent-deep"
-          />
-          {revise.isError ? (
-            <p className="text-xs text-(--danger-ink)">
-              The revision failed — please try again.
-            </p>
-          ) : null}
-          <Button
-            size="sm"
-            variant="secondary"
-            isLoading={revise.isPending}
-            disabled={!feedback.trim()}
-            onClick={() =>
-              revise.mutate(feedback.trim(), {
-                onSuccess: () => setFeedback(""),
-              })
-            }
-          >
-            Send revision
-          </Button>
-        </div>
+          </summary>
+          <div className="mt-2 space-y-2">
+            <textarea
+              id="content-feedback"
+              rows={2}
+              value={feedback}
+              onChange={(event) => setFeedback(event.target.value)}
+              placeholder="Say what to change; everything else is kept as it is."
+              className="w-full rounded-lg border border-(--line) p-2 text-sm outline-none focus:border-accent-deep"
+            />
+            {revise.isError ? (
+              <p className="text-xs text-(--danger-ink)">
+                The revision failed — please try again.
+              </p>
+            ) : null}
+            <Button
+              size="sm"
+              variant="secondary"
+              isLoading={revise.isPending}
+              disabled={!feedback.trim()}
+              onClick={() =>
+                revise.mutate(feedback.trim(), {
+                  onSuccess: () => setFeedback(""),
+                })
+              }
+            >
+              Send revision
+            </Button>
+          </div>
+        </details>
       )}
     </section>
   );
@@ -181,9 +183,14 @@ function History({ contentId }: { contentId: string }) {
   const revisions = useContentRevisions(contentId);
   const approvals = useContentApprovals(contentId);
   return (
-    <section className="space-y-3 rounded-2xl border border-(--line) bg-(--surface) p-5 text-sm">
-      <h2 className="text-base font-semibold text-(--ink)">History</h2>
-      <ul className="space-y-2">
+    <details className="text-sm">
+      <summary className="cursor-pointer text-base font-semibold text-(--ink)">
+        History{" "}
+        <span className="text-sm font-normal text-(--muted)">
+          · {(revisions.data ?? []).length + (approvals.data ?? []).length}
+        </span>
+      </summary>
+      <ul className="mt-2 space-y-2">
         {(revisions.data ?? []).map((revision) => (
           <li key={`r${revision.turn_number}`}>
             <span className="font-semibold">
@@ -207,15 +214,18 @@ function History({ contentId }: { contentId: string }) {
         ))}
       </ul>
       {(revisions.data ?? []).length + (approvals.data ?? []).length === 0 ? (
-        <p className="text-xs text-(--muted)">No revisions or approvals yet.</p>
+        <p className="mt-2 text-xs text-(--muted)">
+          No revisions or approvals yet.
+        </p>
       ) : null}
-    </section>
+    </details>
   );
 }
 
 /** Any content, read and decided on in one place: approve it, or revise it with feedback. */
 export function ContentReviewPage({ contentId }: { contentId: string }) {
   const router = useRouter();
+  const [section, setSection] = useState(0);
   const query = useContent(contentId);
   const item = query.data;
   const types = useContentTypes();
@@ -238,52 +248,66 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
   const spec = item.provenance.specification;
   const grounding = groundingLine(item.provenance);
   return (
-    <main className="mx-auto grid w-full max-w-[78rem] gap-6 p-6 md:grid-cols-[minmax(0,1fr)_22rem] md:p-8">
-      <div className="space-y-4">
-        <button
-          type="button"
-          onClick={router.back}
-          className="text-sm text-(--accent-deep) hover:underline"
-        >
-          ← Back
-        </button>
-        <header className="space-y-1">
-          <p className="text-sm uppercase tracking-wide text-(--accent-deep)">
-            {labels.get(item.type) ?? item.type}
-            {item.level === "learner" ? " · for one learner" : ""}
-          </p>
-          <p className="text-xs text-(--muted)">
-            {item.provenance.origin
-              ? `${ORIGINS[item.provenance.origin]} · `
-              : ""}
-            Version {item.version}
-            {spec ? ` · spec revision ${spec.revision}` : ""}
-            {item.provenance.pipeline
-              ? ` · pipeline ${item.provenance.pipeline}`
-              : ""}
-            {item.provenance.generator &&
-            item.provenance.generator.ref !== "builtin"
-              ? ` · generator ${item.provenance.generator.ref}`
-              : ""}
-          </p>
-          {grounding ? (
-            <p className="text-xs text-(--muted)">{grounding}</p>
-          ) : null}
+    <main className="mx-auto grid w-full max-w-[96rem] gap-4 p-4 md:h-[88dvh] md:grid-cols-[minmax(0,1fr)_20rem] md:grid-rows-[minmax(0,1fr)] md:p-5">
+      <div className="flex min-h-0 min-w-0 flex-col gap-3">
+        <header className="flex shrink-0 flex-wrap items-start justify-between gap-x-4 gap-y-1">
+          <div className="min-w-0 space-y-0.5">
+            <div className="flex items-baseline gap-3">
+              <button
+                type="button"
+                onClick={router.back}
+                className="text-sm text-(--accent-deep) hover:underline"
+              >
+                ← Back
+              </button>
+              <p className="text-xs uppercase tracking-wide text-(--accent-deep)">
+                {labels.get(item.type) ?? item.type}
+                {item.level === "learner" ? " · for one learner" : ""}
+              </p>
+            </div>
+            <p className="text-xs text-(--muted)">
+              {item.provenance.origin
+                ? `${ORIGINS[item.provenance.origin]} · `
+                : ""}
+              Version {item.version}
+              {spec ? ` · spec revision ${spec.revision}` : ""}
+              {item.provenance.pipeline
+                ? ` · pipeline ${item.provenance.pipeline}`
+                : ""}
+              {item.provenance.generator &&
+              item.provenance.generator.ref !== "builtin"
+                ? ` · generator ${item.provenance.generator.ref}`
+                : ""}
+              {grounding ? ` · ${grounding}` : ""}
+            </p>
+          </div>
+          {item.read_only ? null : <ContentChat contentId={item.id} />}
         </header>
-        {item.read_only ? null : <ContentChat contentId={item.id} />}
-        <ContentView item={item} />
+        <ContentView
+          item={item}
+          section={section}
+          onSectionChange={setSection}
+        />
       </div>
-      <aside className="space-y-4">
-        {item.read_only ? (
-          <p className="rounded-2xl border border-(--line) bg-(--surface) p-5 text-sm text-(--ink-2)">
-            This belongs to a concluded study. It can be read, and it will not
-            change.
-          </p>
-        ) : (
-          <Decision item={item} />
-        )}
-        <ReviewEvidence item={item} />
-        <History contentId={item.id} />
+      <aside className="relative divide-y divide-(--line) rounded-2xl border border-(--line) bg-(--surface) md:min-h-0 md:overflow-y-auto md:overscroll-contain">
+        <div className="p-4">
+          {item.read_only ? (
+            <p className="text-sm text-(--ink-2)">
+              This belongs to a concluded study. It can be read, and it will not
+              change.
+            </p>
+          ) : (
+            <Decision item={item} />
+          )}
+        </div>
+        {item.type === "revision-note" && item.review ? (
+          <div className="p-4">
+            <ReviewEvidence item={item} section={section} />
+          </div>
+        ) : null}
+        <div className="p-4">
+          <History contentId={item.id} />
+        </div>
       </aside>
     </main>
   );

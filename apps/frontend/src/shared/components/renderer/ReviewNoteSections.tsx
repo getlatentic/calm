@@ -11,9 +11,11 @@ import { ReviewNoteSectionCard } from "./ReviewNoteSectionCard";
 export function ReviewNoteSections({
   sections,
   showBand = true,
+  capped = false,
 }: {
   sections: ReviewNoteSection[];
   showBand?: boolean;
+  capped?: boolean;
 }) {
   return (
     <div className="space-y-5">
@@ -23,6 +25,7 @@ export function ReviewNoteSections({
           section={section}
           index={index}
           showBand={showBand}
+          capped={capped}
         />
       ))}
     </div>

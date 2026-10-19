@@ -1,4 +1,4 @@
-import { Badge } from "@/shared/components/ui/Badge";
+import { RichText } from "@/shared/components/renderer/RichText";
 
 import { useSpec } from "../hooks/useContent";
 import {
@@ -12,17 +12,29 @@ import { ContentItem } from "../types";
 function Checks({ item }: { item: ContentItem }) {
   const record = item.review;
   if (!record || record.checks.length === 0) return null;
+  const passed = record.checks.filter((check) => check.passed).length;
   return (
-    <div className="space-y-1.5">
-      <h3 className="text-sm font-semibold text-(--ink)">
-        What the app checked
-      </h3>
-      <ul className="space-y-1">
+    <details open={passed < record.checks.length} className="text-xs">
+      <summary className="cursor-pointer text-sm font-semibold text-(--ink)">
+        Checks{" "}
+        <span className="font-normal text-(--muted)">
+          · {passed} of {record.checks.length} passed
+        </span>
+      </summary>
+      <ul className="mt-1.5 space-y-1">
         {record.checks.map((check) => (
-          <li key={check.check} className="flex items-start gap-2 text-xs">
-            <Badge variant={check.passed ? "success" : "warning"}>
+          <li key={check.check} className="flex items-start gap-2">
+            <span
+              aria-hidden
+              className={
+                check.passed ? "text-(--accent-deep)" : "text-(--danger-ink)"
+              }
+            >
+              {check.passed ? "✓" : "✕"}
+            </span>
+            <span className="sr-only">
               {check.passed ? "Passed" : "Not met"}
-            </Badge>
+            </span>
             <span className="text-(--ink-2)">
               {checkLabel(check.check)}
               {!check.passed && check.message ? (
@@ -33,79 +45,91 @@ function Checks({ item }: { item: ContentItem }) {
         ))}
       </ul>
       {record.version !== item.version ? (
-        <p className="text-xs text-(--muted)">
+        <p className="mt-1.5 text-(--muted)">
           These ran on version {record.version}; it has changed since.
         </p>
       ) : null}
-    </div>
+    </details>
   );
 }
 
-function Passages({ item }: { item: ContentItem }) {
+function Passages({ item, section }: { item: ContentItem; section: number }) {
   const record = item.review;
-  const sections = sectionCitations(item);
-  if (!record || sections.length === 0) return null;
+  const cited = sectionCitations(item)[section];
+  if (!record || !cited) return null;
   return (
-    <div className="space-y-1.5">
-      <h3 className="text-sm font-semibold text-(--ink)">
-        Passages each section cites
-      </h3>
-      {sections.map((section) => (
-        <div key={section.title} className="space-y-1 text-xs">
-          <p className="font-semibold text-(--ink-2)">{section.title}</p>
-          {section.refs.map((ref) => {
-            const passage = passageFor(record, ref);
-            return (
-              <details
-                key={ref}
-                className="rounded-lg border border-(--line) px-2 py-1"
-              >
-                <summary className="cursor-pointer text-(--ink-2)">
-                  {ref}
-                  {passage?.title ? ` · ${passage.title}` : ""}
-                </summary>
-                <p className="mt-1 whitespace-pre-wrap text-(--muted)">
-                  {passage ? passage.excerpt : "The passage was not recorded."}
-                </p>
-              </details>
-            );
-          })}
-        </div>
-      ))}
-    </div>
+    <details className="text-xs">
+      <summary className="cursor-pointer text-sm font-semibold text-(--ink)">
+        Cited in this section{" "}
+        <span className="font-normal text-(--muted)">
+          · {cited.refs.length === 0 ? "none" : cited.refs.length}
+        </span>
+      </summary>
+      <p className="mt-1.5 text-(--muted)">{cited.title}</p>
+      {cited.refs.length === 0 ? (
+        <p className="mt-1 text-(--muted)">This section cites no passage.</p>
+      ) : null}
+      <div className="mt-1.5 space-y-1.5">
+        {cited.refs.map((ref) => {
+          const passage = passageFor(record, ref);
+          return (
+            <details key={ref} className="border-l-2 border-(--line) pl-2">
+              <summary className="cursor-pointer text-(--ink-2)">
+                {ref}
+                {passage?.title ? ` · ${passage.title}` : ""}
+              </summary>
+              <div className="prose prose-sm relative mt-1 max-h-56 max-w-none overflow-y-auto overscroll-contain text-xs text-(--muted)">
+                {passage ? (
+                  <RichText text={passage.excerpt} tables />
+                ) : (
+                  <p>The passage was not recorded.</p>
+                )}
+              </div>
+            </details>
+          );
+        })}
+      </div>
+    </details>
   );
 }
 
-function ForYouToJudge({ item }: { item: ContentItem }) {
+function WrittenTo({ item }: { item: ContentItem }) {
   const spec = useSpec(item.type, specRevisionOf(item));
   const requirements = spec.data?.requirements ?? [];
   if (requirements.length === 0) return null;
   return (
-    <div className="space-y-1.5">
-      <h3 className="text-sm font-semibold text-(--ink)">
-        What only you can judge
-      </h3>
-      <p className="text-xs text-(--muted)">
-        The app cannot check these. Read the note against each one.
+    <details className="text-xs">
+      <summary className="cursor-pointer text-sm font-semibold text-(--ink)">
+        What it was written to ({requirements.length})
+      </summary>
+      <p className="mt-1.5 text-(--muted)">
+        The requirements the writer was given. The app checks some of them,
+        above; read the note against the rest.
       </p>
-      <ul className="list-disc space-y-1 pl-4 text-xs text-(--ink-2)">
+      <ul className="mt-1.5 list-disc space-y-1 pl-4 text-(--ink-2)">
         {requirements.map((requirement) => (
           <li key={requirement}>{requirement}</li>
         ))}
       </ul>
-    </div>
+    </details>
   );
 }
 
-/** The evidence beside a note: what the app checked, what each section cites, what is left to read. */
-export function ReviewEvidence({ item }: { item: ContentItem }) {
+/** The evidence beside a note: the checks, what the section being read cites, what it was written to. */
+export function ReviewEvidence({
+  item,
+  section = 0,
+}: {
+  item: ContentItem;
+  section?: number;
+}) {
   if (item.type !== "revision-note" || !item.review) return null;
   return (
-    <section className="space-y-4 rounded-2xl border border-(--line) bg-(--surface) p-5">
+    <section className="space-y-3">
       <h2 className="text-base font-semibold text-(--ink)">Evidence</h2>
       <Checks item={item} />
-      <Passages item={item} />
-      <ForYouToJudge item={item} />
+      <Passages item={item} section={section} />
+      <WrittenTo item={item} />
     </section>
   );
 }
