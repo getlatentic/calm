@@ -178,17 +178,18 @@ async def test_a_misconception_is_repaired_where_the_state_names_one_and_nowhere
 
 
 @pytest.mark.asyncio
-async def test_a_repair_for_a_misconception_the_state_does_not_name_is_sent_back(
+async def test_a_repair_for_a_misconception_the_state_does_not_name_is_left_out_of_the_note(
     db: AsyncSession,
 ) -> None:
     await _class_note_approved(db)
     await _learner(db)
     await _with_the_learner_writer_as_default(db)
 
-    with pytest.raises(EngineIncompleteError) as invented:
-        await _written(db, _part())
+    stored = await _written(db, _part())
 
-    assert "leave misconception_repair out" in str(invented.value)
+    sections = review_pack_manifest_to_sections(PostClassReviewPack.model_validate(stored.manifest))
+    assert "misconception_repair" not in [b.block_type for b in sections[0].blocks]
+    assert all("parameters" in o for o in stored.artefact_refs["personalisation"])
 
 
 @pytest.mark.asyncio

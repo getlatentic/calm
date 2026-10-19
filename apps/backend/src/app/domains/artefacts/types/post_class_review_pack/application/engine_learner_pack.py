@@ -44,6 +44,7 @@ from app.domains.artefacts.types.post_class_review_pack.application.personalise 
     build_personalised_review_pack_request,
 )
 from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    ObjectiveLearnerState,
     PersonalisedReviewPackRequest,
     SectionGenerationUnit,
 )
@@ -227,10 +228,11 @@ class EngineLearnerPack:
                 outcomes.append(self._kept(work, base))
                 continue
             unit = scope_unit_evidence(units.resolve(base) or _unit_of(base), base)
+            state = work.learner.states[base.lesson_objective_id]
             sections.append(
                 assemble_section(
                     title=base.title,
-                    blocks=learner_blocks_from_part(part),
+                    blocks=learner_blocks_from_part(_repair_only_if_named(part, state)),
                     practice=learner_practice_from_part(part),
                     unit=unit,
                 )
@@ -239,7 +241,7 @@ class EngineLearnerPack:
                 _outcome(
                     base,
                     PersonalisationOutcome.PERSONALISED,
-                    resolve_parameters(work.learner.states[base.lesson_objective_id]),
+                    resolve_parameters(state),
                 )
             )
         return sections, outcomes
@@ -253,6 +255,13 @@ class EngineLearnerPack:
             else PersonalisationOutcome.NO_LEARNER_STATE
         )
         return _outcome(base, kept)
+
+
+def _repair_only_if_named(part: JsonObject, state: ObjectiveLearnerState) -> JsonObject:
+    """The part, without a misconception repair for a learner whose state names no misconception."""
+    if state.misconception:
+        return part
+    return {key: value for key, value in part.items() if key != "misconception_repair"}
 
 
 def _outcome(

@@ -3,7 +3,8 @@
 The specification names what adaptation may change (``adaptable``). Everything else of the
 section stays as the class note has it, which a plain comparison can check. The title is the
 class note's by construction: the store sets it, so the writer's title is never held to it. A
-misconception is repaired only where the learner's state names one.
+misconception is repaired only where the learner's state names one: a missing repair goes back
+to the writer, and an unwanted one is dropped by the store.
 """
 
 from __future__ import annotations
@@ -79,6 +80,4 @@ def _misconception_faults(part: JsonObject, state: ObjectiveLearnerState) -> lis
             f"the learner's state names a misconception ({state.misconception}): write "
             "misconception_repair"
         ]
-    if repair and not state.misconception:
-        return ["the learner's state names no misconception: leave misconception_repair out"]
     return []
