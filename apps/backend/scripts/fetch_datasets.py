@@ -3,16 +3,21 @@
     PYTHONPATH=. uv run python scripts/fetch_datasets.py [--root DIR]
 
 The curriculum, scheme of work, textbook and objective linkage that the seed chain reads are
-published as two datasets, and ``dataset/datasets.lock.json`` pins each to a Hub commit. Every
-dataset is fetched and checked before anything is written: a file whose bytes differ from the
-SHA-256 its ``PROVENANCE.json`` records, a file the provenance does not list, or a folder the
-lock gives no place refuses the whole fetch. A file already in place that the dataset does not
-have is reported and left for a person to remove.
+published as two datasets, and ``dataset/datasets.lock.json`` pins each to a Hub commit. The
+raters' delivered documents come from the ratings dataset the same way. Every dataset is fetched
+and checked before anything is written: a file whose bytes differ from the SHA-256 its
+``PROVENANCE.json`` records, a file the provenance does not list, or a file the lock gives no
+place refuses the whole fetch. A file already in place that the dataset does not have is
+reported and left for a person to remove.
+
+A lock entry names the folders it places by their path in the dataset, and may carry ``include``:
+the patterns of the files it takes. Only those are downloaded, checked and placed.
 """
 
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import hashlib
 import json
 import os
@@ -42,6 +47,15 @@ class Pinned:
     repo: str
     revision: str
     places: dict[str, str]
+    include: tuple[str, ...] = ()
+
+    def takes(self, path: str) -> bool:
+        return not self.include or any(fnmatch.fnmatchcase(path, pat) for pat in self.include)
+
+    def place_of(self, path: str) -> str | None:
+        """The folder of the lock that holds this dataset path: the longest one that contains it."""
+        held = [folder for folder in self.places if path.startswith(f"{folder}/")]
+        return max(held, key=len, default=None)
 
 
 @dataclass(frozen=True)
@@ -53,22 +67,34 @@ class Fetched:
 
 def load_lock(root: Path) -> list[Pinned]:
     entries = json.loads((root / LOCK).read_text(encoding="utf-8"))["datasets"]
-    return [Pinned(entry["repo"], entry["revision"], dict(entry["places"])) for entry in entries]
+    return [
+        Pinned(
+            entry["repo"], entry["revision"], dict(entry["places"]), tuple(entry.get("include", ()))
+        )
+        for entry in entries
+    ]
 
 
 def fetch(pinned: Pinned, into: Path, snapshot: Callable[..., str]) -> Fetched:
     folder = into / pinned.repo.replace("/", "--")
     snapshot(
-        repo_id=pinned.repo, repo_type="dataset", revision=pinned.revision, local_dir=str(folder)
+        repo_id=pinned.repo,
+        repo_type="dataset",
+        revision=pinned.revision,
+        local_dir=str(folder),
+        allow_patterns=[*pinned.include, "PROVENANCE.json"] if pinned.include else None,
     )
     record = json.loads((folder / "PROVENANCE.json").read_text(encoding="utf-8"))
-    return Fetched(pinned, folder, {entry["path"]: entry["sha256"] for entry in record["files"]})
+    digests = {e["path"]: e["sha256"] for e in record["files"] if pinned.takes(e["path"])}
+    return Fetched(pinned, folder, digests)
 
 
 def problems(fetched: Fetched) -> list[str]:
     """Everything that makes a fetched dataset unfit to place."""
     name = fetched.pinned.repo
-    unplaced = sorted(_top_folders(fetched.digests) - fetched.pinned.places.keys())
+    unplaced = sorted(
+        _top_folders(p for p in fetched.digests if fetched.pinned.place_of(p) is None)
+    )
     found = [f"{name}: {folder} has no place in {LOCK}" for folder in unplaced]
     for path, digest in sorted(fetched.digests.items()):
         file = fetched.folder / path
@@ -83,18 +109,18 @@ def problems(fetched: Fetched) -> list[str]:
 
 def place(fetched: Fetched, root: Path) -> list[str]:
     """Write every file where the lock places its folder; return what is in place but not in it."""
+    pinned = fetched.pinned
     for path in fetched.digests:
-        folder, *rest = PurePosixPath(path).parts
-        target = root / fetched.pinned.places[folder] / Path(*rest)
+        folder = pinned.place_of(path)
+        assert folder is not None
+        target = root / pinned.places[folder] / path.removeprefix(f"{folder}/")
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(fetched.folder / path, target)
     stale: list[str] = []
-    for folder, destination in fetched.pinned.places.items():
+    for folder, destination in pinned.places.items():
         prefix = f"{folder}/"
-        expected = {
-            path.removeprefix(prefix) for path in fetched.digests if path.startswith(prefix)
-        }
-        present = _files_under(root / destination)
+        expected = {p.removeprefix(prefix) for p in fetched.digests if p.startswith(prefix)}
+        present = {p for p in _files_under(root / destination) if pinned.takes(prefix + p)}
         stale += [f"{destination}/{path}" for path in sorted(present - expected)]
     return stale
 

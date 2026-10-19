@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import fnmatch
 import hashlib
 import json
 from collections.abc import Callable
@@ -14,10 +15,12 @@ REVISION = "0" * 40
 PLACES = {"curriculum": "dataset/processed/curriculum"}
 
 
-def _lock(root: Path, places: dict[str, str] = PLACES) -> None:
+def _lock(root: Path, places: dict[str, str] = PLACES, include: list[str] | None = None) -> None:
     lock = root / "dataset" / "datasets.lock.json"
     lock.parent.mkdir(parents=True)
-    entry = {"repo": REPO, "revision": REVISION, "places": places}
+    entry: dict[str, object] = {"repo": REPO, "revision": REVISION, "places": places}
+    if include:
+        entry["include"] = include
     lock.write_text(json.dumps({"datasets": [entry]}), encoding="utf-8")
 
 
@@ -29,11 +32,20 @@ def _hub(
     """A stand-in for ``snapshot_download`` serving one dataset, as the Hub lays it out on disk."""
     listed = files if recorded is None else recorded
 
-    def snapshot(*, repo_id: str, repo_type: str, revision: str, local_dir: str) -> str:
+    def snapshot(
+        *,
+        repo_id: str,
+        repo_type: str,
+        revision: str,
+        local_dir: str,
+        allow_patterns: list[str] | None = None,
+    ) -> str:
         assert (repo_id, repo_type, revision) == (REPO, "dataset", REVISION)
         folder = Path(local_dir)
         served = {**files, **(extra or {}), "README.md": b"card", ".cache/huggingface/x": b"hub"}
         for path, body in served.items():
+            if allow_patterns and not any(fnmatch.fnmatchcase(path, p) for p in allow_patterns):
+                continue
             (folder / path).parent.mkdir(parents=True, exist_ok=True)
             (folder / path).write_bytes(body)
         entries = [{"path": p, "sha256": hashlib.sha256(b).hexdigest()} for p, b in listed.items()]
@@ -94,3 +106,20 @@ def test_a_stray_file_is_reported_even_when_its_path_matches_another_folder_s_fi
     files = {"curriculum/a.json": b"[1]", "scheme-of-work/jss1_scheme.json": b"{}"}
     assert main(["--root", str(tmp_path)], snapshot=_hub(files)) == 1
     assert stray.read_bytes() == b"stray"
+
+
+def test_a_lock_can_place_a_folder_inside_the_dataset_and_take_only_some_of_its_files(tmp_path):
+    _lock(tmp_path, {"ratings/delivered": "human_rating/delivered"}, ["ratings/delivered/*.docx"])
+    kept = tmp_path / "human_rating/delivered/README.md"
+    kept.parent.mkdir(parents=True)
+    kept.write_bytes(b"ours")
+    files = {
+        "ratings/delivered/R1/a.docx": b"doc",
+        "ratings/delivered/README.md": b"theirs",
+        "ratings/ratings.csv": b"x",
+        "runs/h1/run.json": b"{}",
+    }
+    assert main(["--root", str(tmp_path)], snapshot=_hub(files)) == 0
+    assert (tmp_path / "human_rating/delivered/R1/a.docx").read_bytes() == b"doc"
+    assert kept.read_bytes() == b"ours"
+    assert not (tmp_path / "human_rating/delivered/ratings.csv").exists()

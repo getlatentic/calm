@@ -54,10 +54,14 @@ experiments/human_rating/builds/
 # Rendered TikZ, cached by content and rebuilt on demand from the packs.
 experiments/human_rating/.figures/
 
-# delivered/ IS committed: it is a copy of the raters' Drive folder, the instrument they
-# were actually given, and it is anonymised. Checked across all 204: no student-NN id, no
-# pupil name, no school or teacher, no internal packet id, no condition label. A pupil
-# appears only as transcribed working under an external packet id, and the only personal
-# names in them are characters in the generated maths. _key/key.json is committed with
-# it: it maps external id to condition and learner, the analysis cannot be done without
-# it, and it is the one file that must never reach a rater.
+# delivered/ holds a copy of the raters' Drive folder, the instrument they were actually
+# given, and it is anonymised. Checked across all 204: no student-NN id, no pupil name, no
+# school or teacher, no internal packet id, no condition label. A pupil appears only as
+# transcribed working under an external packet id, and the only personal names in them are
+# characters in the generated maths. The documents are fetched, not committed: the ratings
+# dataset on the Hub carries them and dataset/datasets.lock.json pins the revision, so
+# scripts/fetch_datasets.py puts them back byte for byte. README.md and build.json stay
+# committed beside them. _key/key.json is committed with them: it maps external id to
+# condition and learner, the analysis cannot be done without it, and it is the one file
+# that must never reach a rater.
+experiments/human_rating/delivered/**/*.docx
