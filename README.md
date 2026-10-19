@@ -27,7 +27,7 @@ export HF_TOKEN=...   # a Hugging Face read token with access to the gated tosin
 cd apps/backend && PYTHONPATH=. uv run python scripts/seed_all.py   # the schema, the corpus, then the seed data
 ```
 
-The setup downloads the seed corpus into `dataset/processed/` at the versions `dataset/datasets.lock.json` pins, and checks every file. The folders it fills are ignored by git.
+The setup downloads the seed corpus into `dataset/processed/`, and the raters' delivered documents into `apps/backend/experiments/human_rating/delivered/`, at the versions `dataset/datasets.lock.json` pins, and checks every file. The folders it fills are ignored by git.
 The last line of the setup is `✓ Database setup complete (migrate + seed).`
 
 ## Run
