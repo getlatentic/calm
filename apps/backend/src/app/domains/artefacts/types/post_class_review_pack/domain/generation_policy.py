@@ -183,6 +183,7 @@ PERSONALISED_REVIEW_PACK_POLICY = ReviewPackGenerationPolicy(
         checks=(
             "objective_preservation",
             "no_added_objectives",
+            "explanation_present",
             "source_refs_valid",
             "learner_facing_register",
         ),
