@@ -30,17 +30,21 @@ Write the class section's `title` as it is; the app keeps it. Keep every drawing
 `tikzpicture` of the class section into `figures` unchanged and add no other drawing. Keep the
 mathematics it teaches and the method it uses. Adapt only these:
 
-- **depth of explanation**: `remediate` explains the idea in smaller steps, with the meaning of
-  each word first. `reinforce` states the rule and the reason. `extend` states it briefly and goes
-  on to why it holds or where it stops holding.
-- **worked support**: `remediate` shows every line of every example and says why each follows.
-  `reinforce` shows the working and explains the key line. `extend` shows the first line and the
-  last and leaves the learner to supply the middle.
-- **hints and feedback**: give a hint where `remediate` needs one; put the working of each
-  practice question in `worked_solution` so a wrong answer can be traced.
-- **practice difficulty**: `remediate` starts easier than the class section's practice and
-  climbs; `extend` starts where the class section ends.
-- **misconception repair**: see below.
+Each objective with `adapt: true` has an `adaptation` entry: the settings to write to. Follow it;
+do not work them out from the band.
+
+- **explanation**: `smaller_steps` explains the idea in small steps, with the meaning of each
+  word first. `rule_and_reason` states the rule and the reason. `brief_then_why` states it
+  briefly and goes on to why it holds or where it stops holding.
+- **worked_support**: `every_line` shows every line of every example and says why each follows.
+  `key_line` shows the working and explains the key line. `first_and_last` shows the first
+  line and the last and leaves the learner to supply the middle.
+- **hints**: when `true`, give a hint where the learner would otherwise stall. Whatever the
+  setting, put the working of each practice question in `worked_solution` so a wrong answer can
+  be traced.
+- **practice_start**: `easier` starts easier than the class section's practice and climbs.
+  `as_class` starts where the class section starts. `beyond_class` starts where it ends.
+- **misconception_repair**: see below.
 
 ## The misconception
 

@@ -128,6 +128,12 @@ async def test_a_learners_note_is_stored_pending_from_the_class_version_with_its
     }
     assert stored.artefact_refs["generator"]["ref"] == "revision-note-learner-writer"
     assert {o["outcome"] for o in stored.artefact_refs["personalisation"]} == {"personalised"}
+    assert all(
+        set(o["parameters"])
+        == {"explanation", "worked_support", "practice_start", "hints", "misconception_repair"}
+        and o["parameters"]["misconception_repair"] is True
+        for o in stored.artefact_refs["personalisation"]
+    )
     sections = review_pack_manifest_to_sections(PostClassReviewPack.model_validate(stored.manifest))
     kinds = [block.block_type for block in sections[0].blocks]
     assert "misconception_repair" in kinds
@@ -206,6 +212,7 @@ async def test_a_learner_with_too_little_marked_work_gets_the_class_note_as_it_s
     kept = [[b.get("content") for b in step["blocks"]] for step in stored.manifest["steps"]]
     assert kept == [[b.get("content") for b in s["blocks"]] for s in class_pack.manifest["steps"]]
     assert {o["outcome"] for o in stored.artefact_refs["personalisation"]} == {"thin_evidence"}
+    assert all("parameters" not in o for o in stored.artefact_refs["personalisation"])
 
 
 @pytest.mark.asyncio

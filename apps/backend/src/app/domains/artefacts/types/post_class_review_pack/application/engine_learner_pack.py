@@ -18,6 +18,10 @@ from app.domains.artefacts.core.domain.specification import specification_ref
 from app.domains.artefacts.core.domain.types import ArtefactReviewStatus, ArtefactScope
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import get_plan_row
+from app.domains.artefacts.types.post_class_review_pack.application.adaptation_parameters import (
+    AdaptationParameters,
+    resolve_parameters,
+)
 from app.domains.artefacts.types.post_class_review_pack.application.errors import (
     StudentPackGenerationError,
 )
@@ -231,7 +235,13 @@ class EngineLearnerPack:
                     unit=unit,
                 )
             )
-            outcomes.append(_outcome(base, PersonalisationOutcome.PERSONALISED))
+            outcomes.append(
+                _outcome(
+                    base,
+                    PersonalisationOutcome.PERSONALISED,
+                    resolve_parameters(work.learner.states[base.lesson_objective_id]),
+                )
+            )
         return sections, outcomes
 
     @staticmethod
@@ -245,9 +255,17 @@ class EngineLearnerPack:
         return _outcome(base, kept)
 
 
-def _outcome(section: ReviewPackSection, outcome: PersonalisationOutcome) -> JsonObject:
-    return {
+def _outcome(
+    section: ReviewPackSection,
+    outcome: PersonalisationOutcome,
+    parameters: AdaptationParameters | None = None,
+) -> JsonObject:
+    """One section's fate, with the settings it was adapted to when it was adapted."""
+    recorded: JsonObject = {
         "section_id": section.section_id,
         "lesson_objective_id": section.lesson_objective_id,
         "outcome": outcome.value,
     }
+    if parameters is not None:
+        recorded["parameters"] = parameters.model_dump(mode="json")
+    return recorded

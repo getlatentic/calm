@@ -34,6 +34,11 @@ from app.domains.artefacts.types.lesson_plan.application.ownership import (
     teacher_owned_plan_version_ids,
     teacher_owns_plan_version,
 )
+from app.domains.artefacts.types.post_class_review_pack.api.pack_access import (
+    require_class,
+    require_readable,
+    require_teaching_role,
+)
 from app.domains.artefacts.types.post_class_review_pack.application.learner_names import (
     learner_names,
 )
@@ -42,7 +47,8 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring im
     build_review_pack_workflow,
     build_student_pack_service,
 )
-from app.shared.auth import ROLE_TEACHER, Actor
+from app.domains.learners.application.identity import student_id_of
+from app.shared.auth import ROLE_STUDENT, ROLE_TEACHER, Actor
 from app.shared.authz import requires
 
 router = APIRouter(prefix="/artefacts/post-class-review-packs", tags=["post-class-review-packs"])
@@ -132,12 +138,14 @@ async def _named_responses(db: AsyncSession, artefacts: list[Artefact]) -> list[
 @router.get("/missing", response_model=list[MissingPackStudentResponse])
 async def list_students_missing_pack(
     plan_version_id: str,
+    actor: Actor = Depends(requires(obj="pack:*", act="read")),
     db: AsyncSession = Depends(get_db),
 ) -> list[MissingPackStudentResponse]:
     """Students who submitted this lesson's exit assessment but have no pack yet.
 
     (generation pending or failed) — the teacher's per-student regenerate queue.
     """
+    await require_class(actor, db, plan_version_id)
     rows = await build_student_pack_service().list_students_missing_pack(
         db=db, plan_version_id=plan_version_id
     )
@@ -172,6 +180,7 @@ async def regenerate_student_pack(
 @router.get("/statuses", response_model=list[ReviewPackStatusResponse])
 async def list_review_pack_statuses(
     learner_id: str,
+    actor: Actor = Depends(requires(obj="pack:*", act="read")),
     db: AsyncSession = Depends(get_db),
 ) -> list[ReviewPackStatusResponse]:
     """List a learner's pack statuses (all states) without manifest content.
@@ -179,6 +188,11 @@ async def list_review_pack_statuses(
     Lets the student be shown 'awaiting review' vs 'ready' without seeing an
     unapproved pack.
     """
+    if actor.role == ROLE_STUDENT:
+        if learner_id != await student_id_of(actor, db):
+            raise HTTPException(status_code=403, detail="You can only see your own notes.")
+    else:
+        await require_teaching_role(actor)
     manager = build_lifecycle_manager()
     artefacts = await manager.list_learner_artefacts(
         db=db,
@@ -230,6 +244,7 @@ async def list_generation_statuses(
 @router.get("/{artefact_id}", response_model=ArtefactResponse)
 async def get_review_pack(
     artefact_id: str,
+    actor: Actor = Depends(requires(obj="pack:*", act="read")),
     db: AsyncSession = Depends(get_db),
 ) -> ArtefactResponse:
     manager = build_lifecycle_manager()
@@ -237,6 +252,7 @@ async def get_review_pack(
         artefact = await manager.get_artefact(db=db, artefact_id=artefact_id)
     except ArtefactLifecycleError as error:
         _raise_http_error(error)
+    await require_readable(actor, db, artefact)
     return (await _named_responses(db, [artefact]))[0]
 
 
@@ -280,13 +296,20 @@ async def list_review_packs(
     plan_version_id: str | None = None,
     review_status: str | None = None,
     limit: int = 50,
+    actor: Actor = Depends(requires(obj="pack:*", act="read")),
     db: AsyncSession = Depends(get_db),
 ) -> list[ArtefactResponse]:
     """List packs through the learner-facing visibility default (approved-only.
 
     for learner queries; pass ``review_status="all"`` to opt out). The teacher
     review queue uses ``GET /pending``, not this route.
+
+    A learner lists only their own approved notes; anyone else names the lesson they teach.
     """
+    if actor.role == ROLE_STUDENT:
+        learner_id, review_status = await student_id_of(actor, db), None
+    else:
+        await require_class(actor, db, plan_version_id)
     artefacts = await build_review_pack_workflow().list_learner_packs(
         db=db,
         learner_id=learner_id,
@@ -300,10 +323,17 @@ async def list_review_packs(
 @router.post("/{artefact_id}/export", response_model=ArtefactExportResponse)
 async def export_review_pack(
     artefact_id: str,
+    actor: Actor = Depends(requires(obj="pack:*", act="read")),
     db: AsyncSession = Depends(get_db),
 ) -> ArtefactExportResponse:
     manager = build_lifecycle_manager()
     try:
+        await require_readable(
+            actor,
+            db,
+            await manager.get_artefact(db=db, artefact_id=artefact_id),
+            learner_may=False,
+        )
         artefact = await manager.export_artefact(db=db, artefact_id=artefact_id)
     except (ArtefactLifecycleError, ArtefactApplicationError) as error:
         _raise_http_error(error)
@@ -316,6 +346,7 @@ async def export_review_pack(
 @router.get("/{artefact_id}/pack.pdf")
 async def download_review_pack_pdf(
     artefact_id: str,
+    actor: Actor = Depends(requires(obj="pack:*", act="read")),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
     """Render the pack to PDF (WeasyPrint), matching the lesson-plan/audit exports."""
@@ -328,6 +359,7 @@ async def download_review_pack_pdf(
         artefact = await manager.get_artefact(db=db, artefact_id=artefact_id)
     except ArtefactLifecycleError as error:
         _raise_http_error(error)
+    await require_readable(actor, db, artefact)
     manifest = artefact.manifest if isinstance(artefact.manifest, dict) else {}
     label = manifest.get("subtopic") or manifest.get("title") or artefact_id
     pdf_bytes = render_pack_pdf(manifest, pack_label=artefact_id)
@@ -342,10 +374,17 @@ async def download_review_pack_pdf(
 @router.get("/{artefact_id}/download")
 async def download_review_pack(
     artefact_id: str,
+    actor: Actor = Depends(requires(obj="pack:*", act="read")),
     db: AsyncSession = Depends(get_db),
 ) -> FileResponse:
     manager = build_lifecycle_manager()
     try:
+        await require_readable(
+            actor,
+            db,
+            await manager.get_artefact(db=db, artefact_id=artefact_id),
+            learner_may=False,
+        )
         artefact, manifest_path = await manager.resolve_download_manifest_path(
             db=db,
             artefact_id=artefact_id,
