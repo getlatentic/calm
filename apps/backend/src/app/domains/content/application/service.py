@@ -69,6 +69,15 @@ class ContentService:
         if await self._records.class_pack_awaits_its_experiment(db, plan_version_id):
             raise ContentError(409, "class_revision_note_is_made_by_the_lessons_experiment")
 
+    async def _refuse_a_class_test_students_have_answered(
+        self, db: AsyncSession, plan_version_id: str, type: ContentTypeDefinition
+    ) -> None:
+        """A class test that students have answered is the record of what they were asked."""
+        if type.is_(BuiltIn.CLASS_TEST) and await self._records.class_test_answered(
+            db, plan_version_id
+        ):
+            raise ContentError(409, "class_test_has_student_answers")
+
     async def record(self, db: AsyncSession, content_id: str) -> ContentRecord:
         found = await self._records.get(db, content_id)
         if found is None:
@@ -146,6 +155,7 @@ class ContentService:
             raise ContentError(422, "sources_apply_to_the_revision_note_only")
         await self._refuse_if_concluded(db, plan_version_id)
         await self._refuse_a_second_class_pack(db, plan_version_id, definition, level)
+        await self._refuse_a_class_test_students_have_answered(db, plan_version_id, definition)
         try:
             binding = await self._catalogue.generator(db, definition, level, choices.pipeline)
         except NoGeneratorError:

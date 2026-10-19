@@ -7,7 +7,7 @@ import uuid
 from pathlib import Path
 
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
@@ -15,12 +15,15 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
     PlanVersion,
 )
 from app.domains.assessments.application.item_reader import ItemToRead
+from app.domains.assessments.models.student_item_response import StudentItemResponse
 from app.domains.content.application.errors import ContentError
+from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.domain.types import BuiltIn, Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
+from app.domains.content.infrastructure.wiring import build_content_service
 from app.domains.content.plugins.reader import folder_digest, read_plugin
 from app.domains.content_engine.infrastructure import class_test_reading, wiring
 from app.domains.content_engine.infrastructure.engine import (
@@ -318,3 +321,45 @@ async def test_options_keyed_in_capitals_are_accepted_and_stored(
         .all()
     )
     assert len(rows) == 2 and sorted(rows[0].options) == ["A", "B", "C", "D"]
+
+
+@pytest.mark.asyncio
+async def test_a_class_test_students_have_answered_is_not_generated_again(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await _installed(db, monkeypatch, _Reader({"A"}))
+    writer = ScriptedWriter(
+        {
+            "lop01": [
+                {"questions": [_question("What is 1/4 + 2/4?"), _question("What is 1/8 + 2/8?")]}
+            ]
+        }
+    )
+    await engine_over(db, writer).build(Request(type=TEST, plan_version_id=PLAN))
+    item = (
+        (await db.execute(select(ExitTicketItem).where(ExitTicketItem.plan_version_id == PLAN)))
+        .scalars()
+        .first()
+    )
+    assert item is not None
+    await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
+    db.add(
+        StudentItemResponse(
+            item_id=item.id, student_id="ST-X", choice="A", is_correct=True, score=1.0
+        )
+    )
+    await db.commit()
+
+    with pytest.raises(ContentError) as refused:
+        await build_content_service().check_generation(
+            db,
+            plan_version_id=PLAN,
+            type=TEST,
+            level=Level.CLASS,
+            choices=GenerationChoices(),
+        )
+
+    assert (refused.value.status_code, refused.value.detail) == (
+        409,
+        "class_test_has_student_answers",
+    )
