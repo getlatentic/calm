@@ -141,7 +141,7 @@ function Decision({ item }: { item: ContentItem }) {
           Sent to students; it can no longer be revised.
         </p>
       ) : (
-        <details open={rejected} className="text-sm">
+        <details className="text-sm">
           <summary className="cursor-pointer font-semibold text-(--ink)">
             Revise with feedback
           </summary>
@@ -248,9 +248,9 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
   const spec = item.provenance.specification;
   const grounding = groundingLine(item.provenance);
   return (
-    <main className="mx-auto grid w-full max-w-[96rem] gap-4 p-4 md:grid-cols-[minmax(0,1fr)_20rem] md:p-5">
-      <div className="min-w-0 space-y-3">
-        <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+    <main className="mx-auto grid w-full max-w-[96rem] gap-4 p-4 md:h-[88dvh] md:grid-cols-[minmax(0,1fr)_20rem] md:grid-rows-[minmax(0,1fr)] md:p-5">
+      <div className="flex min-h-0 min-w-0 flex-col gap-3">
+        <header className="flex shrink-0 flex-wrap items-start justify-between gap-x-4 gap-y-1">
           <div className="min-w-0 space-y-0.5">
             <div className="flex items-baseline gap-3">
               <button
@@ -289,7 +289,7 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
           onSectionChange={setSection}
         />
       </div>
-      <aside className="divide-y divide-(--line) rounded-2xl border border-(--line) bg-(--surface) md:sticky md:top-4 md:max-h-[calc(100vh-2rem)] md:self-start md:overflow-y-auto md:overscroll-contain">
+      <aside className="relative divide-y divide-(--line) rounded-2xl border border-(--line) bg-(--surface) md:min-h-0 md:overflow-y-auto md:overscroll-contain">
         <div className="p-4">
           {item.read_only ? (
             <p className="text-sm text-(--ink-2)">

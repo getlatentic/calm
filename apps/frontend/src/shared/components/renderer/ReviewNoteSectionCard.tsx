@@ -33,7 +33,7 @@ export function ReviewNoteSectionCard({
 }) {
   return (
     <article
-      className={`rounded-2xl border border-(--line) bg-white ${capped ? "p-4" : "p-5"}`}
+      className={`rounded-2xl border border-(--line) bg-white ${capped ? "p-4 md:flex md:min-h-0 md:flex-1 md:flex-col" : "p-5"}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -55,7 +55,7 @@ export function ReviewNoteSectionCard({
         <div
           className={`mt-4 space-y-6 ${
             capped
-              ? "max-h-[max(20rem,calc(100vh-21rem))] overflow-y-auto overscroll-contain pr-2"
+              ? "relative max-h-[70dvh] overflow-y-auto overscroll-contain pr-2 md:max-h-none md:min-h-0 md:flex-1"
               : ""
           }`}
         >

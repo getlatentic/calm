@@ -14,16 +14,16 @@ function Checks({ item }: { item: ContentItem }) {
   if (!record || record.checks.length === 0) return null;
   const passed = record.checks.filter((check) => check.passed).length;
   return (
-    <div className="space-y-1.5">
-      <h3 className="text-sm font-semibold text-(--ink)">
+    <details open={passed < record.checks.length} className="text-xs">
+      <summary className="cursor-pointer text-sm font-semibold text-(--ink)">
         Checks{" "}
         <span className="font-normal text-(--muted)">
           · {passed} of {record.checks.length} passed
         </span>
-      </h3>
-      <ul className="space-y-1">
+      </summary>
+      <ul className="mt-1.5 space-y-1">
         {record.checks.map((check) => (
-          <li key={check.check} className="flex items-start gap-2 text-xs">
+          <li key={check.check} className="flex items-start gap-2">
             <span
               aria-hidden
               className={
@@ -45,11 +45,11 @@ function Checks({ item }: { item: ContentItem }) {
         ))}
       </ul>
       {record.version !== item.version ? (
-        <p className="text-xs text-(--muted)">
+        <p className="mt-1.5 text-(--muted)">
           These ran on version {record.version}; it has changed since.
         </p>
       ) : null}
-    </div>
+    </details>
   );
 }
 
@@ -58,36 +58,38 @@ function Passages({ item, section }: { item: ContentItem; section: number }) {
   const cited = sectionCitations(item)[section];
   if (!record || !cited) return null;
   return (
-    <div className="space-y-1.5">
-      <h3 className="text-sm font-semibold text-(--ink)">
+    <details className="text-xs">
+      <summary className="cursor-pointer text-sm font-semibold text-(--ink)">
         Cited in this section{" "}
-        <span className="font-normal text-(--muted)">· {cited.title}</span>
-      </h3>
+        <span className="font-normal text-(--muted)">
+          · {cited.refs.length === 0 ? "none" : cited.refs.length}
+        </span>
+      </summary>
+      <p className="mt-1.5 text-(--muted)">{cited.title}</p>
       {cited.refs.length === 0 ? (
-        <p className="text-xs text-(--muted)">This section cites no passage.</p>
+        <p className="mt-1 text-(--muted)">This section cites no passage.</p>
       ) : null}
-      {cited.refs.map((ref) => {
-        const passage = passageFor(record, ref);
-        return (
-          <details
-            key={ref}
-            className="border-l-2 border-(--line) pl-2 text-xs"
-          >
-            <summary className="cursor-pointer text-(--ink-2)">
-              {ref}
-              {passage?.title ? ` · ${passage.title}` : ""}
-            </summary>
-            <div className="prose prose-sm mt-1 max-h-56 max-w-none overflow-y-auto overscroll-contain text-xs text-(--muted)">
-              {passage ? (
-                <RichText text={passage.excerpt} tables />
-              ) : (
-                <p>The passage was not recorded.</p>
-              )}
-            </div>
-          </details>
-        );
-      })}
-    </div>
+      <div className="mt-1.5 space-y-1.5">
+        {cited.refs.map((ref) => {
+          const passage = passageFor(record, ref);
+          return (
+            <details key={ref} className="border-l-2 border-(--line) pl-2">
+              <summary className="cursor-pointer text-(--ink-2)">
+                {ref}
+                {passage?.title ? ` · ${passage.title}` : ""}
+              </summary>
+              <div className="prose prose-sm relative mt-1 max-h-56 max-w-none overflow-y-auto overscroll-contain text-xs text-(--muted)">
+                {passage ? (
+                  <RichText text={passage.excerpt} tables />
+                ) : (
+                  <p>The passage was not recorded.</p>
+                )}
+              </div>
+            </details>
+          );
+        })}
+      </div>
+    </details>
   );
 }
 
