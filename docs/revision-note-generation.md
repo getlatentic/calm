@@ -95,6 +95,7 @@ lesson plan + lesson note ─▶ request builder ─▶ write each section ─�
 3. It keeps the base section when the student has no state for that objective, or when fewer than two of their questions were marked for it (`thin_evidence`).
 4. It runs its own checks, with one retry.
 5. The note lands as `pending` until the teacher approves it.
+6. It records the class note version it was made from (`artefact_refs.made_from`). A learner sees the note only while the class note stands approved at that version. When the teacher revises the class note, the learners' notes made from the old version are withheld, and approving the new version queues a new note for each of those learners.
 
 The band rules and the model inputs are in [learner-model.md](learner-model.md).
 

@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.application.specifications import ContentSpecifications
+from app.domains.artefacts.core.domain.made_from import MADE_FROM, made_from
 from app.domains.artefacts.core.domain.specification import (
     ContentSpecification,
     specification_ref,
@@ -120,6 +121,19 @@ class StudentPackGenerationService:
             **grounding.refs(),
         }
 
+    def _learner_refs(
+        self,
+        specification: ContentSpecification,
+        grounding: Grounding,
+        generated: GeneratedReviewPack,
+        class_pack: Artefact,
+    ) -> JsonObject:
+        """What a learner's note records, including the class note version it was made from."""
+        return {
+            **self._recorded(specification, grounding, generated),
+            MADE_FROM: made_from(class_pack.artefact_id, class_pack.version),
+        }
+
     def _recorded(
         self,
         specification: ContentSpecification,
@@ -188,7 +202,7 @@ class StudentPackGenerationService:
             scope=ArtefactScope.LEARNER_LEVEL,
             student_id=student_id,
             review_status=ArtefactReviewStatus.PENDING,
-            artefact_refs=self._recorded(specification, grounding, result),
+            artefact_refs=self._learner_refs(specification, grounding, result, class_pack),
             # So the student's revision note can explain how it was pitched.
             personalisation_bands=learner.bands,
         )

@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.application.ports import Approval
+from app.domains.artefacts.core.domain.made_from import made_from_of
 from app.domains.artefacts.core.domain.types import (
     ArtefactReviewStatus,
     ArtefactScope,
@@ -189,7 +190,35 @@ class ArtefactRepository:
         if review_status is not None:
             stmt = stmt.filter(Artefact.review_status == review_status)
         result = await db.execute(stmt.order_by(Artefact.created_at.desc()).limit(limit))
-        return list(result.scalars().all())
+        return await self._made_from_a_current_version(db, list(result.scalars().all()))
+
+    async def _made_from_a_current_version(
+        self, db: AsyncSession, artefacts: list[Artefact]
+    ) -> list[Artefact]:
+        """Drop a note made from a version of another note that is no longer its approved one.
+
+        A learner's note is released only while the class note it adapts stands approved at the
+        version it was made from. A revised class note is a new version and pending, so notes made
+        from the old one wait for the new version's notes.
+        """
+        sources = {m[0] for a in artefacts if (m := made_from_of(a.artefact_refs)) is not None}
+        if not sources:
+            return artefacts
+        rows = await db.execute(
+            select(Artefact.artefact_id, Artefact.version, Artefact.review_status).where(
+                Artefact.artefact_id.in_(sources)
+            )
+        )
+        current = {
+            artefact_id: version
+            for artefact_id, version, status in rows.all()
+            if status == ArtefactReviewStatus.APPROVED
+        }
+        return [
+            a
+            for a in artefacts
+            if (m := made_from_of(a.artefact_refs)) is None or current.get(m[0]) == m[1]
+        ]
 
     async def list_pending_learner_artefacts(
         self,
