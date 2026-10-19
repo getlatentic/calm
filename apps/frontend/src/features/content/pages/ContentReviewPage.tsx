@@ -273,7 +273,7 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
         {item.read_only ? null : <ContentChat contentId={item.id} />}
         <ContentView item={item} />
       </div>
-      <aside className="space-y-4">
+      <aside className="space-y-4 md:sticky md:top-4 md:max-h-[calc(100vh-2rem)] md:self-start md:overflow-y-auto md:overscroll-contain md:pr-1">
         {item.read_only ? (
           <p className="rounded-2xl border border-(--line) bg-(--surface) p-5 text-sm text-(--ink-2)">
             This belongs to a concluded study. It can be read, and it will not

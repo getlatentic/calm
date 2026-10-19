@@ -1,3 +1,4 @@
+import { RichText } from "@/shared/components/renderer/RichText";
 import { Badge } from "@/shared/components/ui/Badge";
 
 import { useSpec } from "../hooks/useContent";
@@ -56,17 +57,18 @@ function Passages({ item }: { item: ContentItem }) {
           {section.refs.map((ref) => {
             const passage = passageFor(record, ref);
             return (
-              <details
-                key={ref}
-                className="rounded-lg border border-(--line) px-2 py-1"
-              >
+              <details key={ref} className="border-l-2 border-(--line) pl-2">
                 <summary className="cursor-pointer text-(--ink-2)">
                   {ref}
                   {passage?.title ? ` · ${passage.title}` : ""}
                 </summary>
-                <p className="mt-1 whitespace-pre-wrap text-(--muted)">
-                  {passage ? passage.excerpt : "The passage was not recorded."}
-                </p>
+                <div className="prose prose-sm mt-1 max-h-56 max-w-none overflow-y-auto overscroll-contain text-xs text-(--muted)">
+                  {passage ? (
+                    <RichText text={passage.excerpt} tables />
+                  ) : (
+                    <p>The passage was not recorded.</p>
+                  )}
+                </div>
               </details>
             );
           })}

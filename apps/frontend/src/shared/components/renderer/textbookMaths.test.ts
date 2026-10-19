@@ -13,7 +13,10 @@ import { RichText } from "./RichText";
  * The records carry MathJax's dialect and escapes their conversion lost, and the model
  * copies them word for word; so a rewrite that holds for these holds for what is drawn.
  */
-const RECORDS = path.resolve(__dirname, "../../../../../../dataset/processed/textbook/jsonl/linked/records.jsonl");
+const RECORDS = path.resolve(
+  __dirname,
+  "../../../../../../dataset/processed/textbook/jsonl/linked/records.jsonl",
+);
 
 interface TextbookRecord {
   record_id: string;
@@ -29,7 +32,10 @@ function texts(): { id: string; text: string }[] {
     .flatMap((record) =>
       [record.prompt_text, record.answer_text]
         .flat()
-        .filter((text): text is string => typeof text === "string" && text.trim() !== "")
+        .filter(
+          (text): text is string =>
+            typeof text === "string" && text.trim() !== "",
+        )
         .map((text) => ({ id: record.record_id, text })),
     );
 }
@@ -47,16 +53,25 @@ describe("the textbook's maths", () => {
   it("sets in KaTeX, every piece of it", () => {
     const failed = drawn
       .filter(({ html }) => html.includes("katex-error"))
-      .map(({ id, html }) => `${id}: ${/title="([^"]*)"/.exec(html.slice(html.indexOf("katex-error")))?.[1]}`);
+      .map(
+        ({ id, html }) =>
+          `${id}: ${/title="([^"]*)"/.exec(html.slice(html.indexOf("katex-error")))?.[1]}`,
+      );
 
     expect(failed).toEqual([]);
   });
 
   it("is never a block of code", () => {
-    expect(drawn.filter(({ html }) => html.includes("<pre>")).map(({ id }) => id)).toEqual([]);
+    expect(
+      drawn.filter(({ html }) => html.includes("<pre>")).map(({ id }) => id),
+    ).toEqual([]);
   });
 
   it("never shows a dollar sign", () => {
-    expect(drawn.filter(({ html }) => html.replace(/<[^>]+>/g, "").includes("$$")).map(({ id }) => id)).toEqual([]);
+    expect(
+      drawn
+        .filter(({ html }) => html.replace(/<[^>]+>/g, "").includes("$$"))
+        .map(({ id }) => id),
+    ).toEqual([]);
   });
 });

@@ -13,17 +13,23 @@ import { ContentBlockRenderer } from "./ContentBlockRenderer";
  * The personalisation band is per-section: the teacher view shows it as a raw
  * badge (`showBand`); the student view passes `bandInsight` to render a friendly
  * "based on your assessment" note for this section instead.
+ *
+ * ``capped`` limits the content's height so a long section scrolls in its card instead of
+ * pushing the next one far down the page.
  */
 export function ReviewNoteSectionCard({
   section,
   index,
   showBand = true,
   bandInsight,
+  capped = false,
 }: {
   section: ReviewNoteSection;
   index: number;
   showBand?: boolean;
   bandInsight?: ReactNode;
+  /** Cap the section's height so a long one scrolls inside its card. */
+  capped?: boolean;
 }) {
   return (
     <article className="rounded-2xl border border-(--line) bg-white p-5">
@@ -44,7 +50,13 @@ export function ReviewNoteSectionCard({
       {bandInsight ? <div className="mt-3">{bandInsight}</div> : null}
 
       {section.blocks.length > 0 ? (
-        <div className="mt-4 space-y-6">
+        <div
+          className={`mt-4 space-y-6 ${
+            capped
+              ? "max-h-[34rem] overflow-y-auto overscroll-contain pr-2"
+              : ""
+          }`}
+        >
           {section.blocks.map((block, blockIndex) => (
             <ContentBlockRenderer
               key={block.id ?? `${section.step_id}-${blockIndex}`}
@@ -53,7 +65,9 @@ export function ReviewNoteSectionCard({
           ))}
         </div>
       ) : (
-        <p className="mt-3 text-sm text-(--muted)">No content blocks in this section.</p>
+        <p className="mt-3 text-sm text-(--muted)">
+          No content blocks in this section.
+        </p>
       )}
     </article>
   );

@@ -18,7 +18,11 @@ export function PracticeBlock({ block }: { block: PracticeBlockType }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!showAnswer || !containerRef.current || !window.MathJax?.typesetPromise) {
+    if (
+      !showAnswer ||
+      !containerRef.current ||
+      !window.MathJax?.typesetPromise
+    ) {
       return;
     }
 
@@ -38,7 +42,7 @@ export function PracticeBlock({ block }: { block: PracticeBlockType }) {
   return (
     <div
       ref={containerRef}
-      className="my-6 rounded-lg border border-[color:var(--line)] bg-white p-5"
+      className="my-6 border-t border-[color:var(--line)] pt-5"
     >
       <div className="mb-3 font-bold uppercase tracking-wider text-[color:var(--ink)] text-xs">
         Your Turn

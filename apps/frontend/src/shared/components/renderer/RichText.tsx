@@ -44,7 +44,7 @@ export function RichText({
           >
             {tidyMathMarkdown(prepare(part.text))}
           </Markdown>
-        ) : null
+        ) : null,
       )}
     </>
   );

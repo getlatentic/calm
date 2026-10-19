@@ -31,7 +31,11 @@ export function ReviewNoteReader({
   const isLast = index >= total - 1;
 
   if (!section) {
-    return <p className="text-sm text-(--muted)">This revision note has no sections yet.</p>;
+    return (
+      <p className="text-sm text-(--muted)">
+        This revision note has no sections yet.
+      </p>
+    );
   }
 
   return (
@@ -80,7 +84,10 @@ export function ReviewNoteReader({
             Done
           </Button>
         ) : (
-          <Button variant="primary" onClick={() => setIndex((prev) => Math.min(prev + 1, total - 1))}>
+          <Button
+            variant="primary"
+            onClick={() => setIndex((prev) => Math.min(prev + 1, total - 1))}
+          >
             Next
           </Button>
         )}

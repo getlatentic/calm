@@ -21,7 +21,7 @@ export function PackManifestPreview({ manifest }: { manifest: PackManifest }) {
         <p className="text-sm text-(--muted)">{meta}</p>
       </div>
 
-      <ReviewNoteSections sections={manifest.steps} />
+      <ReviewNoteSections sections={manifest.steps} capped />
     </div>
   );
 }

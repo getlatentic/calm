@@ -30,7 +30,11 @@ function rehypeKatexDialect() {
 
 function rewriteMath(node: HastNode): void {
   const classes = node.properties?.className;
-  if (node.tagName === "code" && Array.isArray(classes) && classes.includes("language-math")) {
+  if (
+    node.tagName === "code" &&
+    Array.isArray(classes) &&
+    classes.includes("language-math")
+  ) {
     node.children = [{ type: "text", value: asKatex(textOf(node)) }];
     return;
   }
