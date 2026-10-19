@@ -46,7 +46,10 @@ class EngineLearnerGenerator:
                 generator=binding.provenance(),
             )
         request = Request(
-            type=REVISION_NOTE, plan_version_id=plan_version_id, student_id=student_id
+            type=REVISION_NOTE,
+            plan_version_id=plan_version_id,
+            student_id=student_id,
+            generator=binding.ref,
         )
         with tapping(HeldTap()):
             built = await self._engine.build_kept(request, key=f"learner-{uuid.uuid4().hex}")

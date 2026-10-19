@@ -57,13 +57,17 @@ async def _learner(db: AsyncSession, *, marked: int = 2, misconception: str | No
     await db.flush()
 
 
-async def _with_the_learner_writer_as_default(db: AsyncSession) -> None:
+async def _with_the_learner_writer_installed(db: AsyncSession) -> None:
     plugin, problems = read_plugin(LEARNER_WRITER)
     assert plugin is not None, problems
-    catalogue = build_content_catalogue()
-    await PluginInstaller(catalogue, SqlAlchemyPlugins()).install(
+    await PluginInstaller(build_content_catalogue(), SqlAlchemyPlugins()).install(
         db, plugin, folder_digest(LEARNER_WRITER), "Researcher"
     )
+
+
+async def _with_the_learner_writer_as_default(db: AsyncSession) -> None:
+    await _with_the_learner_writer_installed(db)
+    catalogue = build_content_catalogue()
     await catalogue.make_default(db, NOTE, Level.LEARNER, "revision-note-learner-writer", "T")
 
 
@@ -215,3 +219,28 @@ async def test_the_job_uses_the_engine_only_when_the_learner_default_is_an_engin
     await _with_the_learner_writer_as_default(db)
 
     assert await _written_by_the_engine(db, STUDENT, PLAN) == "AT-by-revision-note-learner-writer"
+
+
+@pytest.mark.asyncio
+async def test_a_pinned_generator_that_is_not_the_default_writes_to_its_own_spec(
+    db: AsyncSession,
+) -> None:
+    await _class_note_approved(db)
+    await _learner(db, misconception="ADD_DENOMINATORS")
+    await _with_the_learner_writer_installed(db)
+    catalogue = build_content_catalogue()
+    default = await catalogue.generator(db, await catalogue.type(db, NOTE), Level.LEARNER)
+    assert default.ref != "revision-note-learner-writer"
+
+    built = await engine_over(db, ScriptedWriter({"lop01": [_part()]})).build(
+        Request(
+            type=NOTE,
+            plan_version_id=PLAN,
+            student_id=STUDENT,
+            generator="revision-note-learner-writer",
+        )
+    )
+
+    stored = await db.scalar(select(Artefact).where(Artefact.artefact_id == built.saved_as))
+    assert stored is not None
+    assert stored.artefact_refs["generator"]["ref"] == "revision-note-learner-writer"

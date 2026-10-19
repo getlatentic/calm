@@ -48,7 +48,10 @@ class EngineGenerator:
         self.check(level, choices)
         kept, held = f"new-{uuid.uuid4().hex}", HeldTap()
         request = Request(
-            type=type, plan_version_id=plan_version_id, feedback=choices.instructions or ""
+            type=type,
+            plan_version_id=plan_version_id,
+            feedback=choices.instructions or "",
+            generator=choices.pipeline,
         )
         try:
             with tapping(held):

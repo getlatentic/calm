@@ -120,6 +120,8 @@ class Request:
     feedback: str = ""
     #: The learner to write the content for, for content made for one learner.
     student_id: str | None = None
+    #: The generator to write with when it is not the type's default: its spec is the draft's.
+    generator: str | None = None
 
     def opening(self) -> JsonObject:
         """The arguments that open the draft."""
@@ -130,6 +132,7 @@ class Request:
             "source": self.source or None,
             "content_id": self.content_id,
             "student_id": self.student_id,
+            "generator": self.generator,
         }
         return {name: value for name, value in fields.items() if value is not None}
 

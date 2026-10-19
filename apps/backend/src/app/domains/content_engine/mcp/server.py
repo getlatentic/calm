@@ -127,6 +127,7 @@ def _add_tools(
         source: str | None = None,
         content_id: str | None = None,
         student_id: str | None = None,
+        generator: str | None = None,
     ) -> Payload:
         """Open a draft of a content type for a lesson.
 
@@ -134,7 +135,8 @@ def _add_tools(
         plan, which is made from its lesson period. Pass source to write from a document, and
         content_id to revise that content: the draft starts with its parts. Pass student_id to
         write the content for one learner, from the lesson's plan_version_id; the result then
-        names learner_uri, the resource to read the learner from. Returns the draft
+        names learner_uri, the resource to read the learner from. Pass generator to write with a
+        generator that is not the type's default. Returns the draft
         ID, the brief, the units to write one part each for, the JSON Schema of each kind of
         unit's part, and lesson_uri, the resource to read the lesson from.
         """
@@ -151,6 +153,7 @@ def _add_tools(
                     author=signed_in.author,
                     source=source or "",
                     content_id=content_id,
+                    generator=generator,
                 )
             )
             return as_payload(view.as_json())
