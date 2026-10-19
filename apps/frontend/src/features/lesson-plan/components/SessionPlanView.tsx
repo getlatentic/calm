@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { LessonStepStructured } from "@/shared/types/lesson-schema";
 import { SourceReferences } from "@/shared/components/references/SourceReferences";
 
+import { Pager } from "@/shared/components/renderer/Pager";
+
 import { PlanStepCard } from "./PlanStepCard";
 
 declare global {
@@ -68,22 +70,26 @@ interface SessionPlanMetadata {
 /** The structured session plan content from the API. */
 export interface SessionPlanData {
   steps: LessonStepStructured[];
-  curriculum_objectives?: {
-    curriculum_objective_id: string;
-    objective_text: string;
-    objective_order: number;
-  }[] | null;
-  lesson_plan_objectives?: {
-    lesson_objective_id: string;
-    objective_text: string;
-    objective_order: number;
-    curriculum_objective_id: string;
-    curriculum_objective_text: string;
-    kc_type: "concept" | "procedure" | "representation";
-    kc_focus: string;
-    source_form?: string | null;
-    target_form?: string | null;
-  }[] | null;
+  curriculum_objectives?:
+    | {
+        curriculum_objective_id: string;
+        objective_text: string;
+        objective_order: number;
+      }[]
+    | null;
+  lesson_plan_objectives?:
+    | {
+        lesson_objective_id: string;
+        objective_text: string;
+        objective_order: number;
+        curriculum_objective_id: string;
+        curriculum_objective_text: string;
+        kc_type: "concept" | "procedure" | "representation";
+        kc_focus: string;
+        source_form?: string | null;
+        target_form?: string | null;
+      }[]
+    | null;
   theme?: string | null;
   entry_behaviour?: string[] | null;
   instructional_materials?: string[] | null;
@@ -111,7 +117,11 @@ export function SessionPlanView({
   useEffect(() => loadMathJax(() => setMathJaxReady(true)), []);
 
   useEffect(() => {
-    if (!mathJaxReady || !containerRef.current || !window.MathJax?.typesetPromise) {
+    if (
+      !mathJaxReady ||
+      !containerRef.current ||
+      !window.MathJax?.typesetPromise
+    ) {
       return;
     }
     const container = containerRef.current;
@@ -127,7 +137,11 @@ export function SessionPlanView({
   }, [mathJaxReady, sessionPlan, activeStep]);
 
   return (
-    <div ref={containerRef} id="lesson-plan-content" className="space-y-6">
+    <div
+      ref={containerRef}
+      id="lesson-plan-content"
+      className="flex min-h-0 flex-1 flex-col gap-3"
+    >
       {/* Header: Subject, Grade, Term, Week */}
       {metadata && (
         <div className="rounded-xl bg-(--sunken) border border-(--line) p-4">
@@ -168,65 +182,28 @@ export function SessionPlanView({
         </div>
       )}
 
-      {/* Unified carousel: slide 0 = plan overview, slides 1…N = steps */}
-      {(() => {
-        const slideCount = 1 + total;
-        const isOverview = activeStep === 0;
-        const slideLabel = isOverview ? "Overview" : `Step ${activeStep} / ${total}`;
-        return (
-          <div className="space-y-3">
-            {/* Nav bar */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-(--ink-2) uppercase tracking-wider">
-                  {slideLabel}
-                </span>
-              </div>
-              <div className="flex items-center gap-1">
-                {Array.from({ length: slideCount }).map((_, i) => (
-                  <button
-                    key={i}
-                    onClick={() => setActiveStep(i)}
-                    className={`h-1.5 rounded-none transition-all ${
-                      i === activeStep
-                        ? "w-6 bg-(--accent-soft)0"
-                        : "w-1.5 bg-(--line) hover:bg-(--line-2)"
-                    }`}
-                    aria-label={i === 0 ? "Overview" : `Step ${i}`}
-                  />
-                ))}
-              </div>
-              <div className="flex items-center gap-1">
-                <button
-                  onClick={() => setActiveStep((s) => Math.max(0, s - 1))}
-                  disabled={activeStep === 0}
-                  className="rounded-lg border border-(--line) bg-white px-3 py-1.5 text-xs font-medium text-(--ink-2) hover:bg-(--sunken) disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                >
-                  ← Prev
-                </button>
-                <button
-                  onClick={() => setActiveStep((s) => Math.min(slideCount - 1, s + 1))}
-                  disabled={activeStep === slideCount - 1}
-                  className="rounded-lg border border-(--line) bg-white px-3 py-1.5 text-xs font-medium text-(--ink-2) hover:bg-(--sunken) disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                >
-                  Next →
-                </button>
-              </div>
-            </div>
-
-            {/* Slide content */}
-            {isOverview ? (
+      <Pager
+        count={1 + total}
+        index={activeStep}
+        onIndexChange={setActiveStep}
+        heading={(i) =>
+          i === 0 ? `Overview · ${total} steps` : `Step ${i} of ${total}`
+        }
+      >
+        {(i) => (
+          <div className="relative max-h-[70dvh] overflow-y-auto overscroll-contain md:max-h-none md:min-h-0 md:flex-1">
+            {i === 0 ? (
               <PlanFields sessionPlan={sessionPlan} />
             ) : (
               <PlanStepCard
-                key={steps[activeStep - 1].step_id}
-                step={steps[activeStep - 1]}
-                index={activeStep - 1}
+                key={steps[i - 1].step_id}
+                step={steps[i - 1]}
+                index={i - 1}
               />
             )}
           </div>
-        );
-      })()}
+        )}
+      </Pager>
     </div>
   );
 }
@@ -256,7 +233,10 @@ function PlanFields({ sessionPlan }: { sessionPlan: SessionPlanData }) {
     });
   }
   if (sessionPlan.entry_behaviour?.length) {
-    sections.push({ label: "Entry Behaviour", items: sessionPlan.entry_behaviour });
+    sections.push({
+      label: "Entry Behaviour",
+      items: sessionPlan.entry_behaviour,
+    });
   }
 
   if (sessionPlan.instructional_materials?.length) {
@@ -270,56 +250,61 @@ function PlanFields({ sessionPlan }: { sessionPlan: SessionPlanData }) {
   if (sections.length === 0 && !hasRefs) return null;
 
   return (
-    <div className="space-y-4">
+    <div className="divide-y divide-(--line) rounded-xl border border-(--line) bg-white px-4 [&>*]:py-4">
       {sections.length ? (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
           {sections.map((section) => (
-        <div key={section.label} className="rounded-xl border border-(--line) bg-white p-4">
-          <h3 className="text-xs font-semibold text-(--faint) uppercase tracking-wider mb-2">
-            {section.label}
-          </h3>
-          {section.subSections ? (
-            <div className="space-y-3">
-              {section.subSections.map((sub) => (
-                <div key={sub.label}>
-                  <p className="text-[0.625rem] font-semibold text-(--faint) uppercase tracking-wider mb-1">
-                    {sub.label}
-                  </p>
-                  <ul className="space-y-1">
-                    {sub.items.map((item, i) => (
-                      <li key={i} className="text-sm text-(--ink-2) flex gap-2">
-                        <span className="text-(--faint) shrink-0">&#8226;</span>
-                        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                          {item}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
+            <div key={section.label}>
+              <h3 className="text-xs font-semibold text-(--faint) uppercase tracking-wider mb-2">
+                {section.label}
+              </h3>
+              {section.subSections ? (
+                <div className="space-y-3">
+                  {section.subSections.map((sub) => (
+                    <div key={sub.label}>
+                      <p className="text-[0.625rem] font-semibold text-(--faint) uppercase tracking-wider mb-1">
+                        {sub.label}
+                      </p>
+                      <ul className="space-y-1">
+                        {sub.items.map((item, i) => (
+                          <li
+                            key={i}
+                            className="text-sm text-(--ink-2) flex gap-2"
+                          >
+                            <span className="text-(--faint) shrink-0">
+                              &#8226;
+                            </span>
+                            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                              {item}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              ) : (
+                <ul className="space-y-1">
+                  {section.items?.map((item, i) => (
+                    <li
+                      key={i}
+                      data-objective-id={section.ids?.[i]}
+                      className="text-sm text-(--ink-2) flex gap-2"
+                    >
+                      <span className="text-(--faint) shrink-0">&#8226;</span>
+                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                        {item}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-          ) : (
-            <ul className="space-y-1">
-              {section.items?.map((item, i) => (
-                <li
-                  key={i}
-                  data-objective-id={section.ids?.[i]}
-                  className="text-sm text-(--ink-2) flex gap-2"
-                >
-                  <span className="text-(--faint) shrink-0">&#8226;</span>
-                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                    {item}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
           ))}
         </div>
       ) : null}
       {hasRefs ? (
-        <div className="rounded-xl border border-(--line) bg-white p-4">
+        <div>
           <h3 className="text-xs font-semibold text-(--faint) uppercase tracking-wider mb-2">
             References
           </h3>
