@@ -134,6 +134,8 @@ async def test_the_sections_are_stored_as_the_class_pack_the_pipeline_would_stor
     assert record is not None
     assert (record.type, record.kind, record.level) == (NOTE, "post_class_review_pack", Level.CLASS)
     assert record.review_status == "pending"
+    assert record.review is not None and record.review["version"] == 1
+    assert {c["check"]: c["passed"] for c in record.review["checks"]}["explanation_present"]
     assert record.provenance["generator"] == {
         "harness": "engine",
         "schema": "spec",

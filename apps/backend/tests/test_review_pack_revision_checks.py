@@ -333,6 +333,9 @@ async def test_a_revision_that_keeps_the_checks_passes_without_repair(db: AsyncS
     assert repairer.rounds == []
     assert "Length times width" in str(pack.manifest)
     assert (pack.review_status, pack.version) == (ArtefactReviewStatus.PENDING, 2)
+    review = pack.artefact_refs["review"]
+    assert review["version"] == 2
+    assert {check["check"]: check["passed"] for check in review["checks"]}["explanation_present"]
 
 
 @pytest.mark.asyncio

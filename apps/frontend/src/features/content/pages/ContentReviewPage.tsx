@@ -9,6 +9,7 @@ import { Button } from "@/shared/components/ui/Button";
 import { ContentChat } from "@/features/content-chat/ContentChat";
 
 import { ContentView } from "../components/ContentView";
+import { ReviewEvidence } from "../components/ReviewEvidence";
 import {
   useApproveContent,
   useContent,
@@ -278,6 +279,7 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
         ) : (
           <Decision item={item} />
         )}
+        <ReviewEvidence item={item} />
         <History contentId={item.id} />
       </aside>
     </main>

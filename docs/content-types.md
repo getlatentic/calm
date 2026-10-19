@@ -13,6 +13,8 @@ Each type has a spec: what the content is, who reads it, and what it must do.
 
 Every type is stored, listed, revised and approved the same way. A teacher approves content in the app before anyone else sees it. A teacher can also reject a pending version, or withdraw an approved one, with `POST /content/{id}/rejections` (`expected_version` and a `reason` of 3 to 500 characters). The status becomes `rejected` and the reason is kept in `review_reason`. A rejected item is not the lesson's class note, so the lesson can take a new one, and revising it returns it to pending. Withdrawing an approved class revision note withdraws the learners' notes made from it. A class test already sent to students is not withdrawn, and a lesson plan is revised, not rejected.
 
+A revision note records beside it the checks its version passed and the passages it was given (`artefact_refs.review`, returned as `review` on `GET /content/{id}`). The native generator and the engine writer's save step both write it, and a teacher's revision rewrites it for the new version. The review page shows the checks, the passages each section cites, and the spec's requirements, which the app cannot check and the teacher reads the note against.
+
 The content engine writes a lesson plan with the same MCP tools as for an `mcp` type. It writes from the curriculum and the textbook, or from a teacher's document. A teacher revises the plan in a chat.
 
 ## Register a type

@@ -57,7 +57,13 @@ from app.domains.artefacts.types.post_class_review_pack.application.pack_inputs 
 from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
     LessonSources,
 )
+from app.domains.artefacts.types.post_class_review_pack.application.review_record import (
+    review_record,
+)
 from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import ExpertSources
+from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_pack import (
+    GeneratedReviewPack,
+)
 from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
     BASE_REVIEW_PACK_POLICY,
     PERSONALISED_REVIEW_PACK_POLICY,
@@ -112,6 +118,18 @@ class StudentPackGenerationService:
             **specification_ref(specification),
             "pipeline": self.pipeline.value,
             **grounding.refs(),
+        }
+
+    def _recorded(
+        self,
+        specification: ContentSpecification,
+        grounding: Grounding,
+        generated: GeneratedReviewPack,
+    ) -> JsonObject:
+        """What a pack records, and the checks it passed and the passages it was given."""
+        return {
+            **self._provenance(specification, grounding),
+            "review": review_record(generated.validation, generated.request),
         }
 
     async def _approved_class_pack(self, db: AsyncSession, plan_version_id: str) -> Artefact:
@@ -170,7 +188,7 @@ class StudentPackGenerationService:
             scope=ArtefactScope.LEARNER_LEVEL,
             student_id=student_id,
             review_status=ArtefactReviewStatus.PENDING,
-            artefact_refs=self._provenance(specification, grounding),
+            artefact_refs=self._recorded(specification, grounding, result),
             # So the student's revision note can explain how it was pitched.
             personalisation_bands=learner.bands,
         )
@@ -204,7 +222,7 @@ class StudentPackGenerationService:
             scope=ArtefactScope.CLASS_LEVEL,
             student_id=None,
             review_status=ArtefactReviewStatus.PENDING,
-            artefact_refs=self._provenance(specification, grounding),
+            artefact_refs=self._recorded(specification, grounding, base),
         )
         return artefact, base.sections
 

@@ -19,6 +19,9 @@ from app.domains.artefacts.types.post_class_review_pack.application.pack_inputs 
 from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )
+from app.domains.artefacts.types.post_class_review_pack.application.review_record import (
+    review_record,
+)
 from app.domains.artefacts.types.post_class_review_pack.application.validation.structural import (
     ReviewPackStructuralValidator,
 )
@@ -109,6 +112,7 @@ class EngineBasePack:
             artefact_refs={
                 **specification_ref(specification),
                 **grounding.refs(),
+                "review": review_record(checked, request),
                 "origin": "generated",
                 "generator": generator,
             },

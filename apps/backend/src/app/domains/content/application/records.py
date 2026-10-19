@@ -34,6 +34,8 @@ class ContentRecord:
     read_only: bool = False
     #: Why the teacher rejected it or withdrew it.
     review_reason: str | None = None
+    #: The checks it passed and the passages it cites, as recorded when it was written.
+    review: JsonObject | None = None
 
 
 @dataclass(frozen=True)

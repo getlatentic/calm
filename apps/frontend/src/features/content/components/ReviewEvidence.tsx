@@ -1,0 +1,106 @@
+import { Badge } from "@/shared/components/ui/Badge";
+
+import { useSpec } from "../hooks/useContent";
+import { checkLabel, passageFor, sectionCitations } from "../evidence";
+import { ContentItem } from "../types";
+
+function Checks({ item }: { item: ContentItem }) {
+  const record = item.review;
+  if (!record || record.checks.length === 0) return null;
+  return (
+    <div className="space-y-1.5">
+      <h3 className="text-sm font-semibold text-(--ink)">
+        What the app checked
+      </h3>
+      <ul className="space-y-1">
+        {record.checks.map((check) => (
+          <li key={check.check} className="flex items-start gap-2 text-xs">
+            <Badge variant={check.passed ? "success" : "warning"}>
+              {check.passed ? "Passed" : "Not met"}
+            </Badge>
+            <span className="text-(--ink-2)">
+              {checkLabel(check.check)}
+              {!check.passed && check.message ? (
+                <span className="block text-(--muted)">{check.message}</span>
+              ) : null}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {record.version !== item.version ? (
+        <p className="text-xs text-(--muted)">
+          These ran on version {record.version}; it has changed since.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function Passages({ item }: { item: ContentItem }) {
+  const record = item.review;
+  const sections = sectionCitations(item);
+  if (!record || sections.length === 0) return null;
+  return (
+    <div className="space-y-1.5">
+      <h3 className="text-sm font-semibold text-(--ink)">
+        Passages each section cites
+      </h3>
+      {sections.map((section) => (
+        <div key={section.title} className="space-y-1 text-xs">
+          <p className="font-semibold text-(--ink-2)">{section.title}</p>
+          {section.refs.map((ref) => {
+            const passage = passageFor(record, ref);
+            return (
+              <details
+                key={ref}
+                className="rounded-lg border border-(--line) px-2 py-1"
+              >
+                <summary className="cursor-pointer text-(--ink-2)">
+                  {ref}
+                  {passage?.title ? ` · ${passage.title}` : ""}
+                </summary>
+                <p className="mt-1 whitespace-pre-wrap text-(--muted)">
+                  {passage ? passage.excerpt : "The passage was not recorded."}
+                </p>
+              </details>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ForYouToJudge({ item }: { item: ContentItem }) {
+  const spec = useSpec(item.type, item.provenance.specification?.revision);
+  const requirements = spec.data?.requirements ?? [];
+  if (requirements.length === 0) return null;
+  return (
+    <div className="space-y-1.5">
+      <h3 className="text-sm font-semibold text-(--ink)">
+        What only you can judge
+      </h3>
+      <p className="text-xs text-(--muted)">
+        The app cannot check these. Read the note against each one.
+      </p>
+      <ul className="list-disc space-y-1 pl-4 text-xs text-(--ink-2)">
+        {requirements.map((requirement) => (
+          <li key={requirement}>{requirement}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** The evidence beside a note: what the app checked, what each section cites, what is left to read. */
+export function ReviewEvidence({ item }: { item: ContentItem }) {
+  if (item.type !== "revision-note" || !item.review) return null;
+  return (
+    <section className="space-y-4 rounded-2xl border border-(--line) bg-(--surface) p-5">
+      <h2 className="text-base font-semibold text-(--ink)">Evidence</h2>
+      <Checks item={item} />
+      <Passages item={item} />
+      <ForYouToJudge item={item} />
+    </section>
+  );
+}

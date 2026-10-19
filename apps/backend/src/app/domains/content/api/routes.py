@@ -81,7 +81,9 @@ def _summary(record: ContentRecord) -> ContentSummary:
 
 
 def _item(item: ContentItem) -> ContentResponse:
-    return ContentResponse(**_summary(item.record).model_dump(), content=item.content)
+    return ContentResponse(
+        **_summary(item.record).model_dump(), content=item.content, review=item.record.review
+    )
 
 
 def _revision(record: RevisionRecord) -> RevisionResponse:
