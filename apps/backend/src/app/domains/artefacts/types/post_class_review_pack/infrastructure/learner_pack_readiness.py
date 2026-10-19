@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from sqlalchemy import Select, exists, select
+from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefacts.core.domain.made_from import made_from_of
 from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pack import (
@@ -35,12 +36,20 @@ class SqlAlchemyLearnerPackReadiness:
         return (await db.execute(query.limit(1))).first() is not None
 
     async def waiting_learners(self, db: AsyncSession, plan_version_id: str) -> list[str]:
-        """Learners whose evidence is complete and who have no pack for this lesson yet."""
-        has_pack = exists().where(
-            Artefact.artefact_type == ArtefactType.POST_CLASS_REVIEW_PACK.value,
-            Artefact.scope == ArtefactScope.LEARNER_LEVEL.value,
-            Artefact.plan_version_id == plan_version_id,
-            Artefact.student_id == ExitTicketSubmission.student_id,
+        """Learners with complete evidence and no pack made from the class note's version."""
+        class_pack = await the_lessons_approved_class_pack(db, plan_version_id)
+        current = (class_pack.artefact_id, class_pack.version) if class_pack else None
+        packs = await db.execute(
+            select(Artefact.student_id, Artefact.artefact_refs).where(
+                Artefact.artefact_type == ArtefactType.POST_CLASS_REVIEW_PACK.value,
+                Artefact.scope == ArtefactScope.LEARNER_LEVEL.value,
+                Artefact.plan_version_id == plan_version_id,
+            )
         )
-        query = _complete_submissions(plan_version_id).where(~has_pack)
-        return sorted((await db.execute(query)).scalars())
+        served = {
+            student
+            for student, refs in packs.all()
+            if (m := made_from_of(refs)) is None or m == current
+        }
+        submitted = (await db.execute(_complete_submissions(plan_version_id))).scalars()
+        return sorted(set(submitted) - served)
