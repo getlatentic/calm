@@ -29,6 +29,8 @@ class LearnerInputs:
     signals: SessionSignals | None
     #: The learner's band per objective (remediate / reinforce / extend).
     bands: dict[str, str]
+    #: How many of the learner's questions were marked for each objective.
+    marked_questions: dict[str, int]
 
 
 async def learner_inputs(
@@ -67,4 +69,7 @@ async def learner_inputs(
         states={item.lesson_objective_id: to_spec_objective_state(item) for item in objectives},
         signals=to_session_signals(state),
         bands={item.lesson_objective_id: item.band for item in objectives},
+        marked_questions={
+            item.lesson_objective_id: item.questions_total or 0 for item in objectives
+        },
     )

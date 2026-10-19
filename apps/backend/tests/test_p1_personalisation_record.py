@@ -21,6 +21,10 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.sche
 from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_pack import (
     GeneratedReviewPack,
 )
+from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
+    PERSONALISED_REVIEW_PACK_POLICY,
+    ReviewPackGenerationPolicy,
+)
 from app.domains.artefacts.types.post_class_review_pack.domain.section.personalisation import (
     PersonalisationOutcome,
 )
@@ -92,6 +96,8 @@ async def _personalise(
     *,
     model: EchoModel,
     learner_states: dict[str, ObjectiveLearnerState],
+    policy: ReviewPackGenerationPolicy | None = None,
+    marked_questions: dict[str, int] | None = None,
 ) -> GeneratedReviewPack:
     return await build_review_pack_personaliser(stand_in_collaborators(model)).personalise(
         session_plan=plan.view,
@@ -99,8 +105,9 @@ async def _personalise(
         learner_states=learner_states,
         base_pack_id="AT-C4",
         focal_learner_id="STU-A",
-        policy=profile_for(Hypothesis.H2, ConditionCode.P1),
+        policy=policy or profile_for(Hypothesis.H2, ConditionCode.P1),
         sources=plan.sources,
+        marked_questions=marked_questions,
     )
 
 
@@ -179,3 +186,47 @@ async def test_the_personalisation_record_reaches_the_persisted_condition_run() 
     assert [entry["section_id"] for entry in recorded] == [
         section.section_id for section in base_sections
     ]
+
+
+@pytest.mark.asyncio
+async def test_a_section_stays_as_it_was_when_too_few_questions_were_marked_for_its_objective() -> (
+    None
+):
+    plan = build_canary_plan(random.Random(11))
+    base_sections = await _base_sections(plan)
+    thin = base_sections[0]
+    enough = next(s for s in base_sections if s.lesson_objective_id != thin.lesson_objective_id)
+    marked = {section.lesson_objective_id: 3 for section in base_sections}
+    marked[thin.lesson_objective_id] = 1
+
+    pack = await _personalise(
+        plan,
+        base_sections,
+        model=EchoModel(),
+        learner_states=_states(base_sections),
+        policy=PERSONALISED_REVIEW_PACK_POLICY,
+        marked_questions=marked,
+    )
+
+    outcomes = {record.section_id: record.outcome for record in pack.personalisation}
+    assert outcomes[thin.section_id] == PersonalisationOutcome.THIN_EVIDENCE
+    assert outcomes[enough.section_id] == PersonalisationOutcome.PERSONALISED
+    kept = next(s for s in pack.sections if s.section_id == thin.section_id)
+    assert kept == thin
+
+
+@pytest.mark.asyncio
+async def test_a_policy_that_asks_for_no_minimum_adapts_on_any_evidence() -> None:
+    plan = build_canary_plan(random.Random(11))
+    base_sections = await _base_sections(plan)
+    marked = {section.lesson_objective_id: 1 for section in base_sections}
+
+    pack = await _personalise(
+        plan,
+        base_sections,
+        model=EchoModel(),
+        learner_states=_states(base_sections),
+        marked_questions=marked,
+    )
+
+    assert {r.outcome for r in pack.personalisation} == {PersonalisationOutcome.PERSONALISED}
