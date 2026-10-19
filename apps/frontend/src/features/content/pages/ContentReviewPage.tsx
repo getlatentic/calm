@@ -7,6 +7,9 @@ import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
 
 import { ContentChat } from "@/features/content-chat/ContentChat";
+import { LessonPlanComparePanel } from "@/features/pack-review/components/LessonPlanComparePanel";
+import { MissingPackPanel } from "@/features/pack-review/components/MissingPackPanel";
+import { useReviewLessonPlan } from "@/features/pack-review/hooks/useReviewLessonPlan";
 
 import { ContentView } from "../components/ContentView";
 import { ReviewEvidence } from "../components/ReviewEvidence";
@@ -222,10 +225,29 @@ function History({ contentId }: { contentId: string }) {
   );
 }
 
+/** The lesson plan the note is built from, beside the note, so the teacher can judge its fidelity. */
+function PlanBeside({ planVersionId }: { planVersionId: string }) {
+  const plan = useReviewLessonPlan(planVersionId, true);
+  return (
+    <div className="relative max-h-[70dvh] overflow-y-auto overscroll-contain rounded-2xl border border-(--line) bg-white p-4 md:max-h-none md:min-h-0">
+      {plan.isLoading ? (
+        <p className="text-sm text-(--muted)">Loading lesson plan…</p>
+      ) : plan.data ? (
+        <LessonPlanComparePanel plan={plan.data} />
+      ) : (
+        <p className="text-sm text-(--danger-ink)">
+          Couldn&apos;t load the lesson plan.
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Any content, read and decided on in one place: approve it, or revise it with feedback. */
 export function ContentReviewPage({ contentId }: { contentId: string }) {
   const router = useRouter();
   const [section, setSection] = useState(0);
+  const [comparing, setComparing] = useState(false);
   const query = useContent(contentId);
   const item = query.data;
   const types = useContentTypes();
@@ -281,13 +303,37 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
               {grounding ? ` · ${grounding}` : ""}
             </p>
           </div>
-          {item.read_only ? null : <ContentChat contentId={item.id} />}
+          <div className="flex items-center gap-2">
+            {item.type === "revision-note" ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setComparing((value) => !value)}
+              >
+                {comparing ? "Hide lesson plan" : "Compare with lesson plan"}
+              </Button>
+            ) : null}
+            {item.read_only ? null : <ContentChat contentId={item.id} />}
+          </div>
         </header>
-        <ContentView
-          item={item}
-          section={section}
-          onSectionChange={setSection}
-        />
+        {comparing ? (
+          <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-2">
+            <PlanBeside planVersionId={item.plan_version_id} />
+            <div className="flex min-h-0 min-w-0 flex-col">
+              <ContentView
+                item={item}
+                section={section}
+                onSectionChange={setSection}
+              />
+            </div>
+          </div>
+        ) : (
+          <ContentView
+            item={item}
+            section={section}
+            onSectionChange={setSection}
+          />
+        )}
       </div>
       <aside className="relative divide-y divide-(--line) rounded-2xl border border-(--line) bg-(--surface) md:min-h-0 md:overflow-y-auto md:overscroll-contain">
         <div className="p-4">
@@ -300,6 +346,13 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
             <Decision item={item} />
           )}
         </div>
+        {item.type === "revision-note" &&
+        item.level === "class" &&
+        item.review_status === "approved" ? (
+          <div className="p-4">
+            <MissingPackPanel planVersionId={item.plan_version_id} />
+          </div>
+        ) : null}
         {item.type === "revision-note" && item.review ? (
           <div className="p-4">
             <ReviewEvidence item={item} section={section} />
