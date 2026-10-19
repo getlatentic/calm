@@ -11,6 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import AsyncSessionLocal
 from app.domains.artefact_revision.application.chat_feed import ChatFeed
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring import (
+    build_engine_learner_pack,
+)
 from app.domains.content.application.kinds import (
     ArtefactContent,
     ClassTestContent,
@@ -43,6 +46,8 @@ from app.domains.content_engine.infrastructure.content import (
 from app.domains.content_engine.infrastructure.engine import Engine
 from app.domains.content_engine.infrastructure.generator import EngineGenerator
 from app.domains.content_engine.infrastructure.harness.choice import loop_for
+from app.domains.content_engine.infrastructure.learner_context import LessonLearners
+from app.domains.content_engine.infrastructure.learner_generator import EngineLearnerGenerator
 from app.domains.content_engine.infrastructure.live import LiveConversations
 from app.domains.content_engine.infrastructure.plan_generator import PlanGenerator
 from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
@@ -97,6 +102,12 @@ def build_content_engine() -> Engine:
     """The engine over the MCP server in memory. The writer's model opens only when it writes."""
     loop = loop_for()
     return Engine(build_content_mcp_server, loop.writer, loop.checker, external_servers)
+
+
+def build_engine_learner_generator() -> EngineLearnerGenerator:
+    """Writes a learner note with the engine; the writer model opens when it writes."""
+    pack = build_engine_learner_pack()
+    return EngineLearnerGenerator(build_content_engine(), pack, LessonLearners(pack))
 
 
 #: The conversations kept open between a thread's revision turns, for as long as the app runs.

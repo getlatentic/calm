@@ -26,10 +26,24 @@ _SCHEMAS = ("unit", "parts", "lesson_parts")
 _KEEPS_SCHEMAS = frozenset({"lesson-plan"})
 
 
+#: Types whose generator may also write one learner's copy, and what that copy may adapt.
+_LEARNER_TYPES = frozenset({"revision-note"})
+#: What a learner's revision note may be adapted in, and so what a check holds the rest to.
+LEARNER_ADAPTABLE = (
+    "depth of explanation",
+    "worked support",
+    "hints",
+    "feedback",
+    "practice difficulty",
+    "misconception repair",
+)
+
+
 @cache
-def fixed_parts(slug: str) -> list[JsonValue]:
+def fixed_parts(slug: str, learner: bool = False) -> list[JsonValue]:
     """The part a generator of the type writes, in the form a spec stores it."""
-    path = Path(__file__).parents[1] / f"{slug.replace('-', '_')}_parts.json"
+    suffix = "_learner" if learner else ""
+    path = Path(__file__).parents[1] / f"{slug.replace('-', '_')}{suffix}_parts.json"
     records = json.loads(path.read_text(encoding="utf-8"))
     return [PartField.from_record(record).to_record() for record in records]
 
@@ -44,6 +58,9 @@ def refuse_unfit_spec(slug: str, own: ContentSpecification, plugin: ContentSpeci
     """
     if slug not in TAKES_GENERATORS:
         raise ValueError(f"{slug} takes no generator from a plugin")
+    if plugin.levels == frozenset({ArtefactScope.LEARNER_LEVEL}) and slug in _LEARNER_TYPES:
+        _refuse_unfit_learner_spec(slug, plugin)
+        return
     if plugin.levels != frozenset({ArtefactScope.CLASS_LEVEL}):
         raise ValueError(f"a generator of {slug} builds class level only")
     if slug in _FIXED_PARTS:
@@ -61,3 +78,16 @@ def refuse_unfit_spec(slug: str, own: ContentSpecification, plugin: ContentSpeci
         return
     if plugin.unit is not Unit.PLAN_STEP or plugin.parts is None or plugin.lesson_parts:
         raise ValueError(f"a generator of {slug} writes one part for each plan step")
+
+
+def _refuse_unfit_learner_spec(slug: str, plugin: ContentSpecification) -> None:
+    """A learner's copy keeps the class parts and adds the misconception repair."""
+    if plugin.unit is not Unit.LESSON_OBJECTIVE or plugin.lesson_parts:
+        raise ValueError(f"a learner generator of {slug} writes one part for each lesson objective")
+    written = [f.to_record() for f in plugin.parts.fields] if plugin.parts else None
+    if written != fixed_parts(slug, learner=True):
+        raise ValueError(
+            f"a learner generator of {slug} keeps the section fields a learner's note is made from"
+        )
+    if plugin.adaptable != LEARNER_ADAPTABLE:
+        raise ValueError(f"a learner generator of {slug} adapts {', '.join(LEARNER_ADAPTABLE)}")

@@ -14,6 +14,9 @@ from app.domains.artefacts.core.infrastructure.wiring import build_lifecycle_man
 from app.domains.artefacts.types.post_class_review_pack.application.engine_base_pack import (
     EngineBasePack,
 )
+from app.domains.artefacts.types.post_class_review_pack.application.engine_learner_pack import (
+    EngineLearnerPack,
+)
 from app.domains.artefacts.types.post_class_review_pack.application.generation_job_service import (
     StudentPackGenerationJobService,
 )
@@ -79,6 +82,13 @@ def build_student_pack_service(
 def build_engine_base_pack() -> EngineBasePack:
     """Stores the class pack the engine wrote. It opens no language model."""
     return EngineBasePack(
+        PackInputs(SqlAlchemyApprovedLessonNotes(), SqlAlchemyContentSpecifications())
+    )
+
+
+def build_engine_learner_pack() -> EngineLearnerPack:
+    """Stores the learner's note the engine wrote. It opens no language model."""
+    return EngineLearnerPack(
         PackInputs(SqlAlchemyApprovedLessonNotes(), SqlAlchemyContentSpecifications())
     )
 

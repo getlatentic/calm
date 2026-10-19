@@ -112,7 +112,7 @@ async def _permit_lesson(db: AsyncSession, signed_in: Caller, lesson: LessonRef)
 
 
 def _lesson_of(view: DraftView) -> LessonRef:
-    return LessonRef(view.draft.plan_version_id, view.draft.session_id)
+    return LessonRef(view.draft.plan_version_id, view.draft.session_id, view.draft.student_id)
 
 
 def _add_tools(
@@ -126,16 +126,19 @@ def _add_tools(
         session_id: str | None = None,
         source: str | None = None,
         content_id: str | None = None,
+        student_id: str | None = None,
     ) -> Payload:
         """Open a draft of a content type for a lesson.
 
         Give plan_version_id for a type made from a plan version, or session_id for a lesson
         plan, which is made from its lesson period. Pass source to write from a document, and
-        content_id to revise that content: the draft starts with its parts. Returns the draft
+        content_id to revise that content: the draft starts with its parts. Pass student_id to
+        write the content for one learner, from the lesson's plan_version_id; the result then
+        names learner_uri, the resource to read the learner from. Returns the draft
         ID, the brief, the units to write one part each for, the JSON Schema of each kind of
         unit's part, and lesson_uri, the resource to read the lesson from.
         """
-        lesson = LessonRef(plan_version_id, session_id)
+        lesson = LessonRef(plan_version_id, session_id, student_id)
         async with sessions() as db:
             signed_in = await _signed_in(db, ctx)
             await _permit_lesson(db, signed_in, lesson)
@@ -287,6 +290,17 @@ def _add_resources(
                 permit(db, signed_in, "read", plan_version_id=plan_version_id), ResourceError
             )
             return as_payload(await refusing(drafting().lesson(db, plan_version_id), ResourceError))
+
+    @server.resource("learner://{draft_id}", mime_type="application/json")
+    async def learner(draft_id: str, ctx: Context) -> Payload:
+        """The learner a draft is made for: the class note to adapt and the learner's state."""
+        async with sessions() as db:
+            signed_in = await _signed_in(db, ctx)
+            return as_payload(
+                await refusing(
+                    drafting().learner(db, draft_id=draft_id, by=signed_in.by), ResourceError
+                )
+            )
 
     @server.resource("lesson-period://{session_id}", mime_type="application/json")
     async def lesson_period(session_id: str, ctx: Context) -> Payload:

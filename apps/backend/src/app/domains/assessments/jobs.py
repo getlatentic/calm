@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import logging
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.db.session import AsyncSessionLocal
 from app.domains.artefacts.types.post_class_review_pack.application.errors import (
     StudentPackGenerationError,
@@ -27,6 +29,30 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring im
 )
 
 logger = logging.getLogger(__name__)
+
+
+async def _written_by_the_engine(
+    db: AsyncSession, student_id: str, plan_version_id: str
+) -> str | None:
+    """The learner's note when the revision note's learner generator is an engine one."""
+    from app.domains.content.application.errors import ContentError
+    from app.domains.content.domain.generators import Harness
+    from app.domains.content.domain.types import BuiltIn, Level
+    from app.domains.content.infrastructure.catalogue import build_content_catalogue
+    from app.domains.content.infrastructure.wiring import build_engine_learner_generator
+
+    catalogue = build_content_catalogue()
+    try:
+        binding = await catalogue.generator(
+            db, await catalogue.type(db, BuiltIn.REVISION_NOTE.value), Level.LEARNER
+        )
+    except ContentError:
+        return None
+    if binding.harness is not Harness.ENGINE:
+        return None
+    return await build_engine_learner_generator().generate(
+        db, plan_version_id=plan_version_id, student_id=student_id, binding=binding
+    )
 
 
 async def generate_student_pack(generation_id: str) -> None:
@@ -50,10 +76,13 @@ async def generate_student_pack(generation_id: str) -> None:
             # A learner's pack is personalised by the version that wrote the class pack it adapts;
             # with no approved class pack, generation refuses (class_pack_not_approved).
             class_pack = await the_lessons_approved_class_pack(db, plan_version_id)
-            pipeline = pipeline_that_wrote(class_pack.artefact_refs if class_pack else None)
-            artefact = await build_student_pack_service(pipeline).generate_for_student(
-                db=db, student_id=student_id, plan_version_id=plan_version_id
-            )
+            produced_id = await _written_by_the_engine(db, student_id, plan_version_id)
+            if produced_id is None:
+                pipeline = pipeline_that_wrote(class_pack.artefact_refs if class_pack else None)
+                artefact = await build_student_pack_service(pipeline).generate_for_student(
+                    db=db, student_id=student_id, plan_version_id=plan_version_id
+                )
+                produced_id = artefact.artefact_id
         except Exception as exc:
             # Discard any partial generation (and clear a failed-flush state) before the
             # finalize re-reads the job, so its terminal write lands on a clean session.
@@ -79,7 +108,7 @@ async def generate_student_pack(generation_id: str) -> None:
             db,
             generation_id,
             status=StudentPackGenerationStatus.SUCCEEDED,
-            produced_artefact_id=artefact.artefact_id,
+            produced_artefact_id=produced_id,
         )
 
 

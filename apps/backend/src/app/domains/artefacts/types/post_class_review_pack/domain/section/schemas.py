@@ -4,8 +4,11 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-BlockType = Literal["explanation", "worked_example", "visual"]
+BlockType = Literal["explanation", "worked_example", "misconception_repair", "visual"]
 AuthoredBlockType = Literal["explanation", "worked_example"]
+#: How a misconception repair opens in the stored note, which keeps every prose block as an
+#: explanation and tells them apart by what they open with.
+MISCONCEPTION_LABEL = "**A common slip**\n\n"
 
 
 class ReviewPackBlock(BaseModel):

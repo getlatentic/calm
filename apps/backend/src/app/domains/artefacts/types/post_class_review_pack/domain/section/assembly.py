@@ -1,6 +1,7 @@
 """Pure assembly of model drafts into persisted review-pack sections."""
 
 from collections.abc import Sequence
+from typing import NamedTuple
 
 from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     SectionGenerationUnit,
@@ -9,6 +10,7 @@ from app.shared.llm_markup import reader_ready
 
 from .figures import append_grounded_figures
 from .schemas import (
+    BlockType,
     DraftBlock,
     DraftPractice,
     DraftSection,
@@ -17,6 +19,17 @@ from .schemas import (
     ReviewPackSection,
     RevisedSection,
 )
+
+
+class AuthoredBlock(NamedTuple):
+    """A block of prose an engine writer wrote, of any stored kind but a figure.
+
+    ``DraftBlock`` is the pipeline's schema and stays as it is: it has two kinds. A learner's
+    note also has a misconception repair, which only the engine writes.
+    """
+
+    block_type: BlockType
+    text: str
 
 
 def clean_model_text(text: str) -> str:
@@ -51,7 +64,7 @@ def section_from_revision(
 def assemble_section(
     *,
     title: str,
-    blocks: Sequence[DraftBlock],
+    blocks: Sequence[DraftBlock | AuthoredBlock],
     practice: Sequence[DraftPractice],
     unit: SectionGenerationUnit,
 ) -> ReviewPackSection:
@@ -97,7 +110,7 @@ def normalise_section(section: ReviewPackSection, unit: SectionGenerationUnit) -
     return assemble_section(
         title=section.title,
         blocks=[
-            DraftBlock(block_type=block.block_type, text=block.text)
+            AuthoredBlock(block.block_type, block.text)
             for block in section.blocks
             if block.block_type != "visual"
         ],

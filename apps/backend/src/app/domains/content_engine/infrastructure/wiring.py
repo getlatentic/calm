@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 from app.domains.artefacts.lesson_note.infrastructure.repository import SqlAlchemyLessonNotes
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring import (
+    build_engine_learner_pack,
+)
 from app.domains.assessments.application.item_reader import DspyItemReader
 from app.domains.assessments.infrastructure.lesson_notes import ApprovedLessonNoteText
 from app.domains.assessments.infrastructure.repository import ClassTestMaterials
@@ -16,6 +19,10 @@ from app.domains.content_engine.infrastructure.class_test_destination import Cla
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.drafts import SqlAlchemyDrafts
 from app.domains.content_engine.infrastructure.drawings import TexDrawings
+from app.domains.content_engine.infrastructure.learner_context import LessonLearners
+from app.domains.content_engine.infrastructure.learner_revision_note_destination import (
+    LearnerRevisionNoteDestination,
+)
 from app.domains.content_engine.infrastructure.lessons import SqlAlchemyLessons
 from app.domains.content_engine.infrastructure.planning import LessonPlanning
 from app.domains.content_engine.infrastructure.revision_note_destination import (
@@ -25,6 +32,7 @@ from app.domains.content_engine.infrastructure.revision_note_destination import 
 
 def build_drafting_service() -> DraftingService:
     content, planning = SqlAlchemyEngineContent(), LessonPlanning()
+    learner_pack = build_engine_learner_pack()
     return DraftingService(
         catalogue=build_content_catalogue(),
         drafts=SqlAlchemyDrafts(),
@@ -41,4 +49,8 @@ def build_drafting_service() -> DraftingService:
         },
         engine_destination=ContentDestination(content),
         drawings=TexDrawings(),
+        learners=LessonLearners(learner_pack),
+        learner_destinations={
+            BuiltIn.REVISION_NOTE.value: LearnerRevisionNoteDestination(learner_pack)
+        },
     )

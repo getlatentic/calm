@@ -74,6 +74,18 @@ class Drawings(Protocol):
         ...
 
 
+class Learners(Protocol):
+    """What a writer may read about one learner: the class note to adapt and their state."""
+
+    async def context(self, db: AsyncSession, plan_version_id: str, student_id: str) -> JsonObject:
+        """Raise ``DraftError`` when the learner has no work for the lesson or no note to adapt."""
+        ...
+
+    async def adapted(self, db: AsyncSession, plan_version_id: str, student_id: str) -> list[str]:
+        """The objectives the learner has enough marked work to adapt the class note for."""
+        ...
+
+
 class Destination(Protocol):
     """Where a type's finished draft is saved, and what stops it being saved there."""
 

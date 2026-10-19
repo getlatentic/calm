@@ -44,6 +44,9 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.sche
 from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
     LessonSources,
 )
+from app.domains.artefacts.types.post_class_review_pack.application.review_record import (
+    review_record,
+)
 from app.domains.artefacts.types.post_class_review_pack.application.revision.decisions import (
     issue_messages,
 )
@@ -70,6 +73,7 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pa
 )
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.learner_state.application.service import LearnerStateService
+from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
 
 
@@ -81,6 +85,8 @@ class CheckedPack:
     validation: ValidationResult
     #: Section ids the repair rounds wrote again from scratch.
     regenerated: tuple[str, ...] = ()
+    #: The checks and the passages, as the pack records them beside its sections.
+    review: JsonObject | None = None
 
     @property
     def regenerated_titles(self) -> list[str]:
@@ -117,6 +123,7 @@ class PackChecks:
             sections=result.sections,
             validation=result.validation,
             regenerated=tuple(result.regenerated),
+            review=review_record(result.validation, self.request),
         )
 
 
