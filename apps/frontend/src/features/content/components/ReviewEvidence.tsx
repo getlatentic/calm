@@ -78,28 +78,29 @@ function Passages({ item }: { item: ContentItem }) {
   );
 }
 
-function ForYouToJudge({ item }: { item: ContentItem }) {
+function WrittenTo({ item }: { item: ContentItem }) {
   const spec = useSpec(item.type, specRevisionOf(item));
   const requirements = spec.data?.requirements ?? [];
   if (requirements.length === 0) return null;
   return (
-    <div className="space-y-1.5">
-      <h3 className="text-sm font-semibold text-(--ink)">
-        What only you can judge
-      </h3>
-      <p className="text-xs text-(--muted)">
-        The app cannot check these. Read the note against each one.
+    <details className="text-xs">
+      <summary className="cursor-pointer text-sm font-semibold text-(--ink)">
+        What it was written to ({requirements.length})
+      </summary>
+      <p className="mt-1.5 text-(--muted)">
+        The requirements the writer was given. The app checks some of them,
+        above; read the note against the rest.
       </p>
-      <ul className="list-disc space-y-1 pl-4 text-xs text-(--ink-2)">
+      <ul className="mt-1.5 list-disc space-y-1 pl-4 text-(--ink-2)">
         {requirements.map((requirement) => (
           <li key={requirement}>{requirement}</li>
         ))}
       </ul>
-    </div>
+    </details>
   );
 }
 
-/** The evidence beside a note: what the app checked, what each section cites, what is left to read. */
+/** The evidence beside a note: what the app checked, what each section cites, and what it was written to. */
 export function ReviewEvidence({ item }: { item: ContentItem }) {
   if (item.type !== "revision-note" || !item.review) return null;
   return (
@@ -107,7 +108,7 @@ export function ReviewEvidence({ item }: { item: ContentItem }) {
       <h2 className="text-base font-semibold text-(--ink)">Evidence</h2>
       <Checks item={item} />
       <Passages item={item} />
-      <ForYouToJudge item={item} />
+      <WrittenTo item={item} />
     </section>
   );
 }
