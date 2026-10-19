@@ -92,6 +92,12 @@ async def test_a_drafted_note_is_stored_as_a_lesson_note_with_a_markdown_section
         "ref": "lesson-note-writer",
         "spec_revision": 2,
     }
+    assert record.review is not None
+    assert [(c["check"], c["passed"]) for c in record.review["checks"]] == [
+        ("note_substance", True),
+        ("no_second_thoughts", True),
+        ("size_rule_correct", True),
+    ]
 
 
 @pytest.mark.asyncio

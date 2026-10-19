@@ -10,9 +10,17 @@ const CHECK_LABELS: Record<string, string> = {
   practice_is_checkable: "Every section has practice, each with an answer",
   explanation_present: "Every section explains the idea in full",
   adaptation_limits:
-    "The class note's title and drawings kept, and only what may adapt changed",
+    "The class note's drawings kept, and only what may adapt changed",
   misconception_repair:
     "A misconception repaired where the learner's state names one",
+  note_substance: "Every step's note holds enough to teach from",
+  no_second_thoughts: "No second thought left in the text",
+  size_rule_correct: "No false rule about which number is larger",
+  question_shape:
+    "Each question has one correct option, distinct options, its numbers in the stem and a misconception code for each wrong option",
+  distinct_stems: "No two questions of an objective share a stem",
+  scale_reached: "An objective that names a size is tested at that size",
+  second_reading: "A second reader answered each question without its key",
   content_grounding: "No claim outside the passages (a model's reading)",
   internal_consistency: "No contradiction inside a section (a model's reading)",
   learner_facing_register: "Written for the learner (a model's reading)",

@@ -136,6 +136,13 @@ async def test_the_questions_are_stored_as_the_rows_grading_reads(
         "ref": "class-test-writer",
         "spec_revision": 2,
     }
+    assert record.review is not None
+    assert [c["check"] for c in record.review["checks"]] == [
+        "question_shape",
+        "distinct_stems",
+        "scale_reached",
+        "second_reading",
+    ]
 
 
 class _RewritingWriter:

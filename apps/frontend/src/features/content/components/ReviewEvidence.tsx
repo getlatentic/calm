@@ -115,7 +115,7 @@ function WrittenTo({ item }: { item: ContentItem }) {
   );
 }
 
-/** The evidence beside a note: the checks, what the section being read cites, what it was written to. */
+/** The evidence beside content: the checks, for a note what the section being read cites, and what it was written to. */
 export function ReviewEvidence({
   item,
   section = 0,
@@ -123,12 +123,14 @@ export function ReviewEvidence({
   item: ContentItem;
   section?: number;
 }) {
-  if (item.type !== "revision-note" || !item.review) return null;
+  if (!item.review) return null;
   return (
     <section className="space-y-3">
       <h2 className="text-base font-semibold text-(--ink)">Evidence</h2>
       <Checks item={item} />
-      <Passages item={item} section={section} />
+      {item.type === "revision-note" ? (
+        <Passages item={item} section={section} />
+      ) : null}
       <WrittenTo item={item} />
     </section>
   );
