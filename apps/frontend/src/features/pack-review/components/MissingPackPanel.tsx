@@ -1,7 +1,10 @@
 import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
 
-import { useGenerationStatuses, isGenerationInFlight } from "../hooks/useGenerationStatuses";
+import {
+  useGenerationStatuses,
+  isGenerationInFlight,
+} from "../hooks/useGenerationStatuses";
 import { useMissingPacks } from "../hooks/useMissingPacks";
 import { StudentPackGenerationStatusRow } from "../types";
 
@@ -30,7 +33,8 @@ function StatusBadge({ status }: { status?: StudentPackGenerationStatusRow }) {
  * a pack. (The status row falls back to the failure reason when a generation failed.)
  */
 export function MissingPackPanel({ planVersionId }: { planVersionId: string }) {
-  const { students, isLoading, refetch, regenerate } = useMissingPacks(planVersionId);
+  const { students, isLoading, refetch, regenerate } =
+    useMissingPacks(planVersionId);
   const { byStudent } = useGenerationStatuses(planVersionId);
 
   if (isLoading || students.length === 0) return null;
@@ -40,11 +44,13 @@ export function MissingPackPanel({ planVersionId }: { planVersionId: string }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-(--ink)">
-            {students.length} student{students.length === 1 ? "" : "s"} awaiting a pack
+            {students.length} student{students.length === 1 ? "" : "s"} awaiting
+            a pack
           </h2>
           <p className="text-[11px] text-(--muted)">
-            Submitted the exit assessment but have no pack yet — regenerate via the same
-            worker. Each lands as <span className="font-medium">pending</span> for review.
+            Submitted the exit assessment but have no pack yet — regenerate via
+            the same worker. Each lands as{" "}
+            <span className="font-medium">pending</span> for review.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -81,7 +87,8 @@ export function MissingPackPanel({ planVersionId }: { planVersionId: string }) {
                 disabled={generating}
                 isLoading={
                   generating ||
-                  (regenerate.isPending && regenerate.variables === student.student_id)
+                  (regenerate.isPending &&
+                    regenerate.variables === student.student_id)
                 }
               >
                 {status?.status === "failed" ? "Retry" : "Regenerate"}

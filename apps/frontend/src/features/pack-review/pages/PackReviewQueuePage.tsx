@@ -17,8 +17,12 @@ export default function PackReviewQueuePage() {
     <main className="mx-auto w-full max-w-[60rem] p-6 md:p-8">
       <header className="mb-6 flex items-start justify-between gap-4">
         <div>
-          <p className="text-sm uppercase tracking-wide text-(--accent-deep)">Review</p>
-          <h1 className="text-2xl font-semibold text-(--ink)">Student study packs</h1>
+          <p className="text-sm uppercase tracking-wide text-(--accent-deep)">
+            Review
+          </p>
+          <h1 className="text-2xl font-semibold text-(--ink)">
+            Student study packs
+          </h1>
           <p className="text-(--muted)">
             Approve each personalised pack before the student can see it.
           </p>

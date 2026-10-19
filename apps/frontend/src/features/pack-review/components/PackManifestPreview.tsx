@@ -1,4 +1,4 @@
-import { ReviewNoteSections } from "@/shared/components/renderer/ReviewNoteSections";
+import { ReviewNoteTabs } from "@/shared/components/renderer/ReviewNoteTabs";
 
 import { PackManifest } from "../types";
 
@@ -21,7 +21,7 @@ export function PackManifestPreview({ manifest }: { manifest: PackManifest }) {
         <p className="text-sm text-(--muted)">{meta}</p>
       </div>
 
-      <ReviewNoteSections sections={manifest.steps} capped />
+      <ReviewNoteTabs sections={manifest.steps} capped />
     </div>
   );
 }

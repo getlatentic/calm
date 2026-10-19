@@ -16,7 +16,11 @@ const REFUSALS: Record<string, string> = {
  * approve it. It is made (as pending) on first use, as a job, and the teacher is taken to
  * its review screen once it exists; one made already opens at once.
  */
-export function ReviewBasePackButton({ planVersionId }: { planVersionId: string }) {
+export function ReviewBasePackButton({
+  planVersionId,
+}: {
+  planVersionId: string;
+}) {
   const router = useRouter();
   const note = useGenerateContent(planVersionId, "revision-note");
 
@@ -29,15 +33,20 @@ export function ReviewBasePackButton({ planVersionId }: { planVersionId: string 
         onClick={() =>
           void note
             .createAsync({})
-            .then((made) => router.push(`/research/teacher/pack-reviews/${made.content_id}`))
+            .then((made) =>
+              router.push(`/research/teacher/pack-reviews/${made.content_id}`),
+            )
             .catch(() => undefined)
         }
       >
-        {note.isPending ? "Writing the revision note…" : "Review the revision note"}
+        {note.isPending
+          ? "Writing the revision note…"
+          : "Review the revision note"}
       </Button>
       {note.isError ? (
         <span className="text-xs text-(--danger-ink)">
-          {REFUSALS[parseGenerateError(note.error)] ?? "Couldn't make it — try again."}
+          {REFUSALS[parseGenerateError(note.error)] ??
+            "Couldn't make it — try again."}
         </span>
       ) : null}
     </span>

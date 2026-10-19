@@ -13,16 +13,24 @@ const BACK_HREF = "/research/teacher/lesson-preview";
  * ReviewNoteSections), without the approve / revision controls — so the teacher
  * sees exactly what a student would, before personalising.
  */
-export default function LessonPreviewPage({ artefactId }: { artefactId: string }) {
+export default function LessonPreviewPage({
+  artefactId,
+}: {
+  artefactId: string;
+}) {
   const { pack, isLoading, isError } = usePackReview(artefactId);
 
   if (isLoading) {
-    return <p className="p-8 text-sm text-(--muted)">Loading lesson preview…</p>;
+    return (
+      <p className="p-8 text-sm text-(--muted)">Loading lesson preview…</p>
+    );
   }
   if (isError || !pack) {
     return (
       <main className="mx-auto max-w-[40rem] p-8 text-center">
-        <h1 className="text-xl font-semibold text-(--ink)">Lesson preview not found</h1>
+        <h1 className="text-xl font-semibold text-(--ink)">
+          Lesson preview not found
+        </h1>
         <Link href={BACK_HREF} className="mt-4 inline-block">
           <Button variant="ghost">Back to lesson preview</Button>
         </Link>

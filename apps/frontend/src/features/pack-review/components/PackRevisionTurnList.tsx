@@ -21,7 +21,10 @@ export function PackRevisionTurnList({ turns }: { turns: PackRevisionTurn[] }) {
           </div>
           <div className="rounded-lg border border-(--line) p-2 text-xs text-(--ink-2)">
             <span className="font-semibold text-(--ink-2)">Revised:</span>{" "}
-            <RevisionSummary text={turn.summary || "Updated the pack."} className="inline" />
+            <RevisionSummary
+              text={turn.summary || "Updated the pack."}
+              className="inline"
+            />
           </div>
         </div>
       ))}

@@ -28,7 +28,8 @@ export function PendingPackList({ packs, isLoading }: PendingPackListProps) {
       <div className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-8 text-center">
         <h3 className="font-semibold text-(--ink)">No packs awaiting review</h3>
         <p className="mt-1 text-sm text-(--muted)">
-          When a student submits their exit assessment, their personalised pack lands here.
+          When a student submits their exit assessment, their personalised pack
+          lands here.
         </p>
       </div>
     );

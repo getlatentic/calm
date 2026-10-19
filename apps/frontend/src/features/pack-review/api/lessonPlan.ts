@@ -30,7 +30,9 @@ type LessonPlanResponse = { session_plan: ReviewLessonPlan };
  * Fetch the authored lesson plan for a revision note's plan version, so the teacher
  * can compare the plan against the generated note. Accepts a plan id or version id.
  */
-export const getReviewLessonPlan = async (planVersionId: string): Promise<ReviewLessonPlan> => {
+export const getReviewLessonPlan = async (
+  planVersionId: string,
+): Promise<ReviewLessonPlan> => {
   const data = await apiFetch<LessonPlanResponse>(
     `/artefacts/lesson-plans/${encodeURIComponent(planVersionId)}`,
   );
