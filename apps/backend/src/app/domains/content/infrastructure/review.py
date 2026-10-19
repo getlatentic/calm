@@ -45,6 +45,26 @@ class LifecycleApprover:
         except (ArtefactLifecycleError, ArtefactApplicationError) as error:
             raise ContentError(error.status_code, error.detail) from error
 
+    async def reject(
+        self,
+        db: AsyncSession,
+        *,
+        content_id: str,
+        expected_version: int | None,
+        rejected_by: str | None,
+        reason: str,
+    ) -> None:
+        try:
+            await build_lifecycle_manager().reject_artefact(
+                db=db,
+                artefact_id=content_id,
+                reviewed_by=rejected_by,
+                reason=reason,
+                expected_version=expected_version,
+            )
+        except (ArtefactLifecycleError, ArtefactApplicationError) as error:
+            raise ContentError(error.status_code, error.detail) from error
+
 
 class AssessmentRelease:
     """Sends the class test to its students, as the assessment workflow always has."""

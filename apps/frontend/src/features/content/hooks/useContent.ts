@@ -6,6 +6,7 @@ import { followedJobKey, useFollowJob } from "@/shared/hooks/useFollowJob";
 import {
   GENERATE_CONTENT,
   approveContent,
+  rejectContent,
   contentGenerationSubject,
   findContent,
   generateContent,
@@ -144,6 +145,22 @@ export function useReviseContent(contentId: string) {
   return useMutation({
     mutationFn: (feedback: string) => reviseContent(contentId, feedback),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["content"] }),
+  });
+}
+
+export function useRejectContent(contentId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      expectedVersion,
+      reason,
+    }: {
+      expectedVersion: number;
+      reason: string;
+    }) => rejectContent(contentId, expectedVersion, reason),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["content"] });
+    },
   });
 }
 

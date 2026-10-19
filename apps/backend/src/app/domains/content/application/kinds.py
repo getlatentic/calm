@@ -20,6 +20,7 @@ from app.domains.content.application.records import (
     ContentRecords,
 )
 from app.domains.content.application.review import Approver, ClassTestRelease
+from app.domains.content.domain.types import Level
 from app.shared.json_types import JsonObject
 
 APPROVED = "approved"
@@ -38,6 +39,18 @@ class ContentKind(Protocol):
         expected_version: int | None,
         approved_by: str,
     ) -> None: ...
+
+    async def reject(
+        self,
+        db: AsyncSession,
+        record: ContentRecord,
+        *,
+        expected_version: int | None,
+        rejected_by: str,
+        reason: str,
+    ) -> None:
+        """Reject a pending version, or withdraw an approved one, or raise when that is refused."""
+        ...
 
     async def approvals(self, db: AsyncSession, record: ContentRecord) -> list[Approval]: ...
 
@@ -79,6 +92,23 @@ class ArtefactContent:
             approved_by=approved_by,
         )
 
+    async def reject(
+        self,
+        db: AsyncSession,
+        record: ContentRecord,
+        *,
+        expected_version: int | None,
+        rejected_by: str,
+        reason: str,
+    ) -> None:
+        await self._approver.reject(
+            db,
+            content_id=record.content_id,
+            expected_version=expected_version,
+            rejected_by=rejected_by,
+            reason=reason,
+        )
+
     async def approvals(self, db: AsyncSession, record: ContentRecord) -> list[Approval]:
         return await self._approvals.list_approvals(db, record.content_id)
 
@@ -90,6 +120,42 @@ class ArtefactContent:
 
     async def revised(self, db: AsyncSession, record: ContentRecord) -> None:
         return None
+
+
+class LearnerNotes(Protocol):
+    """The learners' notes made from a lesson's class note."""
+
+    async def withdraw_for(
+        self, db: AsyncSession, plan_version_id: str, *, withdrawn_by: str, reason: str
+    ) -> None: ...
+
+
+class RevisionNoteContent(ArtefactContent):
+    """The revision note: withdrawing the class note withdraws the learner notes made from it."""
+
+    def __init__(
+        self, approver: Approver, approvals: ContentApprovals, *, learner_notes: LearnerNotes
+    ) -> None:
+        super().__init__(approver, approvals)
+        self._learner_notes = learner_notes
+
+    async def reject(
+        self,
+        db: AsyncSession,
+        record: ContentRecord,
+        *,
+        expected_version: int | None,
+        rejected_by: str,
+        reason: str,
+    ) -> None:
+        was_approved = record.review_status == APPROVED
+        await super().reject(
+            db, record, expected_version=expected_version, rejected_by=rejected_by, reason=reason
+        )
+        if was_approved and record.level is Level.CLASS:
+            await self._learner_notes.withdraw_for(
+                db, record.plan_version_id, withdrawn_by=rejected_by, reason=reason
+            )
 
 
 class ClassTestContent(ArtefactContent):
@@ -125,6 +191,21 @@ class ClassTestContent(ArtefactContent):
         )
         await self._release.release(
             db, plan_version_id=record.plan_version_id, released_by=approved_by
+        )
+
+    async def reject(
+        self,
+        db: AsyncSession,
+        record: ContentRecord,
+        *,
+        expected_version: int | None,
+        rejected_by: str,
+        reason: str,
+    ) -> None:
+        if record.review_status == APPROVED:
+            raise ContentError(409, "class_test_already_sent_to_students")
+        await super().reject(
+            db, record, expected_version=expected_version, rejected_by=rejected_by, reason=reason
         )
 
     def revision_subject(self, record: ContentRecord) -> str:
@@ -170,6 +251,17 @@ class LessonPlanContent:
         if expected_version is not None and expected_version != record.version:
             raise ContentError(409, "lesson_plan_changed_since_it_was_reviewed")
         await self._versions.freeze(db, record, approved_by=approved_by)
+
+    async def reject(
+        self,
+        db: AsyncSession,
+        record: ContentRecord,
+        *,
+        expected_version: int | None,
+        rejected_by: str,
+        reason: str,
+    ) -> None:
+        raise ContentError(409, "a_lesson_plan_is_revised_not_rejected")
 
     async def approvals(self, db: AsyncSession, record: ContentRecord) -> list[Approval]:
         return await self._versions.frozen(db, record.content_id)

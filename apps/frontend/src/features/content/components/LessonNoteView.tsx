@@ -1,13 +1,19 @@
 import { useState } from "react";
 
-import type { LessonStepStructured, StepActivity } from "@/shared/types/lesson-schema";
+import type {
+  LessonStepStructured,
+  StepActivity,
+} from "@/shared/types/lesson-schema";
 
 import { LessonNoteManifest } from "../types";
 import { NoteText } from "./NoteText";
 
 type NoteLayout = "prepared" | "class";
 
-const WHO: Record<StepActivity["who"], string> = { teacher: "Teacher", student: "Students" };
+const WHO: Record<StepActivity["who"], string> = {
+  teacher: "Teacher",
+  student: "Students",
+};
 
 /** What happens in the step, in the teacher's words: the plan's activities, in order. */
 function StepProse({ step }: { step: LessonStepStructured }) {
@@ -16,7 +22,9 @@ function StepProse({ step }: { step: LessonStepStructured }) {
     <ul className="space-y-1 border-l-2 border-(--line) pl-3 text-sm italic text-(--ink-2)">
       {step.activities.map((activity, index) => (
         <li key={index}>
-          <span className="font-semibold not-italic">{WHO[activity.who]}: </span>
+          <span className="font-semibold not-italic">
+            {WHO[activity.who]}:{" "}
+          </span>
           <NoteText text={activity.what} />
         </li>
       ))}
@@ -48,7 +56,9 @@ function LayoutSwitch({
           aria-pressed={layout === value}
           onClick={() => onChange(value)}
           className={`rounded-full px-3 py-1 text-xs font-semibold ${
-            layout === value ? "bg-(--accent-deep) text-(--surface)" : "text-(--muted)"
+            layout === value
+              ? "bg-(--accent-deep) text-(--surface)"
+              : "text-(--muted)"
           }`}
         >
           {label}

@@ -32,6 +32,8 @@ class ContentRecord:
     manifest: JsonObject
     #: Its lesson's study has concluded, so it can be read and never changed.
     read_only: bool = False
+    #: Why the teacher rejected it or withdrew it.
+    review_reason: str | None = None
 
 
 @dataclass(frozen=True)

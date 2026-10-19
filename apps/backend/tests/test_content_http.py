@@ -364,6 +364,31 @@ async def test_an_approval_of_a_version_the_teacher_did_not_see_is_refused(
 
 
 @pytest.mark.asyncio
+async def test_a_teacher_rejects_a_note_with_a_reason_and_no_other_teacher_can(
+    client, db, monkeypatch
+) -> None:  # type: ignore[no-untyped-def]
+    http, caller = client
+    draft = await _make(http, db, monkeypatch, {"plan_version_id": PLAN, "type": "lesson-note"})
+    body = {"expected_version": draft["version"], "reason": "It repeats itself."}
+
+    caller.actor = _actor(OTHER_TEACHER, "teacher")
+    refused = await http.post(f"/content/{draft['id']}/rejections", json=body)
+    assert refused.status_code == 403
+
+    caller.actor = _actor(TEACHER, "teacher")
+    short = await http.post(f"/content/{draft['id']}/rejections", json={**body, "reason": "no"})
+    assert short.status_code == 422
+    rejected = await http.post(f"/content/{draft['id']}/rejections", json=body)
+    assert rejected.status_code == 201, rejected.text
+    assert (rejected.json()["review_status"], rejected.json()["review_reason"]) == (
+        "rejected",
+        "It repeats itself.",
+    )
+    again = await http.post(f"/content/{draft['id']}/rejections", json=body)
+    assert (again.status_code, again.json()["detail"]) == (409, "artefact_already_rejected")
+
+
+@pytest.mark.asyncio
 async def test_a_teacher_approves_their_lesson_plan_as_content_and_no_one_else_can(client) -> None:  # type: ignore[no-untyped-def]
     http, caller = client
     [plan] = (

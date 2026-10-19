@@ -11,7 +11,7 @@ from app.shared.json_types import JsonObject
 
 
 class Approver(Protocol):
-    """Approves content at the version the teacher saw, and keeps the approval."""
+    """Approves content at the version the teacher saw, keeps the approval, and keeps a refusal."""
 
     async def approve(
         self,
@@ -21,6 +21,18 @@ class Approver(Protocol):
         expected_version: int | None,
         approved_by: str | None,
     ) -> None: ...
+
+    async def reject(
+        self,
+        db: AsyncSession,
+        *,
+        content_id: str,
+        expected_version: int | None,
+        rejected_by: str | None,
+        reason: str,
+    ) -> None:
+        """Reject a pending version, or withdraw an approved one."""
+        ...
 
 
 class ClassTestRelease(Protocol):

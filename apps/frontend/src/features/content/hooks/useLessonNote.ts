@@ -9,7 +9,9 @@ export function useLessonNote(planVersionId: string | null | undefined) {
   const note = useContent(summary?.id ?? "");
   return {
     summary,
-    manifest: note.data ? (note.data.content as unknown as LessonNoteManifest) : undefined,
+    manifest: note.data
+      ? (note.data.content as unknown as LessonNoteManifest)
+      : undefined,
     isLoading: lessonContent.isLoading || Boolean(summary && note.isLoading),
   };
 }

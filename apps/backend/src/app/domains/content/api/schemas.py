@@ -190,6 +190,8 @@ class ContentSummary(BaseModel):
     provenance: JsonObject
     #: Its lesson's study has concluded: it can be read, never changed.
     read_only: bool
+    #: Why the teacher rejected it or withdrew it.
+    review_reason: str | None = None
 
 
 class ContentResponse(ContentSummary):
@@ -213,6 +215,13 @@ class RevisionResponse(BaseModel):
 class ApprovalRequest(StrictRequest):
     #: The version the teacher reviewed; an approval of an older version is refused (409).
     expected_version: int
+
+
+class RejectionRequest(StrictRequest):
+    #: The version the teacher reviewed; a rejection of an older version is refused (409).
+    expected_version: int
+    #: Why it is rejected or withdrawn, in the teacher's words.
+    reason: str = Field(..., min_length=3, max_length=500)
 
 
 class ApprovalResponse(BaseModel):

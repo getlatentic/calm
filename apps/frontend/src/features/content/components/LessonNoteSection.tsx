@@ -28,7 +28,9 @@ export function LessonNoteSection({
   if (!summary || !manifest) {
     return (
       <Card padding="lg">
-        <p className="text-sm text-(--muted)">This lesson has no lesson note.</p>
+        <p className="text-sm text-(--muted)">
+          This lesson has no lesson note.
+        </p>
       </Card>
     );
   }
@@ -40,7 +42,8 @@ export function LessonNoteSection({
           Lesson note · read only
         </p>
         <p className="text-sm text-(--muted)">
-          The subject content each step teaches{origin ? `, ${FROM[origin]}` : ""}
+          The subject content each step teaches
+          {origin ? `, ${FROM[origin]}` : ""}
           {summary.review_status === "approved" ? "" : " (not yet approved)"}.
         </p>
       </div>

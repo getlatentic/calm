@@ -51,7 +51,11 @@ function LessonNoteContent({ item }: { item: ContentItem }) {
 export function ContentView({ item }: { item: ContentItem }) {
   switch (item.type) {
     case "revision-note":
-      return <PackManifestPreview manifest={item.content as unknown as PackManifest} />;
+      return (
+        <PackManifestPreview
+          manifest={item.content as unknown as PackManifest}
+        />
+      );
     case "class-test":
       return (
         <DiagnosticItemList
@@ -60,7 +64,11 @@ export function ContentView({ item }: { item: ContentItem }) {
         />
       );
     case "lesson-plan":
-      return <SessionPlanView sessionPlan={item.content as unknown as SessionPlanData} />;
+      return (
+        <SessionPlanView
+          sessionPlan={item.content as unknown as SessionPlanData}
+        />
+      );
     case "lesson-note":
       return <LessonNoteContent item={item} />;
     default:

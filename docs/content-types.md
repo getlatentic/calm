@@ -11,7 +11,7 @@ Each type has a spec: what the content is, who reads it, and what it must do.
 | `builtin` | `lesson-plan` | The content engine drafts it, like an `mcp` type, and saves it as a plan version. |
 | `mcp` | Every type registered through the API | The content engine builds it part by part through MCP tools. |
 
-Every type is stored, listed, revised and approved the same way. A teacher approves content in the app before anyone else sees it.
+Every type is stored, listed, revised and approved the same way. A teacher approves content in the app before anyone else sees it. A teacher can also reject a pending version, or withdraw an approved one, with `POST /content/{id}/rejections` (`expected_version` and a `reason` of 3 to 500 characters). The status becomes `rejected` and the reason is kept in `review_reason`. A rejected item is not the lesson's class note, so the lesson can take a new one, and revising it returns it to pending. Withdrawing an approved class revision note withdraws the learners' notes made from it. A class test already sent to students is not withdrawn, and a lesson plan is revised, not rejected.
 
 The content engine writes a lesson plan with the same MCP tools as for an `mcp` type. It writes from the curriculum and the textbook, or from a teacher's document. A teacher revises the plan in a chat.
 

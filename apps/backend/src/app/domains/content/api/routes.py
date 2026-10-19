@@ -25,6 +25,7 @@ from app.domains.content.api.schemas import (
     DefaultGeneratorRequest,
     GenerateContentRequest,
     RegisterTypeRequest,
+    RejectionRequest,
     RevisionRequest,
     RevisionResponse,
     SpecBody,
@@ -75,6 +76,7 @@ def _summary(record: ContentRecord) -> ContentSummary:
         created_at=record.created_at,
         provenance=record.provenance,
         read_only=record.read_only,
+        review_reason=record.review_reason,
     )
 
 
@@ -365,6 +367,28 @@ async def approve_content(
             content_id=content_id,
             expected_version=body.expected_version,
             approved_by=actor.display_name,
+        )
+    except ContentError as error:
+        _raise(error)
+    return _item(item)
+
+
+@router.post("/{content_id}/rejections", response_model=ContentResponse, status_code=201)
+async def reject_content(
+    content_id: str,
+    body: RejectionRequest,
+    actor: Actor = Depends(requires(obj="content:*", act="reject")),
+    db: AsyncSession = Depends(get_db),
+) -> ContentResponse:
+    """Reject the pending version the teacher reviewed, or withdraw an approved one."""
+    await _owned_record(actor, db, content_id)
+    try:
+        item = await build_content_service().reject(
+            db,
+            content_id=content_id,
+            expected_version=body.expected_version,
+            rejected_by=actor.display_name,
+            reason=body.reason,
         )
     except ContentError as error:
         _raise(error)

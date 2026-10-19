@@ -15,6 +15,7 @@ import {
   useContentApprovals,
   useContentRevisions,
   useContentTypes,
+  useRejectContent,
   useReviseContent,
 } from "../hooks/useContent";
 import { contentStatus, groundingLine } from "../status";
@@ -26,12 +27,79 @@ const ORIGINS: Record<Origin, string> = {
   generated: "Drafted by the app",
 };
 
+/** Reject a pending version, or withdraw an approved one, with the reason the teacher gives. */
+function Rejection({ item }: { item: ContentItem }) {
+  const reject = useRejectContent(item.id);
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const withdrawing = item.review_status === "approved";
+  const verb = withdrawing ? "Withdraw approval" : "Reject";
+
+  if (!open) {
+    return (
+      <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>
+        {verb}
+      </Button>
+    );
+  }
+  return (
+    <div className="space-y-2">
+      <label
+        htmlFor="content-reason"
+        className="text-sm font-semibold text-(--ink)"
+      >
+        Why? Your reason is kept with it.
+      </label>
+      <textarea
+        id="content-reason"
+        rows={2}
+        value={reason}
+        onChange={(event) => setReason(event.target.value)}
+        className="w-full rounded-lg border border-(--line) p-2 text-sm outline-none focus:border-accent-deep"
+      />
+      {withdrawing &&
+      item.type === "revision-note" &&
+      item.level === "class" ? (
+        <p className="text-xs text-(--muted)">
+          The learners' notes made from this one are withdrawn with it.
+        </p>
+      ) : null}
+      {reject.isError ? (
+        <p className="text-xs text-(--danger-ink)">
+          It changed since you opened it. Review the current version, then try
+          again.
+        </p>
+      ) : null}
+      <div className="flex gap-2">
+        <Button
+          size="sm"
+          isLoading={reject.isPending}
+          disabled={reason.trim().length < 3}
+          onClick={() =>
+            reject.mutate({
+              expectedVersion: item.version,
+              reason: reason.trim(),
+            })
+          }
+        >
+          {verb}
+        </Button>
+        <Button size="sm" variant="secondary" onClick={() => setOpen(false)}>
+          Cancel
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function Decision({ item }: { item: ContentItem }) {
   const approve = useApproveContent(item.id);
   const revise = useReviseContent(item.id);
   const [feedback, setFeedback] = useState("");
   const approved = item.review_status === "approved";
+  const rejected = item.review_status === "rejected";
   const isClassTest = item.type === "class-test";
+  const withdrawable = !(isClassTest && approved) && !rejected;
 
   return (
     <section className="space-y-3 rounded-2xl border border-(--line) bg-(--surface) p-5">
@@ -49,11 +117,18 @@ function Decision({ item }: { item: ContentItem }) {
       ) : null}
       <Button
         isLoading={approve.isPending}
-        disabled={approved}
+        disabled={approved || rejected}
         onClick={() => approve.mutate(item.version)}
       >
         {isClassTest ? "Approve and send to students" : "Approve"}
       </Button>
+      {rejected ? (
+        <p className="text-xs text-(--muted)">
+          Rejected{item.review_reason ? `: ${item.review_reason}` : ""}. Revise
+          it to review it again.
+        </p>
+      ) : null}
+      {withdrawable ? <Rejection item={item} /> : null}
       {isClassTest && approved ? (
         <p className="text-xs text-(--muted)">
           Sent to students; it can no longer be revised.

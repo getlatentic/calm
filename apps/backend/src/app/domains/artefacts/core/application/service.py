@@ -130,6 +130,29 @@ class ArtefactApplicationService:
             await self.after_approval.after_approval(db, target)
         return target
 
+    async def reject_artefact(
+        self,
+        *,
+        db: AsyncSession,
+        artefact: Artefact,
+        reviewed_by: str | None,
+        reason: str,
+        expected_version: int | None = None,
+    ) -> None:
+        """Reject a pending version, or withdraw an approved one, and keep the teacher's reason."""
+        target = await self.repository.get_artefact_for_update(db, artefact.artefact_id) or artefact
+        if expected_version is not None and target.version != expected_version:
+            await db.rollback()
+            raise ArtefactApplicationError(409, "artefact_changed")
+        if target.review_status == ArtefactReviewStatus.REJECTED:
+            await db.rollback()
+            raise ArtefactApplicationError(409, "artefact_already_rejected")
+        target.review_status = ArtefactReviewStatus.REJECTED
+        target.reviewed_at = utc_now()
+        target.reviewed_by = reviewed_by
+        target.review_reason = reason
+        await db.commit()
+
     async def get_latest_class_level_artefact(
         self,
         *,

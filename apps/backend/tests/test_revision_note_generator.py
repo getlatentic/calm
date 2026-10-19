@@ -9,6 +9,8 @@ import pytest
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
+from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
     LessonPlan,
     PlanVersion,
@@ -203,3 +205,23 @@ async def test_a_practice_question_that_is_a_worked_example_and_a_false_size_rul
 
     assert "is a worked example again" in str(sent_back.value)
     assert "larger unit name or leading digit" in str(sent_back.value)
+
+
+@pytest.mark.asyncio
+async def test_a_lesson_whose_class_note_was_rejected_takes_a_new_one(db: AsyncSession) -> None:
+    await _installed(db)
+    first = await engine_over(db, ScriptedWriter({"lop01": [_section()]})).build(
+        Request(type=NOTE, plan_version_id=PLAN)
+    )
+    await db.execute(
+        update(Artefact)
+        .where(Artefact.artefact_id == first.saved_as)
+        .values(review_status=ArtefactReviewStatus.REJECTED)
+    )
+    await db.commit()
+
+    second = await engine_over(db, ScriptedWriter({"lop01": [_section("Again")]})).build(
+        Request(type=NOTE, plan_version_id=PLAN)
+    )
+
+    assert second.saved_as != first.saved_as
