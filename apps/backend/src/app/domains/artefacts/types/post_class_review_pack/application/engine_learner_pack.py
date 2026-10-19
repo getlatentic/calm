@@ -78,6 +78,10 @@ from app.domains.artefacts.types.post_class_review_pack.schemas import PostClass
 from app.domains.learner_state.application.service import LearnerStateService
 from app.shared.json_types import JsonObject
 
+#: What a draft written for a learner passed before it was saved: the destination refuses it
+#: otherwise, so a stored note has passed each.
+_HELD_TO = ("explanation_present", "adaptation_limits", "misconception_repair")
+
 
 class EngineLearnerPackError(Exception):
     """The learner's note cannot be written or stored yet, and why."""
@@ -192,7 +196,7 @@ class EngineLearnerPack:
             artefact_refs={
                 **specification_ref(specification),
                 **grounding.refs(),
-                "review": review_record(checked, request),
+                "review": review_record(checked, request, held_to=_HELD_TO if written else ()),
                 MADE_FROM: made_from(work.class_pack.artefact_id, work.class_pack.version),
                 "personalisation": outcomes,
                 "origin": "generated",

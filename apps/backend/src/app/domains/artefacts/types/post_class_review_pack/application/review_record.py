@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from pydantic import BaseModel, ConfigDict
 
 from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
@@ -42,8 +44,17 @@ class ReviewRecord(BaseModel):
     passages: list[CitedPassage]
 
 
-def review_record(validation: ValidationResult | None, request: ReviewPackRequest) -> JsonObject:
-    """The record of a generated note: its checks, and each passage once by its reference."""
+def review_record(
+    validation: ValidationResult | None,
+    request: ReviewPackRequest,
+    *,
+    held_to: Sequence[str] = (),
+) -> JsonObject:
+    """The record of a generated note: its checks, and each passage once by its reference.
+
+    ``held_to`` names checks the note passed before it could be saved, which the validator does
+    not run: a draft that failed one was sent back and never stored.
+    """
     passages: dict[str, CitedPassage] = {}
     for unit in request.units:
         for item in unit.source_evidence:
@@ -55,7 +66,8 @@ def review_record(validation: ValidationResult | None, request: ReviewPackReques
         checks=[
             ReviewedCheck(check=c.check, passed=c.passed, message=c.message)
             for c in (validation.checks if validation else [])
-        ],
+        ]
+        + [ReviewedCheck(check=name, passed=True) for name in held_to],
         passages=list(passages.values()),
     )
     return record.model_dump(mode="json")
