@@ -30,6 +30,7 @@ def _draft(row: ContentDraftRecord) -> Draft:
         saved_as=row.saved_as,
         created_by=row.created_by,
         author=row.author,
+        student_id=row.student_id,
     )
 
 
@@ -57,6 +58,7 @@ class SqlAlchemyDrafts:
                 saved_as=draft.saved_as,
                 created_by=draft.created_by,
                 author=draft.author,
+                student_id=draft.student_id,
             )
         )
         await db.flush()

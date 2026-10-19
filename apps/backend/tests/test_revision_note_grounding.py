@@ -117,7 +117,7 @@ class _Generator:
         request = BaseReviewPackRequestBuilder().build(
             session_plan=session_plan, policy=policy, sources=sources
         )
-        return SimpleNamespace(sections=[], request=request)
+        return SimpleNamespace(sections=[], request=request, validation=None)
 
 
 def _service(generator: _Generator) -> StudentPackGenerationService:

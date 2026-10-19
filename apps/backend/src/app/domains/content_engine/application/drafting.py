@@ -24,6 +24,7 @@ from app.domains.content_engine.application.drafting_ports import (
     Destination,
     Drafts,
     Drawings,
+    Learners,
     Lessons,
 )
 from app.domains.content_engine.application.planning_ports import Planning
@@ -31,6 +32,7 @@ from app.domains.content_engine.domain.draft import Draft, DraftError, parts_of
 from app.domains.content_engine.domain.lesson import (
     LESSON_UNIT_ID,
     LessonFrame,
+    LessonUnit,
     LessonUnitsError,
     lesson_material,
     lesson_units,
@@ -46,6 +48,8 @@ class LessonRef:
 
     plan_version_id: str | None = None
     session_id: str | None = None
+    #: The learner whose copy of the lesson's content it is, for content made for one learner.
+    student_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -82,8 +86,14 @@ class DraftingService:
         destinations: Mapping[str, Destination],
         engine_destination: Destination,
         drawings: Drawings,
+        learners: Learners | None = None,
+        learner_destinations: Mapping[str, Destination] | None = None,
     ) -> None:
-        """``destinations`` saves the built-in types drafted by slug; engine types use the other."""
+        """``destinations`` saves the built-in types drafted by slug; engine types use the other.
+
+        ``learner_destinations`` saves the types drafted for one learner, and ``learners`` says
+        what the writer may read about that learner.
+        """
         self._catalogue = catalogue
         self._drafts = drafts
         self._lessons = lessons
@@ -92,6 +102,8 @@ class DraftingService:
         self._destinations = destinations
         self._engine_destination = engine_destination
         self._drawings = drawings
+        self._learners = learners
+        self._learner_destinations = learner_destinations or {}
 
     async def start(
         self,
@@ -107,15 +119,22 @@ class DraftingService:
         """Open a draft of ``type`` for the lesson, or of existing content to revise it."""
         definition = await self._draftable(db, type)
         self._refuse_wrong_lesson(definition, lesson)
+        self._refuse_wrong_learner(definition, lesson, content_id)
         frame = await self._open_frame(db, lesson)
         revising = await self._revising(db, definition, lesson, content_id)
-        spec = await self._spec(db, definition, revising.spec_revision if revising else None)
+        spec = await self._spec(
+            db, definition, revising.spec_revision if revising else None, _level_of(lesson)
+        )
         try:
             units = lesson_units(frame, spec)
         except LessonUnitsError as error:
             raise DraftError(str(error)) from error
         if spec.unit is None:
             raise DraftError(f"{spec.kind} has no part schema, so it is not drafted")
+        if lesson.student_id is not None and lesson.plan_version_id is not None:
+            units = await self._adaptable_units(
+                db, units, lesson.plan_version_id, lesson.student_id
+            )
         draft = Draft(
             draft_id=self._drafts.new_id(),
             type=definition.slug,
@@ -129,6 +148,7 @@ class DraftingService:
             saved_as=content_id,
             created_by=created_by,
             author=author,
+            student_id=lesson.student_id,
         )
         if revising is not None:
             known = set(draft.unit_ids())
@@ -195,6 +215,24 @@ class DraftingService:
         if draft.saved_as is None:
             raise DraftError("the draft was submitted but nothing was saved")
         return draft.saved_as
+
+    async def _adaptable_units(
+        self, db: AsyncSession, units: tuple[LessonUnit, ...], plan_version_id: str, student_id: str
+    ) -> tuple[LessonUnit, ...]:
+        """The units the learner's marked work is enough to adapt; the rest stay as they are."""
+        assert self._learners is not None
+        adapted = set(await self._learners.adapted(db, plan_version_id, student_id))
+        kept = tuple(unit for unit in units if unit.unit_id in adapted)
+        if not kept:
+            raise DraftError("no objective has enough marked work from this learner to adapt")
+        return kept
+
+    async def learner(self, db: AsyncSession, *, draft_id: str, by: str) -> JsonObject:
+        """What the writer may read about the learner a draft adapts the content to."""
+        draft = await self._own_draft(db, draft_id, by, for_update=False)
+        if draft.student_id is None or draft.plan_version_id is None or self._learners is None:
+            raise DraftError("this draft is not made for one learner")
+        return await self._learners.context(db, draft.plan_version_id, draft.student_id)
 
     async def lesson(self, db: AsyncSession, plan_version_id: str) -> JsonObject:
         """What a writer may read about a planned lesson."""
@@ -272,6 +310,8 @@ class DraftingService:
         return destination
 
     async def _destination_of(self, db: AsyncSession, draft: Draft) -> Destination:
+        if draft.student_id is not None:
+            return self._learner_destinations[draft.type]
         return self._destination(await self._draftable(db, draft.type))
 
     @staticmethod
@@ -283,18 +323,36 @@ class DraftingService:
         if lesson.plan_version_id is not None and lesson.session_id is not None:
             raise DraftError("give plan_version_id or session_id, not both")
 
+    def _refuse_wrong_learner(
+        self, definition: ContentTypeDefinition, lesson: LessonRef, content_id: str | None
+    ) -> None:
+        if lesson.student_id is None:
+            return
+        if definition.slug not in self._learner_destinations or self._learners is None:
+            raise DraftError(f"{definition.slug} is not written for one learner")
+        if lesson.plan_version_id is None or lesson.session_id is not None:
+            raise DraftError("content for one learner is made from a plan version: give it")
+        if content_id is not None:
+            raise DraftError("content for one learner is written again, not revised, here")
+
     async def _spec(
-        self, db: AsyncSession, definition: ContentTypeDefinition, revision: int | None
+        self,
+        db: AsyncSession,
+        definition: ContentTypeDefinition,
+        revision: int | None,
+        level: Level = Level.CLASS,
     ) -> ContentSpecification:
         try:
             if revision is None:
-                return await self._catalogue.drafting_spec(db, definition.slug)
+                return await self._catalogue.drafting_spec(db, definition.slug, level)
             return await self._catalogue.revision(db, definition.slug, revision)
         except ContentError as error:
             raise DraftError(error.detail) from error
 
     async def _draft_spec(self, db: AsyncSession, draft: Draft) -> ContentSpecification:
-        return await self._spec(db, await self._draftable(db, draft.type), draft.spec_revision)
+        return await self._spec(
+            db, await self._draftable(db, draft.type), draft.spec_revision, _level_of(_ref(draft))
+        )
 
     async def _revising(
         self,
@@ -365,4 +423,12 @@ def _bare(session_id: str | None) -> str:
 
 
 def _ref(draft: Draft) -> LessonRef:
-    return LessonRef(plan_version_id=draft.plan_version_id, session_id=draft.session_id)
+    return LessonRef(
+        plan_version_id=draft.plan_version_id,
+        session_id=draft.session_id,
+        student_id=draft.student_id,
+    )
+
+
+def _level_of(lesson: LessonRef) -> Level:
+    return Level.LEARNER if lesson.student_id is not None else Level.CLASS

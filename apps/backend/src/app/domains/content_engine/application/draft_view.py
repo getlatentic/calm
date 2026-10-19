@@ -16,6 +16,11 @@ def lesson_uri(draft: Draft) -> str:
     return f"lesson-period://{draft.session_id}"
 
 
+def learner_uri(draft: Draft) -> str | None:
+    """The resource a writer reads the learner's context from, for a draft made for one learner."""
+    return f"learner://{draft.draft_id}" if draft.student_id is not None else None
+
+
 @dataclass(frozen=True)
 class DraftView:
     draft: Draft
@@ -55,6 +60,9 @@ class DraftView:
             "parts": {**draft.parts},
             "part_schemas": self.part_schemas(),
         }
+        if (learner := learner_uri(draft)) is not None:
+            view["student_id"] = draft.student_id
+            view["learner_uri"] = learner
         if self.spec.skills:
             view["pinned_skills"] = [ref.to_record() for ref in self.spec.skills]
         if draft.source:

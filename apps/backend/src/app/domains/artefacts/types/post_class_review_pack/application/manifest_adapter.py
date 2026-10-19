@@ -24,6 +24,7 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.sche
     LessonContextForGeneration,
 )
 from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    MISCONCEPTION_LABEL,
     ReviewPackBlock,
     ReviewPackPracticeItem,
     ReviewPackSection,
@@ -98,7 +99,9 @@ def _recover_block(block: ContentBlock, block_id: str, objective_id: str) -> Rev
     text, trailing = _split_source_trailer(explanation.content if explanation else "")
     return ReviewPackBlock(
         block_id=block_id,
-        block_type="explanation",
+        block_type="misconception_repair"
+        if text.startswith(MISCONCEPTION_LABEL)
+        else "explanation",
         text=text,
         lesson_objective_id=objective_id,
         source_refs=(list(explanation.source_refs) if explanation else []) or trailing,
@@ -106,6 +109,7 @@ def _recover_block(block: ContentBlock, block_id: str, objective_id: str) -> Rev
 
 
 _BLOCK_LABELS = {
+    "misconception_repair": MISCONCEPTION_LABEL,
     "worked_example": "**Worked example**\n\n",
     "practice": "**Practice**\n\n",
     "reflection": "**Reflection**\n\n",
@@ -131,6 +135,12 @@ def _block_markdown(block: ReviewPackBlock) -> str:
     # The generated text often already opens with its own heading
     # (``**Worked Example**`` / ``### …``). Only prepend the generic kind label
     # when it doesn't, so the two don't stack into a duplicate header.
+    if block.block_type == "misconception_repair":
+        return (
+            block.text
+            if block.text.startswith(MISCONCEPTION_LABEL)
+            else (f"{MISCONCEPTION_LABEL}{block.text}")
+        )
     stripped = block.text.lstrip()
     has_own_heading = stripped.startswith(("#", "**"))
     label = "" if has_own_heading else _BLOCK_LABELS.get(block.block_type, "")

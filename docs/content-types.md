@@ -295,3 +295,16 @@ A lesson plan version records its generator in `run_metadata.generator`, and a p
 | Drafting a plan as a job | `apps/backend/src/app/domains/content_engine/infrastructure/plan_generator.py`, `jobs.py` |
 | The skill the writer follows | `apps/backend/src/app/domains/content/skills/writing-lesson-plans/` |
 | Engine content in the app | `apps/frontend/src/features/content/components/EngineContentView.tsx` |
+
+## A generator at learner level
+
+A plugin that implements the revision note can write one learner's note instead of the class note. Its spec says `levels: ["learner_level"]`, keeps the class note's parts and adds `misconception_repair`, and its `adaptable` list is the one the type declares: depth of explanation, worked support, hints, feedback, practice difficulty and misconception repair. Installing it registers an available generator at the learner level, and `ContentCatalogue.make_default` with `Level.LEARNER` makes it the one the job uses.
+
+The job that makes a learner's note (`generate_student_pack`) reads the default learner generator. A native default runs the pipeline as before. An engine default runs `EngineLearnerGenerator`:
+
+1. `start_draft` takes `student_id`. The draft lists a unit for each objective the learner has enough marked work to adapt (`min_marked_questions`, 2). The other sections stay as the class note has them and are recorded `thin_evidence`. A learner with no objective to adapt gets the class note as it stands, and no agent runs.
+2. The writer reads `learner://{draft_id}`, merged into the lesson it is given: the approved class note's section and the learner's state for each objective (band, misconception, wrong answers, survey).
+3. The draft is held to the class note's checks, to the limits of adaptation (`adaptation_limits`: the title and drawings stay, a misconception is repaired where the state names one and nowhere else), and to the structural checks of a learner's note (`PERSONALISED_REVIEW_PACK_POLICY`).
+4. The note is stored pending, as the pipeline stores one: it records the class note version it was made from, its checks and passages, and what became of each section.
+
+A misconception repair is stored as its own block, opening with `**A common slip**`, so it can be counted and found.

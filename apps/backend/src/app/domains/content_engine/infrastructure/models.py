@@ -38,6 +38,7 @@ class ContentDraftRecord(Base):
     created_by: Mapped[str] = mapped_column(String(128))
     #: The teacher whose work it is.
     author: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    student_id: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
     )

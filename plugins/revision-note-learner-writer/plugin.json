@@ -1,0 +1,12 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "revision-note-learner-writer",
+  "version": "1.0.0",
+  "description": "A generator for one learner's revision note: the content engine adapts the approved class note to what that learner's marked work showed.",
+  "license": "UNLICENSED",
+  "extensions": {
+    "com.tosinamuda.lpcg": {
+      "artefact": "./com.tosinamuda.lpcg/artefact.json"
+    }
+  }
+}

@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.application.specifications import ContentSpecifications
 from app.domains.artefacts.core.domain.specification import ContentSpecification
+from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.domains.content.application.errors import ContentError, NoGeneratorError
 from app.domains.content.application.generator_store import GeneratorBindings
 from app.domains.content.application.plugin_store import PluginStore
@@ -128,7 +129,11 @@ class ContentCatalogue:
         stored = await self._specifications.add_revision(db, specification, created_by, generator)
         binding = GeneratorBinding(
             type_slug=slug,
-            level=Level.CLASS,
+            level=(
+                Level.LEARNER
+                if specification.levels == frozenset({ArtefactScope.LEARNER_LEVEL})
+                else Level.CLASS
+            ),
             harness=Harness.ENGINE,
             schema=SchemaSource.SPEC,
             ref=generator,
@@ -206,18 +211,23 @@ class ContentCatalogue:
         self, db: AsyncSession, definition: ContentTypeDefinition, revision: int
     ) -> GeneratorBinding:
         """The generator whose spec is the type's revision: a plugin's, else the type's own."""
-        registered = await self._generators.of(db, definition.slug, Level.CLASS)
+        registered = [
+            b for level in Level for b in await self._generators.of(db, definition.slug, level)
+        ]
         owner = [b for b in registered if b.spec_revision == revision]
         if owner:
             return owner[0]
+        registered = [b for b in registered if b.level is Level.CLASS]
         own = [b for b in registered if b.spec_revision is None and b.schema is SchemaSource.SPEC]
         base = own[0] if own else await self.generator(db, definition, Level.CLASS)
         return replace(base, spec_revision=revision)
 
-    async def drafting_spec(self, db: AsyncSession, slug: str) -> ContentSpecification:
+    async def drafting_spec(
+        self, db: AsyncSession, slug: str, level: Level = Level.CLASS
+    ) -> ContentSpecification:
         """The spec a new draft of the type is written to: the default generator's, else current."""
         definition = await self.type(db, slug)
-        binding = await self.generator(db, definition, Level.CLASS)
+        binding = await self.generator(db, definition, level)
         if binding.schema is SchemaSource.SPEC and binding.spec_revision is not None:
             return await self.revision(db, slug, binding.spec_revision)
         return await self.current(db, slug)
@@ -232,7 +242,12 @@ class ContentCatalogue:
         await self._generators.retire(db, binding, by)
 
     async def _generator_of(self, db: AsyncSession, slug: str, generator: str) -> GeneratorBinding:
-        found = [b for b in await self._generators.of(db, slug, Level.CLASS) if b.ref == generator]
+        found = [
+            b
+            for level in Level
+            for b in await self._generators.of(db, slug, level)
+            if b.ref == generator
+        ]
         if not found:
             raise ContentError(404, f"unknown_generator:{slug}:{generator}")
         return found[0]

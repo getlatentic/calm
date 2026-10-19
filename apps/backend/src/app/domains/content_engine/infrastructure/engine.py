@@ -118,6 +118,8 @@ class Request:
     #: The content to revise, with the teacher's feedback.
     content_id: str | None = None
     feedback: str = ""
+    #: The learner to write the content for, for content made for one learner.
+    student_id: str | None = None
 
     def opening(self) -> JsonObject:
         """The arguments that open the draft."""
@@ -127,6 +129,7 @@ class Request:
             "session_id": self.session_id,
             "source": self.source or None,
             "content_id": self.content_id,
+            "student_id": self.student_id,
         }
         return {name: value for name, value in fields.items() if value is not None}
 
@@ -254,6 +257,8 @@ class Engine:
     async def _run(self, client: Client, request: Request) -> Built:
         draft = await tool_json(client, "start_draft", request.opening())
         lesson = await resource_json(client, str(draft["lesson_uri"]))
+        if draft.get("learner_uri"):
+            lesson = {**lesson, "learner": await resource_json(client, str(draft["learner_uri"]))}
         with replay_context(
             kind="engine_content",
             correlation_id=draft["draft_id"],

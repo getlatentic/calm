@@ -48,6 +48,8 @@ class Draft:
     created_by: str = ""
     #: The teacher whose work it is, recorded as the author of what it saves.
     author: str | None = None
+    #: The learner a draft adapts the lesson's content to; none for class content.
+    student_id: str | None = None
 
     def put(
         self, unit_id: str, part: object, spec: ContentSpecification, *, replace: bool

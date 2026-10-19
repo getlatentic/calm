@@ -10,7 +10,8 @@ from __future__ import annotations
 
 from app.shared.json_types import JsonObject, JsonValue
 
-from .schemas import DraftBlock, DraftPractice, DraftSection
+from .assembly import AuthoredBlock
+from .schemas import MISCONCEPTION_LABEL, DraftBlock, DraftPractice, DraftSection
 
 
 def _text(value: JsonValue | None) -> str:
@@ -60,3 +61,30 @@ def draft_from_part(part: JsonObject) -> DraftSection:
             for item in _records(part.get("practice"))
         ],
     )
+
+
+def _practice(part: JsonObject) -> list[DraftPractice]:
+    return [
+        DraftPractice(
+            prompt=_text(item.get("question")),
+            answer=_text(item.get("answer")),
+            worked_solution=_text(item.get("worked_solution")) or None,
+        )
+        for item in _records(part.get("practice"))
+    ]
+
+
+def learner_blocks_from_part(part: JsonObject) -> list[AuthoredBlock]:
+    """The prose blocks of a learner's section: explanation, misconception repair, examples."""
+    draft = draft_from_part(part)
+    blocks = [AuthoredBlock("explanation", draft.instructional_support)]
+    repair = _text(part.get("misconception_repair"))
+    if repair:
+        blocks.append(AuthoredBlock("misconception_repair", MISCONCEPTION_LABEL + repair))
+    blocks.extend(AuthoredBlock(block.block_type, block.text) for block in draft.worked_examples)
+    return [block for block in blocks if block.text.strip()]
+
+
+def learner_practice_from_part(part: JsonObject) -> list[DraftPractice]:
+    """The practice of a learner's section."""
+    return _practice(part)
