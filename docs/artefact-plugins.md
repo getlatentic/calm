@@ -92,6 +92,7 @@ The `plugins/` folder holds the engine types the app ships. Each has one entry s
 
 | Folder | Makes | Unit |
 | --- | --- | --- |
+| `lesson-plan-writer` | A generator for the built-in lesson plan, with the same spec and, under its own name, the same skill. It adds no type. | `curriculum_objective` |
 | `lesson-note-engine` | The teacher's note for one lesson step. | `plan_step` |
 | `lesson-note-writer` | A generator for the built-in lesson note, with the same spec and skill. It adds no type. | `plan_step` |
 | `class-test-engine` | Multiple-choice questions with a key and a misconception code on each wrong option. | `lesson_objective` |

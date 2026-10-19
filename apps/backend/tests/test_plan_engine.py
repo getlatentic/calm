@@ -54,6 +54,7 @@ from tests.plugin_folder import implementing_plan as _implementing
 
 pytestmark = pytest.mark.asyncio
 PLAN_SLUG = "lesson-plan"
+WRITER = Path(__file__).parents[3] / "plugins" / "lesson-plan-writer"
 OBJECTIVE = "cur_obj01"
 OBJECTIVE_TEXT = "add fractions with a common denominator"
 
@@ -323,3 +324,29 @@ async def test_a_plan_records_the_generator_whose_spec_it_was_written_to(
     assert planning.generators[-1] == {"harness": "engine", "schema": "spec",
                                        "ref": "plan-writer",
                                        "spec_revision": installed.spec_revision}  # fmt: skip
+
+
+async def test_the_shipped_plugin_writes_the_plan_to_the_apps_own_spec(db: AsyncSession) -> None:
+    await seed_types(db)
+    catalogue = build_content_catalogue()
+    own = await catalogue.current(db, PLAN_SLUG)
+    plugin, problems = read_plugin(WRITER)
+    assert plugin is not None, problems
+    installed = await PluginInstaller(catalogue, SqlAlchemyPlugins()).install(
+        db, plugin, "digest", "Researcher"
+    )
+    mine = await catalogue.generator(
+        db, await catalogue.type(db, PLAN_SLUG), Level.CLASS, "lesson-plan-writer"
+    )
+    assert mine.spec_revision is not None
+    spec = await catalogue.revision(db, PLAN_SLUG, mine.spec_revision)
+    assert (mine.harness.value, mine.spec_revision) == ("engine", installed.spec_revision)
+    assert (spec.unit, spec.requirements) == (own.unit, own.requirements)
+    assert (spec.lesson_parts, spec.parts) == (own.lesson_parts, own.parts)
+    assert [skill.slug for skill in spec.skills] == ["drafting-lesson-plans"]
+    assert (await catalogue.current(db, PLAN_SLUG)).revision == own.revision
+
+    await catalogue.make_default(db, PLAN_SLUG, Level.CLASS, "lesson-plan-writer", "Researcher")
+    planning = InMemoryPlanning()
+    await _engine(db, planning, _Writer(SECTIONS)).build(Request(PLAN_TYPE, session_id=LESSON))
+    assert planning.generators[-1]["ref"] == "lesson-plan-writer"
