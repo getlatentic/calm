@@ -23,7 +23,11 @@ from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.plugins.reader import folder_digest, read_plugin
-from app.domains.content_engine.infrastructure.engine import EngineRefusedError, Request
+from app.domains.content_engine.infrastructure.engine import (
+    EngineIncompleteError,
+    EngineRefusedError,
+    Request,
+)
 from app.domains.teaching.models.syllabus import LessonPeriod
 from tests.content_engine_support import (
     PLAN,
@@ -37,27 +41,48 @@ WRITER = Path(__file__).parents[3] / "plugins" / "revision-note-writer"
 NOTE = BuiltIn.REVISION_NOTE.value
 
 
+_EXPLANATION = (
+    "Fractions with the same denominator are parts of a whole cut into the same number of equal "
+    "pieces, so you can add them by counting pieces. The denominator names the size of a piece "
+    "and stays as it is; the numerator counts the pieces, so the numerators are added. For "
+    "example, one quarter and two quarters make three quarters, which is $\\frac{3}{4}$. A "
+    "common slip is to add the denominators as well and write $\\frac{3}{8}$, but the pieces "
+    "have not become smaller, so the denominator must not change."
+)
+
+
+def _example(first: int, second: int) -> dict[str, object]:
+    total = first + second
+    return {
+        "problem": f"Find $\\frac{{{first}}}{{9}}+\\frac{{{second}}}{{9}}$.",
+        "solution": [
+            {"working": f"$\\frac{{{first}+{second}}}{{9}}$", "commentary": "Add the numerators."},
+            {"working": f"$\\frac{{{total}}}{{9}}$", "commentary": "Keep the denominator."},
+        ],
+        "answer": f"$\\frac{{{total}}}{{9}}$",
+    }
+
+
+def _question(first: int, second: int) -> dict[str, object]:
+    return {
+        "question": f"Find $\\frac{{{first}}}{{8}}+\\frac{{{second}}}{{8}}$.",
+        "answer": f"$\\frac{{{first + second}}}{{8}}$",
+        "worked_solution": f"Add the numerators, {first}+{second}, and keep the 8.",
+    }
+
+
 def _section(title: str = "Adding fractions") -> dict[str, object]:
     return {
         "title": title,
-        "explanation": "Fractions with the same denominator add by adding the numerators.",
+        "explanation": _EXPLANATION,
         "figures": [
             {
                 "caption": "A bar split in four",
                 "drawing": "\\begin{tikzpicture}\\draw (0,0) rectangle (4,1);\\end{tikzpicture}",
             }
         ],
-        "worked_examples": [
-            {
-                "problem": "Find $\\frac{1}{4}+\\frac{2}{4}$.",
-                "solution": [
-                    {"working": "$\\frac{1+2}{4}$", "commentary": "Add the numerators."},
-                    {"working": "$\\frac{3}{4}$", "commentary": "Keep the denominator."},
-                ],
-                "answer": "$\\frac{3}{4}$",
-            }
-        ],
-        "practice": [{"question": "Find $\\frac{1}{8}+\\frac{2}{8}$.", "answer": "$\\frac{3}{8}$"}],
+        "worked_examples": [_example(1, 2), _example(3, 4)],
+        "practice": [_question(1, 2), _question(2, 3), _question(1, 5)],
     }
 
 
@@ -120,7 +145,8 @@ async def test_the_sections_are_stored_as_the_class_pack_the_pipeline_would_stor
     section = sections[0]
     assert "tikzpicture" in section.blocks[0].text
     assert section.blocks[0].source_refs
-    assert section.practice[0].answer == "$\\frac{3}{8}$"
+    assert section.practice[0].answer.startswith("$\\frac{3}{8}$")
+    assert "keep the 8" in section.practice[0].answer
 
 
 @pytest.mark.asyncio
@@ -134,3 +160,25 @@ async def test_a_lesson_with_a_class_pack_takes_no_second_one(db: AsyncSession) 
         await engine_over(db, ScriptedWriter({"lop01": [_section("Again")]})).build(
             Request(type=NOTE, plan_version_id=PLAN)
         )
+
+
+@pytest.mark.asyncio
+async def test_a_thin_section_goes_back_to_the_writer_with_what_it_lacks(
+    db: AsyncSession,
+) -> None:
+    await _installed(db)
+    thin = {**_section(), "explanation": "Add the numerators.", "worked_examples": [_example(1, 2)]}
+    thin["practice"] = [_question(1, 2), _question(1, 2)]
+    writer = ScriptedWriter({"lop01": [thin]})
+
+    with pytest.raises(EngineIncompleteError) as sent_back:
+        await engine_over(db, writer).build(Request(type=NOTE, plan_version_id=PLAN))
+
+    message = str(sent_back.value)
+    for lack in (
+        "the explanation holds 19 characters",
+        "at least 2 worked examples",
+        "at least 3 practice questions",
+        "two practice questions are the same",
+    ):
+        assert lack in message

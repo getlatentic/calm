@@ -1,5 +1,5 @@
 ---
-name: create-revision-note
+name: writing-revision-notes
 description: Use when creating a revision note, revision pack or take-home revision for a lesson, for a learner who sat in the lesson and now revises alone, such as a JSS1 pupil in a Nigerian secondary school. Write one section per lesson objective from what the lesson taught, speak to the learner about the mathematics, work examples line by line, and give every practice question its answer.
 ---
 Write one section for each lesson objective. These rules apply to every part.
@@ -30,10 +30,16 @@ objective. Teach from them.
 Lay the section out the way a learner working alone needs it:
 
 1. Bring back the earlier idea the objective builds on, briefly, where the lesson did.
-2. State the new mathematics in `explanation`.
-3. Guide the learner through it in `worked_examples` before asking them to do it alone.
-4. Give `practice` for the learner to attempt.
-5. Give each practice question the answer the learner checks against afterwards.
+2. State the new mathematics in `explanation`, in full: the rule or idea, why it holds, one
+   short instance with real numbers, and the slip learners most often make with it. The
+   app sends back an explanation of under 400 characters.
+3. Guide the learner through it in `worked_examples` before asking them to do it alone: at
+   least two, the second harder than the first.
+4. Give `practice` for the learner to attempt: at least three questions, each asking
+   something different, from the easiest to the hardest. The app sends back fewer than three,
+   or two that are the same.
+5. Give each practice question the answer the learner checks against afterwards, and a
+   `worked_solution` for every question that takes more than one step.
 
 ## Writing for the learner
 
@@ -58,6 +64,12 @@ mathematics, never about the lesson.
 
 - Every statement, worked answer and practice answer must be mathematically correct.
   Check each one before you write it.
+- Test every rule you state on two numbers of your own before you write it. A rule that
+  fails on either is wrong: for example, never state that a larger unit name, or a leading
+  digit, decides which number is larger; compare by the number of digits first, then digit
+  by digit from the left.
+- Write the corrected version only. Never leave a second thought in the text, such as
+  "Wait" or "Actually, we made a mistake".
 - No table, number or example in a section may contradict another in it.
 - A worked answer follows from its own working.
 
