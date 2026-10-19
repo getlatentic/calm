@@ -153,6 +153,7 @@ class StudentPackGenerationService:
                     PostClassReviewPack.model_validate(class_pack.manifest)
                 ),
                 learner_states=learner.states,
+                marked_questions=learner.marked_questions,
                 base_pack_id=base_pack_id(plan_version_id),
                 focal_learner_id=student_id,
                 policy=PERSONALISED_REVIEW_PACK_POLICY,

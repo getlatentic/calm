@@ -1,7 +1,8 @@
 """What happened to each base section when a learner's pack was built.
 
 Personalisation keeps the approved base section when the learner has no state for
-its objective or the model answers with nothing a learner can read. Each section's
+its objective, when too few of their questions were marked for a band to mean anything, or
+when the model answers with nothing a learner can read. Each section's
 fate is recorded rather than inferred from the prose.
 """
 
@@ -15,6 +16,7 @@ class PersonalisationOutcome(str, Enum):
 
     PERSONALISED = "personalised"
     NO_LEARNER_STATE = "no_learner_state"
+    THIN_EVIDENCE = "thin_evidence"
     EMPTY_RESULT = "empty_result"
 
 

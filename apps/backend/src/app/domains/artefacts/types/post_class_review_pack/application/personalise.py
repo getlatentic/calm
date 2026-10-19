@@ -1,6 +1,7 @@
 """Personalise one approved study pack for a focal learner."""
 
 import logging
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from app.domains.artefacts.core.domain.specification import ContentSpecification
@@ -80,6 +81,16 @@ def _unit_for_section(section: ReviewPackSection) -> SectionGenerationUnit:
         lesson_objective_id=section.lesson_objective_id,
         objective_text=section.title,
     )
+
+
+def _too_thin(
+    policy: ReviewPackGenerationPolicy, marked_questions: Mapping[str, int] | None
+) -> frozenset[str]:
+    """The objectives with fewer marked questions than the policy needs to adapt a section."""
+    least = policy.personalisation.min_marked_questions
+    if marked_questions is None or least == 0:
+        return frozenset()
+    return frozenset(objective for objective, marked in marked_questions.items() if marked < least)
 
 
 def _wrote_something(section: ReviewPackSection) -> bool:
@@ -177,8 +188,13 @@ class PersonaliseReviewPack:
         session_signals: SessionSignals | None = None,
         sources: LessonSources,
         specification: ContentSpecification | None = None,
+        marked_questions: Mapping[str, int] | None = None,
     ) -> GeneratedReviewPack:
-        """Personalise applicable sections and run the condition's revision policy."""
+        """Personalise applicable sections and run the condition's revision policy.
+
+        ``marked_questions`` counts each objective's marked questions. Where the policy asks for
+        a minimum and an objective has fewer, its base section stays.
+        """
         request = self.build_request(
             session_plan=session_plan,
             base_pack_id=base_pack_id,
@@ -195,6 +211,7 @@ class PersonaliseReviewPack:
                 base_sections=base_sections,
                 learner_states=learner_states,
                 focal_learner_id=focal_learner_id,
+                too_thin=_too_thin(policy, marked_questions),
             )
             result = await self._finalise.finalise(
                 policy=policy,
@@ -216,14 +233,18 @@ class PersonaliseReviewPack:
         base_sections: list[ReviewPackSection],
         learner_states: dict[str, ObjectiveLearnerState],
         focal_learner_id: str,
+        too_thin: frozenset[str],
     ) -> PersonalisedSections:
-        """Adapt every section the learner has state for, recording what became of each."""
+        """Adapt every section the learner has enough state for, recording what became of each."""
         units = SectionUnitIndex.of(request.units)
         resolved: list[SectionOutcome] = []
         for base_section in base_sections:
             state = learner_states.get(base_section.lesson_objective_id)
             if state is None:
                 resolved.append((base_section, PersonalisationOutcome.NO_LEARNER_STATE))
+                continue
+            if base_section.lesson_objective_id in too_thin:
+                resolved.append((base_section, PersonalisationOutcome.THIN_EVIDENCE))
                 continue
             unit = scope_unit_evidence(
                 units.resolve(base_section) or _unit_for_section(base_section),

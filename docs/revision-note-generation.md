@@ -92,7 +92,7 @@ lesson plan + lesson note ─▶ request builder ─▶ write each section ─�
 
 1. The personalizer reads the approved class revision note and the student's learner state.
 2. It adapts each section to the state of the section's objective (`PERSONALISED_REVIEW_PACK_POLICY`).
-3. It keeps the base section when the student has no state for that objective.
+3. It keeps the base section when the student has no state for that objective, or when fewer than two of their questions were marked for it (`thin_evidence`).
 4. It runs its own checks, with one retry.
 5. The note lands as `pending` until the teacher approves it.
 

@@ -101,6 +101,9 @@ class PersonalisationPolicy(BaseModel):
     use_objective_indexed_state: bool = False
     preserve_base_objectives: bool = True
     allow_section_dropping: bool = False
+    #: The fewest marked questions an objective needs before its band adapts a section; below
+    #: it the base section stays. Zero adapts on any evidence, as the study did.
+    min_marked_questions: int = Field(default=0, ge=0)
 
     @property
     def reuses_base_sections(self) -> bool:
@@ -190,6 +193,7 @@ PERSONALISED_REVIEW_PACK_POLICY = ReviewPackGenerationPolicy(
         mode="objective_indexed",
         use_objective_indexed_state=True,
         preserve_base_objectives=True,
+        min_marked_questions=2,
     ),
 )
 
@@ -203,5 +207,10 @@ def as_the_study_ran_it(policy: ReviewPackGenerationPolicy) -> ReviewPackGenerat
         check for check in policy.validation.checks if check not in CHECKS_ADDED_AFTER_THE_STUDY
     )
     return policy.model_copy(
-        update={"validation": policy.validation.model_copy(update={"checks": kept})}
+        update={
+            "validation": policy.validation.model_copy(update={"checks": kept}),
+            "personalisation": policy.personalisation.model_copy(
+                update={"min_marked_questions": 0}
+            ),
+        }
     )
