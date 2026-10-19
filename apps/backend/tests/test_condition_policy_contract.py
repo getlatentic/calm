@@ -194,3 +194,9 @@ def test_a_missing_grade_is_said_out_loud() -> None:
         )
     )
     assert setting == ""
+
+
+def test_a_learner_section_is_held_to_the_explanation_floor_the_study_did_not_apply() -> None:
+    assert "explanation_present" in PERSONALISED_REVIEW_PACK_POLICY.validation.checks
+    studied = as_the_study_ran_it(PERSONALISED_REVIEW_PACK_POLICY)
+    assert "explanation_present" not in studied.validation.checks
