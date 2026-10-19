@@ -103,7 +103,7 @@ function Decision({ item }: { item: ContentItem }) {
   const withdrawable = !(isClassTest && approved) && !rejected;
 
   return (
-    <section className="space-y-3 rounded-2xl border border-(--line) bg-(--surface) p-4">
+    <section className="space-y-3">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-semibold text-(--ink)">Your decision</h2>
         <Badge variant={contentStatus(item).variant}>
@@ -141,40 +141,39 @@ function Decision({ item }: { item: ContentItem }) {
           Sent to students; it can no longer be revised.
         </p>
       ) : (
-        <div className="space-y-2">
-          <label
-            htmlFor="content-feedback"
-            className="text-sm font-semibold text-(--ink)"
-          >
+        <details open={rejected} className="text-sm">
+          <summary className="cursor-pointer font-semibold text-(--ink)">
             Revise with feedback
-          </label>
-          <textarea
-            id="content-feedback"
-            rows={2}
-            value={feedback}
-            onChange={(event) => setFeedback(event.target.value)}
-            placeholder="Say what to change; everything else is kept as it is."
-            className="w-full rounded-lg border border-(--line) p-2 text-sm outline-none focus:border-accent-deep"
-          />
-          {revise.isError ? (
-            <p className="text-xs text-(--danger-ink)">
-              The revision failed — please try again.
-            </p>
-          ) : null}
-          <Button
-            size="sm"
-            variant="secondary"
-            isLoading={revise.isPending}
-            disabled={!feedback.trim()}
-            onClick={() =>
-              revise.mutate(feedback.trim(), {
-                onSuccess: () => setFeedback(""),
-              })
-            }
-          >
-            Send revision
-          </Button>
-        </div>
+          </summary>
+          <div className="mt-2 space-y-2">
+            <textarea
+              id="content-feedback"
+              rows={2}
+              value={feedback}
+              onChange={(event) => setFeedback(event.target.value)}
+              placeholder="Say what to change; everything else is kept as it is."
+              className="w-full rounded-lg border border-(--line) p-2 text-sm outline-none focus:border-accent-deep"
+            />
+            {revise.isError ? (
+              <p className="text-xs text-(--danger-ink)">
+                The revision failed — please try again.
+              </p>
+            ) : null}
+            <Button
+              size="sm"
+              variant="secondary"
+              isLoading={revise.isPending}
+              disabled={!feedback.trim()}
+              onClick={() =>
+                revise.mutate(feedback.trim(), {
+                  onSuccess: () => setFeedback(""),
+                })
+              }
+            >
+              Send revision
+            </Button>
+          </div>
+        </details>
       )}
     </section>
   );
@@ -184,9 +183,14 @@ function History({ contentId }: { contentId: string }) {
   const revisions = useContentRevisions(contentId);
   const approvals = useContentApprovals(contentId);
   return (
-    <section className="space-y-3 rounded-2xl border border-(--line) bg-(--surface) p-4 text-sm">
-      <h2 className="text-base font-semibold text-(--ink)">History</h2>
-      <ul className="space-y-2">
+    <details className="text-sm">
+      <summary className="cursor-pointer text-base font-semibold text-(--ink)">
+        History{" "}
+        <span className="text-sm font-normal text-(--muted)">
+          · {(revisions.data ?? []).length + (approvals.data ?? []).length}
+        </span>
+      </summary>
+      <ul className="mt-2 space-y-2">
         {(revisions.data ?? []).map((revision) => (
           <li key={`r${revision.turn_number}`}>
             <span className="font-semibold">
@@ -210,15 +214,18 @@ function History({ contentId }: { contentId: string }) {
         ))}
       </ul>
       {(revisions.data ?? []).length + (approvals.data ?? []).length === 0 ? (
-        <p className="text-xs text-(--muted)">No revisions or approvals yet.</p>
+        <p className="mt-2 text-xs text-(--muted)">
+          No revisions or approvals yet.
+        </p>
       ) : null}
-    </section>
+    </details>
   );
 }
 
 /** Any content, read and decided on in one place: approve it, or revise it with feedback. */
 export function ContentReviewPage({ contentId }: { contentId: string }) {
   const router = useRouter();
+  const [section, setSection] = useState(0);
   const query = useContent(contentId);
   const item = query.data;
   const types = useContentTypes();
@@ -276,19 +283,31 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
           </div>
           {item.read_only ? null : <ContentChat contentId={item.id} />}
         </header>
-        <ContentView item={item} />
+        <ContentView
+          item={item}
+          section={section}
+          onSectionChange={setSection}
+        />
       </div>
-      <aside className="space-y-4 md:sticky md:top-4 md:max-h-[calc(100vh-2rem)] md:self-start md:overflow-y-auto md:overscroll-contain md:pr-1">
-        {item.read_only ? (
-          <p className="rounded-2xl border border-(--line) bg-(--surface) p-5 text-sm text-(--ink-2)">
-            This belongs to a concluded study. It can be read, and it will not
-            change.
-          </p>
-        ) : (
-          <Decision item={item} />
-        )}
-        <ReviewEvidence item={item} />
-        <History contentId={item.id} />
+      <aside className="divide-y divide-(--line) rounded-2xl border border-(--line) bg-(--surface) md:sticky md:top-4 md:max-h-[calc(100vh-2rem)] md:self-start md:overflow-y-auto md:overscroll-contain">
+        <div className="p-4">
+          {item.read_only ? (
+            <p className="text-sm text-(--ink-2)">
+              This belongs to a concluded study. It can be read, and it will not
+              change.
+            </p>
+          ) : (
+            <Decision item={item} />
+          )}
+        </div>
+        {item.type === "revision-note" && item.review ? (
+          <div className="p-4">
+            <ReviewEvidence item={item} section={section} />
+          </div>
+        ) : null}
+        <div className="p-4">
+          <History contentId={item.id} />
+        </div>
       </aside>
     </main>
   );

@@ -13,12 +13,22 @@ export function ReviewNotePager({
   sections,
   showBand = true,
   capped = false,
+  section: controlled,
+  onSectionChange,
 }: {
   sections: ReviewNoteSection[];
   showBand?: boolean;
   capped?: boolean;
+  /** The section shown, when the page keeps it; else the pager keeps its own. */
+  section?: number;
+  onSectionChange?: (index: number) => void;
 }) {
-  const [chosen, setChosen] = useState(0);
+  const [kept, setKept] = useState(0);
+  const chosen = controlled ?? kept;
+  const setChosen = (next: number) => {
+    setKept(next);
+    onSectionChange?.(next);
+  };
   const total = sections.length;
   const index = Math.min(chosen, total - 1);
   const section = sections[index];

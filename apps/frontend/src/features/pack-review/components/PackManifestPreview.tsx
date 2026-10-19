@@ -3,7 +3,15 @@ import { ReviewNotePager } from "@/shared/components/renderer/ReviewNotePager";
 import { PackManifest } from "../types";
 
 /** Read-only render of a pack manifest: header + each section's learner-facing blocks. */
-export function PackManifestPreview({ manifest }: { manifest: PackManifest }) {
+export function PackManifestPreview({
+  manifest,
+  section,
+  onSectionChange,
+}: {
+  manifest: PackManifest;
+  section?: number;
+  onSectionChange?: (index: number) => void;
+}) {
   const heading = manifest.subtopic || manifest.topic || "Revision note";
   const sectionCount = manifest.steps.length;
   const meta = [
@@ -21,7 +29,12 @@ export function PackManifestPreview({ manifest }: { manifest: PackManifest }) {
         <p className="text-xs text-(--muted)">{meta}</p>
       </div>
 
-      <ReviewNotePager sections={manifest.steps} capped />
+      <ReviewNotePager
+        sections={manifest.steps}
+        capped
+        section={section}
+        onSectionChange={onSectionChange}
+      />
     </div>
   );
 }

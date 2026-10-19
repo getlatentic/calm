@@ -48,12 +48,22 @@ function LessonNoteContent({ item }: { item: ContentItem }) {
 }
 
 /** A content item, drawn the way its type is read. */
-export function ContentView({ item }: { item: ContentItem }) {
+export function ContentView({
+  item,
+  section,
+  onSectionChange,
+}: {
+  item: ContentItem;
+  section?: number;
+  onSectionChange?: (index: number) => void;
+}) {
   switch (item.type) {
     case "revision-note":
       return (
         <PackManifestPreview
           manifest={item.content as unknown as PackManifest}
+          section={section}
+          onSectionChange={onSectionChange}
         />
       );
     case "class-test":

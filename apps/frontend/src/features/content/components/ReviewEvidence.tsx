@@ -1,5 +1,4 @@
 import { RichText } from "@/shared/components/renderer/RichText";
-import { Badge } from "@/shared/components/ui/Badge";
 
 import { useSpec } from "../hooks/useContent";
 import {
@@ -13,17 +12,29 @@ import { ContentItem } from "../types";
 function Checks({ item }: { item: ContentItem }) {
   const record = item.review;
   if (!record || record.checks.length === 0) return null;
+  const passed = record.checks.filter((check) => check.passed).length;
   return (
     <div className="space-y-1.5">
       <h3 className="text-sm font-semibold text-(--ink)">
-        What the app checked
+        Checks{" "}
+        <span className="font-normal text-(--muted)">
+          · {passed} of {record.checks.length} passed
+        </span>
       </h3>
       <ul className="space-y-1">
         {record.checks.map((check) => (
           <li key={check.check} className="flex items-start gap-2 text-xs">
-            <Badge variant={check.passed ? "success" : "warning"}>
+            <span
+              aria-hidden
+              className={
+                check.passed ? "text-(--accent-deep)" : "text-(--danger-ink)"
+              }
+            >
+              {check.passed ? "✓" : "✕"}
+            </span>
+            <span className="sr-only">
               {check.passed ? "Passed" : "Not met"}
-            </Badge>
+            </span>
             <span className="text-(--ink-2)">
               {checkLabel(check.check)}
               {!check.passed && check.message ? (
@@ -42,38 +53,40 @@ function Checks({ item }: { item: ContentItem }) {
   );
 }
 
-function Passages({ item }: { item: ContentItem }) {
+function Passages({ item, section }: { item: ContentItem; section: number }) {
   const record = item.review;
-  const sections = sectionCitations(item);
-  if (!record || sections.length === 0) return null;
+  const cited = sectionCitations(item)[section];
+  if (!record || !cited) return null;
   return (
     <div className="space-y-1.5">
       <h3 className="text-sm font-semibold text-(--ink)">
-        Passages each section cites
+        Cited in this section{" "}
+        <span className="font-normal text-(--muted)">· {cited.title}</span>
       </h3>
-      {sections.map((section) => (
-        <div key={section.title} className="space-y-1 text-xs">
-          <p className="font-semibold text-(--ink-2)">{section.title}</p>
-          {section.refs.map((ref) => {
-            const passage = passageFor(record, ref);
-            return (
-              <details key={ref} className="border-l-2 border-(--line) pl-2">
-                <summary className="cursor-pointer text-(--ink-2)">
-                  {ref}
-                  {passage?.title ? ` · ${passage.title}` : ""}
-                </summary>
-                <div className="prose prose-sm mt-1 max-h-56 max-w-none overflow-y-auto overscroll-contain text-xs text-(--muted)">
-                  {passage ? (
-                    <RichText text={passage.excerpt} tables />
-                  ) : (
-                    <p>The passage was not recorded.</p>
-                  )}
-                </div>
-              </details>
-            );
-          })}
-        </div>
-      ))}
+      {cited.refs.length === 0 ? (
+        <p className="text-xs text-(--muted)">This section cites no passage.</p>
+      ) : null}
+      {cited.refs.map((ref) => {
+        const passage = passageFor(record, ref);
+        return (
+          <details
+            key={ref}
+            className="border-l-2 border-(--line) pl-2 text-xs"
+          >
+            <summary className="cursor-pointer text-(--ink-2)">
+              {ref}
+              {passage?.title ? ` · ${passage.title}` : ""}
+            </summary>
+            <div className="prose prose-sm mt-1 max-h-56 max-w-none overflow-y-auto overscroll-contain text-xs text-(--muted)">
+              {passage ? (
+                <RichText text={passage.excerpt} tables />
+              ) : (
+                <p>The passage was not recorded.</p>
+              )}
+            </div>
+          </details>
+        );
+      })}
     </div>
   );
 }
@@ -100,14 +113,20 @@ function WrittenTo({ item }: { item: ContentItem }) {
   );
 }
 
-/** The evidence beside a note: what the app checked, what each section cites, and what it was written to. */
-export function ReviewEvidence({ item }: { item: ContentItem }) {
+/** The evidence beside a note: the checks, what the section being read cites, what it was written to. */
+export function ReviewEvidence({
+  item,
+  section = 0,
+}: {
+  item: ContentItem;
+  section?: number;
+}) {
   if (item.type !== "revision-note" || !item.review) return null;
   return (
-    <section className="space-y-4 rounded-2xl border border-(--line) bg-(--surface) p-5">
+    <section className="space-y-3">
       <h2 className="text-base font-semibold text-(--ink)">Evidence</h2>
       <Checks item={item} />
-      <Passages item={item} />
+      <Passages item={item} section={section} />
       <WrittenTo item={item} />
     </section>
   );

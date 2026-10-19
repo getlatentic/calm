@@ -34,7 +34,7 @@ describe("checkLabel", () => {
 });
 
 describe("sectionCitations", () => {
-  it("lists each reference once per section, and leaves out a section that cites none", () => {
+  it("lists each reference once per section, and keeps a section that cites none", () => {
     const found = sectionCitations(
       item({
         steps: [
@@ -53,6 +53,7 @@ describe("sectionCitations", () => {
 
     expect(found).toEqual([
       { title: "Place value", refs: ["REF-1", "REF-2"] },
+      { title: "No sources", refs: [] },
       { title: "Section 3", refs: ["REF-3"] },
     ]);
   });
