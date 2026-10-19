@@ -5,7 +5,10 @@ export type ContentStatus = {
   variant: "default" | "accent" | "success" | "warning";
 };
 
-export const NOT_CREATED: ContentStatus = { label: "Not created", variant: "default" };
+export const NOT_CREATED: ContentStatus = {
+  label: "Not created",
+  variant: "default",
+};
 
 /**
  * A spec's audience as a teacher reads it. The stored spec names the reader by a
@@ -18,7 +21,7 @@ export function audienceLine(audience: string): string {
 /** The class-level content of a type for this lesson: the newest one, if any. */
 export function currentContent(
   items: ContentSummary[],
-  type: ContentTypeSlug
+  type: ContentTypeSlug,
 ): ContentSummary | undefined {
   return items.find((item) => item.type === type && item.level === "class");
 }
@@ -29,6 +32,9 @@ export function currentContent(
  */
 export function contentStatus(item: ContentSummary | undefined): ContentStatus {
   if (!item) return NOT_CREATED;
+  if (item.review_status === "rejected") {
+    return { label: "Rejected", variant: "default" };
+  }
   if (item.review_status !== "approved") {
     return { label: "Awaiting your review", variant: "warning" };
   }
@@ -45,11 +51,16 @@ export const EXPERT_SOURCES: { value: ExpertSources; label: string }[] = [
 ];
 
 /** What a revision note was grounded in, from its provenance; nothing where it records none. */
-export function groundingLine(provenance: ContentSummary["provenance"]): string | null {
+export function groundingLine(
+  provenance: ContentSummary["provenance"],
+): string | null {
   const { expert_sources: sources, lesson_note: note } = provenance;
   if (!sources) return null;
   if (sources === "textbook") return "Grounded in the textbook";
-  if (!note) return "Grounded in the textbook: the lesson had no approved lesson note";
+  if (!note)
+    return "Grounded in the textbook: the lesson had no approved lesson note";
   const version = `lesson note version ${note.version}`;
-  return sources === "both" ? `Grounded in ${version} and the textbook` : `Grounded in ${version}`;
+  return sources === "both"
+    ? `Grounded in ${version} and the textbook`
+    : `Grounded in ${version}`;
 }

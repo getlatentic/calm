@@ -65,7 +65,9 @@ function Field({ field, value }: { field: PartField; value: unknown }) {
   if (value === undefined || value === null) return null;
   return (
     <div className="space-y-1">
-      <p className="text-xs font-semibold text-(--ink-2)">{fieldTitle(field.name)}</p>
+      <p className="text-xs font-semibold text-(--ink-2)">
+        {fieldTitle(field.name)}
+      </p>
       <FieldValue field={field} value={value} />
     </div>
   );
@@ -89,7 +91,10 @@ export function EngineContentView({
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
             {section.label}
           </p>
-          <Fields fields={fieldsOf(section.part, partsFor(section, spec))} row={section.part} />
+          <Fields
+            fields={fieldsOf(section.part, partsFor(section, spec))}
+            row={section.part}
+          />
         </li>
       ))}
     </ol>

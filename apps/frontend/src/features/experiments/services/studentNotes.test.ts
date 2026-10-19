@@ -12,6 +12,7 @@ const note = (overrides: Partial<ContentSummary>): ContentSummary => ({
   student_id: "ST-1",
   version: 1,
   review_status: "pending",
+  review_reason: null,
   created_at: null,
   read_only: false,
   provenance: {},

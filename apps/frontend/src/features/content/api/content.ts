@@ -117,6 +117,17 @@ export const approveContent = (
     body: JSON.stringify({ expected_version: expectedVersion }),
   });
 
+/** Reject the pending version the teacher reviewed, or withdraw an approved one, and say why. */
+export const rejectContent = (
+  contentId: string,
+  expectedVersion: number,
+  reason: string,
+): Promise<ContentItem> =>
+  apiFetch<ContentItem>(`${id(contentId)}/rejections`, {
+    method: "POST",
+    body: JSON.stringify({ expected_version: expectedVersion, reason }),
+  });
+
 export const listApprovals = (contentId: string): Promise<Approval[]> =>
   apiFetch<Approval[]>(`${id(contentId)}/approvals`);
 

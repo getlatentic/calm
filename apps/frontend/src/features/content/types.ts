@@ -100,6 +100,8 @@ export type ContentSummary = {
   /** Echoed back on approval; an approval of an older version is refused. */
   version: number;
   review_status: ReviewStatus;
+  /** Why the teacher rejected it or withdrew it. */
+  review_reason: string | null;
   created_at: string | null;
   /** Its lesson's study has concluded: it can be read, never changed. */
   read_only: boolean;

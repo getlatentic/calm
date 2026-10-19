@@ -176,6 +176,27 @@ class ContentService:
         )
         return await self.get(db, content_id)
 
+    async def reject(
+        self,
+        db: AsyncSession,
+        *,
+        content_id: str,
+        expected_version: int | None,
+        rejected_by: str,
+        reason: str,
+    ) -> ContentItem:
+        """Reject a pending version, or withdraw an approved one, and say why."""
+        record = await self.record(db, content_id)
+        await self._refuse_if_concluded(db, record.plan_version_id)
+        await self._kind(record).reject(
+            db,
+            record,
+            expected_version=expected_version,
+            rejected_by=rejected_by,
+            reason=reason,
+        )
+        return await self.get(db, content_id)
+
     async def approvals(self, db: AsyncSession, content_id: str) -> list[Approval]:
         record = await self.record(db, content_id)
         return await self._kind(record).approvals(db, record)

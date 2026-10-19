@@ -16,6 +16,7 @@ from app.domains.content.application.kinds import (
     ClassTestContent,
     ContentKind,
     LessonPlanContent,
+    RevisionNoteContent,
 )
 from app.domains.content.application.records import ContentRecords
 from app.domains.content.application.service import ContentService
@@ -26,6 +27,7 @@ from app.domains.content.infrastructure.generators import (
     LessonNoteGenerator,
     RevisionPackGenerator,
 )
+from app.domains.content.infrastructure.learner_notes import LearnerNotes
 from app.domains.content.infrastructure.lesson_plans import PlanVersionFreezer
 from app.domains.content.infrastructure.records import ClassTestItems, SqlAlchemyContentRecords
 from app.domains.content.infrastructure.review import (
@@ -53,7 +55,9 @@ def content_kinds(records: ContentRecords) -> dict[str, ContentKind]:
     """Each built-in type's handler, over the stores and gates it is decided through."""
     approver, approvals = LifecycleApprover(), ArtefactRepository()
     return {
-        BuiltIn.REVISION_NOTE.value: ArtefactContent(approver, approvals),
+        BuiltIn.REVISION_NOTE.value: RevisionNoteContent(
+            approver, approvals, learner_notes=LearnerNotes()
+        ),
         BuiltIn.LESSON_NOTE.value: ArtefactContent(approver, approvals),
         BuiltIn.CLASS_TEST.value: ClassTestContent(
             approver,

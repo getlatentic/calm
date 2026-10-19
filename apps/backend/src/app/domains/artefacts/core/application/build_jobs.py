@@ -117,6 +117,24 @@ class ArtefactLifecycleManager:
             expected_version=expected_version,
         )
 
+    async def reject_artefact(
+        self,
+        *,
+        db: AsyncSession,
+        artefact_id: str,
+        reviewed_by: str | None,
+        reason: str,
+        expected_version: int | None = None,
+    ) -> None:
+        artefact = await self.get_artefact(db=db, artefact_id=artefact_id)
+        await self.artefact_service.reject_artefact(
+            db=db,
+            artefact=artefact,
+            reviewed_by=reviewed_by,
+            reason=reason,
+            expected_version=expected_version,
+        )
+
     async def export_artefact(
         self,
         *,

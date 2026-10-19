@@ -52,6 +52,7 @@ def _lessons_class_packs(plan_version_id: str, *, lock: bool) -> Select[tuple[Ar
         .where(Artefact.artefact_type == ArtefactType.POST_CLASS_REVIEW_PACK.value)
         .where(Artefact.scope == ArtefactScope.CLASS_LEVEL.value)
         .where(is_the_lessons_pack())
+        .where(Artefact.review_status != ArtefactReviewStatus.REJECTED)
         .order_by(Artefact.created_at.desc(), Artefact.id.desc())
     )
     return query.with_for_update() if lock else query

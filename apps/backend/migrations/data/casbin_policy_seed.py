@@ -60,6 +60,7 @@ _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
     (CASBIN_ROLE_TEACHER, "content:*", "read"),
     (CASBIN_ROLE_TEACHER, "content:*", "create"),
     (CASBIN_ROLE_TEACHER, "content:*", "approve"),
+    (CASBIN_ROLE_TEACHER, "content:*", "reject"),
     # Revise an artefact (lesson plan / class review note / diagnostic) through the
     # HITL revision chat. Researcher rides the wildcard above; students and raters
     # never reach the revision surfaces.

@@ -56,6 +56,7 @@ def _record(artefact: Artefact, concluded_at: datetime | None, slug: str) -> Con
         provenance={key: refs[key] for key in _PROVENANCE_KEYS if key in refs},
         manifest=artefact.manifest or {},
         read_only=concluded_at is not None,
+        review_reason=artefact.review_reason,
     )
 
 

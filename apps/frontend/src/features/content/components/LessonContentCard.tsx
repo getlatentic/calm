@@ -5,8 +5,17 @@ import { Link } from "@/shared/router";
 import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
 
-import { useGenerateContent, useLessonContent, useContentTypes } from "../hooks/useContent";
-import { EXPERT_SOURCES, audienceLine, currentContent, contentStatus } from "../status";
+import {
+  useGenerateContent,
+  useLessonContent,
+  useContentTypes,
+} from "../hooks/useContent";
+import {
+  EXPERT_SOURCES,
+  audienceLine,
+  currentContent,
+  contentStatus,
+} from "../status";
 import {
   Audience,
   ContentSummary,
@@ -100,7 +109,11 @@ function CreateContent({
   return (
     <>
       {choosesSources ? (
-        <SourcesChoice value={sources} onChange={setSources} noteApproved={noteApproved} />
+        <SourcesChoice
+          value={sources}
+          onChange={setSources}
+          noteApproved={noteApproved}
+        />
       ) : null}
       {takesInstructions ? (
         <label className="block space-y-1 text-xs text-(--ink-2)">
@@ -126,14 +139,19 @@ function CreateContent({
           onClick={() =>
             generate.create({
               sources: choosesSources ? sources : undefined,
-              instructions: takesInstructions && instructions.trim() ? instructions.trim() : undefined,
+              instructions:
+                takesInstructions && instructions.trim()
+                  ? instructions.trim()
+                  : undefined,
             })
           }
         >
           {generate.isPending ? "Creating…" : "Create it"}
         </Button>
         {generate.isError ? (
-          <span className="text-xs text-(--danger-ink)">Couldn&apos;t create it — try again.</span>
+          <span className="text-xs text-(--danger-ink)">
+            Couldn&apos;t create it — try again.
+          </span>
         ) : null}
       </div>
     </>
@@ -161,7 +179,9 @@ function ContentRow({
         <Badge variant={status.variant}>{status.label}</Badge>
       </div>
       <p className="text-xs text-(--ink-2)">{info.spec.material}</p>
-      <p className="text-xs text-(--muted)">For {audienceLine(info.spec.audience)}</p>
+      <p className="text-xs text-(--muted)">
+        For {audienceLine(info.spec.audience)}
+      </p>
       <SpecDetails info={info} />
       {item ? (
         <Link
@@ -173,7 +193,11 @@ function ContentRow({
       ) : madeElsewhere ? (
         <p className="text-xs text-(--muted)">{madeElsewhere}</p>
       ) : info.made_from_a_plan_version ? (
-        <CreateContent info={info} planVersionId={planVersionId} noteApproved={noteApproved} />
+        <CreateContent
+          info={info}
+          planVersionId={planVersionId}
+          noteApproved={noteApproved}
+        />
       ) : null}
     </li>
   );
@@ -208,14 +232,17 @@ export function LessonContentCard({
   const types = useContentTypes();
   const lessonContent = useLessonContent(planVersionId);
   const loaded = lessonContent.data ?? [];
-  const noteApproved = currentContent(loaded, "lesson-note")?.review_status === "approved";
+  const noteApproved =
+    currentContent(loaded, "lesson-note")?.review_status === "approved";
 
   if (types.isLoading || lessonContent.isLoading) {
     return <p className="text-sm text-(--muted)">Loading…</p>;
   }
   if (types.isError || lessonContent.isError) {
     return (
-      <p className="text-sm text-(--danger-ink)">Couldn&apos;t load this lesson&apos;s content.</p>
+      <p className="text-sm text-(--danger-ink)">
+        Couldn&apos;t load this lesson&apos;s content.
+      </p>
     );
   }
   return (
@@ -234,7 +261,9 @@ export function LessonContentCard({
           <ul className="space-y-3">
             {(types.data ?? [])
               .filter((info) => info.audience === section.audience)
-              .filter((info) => !info.retired || currentContent(loaded, info.type))
+              .filter(
+                (info) => !info.retired || currentContent(loaded, info.type),
+              )
               .map((info) => (
                 <ContentRow
                   key={info.type}

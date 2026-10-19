@@ -281,6 +281,85 @@ async def test_approving_keeps_the_approval_and_sends_a_class_test_to_students(d
 
 
 @pytest.mark.asyncio
+async def test_a_pending_note_is_rejected_with_the_teachers_reason(db) -> None:
+    await _seed(db)
+    service = _service()
+
+    rejected = await service.reject(
+        db, content_id="AT-note", expected_version=1, rejected_by="Teacher One", reason="Too thin."
+    )
+
+    assert (rejected.record.review_status, rejected.record.review_reason) == (
+        "rejected",
+        "Too thin.",
+    )
+    with pytest.raises(ContentError) as again:
+        await service.reject(
+            db, content_id="AT-note", expected_version=1, rejected_by="T", reason="Again."
+        )
+    assert (again.value.status_code, again.value.detail) == (409, "artefact_already_rejected")
+
+
+@pytest.mark.asyncio
+async def test_a_rejection_of_a_version_the_teacher_did_not_review_is_refused(db) -> None:
+    await _seed(db)
+
+    with pytest.raises(ContentError) as stale:
+        await _service().reject(
+            db, content_id="AT-note", expected_version=7, rejected_by="T", reason="No."
+        )
+
+    assert (stale.value.status_code, stale.value.detail) == (409, "artefact_changed")
+
+
+@pytest.mark.asyncio
+async def test_withdrawing_the_class_revision_note_withdraws_the_learner_notes_made_from_it(
+    db,
+) -> None:
+    await _seed(db)
+    service = _service()
+    await service.approve(db, content_id="AT-pack", expected_version=1, approved_by="Teacher One")
+
+    await service.reject(
+        db,
+        content_id="AT-pack",
+        expected_version=1,
+        rejected_by="Teacher One",
+        reason="Wrong rule.",
+    )
+
+    learner = await service.record(db, "AT-learner")
+    assert learner.review_status == "rejected"
+    assert learner.review_reason == "The class revision note was withdrawn: Wrong rule."
+
+
+@pytest.mark.asyncio
+async def test_rejecting_a_pending_class_note_leaves_the_learner_notes_alone(db) -> None:
+    await _seed(db)
+    service = _service()
+
+    await service.reject(
+        db, content_id="AT-pack", expected_version=1, rejected_by="Teacher One", reason="Redo it."
+    )
+
+    assert (await service.record(db, "AT-learner")).review_status == "pending"
+
+
+@pytest.mark.asyncio
+async def test_a_class_test_sent_to_students_is_not_withdrawn(db) -> None:
+    await _seed(db)
+    service = _service()
+    await service.approve(db, content_id="AT-test", expected_version=1, approved_by="Teacher One")
+
+    with pytest.raises(ContentError) as sent:
+        await service.reject(
+            db, content_id="AT-test", expected_version=1, rejected_by="T", reason="Oops."
+        )
+
+    assert sent.value.detail == "class_test_already_sent_to_students"
+
+
+@pytest.mark.asyncio
 async def test_a_class_test_is_revised_by_its_plan_version_and_becomes_a_new_version(db) -> None:
     await _seed(db)
     revisions = _Revisions()
@@ -449,3 +528,15 @@ async def test_a_lesson_plan_is_revised_as_a_plan_and_not_generated_from_a_versi
             choices=GenerationChoices(),
         )
     assert refused.value.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_a_lesson_plan_is_revised_and_never_rejected(db) -> None:
+    await _plan_versions(db, PlanVersionStatus.DRAFT)
+
+    with pytest.raises(ContentError) as plan:
+        await _service().reject(
+            db, content_id="P-LP", expected_version=1, rejected_by="T", reason="Oops."
+        )
+
+    assert plan.value.detail == "a_lesson_plan_is_revised_not_rejected"
