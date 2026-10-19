@@ -239,8 +239,14 @@ class ReviewPackRevisionExecutor:
             thread_id=thread_id,
         )
         checked = await checks.check(result.sections)
+        from app.domains.artefacts.types.post_class_review_pack.application.review_record import (
+            review_record,
+        )
+
         new_manifest = _revised_manifest(artefact, manifest, checked.sections, lesson_context)
-        await self._write_back(db, artefact, new_manifest)
+        await self._write_back(
+            db, artefact, new_manifest, review_record(checked.validation, checks.request)
+        )
         return RevisionExecutionOutcome(
             base_version_id=artefact.artefact_id,
             result_version_id=artefact.artefact_id,
@@ -251,7 +257,9 @@ class ReviewPackRevisionExecutor:
             validation_passed=checked.validation.passed,
         )
 
-    async def _write_back(self, db: AsyncSession, artefact: Artefact, manifest: JsonObject) -> None:
+    async def _write_back(
+        self, db: AsyncSession, artefact: Artefact, manifest: JsonObject, review: JsonObject
+    ) -> None:
         """Rewrite the pack in place; a revised pack still needs the teacher's approval.
 
         The row is re-read FOR UPDATE here, not during the slow generation, so the
@@ -266,6 +274,10 @@ class ReviewPackRevisionExecutor:
         # An approve that carries the pre-revise version is then rejected (409) instead of
         # blessing a manifest the teacher never reviewed.
         target.version = target.version + 1
+        target.artefact_refs = {
+            **(target.artefact_refs or {}),
+            "review": {**review, "version": target.version},
+        }
 
 
 def _stored_sections(manifest: JsonObject) -> list[ReviewPackSection]:

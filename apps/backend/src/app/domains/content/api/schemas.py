@@ -196,6 +196,8 @@ class ContentSummary(BaseModel):
 
 class ContentResponse(ContentSummary):
     content: JsonObject
+    #: The checks it passed and the passages it cites, as recorded when it was written.
+    review: JsonObject | None = None
 
 
 class RevisionRequest(StrictRequest):

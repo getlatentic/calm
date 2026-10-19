@@ -122,7 +122,29 @@ export type ContentSummary = {
   };
 };
 
-export type ContentItem = ContentSummary & { content: Record<string, unknown> };
+export type ReviewedCheck = {
+  check: string;
+  passed: boolean;
+  message: string | null;
+};
+
+export type CitedPassage = {
+  source_ref: string;
+  title: string | null;
+  excerpt: string;
+};
+
+/** The checks a version passed and the passages it was given, as recorded when it was written. */
+export type ReviewRecord = {
+  version: number;
+  checks: ReviewedCheck[];
+  passages: CitedPassage[];
+};
+
+export type ContentItem = ContentSummary & {
+  content: Record<string, unknown>;
+  review: ReviewRecord | null;
+};
 
 export type Revision = {
   turn_number: number;

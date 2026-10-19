@@ -41,6 +41,11 @@ def _is_the_lessons_content() -> ColumnElement[bool]:
     )
 
 
+def _review_of(refs: JsonObject) -> JsonObject | None:
+    review = refs.get("review")
+    return review if isinstance(review, dict) else None
+
+
 def _record(artefact: Artefact, concluded_at: datetime | None, slug: str) -> ContentRecord:
     refs = artefact.artefact_refs or {}
     return ContentRecord(
@@ -57,6 +62,7 @@ def _record(artefact: Artefact, concluded_at: datetime | None, slug: str) -> Con
         manifest=artefact.manifest or {},
         read_only=concluded_at is not None,
         review_reason=artefact.review_reason,
+        review=_review_of(refs),
     )
 
 
