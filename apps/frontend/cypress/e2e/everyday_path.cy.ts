@@ -164,7 +164,7 @@ describe("Everyday path: a lesson from no plan to a student's own revision note"
     cy.visit(lessonPage(), as(teacher()));
     cy.contains("a", "Review the revision note").click();
     cy.get("main").should("not.contain.text", "awaiting a pack");
-    cy.contains("button", "Approve revision note").click();
+    cy.contains("button", /^Approve$/).click();
     until(
       () =>
         get<GenerationStatus[]>(
@@ -189,7 +189,7 @@ describe("Everyday path: a lesson from no plan to a student's own revision note"
       ours.forEach((pack) => {
         expect(pack.learner_name).to.be.a("string").and.not.match(/^ST-/);
         cy.visit(`/research/teacher/pack-reviews/${pack.artefact_id}`, as(teacher()));
-        cy.contains("button", "Approve for student").click();
+        cy.contains("button", /^Approve$/).click();
         cy.contains("Approved").should("be.visible");
       });
     });
