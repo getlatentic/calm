@@ -33,7 +33,7 @@ class _Chat:
     async def stop(self) -> None:
         self.journal.append(f"stop {self.name}")
 
-    async def say(self, message: str, earlier: str = "") -> Built:
+    async def say(self, message: str, earlier: str = "", pointed: str = "") -> Built:
         self.journal.append(f"{self.name}: {message}" + (f" (after {earlier})" if earlier else ""))
         await asyncio.sleep(self.delay)
         if self.fail is not None:

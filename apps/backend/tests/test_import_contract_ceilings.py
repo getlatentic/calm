@@ -29,7 +29,7 @@ EXEMPTION_CEILINGS = {
     "artefacts core domain imports no peer domain and no content type": 0,
     "post-class review-pack does not import experiments": 0,
     "generation reads condition profiles, never condition labels": 0,
-    "application does not import infrastructure directly": 112,
+    "application does not import infrastructure directly": 111,
     "application does not import api transport": 11,
 }
 

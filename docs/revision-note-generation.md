@@ -107,12 +107,16 @@ The band rules and the model inputs are in [learner-model.md](learner-model.md).
 | `source_refs_present` | each section cites a source | yes | — |
 | `source_refs_valid` | each citation names evidence the section was given | yes | yes |
 | `practice_is_checkable` | each section has practice, and each item has an answer | yes | — |
+| `explanation_present` | each section's explanation blocks hold at least 300 characters | yes | — |
 | `objective_preservation` | each section keeps its base objective | — | yes |
+| `no_added_objectives` | no section serves an objective the base note lacks | — | yes |
 | `content_grounding` | the critic finds no claim outside the evidence | yes | — |
 | `internal_consistency` | the critic finds no contradiction | yes | — |
 | `learner_facing_register` | the critic finds no text unfit for a student | yes | yes |
 
-The first six are structural checks in code. The last three come from a model critic (`SectionCritique`).
+The first eight are structural checks in code. The last three come from a model critic (`SectionCritique`).
+
+The study's rated notes passed the checks without `explanation_present` and `no_added_objectives`; the product added both afterwards. The study's own condition profiles do not run them.
 
 ## Pipeline versions
 

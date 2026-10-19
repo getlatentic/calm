@@ -8,7 +8,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.domain.specification import specification_ref
 from app.domains.artefacts.core.domain.types import ArtefactReviewStatus, ArtefactScope
-from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import get_plan_row
 from app.domains.artefacts.types.post_class_review_pack.application.grounding import (
     chosen_grounding,
@@ -55,8 +54,8 @@ class EngineBasePack:
         plan_version_id: str,
         written: Mapping[str, JsonObject],
         generator: JsonObject,
-    ) -> Artefact:
-        """The lesson's class pack from the section the engine wrote for each objective.
+    ) -> str:
+        """The id of the lesson's class pack, made from what the engine wrote for each objective.
 
         The sections are built and checked as the pipeline's are: the same units and evidence,
         the same assembly, and the policy's structural checks. A pack that fails them is
@@ -115,5 +114,4 @@ class EngineBasePack:
             },
         )
         await db.commit()
-        await db.refresh(artefact)
-        return artefact
+        return str(artefact.artefact_id)

@@ -17,7 +17,13 @@ ValidationCheck = Literal[
     "internal_consistency",
     "learner_facing_register",
     "practice_is_checkable",
+    "explanation_present",
+    "no_added_objectives",
 ]
+
+#: The least explanation a section holds, in characters of text across its explanation blocks.
+#: A section below it states the idea in a line and teaches nothing a learner can revise from.
+MIN_EXPLANATION_CHARS = 300
 
 STRUCTURAL_CHECKS: tuple[ValidationCheck, ...] = (
     "objective_coverage",
@@ -26,6 +32,8 @@ STRUCTURAL_CHECKS: tuple[ValidationCheck, ...] = (
     "source_refs_valid",
     "objective_preservation",
     "practice_is_checkable",
+    "explanation_present",
+    "no_added_objectives",
 )
 PROSE_CHECKS: tuple[ValidationCheck, ...] = (
     "content_grounding",
@@ -140,6 +148,7 @@ FULL_VALIDATION = ValidationPolicy(
         "source_refs_present",
         "source_refs_valid",
         "practice_is_checkable",
+        "explanation_present",
         "content_grounding",
         "internal_consistency",
         "learner_facing_register",
@@ -168,7 +177,12 @@ PERSONALISED_REVIEW_PACK_POLICY = ReviewPackGenerationPolicy(
     retrieval=SCOPED_RETRIEVAL,
     validation=ValidationPolicy(
         enabled=True,
-        checks=("objective_preservation", "source_refs_valid", "learner_facing_register"),
+        checks=(
+            "objective_preservation",
+            "no_added_objectives",
+            "source_refs_valid",
+            "learner_facing_register",
+        ),
         retry_on_failure=True,
         max_retries=1,
     ),
@@ -178,3 +192,16 @@ PERSONALISED_REVIEW_PACK_POLICY = ReviewPackGenerationPolicy(
         preserve_base_objectives=True,
     ),
 )
+
+#: The checks the product runs beyond the ones the study's rated notes passed.
+CHECKS_ADDED_AFTER_THE_STUDY = frozenset({"explanation_present", "no_added_objectives"})
+
+
+def as_the_study_ran_it(policy: ReviewPackGenerationPolicy) -> ReviewPackGenerationPolicy:
+    """The policy without what the product added after the study, to compare with the rated one."""
+    kept = tuple(
+        check for check in policy.validation.checks if check not in CHECKS_ADDED_AFTER_THE_STUDY
+    )
+    return policy.model_copy(
+        update={"validation": policy.validation.model_copy(update={"checks": kept})}
+    )

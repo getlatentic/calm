@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import json
 
+from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
+    MIN_EXPLANATION_CHARS,
+)
 from app.domains.content_engine.domain.draft import Draft
 from app.shared.json_types import JsonObject
 from app.shared.note_text import (
@@ -13,8 +16,6 @@ from app.shared.note_text import (
     text_chars,
 )
 
-#: A few lines state a rule but do not teach it to a learner revising alone.
-MIN_EXPLANATION_CHARS = 300
 MIN_WORKED_EXAMPLES = 2
 MIN_PRACTICE_QUESTIONS = 3
 

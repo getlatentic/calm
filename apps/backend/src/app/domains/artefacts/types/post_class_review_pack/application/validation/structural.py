@@ -14,6 +14,7 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.sche
     SectionGenerationUnit,
 )
 from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
+    MIN_EXPLANATION_CHARS,
     PROSE_CHECKS,
     ReviewPackGenerationPolicy,
 )
@@ -44,6 +45,12 @@ def _section_source_refs(section: ReviewPackSection) -> set[str]:
     return {ref for ref in refs if ref}
 
 
+def _explanation_chars(section: ReviewPackSection) -> int:
+    return sum(
+        len(block.text.strip()) for block in section.blocks if block.block_type == "explanation"
+    )
+
+
 class ReviewPackStructuralValidator:
     """Run the policy's deterministic checks against a generated pack."""
 
@@ -63,6 +70,8 @@ class ReviewPackStructuralValidator:
             "source_refs_valid": lambda: self._source_refs_valid(sections, request),
             "objective_preservation": lambda: self._objective_preservation(sections, base_sections),
             "practice_is_checkable": lambda: self._practice_is_checkable(sections),
+            "explanation_present": lambda: self._explanation_present(sections),
+            "no_added_objectives": lambda: self._no_added_objectives(sections, base_sections),
         }
         mine = [check for check in policy.validation.checks if check not in PROSE_CHECKS]
         missing = [check for check in mine if check not in dispatch]
@@ -192,4 +201,37 @@ class ReviewPackStructuralValidator:
             passed=not dropped,
             message=None if not dropped else f"dropped base objectives: {dropped}",
             details={"dropped": dropped},
+        )
+
+    def _explanation_present(self, sections: list[ReviewPackSection]) -> CheckResult:
+        """Every section teaches the idea before it works it: its explanation is not a line."""
+        thin = {
+            section.section_id or section.lesson_objective_id: chars
+            for section in sections
+            if (chars := _explanation_chars(section)) < MIN_EXPLANATION_CHARS
+        }
+        return CheckResult(
+            check="explanation_present",
+            passed=not thin,
+            message=(
+                None
+                if not thin
+                else f"explanation under {MIN_EXPLANATION_CHARS} characters: {thin}"
+            ),
+            details={"explanation_characters": thin, "minimum": MIN_EXPLANATION_CHARS},
+        )
+
+    def _no_added_objectives(
+        self,
+        sections: list[ReviewPackSection],
+        base_sections: list[ReviewPackSection] | None,
+    ) -> CheckResult:
+        """A personalised pack serves the base pack's objectives and no others."""
+        base = {section.lesson_objective_id for section in (base_sections or [])}
+        added = sorted({s.lesson_objective_id for s in sections} - base) if base_sections else []
+        return CheckResult(
+            check="no_added_objectives",
+            passed=not added,
+            message=None if not added else f"objectives the base pack does not have: {added}",
+            details={"added": added},
         )

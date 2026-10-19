@@ -46,4 +46,4 @@ class RevisionNoteDestination:
             )
         except EngineBasePackError as error:
             raise DraftError(f"the revision note cannot be saved yet: {error}") from error
-        return str(stored.artefact_id)
+        return stored
