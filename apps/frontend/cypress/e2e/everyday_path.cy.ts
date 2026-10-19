@@ -103,6 +103,7 @@ describe("Everyday path: a lesson from no plan to a student's own revision note"
     cy.contains("button", "Create the lesson note").click();
     cy.contains("a", "Review the lesson note", { timeout: GENERATION_MS }).click();
     cy.contains("Version 1").should("be.visible");
+    cy.contains("summary", "Revise with feedback").click();
     cy.get("#content-feedback").type("Add one more short worked example to the first step.");
     cy.contains("button", "Send revision").click();
     cy.contains("Version 2", { timeout: GENERATION_MS }).should("be.visible");

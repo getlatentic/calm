@@ -136,17 +136,23 @@ async def test_a_learners_note_is_stored_pending_from_the_class_version_with_its
 
 
 @pytest.mark.asyncio
-async def test_a_part_that_changes_what_adaptation_may_not_is_sent_back(
+async def test_the_learner_note_keeps_the_class_note_title_whatever_the_writer_titles_it(
     db: AsyncSession,
 ) -> None:
     await _class_note_approved(db)
     await _learner(db, misconception="ADD_DENOMINATORS")
     await _with_the_learner_writer_as_default(db)
 
-    with pytest.raises(EngineIncompleteError) as sent_back:
-        await _written(db, _part(title="A different title"))
+    stored = await _written(db, _part(title="A different title"))
 
-    assert "keep the class note's title" in str(sent_back.value)
+    titles = [
+        s.title
+        for s in review_pack_manifest_to_sections(
+            PostClassReviewPack.model_validate(stored.manifest)
+        )
+    ]
+    assert "A different title" not in titles
+    assert _section()["title"] in titles
 
 
 @pytest.mark.asyncio
