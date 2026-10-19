@@ -3,9 +3,7 @@ import { apiFetch } from "@/shared/api/client";
 import {
   MissingPackStudent,
   PackArtefact,
-  PackRevisionThread,
   StudentPackGenerationStatusRow,
-  SubmitPackTurnResult,
 } from "../types";
 
 const REVIEW_PACK = "/artefacts/post-class-review-packs";
@@ -74,30 +72,5 @@ export const approvePack = (
     {
       method: "POST",
       body: JSON.stringify({ expected_version: expectedVersion ?? null }),
-    },
-  );
-
-/** Get or create the revision thread for a pack, with its turns + manifest seed. */
-export const createPackRevisionThread = (
-  artefactId: string,
-): Promise<PackRevisionThread> =>
-  apiFetch<PackRevisionThread>("/artefact-revisions/threads", {
-    method: "POST",
-    body: JSON.stringify({
-      artefact_type: "post_class_review_pack",
-      subject_id: artefactId,
-    }),
-  });
-
-/** Submit a teacher instruction; returns the new turn + the revised pack manifest. */
-export const submitPackRevisionTurn = (
-  threadId: string,
-  payload: { instruction: string },
-): Promise<SubmitPackTurnResult> =>
-  apiFetch<SubmitPackTurnResult>(
-    `/artefact-revisions/threads/${threadId}/turns`,
-    {
-      method: "POST",
-      body: JSON.stringify(payload),
     },
   );

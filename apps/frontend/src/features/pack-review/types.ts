@@ -55,31 +55,3 @@ export type StudentPackGenerationStatusRow = {
   produced_artefact_id?: string | null;
   updated_at?: string | null;
 };
-
-/** One persisted revision turn on a pack (instruction + what changed). */
-export type PackRevisionTurn = {
-  revision_turn_id: string;
-  turn_number: number;
-  instruction: string;
-  summary?: string | null;
-  validation_passed: boolean;
-  created_at: string;
-};
-
-/** A pack revision thread: its turns + the current manifest (the chat seed). */
-export type PackRevisionThread = {
-  revision_thread_id: string;
-  artefact_type: string;
-  subject_id: string;
-  current_version_id?: string | null;
-  current_session_plan?: PackManifest | null;
-  turns: PackRevisionTurn[];
-};
-
-/** The result of submitting one revision turn: the new turn + the revised pack. */
-export type SubmitPackTurnResult = {
-  turn: PackRevisionTurn;
-  result_version_id: string;
-  session_plan: PackManifest;
-  validation_passed: boolean;
-};

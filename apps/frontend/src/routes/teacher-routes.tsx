@@ -15,7 +15,6 @@ import LessonPlanGeneratorPage from "@/features/lesson-plan/pages/LessonPlanGene
 import ManualPlanEntryPage from "@/features/lesson-plan/pages/ManualPlanEntryPage";
 import { ContentReviewPage } from "@/features/content/pages/ContentReviewPage";
 import LessonPreviewPage from "@/features/pack-review/pages/LessonPreviewPage";
-import PackReviewDetailPage from "@/features/pack-review/pages/PackReviewDetailPage";
 import PackReviewQueuePage from "@/features/pack-review/pages/PackReviewQueuePage";
 import TeacherTodoPage from "@/features/teaching-workspace/pages/TeacherTodoPage";
 
@@ -54,7 +53,12 @@ function ExperimentManualPlanRoute() {
   if (!lessonId) {
     return <div className="p-6 text-sm text-(--muted)">Loading lesson…</div>;
   }
-  return <ManualPlanEntryPage experimentId={experimentId} initialSessionId={lessonId} />;
+  return (
+    <ManualPlanEntryPage
+      experimentId={experimentId}
+      initialSessionId={lessonId}
+    />
+  );
 }
 
 function ExperimentManualClassworkRoute() {
@@ -64,7 +68,12 @@ function ExperimentManualClassworkRoute() {
   if (!planVersionId) {
     return <div className="p-6 text-sm text-(--muted)">Loading lesson…</div>;
   }
-  return <ManualClassworkEntryPage experimentId={experimentId} planVersionId={planVersionId} />;
+  return (
+    <ManualClassworkEntryPage
+      experimentId={experimentId}
+      planVersionId={planVersionId}
+    />
+  );
 }
 
 function ExperimentOnBehalfResponsesRoute() {
@@ -74,7 +83,12 @@ function ExperimentOnBehalfResponsesRoute() {
   if (!planVersionId) {
     return <div className="p-6 text-sm text-(--muted)">Loading lesson…</div>;
   }
-  return <OnBehalfEntryPage experimentId={experimentId} planVersionId={planVersionId} />;
+  return (
+    <OnBehalfEntryPage
+      experimentId={experimentId}
+      planVersionId={planVersionId}
+    />
+  );
 }
 
 function LessonPreviewDetailRoute() {
@@ -82,28 +96,36 @@ function LessonPreviewDetailRoute() {
   return <LessonPreviewPage artefactId={artefactId} />;
 }
 
-function PackReviewDetailRoute() {
-  const { artefactId = "" } = useParams();
-  return <PackReviewDetailPage artefactId={artefactId} />;
-}
-
 function DiagnosticReviewRoute() {
   const { planVersionId = "" } = useParams();
   return <DiagnosticReviewPage planVersionId={planVersionId} />;
 }
 
-function ContentReviewRoute() {
-  const { contentId = "" } = useParams();
-  return <ContentReviewPage contentId={contentId} />;
+function ContentReviewRoute({
+  contentParam = "contentId",
+}: {
+  contentParam?: string;
+}) {
+  const params = useParams();
+  return <ContentReviewPage contentId={params[contentParam] ?? ""} />;
 }
 
 /** `/research/teacher/*` children (spliced into the research route table). */
 export const teacherRoutes: RouteObject[] = [
   { path: "teacher/to-do", element: <TeacherTodoPage /> },
   { path: "teacher/experiment-plans", element: <TeacherExperimentPlansPage /> },
-  { path: "teacher/experiment-plans/:experimentId", element: <ExperimentPlanRoute /> },
-  { path: "teacher/experiment-plans/:experimentId/plan", element: <ExperimentPlanRoute review /> },
-  { path: "teacher/experiment-plans/:experimentId/manual", element: <ExperimentManualPlanRoute /> },
+  {
+    path: "teacher/experiment-plans/:experimentId",
+    element: <ExperimentPlanRoute />,
+  },
+  {
+    path: "teacher/experiment-plans/:experimentId/plan",
+    element: <ExperimentPlanRoute review />,
+  },
+  {
+    path: "teacher/experiment-plans/:experimentId/manual",
+    element: <ExperimentManualPlanRoute />,
+  },
   {
     path: "teacher/experiment-plans/:experimentId/classwork",
     element: <ExperimentManualClassworkRoute />,
@@ -118,17 +140,32 @@ export const teacherRoutes: RouteObject[] = [
   { path: "teacher/lesson-plan", element: <LessonPlanGeneratorPage /> },
   { path: "teacher/lesson-plan/new", element: <LessonPlanGeneratorPage /> },
   { path: "teacher/lesson-plan/manual", element: <ManualPlanEntryPage /> },
-  { path: "teacher/lesson-plan/manual/:sessionId", element: <ManualPlanEntryRoute /> },
+  {
+    path: "teacher/lesson-plan/manual/:sessionId",
+    element: <ManualPlanEntryRoute />,
+  },
   { path: "teacher/lesson-plan/:planId", element: <LessonPlanEditRoute /> },
-  { path: "teacher/lesson-preview", element: <TeacherLessonPreviewListRoute /> },
-  { path: "teacher/lesson-preview/:artefactId", element: <LessonPreviewDetailRoute /> },
+  {
+    path: "teacher/lesson-preview",
+    element: <TeacherLessonPreviewListRoute />,
+  },
+  {
+    path: "teacher/lesson-preview/:artefactId",
+    element: <LessonPreviewDetailRoute />,
+  },
   { path: "teacher/pack-reviews", element: <PackReviewQueuePage /> },
-  { path: "teacher/pack-reviews/:artefactId", element: <PackReviewDetailRoute /> },
+  {
+    path: "teacher/pack-reviews/:artefactId",
+    element: <ContentReviewRoute contentParam="artefactId" />,
+  },
   {
     path: "teacher/pack-runner",
     element: <NavigateWithSearch to="/research/teacher/lesson-preview" />,
   },
-  { path: "teacher/diagnostics/:planVersionId", element: <DiagnosticReviewRoute /> },
+  {
+    path: "teacher/diagnostics/:planVersionId",
+    element: <DiagnosticReviewRoute />,
+  },
   { path: "teacher/content/:contentId", element: <ContentReviewRoute /> },
   { path: "teacher/syllabus", element: <TeacherSyllabusRoute /> },
 ];
