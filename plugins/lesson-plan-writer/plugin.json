@@ -1,0 +1,12 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "lesson-plan-writer",
+  "version": "1.0.0",
+  "description": "A generator for the built-in lesson plan: the content engine writes the lesson one curriculum objective at a time, with the same spec and skill as the app's own.",
+  "license": "UNLICENSED",
+  "extensions": {
+    "com.tosinamuda.lpcg": {
+      "artefact": "./com.tosinamuda.lpcg/artefact.json"
+    }
+  }
+}
