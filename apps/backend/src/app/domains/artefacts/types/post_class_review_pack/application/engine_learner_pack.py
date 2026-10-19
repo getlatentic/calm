@@ -225,7 +225,7 @@ class EngineLearnerPack:
             unit = scope_unit_evidence(units.resolve(base) or _unit_of(base), base)
             sections.append(
                 assemble_section(
-                    title=str(part.get("title") or base.title).strip(),
+                    title=base.title,
                     blocks=learner_blocks_from_part(part),
                     practice=learner_practice_from_part(part),
                     unit=unit,

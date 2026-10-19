@@ -26,7 +26,7 @@ more challenge for one who was interested.
 
 ## What to adapt, and what to keep
 
-Keep the class section's `title` and every drawing in it exactly as they are: copy each
+Write the class section's `title` as it is; the app keeps it. Keep every drawing in the section exactly as it is: copy each
 `tikzpicture` of the class section into `figures` unchanged and add no other drawing. Keep the
 mathematics it teaches and the method it uses. Adapt only these:
 

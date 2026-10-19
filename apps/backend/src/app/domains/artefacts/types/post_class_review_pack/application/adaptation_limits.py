@@ -1,8 +1,9 @@
 """What a learner's section may change from the class note's, and what it must keep.
 
 The specification names what adaptation may change (``adaptable``). Everything else of the
-section stays as the class note has it, which a plain comparison can check. A misconception is
-repaired only where the learner's state names one.
+section stays as the class note has it, which a plain comparison can check. The title is the
+class note's by construction: the store sets it, so the writer's title is never held to it. A
+misconception is repaired only where the learner's state names one.
 """
 
 from __future__ import annotations
@@ -54,8 +55,6 @@ def adaptation_faults(
     """What a learner's part changes that the specification does not let adaptation change."""
     adapted = {field for dimension in adaptable for field in _FIELDS.get(dimension, ())}
     faults: list[str] = []
-    if _squash(part.get("title")) != _squash(base.title):
-        faults.append(f"keep the class note's title, {base.title!r}")
     drawn = _drawings(draft_from_part(part).instructional_support)
     if drawn != _drawings(_base_explanation(base)):
         faults.append("keep the class note's drawings exactly as they are, and add none")
