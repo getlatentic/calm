@@ -5,6 +5,8 @@ import type {
   StepActivity,
 } from "@/shared/types/lesson-schema";
 
+import { Pager } from "@/shared/components/renderer/Pager";
+
 import { LessonNoteManifest } from "../types";
 import { NoteText } from "./NoteText";
 
@@ -78,13 +80,45 @@ function LayoutSwitch({
 export function LessonNoteView({
   manifest,
   steps,
+  paged = false,
 }: {
   manifest: LessonNoteManifest;
   steps?: LessonStepStructured[];
+  /** One step at a time, filling the height it is given, for the teacher's review page. */
+  paged?: boolean;
 }) {
   const [layout, setLayout] = useState<NoteLayout>("prepared");
   const byId = new Map((steps ?? []).map((step) => [step.step_id, step]));
   const prepared = Boolean(steps) && layout === "prepared";
+  if (paged) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
+        {steps && (
+          <div className="shrink-0">
+            <LayoutSwitch layout={layout} onChange={setLayout} />
+          </div>
+        )}
+        <Pager count={manifest.sections.length} label="Step">
+          {(index) => {
+            const section = manifest.sections[index];
+            const step = byId.get(section.step_id);
+            return (
+              <article className="flex min-h-0 flex-1 flex-col rounded-2xl border border-(--line) bg-white p-4">
+                <p className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
+                  Step {index + 1}
+                  {step?.title ? ` · ${step.title}` : ""}
+                </p>
+                <div className="relative mt-3 max-h-[70dvh] space-y-3 overflow-y-auto overscroll-contain pr-2 md:max-h-none md:min-h-0 md:flex-1">
+                  {prepared && step && <StepProse step={step} />}
+                  <NoteText text={section.body} />
+                </div>
+              </article>
+            );
+          }}
+        </Pager>
+      </div>
+    );
+  }
   return (
     <div className="space-y-3">
       {steps && <LayoutSwitch layout={layout} onChange={setLayout} />}

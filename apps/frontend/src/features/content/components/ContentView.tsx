@@ -43,6 +43,7 @@ function LessonNoteContent({ item }: { item: ContentItem }) {
     <LessonNoteView
       manifest={item.content as unknown as LessonNoteManifest}
       steps={plan.data?.session_plan.steps}
+      paged
     />
   );
 }
@@ -71,6 +72,7 @@ export function ContentView({
         <DiagnosticItemList
           items={(item.content as unknown as DiagnosticPayload).items}
           planVersionId={item.plan_version_id}
+          paged
         />
       );
     case "lesson-plan":
