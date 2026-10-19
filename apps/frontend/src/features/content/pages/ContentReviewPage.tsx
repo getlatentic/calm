@@ -125,8 +125,11 @@ function Decision({ item }: { item: ContentItem }) {
       </Button>
       {rejected ? (
         <p className="text-xs text-(--muted)">
-          Rejected{item.review_reason ? `: ${item.review_reason}` : ""}. Revise
-          it to review it again.
+          Rejected
+          {item.review_reason
+            ? `: ${item.review_reason.replace(/[.\s]+$/, "")}`
+            : ""}
+          . Revise it to review it again.
         </p>
       ) : null}
       {withdrawable ? <Rejection item={item} /> : null}
