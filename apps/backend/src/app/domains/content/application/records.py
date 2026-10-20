@@ -85,6 +85,10 @@ class ContentRecords(Protocol):
         """
         ...
 
+    async def class_test_answered(self, db: AsyncSession, plan_version_id: str) -> bool:
+        """Whether any student has answered the lesson's class test."""
+        ...
+
 
 class ClassTestQuestions(Protocol):
     """A class test's questions, read from the rows grading uses."""

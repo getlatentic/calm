@@ -18,10 +18,12 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pa
     is_the_lessons_pack,
     the_lessons_class_pack,
 )
+from app.domains.assessments.models.student_item_response import StudentItemResponse
 from app.domains.content.application.records import ContentRecord
 from app.domains.content.domain.types import BuiltIn, Level
 from app.domains.content.infrastructure.lesson_plans import LessonPlanRecords
 from app.domains.content.infrastructure.models import ContentTypeRecord
+from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.experiments.domain.types import ExperimentLifecycleStatus
 from app.domains.experiments.infrastructure.models import Experiment
 from app.shared.json_types import JsonObject
@@ -185,6 +187,15 @@ class SqlAlchemyContentRecords:
             .limit(1)
         )
         return running is not None and await the_lessons_class_pack(db, plan_version_id) is None
+
+    async def class_test_answered(self, db: AsyncSession, plan_version_id: str) -> bool:
+        answered = await db.scalar(
+            select(StudentItemResponse.id)
+            .join(ExitTicketItem, ExitTicketItem.id == StudentItemResponse.item_id)
+            .where(ExitTicketItem.plan_version_id == plan_version_id)
+            .limit(1)
+        )
+        return answered is not None
 
 
 def _newest_first(record: ContentRecord) -> tuple[bool, float]:
