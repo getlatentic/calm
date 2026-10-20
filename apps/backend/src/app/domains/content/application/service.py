@@ -69,6 +69,23 @@ class ContentService:
         if await self._records.class_pack_awaits_its_experiment(db, plan_version_id):
             raise ContentError(409, "class_revision_note_is_made_by_the_lessons_experiment")
 
+    async def _refuse_a_second_class_note_from_the_engine(
+        self,
+        db: AsyncSession,
+        plan_version_id: str,
+        type: ContentTypeDefinition,
+        level: Level,
+        binding: GeneratorBinding,
+    ) -> None:
+        """The engine stores one class revision note a lesson, so it says so before it writes."""
+        if (
+            type.is_(BuiltIn.REVISION_NOTE)
+            and level is Level.CLASS
+            and binding.harness is Harness.ENGINE
+            and await self._records.has_class_revision_note(db, plan_version_id)
+        ):
+            raise ContentError(409, "lesson_already_has_a_class_revision_note")
+
     async def _refuse_a_class_test_students_have_answered(
         self, db: AsyncSession, plan_version_id: str, type: ContentTypeDefinition
     ) -> None:
@@ -165,6 +182,9 @@ class ContentService:
             raise ContentError(422, "instructions_apply_to_engine_types_only")
         if choices.sources and binding.harness is Harness.ENGINE:
             raise ContentError(422, "sources_apply_to_the_pipeline_only")
+        await self._refuse_a_second_class_note_from_the_engine(
+            db, plan_version_id, definition, level, binding
+        )
         generator = self._generator(definition, binding)
         if generator is None or not definition.made_from_a_plan_version:
             raise ContentError(422, f"{definition.slug}_is_not_generated_from_a_plan_version")
