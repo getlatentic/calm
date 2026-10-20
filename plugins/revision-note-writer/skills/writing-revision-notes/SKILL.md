@@ -31,8 +31,9 @@ Lay the section out the way a learner working alone needs it:
 
 1. Bring back the earlier idea the objective builds on, briefly, where the lesson did.
 2. State the new mathematics in `explanation`, in full: the rule or idea, why it holds, one
-   short instance with real numbers, and the slip learners most often make with it. The
-   app sends back an explanation of under 300 characters.
+   short instance with real numbers, and the slip learners most often make with it. Write
+   about 500 characters, three or four full sentences: the app sends back an explanation of
+   under 300, and one that stops just above that line is too thin to revise from.
 3. Guide the learner through it in `worked_examples` before asking them to do it alone: at
    least two, the second harder than the first.
 4. Give `practice` for the learner to attempt: at least three questions, each asking

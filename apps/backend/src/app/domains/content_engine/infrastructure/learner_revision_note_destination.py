@@ -12,6 +12,9 @@ from app.domains.artefacts.types.post_class_review_pack.application.engine_learn
     EngineLearnerPack,
     EngineLearnerPackError,
 )
+from app.domains.artefacts.types.post_class_review_pack.application.learner_part_pins import (
+    pinned,
+)
 from app.domains.content.domain.generator_contract import LEARNER_ADAPTABLE
 from app.domains.content_engine.application.revision_note_checks import revision_note_issues
 from app.domains.content_engine.domain.draft import Draft, DraftError
@@ -38,7 +41,9 @@ class LearnerRevisionNoteDestination:
             if base is not None and state is not None:
                 faults += [
                     f"{unit.unit_id}: {fault}"
-                    for fault in adaptation_faults(part, base, state, LEARNER_ADAPTABLE)
+                    for fault in adaptation_faults(
+                        pinned(part, base, state), base, state, LEARNER_ADAPTABLE
+                    )
                 ]
         return faults
 
