@@ -72,6 +72,17 @@
     daemon_reload: true
   when: retired_unit_files.changed
 
+# The engine writes its sessions and the OpenCode cache here as the app user. Declared, with
+# the contents re-owned, so a folder made by another user is put right at the next deploy.
+- name: Engine var folder owned by the app user
+  ansible.builtin.file:
+    path: "{{ app_root }}/apps/backend/var"
+    state: directory
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    mode: "0775"
+    recurse: true
+
 # ── Schema + one-time data ──────────────────────────────────────────────────
 - name: Database migrations (alembic upgrade head)
   ansible.builtin.command:
