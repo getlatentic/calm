@@ -26,15 +26,15 @@ logger = logging.getLogger(__name__)
 
 # dvisvgm reads a DVI, so `latex` rather than `pdflatex`. `standalone` crops the page to
 # the picture, which is what an inline figure needs.
+# The drawing is its own file, so TeX reports an error's line within the drawing itself.
 _DOCUMENT = r"""\documentclass[dvisvgm,tikz,border=2pt]{standalone}
 \usepackage{tikz}
 \begin{document}
-%s
+\input{drawing.tex}
 \end{document}
 """
-# TeX counts lines from the top of the wrapper; the drawing starts after these.
-_HEADER_LINES = _DOCUMENT.split("%s")[0].count("\n")
-_STOPPED = re.compile(r"l\.(?P<number>\d+) ?(?P<text>.*)")
+_FILE_ERROR = re.compile(r"^(?:\./)?drawing\.tex:(?P<number>\d+): (?P<message>.*)")
+_READING = re.compile(r"^l\.\d+ ?(?P<text>.*)")
 # Long enough for a page of arcs, short enough that a picture waiting on a missing
 # package cannot hold a render open. TeX prompts on error; -interaction stops that.
 _TIMEOUT_SECONDS = 30
@@ -42,6 +42,7 @@ _LATEX = (
     "latex",
     "-interaction=nonstopmode",
     "-halt-on-error",
+    "-file-line-error",
     # The source is the teacher's own note rather than anything a user submits, and a
     # figure still has no business starting a subprocess.
     "-no-shell-escape",
@@ -54,7 +55,18 @@ _DVISVGM = ("dvisvgm", "--no-fonts", "--exact-bbox", "-o", "figure.svg", "figure
 
 #: TeX may read and write only inside the figure's own working folder: no absolute paths, no
 #: ``..``, no hidden files. The source is stored content, some of it a teacher's own writing.
-_PARANOID = {**os.environ, "openin_any": "p", "openout_any": "p"}
+_PARANOID = {
+    **os.environ,
+    "openin_any": "p",
+    "openout_any": "p",
+    # A long error stays on one line, so it is read whole.
+    "max_print_line": "10000",
+}
+
+
+def _write_figure(directory: Path, source: str) -> None:
+    (directory / "drawing.tex").write_text(source, encoding="utf-8")
+    (directory / "figure.tex").write_text(_DOCUMENT, encoding="utf-8")
 
 
 def tikz_available() -> bool:
@@ -73,7 +85,7 @@ def tikz_to_svg(source: str) -> str | None:
         return None
     with tempfile.TemporaryDirectory(prefix="tikz-") as workspace:
         directory = Path(workspace)
-        (directory / "figure.tex").write_text(_DOCUMENT % source, encoding="utf-8")
+        _write_figure(directory, source)
         for command in (_LATEX, _DVISVGM):
             if not _run(command, directory, source):
                 return None
@@ -116,7 +128,7 @@ def tikz_problem(source: str) -> str | None:
         return "a drawing is one tikzpicture environment"
     with tempfile.TemporaryDirectory(prefix="tikz-") as workspace:
         directory = Path(workspace)
-        (directory / "figure.tex").write_text(_DOCUMENT % source, encoding="utf-8")
+        _write_figure(directory, source)
         try:
             result = subprocess.run(  # noqa: S603  # nosec B603
                 _LATEX,
@@ -130,32 +142,28 @@ def tikz_problem(source: str) -> str | None:
             return "TeX could not finish drawing it"
     if not result.returncode:
         return None
-    return first_error(result.stdout.decode("utf-8", errors="replace").splitlines(), source)
+    return first_error(result.stdout.decode("utf-8", errors="replace").splitlines())
 
 
-def first_error(log: list[str], source: str) -> str:
-    """TeX's first error, placed in the drawing's own lines so a writer can find what to mend.
+def first_error(log: list[str]) -> str:
+    """TeX's first error in the drawing, with its line there and the text TeX was reading.
 
-    TeX prints the error after ``! `` and then, on a ``l.<n>`` line, the text it was reading.
-    The drawing is compiled inside a wrapper, so the line is counted from the drawing's first.
+    ``-file-line-error`` makes TeX report ``drawing.tex:<line>: <message>``, and it prints
+    the text it was reading on the ``l.<n>`` line after. An error outside the drawing, such
+    as one in the wrapper, is given by its message alone.
     """
     for index, line in enumerate(log):
-        if not line.startswith("! "):
+        found = _FILE_ERROR.match(line)
+        if found is None:
             continue
-        message = line[2:].strip()
-        stopped = next(
+        reading = next(
             (
-                _STOPPED.match(later)
-                for later in log[index + 1 : index + 12]
-                if _STOPPED.match(later)
+                read["text"].strip()
+                for read in map(_READING.match, log[index + 1 : index + 12])
+                if read
             ),
-            None,
+            "",
         )
-        if stopped is None:
-            return message
-        number = int(stopped["number"]) - _HEADER_LINES
-        reading = stopped["text"].strip()
-        if number < 1 or number > len(source.splitlines()):
-            return f"{message} (at the end of the drawing, near: {reading})"
-        return f"{message} (line {number} of the drawing: {reading})"
-    return "TeX refused it"
+        where = f"line {found['number']} of the drawing" + (f": {reading}" if reading else "")
+        return f"{found['message'].strip()} ({where})"
+    return next((line[2:].strip() for line in log if line.startswith("! ")), "TeX refused it")

@@ -1,48 +1,52 @@
 """What a writer is told when its drawing does not compile."""
 
-from app.shared.tikz_svg import first_error
+import pytest
+
+from app.shared.tikz_svg import first_error, tikz_available, tikz_problem
 
 LOG = [
     "This is pdfTeX",
-    "! LaTeX Error: There's no line here to end.",
+    r"./drawing.tex:3: LaTeX Error: There's no line here to end.",
     "",
     "See the LaTeX manual or LaTeX Companion for explanation.",
     "Type  H <return>  for immediate help.",
-    " ...                                              ",
-    "                                                  ",
-    r"l.7 \draw (0,0) -- (1,1) node {A \\",
+    r"l.3 \draw (1,1) -- (2,2) node {A \\",
     "                                    B};",
     "! Emergency stop.",
 ]
 
 
-SOURCE = "\n".join(
-    (
-        r"\begin{tikzpicture}",
-        r"\draw (0,0) -- (1,1);",
-        r"\draw (1,1) node {A \\ B};",
-        r"\end{tikzpicture}",
-    )
-)
-
-
-def test_the_line_is_counted_in_the_drawing_not_the_wrapper() -> None:
-    assert first_error(LOG, SOURCE) == (
+def test_the_error_is_given_with_its_line_in_the_drawing_and_the_text_read() -> None:
+    assert first_error(LOG) == (
         r"LaTeX Error: There's no line here to end. "
-        r"(line 4 of the drawing: \draw (0,0) -- (1,1) node {A \\)"
+        r"(line 3 of the drawing: \draw (1,1) -- (2,2) node {A \\)"
     )
 
 
-def test_an_error_past_the_last_line_is_at_the_end_of_the_drawing() -> None:
-    log = ["! Missing } inserted.", r"l.99 \end{document}"]
-    assert first_error(log, SOURCE) == (
-        r"Missing } inserted. (at the end of the drawing, near: \end{document})"
+def test_an_error_in_the_wrapper_is_given_by_its_message() -> None:
+    assert first_error(["! LaTeX Error: File `x.sty' not found."]) == (
+        "LaTeX Error: File `x.sty' not found."
     )
-
-
-def test_an_error_without_a_line_is_given_as_it_is() -> None:
-    assert first_error(["! Undefined control sequence."], SOURCE) == "Undefined control sequence."
 
 
 def test_a_log_with_no_error_says_tex_refused_it() -> None:
-    assert first_error(["fine"], SOURCE) == "TeX refused it"
+    assert first_error(["fine"]) == "TeX refused it"
+
+
+@pytest.mark.skipif(not tikz_available(), reason="TeX is not installed")
+def test_a_real_broken_drawing_is_placed_on_its_own_line() -> None:
+    source = "\n".join(
+        (
+            r"\begin{tikzpicture}",
+            r"\draw (0,0) -- (1,1);",
+            r"\draw (1,1) -- (2,2) \\",
+            r"\end{tikzpicture}",
+        )
+    )
+
+    assert "line 3 of the drawing" in str(tikz_problem(source))
+
+
+@pytest.mark.skipif(not tikz_available(), reason="TeX is not installed")
+def test_a_good_drawing_has_no_problem() -> None:
+    assert tikz_problem(r"\begin{tikzpicture}\draw (0,0) -- (1,1);\end{tikzpicture}") is None
