@@ -13,9 +13,10 @@ from __future__ import annotations
 
 import logging
 import os
-import shutil
 
 # This renderer invokes only the fixed command tuples below and never enables a shell.
+import re
+import shutil
 import subprocess  # nosec B404
 import tempfile
 from functools import lru_cache
@@ -31,6 +32,9 @@ _DOCUMENT = r"""\documentclass[dvisvgm,tikz,border=2pt]{standalone}
 %s
 \end{document}
 """
+# TeX counts lines from the top of the wrapper; the drawing starts after these.
+_HEADER_LINES = _DOCUMENT.split("%s")[0].count("\n")
+_STOPPED = re.compile(r"l\.(?P<number>\d+) ?(?P<text>.*)")
 # Long enough for a page of arcs, short enough that a picture waiting on a missing
 # package cannot hold a render open. TeX prompts on error; -interaction stops that.
 _TIMEOUT_SECONDS = 30
@@ -126,5 +130,32 @@ def tikz_problem(source: str) -> str | None:
             return "TeX could not finish drawing it"
     if not result.returncode:
         return None
-    log = result.stdout.decode("utf-8", errors="replace").splitlines()
-    return next((line[2:].strip() for line in log if line.startswith("! ")), "TeX refused it")
+    return first_error(result.stdout.decode("utf-8", errors="replace").splitlines(), source)
+
+
+def first_error(log: list[str], source: str) -> str:
+    """TeX's first error, placed in the drawing's own lines so a writer can find what to mend.
+
+    TeX prints the error after ``! `` and then, on a ``l.<n>`` line, the text it was reading.
+    The drawing is compiled inside a wrapper, so the line is counted from the drawing's first.
+    """
+    for index, line in enumerate(log):
+        if not line.startswith("! "):
+            continue
+        message = line[2:].strip()
+        stopped = next(
+            (
+                _STOPPED.match(later)
+                for later in log[index + 1 : index + 12]
+                if _STOPPED.match(later)
+            ),
+            None,
+        )
+        if stopped is None:
+            return message
+        number = int(stopped["number"]) - _HEADER_LINES
+        reading = stopped["text"].strip()
+        if number < 1 or number > len(source.splitlines()):
+            return f"{message} (at the end of the drawing, near: {reading})"
+        return f"{message} (line {number} of the drawing: {reading})"
+    return "TeX refused it"
