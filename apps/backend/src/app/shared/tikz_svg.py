@@ -126,5 +126,20 @@ def tikz_problem(source: str) -> str | None:
             return "TeX could not finish drawing it"
     if not result.returncode:
         return None
-    log = result.stdout.decode("utf-8", errors="replace").splitlines()
-    return next((line[2:].strip() for line in log if line.startswith("! ")), "TeX refused it")
+    return first_error(result.stdout.decode("utf-8", errors="replace").splitlines())
+
+
+def first_error(log: list[str]) -> str:
+    """TeX's first error with the line it stopped on, so a writer can find what to mend.
+
+    TeX prints the error after ``! `` and then, on a ``l.<n>`` line, the text it was reading.
+    """
+    for index, line in enumerate(log):
+        if not line.startswith("! "):
+            continue
+        where = next(
+            (later for later in log[index + 1 : index + 12] if later.startswith("l.")), None
+        )
+        message = line[2:].strip()
+        return f"{message} (TeX stopped at {where.strip()})" if where else message
+    return "TeX refused it"
