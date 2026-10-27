@@ -15,11 +15,14 @@ from app.domains.artefacts.types.post_class_review_pack.application.manifest_ada
 )
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.assessments.application.service import AssessmentApplicationService
+from app.domains.content.application.errors import ContentError
+from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.domain.generators import Harness
 from app.domains.content.domain.types import BuiltIn, Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
+from app.domains.content.infrastructure.wiring import build_content_service
 from app.domains.content.plugins.reader import folder_digest, read_plugin
 from app.domains.content_engine.infrastructure.engine import EngineIncompleteError, Request
 from app.domains.learners.models import LearnerProfile
@@ -259,3 +262,38 @@ async def test_a_pinned_generator_that_is_not_the_default_writes_to_its_own_spec
     stored = await db.scalar(select(Artefact).where(Artefact.artefact_id == built.saved_as))
     assert stored is not None
     assert stored.artefact_refs["generator"]["ref"] == "revision-note-learner-writer"
+
+
+@pytest.mark.asyncio
+async def test_a_second_class_revision_note_from_the_engine_is_refused_before_the_model_runs(
+    db: AsyncSession,
+) -> None:
+    await _class_note_approved(db)
+
+    with pytest.raises(ContentError) as refused:
+        await build_content_service().check_generation(
+            db,
+            plan_version_id=PLAN,
+            type=NOTE,
+            level=Level.CLASS,
+            choices=GenerationChoices(),
+        )
+
+    assert (refused.value.status_code, refused.value.detail) == (
+        409,
+        "lesson_already_has_a_class_revision_note",
+    )
+
+
+@pytest.mark.asyncio
+async def test_a_check_is_listed_once_though_the_validator_and_the_store_both_held_the_note_to_it(
+    db: AsyncSession,
+) -> None:
+    await _class_note_approved(db)
+    await _learner(db, misconception="ADD_DENOMINATORS")
+    await _with_the_learner_writer_as_default(db)
+
+    stored = await _written(db, _part())
+
+    names = [c["check"] for c in stored.artefact_refs["review"]["checks"]]
+    assert len(names) == len(set(names))

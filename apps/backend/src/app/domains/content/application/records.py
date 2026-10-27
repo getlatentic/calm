@@ -85,6 +85,10 @@ class ContentRecords(Protocol):
         """
         ...
 
+    async def has_class_revision_note(self, db: AsyncSession, plan_version_id: str) -> bool:
+        """Whether the lesson already has a class revision note, approved or pending."""
+        ...
+
     async def class_test_answered(self, db: AsyncSession, plan_version_id: str) -> bool:
         """Whether any student has answered the lesson's class test."""
         ...

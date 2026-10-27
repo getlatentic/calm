@@ -62,12 +62,14 @@ def review_record(
                 passages[item.source_ref] = CitedPassage(
                     source_ref=item.source_ref, title=item.title, excerpt=item.excerpt
                 )
+    ran = [
+        ReviewedCheck(check=c.check, passed=c.passed, message=c.message)
+        for c in (validation.checks if validation else [])
+    ]
+    seen = {c.check for c in ran}
     record = ReviewRecord(
-        checks=[
-            ReviewedCheck(check=c.check, passed=c.passed, message=c.message)
-            for c in (validation.checks if validation else [])
-        ]
-        + [ReviewedCheck(check=name, passed=True) for name in held_to],
+        checks=ran
+        + [ReviewedCheck(check=name, passed=True) for name in held_to if name not in seen],
         passages=list(passages.values()),
     )
     return record.model_dump(mode="json")

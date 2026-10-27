@@ -188,6 +188,9 @@ class SqlAlchemyContentRecords:
         )
         return running is not None and await the_lessons_class_pack(db, plan_version_id) is None
 
+    async def has_class_revision_note(self, db: AsyncSession, plan_version_id: str) -> bool:
+        return await the_lessons_class_pack(db, plan_version_id) is not None
+
     async def class_test_answered(self, db: AsyncSession, plan_version_id: str) -> bool:
         answered = await db.scalar(
             select(StudentItemResponse.id)
