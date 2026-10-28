@@ -1,0 +1,63 @@
+{
+  "type": "slide-deck",
+  "label": "Slides",
+  "audience": "teacher",
+  "skills": [
+    "writing-lesson-slides"
+  ],
+  "spec": {
+    "material": "the slides for one step of a lesson, to show the class while the teacher teaches the step",
+    "audience": "the class, read from the back of a classroom, with the teacher beside them",
+    "levels": [
+      "class_level"
+    ],
+    "requirements": [
+      "Teach the same mathematics the approved lesson note teaches for the step, by the same method and in the same order; the slides never add a rule, a method or a drawing the note does not have.",
+      "One idea on each slide. A slide has a title and at most five points, each of at most twelve words.",
+      "Write the points for the class to read: short, concrete, with the numbers of the example, never a paragraph.",
+      "Put what the teacher says, asks and checks for in speaker_notes, never on the slide.",
+      "A step that works problems has a slide for each worked example, showing the working one line at a time, and a slide of questions for the class.",
+      "Every statement, worked answer and answer to a question is mathematically correct; test each rule on numbers of your own before you write it.",
+      "Copy a drawing from the note unchanged into figure; never draw a new one."
+    ],
+    "unit": "plan_step",
+    "parts": [
+      {
+        "name": "slides",
+        "description": "The step's slides, in the order the teacher shows them",
+        "type": "items",
+        "fields": [
+          {
+            "name": "title",
+            "description": "What the slide is about, in a few words",
+            "type": "text"
+          },
+          {
+            "name": "points",
+            "description": "What the class reads on the slide, one short point at a time",
+            "type": "items",
+            "required": false,
+            "fields": [
+              {
+                "name": "point",
+                "description": "One point, at most twelve words, in LaTeX between $ signs where it has mathematics",
+                "type": "text"
+              }
+            ]
+          },
+          {
+            "name": "figure",
+            "description": "One tikzpicture environment copied unchanged from the lesson note, when the slide shows a drawing",
+            "type": "tikz",
+            "required": false
+          },
+          {
+            "name": "speaker_notes",
+            "description": "What the teacher says, asks and checks for while the slide is up",
+            "type": "markdown"
+          }
+        ]
+      }
+    ]
+  }
+}

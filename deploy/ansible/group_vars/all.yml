@@ -110,4 +110,5 @@ content_plugins: # the folders under plugins/ that every deploy installs or upda
   - revision-note-writer
   - revision-note-learner-writer
   - lesson-plan-engine
+  - slide-deck
 opencode_prefix: /opt/ptt-tools
