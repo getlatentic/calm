@@ -41,6 +41,29 @@ it("flattens the steps' slides in the order they are shown, each knowing its ste
   ]);
 });
 
+it("starts with the cover the app set, its objectives in the notes", () => {
+  const covered: EngineManifest = {
+    ...deck,
+    cover: {
+      title: "Estimating distances",
+      subtitle: "Mathematics · JSS1",
+      objectives: ["Estimate a distance from steps"],
+    },
+  };
+
+  const [cover, first] = slidesOf(covered);
+
+  expect(cover).toEqual({
+    title: "Estimating distances",
+    points: ["Mathematics · JSS1"],
+    figure: null,
+    notes: "Objectives:\n- Estimate a distance from steps",
+    step: "Cover",
+  });
+  expect(first.title).toBe("What we learn");
+  expect(slidesOf(deck)).toHaveLength(3);
+});
+
 it("shows one slide at a time with its notes, and moves across steps with Next", () => {
   render(
     <QueryClientProvider client={new QueryClient()}>

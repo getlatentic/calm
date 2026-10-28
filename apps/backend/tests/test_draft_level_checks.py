@@ -1,23 +1,12 @@
-"""Checks that look across the steps of a draft: a repeated question, a drawing the note lacks."""
+"""Checks that look across the steps of a draft: a question asked in more than one step."""
 
 from __future__ import annotations
 
-import pytest
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.domains.artefacts.core.domain.parts import Unit
 from app.domains.content_engine.application.note_across_steps import repeated_questions
-from app.domains.content_engine.application.slide_deck_checks import (
-    slide_deck_checks,
-    slide_figure_issues,
-)
 from app.domains.content_engine.domain.draft import Draft
 from app.domains.content_engine.domain.lesson import LessonUnit
 from app.shared.json_types import JsonObject
-from app.shared.session_plan_view import SessionPlanView
-
-DRAWING = "\\begin{tikzpicture}\n  \\draw (0,0) rectangle (3,1);\n\\end{tikzpicture}"
-OTHER_DRAWING = "\\begin{tikzpicture}\\draw (0,0) circle (1);\\end{tikzpicture}"
 
 
 def _draft(type: str, **parts: JsonObject) -> Draft:
@@ -61,68 +50,29 @@ def test_a_worked_example_problem_asked_again_in_another_step_is_repeated() -> N
     assert [issue.split(":")[0] for issue in repeated_questions(draft)] == ["core2"]
 
 
-def test_the_same_question_twice_in_one_step_or_distinct_questions_is_not_repeated() -> None:
-    draft = _draft("lesson-note", core1=_asking("Q one", "Q one"), evaluation=_asking("Q two"))
+def test_a_question_reworded_around_the_same_numbers_is_the_same_problem() -> None:
+    draft = _draft(
+        "lesson-note",
+        core1=_asking(
+            "A student's steps are 60 cm long. He takes 8,315 steps. Estimate the distance."
+        ),
+        evaluation=_asking("If a step is 60 cm and a student takes 8,315 steps, how far is that?"),
+    )
+
+    assert [issue.split(":")[0] for issue in repeated_questions(draft)] == ["core1"]
+
+
+def test_questions_that_share_one_number_or_have_other_numbers_are_different_problems() -> None:
+    draft = _draft(
+        "lesson-note",
+        core1=_asking("What is half of 10?", "A step is 60 cm; 1,000 steps. How far?"),
+        evaluation=_asking("Is 10 even?", "A step is 60 cm; 8,315 steps. How far?"),
+    )
 
     assert repeated_questions(draft) == []
 
 
-def _slide(figure: str | None) -> JsonObject:
-    slide: JsonObject = {"title": "T", "points": [{"point": "p"}], "speaker_notes": "x" * 30}
-    if figure is not None:
-        slide["figure"] = figure
-    return slide
+def test_the_same_question_twice_in_one_step_or_distinct_questions_is_not_repeated() -> None:
+    draft = _draft("lesson-note", core1=_asking("Q one", "Q one"), evaluation=_asking("Q two"))
 
-
-NOTE = {"core1": f"#### Figures\n\nA rectangle\n\n{DRAWING}\n\n#### Worked examples"}
-
-
-def test_a_slide_drawing_copied_from_the_note_passes_however_its_lines_are_spaced() -> None:
-    reflowed = DRAWING.replace("\n  ", " ")
-    draft = _draft("slide-deck", core1={"slides": [_slide(reflowed)]})
-
-    assert slide_figure_issues(draft, NOTE) == []
-
-
-def test_a_slide_drawing_the_note_does_not_have_goes_back_to_the_writer() -> None:
-    draft = _draft("slide-deck", core1={"slides": [_slide(None), _slide(OTHER_DRAWING)]})
-
-    issues = slide_figure_issues(draft, NOTE)
-
-    assert len(issues) == 1 and issues[0].startswith("core1: slide 2: this drawing is not one")
-
-
-def test_without_an_approved_note_a_drawing_cannot_be_compared() -> None:
-    draft = _draft("slide-deck", core1={"slides": [_slide(OTHER_DRAWING)]})
-
-    assert slide_figure_issues(draft, {}) == []
-
-
-class _Lessons:
-    def __init__(self, note: dict[str, str]) -> None:
-        self.note, self.reads = note, 0
-
-    async def plan(self, db: AsyncSession, plan_version_id: str) -> SessionPlanView | None:
-        return None
-
-    async def concluded(self, db: AsyncSession, plan_version_id: str) -> bool:
-        return False
-
-    async def approved_note_sections(
-        self, db: AsyncSession, plan_version_id: str
-    ) -> dict[str, str]:
-        self.reads += 1
-        return self.note
-
-
-@pytest.mark.asyncio
-async def test_the_deck_check_reads_the_note_only_when_a_slide_has_a_drawing(
-    db: AsyncSession,
-) -> None:
-    lessons = _Lessons(NOTE)
-    check = slide_deck_checks(lessons)
-
-    assert await check(db, _draft("slide-deck", core1={"slides": [_slide(None)]})) == []
-    assert lessons.reads == 0
-    issues = await check(db, _draft("slide-deck", core1={"slides": [_slide(OTHER_DRAWING)]}))
-    assert lessons.reads == 1 and len(issues) == 1
+    assert repeated_questions(draft) == []

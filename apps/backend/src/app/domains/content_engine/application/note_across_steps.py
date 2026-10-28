@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from app.domains.content_engine.domain.draft import Draft
 from app.shared.json_types import JsonObject, JsonValue
 from app.shared.note_text import question_stem
@@ -13,6 +15,15 @@ _ASKED = (
     ("classwork", "question"),
     ("worked_examples", "problem"),
 )
+
+
+_NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
+
+
+def _same_problem(asked: str) -> str:
+    """A question's numbers when it has two or more, else its words: a rewording keeps them."""
+    numbers = sorted({found.replace(",", "").rstrip(".") for found in _NUMBER.findall(asked)})
+    return " ".join(numbers) if len(numbers) >= 2 else question_stem(asked)
 
 
 def _asked(part: JsonObject) -> list[str]:
@@ -32,7 +43,7 @@ def repeated_questions(draft: Draft) -> list[str]:
     shown: dict[str, str] = {}
     for unit, part in draft.written():
         for asked in _asked(part):
-            stem = question_stem(asked)
+            stem = _same_problem(asked)
             steps = homes.setdefault(stem, [])
             if unit.unit_id not in steps:
                 steps.append(unit.unit_id)

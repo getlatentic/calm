@@ -39,8 +39,12 @@ async def test_a_researcher_downloads_the_deck_as_a_powerpoint_file(db: AsyncSes
     assert response.media_type == PPTX
     assert response.headers["content-disposition"] == f'attachment; filename="{content_id}.pptx"'
     slides = list(Presentation(io.BytesIO(response.body)).slides)
-    assert [slide.shapes.title.text for slide in slides] == [SLIDE["title"]] * 2
-    assert slides[0].placeholders[1].text_frame.text.splitlines() == [
+    assert [slide.shapes.title.text for slide in slides] == [
+        "Adding fractions",
+        *[SLIDE["title"]] * 2,
+    ]
+    assert slides[0].placeholders[1].text_frame.text == "Mathematics · JSS1 · Fractions"
+    assert slides[1].placeholders[1].text_frame.text.splitlines() == [
         "(1)/(4) + (2)/(4)",
         "Add the tops, keep the bottom",
     ]

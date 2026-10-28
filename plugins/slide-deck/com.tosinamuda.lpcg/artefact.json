@@ -18,7 +18,7 @@
       "Put what the teacher says, asks and checks for in speaker_notes, never on the slide.",
       "A step that works problems has a slide for each worked example, showing the working one line at a time, and a slide of questions for the class.",
       "Every statement, worked answer and answer to a question is mathematically correct; test each rule on numbers of your own before you write it.",
-      "Copy a drawing from the note unchanged into figure; never draw a new one."
+      "Show a picture on a slide where it teaches the idea better than words: a number line, a bar, an array or a plain shape, drawn large and labelled with the numbers of the example. A drawing the note has for the step is copied unchanged; never invent a construction."
     ],
     "unit": "plan_step",
     "parts": [
@@ -47,7 +47,7 @@
           },
           {
             "name": "figure",
-            "description": "One tikzpicture environment copied unchanged from the lesson note, when the slide shows a drawing",
+            "description": "One tikzpicture environment, when the slide shows a picture: the note's own drawing copied unchanged, or a plain drawing made for the slide",
             "type": "tikz",
             "required": false
           },
