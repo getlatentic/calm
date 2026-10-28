@@ -15,6 +15,7 @@ from app.shared.note_text import (
     states_false_size_rule,
     text_chars,
 )
+from app.shared.rounding_text import wrong_roundings
 
 MIN_WORKED_EXAMPLES = 2
 MIN_PRACTICE_QUESTIONS = 3
@@ -54,6 +55,7 @@ def _faults(part: JsonObject) -> list[str]:
         )
     if states_false_size_rule(json.dumps(part, ensure_ascii=False)):
         faults.append(FALSE_SIZE_RULE_FIX)
+    faults.extend(wrong_roundings(json.dumps(part, ensure_ascii=False)))
     if corrects_itself(json.dumps(part, ensure_ascii=False)):
         faults.append(
             "the text leaves a second thought in it ('Wait', 'Actually, we made a mistake'): "
