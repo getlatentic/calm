@@ -18,6 +18,7 @@ const CHECK_LABELS: Record<string, string> = {
   size_rule_correct: "No false rule about which number is larger",
   rounding_correct: "Every rounding in the text is right",
   distinct_questions: "No step repeats another step's question",
+  rounding_taught: "Rounding the class is asked for is shown and practised first",
   question_shape:
     "Each question has one correct option, distinct options, its numbers in the stem and a misconception code for each wrong option",
   distinct_stems: "No two questions of an objective share a stem",

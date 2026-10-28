@@ -106,6 +106,7 @@ async def test_a_drafted_note_is_stored_as_a_lesson_note_with_a_markdown_section
         ("size_rule_correct", True),
         ("rounding_correct", True),
         ("distinct_questions", True),
+        ("rounding_taught", True),
     ]
 
 

@@ -16,6 +16,7 @@ from app.domains.artefacts.lesson_note.application.store import LessonNotes
 from app.domains.artefacts.lesson_note.domain.note import LessonNote, NoteSection
 from app.domains.content_engine.application.held_checks import held_checks_record
 from app.domains.content_engine.application.note_across_steps import repeated_questions
+from app.domains.content_engine.application.rounding_taught import rounding_taught
 from app.domains.content_engine.domain.draft import Draft, DraftError
 from app.shared.json_types import JsonObject
 from app.shared.llm_markup import reader_ready
@@ -36,6 +37,7 @@ HELD_CHECKS = (
     "size_rule_correct",
     "rounding_correct",
     "distinct_questions",
+    "rounding_taught",
 )
 
 
@@ -86,6 +88,7 @@ class LessonNoteDestination:
                 for fault in _faults(part)
             ),
             *repeated_questions(draft),
+            *rounding_taught(draft),
         ]
 
     def preview(self, draft: Draft) -> JsonObject:

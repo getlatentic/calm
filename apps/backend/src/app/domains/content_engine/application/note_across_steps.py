@@ -26,15 +26,19 @@ def _same_problem(asked: str) -> str:
     return " ".join(numbers) if len(numbers) >= 2 else question_stem(asked)
 
 
+def texts_of(part: JsonObject, field: str, name: str) -> list[str]:
+    """The ``name`` text of each item of the part's ``field`` list."""
+    items: JsonValue | None = part.get(field)
+    return [
+        str(item[name]).strip()
+        for item in (items if isinstance(items, list) else [])
+        if isinstance(item, dict) and isinstance(item.get(name), str)
+    ]
+
+
 def _asked(part: JsonObject) -> list[str]:
     """Every question the step puts to the class, and the problem of each worked example."""
-    texts: list[str] = []
-    for field, name in _ASKED:
-        items: JsonValue | None = part.get(field)
-        for item in items if isinstance(items, list) else []:
-            if isinstance(item, dict) and isinstance(item.get(name), str):
-                texts.append(str(item[name]).strip())
-    return texts
+    return [text for field, name in _ASKED for text in texts_of(part, field, name)]
 
 
 def repeated_questions(draft: Draft) -> list[str]:
