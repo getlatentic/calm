@@ -1,0 +1,71 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it } from "vitest";
+
+import { slidesOf } from "../slideDeck";
+import { EngineManifest } from "../types";
+import { SlideDeckView } from "./SlideDeckView";
+
+afterEach(cleanup);
+
+const manifest = (sections: EngineManifest["sections"]): EngineManifest => ({
+  content_type: "slide-deck",
+  plan_version_id: "LPV-1",
+  unit: "plan_step",
+  sections,
+});
+
+const step = (id: string, label: string, ...titles: string[]) => ({
+  unit_id: id,
+  label,
+  part: {
+    slides: titles.map((title) => ({
+      title,
+      points: [{ point: `${title} point` }],
+      speaker_notes: `${title} notes for the teacher`,
+    })),
+  },
+});
+
+const deck = manifest([
+  step("s1", "Introduction", "What we learn", "What it builds on"),
+  step("s2", "Core teaching", "The rule"),
+]);
+
+it("flattens the steps' slides in the order they are shown, each knowing its step", () => {
+  expect(slidesOf(deck).map((slide) => [slide.title, slide.step])).toEqual([
+    ["What we learn", "Introduction"],
+    ["What it builds on", "Introduction"],
+    ["The rule", "Core teaching"],
+  ]);
+});
+
+it("shows one slide at a time with its notes, and moves across steps with Next", () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SlideDeckView manifest={deck} />
+    </QueryClientProvider>,
+  );
+
+  expect(screen.getByText("Slide 1 of 3 · Introduction")).toBeTruthy();
+  expect(screen.getByText("What we learn")).toBeTruthy();
+  expect(screen.getByText("What we learn notes for the teacher")).toBeTruthy();
+  expect(screen.queryByText("The rule")).toBeNull();
+
+  fireEvent.click(screen.getByText("Next"));
+  fireEvent.click(screen.getByText("Next"));
+
+  expect(screen.getByText("Slide 3 of 3 · Core teaching")).toBeTruthy();
+  expect(screen.getByText("The rule")).toBeTruthy();
+});
+
+it("says so when the deck has no slides", () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SlideDeckView manifest={manifest([])} />
+    </QueryClientProvider>,
+  );
+
+  expect(screen.getByText("This deck has no slides yet.")).toBeTruthy();
+});

@@ -14,6 +14,7 @@ import { useSpec } from "../hooks/useContent";
 import { ContentItem, EngineManifest, LessonNoteManifest } from "../types";
 import { EngineContentView } from "./EngineContentView";
 import { LessonNoteView } from "./LessonNoteView";
+import { SlideDeckView } from "./SlideDeckView";
 
 /**
  * Engine-built content, in the page the engine's MCP server draws it in. The app draws it from
@@ -83,6 +84,10 @@ export function ContentView({
       );
     case "lesson-note":
       return <LessonNoteContent item={item} />;
+    case "slide-deck":
+      return (
+        <SlideDeckView manifest={item.content as unknown as EngineManifest} />
+      );
     default:
       return <EngineContent item={item} />;
   }
