@@ -14,7 +14,9 @@ A slide is read from the back of a classroom. Put one idea on it.
 - At most five points, each of at most twelve words. Use the numbers of the example, not a
   general statement about numbers.
 - No paragraph, no sentence that runs over a line, nothing the teacher would read out aloud.
-- Mathematics between `$` signs, one expression to a point.
+- Mathematics between `$` signs, one expression to a point. Words are words: put `$` around the
+  mathematics only. Write "Result in cm" as plain text, never as `$\text{Result in cm}$`. A
+  unit or a word inside a formula, such as `$60\text{ cm} \times 8$`, is fine.
 
 What the teacher says, asks and checks for goes in `speaker_notes`: the question to put to the
 class, the slip to watch for, how long to spend. The notes are for the teacher and the slide is
@@ -28,8 +30,10 @@ Look at the kind of step in the lesson plan.
   brings back the idea it builds on.
 - **A core step**: a slide for the rule or idea, a slide for each worked example in the note,
   and a slide of questions for the class to try.
-- **An evaluation step**: the questions the note gives, one to a slide, with the answer in the
-  speaker notes and not on the slide.
+- **An evaluation step**: the questions the note gives, one to a slide. State the question on the
+  slide in a sentence the class can read, such as "Each step is 55 cm. A student walks 7,500
+  steps. Estimate the distance." Never leave only its numbers. Put the answer in the speaker
+  notes and not on the slide.
 
 A worked example is one slide. Show the working one line at a time as points, and put the reason
 for each line in the speaker notes.

@@ -14,6 +14,7 @@ MAX_TITLE_WORDS = 10
 MIN_NOTES_CHARS = 20
 
 _MATHS = re.compile(r"\$[^$]*\$")
+_ONLY_WORDS_IN_MATHS = re.compile(r"^\$\\text\{[^{}$]*\}\$$")
 
 
 def _words(text: str) -> int:
@@ -39,6 +40,10 @@ def _slide_faults(number: int, slide: JsonObject) -> list[str]:
     if len(points) > MAX_POINTS:
         faults.append(f"{where} has {len(points)} points; keep at most {MAX_POINTS}")
     for point in points:
+        if _ONLY_WORDS_IN_MATHS.match(point):
+            faults.append(
+                f"{where}: {point!r} is only words inside $ signs; write it as plain text"
+            )
         if _words(point) > MAX_POINT_WORDS:
             long = f"a point of {_words(point)} words runs past {MAX_POINT_WORDS}"
             faults.append(f"{where}: {long}: {point[:60]!r}")
