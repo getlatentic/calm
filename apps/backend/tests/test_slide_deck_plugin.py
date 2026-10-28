@@ -75,6 +75,7 @@ async def _installed(db: AsyncSession) -> None:
             "runs past 12",
         ),
         ({**SLIDE, "points": [{"point": f"point {n}"} for n in range(6)]}, "6 points"),
+        ({**SLIDE, "points": [{"point": "$\\text{Result in cm}$"}]}, "only words inside $ signs"),
         ({**SLIDE, "speaker_notes": "Ask."}, "needs speaker notes"),
         ({**SLIDE, "title": " ".join(["word"] * 11)}, "the title runs past 10"),
         ({"title": "Empty", "speaker_notes": SLIDE["speaker_notes"]}, "shows nothing"),
@@ -91,6 +92,18 @@ async def test_a_slide_the_class_cannot_read_is_sent_back_to_the_writer(
         await engine_over(db, writer).build(Request(type="slide-deck", plan_version_id=PLAN))
 
     assert told in str(sent_back.value)
+
+
+@pytest.mark.asyncio
+async def test_a_unit_inside_a_formula_is_not_words_in_maths(db: AsyncSession) -> None:
+    await _installed(db)
+    deck = {"slides": [{**SLIDE, "points": [{"point": "$60\\text{ cm} \\times 8$"}]}]}
+
+    built = await engine_over(db, ScriptedWriter({"s1": [deck], "s2": [deck]})).build(
+        Request(type="slide-deck", plan_version_id=PLAN)
+    )
+
+    assert built.saved_as
 
 
 @pytest.mark.asyncio
