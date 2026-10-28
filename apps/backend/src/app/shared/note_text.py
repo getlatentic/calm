@@ -60,3 +60,8 @@ def text_chars(value: JsonValue) -> int:
 def states_false_size_rule(text: str) -> bool:
     """A rule that the larger unit name or leading digit makes the larger number, which is false."""
     return _FALSE_SIZE_RULE.search(text) is not None
+
+
+def question_stem(question: object) -> str:
+    """A question as it is compared with another: case and spacing do not tell two apart."""
+    return " ".join(str(question).lower().split())

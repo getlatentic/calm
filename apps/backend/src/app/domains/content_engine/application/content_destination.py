@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,6 +14,9 @@ from app.domains.content_engine.application.drafting_ports import ContentStore
 from app.domains.content_engine.domain.draft import Draft, DraftError
 from app.shared.json_types import JsonObject
 
+#: What a draft of one type must satisfy to be saved, as the lines it still needs to fix.
+Check = Callable[[AsyncSession, Draft], Awaitable[list[str]]]
+
 
 class ContentDestination:
     """Engine types: the draft's sections are the content, stored as they were written."""
@@ -21,7 +24,7 @@ class ContentDestination:
     def __init__(
         self,
         content: ContentStore,
-        checks: Mapping[str, Callable[[Draft], list[str]]] | None = None,
+        checks: Mapping[str, Check] | None = None,
     ) -> None:
         """``checks`` names, by type slug, what a draft of that type must satisfy to be saved."""
         self._content = content
@@ -29,7 +32,7 @@ class ContentDestination:
 
     async def issues(self, db: AsyncSession, draft: Draft) -> list[str]:
         check = self._checks.get(draft.type)
-        return check(draft) if check is not None else []
+        return await check(db, draft) if check is not None else []
 
     def preview(self, draft: Draft) -> JsonObject:
         return {"content_type": draft.type, "sections": draft.sections()}

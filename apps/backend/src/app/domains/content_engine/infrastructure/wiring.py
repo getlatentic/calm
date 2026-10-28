@@ -15,7 +15,7 @@ from app.domains.content_engine.application.content_destination import ContentDe
 from app.domains.content_engine.application.drafting import DraftingService
 from app.domains.content_engine.application.lesson_note_destination import LessonNoteDestination
 from app.domains.content_engine.application.plan_destination import PlanDestination
-from app.domains.content_engine.application.slide_deck_checks import slide_deck_issues
+from app.domains.content_engine.application.slide_deck_checks import slide_deck_checks
 from app.domains.content_engine.infrastructure.class_test_destination import ClassTestDestination
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.drafts import SqlAlchemyDrafts
@@ -34,10 +34,11 @@ from app.domains.content_engine.infrastructure.revision_note_destination import 
 def build_drafting_service() -> DraftingService:
     content, planning = SqlAlchemyEngineContent(), LessonPlanning()
     learner_pack = build_engine_learner_pack()
+    lessons = SqlAlchemyLessons()
     return DraftingService(
         catalogue=build_content_catalogue(),
         drafts=SqlAlchemyDrafts(),
-        lessons=SqlAlchemyLessons(),
+        lessons=lessons,
         planning=planning,
         content=content,
         destinations={
@@ -48,7 +49,7 @@ def build_drafting_service() -> DraftingService:
                 ClassTestMaterials(), ApprovedLessonNoteText(), DspyItemReader()
             ),
         },
-        engine_destination=ContentDestination(content, {"slide-deck": slide_deck_issues}),
+        engine_destination=ContentDestination(content, {"slide-deck": slide_deck_checks(lessons)}),
         drawings=TexDrawings(),
         learners=LessonLearners(learner_pack),
         learner_destinations={

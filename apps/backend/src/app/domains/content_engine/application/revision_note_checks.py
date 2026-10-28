@@ -12,6 +12,7 @@ from app.shared.json_types import JsonObject
 from app.shared.note_text import (
     FALSE_SIZE_RULE_FIX,
     corrects_itself,
+    question_stem,
     states_false_size_rule,
     text_chars,
 )
@@ -24,10 +25,6 @@ MIN_PRACTICE_QUESTIONS = 3
 def _items(part: JsonObject, name: str) -> list[JsonObject]:
     value = part.get(name)
     return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
-
-
-def _stem(question: object) -> str:
-    return " ".join(str(question).lower().split())
 
 
 def _faults(part: JsonObject) -> list[str]:
@@ -46,10 +43,10 @@ def _faults(part: JsonObject) -> list[str]:
             f"give at least {MIN_PRACTICE_QUESTIONS} practice questions, each with its answer "
             "and a worked solution where the answer alone would not show the method"
         )
-    if len({_stem(question) for question in questions}) < len(questions):
+    if len({question_stem(question) for question in questions}) < len(questions):
         faults.append("two practice questions are the same; vary what each one asks")
-    problems = {_stem(item.get("problem")) for item in _items(part, "worked_examples")}
-    if any(_stem(question) in problems for question in questions):
+    problems = {question_stem(item.get("problem")) for item in _items(part, "worked_examples")}
+    if any(question_stem(question) in problems for question in questions):
         faults.append(
             "a practice question is a worked example again; change its numbers or what it asks"
         )

@@ -74,7 +74,14 @@ async def test_a_drafted_note_is_stored_as_a_lesson_note_with_a_markdown_section
         ],
         "on_the_board": "Same denominator: add the numerators, keep the denominator.",
     }
-    writer = ScriptedWriter({"s1": [step], "s2": [step]})
+    second = {
+        **step,
+        "questions_for_the_class": [
+            {"question": "What is 3/8 + 2/8?", "expected_answer": "5/8"},
+            {"question": "What is 2/5 + 1/5?", "expected_answer": "3/5"},
+        ],
+    }
+    writer = ScriptedWriter({"s1": [step], "s2": [second]})
 
     built = await engine_over(db, writer).build(Request(type=NOTE, plan_version_id=PLAN))
 
@@ -98,6 +105,7 @@ async def test_a_drafted_note_is_stored_as_a_lesson_note_with_a_markdown_section
         ("no_second_thoughts", True),
         ("size_rule_correct", True),
         ("rounding_correct", True),
+        ("distinct_questions", True),
     ]
 
 
