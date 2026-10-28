@@ -1,0 +1,77 @@
+"""Text with LaTeX maths between $ signs, as plain text a slide program shows and lets you edit."""
+
+from __future__ import annotations
+
+import re
+
+_MATHS = re.compile(r"(?<!\\)\$\$(.+?)(?<!\\)\$\$|(?<!\\)\$(.+?)(?<!\\)\$", re.DOTALL)
+_DEGREE = re.compile(r"\^\s*(?:\\circ|\{\\circ\})")
+_SYMBOLS = {
+    r"\times": " × ",
+    r"\div": " ÷ ",
+    r"\cdot": "·",
+    r"\approx": " ≈ ",
+    r"\neq": " ≠ ",
+    r"\leq": " ≤ ",
+    r"\le": " ≤ ",
+    r"\geq": " ≥ ",
+    r"\ge": " ≥ ",
+    r"\pm": "±",
+    r"\pi": "π",
+    r"\circ": "°",
+    r"\degree": "°",
+    r"\%": "%",
+    r"\$": "$",
+    r"\rightarrow": " → ",
+    r"\to": " → ",
+    r"\Rightarrow": " ⇒ ",
+    r"\therefore": "∴",
+    r"\ldots": "…",
+    r"\dots": "…",
+    r"\quad": "  ",
+    r"\qquad": "    ",
+    r"\,": " ",
+    r"\;": " ",
+    r"\:": " ",
+    r"\!": "",
+    r"\ ": " ",
+}
+_SUPERSCRIPTS = str.maketrans("0123456789+-n", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ")
+_SUBSCRIPTS = str.maketrans("0123456789+-", "₀₁₂₃₄₅₆₇₈₉₊₋")
+_WORDS = re.compile(r"\\(?:text|textbf|mathrm|mathbf|operatorname|mbox)\s*\{([^{}]*)\}")
+_FRACTION = re.compile(r"\\d?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}")
+_ROOT = re.compile(r"\\sqrt\s*\{([^{}]*)\}")
+_POWER = re.compile(r"\^\s*(?:\{([^{}]*)\}|(\w))")
+_INDEX = re.compile(r"_\s*(?:\{([^{}]*)\}|(\w))")
+#: Longest first, so \le does not take the front of \leq.
+_COMMANDS: list[str] = sorted(_SYMBOLS, key=lambda name: -len(name))
+_SYMBOL = re.compile("|".join(re.escape(name) + r"(?![A-Za-z])" for name in _COMMANDS))
+_LEFTOVER_COMMAND = re.compile(r"\\([A-Za-z]+)")
+
+
+def _maths(expression: str) -> str:
+    text = _DEGREE.sub("°", _WORDS.sub(r"\1", expression))
+    text = _FRACTION.sub(r"(\1)/(\2)", text)
+    text = _ROOT.sub(r"√(\1)", text)
+    text = _SYMBOL.sub(lambda found: _SYMBOLS[found.group(0)], text)
+    text = _POWER.sub(lambda found: _raised(found.group(1) or found.group(2)), text)
+    text = _INDEX.sub(lambda found: _lowered(found.group(1) or found.group(2)), text)
+    text = text.replace("{,}", ",").replace("{", "").replace("}", "")
+    text = _LEFTOVER_COMMAND.sub(r"\1", text)
+    return re.sub(r"[ \t]{2,}", " ", text).strip()
+
+
+def _raised(written: str) -> str:
+    return (
+        written.translate(_SUPERSCRIPTS) if re.fullmatch(r"[0-9+\-n]+", written) else f"^{written}"
+    )
+
+
+def _lowered(written: str) -> str:
+    return written.translate(_SUBSCRIPTS) if re.fullmatch(r"[0-9+\-]+", written) else f"_{written}"
+
+
+def plain_maths(text: str) -> str:
+    """The text with each $…$ span written in symbols and plain letters."""
+    typeset = _MATHS.sub(lambda found: _maths(found.group(1) or found.group(2)), text)
+    return typeset.replace("\\$", "$")
