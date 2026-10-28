@@ -159,7 +159,7 @@ def first_error(log: list[str]) -> str:
         reading = next(
             (
                 read["text"].strip()
-                for read in map(_READING.match, log[index + 1 : index + 12])
+                for read in (_READING.match(text) for text in log[index + 1 : index + 12])
                 if read
             ),
             "",

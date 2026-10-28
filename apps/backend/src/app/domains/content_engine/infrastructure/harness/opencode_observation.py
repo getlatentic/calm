@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 
-from app.shared.json_types import JsonObject
+from app.shared.json_types import JsonObject, JsonValue
 
 #: The longest an observation is, in characters.
 _LONGEST = 220
@@ -46,7 +46,7 @@ def _draft_state(result: JsonObject, *, opening: bool) -> str | None:
     return "Every part is written and the checks pass"
 
 
-def _where(matches: object) -> str:
+def _where(matches: JsonValue) -> str:
     """Where the first match of a text search is, said as a person would."""
     first = matches[0] if isinstance(matches, list) and matches else None
     if not isinstance(first, dict):

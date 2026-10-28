@@ -19,7 +19,7 @@ from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas i
     ReviewPackSection,
 )
 from app.domains.content_engine.domain.draft import DraftError
-from app.shared.json_types import JsonObject
+from app.shared.json_types import JsonObject, JsonValue
 
 
 def _section(section: ReviewPackSection) -> JsonObject:
@@ -47,7 +47,7 @@ class LessonLearners:
         work = await self._work(db, plan_version_id, student_id)
         least = PERSONALISED_REVIEW_PACK_POLICY.personalisation.min_marked_questions
         signals = work.learner.signals
-        objectives: list[JsonObject] = []
+        objectives: list[JsonValue] = []
         for base in work.base_sections:
             objective = base.lesson_objective_id
             state = work.learner.states.get(objective)

@@ -58,12 +58,14 @@ def _item(question: JsonObject) -> DiagnosticMCQItem:
     for entry in distractors if isinstance(distractors, list) else []:
         if isinstance(entry, dict):
             codes[str(entry.get("option"))] = str(entry.get("misconception_code", "")).strip()
-    return DiagnosticMCQItem(
-        stem=str(question.get("stem", "")).strip(),
-        options=options,
-        correct_option=str(question.get("correct_option", "")).strip(),
-        distractor_misconceptions=codes,
-        difficulty=question.get("difficulty"),  # type: ignore[arg-type]
+    return DiagnosticMCQItem.model_validate(
+        {
+            "stem": str(question.get("stem", "")).strip(),
+            "options": options,
+            "correct_option": str(question.get("correct_option", "")).strip(),
+            "distractor_misconceptions": codes,
+            "difficulty": question.get("difficulty"),
+        }
     )
 
 
@@ -180,9 +182,9 @@ class ClassTestDestination:
             record = await self._materials.ensure(
                 db, plan_version_id=plan_version_id, source="generated"
             )
-            record.artefact_refs = {**(record.artefact_refs or {}), **refs}  # type: ignore[attr-defined]
+            record.artefact_refs = {**(record.artefact_refs or {}), **refs}
             await db.commit()
-            return str(record.artefact_id)  # type: ignore[attr-defined]
+            return str(record.artefact_id)
 
         return await run_with_deadlock_retry(db, persist)
 
