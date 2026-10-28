@@ -3,6 +3,7 @@ import { useSearchParams, useRouter } from "@/shared/router";
 import { Link } from "@/shared/router";
 
 import { Button } from "@/shared/components/ui/Button";
+import { saveBlob } from "@/shared/lib/saveBlob";
 import { ReviewNoteReader } from "@/shared/components/renderer/ReviewNoteReader";
 
 import { ReviewNoteInsight } from "@/features/student/components/ReviewNoteInsight";
@@ -20,16 +21,6 @@ function noteMeta(manifest: ReviewNoteManifest): string {
   ]
     .filter(Boolean)
     .join(" · ");
-}
-
-/** Trigger a browser download of a PDF blob. */
-function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
 }
 
 /**
@@ -67,7 +58,7 @@ export function StudentReviewNotePage() {
     setDownloadError(false);
     try {
       const { blob, filename } = await fetchReviewNotePdf(artefactId);
-      downloadBlob(blob, filename);
+      saveBlob(blob, filename);
     } catch {
       setDownloadError(true);
     } finally {

@@ -41,6 +41,7 @@ dependencies = [
     "langchain-openai>=1.5.2,<1.6",
     "openai>=2.45,<3",
     "agent-client-protocol==0.12.1",
+    "python-pptx>=1.0.2",
 ]
 
 [dependency-groups]

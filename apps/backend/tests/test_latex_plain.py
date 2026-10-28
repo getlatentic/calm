@@ -1,0 +1,29 @@
+"""Maths between $ signs becomes plain text a slide program can show and edit."""
+
+from __future__ import annotations
+
+import pytest
+
+from app.shared.latex_plain import plain_maths
+
+
+@pytest.mark.parametrize(
+    ("written", "plain"),
+    [
+        (r"$60\text{ cm} \times 8,315\text{ steps}$", "60 cm × 8,315 steps"),
+        (r"$\approx 60 \times 8,000 = 480,000\text{ cm}$", "≈ 60 × 8,000 = 480,000 cm"),
+        (r"$480,000\text{ cm} ÷ 100 = 4,800\text{ m}$", "480,000 cm ÷ 100 = 4,800 m"),
+        (r"$7{,}500\text{ steps}$", "7,500 steps"),
+        (r"$\frac{3}{4}$ of a pizza", "(3)/(4) of a pizza"),
+        (r"Area is $\pi r^2$", "Area is π r²"),
+        (r"$x^{10}$ and $a_1$", "x¹⁰ and a₁"),
+        (r"$\sqrt{49} = 7$", "√(49) = 7"),
+        (r"$180^\circ$", "180°"),
+        (r"$\text{Convert cm to m (÷100)}$", "Convert cm to m (÷100)"),
+        (r"$\unknown{3}$", "unknown3"),
+        ("no maths here", "no maths here"),
+        (r"Costs \$5 not $5\times 2$", "Costs $5 not 5 × 2"),
+    ],
+)
+def test_maths_is_written_in_symbols_and_plain_letters(written: str, plain: str) -> None:
+    assert plain_maths(written) == plain
