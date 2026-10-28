@@ -7,6 +7,7 @@ lookup and the plan's saving are in memory, as in the plan import tests.
 from __future__ import annotations
 
 import copy
+import json
 from pathlib import Path
 
 import pytest
@@ -126,6 +127,30 @@ async def test_a_reference_to_a_source_the_lesson_lacks_stops_a_plan_the_app_wri
 
     with pytest.raises(EngineIncompleteError, match="names no source this lesson has"):
         await _engine(db, InMemoryPlanning(), writer).build(Request(PLAN_TYPE, session_id=LESSON))
+
+
+def _stating(rounding: str) -> dict[str, JsonObject]:
+    """The fraction plan with a rounding in the core step's own words."""
+    return json.loads(json.dumps(SECTIONS).replace('"Add the numerators."', f'"{rounding}"'))
+
+
+async def test_a_wrong_rounding_stops_a_plan_the_app_writes(db: AsyncSession) -> None:
+    await seed_types(db)
+    writer = _Writer(_stating("Round 7,500 to 7,000 for a quick estimate."))
+
+    with pytest.raises(EngineIncompleteError, match="7,500 rounds to 8,000"):
+        await _engine(db, InMemoryPlanning(), writer).build(Request(PLAN_TYPE, session_id=LESSON))
+
+
+async def test_a_teachers_own_document_keeps_a_rounding_it_states(db: AsyncSession) -> None:
+    await seed_types(db)
+    planning = InMemoryPlanning()
+
+    await _engine(db, planning, _Writer(_stating("Round 7,500 to 7,000."))).build(
+        Request(PLAN_TYPE, session_id=LESSON, source=DOCUMENT)
+    )
+
+    assert len(planning.saved) == 1
 
 
 async def test_a_teachers_own_document_keeps_the_references_it_names(db: AsyncSession) -> None:
