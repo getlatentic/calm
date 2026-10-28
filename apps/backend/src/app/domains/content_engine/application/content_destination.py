@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.domain.specification import (
@@ -16,11 +18,18 @@ from app.shared.json_types import JsonObject
 class ContentDestination:
     """Engine types: the draft's sections are the content, stored as they were written."""
 
-    def __init__(self, content: ContentStore) -> None:
+    def __init__(
+        self,
+        content: ContentStore,
+        checks: Mapping[str, Callable[[Draft], list[str]]] | None = None,
+    ) -> None:
+        """``checks`` names, by type slug, what a draft of that type must satisfy to be saved."""
         self._content = content
+        self._checks = checks or {}
 
     async def issues(self, db: AsyncSession, draft: Draft) -> list[str]:
-        return []
+        check = self._checks.get(draft.type)
+        return check(draft) if check is not None else []
 
     def preview(self, draft: Draft) -> JsonObject:
         return {"content_type": draft.type, "sections": draft.sections()}

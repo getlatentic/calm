@@ -12,7 +12,7 @@ from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.plugins.reader import folder_digest, read_plugin
-from app.domains.content_engine.infrastructure.engine import Request
+from app.domains.content_engine.infrastructure.engine import EngineIncompleteError, Request
 from tests.content_engine_support import PLAN, ScriptedWriter, engine_over, seed_lesson
 
 PLUGIN = Path(__file__).parents[3] / "plugins" / "slide-deck"
@@ -55,3 +55,52 @@ async def test_installed_it_builds_a_deck_that_is_saved_as_content(db: AsyncSess
     record = await SqlAlchemyContentRecords().get(db, built.saved_as)
     assert record is not None
     assert [s["part"] for s in record.manifest["sections"]] == [deck, deck]
+
+
+async def _installed(db: AsyncSession) -> None:
+    await seed_lesson(db)
+    plugin, _ = read_plugin(PLUGIN)
+    assert plugin is not None
+    await PluginInstaller(build_content_catalogue(), SqlAlchemyPlugins()).install(
+        db, plugin, folder_digest(PLUGIN), "Researcher"
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("slide", "told"),
+    [
+        (
+            {**SLIDE, "points": [{"point": " ".join(["word"] * 13)}]},
+            "runs past 12",
+        ),
+        ({**SLIDE, "points": [{"point": f"point {n}"} for n in range(6)]}, "6 points"),
+        ({**SLIDE, "speaker_notes": "Ask."}, "needs speaker notes"),
+        ({**SLIDE, "title": " ".join(["word"] * 11)}, "the title runs past 10"),
+        ({"title": "Empty", "speaker_notes": SLIDE["speaker_notes"]}, "shows nothing"),
+    ],
+)
+async def test_a_slide_the_class_cannot_read_is_sent_back_to_the_writer(
+    db: AsyncSession, slide: dict[str, object], told: str
+) -> None:
+    await _installed(db)
+    good, bad = {"slides": [SLIDE]}, {"slides": [slide]}
+    writer = ScriptedWriter({"s1": [bad], "s2": [good]})
+
+    with pytest.raises(EngineIncompleteError) as sent_back:
+        await engine_over(db, writer).build(Request(type="slide-deck", plan_version_id=PLAN))
+
+    assert told in str(sent_back.value)
+
+
+@pytest.mark.asyncio
+async def test_a_formula_counts_as_one_word_on_a_slide(db: AsyncSession) -> None:
+    await _installed(db)
+    formula = "Add $\\frac{1}{4} + \\frac{2}{4} + \\frac{3}{4} + \\frac{4}{4}$ now"
+    deck = {"slides": [{**SLIDE, "points": [{"point": formula}]}]}
+
+    built = await engine_over(db, ScriptedWriter({"s1": [deck], "s2": [deck]})).build(
+        Request(type="slide-deck", plan_version_id=PLAN)
+    )
+
+    assert built.saved_as
