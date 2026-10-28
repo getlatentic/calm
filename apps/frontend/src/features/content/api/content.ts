@@ -1,4 +1,4 @@
-import { apiFetch } from "@/shared/api/client";
+import { apiFetch, apiFetchBlob } from "@/shared/api/client";
 import type { JobAccepted } from "@/shared/api/jobs";
 
 import {
@@ -143,4 +143,15 @@ export const approveLessonPlan = async (
     );
   }
   return approveContent(plan.id, plan.version);
+};
+
+/** A slide deck as a PowerPoint file, with the name the server gave it. */
+export const downloadSlideDeck = async (
+  contentId: string,
+): Promise<{ blob: Blob; filename: string }> => {
+  const { blob, response } = await apiFetchBlob(`${id(contentId)}/slides.pptx`);
+  const named = /filename="?([^"]+)"?/.exec(
+    response.headers.get("content-disposition") ?? "",
+  );
+  return { blob, filename: named?.[1] ?? `${contentId}.pptx` };
 };

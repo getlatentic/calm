@@ -303,7 +303,7 @@ async def find_content(
     return [_summary(record) for record in records]
 
 
-async def _owned_record(actor: Actor, db: AsyncSession, content_id: str) -> ContentRecord:
+async def owned_record(actor: Actor, db: AsyncSession, content_id: str) -> ContentRecord:
     try:
         record = await build_content_service().record(db, content_id)
     except ContentError as error:
@@ -318,7 +318,7 @@ async def get_content(
     actor: Actor = Depends(requires(obj="content:*", act="read")),
     db: AsyncSession = Depends(get_db),
 ) -> ContentResponse:
-    await _owned_record(actor, db, content_id)
+    await owned_record(actor, db, content_id)
     return _item(await build_content_service().get(db, content_id))
 
 
@@ -330,7 +330,7 @@ async def revise_content(
     db: AsyncSession = Depends(get_db),
 ) -> RevisionResponse:
     """Revise it with the teacher's feedback. It goes back to pending review."""
-    await _owned_record(actor, db, content_id)
+    await owned_record(actor, db, content_id)
     try:
         revision = await build_content_service().revise(
             db,
@@ -350,7 +350,7 @@ async def list_revisions(
     actor: Actor = Depends(requires(obj="content:*", act="read")),
     db: AsyncSession = Depends(get_db),
 ) -> list[RevisionResponse]:
-    await _owned_record(actor, db, content_id)
+    await owned_record(actor, db, content_id)
     return [_revision(r) for r in await build_content_service().revisions(db, content_id)]
 
 
@@ -362,7 +362,7 @@ async def approve_content(
     db: AsyncSession = Depends(get_db),
 ) -> ContentResponse:
     """Approve the version the teacher reviewed. A class test is then sent to its students."""
-    await _owned_record(actor, db, content_id)
+    await owned_record(actor, db, content_id)
     try:
         item = await build_content_service().approve(
             db,
@@ -383,7 +383,7 @@ async def reject_content(
     db: AsyncSession = Depends(get_db),
 ) -> ContentResponse:
     """Reject the pending version the teacher reviewed, or withdraw an approved one."""
-    await _owned_record(actor, db, content_id)
+    await owned_record(actor, db, content_id)
     try:
         item = await build_content_service().reject(
             db,
@@ -403,5 +403,5 @@ async def list_approvals(
     actor: Actor = Depends(requires(obj="content:*", act="read")),
     db: AsyncSession = Depends(get_db),
 ) -> list[ApprovalResponse]:
-    await _owned_record(actor, db, content_id)
+    await owned_record(actor, db, content_id)
     return [_approval(a) for a in await build_content_service().approvals(db, content_id)]
