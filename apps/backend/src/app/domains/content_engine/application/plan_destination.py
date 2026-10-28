@@ -8,6 +8,8 @@ spec's requirements.
 
 from __future__ import annotations
 
+import json
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.domain.parts import Unit
@@ -22,6 +24,7 @@ from app.domains.content_engine.application.planning_ports import Planning, Plan
 from app.domains.content_engine.domain.draft import Draft, DraftError
 from app.domains.content_engine.domain.lesson import LESSON_UNIT_ID
 from app.shared.json_types import JsonObject
+from app.shared.rounding_text import wrong_roundings
 
 
 def _assembled(draft: Draft) -> AssembledPlan:
@@ -56,7 +59,10 @@ class PlanDestination:
         found = await self._planning.issues(
             db, _session(draft), plan.content, strict=not draft.source
         )
-        return issue_lines(found, plan.places)
+        lines = issue_lines(found, plan.places)
+        if draft.source:
+            return lines
+        return [*lines, *wrong_roundings(json.dumps(plan.content, ensure_ascii=False))]
 
     async def _unchanged(self, db: AsyncSession, draft: Draft) -> bool:
         """Whether a draft that revises a plan holds the plan as it stands, part for part."""
