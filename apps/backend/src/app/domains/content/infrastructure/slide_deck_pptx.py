@@ -59,17 +59,34 @@ def _text(value: JsonValue | None) -> str:
     return value.strip() if isinstance(value, str) else ""
 
 
+def _cover(content: JsonObject) -> DeckSlide | None:
+    """The deck's cover slide, which the app set when it saved the deck; older decks have none."""
+    cover = content.get("cover")
+    if not isinstance(cover, dict) or not (title := _text(cover.get("title"))):
+        return None
+    subtitle = _text(cover.get("subtitle"))
+    objectives = [o for item in cover.get("objectives") or [] if (o := _text(item))]
+    notes = "\n".join(["Objectives:", *(f"- {objective}" for objective in objectives)])
+    return DeckSlide(title, [subtitle] if subtitle else [], None, notes if objectives else "")
+
+
 def deck_slides(content: JsonObject) -> list[DeckSlide]:
-    """Every slide of a stored deck in the order shown: each step's slides, step after step."""
+    """The cover, then every slide of a stored deck in the order shown, step after step."""
+    cover = _cover(content)
     return [
-        DeckSlide(
-            title=_text(slide.get("title")),
-            points=[p for entry in _rows(slide.get("points")) if (p := _text(entry.get("point")))],
-            figure=_text(slide.get("figure")) or None,
-            notes=_text(slide.get("speaker_notes")),
-        )
-        for section in _rows(content.get("sections"))
-        for slide in _rows(_part(section).get("slides"))
+        *([cover] if cover else []),
+        *(
+            DeckSlide(
+                title=_text(slide.get("title")),
+                points=[
+                    p for entry in _rows(slide.get("points")) if (p := _text(entry.get("point")))
+                ],
+                figure=_text(slide.get("figure")) or None,
+                notes=_text(slide.get("speaker_notes")),
+            )
+            for section in _rows(content.get("sections"))
+            for slide in _rows(_part(section).get("slides"))
+        ),
     ]
 
 

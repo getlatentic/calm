@@ -37,6 +37,7 @@ def test_the_slide_deck_plugin_is_valid_and_writes_slides_for_each_plan_step() -
     assert [part.name for part in plugin.spec.parts.fields] == ["slides"]
     assert [skill.slug for skill in plugin.skills] == ["writing-lesson-slides"]
     assert all(skill.instructions for skill in plugin.skills)
+    assert [file.path for file in plugin.skills[0].files] == ["references/drawings.md"]
 
 
 @pytest.mark.asyncio
@@ -55,6 +56,11 @@ async def test_installed_it_builds_a_deck_that_is_saved_as_content(db: AsyncSess
     record = await SqlAlchemyContentRecords().get(db, built.saved_as)
     assert record is not None
     assert [s["part"] for s in record.manifest["sections"]] == [deck, deck]
+    assert record.manifest["cover"] == {
+        "title": "Adding fractions",
+        "subtitle": "Mathematics · JSS1 · Fractions",
+        "objectives": ["Add fractions with a common denominator"],
+    }
 
 
 async def _installed(db: AsyncSession) -> None:

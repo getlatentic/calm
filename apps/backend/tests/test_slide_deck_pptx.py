@@ -51,6 +51,26 @@ DECK: JsonObject = {
 }
 
 
+def test_a_deck_with_a_cover_starts_with_it_and_the_objectives_are_its_notes() -> None:
+    covered = {
+        **DECK,
+        "cover": {
+            "title": "Estimating distances",
+            "subtitle": "Mathematics · JSS1",
+            "objectives": ["Estimate a distance from steps", "Convert cm to km"],
+        },
+    }
+
+    cover = deck_slides(covered)[0]
+    slide = list(_opened(covered).slides)[0]
+
+    assert (cover.title, cover.points) == ("Estimating distances", ["Mathematics · JSS1"])
+    assert slide.notes_slide.notes_text_frame.text == (
+        "Objectives:\n• Estimate a distance from steps\n• Convert cm to km"
+    )
+    assert len(deck_slides(covered)) == len(deck_slides(DECK)) + 1
+
+
 def test_the_slides_of_a_deck_are_read_step_after_step() -> None:
     slides = deck_slides(DECK)
 

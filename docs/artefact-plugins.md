@@ -101,7 +101,7 @@ The `plugins/` folder holds the engine types the app ships. Each has one entry s
 | `revision-note-learner-writer` | A generator for one learner's revision note: it adapts the approved class note to what the learner's marked work showed. Learner level only, on the revision note. | `lesson_objective` |
 | `revision-note-writer` | A generator for the built-in class revision note, with the same sections and skill. It adds no type. | `lesson_objective` |
 | `lesson-plan-engine` | A lesson plan: the lesson's own part, then one section for each curriculum objective. | `curriculum_objective` |
-| `slide-deck` | The slides for one lesson step, to show the class: a title and at most five short points on each, with the teacher's words in speaker notes. Written from the lesson plan and the approved lesson note. `GET /content/{id}/slides.pptx` saves the deck as a PowerPoint file, with the points and notes as editable text and each drawing as a picture. | `plan_step` |
+| `slide-deck` | The slides for one lesson step, to show the class: a title and at most five short points on each, with the teacher's words in speaker notes. Written from the lesson plan and the approved lesson note, with a picture where it teaches better than words. The app sets the deck's cover, from the lesson's title and objectives. `GET /content/{id}/slides.pptx` saves the deck as a PowerPoint file, with the points and notes as editable text and each drawing as a picture. | `plan_step` |
 
 An engine type saves its content under its own type. `lesson-plan-engine` does not save a plan version. The built-in `lesson-plan` type, which the engine also drafts, does.
 

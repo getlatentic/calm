@@ -181,6 +181,8 @@ export type EngineManifest = {
   plan_version_id: string;
   unit: Unit;
   sections: EngineSection[];
+  /** A slide deck's cover, set by the app when it saved the deck; older decks have none. */
+  cover?: { title: string; subtitle: string; objectives: string[] };
 };
 
 export type EngineSection = {
