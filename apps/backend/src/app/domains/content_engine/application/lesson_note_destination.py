@@ -25,10 +25,11 @@ from app.shared.note_text import (
     text_chars,
     without_record_ids,
 )
+from app.shared.rounding_text import wrong_roundings
 
 #: The least text a step's note holds. The shortest steps of the pipeline's own notes run to 400.
 MIN_NOTE_CHARS = 300
-HELD_CHECKS = ("note_substance", "no_second_thoughts", "size_rule_correct")
+HELD_CHECKS = ("note_substance", "no_second_thoughts", "size_rule_correct", "rounding_correct")
 
 
 def _sections(draft: Draft, schema: PartSchema) -> list[NoteSection]:
@@ -60,6 +61,7 @@ def _faults(part: JsonObject) -> list[str]:
         )
     if states_false_size_rule(text):
         faults.append(FALSE_SIZE_RULE_FIX)
+    faults.extend(wrong_roundings(text))
     return faults
 
 
