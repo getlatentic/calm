@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.content_engine.application.content_destination import Extras
 from app.domains.content_engine.application.drafting_ports import Lessons
 from app.domains.content_engine.domain.draft import Draft
-from app.shared.json_types import JsonObject
+from app.shared.json_types import JsonObject, JsonValue
 
 
 def slide_deck_cover(lessons: Lessons) -> Extras:
@@ -26,7 +26,7 @@ def slide_deck_cover(lessons: Lessons) -> Extras:
             for part in (plan.subject, plan.grade, plan.topic)
             if part and part.casefold() != plan.title.casefold()
         )
-        objectives = [
+        objectives: list[JsonValue] = [
             objective.objective_text
             for objective in plan.lesson_plan_objectives
             if objective.objective_text

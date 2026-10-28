@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from app.domains.artefacts.core.domain.parts import Unit
 from app.domains.content_engine.application.note_across_steps import repeated_questions
+from app.domains.content_engine.application.rounding_taught import rounding_taught
 from app.domains.content_engine.domain.draft import Draft
 from app.domains.content_engine.domain.lesson import LessonUnit
 from app.shared.json_types import JsonObject
@@ -76,3 +77,58 @@ def test_the_same_question_twice_in_one_step_or_distinct_questions_is_not_repeat
     draft = _draft("lesson-note", core1=_asking("Q one", "Q one"), evaluation=_asking("Q two"))
 
     assert repeated_questions(draft) == []
+
+
+def _worked(*lines: str) -> JsonObject:
+    return {
+        "worked_examples": [
+            {
+                "problem": "A step is 60 cm; 8,000 steps. Estimate the distance.",
+                "solution": [{"working": line, "commentary": "c"} for line in lines],
+                "answer": "x",
+            }
+        ]
+    }
+
+
+def test_a_note_that_asks_for_an_estimate_with_no_rounding_shown_or_practised_is_sent_back() -> (
+    None
+):
+    draft = _draft(
+        "lesson-note",
+        core1={
+            **_worked("$0.6 \\times 8000 = 4800$ m", "$4800$ m $= 4.8$ km"),
+            **_asking("Find 0.6 x 4000 m"),
+        },
+        evaluation=_asking("A step is 60 cm; 8,315 steps. Approximately how far is the school?"),
+    )
+
+    issues = rounding_taught(draft)
+
+    assert [issue.split(":")[0] for issue in issues] == ["core1", "core1"]
+    assert "no worked example shows it" in issues[0]
+    assert "no question before it practises" in issues[1]
+
+
+def test_rounding_shown_in_a_worked_example_and_practised_before_the_evaluation_passes() -> None:
+    draft = _draft(
+        "lesson-note",
+        core1={
+            **_worked("$4.8$ km $\\approx 5$ km", "round to the nearest kilometre"),
+            **_asking("Estimate 70 cm x 8,000 steps, rounding to the nearest km."),
+        },
+        evaluation=_asking("A step is 60 cm; 8,315 steps. Approximately how far is the school?"),
+    )
+
+    assert rounding_taught(draft) == []
+
+
+def test_a_note_that_never_asks_for_rounding_needs_none_and_an_unfinished_draft_is_not_judged() -> (
+    None
+):
+    plain = _draft("lesson-note", core1=_asking("What is 1/4 + 2/4?"), evaluation=_asking("Q"))
+    unfinished = _draft("lesson-note", core1=_asking("Estimate 4.8 km."), evaluation=_asking("Q"))
+    del unfinished.parts["evaluation"]
+
+    assert rounding_taught(plain) == []
+    assert rounding_taught(unfinished) == []
