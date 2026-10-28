@@ -3,7 +3,12 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.content_engine.application.content_destination import Check
+from app.domains.content_engine.application.drafting_ports import Lessons
 from app.domains.content_engine.domain.draft import Draft
 from app.shared.json_types import JsonObject, JsonValue
 
@@ -15,6 +20,7 @@ MIN_NOTES_CHARS = 20
 
 _MATHS = re.compile(r"\$[^$]*\$")
 _ONLY_WORDS_IN_MATHS = re.compile(r"^\$\\text\{[^{}$]*\}\$$")
+_DRAWING = re.compile(r"\\begin\{tikzpicture\}.*?\\end\{tikzpicture\}", re.DOTALL)
 
 
 def _words(text: str) -> int:
@@ -68,3 +74,42 @@ def slide_deck_issues(draft: Draft) -> list[str]:
         for number, slide in enumerate(slides, start=1):
             issues += [f"{unit.unit_id}: {fault}" for fault in _slide_faults(number, slide)]
     return issues
+
+
+def _compact(source: str) -> str:
+    return re.sub(r"\s+", "", source)
+
+
+def _figures(draft: Draft) -> list[tuple[str, int, str]]:
+    return [
+        (unit.unit_id, number, figure)
+        for unit, part in draft.written()
+        for number, slide in enumerate(_records(part.get("slides")), start=1)
+        if (figure := _text(slide.get("figure")))
+    ]
+
+
+def slide_figure_issues(draft: Draft, note: Mapping[str, str]) -> list[str]:
+    """A slide's drawing that is not one the approved lesson note has, copied unchanged."""
+    if not note:
+        return []
+    drawn = {_compact(found) for body in note.values() for found in _DRAWING.findall(body)}
+    return [
+        f"{step}: slide {number}: this drawing is not one the lesson note has; copy a drawing "
+        "from the note unchanged, or leave figure out"
+        for step, number, figure in _figures(draft)
+        if _compact(figure) not in drawn
+    ]
+
+
+def slide_deck_checks(lessons: Lessons) -> Check:
+    """The deck's own checks, and its drawings against the lesson note the deck is made from."""
+
+    async def check(db: AsyncSession, draft: Draft) -> list[str]:
+        issues = slide_deck_issues(draft)
+        if draft.plan_version_id is None or not _figures(draft):
+            return issues
+        note = await lessons.approved_note_sections(db, draft.plan_version_id)
+        return [*issues, *slide_figure_issues(draft, note)]
+
+    return check
