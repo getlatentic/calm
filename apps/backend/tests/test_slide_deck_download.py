@@ -45,7 +45,7 @@ async def test_a_researcher_downloads_the_deck_as_a_powerpoint_file(db: AsyncSes
     ]
     assert slides[0].placeholders[1].text_frame.text == "Mathematics · JSS1 · Fractions"
     assert slides[1].placeholders[1].text_frame.text.splitlines() == [
-        "(1)/(4) + (2)/(4)",
+        "1/4 + 2/4",
         "Add the tops, keep the bottom",
     ]
 

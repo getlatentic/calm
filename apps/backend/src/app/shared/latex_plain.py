@@ -54,7 +54,7 @@ _RELATION = re.compile(r"\s*([=<>])\s*")
 
 def _maths(expression: str) -> str:
     text = _DEGREE.sub("°", _WORDS.sub(r"\1", expression))
-    text = _FRACTION.sub(r"(\1)/(\2)", text)
+    text = _FRACTION.sub(lambda found: f"{_term(found[1])}/{_term(found[2])}", text)
     text = _ROOT.sub(r"√(\1)", text)
     text = _SYMBOL.sub(lambda found: _SYMBOLS[found.group(0)], text)
     text = _POWER.sub(lambda found: _raised(found.group(1) or found.group(2)), text)
@@ -63,6 +63,11 @@ def _maths(expression: str) -> str:
     text = _LEFTOVER_COMMAND.sub(r"\1", text)
     text = _RELATION.sub(r" \1 ", text)
     return re.sub(r"[ \t]{2,}", " ", text).strip()
+
+
+def _term(written: str) -> str:
+    """A fraction's numerator or denominator, in brackets only when it is more than one word."""
+    return written if re.fullmatch(r"[\w.,]+", written.strip()) else f"({written})"
 
 
 def _raised(written: str) -> str:
