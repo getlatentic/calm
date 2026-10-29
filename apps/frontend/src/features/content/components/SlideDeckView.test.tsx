@@ -41,7 +41,7 @@ it("flattens the steps' slides in the order they are shown, each knowing its ste
   ]);
 });
 
-it("starts with the cover the app set, its objectives in the notes", () => {
+it("starts with the cover the app set, its objectives on it", () => {
   const covered: EngineManifest = {
     ...deck,
     cover: {
@@ -57,8 +57,10 @@ it("starts with the cover the app set, its objectives in the notes", () => {
     title: "Estimating distances",
     points: ["Mathematics · JSS1"],
     figure: null,
-    notes: "Objectives:\n- Estimate a distance from steps",
+    notes: "",
     step: "Cover",
+    cover: true,
+    objectives: ["Estimate a distance from steps"],
   });
   expect(first.title).toBe("What we learn");
   expect(slidesOf(deck)).toHaveLength(3);
@@ -91,4 +93,27 @@ it("says so when the deck has no slides", () => {
   );
 
   expect(screen.getByText("This deck has no slides yet.")).toBeTruthy();
+});
+
+it("shows the cover as a title slide with its objectives", () => {
+  const covered: EngineManifest = {
+    ...deck,
+    cover: {
+      title: "Estimating distances",
+      subtitle: "Mathematics · JSS1",
+      objectives: ["Estimate a distance from steps"],
+    },
+  };
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SlideDeckView manifest={covered} />
+    </QueryClientProvider>,
+  );
+
+  expect(screen.getByText("Slide 1 of 4 · Cover")).toBeTruthy();
+  expect(
+    screen.getByRole("heading", { name: "Estimating distances" }),
+  ).toBeTruthy();
+  expect(screen.getByText("Mathematics · JSS1")).toBeTruthy();
+  expect(screen.getByText("Estimate a distance from steps")).toBeTruthy();
 });
