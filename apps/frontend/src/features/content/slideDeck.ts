@@ -6,6 +6,9 @@ export type Slide = {
   figure: string | null;
   notes: string;
   step: string;
+  /** The cover is shown as a title slide: its points are the subject line, then the objectives. */
+  cover: boolean;
+  objectives: string[];
 };
 
 type Row = Record<string, unknown>;
@@ -27,12 +30,10 @@ const coverSlide = (cover: EngineManifest["cover"]): Slide[] =>
           title: cover.title,
           points: cover.subtitle ? [cover.subtitle] : [],
           figure: null,
-          notes: cover.objectives.length
-            ? ["Objectives:", ...cover.objectives.map((o) => `- ${o}`)].join(
-                "\n",
-              )
-            : "",
+          notes: "",
           step: "Cover",
+          cover: true,
+          objectives: cover.objectives,
         },
       ]
     : [];
@@ -50,6 +51,8 @@ export function slidesOf(manifest: EngineManifest): Slide[] {
         figure: text(slide.figure) || null,
         notes: text(slide.speaker_notes),
         step: section.label,
+        cover: false,
+        objectives: [],
       })),
     ),
   ];
