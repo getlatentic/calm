@@ -1,5 +1,8 @@
 # Draw the picture on a slide
 
+The three drawings below are shapes to build from. Replace every number and label with the lesson's
+own; none of the numbers in them belongs on your slide.
+
 A picture is shown to a whole class from the back of a room. Draw one idea, large and plain.
 
 - One `tikzpicture` environment, and nothing outside it.

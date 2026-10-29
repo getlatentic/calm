@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from app.domains.content_engine.application.slide_deck_questions import evaluation_slide_issues
+from app.domains.content_engine.application.slide_deck_repeats import repeated_slides
 from app.domains.content_engine.domain.draft import Draft
 from app.shared.json_types import JsonObject, JsonValue
 
@@ -68,4 +69,4 @@ def slide_deck_issues(draft: Draft) -> list[str]:
             )
         for number, slide in enumerate(slides, start=1):
             issues += [f"{unit.unit_id}: {fault}" for fault in _slide_faults(number, slide)]
-    return [*issues, *evaluation_slide_issues(draft)]
+    return [*issues, *evaluation_slide_issues(draft), *repeated_slides(draft)]

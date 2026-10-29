@@ -13,12 +13,13 @@
     ],
     "requirements": [
       "Teach the same mathematics the approved lesson note teaches for the step, by the same method and in the same order; the slides never add a rule, a method or a drawing the note does not have.",
-      "One idea on each slide. A slide has a title and at most five points, each of at most twelve words.",
-      "Write the points for the class to read: short, concrete, with the numbers of the example, never a paragraph.",
-      "Put what the teacher says, asks and checks for in speaker_notes, never on the slide.",
-      "A step that works problems has a slide for each worked example, showing the working one line at a time, and a slide of questions for the class.",
+      "Show each idea, worked example or question once in the step, on one slide. Never split a worked example over several slides and then show it whole.",
+      "A slide has a title that says its idea and then two to five points of at most twelve words, or one point and a picture, or one question for the class. A line that only continues another slide belongs on that slide.",
+      "A worked example is one slide: its lines are the points, in order, ending on the answer with its unit.",
+      "Every number, name, term and drawing on a slide comes from the lesson's plan or note, never from the writer's instructions.",
+      "A slide that puts a question to the class shows what is given and what to find, never the working or the answer. Put what the teacher says, asks and checks for, and every working and answer, in speaker_notes. The evaluation's questions are put to the class in the evaluation step only.",
       "Every statement, worked answer and answer to a question is mathematically correct; test each rule on numbers of your own before you write it.",
-      "Show a picture on a slide where it teaches the idea better than words: a number line, a bar, an array or a plain shape, drawn large and labelled with the numbers of the example. A drawing the note has for the step is copied unchanged; never invent a construction."
+      "Draw a picture only where it shows what words cannot, such as a quantity placed on a scale, parts of a whole, equal groups or a shape with its sides named, drawn large with labels that are numbers of the slide's points. A drawing the note has for the step is copied unchanged; never invent a construction. A slide with no such picture has none."
     ],
     "unit": "plan_step",
     "parts": [
