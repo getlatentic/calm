@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import re
 
-from app.domains.content_engine.application.note_across_steps import EVALUATION_STEP, numbers_key
+from app.domains.content_engine.application.note_across_steps import EVALUATION_STEP
+from app.domains.content_engine.application.problem_numbers import holds, number_count
 from app.domains.content_engine.domain.draft import Draft
 from app.shared.json_types import JsonObject, JsonValue
-from app.shared.latex_plain import plain_maths
 
+#: A problem has at least two numbers; one number alone is too common to tell problems apart.
+_MIN_NUMBERS = 2
 _RESULT = re.compile(r"≈|\\approx|\b(?:answer|approx\w*)\b", re.IGNORECASE)
 
 
@@ -37,9 +39,9 @@ def _states_result(point: str) -> bool:
     return bool(_RESULT.search(point)) and any(c.isdigit() for c in point) and "?" not in point
 
 
-def _problem_of(slide: JsonObject) -> str | None:
-    """The numbers a slide's points share: what identifies the problem it puts."""
-    return numbers_key(plain_maths(" ".join(_points(slide))))
+def _stated(slide: JsonObject) -> str:
+    """What a slide's points say, as the one text its numbers are read from."""
+    return " ".join(_points(slide))
 
 
 def _answers_given(part: JsonObject) -> list[str]:
@@ -52,22 +54,25 @@ def _answers_given(part: JsonObject) -> list[str]:
     ]
 
 
-def _rehearsals(draft: Draft, problems: set[str]) -> list[str]:
+def _rehearsals(draft: Draft, problems: list[str]) -> list[str]:
     return [
         f"{unit.unit_id}: slide {number} puts a problem the {EVALUATION_STEP} asks, so the class "
         "would meet it twice; delete the slide, or use another question of the note for this step"
         for unit, part in draft.written()
         if unit.unit_id != EVALUATION_STEP
         for number, slide in enumerate(_slides(part), start=1)
-        if _problem_of(slide) in problems
+        if any(holds(_stated(slide), problem) for problem in problems)
     ]
 
 
 def evaluation_slide_issues(draft: Draft) -> list[str]:
     """Faults of the evaluation's slides, and of slides that rehearse its problems."""
     evaluation = [part for unit, part in draft.written() if unit.unit_id == EVALUATION_STEP]
-    problems = {
-        key for part in evaluation for slide in _slides(part) if (key := _problem_of(slide))
-    }
+    problems = [
+        stated
+        for part in evaluation
+        for slide in _slides(part)
+        if number_count(stated := _stated(slide)) >= _MIN_NUMBERS
+    ]
     answers = [fault for part in evaluation for fault in _answers_given(part)]
     return [*answers, *_rehearsals(draft, problems)]

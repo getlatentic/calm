@@ -1,0 +1,158 @@
+"""Every worked example of the approved note has a slide that starts from its problem."""
+
+from __future__ import annotations
+
+import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.content_engine.application.problem_numbers import holds
+from app.domains.content_engine.application.slide_deck_checks import slide_deck_review
+from app.domains.content_engine.application.slide_deck_coverage import (
+    uncovered_examples,
+    worked_problems,
+)
+from app.domains.content_engine.application.slide_deck_questions import evaluation_slide_issues
+from app.shared.session_plan_view import SessionPlanView
+from tests.slide_deck_support import deck, slide
+
+NOTE = """#### Teaching points
+
+- Add the lengths, then convert.
+
+#### Worked examples
+
+**1.**
+
+**Problem.**
+
+A ribbon is 45 cm long and another is 1.2 m long. Find their total length in metres.
+
+**Solution.**
+
+- $45\\text{ cm}=0.45\\text{ m}$ — Convert to metres.
+
+**Answer.**
+
+$1.65\\text{ m}$
+
+**2.**
+
+**Problem.**
+
+A tank holds 2,500 litres and 3,750 litres run out. How much is left?
+
+**Solution.**
+
+- $2{,}500-3{,}750$ — Subtract.
+
+**Answer.**
+
+Left: $1{,}250$ litres
+
+#### Questions for the class
+
+**1.**
+
+**Question.**
+
+Convert 30 cm to metres.
+"""
+
+RIBBON = slide(
+    "Find the total of 45 cm and 1.2 m", "$45\\text{ cm}=0.45\\text{ m}$", "$1.65\\text{ m}$"
+)
+TANK = slide("2,500 litres, then 3,750 litres run out", "How much is left?", title="Tank")
+
+
+def test_the_problems_of_a_notes_worked_examples_are_read_in_order() -> None:
+    assert worked_problems(NOTE) == [
+        "A ribbon is 45 cm long and another is 1.2 m long. Find their total length in metres.",
+        "A tank holds 2,500 litres and 3,750 litres run out. How much is left?",
+    ]
+    assert worked_problems("#### Teaching points\n\n- Nothing worked.") == []
+
+
+def test_a_deck_whose_slides_start_from_each_worked_example_passes() -> None:
+    assert uncovered_examples(deck(core=[RIBBON, TANK]), {"core": NOTE}) == []
+
+
+def test_a_worked_example_with_no_slide_is_named_for_the_writer() -> None:
+    issues = uncovered_examples(deck(core=[RIBBON]), {"core": NOTE})
+
+    assert len(issues) == 1
+    assert issues[0].startswith("core: the note's worked example 'A tank holds 2,500 litres")
+    assert "has no slide" in issues[0]
+
+
+def test_a_slide_that_works_the_example_without_stating_its_problem_is_sent_back() -> None:
+    working = slide(
+        "Take away the litres that ran out",
+        "$2{,}500-3{,}750$",
+        "Left: $1{,}250$ litres",
+        title="Tank: 2,500 and 3,750",
+    )
+
+    issues = uncovered_examples(deck(core=[RIBBON, working]), {"core": NOTE})
+
+    assert len(issues) == 1
+    assert issues[0].startswith("core: slide 2 works the example")
+    assert "make its first point the problem" in issues[0]
+
+
+def test_the_evaluation_and_a_step_with_no_worked_examples_are_not_held_to_it() -> None:
+    note = {"core": NOTE, "evaluation": NOTE, "intro": "#### Teaching points\n\n- Recall."}
+
+    draft = deck(intro=[slide("Recall")], core=[RIBBON, TANK], evaluation=[slide("Another one")])
+
+    assert uncovered_examples(draft, note) == []
+
+
+def test_an_example_in_other_units_is_still_the_same_example() -> None:
+    metres = slide("A 0.45 m ribbon and a 1.2 m ribbon: total in metres?", "$1.65\\text{ m}$")
+
+    assert uncovered_examples(deck(core=[metres, TANK]), {"core": NOTE}) == []
+
+
+@pytest.mark.parametrize(
+    ("held", "problem", "expected"),
+    [
+        ("0.6 m, 8,315 steps", "60 cm, 8,315 steps", True),
+        ("60 cm, 8,315 steps", "60 cm, 8,315 steps", True),
+        ("60 cm, 8,000 steps", "60 cm, 8,315 steps", False),
+        ("0.5 km, 1 km", "50 cm, 10,000 steps", False),
+        ("50 cm, 10,000 steps", "50 cm, 10,000 steps", True),
+    ],
+)
+def test_numbers_are_held_as_written_or_in_another_unit_when_they_are_specific(
+    held: str, problem: str, expected: bool
+) -> None:
+    assert holds(held, problem) is expected
+
+
+def test_the_evaluations_problem_in_another_unit_is_still_rehearsed() -> None:
+    draft = deck(
+        core=[slide("Step length 0.6 m, steps 8,315", "Estimate the distance")],
+        evaluation=[slide("Step length 60 cm, steps 8,315", "Estimate the distance")],
+    )
+
+    assert len(evaluation_slide_issues(draft)) == 1
+
+
+class _ApprovedNote:
+    async def plan(self, db: AsyncSession, plan_version_id: str) -> SessionPlanView | None:
+        return None
+
+    async def approved_note_sections(
+        self, db: AsyncSession, plan_version_id: str
+    ) -> dict[str, str]:
+        return {"core": NOTE}
+
+    async def concluded(self, db: AsyncSession, plan_version_id: str) -> bool:
+        return False
+
+
+@pytest.mark.asyncio
+async def test_the_review_reads_the_approved_note_of_the_lesson(db: AsyncSession) -> None:
+    issues = await slide_deck_review(_ApprovedNote())(db, deck(core=[RIBBON]))
+
+    assert len(issues) == 1 and "has no slide" in issues[0]

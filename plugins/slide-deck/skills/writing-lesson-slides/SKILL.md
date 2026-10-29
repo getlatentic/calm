@@ -23,8 +23,10 @@ Each rule corrects a way slide writers go wrong. Keep all of them.
    five points, or one point and a picture, or one question for the class. A line that only
    continues the slide before it belongs on that slide. A sentence is one point: never split it
    over two.
-3. **A worked example is one slide.** Its lines are the points, in order, ending on the answer
-   with its unit. The reason for each line goes in the speaker notes.
+3. **A worked example is one slide, and the note's every worked example has one.** Its first
+   point is the problem: its numbers and what to find, in one point. The lines of working follow
+   as the points, in order, ending on the answer with its unit. The reason for each line goes in
+   the speaker notes.
 4. **Everything on a slide comes from this lesson.** Every number, name, term and drawing comes
    from the plan or the note. The shapes in this skill show how to build a slide: never copy a
    word or a number from them.
@@ -69,8 +71,9 @@ Look at the kind of step in the lesson plan.
   - A slide recalls the earlier idea with one worked line the class can finish aloud.
   - Say in the speaker notes which entry behaviour to check and which misconception from the
     plan to listen for.
-- **A core step**: a slide for the rule or idea, one slide for each worked example of the note,
-  and a slide of questions from the note for the class to try.
+- **A core step**: a slide for the rule or idea, one slide for each worked example of the note
+  (count them in the note and write that many), and a slide of questions from the note for the
+  class to try.
 - **An evaluation step**: the questions the note gives, one to a slide, each in two points of at
   most twelve words: its numbers, then the task. Put the working and the answer in the
   speaker notes.
@@ -79,5 +82,5 @@ Look at the kind of step in the lesson plan.
 
 Read the deck once through as the class would. Does any idea or question appear twice? Does a
 slide only continue another? Is there a number or word that the plan and the note do not have?
-Does a question slide show its answer? Does a picture only decorate? Mend what you find, then
+Does each worked example of the note have its slide, and does each begin with its problem? Does a question slide show its answer? Does a picture only decorate? Mend what you find, then
 submit.
