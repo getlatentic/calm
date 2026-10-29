@@ -21,16 +21,20 @@ Each rule corrects a way slide writers go wrong. Keep all of them.
    show it again. Never take a worked example apart over several slides and then show it whole.
 2. **Make each slide stand on its own.** A slide has a title that says its idea, and then two to
    five points, or one point and a picture, or one question for the class. A line that only
-   continues the slide before it belongs on that slide.
+   continues the slide before it belongs on that slide. A sentence is one point: never split it
+   over two.
 3. **A worked example is one slide.** Its lines are the points, in order, ending on the answer
    with its unit. The reason for each line goes in the speaker notes.
 4. **Everything on a slide comes from this lesson.** Every number, name, term and drawing comes
    from the plan or the note. The shapes in this skill show how to build a slide: never copy a
    word or a number from them.
 5. **Keep questions and their answers apart.** A slide that puts a question to the class shows
-   what is given and what to find, never the working or the answer; both go in the speaker
-   notes. The questions the note keeps for the evaluation are put to the class in the evaluation
-   only. Practise in the earlier steps with the note's other examples and questions.
+   the question and never the working or the answer; both go in the speaker notes. A problem
+   with numbers shows what is given and what to find. A question for discussion is asked as one
+   plain question, never forced into "given" and "find". Put a question to the class only if the
+   plan or the note has it or its numbers. The questions the note keeps for the evaluation are
+   put to the class in the evaluation only. Practise in the earlier steps with the note's other
+   examples and questions.
 6. **A picture shows what words cannot.** Draw one when the class must see a quantity placed on
    a scale, parts of a whole, equal groups or a shape with its sides named, and the slide's
    points talk about what it shows. Draw none that restates a given, repeats a label from the
@@ -45,7 +49,9 @@ Each rule corrects a way slide writers go wrong. Keep all of them.
    with the numbers of the example. No paragraph and no sentence that runs over a line. Put
    mathematics between `$` signs, one expression to a point, and words as plain text: write
    "Result in cm" as plain text, never as `$\text{Result in cm}$`. A unit or a word inside a
-   formula is fine.
+   formula is fine. Never write a LaTeX command, such as a
+   symbol name with a backslash, outside `$` signs: write the symbol between `$` signs or say the
+   word.
 
 ## What each kind of step has
 

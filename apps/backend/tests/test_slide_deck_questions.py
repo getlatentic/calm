@@ -125,3 +125,21 @@ def test_a_slide_that_shows_only_what_another_slide_of_its_step_shows_is_a_repea
         "core1: slide 2 shows only what slide 3 shows; show each idea once, on one slide",
         "intro: slide 2 shows only what slide 1 shows; show each idea once, on one slide",
     ]
+
+
+def test_a_latex_command_outside_dollar_signs_is_sent_back_on_a_slide_or_in_its_notes() -> None:
+    draft = _deck(
+        core1=[
+            {
+                "title": "What is estimation?",
+                "points": [{"point": "Uses the symbol \\approx"}, {"point": "Uses $\\approx$"}],
+                "speaker_notes": "Explain that the symbol \\approx means about, and write it.",
+            }
+        ]
+    )
+
+    issues = slide_deck_issues(draft)
+
+    assert len(issues) == 2
+    assert all("LaTeX command outside $ signs" in issue for issue in issues)
+    assert issues[0].startswith("core1: slide 1: 'Uses the symbol \\\\approx'")

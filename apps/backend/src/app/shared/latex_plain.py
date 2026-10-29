@@ -47,6 +47,8 @@ _INDEX = re.compile(r"_\s*(?:\{([^{}]*)\}|(\w))")
 _COMMANDS: list[str] = sorted(_SYMBOLS, key=lambda name: -len(name))
 _SYMBOL = re.compile("|".join(re.escape(name) + r"(?![A-Za-z])" for name in _COMMANDS))
 _LEFTOVER_COMMAND = re.compile(r"\\([A-Za-z]+)")
+#: Characters that many slide fonts lack, written as the plain ones beside them.
+_PLAIN_SPACING = str.maketrans({"\u2010": "-", "\u2011": "-", "\u202f": " ", "\u00a0": " "})
 _RELATION = re.compile(r"\s*([=<>])\s*")
 
 
@@ -76,4 +78,4 @@ def _lowered(written: str) -> str:
 def plain_maths(text: str) -> str:
     """The text with each $…$ span written in symbols and plain letters."""
     typeset = _MATHS.sub(lambda found: _maths(found.group(1) or found.group(2)), text)
-    return typeset.replace("\\$", "$")
+    return typeset.replace("\\$", "$").translate(_PLAIN_SPACING)

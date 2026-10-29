@@ -20,6 +20,7 @@ from app.shared.latex_plain import plain_maths
         (r"$\sqrt{49} = 7$", "√(49) = 7"),
         (r"$4{,}800\text{ m}=4.8\text{ km}$", "4,800 m = 4.8 km"),
         (r"$x<5$ and $y>2$", "x < 5 and y > 2"),
+        ("football\u2011pitch and 60\u202fcm", "football-pitch and 60 cm"),
         (r"$180^\circ$", "180°"),
         (r"$\text{Convert cm to m (÷100)}$", "Convert cm to m (÷100)"),
         (r"$\unknown{3}$", "unknown3"),
