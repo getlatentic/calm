@@ -6,6 +6,7 @@ import io
 
 import pytest
 from pptx import Presentation
+from pptx.presentation import Presentation as PresentationFile
 
 from app.domains.content.infrastructure.slide_deck_pptx import build_pptx, deck_slides
 from app.shared.json_types import JsonObject
@@ -51,8 +52,8 @@ DECK: JsonObject = {
 }
 
 
-def test_a_deck_with_a_cover_starts_with_it_and_the_objectives_are_its_notes() -> None:
-    covered = {
+def test_a_deck_with_a_cover_starts_with_a_title_slide_that_lists_the_objectives() -> None:
+    covered: JsonObject = {
         **DECK,
         "cover": {
             "title": "Estimating distances",
@@ -63,11 +64,15 @@ def test_a_deck_with_a_cover_starts_with_it_and_the_objectives_are_its_notes() -
 
     cover = deck_slides(covered)[0]
     slide = list(_opened(covered).slides)[0]
+    shown = [shape.text_frame.text for shape in slide.shapes if shape.has_text_frame]
 
     assert (cover.title, cover.points) == ("Estimating distances", ["Mathematics · JSS1"])
-    assert slide.notes_slide.notes_text_frame.text == (
-        "Objectives:\n• Estimate a distance from steps\n• Convert cm to km"
-    )
+    assert slide.slide_layout.name == "Title Slide"
+    assert shown == [
+        "Estimating distances",
+        "Mathematics · JSS1",
+        "Estimate a distance from steps\nConvert cm to km",
+    ]
     assert len(deck_slides(covered)) == len(deck_slides(DECK)) + 1
 
 
@@ -79,7 +84,7 @@ def test_the_slides_of_a_deck_are_read_step_after_step() -> None:
     assert slides[2].points == []
 
 
-def _opened(deck: JsonObject):  # noqa: ANN202
+def _opened(deck: JsonObject) -> PresentationFile:
     return Presentation(io.BytesIO(build_pptx(deck_slides(deck))))
 
 
@@ -106,16 +111,41 @@ def test_a_slide_without_points_has_no_empty_body_box() -> None:
     assert [shape.name for shape in slide.shapes] == [slide.shapes.title.name]
 
 
+def _with_figure(figure: str) -> JsonObject:
+    slide: JsonObject = {
+        "title": "Picture",
+        "points": [{"point": "Look"}],
+        "figure": figure,
+        "speaker_notes": "Point at the picture and say what it shows.",
+    }
+    return {"sections": [{"unit_id": "s", "part": {"slides": [slide]}}]}
+
+
 @pytest.mark.skipif(not tikz_available(), reason="TeX and dvisvgm are not installed")
-def test_a_drawing_is_placed_as_a_picture_beside_the_points() -> None:
-    slide = list(_opened(DECK).slides)[1]
+def test_a_drawing_that_is_not_wide_is_placed_beside_the_points() -> None:
+    square = r"\begin{tikzpicture}\draw (0,0) rectangle (2,2);\end{tikzpicture}"
+    slide = list(_opened(_with_figure(square)).slides)[0]
 
     pictures = [shape for shape in slide.shapes if shape.shape_type == 13]
     assert len(pictures) == 1
     assert pictures[0].left > slide.placeholders[1].left + slide.placeholders[1].width
 
 
-def test_a_drawing_that_cannot_be_placed_leaves_a_line_in_the_notes(monkeypatch) -> None:  # noqa: ANN001
+@pytest.mark.skipif(not tikz_available(), reason="TeX and dvisvgm are not installed")
+def test_a_wide_drawing_such_as_a_number_line_takes_the_width_below_the_points() -> None:
+    line = r"\begin{tikzpicture}\draw (0,0) -- (10,0);\node at (10,-0.3) {10};\end{tikzpicture}"
+    deck = _opened(_with_figure(line))
+    slide = list(deck.slides)[0]
+    points = slide.placeholders[1]
+
+    picture = next(shape for shape in slide.shapes if shape.shape_type == 13)
+    assert picture.top >= points.top + points.height
+    assert picture.width > 0.8 * deck.slide_width
+
+
+def test_a_drawing_that_cannot_be_placed_leaves_a_line_in_the_notes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setattr(
         "app.domains.content.infrastructure.slide_deck_pptx.tikz_to_svg", lambda _: None
     )

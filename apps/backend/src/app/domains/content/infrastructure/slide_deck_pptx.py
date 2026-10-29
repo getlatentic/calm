@@ -11,12 +11,13 @@ import logging
 import re
 from dataclasses import dataclass
 
+from PIL import Image
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN
 from pptx.presentation import Presentation as PresentationFile
 from pptx.slide import Slide as PptxSlide
-from pptx.util import Emu, Inches, Pt
+from pptx.util import Emu, Inches, Length, Pt
 
 from app.shared.json_types import JsonObject, JsonValue
 from app.shared.latex_plain import plain_maths
@@ -29,10 +30,19 @@ _SLIDE_WIDTH, _SLIDE_HEIGHT = Inches(13.333), Inches(7.5)
 _MARGIN = Inches(0.6)
 _TITLE_TOP, _TITLE_HEIGHT = Inches(0.4), Inches(1.2)
 _BODY_TOP, _BODY_HEIGHT = Inches(1.8), Inches(5.0)
-#: With a drawing the points take the left part and the drawing the right.
-_BODY_WIDTH_WITH_FIGURE = Inches(6.6)
+#: A drawing at least twice as wide as it is tall, such as a number line, takes the full width
+#: below the points. Any other drawing takes the right part, beside the points.
+_WIDE_RATIO = 2
+_WIDE_POINTS_HEIGHT = Inches(2.3)
+_WIDE_FIGURE_TOP = Emu(_BODY_TOP + Inches(2.4))
+_FULL_WIDTH = Emu(_SLIDE_WIDTH - 2 * _MARGIN)
+_WIDE_FIGURE_BOX = (_FULL_WIDTH, Inches(2.9))
+_BODY_WIDTH_BESIDE_FIGURE = Inches(6.6)
 _FIGURE_LEFT = Inches(7.5)
 _FIGURE_BOX = (Inches(5.2), _BODY_HEIGHT)
+_COVER_TITLE_TOP, _COVER_SIZE = Inches(2.0), Pt(48)
+_COVER_SUBTITLE_TOP, _COVER_LINE_SIZE = Inches(3.5), Pt(28)
+_COVER_OBJECTIVES_TOP = Inches(4.6)
 _FIGURE_PIXELS = 1600
 _TITLE_SIZE, _POINT_SIZE = Pt(36), Pt(28)
 _INK = RGBColor(0x1F, 0x29, 0x37)
@@ -49,6 +59,9 @@ class DeckSlide:
     points: list[str]
     figure: str | None
     notes: str
+    #: A cover slide shows the lesson's objectives under its title and subtitle.
+    objectives: tuple[str, ...] = ()
+    cover: bool = False
 
 
 def _rows(value: JsonValue | None) -> list[JsonObject]:
@@ -65,9 +78,11 @@ def _cover(content: JsonObject) -> DeckSlide | None:
     if not isinstance(cover, dict) or not (title := _text(cover.get("title"))):
         return None
     subtitle = _text(cover.get("subtitle"))
-    objectives = [o for item in cover.get("objectives") or [] if (o := _text(item))]
-    notes = "\n".join(["Objectives:", *(f"- {objective}" for objective in objectives)])
-    return DeckSlide(title, [subtitle] if subtitle else [], None, notes if objectives else "")
+    listed = cover.get("objectives")
+    objectives = (
+        tuple(o for item in listed or [] if (o := _text(item))) if isinstance(listed, list) else ()
+    )
+    return DeckSlide(title, [subtitle] if subtitle else [], None, "", objectives, cover=True)
 
 
 def deck_slides(content: JsonObject) -> list[DeckSlide]:
@@ -118,20 +133,29 @@ def _figure_png(source: str) -> bytes | None:
     return png
 
 
-def _place_picture(slide: PptxSlide, png: bytes) -> None:
-    picture = slide.shapes.add_picture(io.BytesIO(png), _FIGURE_LEFT, _BODY_TOP)
-    width_box, height_box = _FIGURE_BOX
+def _is_wide(png: bytes) -> bool:
+    width, height = Image.open(io.BytesIO(png)).size
+    return width >= _WIDE_RATIO * height
+
+
+def _place_picture(
+    slide: PptxSlide, png: bytes, left: Length, top: Length, box: tuple[Length, Length]
+) -> None:
+    """The picture as large as the box allows, centred in it."""
+    picture = slide.shapes.add_picture(io.BytesIO(png), left, top)
+    width_box, height_box = box
     scale = min(width_box / picture.width, height_box / picture.height)
     picture.width, picture.height = (
         Emu(int(picture.width * scale)),
         Emu(int(picture.height * scale)),
     )
-    picture.top = Emu(_BODY_TOP + (height_box - picture.height) // 2)
+    picture.left = Emu(left + (width_box - picture.width) // 2)
+    picture.top = Emu(top + (height_box - picture.height) // 2)
 
 
-def _write_points(slide: PptxSlide, points: list[str], width: int) -> None:
+def _write_points(slide: PptxSlide, points: list[str], width: Length, height: Length) -> None:
     body = slide.placeholders[1]
-    body.left, body.top, body.width, body.height = _MARGIN, _BODY_TOP, width, _BODY_HEIGHT
+    body.left, body.top, body.width, body.height = _MARGIN, _BODY_TOP, width, height
     frame = body.text_frame
     frame.word_wrap = True
     for index, point in enumerate(points):
@@ -144,24 +168,60 @@ def _write_points(slide: PptxSlide, points: list[str], width: int) -> None:
         body._element.getparent().remove(body._element)
 
 
-def _add_slide(deck: PresentationFile, content: DeckSlide) -> None:
-    slide = deck.slides.add_slide(deck.slide_layouts[1])
+def _write_title(slide: PptxSlide, text: str, top: Length, size: Length, height: Length) -> None:
     title = slide.shapes.title
-    if title is not None:
-        title.left, title.top = _MARGIN, _TITLE_TOP
-        title.width, title.height = _SLIDE_WIDTH - 2 * _MARGIN, _TITLE_HEIGHT
-        title.text = plain_maths(content.title)
-        heading = title.text_frame.paragraphs[0]
-        heading.alignment = PP_ALIGN.LEFT
-        heading.font.size, heading.font.bold, heading.font.color.rgb = _TITLE_SIZE, True, _INK
+    if title is None:
+        return
+    title.left, title.top = _MARGIN, top
+    title.width, title.height = Emu(_SLIDE_WIDTH - 2 * _MARGIN), height
+    title.text = plain_maths(text)
+    heading = title.text_frame.paragraphs[0]
+    heading.alignment = PP_ALIGN.LEFT
+    heading.font.size, heading.font.bold, heading.font.color.rgb = size, True, _INK
+
+
+def _add_cover(deck: PresentationFile, content: DeckSlide) -> None:
+    """The title slide: the lesson's title, its subject line, and what the class will learn."""
+    slide = deck.slides.add_slide(deck.slide_layouts[0])
+    _write_title(slide, content.title, _COVER_TITLE_TOP, _COVER_SIZE, Inches(1.4))
+    subtitle = slide.placeholders[1]
+    subtitle.left, subtitle.top = _MARGIN, _COVER_SUBTITLE_TOP
+    subtitle.width, subtitle.height = _SLIDE_WIDTH - 2 * _MARGIN, Inches(0.9)
+    subtitle.text_frame.text = " ".join(content.points)
+    line = subtitle.text_frame.paragraphs[0]
+    line.alignment = PP_ALIGN.LEFT
+    line.font.size, line.font.color.rgb = _COVER_LINE_SIZE, _INK
+    if content.objectives:
+        box = slide.shapes.add_textbox(
+            _MARGIN, _COVER_OBJECTIVES_TOP, _SLIDE_WIDTH - 2 * _MARGIN, Inches(2.2)
+        )
+        box.text_frame.word_wrap = True
+        for index, objective in enumerate(content.objectives):
+            paragraph = (
+                box.text_frame.paragraphs[0] if index == 0 else box.text_frame.add_paragraph()
+            )
+            paragraph.text = plain_maths(objective)
+            paragraph.font.size, paragraph.font.color.rgb = Pt(24), _INK
+
+
+def _add_slide(deck: PresentationFile, content: DeckSlide) -> None:
+    if content.cover:
+        _add_cover(deck, content)
+        return
+    slide = deck.slides.add_slide(deck.slide_layouts[1])
+    _write_title(slide, content.title, _TITLE_TOP, _TITLE_SIZE, _TITLE_HEIGHT)
     png = _figure_png(content.figure) if content.figure else None
-    full_width = _SLIDE_WIDTH - 2 * _MARGIN
-    _write_points(slide, content.points, _BODY_WIDTH_WITH_FIGURE if png else full_width)
+    if png is not None and _is_wide(png):
+        _write_points(slide, content.points, _FULL_WIDTH, _WIDE_POINTS_HEIGHT)
+        _place_picture(slide, png, _MARGIN, _WIDE_FIGURE_TOP, _WIDE_FIGURE_BOX)
+    elif png is not None:
+        _write_points(slide, content.points, _BODY_WIDTH_BESIDE_FIGURE, _BODY_HEIGHT)
+        _place_picture(slide, png, _FIGURE_LEFT, _BODY_TOP, _FIGURE_BOX)
+    else:
+        _write_points(slide, content.points, _FULL_WIDTH, _BODY_HEIGHT)
     notes = _spoken(content.notes)
     if content.figure and png is None:
         notes = f"{notes}\n\n{_DRAWING_MISSING}".strip()
-    if png is not None:
-        _place_picture(slide, png)
     slide.notes_slide.notes_text_frame.text = notes
 
 

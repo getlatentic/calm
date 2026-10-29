@@ -18,6 +18,8 @@ from app.shared.latex_plain import plain_maths
         (r"Area is $\pi r^2$", "Area is π r²"),
         (r"$x^{10}$ and $a_1$", "x¹⁰ and a₁"),
         (r"$\sqrt{49} = 7$", "√(49) = 7"),
+        (r"$4{,}800\text{ m}=4.8\text{ km}$", "4,800 m = 4.8 km"),
+        (r"$x<5$ and $y>2$", "x < 5 and y > 2"),
         (r"$180^\circ$", "180°"),
         (r"$\text{Convert cm to m (÷100)}$", "Convert cm to m (÷100)"),
         (r"$\unknown{3}$", "unknown3"),
