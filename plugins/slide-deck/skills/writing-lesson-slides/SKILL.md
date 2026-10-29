@@ -36,9 +36,10 @@ Each rule corrects a way slide writers go wrong. Keep all of them.
    put to the class in the evaluation only. Practise in the earlier steps with the note's other
    examples and questions. Where an activity of the plan names a problem that the note keeps for
    the evaluation, the note wins: use the note's own questions for the step.
-6. **A picture shows what words cannot.** Draw one when the class must see a quantity placed on
-   a scale, parts of a whole, equal groups or a shape with its sides named, and the slide's
-   points talk about what it shows. Draw none that restates a given, repeats a label from the
+6. **A picture shows what words cannot.** Before you write a core step, ask what its idea is. If
+   it is a quantity placed on a scale, parts of a whole, equal groups or a shape with its sides
+   named, the step has a picture of it, on the slide of the example it explains or on a slide of
+   its own, and the slide's points talk about what it shows. Draw none that restates a given, repeats a label from the
    points, shows an empty scale or only decorates. A slide with no such picture has no picture.
    Read `references/drawings.md` before you draw: it says how large, how many labels and how to
    place marks by calculation. A drawing the note has for the step is copied exactly as it is.
