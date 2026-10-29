@@ -47,6 +47,7 @@ _INDEX = re.compile(r"_\s*(?:\{([^{}]*)\}|(\w))")
 _COMMANDS: list[str] = sorted(_SYMBOLS, key=lambda name: -len(name))
 _SYMBOL = re.compile("|".join(re.escape(name) + r"(?![A-Za-z])" for name in _COMMANDS))
 _LEFTOVER_COMMAND = re.compile(r"\\([A-Za-z]+)")
+_RELATION = re.compile(r"\s*([=<>])\s*")
 
 
 def _maths(expression: str) -> str:
@@ -58,6 +59,7 @@ def _maths(expression: str) -> str:
     text = _INDEX.sub(lambda found: _lowered(found.group(1) or found.group(2)), text)
     text = text.replace("{,}", ",").replace("{", "").replace("}", "")
     text = _LEFTOVER_COMMAND.sub(r"\1", text)
+    text = _RELATION.sub(r" \1 ", text)
     return re.sub(r"[ \t]{2,}", " ", text).strip()
 
 
