@@ -21,6 +21,11 @@ def _points(slide: JsonObject) -> list[str]:
     ]
 
 
+def slides_of(part: JsonObject) -> list[tuple[JsonObject, list[str]]]:
+    """Each slide of a part with its points, in order."""
+    return [(slide, _points(slide)) for slide in _slides(part)]
+
+
 def _slides(part: JsonObject) -> list[JsonObject]:
     slides: JsonValue | None = part.get("slides")
     return (
@@ -32,31 +37,37 @@ def _states_result(point: str) -> bool:
     return bool(_RESULT.search(point)) and any(c.isdigit() for c in point) and "?" not in point
 
 
+def _problem_of(slide: JsonObject) -> str | None:
+    """The numbers a slide's points share: what identifies the problem it puts."""
+    return numbers_key(plain_maths(" ".join(_points(slide))))
+
+
+def _answers_given(part: JsonObject) -> list[str]:
+    return [
+        f"{EVALUATION_STEP}: slide {number}: {point[:60]!r} gives the answer; put it in the "
+        "speaker notes and show only the question"
+        for number, slide in enumerate(_slides(part), start=1)
+        for point in _points(slide)
+        if _states_result(point)
+    ]
+
+
+def _rehearsals(draft: Draft, problems: set[str]) -> list[str]:
+    return [
+        f"{unit.unit_id}: slide {number} is a problem of the {EVALUATION_STEP}, put to the "
+        "class here as well; practise with other numbers"
+        for unit, part in draft.written()
+        if unit.unit_id != EVALUATION_STEP
+        for number, slide in enumerate(_slides(part), start=1)
+        if _problem_of(slide) in problems
+    ]
+
+
 def evaluation_slide_issues(draft: Draft) -> list[str]:
     """Faults of the evaluation's slides, and of slides that rehearse its problems."""
-    written = draft.written()
-    issues: list[str] = []
-    problems: set[str] = set()
-    for unit, part in written:
-        if unit.unit_id != EVALUATION_STEP:
-            continue
-        for number, slide in enumerate(_slides(part), start=1):
-            for point in _points(slide):
-                if _states_result(point):
-                    issues.append(
-                        f"{unit.unit_id}: slide {number}: {point[:60]!r} gives the answer; put "
-                        "it in the speaker notes and show only the question"
-                    )
-                if key := numbers_key(plain_maths(point)):
-                    problems.add(key)
-    for unit, part in written:
-        if unit.unit_id == EVALUATION_STEP:
-            continue
-        for number, slide in enumerate(_slides(part), start=1):
-            issues += [
-                f"{unit.unit_id}: slide {number}: {point[:60]!r} is a problem of the "
-                f"{EVALUATION_STEP}; practise with other numbers"
-                for point in _points(slide)
-                if numbers_key(plain_maths(point)) in problems
-            ]
-    return issues
+    evaluation = [part for unit, part in draft.written() if unit.unit_id == EVALUATION_STEP]
+    problems = {
+        key for part in evaluation for slide in _slides(part) if (key := _problem_of(slide))
+    }
+    answers = [fault for part in evaluation for fault in _answers_given(part)]
+    return [*answers, *_rehearsals(draft, problems)]

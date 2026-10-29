@@ -1,74 +1,74 @@
 ---
 name: writing-lesson-slides
-description: Use when writing the slides for one step of a lesson, to show the class while the teacher teaches that step. Turn the lesson plan's step and the approved lesson note into short slides, one idea on each, with a picture where it teaches better than words and the teacher's words in speaker notes, for a class such as a JSS1 class in a Nigerian secondary school.
+description: Use when writing the slides for one step of a lesson, to show the class while the teacher teaches that step. Turn the lesson plan's step and the approved lesson note into complete slides, one idea on each and each idea shown once, with a picture only where it shows what words cannot and the teacher's words in speaker notes, for a class such as a JSS1 class in a Nigerian secondary school.
 ---
-Write the slides for the step the draft names. The lesson you were given has the lesson plan and
-the approved lesson note. The note is settled: teach what it teaches, by its method, in its
-order. The app puts the lesson's cover slide first, so never write one.
+Write the slides for the step the draft names. You are given the lesson plan and the approved
+lesson note. The note is settled: teach what it teaches, by its method, in its order. The app
+puts the lesson's cover slide first, so never write one.
 
-## What a good slide is
+## What the slides are for
 
-A slide is read from the back of a classroom. Put one idea on it.
+The class reads a slide from the back of a room while the teacher teaches. A slide shows what the
+class should look at while the teacher talks. What the teacher says, asks and checks for goes in
+`speaker_notes`: the question to put to the class, the slip to watch for, how long to spend.
 
-- A title of a few words that says what the slide is about.
-- At most five points, each of at most twelve words. Use the numbers of the example, not a
-  general statement about numbers.
-- No paragraph, no sentence that runs over a line, nothing the teacher would read out aloud.
-- Mathematics between `$` signs, one expression to a point. Words are words: put `$` around the
-  mathematics only. Write "Result in cm" as plain text, never as `$\text{Result in cm}$`. A
-  unit or a word inside a formula, such as `$60\text{ cm} \times 8$`, is fine.
+## The rules
 
-What the teacher says, asks and checks for goes in `speaker_notes`: the question to put to the
-class, the slip to watch for, how long to spend. The notes are for the teacher and the slide is
-for the class.
+Each rule corrects a way slide writers go wrong. Keep all of them.
 
-## What a step needs
+1. **Show each idea once.** An idea, a worked example or a question appears on one slide of the
+   step. Before you add a slide, look at the slides you have: if one already shows it, do not
+   show it again. Never take a worked example apart over several slides and then show it whole.
+2. **Make each slide stand on its own.** A slide has a title that says its idea, and then two to
+   five points, or one point and a picture, or one question for the class. A line that only
+   continues the slide before it belongs on that slide.
+3. **A worked example is one slide.** Its lines are the points, in order, ending on the answer
+   with its unit. The reason for each line goes in the speaker notes.
+4. **Everything on a slide comes from this lesson.** Every number, name, term and drawing comes
+   from the plan or the note. The shapes in this skill show how to build a slide: never copy a
+   word or a number from them.
+5. **Keep questions and their answers apart.** A slide that puts a question to the class shows
+   what is given and what to find, never the working or the answer; both go in the speaker
+   notes. The questions the note keeps for the evaluation are put to the class in the evaluation
+   only. Practise in the earlier steps with the note's other examples and questions.
+6. **A picture shows what words cannot.** Draw one when the class must see a quantity placed on
+   a scale, parts of a whole, equal groups or a shape with its sides named, and the slide's
+   points talk about what it shows. Draw none that restates a given, repeats a label from the
+   points, shows an empty scale or only decorates. A slide with no such picture has no picture.
+   Read `references/drawings.md` before you draw: it says how large, how many labels and how to
+   place marks by calculation. A drawing the note has for the step is copied exactly as it is.
+7. **Be correct.** Every statement, worked answer and answer to a question is mathematically
+   right. Test each rule on two numbers of your own before you write it; a rule that fails on
+   either is wrong. Compare numbers by digits and place value, never by the name of the unit. A
+   drawing agrees with its points: every label and every position is a number of the example.
+8. **Fit the room.** A title of a few words. At most five points, each of at most twelve words,
+   with the numbers of the example. No paragraph and no sentence that runs over a line. Put
+   mathematics between `$` signs, one expression to a point, and words as plain text: write
+   "Result in cm" as plain text, never as `$\text{Result in cm}$`. A unit or a word inside a
+   formula is fine.
+
+## What each kind of step has
 
 Look at the kind of step in the lesson plan.
 
-- **An introduction step**: open with something the class can answer or picture, then state the
-  aim, then bring back the idea the lesson builds on.
+- **An introduction step**: open with something the class can answer or picture, state the aim,
+  then bring back the idea the lesson builds on.
   - The first slide puts the plan's recall activity to the class as one concrete question about
-    something they know, such as how far they walk to school. Do not open with a statement.
-  - The second slide states what the class will be able to do by the end, in the learners' words
-    and with the lesson's own numbers: "Estimate how far a walk of 6,400 steps is".
+    something they know. Do not open with a statement.
+  - The next slide states what the class will be able to do by the end, in the learners' words,
+    from the plan's objective.
   - A slide recalls the earlier idea with one worked line the class can finish aloud.
-  - Say in the speaker notes which entry behaviour to check and which misconception from the plan
-    to listen for.
-- **A core step**: a slide for the rule or idea, a slide for each worked example in the note, and
-  a slide of questions for the class to try.
-- **An evaluation step**: the questions the note gives, one to a slide. State the question in
-  two points, each of at most twelve words: the givens, then what to find, such as "Each step is
-  $70\text{ cm}$. A student walks $6{,}400$ steps." and "Estimate the distance." Never leave only
-  its numbers. Put the working and the answer in the speaker notes and not on the slide, and
-  draw nothing that shows the answer. The evaluation's problems belong to the evaluation:
-  practise in the core step with other numbers.
+  - Say in the speaker notes which entry behaviour to check and which misconception from the
+    plan to listen for.
+- **A core step**: a slide for the rule or idea, one slide for each worked example of the note,
+  and a slide of questions from the note for the class to try.
+- **An evaluation step**: the questions the note gives, one to a slide, each in two points of at
+  most twelve words: what is given, then what to find. Put the working and the answer in the
+  speaker notes.
 
-A worked example is one slide. Show the working one line at a time as points, and put the reason
-for each line in the speaker notes.
+## Before you submit
 
-## Pictures
-
-A picture earns its place when the class would otherwise have to imagine the idea: a number line
-for rounding or comparing, a bar for parts of a whole, an array for equal groups, a shape with
-its sides named.
-
-- Give the picture its own slide, or put it beside at most two points. The title says what it
-  shows. The speaker notes say what to point at, and in what order.
-- A drawing the note has for the step is copied into `figure` exactly as it is. Where the note
-  has none, draw a plain one for the slide.
-- Read `references/drawings.md` before you draw. It says how large, how many labels, how to place
-  marks by calculation, and gives a number line, a bar and an array that draw.
-- Draw only what a ruler and a pencil would show. Never draw a construction by guesswork.
-
-## What to keep
-
-Keep the mathematics the note teaches, its method and its order. Do not add a rule, a method or
-a question the note does not have. A picture shows what the note teaches and nothing else.
-
-## Correctness
-
-Every statement, worked answer and answer to a question must be mathematically correct. Test
-each rule on two numbers of your own before you write it. A rule that fails on either is wrong.
-Compare numbers by digits and place value, never by the name of the unit. A drawing agrees with
-its points: every label and every position is a number of the example.
+Read the deck once through as the class would. Does any idea or question appear twice? Does a
+slide only continue another? Is there a number or word that the plan and the note do not have?
+Does a question slide show its answer? Does a picture only decorate? Mend what you find, then
+submit.

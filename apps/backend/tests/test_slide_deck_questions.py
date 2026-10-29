@@ -5,6 +5,7 @@ from __future__ import annotations
 from app.domains.artefacts.core.domain.parts import Unit
 from app.domains.content_engine.application.slide_deck_checks import slide_deck_issues
 from app.domains.content_engine.application.slide_deck_questions import evaluation_slide_issues
+from app.domains.content_engine.application.slide_deck_repeats import repeated_slides
 from app.domains.content_engine.domain.draft import Draft
 from app.domains.content_engine.domain.lesson import LessonUnit
 from app.shared.json_types import JsonObject, JsonValue
@@ -76,9 +77,21 @@ def test_a_slide_in_another_step_with_the_evaluations_problem_is_sent_back() -> 
 
     issues = evaluation_slide_issues(draft)
 
-    assert len(issues) == 1
-    assert issues[0].startswith("core1: slide 2: 'Estimate distance for $60")
-    assert "practise with other numbers" in issues[0]
+    assert issues == [
+        "core1: slide 2 is a problem of the evaluation, put to the class here as well; "
+        "practise with other numbers"
+    ]
+
+
+def test_the_evaluations_problem_split_over_several_points_of_a_slide_is_still_its_problem() -> (
+    None
+):
+    draft = _deck(
+        core1=[_slide("Step length $60\\text{ cm}$.", "$8{,}315$ steps taken.", "Estimate.")],
+        evaluation=[_slide("$60\\text{ cm}$ per step, $8,315$ steps.", "Estimate the distance.")],
+    )
+
+    assert [issue.split(":")[0] for issue in evaluation_slide_issues(draft)] == ["core1"]
 
 
 def test_other_steps_with_their_own_numbers_pass_and_the_checks_join_the_deck_checks() -> None:
@@ -91,3 +104,24 @@ def test_other_steps_with_their_own_numbers_pass_and_the_checks_join_the_deck_ch
 
     answered = _deck(evaluation=[_slide("Answer: about $5\\text{ km}$")])
     assert len(slide_deck_issues(answered)) == 1
+
+
+def test_a_slide_that_shows_only_what_another_slide_of_its_step_shows_is_a_repeat() -> None:
+    draft = _deck(
+        core1=[
+            _slide("Convert $60\\text{ cm}$ to $0.6\\text{ m}$."),
+            _slide("Multiply: $0.6\\text{ m}\\times 8{,}000 = 4{,}800\\text{ m}$"),
+            _slide(
+                "Convert $60\\text{ cm}$ to $0.6\\text{ m}$",
+                "Multiply: $0.6\\text{ m}\\times 8{,}000 = 4{,}800\\text{ m}$",
+                "Answer: $4.8\\text{ km}$",
+            ),
+        ],
+        intro=[_slide("Name a distance you estimate"), _slide("Name a distance you estimate")],
+    )
+
+    assert repeated_slides(draft) == [
+        "core1: slide 1 shows only what slide 3 shows; show each idea once, on one slide",
+        "core1: slide 2 shows only what slide 3 shows; show each idea once, on one slide",
+        "intro: slide 2 shows only what slide 1 shows; show each idea once, on one slide",
+    ]
