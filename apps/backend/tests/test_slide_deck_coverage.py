@@ -6,7 +6,10 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content_engine.application.problem_numbers import holds
-from app.domains.content_engine.application.slide_deck_checks import slide_deck_review
+from app.domains.content_engine.application.slide_deck_checks import (
+    slide_deck_issues,
+    slide_deck_review,
+)
 from app.domains.content_engine.application.slide_deck_coverage import (
     uncovered_examples,
     worked_problems,
@@ -59,9 +62,15 @@ Convert 30 cm to metres.
 """
 
 RIBBON = slide(
-    "Find the total of 45 cm and 1.2 m", "$45\\text{ cm}=0.45\\text{ m}$", "$1.65\\text{ m}$"
+    "A ribbon is 45 cm long and another is 1.2 m long. Find their total length in metres.",
+    "$45\\text{ cm}=0.45\\text{ m}$",
+    "$1.65\\text{ m}$",
 )
-TANK = slide("2,500 litres, then 3,750 litres run out", "How much is left?", title="Tank")
+TANK = slide(
+    "A tank holds 2,500 litres and 3,750 litres run out. How much is left?",
+    "$2{,}500-3{,}750$",
+    title="Tank",
+)
 
 
 def test_the_problems_of_a_notes_worked_examples_are_read_in_order() -> None:
@@ -96,7 +105,26 @@ def test_a_slide_that_works_the_example_without_stating_its_problem_is_sent_back
 
     assert len(issues) == 1
     assert issues[0].startswith("core: slide 2 works the example")
-    assert "make its first point the problem" in issues[0]
+    assert "make its first point the note's question" in issues[0]
+
+
+def test_a_shortened_problem_is_not_the_question_in_full() -> None:
+    label = slide("Ribbons: 45 cm, 1.2 m", "$1.65\\text{ m}$")
+
+    issues = uncovered_examples(deck(core=[label, TANK]), {"core": NOTE})
+
+    assert len(issues) == 1
+    assert issues[0].startswith("core: slide 1 starts the example 'A ribbon is 45 cm")
+    assert "with a shortened problem" in issues[0]
+
+
+def test_only_the_first_point_of_a_slide_may_run_to_a_whole_problem() -> None:
+    long = " ".join(["word"] * 25)
+
+    issues = slide_deck_issues(deck(core=[slide(long, long)]))
+
+    assert len(issues) == 1
+    assert "a point of 25 words runs past 12" in issues[0]
 
 
 def test_the_evaluation_and_a_step_with_no_worked_examples_are_not_held_to_it() -> None:
@@ -108,7 +136,10 @@ def test_the_evaluation_and_a_step_with_no_worked_examples_are_not_held_to_it() 
 
 
 def test_an_example_in_other_units_is_still_the_same_example() -> None:
-    metres = slide("A 0.45 m ribbon and a 1.2 m ribbon: total in metres?", "$1.65\\text{ m}$")
+    metres = slide(
+        "A ribbon is 0.45 m long and another is 1.2 m long. Find their total length in metres.",
+        "$1.65\\text{ m}$",
+    )
 
     assert uncovered_examples(deck(core=[metres, TANK]), {"core": NOTE}) == []
 

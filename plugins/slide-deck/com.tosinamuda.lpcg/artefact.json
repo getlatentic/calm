@@ -14,8 +14,8 @@
     "requirements": [
       "Teach the same mathematics the approved lesson note teaches for the step, by the same method and in the same order; the slides never add a rule, a method or a drawing the note does not have.",
       "Show each idea, worked example or question once in the step, on one slide. Never split a worked example over several slides and then show it whole.",
-      "A slide has a title that says its idea and then two to five points of at most twelve words, or one point and a picture, or one question for the class. A line that only continues another slide belongs on that slide.",
-      "A worked example is one slide, and every worked example of the note has one: its first point is the problem, with its numbers and what to find, then its lines of working as the points, in order, ending on the answer with its unit.",
+      "A slide has a title that says its idea and then two to five points of at most twelve words (the first may run to thirty, for a worked example's question), or one point and a picture, or one question for the class. A line that only continues another slide belongs on that slide.",
+      "A worked example is one slide, and every worked example of the note has one: its first point is the note's question written in full, as the note words it, then its lines of working as the points, in order, ending on the answer with its unit.",
       "Every number, name, term and drawing on a slide comes from the lesson's plan or note, never from the writer's instructions.",
       "A slide that puts a question to the class shows the question and never the working or the answer; a problem with numbers shows its numbers in one point and the task in the next. Put what the teacher says, asks and checks for, and every working and answer, in speaker_notes. The evaluation's questions are put to the class in the evaluation step only.",
       "Every statement, worked answer and answer to a question is mathematically correct; test each rule on numbers of your own before you write it.",
@@ -41,7 +41,7 @@
             "fields": [
               {
                 "name": "point",
-                "description": "One point, at most twelve words, in LaTeX between $ signs where it has mathematics",
+                "description": "One point, at most twelve words (the first point of a slide, at most thirty), in LaTeX between $ signs where it has mathematics",
                 "type": "text"
               }
             ]

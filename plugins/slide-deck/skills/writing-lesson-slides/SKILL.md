@@ -24,7 +24,8 @@ Each rule corrects a way slide writers go wrong. Keep all of them.
    continues the slide before it belongs on that slide. A sentence is one point: never split it
    over two.
 3. **A worked example is one slide, and the note's every worked example has one.** Its first
-   point is the problem: its numbers and what to find, in one point. The lines of working follow
+   point is the note's question, written in full as the note words it, so the class reads what is
+   being solved. The lines of working follow
    as the points, in order, ending on the answer with its unit. The reason for each line goes in
    the speaker notes.
 4. **Everything on a slide comes from this lesson.** Every number, name, term and drawing comes
@@ -51,7 +52,8 @@ Each rule corrects a way slide writers go wrong. Keep all of them.
    either is wrong. Compare numbers by digits and place value, never by the name of the unit. A
    drawing agrees with its points: every label and every position is a number of the example.
 8. **Fit the room.** A title of a few words. At most five points, each of at most twelve words,
-   with the numbers of the example. No paragraph and no sentence that runs over a line. Put
+   with the numbers of the example. The first point of a slide may run to thirty words, for the
+   question of a worked example. No paragraph and no sentence that runs over a line. Put
    mathematics between `$` signs, one expression to a point, and words as plain text: write
    "Result in cm" as plain text, never as `$\text{Result in cm}$`. A unit or a word inside a
    formula is fine. Never write a LaTeX command, such as a
@@ -82,5 +84,5 @@ Look at the kind of step in the lesson plan.
 
 Read the deck once through as the class would. Does any idea or question appear twice? Does a
 slide only continue another? Is there a number or word that the plan and the note do not have?
-Does each worked example of the note have its slide, and does each begin with its problem? Does a question slide show its answer? Does a picture only decorate? Mend what you find, then
+Does each worked example of the note have its slide, and does each begin with the note's question in full? Does a question slide show its answer? Does a picture only decorate? Mend what you find, then
 submit.
