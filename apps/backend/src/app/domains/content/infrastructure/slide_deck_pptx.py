@@ -43,7 +43,7 @@ _BODY_WIDTH_BESIDE_FIGURE = Inches(6.6)
 _FIGURE_LEFT = Inches(7.5)
 _FIGURE_BOX = (Inches(5.2), _BODY_HEIGHT)
 _COVER_TITLE_TOP, _COVER_SIZE = Inches(1.6), Pt(60)
-_COVER_SUBTITLE_TOP, _COVER_LINE_SIZE = Inches(3.1), Pt(30)
+_COVER_SUBTITLE_TOP, _COVER_LINE_SIZE = Inches(3.1), Pt(36)
 _COVER_OBJECTIVES_TOP = Inches(4.6)
 _ACCENT_BAR = Inches(0.28)
 #: The body text takes the largest of these sizes, in points, at which the slide's text fits.
@@ -235,7 +235,7 @@ def _add_cover(deck: PresentationFile, content: DeckSlide) -> None:
                 box.text_frame.paragraphs[0] if index == 0 else box.text_frame.add_paragraph()
             )
             paragraph.text = plain_maths(objective)
-            paragraph.font.size, paragraph.font.color.rgb = Pt(26), _ON_ACCENT
+            paragraph.font.size, paragraph.font.color.rgb = Pt(30), _ON_ACCENT
 
 
 def _add_slide(deck: PresentationFile, content: DeckSlide) -> None:
