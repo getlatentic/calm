@@ -20,10 +20,15 @@ _ASKED = (
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 
 
-def _same_problem(asked: str) -> str:
-    """A question's numbers when it has two or more, else its words: a rewording keeps them."""
+def numbers_key(asked: str) -> str | None:
+    """The numbers of a problem when it has two or more: a rewording keeps them."""
     numbers = sorted({found.replace(",", "").rstrip(".") for found in _NUMBER.findall(asked)})
-    return " ".join(numbers) if len(numbers) >= 2 else question_stem(asked)
+    return " ".join(numbers) if len(numbers) >= 2 else None
+
+
+def _same_problem(asked: str) -> str:
+    """A question's numbers when it has two or more, else its words."""
+    return numbers_key(asked) or question_stem(asked)
 
 
 def texts_of(part: JsonObject, field: str, name: str) -> list[str]:
