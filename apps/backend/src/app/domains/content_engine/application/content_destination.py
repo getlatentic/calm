@@ -15,7 +15,7 @@ from app.domains.content_engine.domain.draft import Draft, DraftError
 from app.shared.json_types import JsonObject
 
 #: What a draft of one type must satisfy to be saved, as the lines it still needs to fix.
-Check = Callable[[Draft], list[str]]
+Check = Callable[[AsyncSession, Draft], Awaitable[list[str]]]
 #: What the app adds to a type's saved content because it knows it, such as a deck's cover.
 Extras = Callable[[AsyncSession, Draft], Awaitable[JsonObject]]
 
@@ -36,7 +36,7 @@ class ContentDestination:
 
     async def issues(self, db: AsyncSession, draft: Draft) -> list[str]:
         check = self._checks.get(draft.type)
-        return check(draft) if check is not None else []
+        return await check(db, draft) if check is not None else []
 
     def preview(self, draft: Draft) -> JsonObject:
         return {"content_type": draft.type, "sections": draft.sections()}
