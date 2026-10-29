@@ -16,6 +16,7 @@ MAX_TITLE_WORDS = 10
 MIN_NOTES_CHARS = 20
 
 _MATHS = re.compile(r"\$[^$]*\$")
+_COMMAND = re.compile(r"\\[A-Za-z]+")
 _ONLY_WORDS_IN_MATHS = re.compile(r"^\$\\text\{[^{}$]*\}\$$")
 
 
@@ -49,6 +50,12 @@ def _slide_faults(number: int, slide: JsonObject) -> list[str]:
         if _words(point) > MAX_POINT_WORDS:
             long = f"a point of {_words(point)} words runs past {MAX_POINT_WORDS}"
             faults.append(f"{where}: {long}: {point[:60]!r}")
+    for shown in (*points, _text(slide.get("speaker_notes"))):
+        if _COMMAND.search(_MATHS.sub("", shown)):
+            faults.append(
+                f"{where}: {shown[:50]!r} has a LaTeX command outside $ signs; put the "
+                "mathematics between $ signs, or write the word"
+            )
     if not any(points) and not _text(slide.get("figure")):
         faults.append(f"{where} shows nothing: give it points or a drawing")
     if len(_text(slide.get("speaker_notes"))) < MIN_NOTES_CHARS:
