@@ -6,6 +6,7 @@ import re
 
 from app.domains.content_engine.application.slide_deck_questions import evaluation_slide_issues
 from app.domains.content_engine.application.slide_deck_repeats import repeated_slides
+from app.domains.content_engine.application.slide_deck_wording import wording_faults
 from app.domains.content_engine.domain.draft import Draft
 from app.shared.json_types import JsonObject, JsonValue
 
@@ -60,7 +61,7 @@ def _slide_faults(number: int, slide: JsonObject) -> list[str]:
         faults.append(f"{where} shows nothing: give it points or a drawing")
     if len(_text(slide.get("speaker_notes"))) < MIN_NOTES_CHARS:
         faults.append(f"{where} needs speaker notes: what the teacher says and asks while it is up")
-    return faults
+    return [*faults, *wording_faults(where, slide)]
 
 
 def slide_deck_issues(draft: Draft) -> list[str]:

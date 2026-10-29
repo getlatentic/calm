@@ -54,8 +54,8 @@ def _answers_given(part: JsonObject) -> list[str]:
 
 def _rehearsals(draft: Draft, problems: set[str]) -> list[str]:
     return [
-        f"{unit.unit_id}: slide {number} is a problem of the {EVALUATION_STEP}, put to the "
-        "class here as well; practise with other numbers"
+        f"{unit.unit_id}: slide {number} puts a problem the {EVALUATION_STEP} asks, so the class "
+        "would meet it twice; delete the slide, or use another question of the note for this step"
         for unit, part in draft.written()
         if unit.unit_id != EVALUATION_STEP
         for number, slide in enumerate(_slides(part), start=1)

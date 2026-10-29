@@ -34,7 +34,8 @@ Each rule corrects a way slide writers go wrong. Keep all of them.
    plain question, never forced into "given" and "find". Put a question to the class only if the
    plan or the note has it or its numbers. The questions the note keeps for the evaluation are
    put to the class in the evaluation only. Practise in the earlier steps with the note's other
-   examples and questions.
+   examples and questions. Where an activity of the plan names a problem that the note keeps for
+   the evaluation, the note wins: use the note's own questions for the step.
 6. **A picture shows what words cannot.** Draw one when the class must see a quantity placed on
    a scale, parts of a whole, equal groups or a shape with its sides named, and the slide's
    points talk about what it shows. Draw none that restates a given, repeats a label from the
