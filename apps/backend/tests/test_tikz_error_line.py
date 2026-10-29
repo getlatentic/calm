@@ -33,6 +33,14 @@ def test_a_log_with_no_error_says_tex_refused_it() -> None:
     assert first_error(["fine"]) == "TeX refused it"
 
 
+def test_a_drawing_with_doubled_backslashes_is_told_to_write_one() -> None:
+    doubled = "\\\\begin{tikzpicture}\n\\\\draw (0,0) -- (1,0);\n\\\\end{tikzpicture}"
+
+    assert tikz_problem(doubled) == (
+        r"the drawing has two backslashes before a command: write one, as in \begin and \draw"
+    )
+
+
 @pytest.mark.skipif(not tikz_available(), reason="TeX is not installed")
 def test_a_real_broken_drawing_is_placed_on_its_own_line() -> None:
     source = "\n".join(
