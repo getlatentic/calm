@@ -108,7 +108,7 @@ def test_each_slide_has_its_title_its_points_and_its_notes_as_text() -> None:
 def test_a_slide_without_points_has_no_empty_body_box() -> None:
     slide = list(_opened(DECK).slides)[2]
 
-    assert [shape.name for shape in slide.shapes] == [slide.shapes.title.name]
+    assert [shape.name for shape in slide.placeholders] == [slide.shapes.title.name]
 
 
 def _with_figure(figure: str) -> JsonObject:
