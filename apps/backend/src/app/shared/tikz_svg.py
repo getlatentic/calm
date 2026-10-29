@@ -122,6 +122,10 @@ def tikz_problem(source: str) -> str | None:
     A writer that can read the reason can mend its drawing, so the first error TeX reports
     is returned rather than a bare refusal.
     """
+    if "\\\\begin{" in source:
+        return (
+            "the drawing has two backslashes before a command: write one, as in \\begin and \\draw"
+        )
     if not tikz_available():
         return None
     if "\\begin{tikzpicture}" not in source:

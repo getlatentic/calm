@@ -37,11 +37,12 @@ Look at the kind of step in the lesson plan.
     to listen for.
 - **A core step**: a slide for the rule or idea, a slide for each worked example in the note, and
   a slide of questions for the class to try.
-- **An evaluation step**: the questions the note gives, one to a slide. State the question on the
-  slide in a sentence the class can read, such as "Each step is 70 cm. A student walks 6,400
-  steps. Estimate the distance." Never leave only its numbers. Put the working and the answer
-  in the speaker notes and not on the slide, and draw nothing that shows the answer. The
-  evaluation's problems belong to the evaluation: practise in the core step with other numbers.
+- **An evaluation step**: the questions the note gives, one to a slide. State the question in
+  two points, each of at most twelve words: the givens, then what to find, such as "Each step is
+  $70\text{ cm}$. A student walks $6{,}400$ steps." and "Estimate the distance." Never leave only
+  its numbers. Put the working and the answer in the speaker notes and not on the slide, and
+  draw nothing that shows the answer. The evaluation's problems belong to the evaluation:
+  practise in the core step with other numbers.
 
 A worked example is one slide. Show the working one line at a time as points, and put the reason
 for each line in the speaker notes.
