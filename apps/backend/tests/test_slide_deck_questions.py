@@ -77,10 +77,9 @@ def test_a_slide_in_another_step_with_the_evaluations_problem_is_sent_back() -> 
 
     issues = evaluation_slide_issues(draft)
 
-    assert issues == [
-        "core1: slide 2 is a problem of the evaluation, put to the class here as well; "
-        "practise with other numbers"
-    ]
+    assert len(issues) == 1
+    assert issues[0].startswith("core1: slide 2 puts a problem the evaluation asks")
+    assert "another question of the note" in issues[0]
 
 
 def test_the_evaluations_problem_split_over_several_points_of_a_slide_is_still_its_problem() -> (
@@ -143,3 +142,21 @@ def test_a_latex_command_outside_dollar_signs_is_sent_back_on_a_slide_or_in_its_
     assert len(issues) == 2
     assert all("LaTeX command outside $ signs" in issue for issue in issues)
     assert issues[0].startswith("core1: slide 1: 'Uses the symbol \\\\approx'")
+
+
+def test_words_inside_dollar_signs_and_given_find_on_a_question_without_numbers_are_sent_back() -> (
+    None
+):
+    draft = _deck(
+        intro=[
+            _slide("$Estimation = \\text{a quick approximate calculation}$", title="Recall"),
+            _slide("Given: you walk to the market each day", "Find: how far you walk"),
+            _slide("Given: step $60\\text{ cm}$", "Find: the step in $\\text{m}$"),
+        ]
+    )
+
+    issues = slide_deck_issues(draft)
+
+    assert [issue.split(":")[1].strip() for issue in issues] == ["slide 1", "slide 2"]
+    assert "words inside $ signs" in issues[0]
+    assert "'Given' and 'Find' are for a problem with numbers" in issues[1]
