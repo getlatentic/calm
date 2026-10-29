@@ -30,16 +30,17 @@ Each rule corrects a way slide writers go wrong. Keep all of them.
    word or a number from them.
 5. **Keep questions and their answers apart.** A slide that puts a question to the class shows
    the question and never the working or the answer; both go in the speaker notes. A problem
-   with numbers shows what is given and what to find. A question for discussion is asked as one
-   plain question, never forced into "given" and "find". Put a question to the class only if the
-   plan or the note has it or its numbers. The questions the note keeps for the evaluation are
-   put to the class in the evaluation only. Practise in the earlier steps with the note's other
-   examples and questions. Where an activity of the plan names a problem that the note keeps for
-   the evaluation, the note wins: use the note's own questions for the step.
+   with numbers shows its numbers in one point and the task in the next. A question for
+   discussion is one plain question, worded as the teacher would ask it aloud. Put a question to
+   the class only if the plan or the note has it or its numbers. The questions the note keeps
+   for the evaluation are put to the class in the evaluation only. Practise in the earlier
+   steps with the note's other examples and questions. Where an activity of the plan names a
+   problem that the note keeps for the evaluation, the note wins: use the note's own questions
+   for the step.
 6. **A picture shows what words cannot.** Before you write a core step, ask what its idea is. If
    it is a quantity placed on a scale, parts of a whole, equal groups or a shape with its sides
    named, the step has a picture of it, on the slide of the example it explains or on a slide of
-   its own, and the slide's points talk about what it shows. Draw none that restates a given, repeats a label from the
+   its own, and the slide's points talk about what it shows. Draw none that restates a number already on the slide, repeats a label from the
    points, shows an empty scale or only decorates. A slide with no such picture has no picture.
    Read `references/drawings.md` before you draw: it says how large, how many labels and how to
    place marks by calculation. A drawing the note has for the step is copied exactly as it is.
@@ -71,7 +72,7 @@ Look at the kind of step in the lesson plan.
 - **A core step**: a slide for the rule or idea, one slide for each worked example of the note,
   and a slide of questions from the note for the class to try.
 - **An evaluation step**: the questions the note gives, one to a slide, each in two points of at
-  most twelve words: what is given, then what to find. Put the working and the answer in the
+  most twelve words: its numbers, then the task. Put the working and the answer in the
   speaker notes.
 
 ## Before you submit

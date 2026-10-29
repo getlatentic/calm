@@ -49,7 +49,7 @@ def wording_faults(where: str, slide: JsonObject) -> list[str]:
         character.isdigit() for point in points for character in point
     ):
         faults.append(
-            f"{where}: 'Given' and 'Find' are for a problem with numbers; ask this question "
-            "as one plain question"
+            f"{where}: 'Given' and 'Find' labels are for a problem with numbers; for this "
+            "question write one point: the question as the teacher would ask it aloud"
         )
     return faults

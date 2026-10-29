@@ -159,7 +159,7 @@ def test_words_inside_dollar_signs_and_given_find_on_a_question_without_numbers_
 
     assert [issue.split(":")[1].strip() for issue in issues] == ["slide 1", "slide 2"]
     assert "words inside $ signs" in issues[0]
-    assert "'Given' and 'Find' are for a problem with numbers" in issues[1]
+    assert "'Given' and 'Find' labels are for a problem with numbers" in issues[1]
 
 
 def test_a_point_that_carries_on_the_sentence_of_the_point_before_it_is_sent_back() -> None:
