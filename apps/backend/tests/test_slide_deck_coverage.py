@@ -201,6 +201,14 @@ def test_a_step_that_rounds_in_a_worked_example_needs_a_drawing() -> None:
     assert "number line" in issues[0]
 
 
+def test_the_note_rounding_a_decimal_tells_the_writer_the_marks_to_write() -> None:
+    note = NOTE.replace("$1.65\\text{ m}$", "$6.9\\text{ km}\\approx 7\\text{ km}$")
+
+    issues = unpictured_rounding(deck(core=[RIBBON, TANK]), {"core": note})
+
+    assert issues[0].endswith("; for 6.9 write \\foreach \\x/\\label in {0/6, 9/6.9, 10/7}")
+
+
 def test_a_drawn_step_a_step_that_does_not_round_and_the_evaluation_pass() -> None:
     drawn = {**RIBBON, "figure": "\\begin{tikzpicture}\\draw (0,0) -- (1,0);\\end{tikzpicture}"}
 

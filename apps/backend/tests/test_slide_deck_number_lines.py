@@ -43,6 +43,7 @@ def test_a_decimal_without_the_whole_numbers_around_it_is_sent_back() -> None:
 
     assert len(issues) == 1
     assert "6.9 lies between 6 and 7: mark both" in issues[0]
+    assert issues[0].endswith("{0/6, 9/6.9, 10/7}")
 
 
 def test_whole_number_marks_and_slides_without_a_line_are_not_checked() -> None:
