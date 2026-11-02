@@ -132,7 +132,7 @@ async def _installed(db: AsyncSession) -> None:
     ("slide", "told"),
     [
         (
-            {**SLIDE, "points": [{"point": " ".join(["word"] * 13)}]},
+            {**SLIDE, "points": [{"point": "Intro"}, {"point": " ".join(["word"] * 13)}]},
             "runs past 12",
         ),
         ({**SLIDE, "points": [{"point": f"point {n}"} for n in range(6)]}, "6 points"),

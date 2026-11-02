@@ -18,6 +18,8 @@ from app.shared.json_types import JsonObject, JsonValue
 MAX_SLIDES = 12
 MAX_POINTS = 5
 MAX_POINT_WORDS = 12
+#: A slide's first point may state a problem or a question in full.
+MAX_FIRST_POINT_WORDS = 30
 MAX_TITLE_WORDS = 10
 MIN_NOTES_CHARS = 20
 
@@ -48,13 +50,14 @@ def _slide_faults(number: int, slide: JsonObject) -> list[str]:
     points = [_text(p.get("point")) for p in _records(slide.get("points"))]
     if len(points) > MAX_POINTS:
         faults.append(f"{where} has {len(points)} points; keep at most {MAX_POINTS}")
-    for point in points:
+    for index, point in enumerate(points):
         if _ONLY_WORDS_IN_MATHS.match(point):
             faults.append(
                 f"{where}: {point!r} is only words inside $ signs; write it as plain text"
             )
-        if _words(point) > MAX_POINT_WORDS:
-            long = f"a point of {_words(point)} words runs past {MAX_POINT_WORDS}"
+        limit = MAX_FIRST_POINT_WORDS if index == 0 else MAX_POINT_WORDS
+        if _words(point) > limit:
+            long = f"a point of {_words(point)} words runs past {limit}"
             faults.append(f"{where}: {long}: {point[:60]!r}")
     for shown in (*points, _text(slide.get("speaker_notes"))):
         if _COMMAND.search(_MATHS.sub("", shown)):
