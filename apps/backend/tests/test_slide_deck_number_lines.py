@@ -49,3 +49,10 @@ def test_whole_number_marks_and_slides_without_a_line_are_not_checked() -> None:
     draft = deck(core=[_drawn("0/7000, 5/7500, 10/8000"), slide("No picture")])
 
     assert number_line_issues(draft) == []
+
+
+def test_labels_that_carry_their_unit_are_read_and_checked_too() -> None:
+    marks = "6.9/6.9\\,km, 7/7\\,km"
+
+    assert marks_of(_line(marks)) == {6.9: 6.9, 7.0: 7.0}
+    assert "6.9 lies between 6 and 7" in number_line_issues(deck(core=[_drawn(marks)]))[0]
