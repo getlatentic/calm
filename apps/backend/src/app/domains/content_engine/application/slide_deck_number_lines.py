@@ -10,7 +10,9 @@ from app.domains.content_engine.domain.draft import Draft
 
 _MARKS = re.compile(r"\\foreach\s*\\x/\\label\s+in\s*\{([^{}]*)\}")
 _NUMBER = r"-?\d+(?:\.\d+)?"
-_MARK = re.compile(rf"^\s*({_NUMBER})\s*/\s*({_NUMBER})\s*$")
+#: A label may carry its unit, as in ``6.9\,km``.
+_MARK = re.compile(rf"^\s*({_NUMBER})\s*/\s*({_NUMBER})")
+_ITEM_BREAK = re.compile(r"(?<!\\),")
 #: How far, in centimetres, a mark may sit from its place before the line misleads.
 _TOLERANCE = 0.1
 _TWO_MARKS = 2
@@ -20,7 +22,7 @@ def marks_of(figure: str) -> dict[float, float]:
     """The marks a drawing's foreach list places, as value to position."""
     marks: dict[float, float] = {}
     for listed in _MARKS.findall(figure):
-        for item in listed.split(","):
+        for item in _ITEM_BREAK.split(listed):
             if found := _MARK.match(item):
                 marks[float(found.group(2))] = float(found.group(1))
     return marks
