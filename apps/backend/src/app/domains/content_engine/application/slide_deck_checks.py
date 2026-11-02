@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.content_engine.application.content_destination import Check
 from app.domains.content_engine.application.drafting_ports import Lessons
 from app.domains.content_engine.application.slide_deck_coverage import uncovered_examples
+from app.domains.content_engine.application.slide_deck_number_lines import number_line_issues
 from app.domains.content_engine.application.slide_deck_pictures import unpictured_rounding
 from app.domains.content_engine.application.slide_deck_questions import evaluation_slide_issues
 from app.domains.content_engine.application.slide_deck_repeats import repeated_slides
@@ -86,7 +87,12 @@ def slide_deck_issues(draft: Draft) -> list[str]:
             )
         for number, slide in enumerate(slides, start=1):
             issues += [f"{unit.unit_id}: {fault}" for fault in _slide_faults(number, slide)]
-    return [*issues, *evaluation_slide_issues(draft), *repeated_slides(draft)]
+    return [
+        *issues,
+        *evaluation_slide_issues(draft),
+        *repeated_slides(draft),
+        *number_line_issues(draft),
+    ]
 
 
 def slide_deck_review(lessons: Lessons) -> Check:
