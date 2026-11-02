@@ -16,6 +16,14 @@ _ITEM_BREAK = re.compile(r"(?<!\\),")
 #: How far, in centimetres, a mark may sit from its place before the line misleads.
 _TOLERANCE = 0.1
 _TWO_MARKS = 2
+_LINE_LENGTH = 10
+
+
+def marks_to_write(value: float) -> str:
+    """The foreach list for a number between two whole numbers, on a line 10 cm long."""
+    low, high = math.floor(value), math.ceil(value)
+    at = _LINE_LENGTH * (value - low) / (high - low)
+    return f"{{0/{low}, {at:g}/{value:g}, {_LINE_LENGTH}/{high}}}"
 
 
 def marks_of(figure: str) -> dict[float, float]:
@@ -46,7 +54,8 @@ def _faults(marks: dict[float, float]) -> list[str]:
         if value != edges[0] and not all(float(edge) in marks for edge in edges):
             faults.append(
                 f"{value:g} lies between {edges[0]} and {edges[1]}: mark both, and place "
-                f"{value:g} the same share of the way between them"
+                f"{value:g} the same share of the way between them; write the marks as "
+                f"\\foreach \\x/\\label in {marks_to_write(value)}"
             )
     return faults
 

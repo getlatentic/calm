@@ -7,10 +7,22 @@ from collections.abc import Mapping
 
 from app.domains.content_engine.application.note_across_steps import EVALUATION_STEP
 from app.domains.content_engine.application.slide_deck_coverage import worked_section
+from app.domains.content_engine.application.slide_deck_number_lines import marks_to_write
 from app.domains.content_engine.application.slide_deck_questions import slides_of
 from app.domains.content_engine.domain.draft import Draft
+from app.shared.latex_plain import plain_maths
 
+_ROUNDED = re.compile(r"(\d+\.\d+)\s*[^\d≈]{0,12}≈\s*\d")
 _ROUNDS = re.compile(r"≈|\\approx|\b(?:round(?:ed|ing)?|nearest)\b", re.IGNORECASE)
+
+
+def _how(section: str) -> str:
+    """The marks that draw the first decimal a worked example rounds, when it has one."""
+    found = _ROUNDED.search(plain_maths(section))
+    if found is None:
+        return ""
+    value = found.group(1)
+    return f"; for {value} write \\foreach \\x/\\label in {marks_to_write(float(value))}"
 
 
 def unpictured_rounding(draft: Draft, note: Mapping[str, str]) -> list[str]:
@@ -18,9 +30,9 @@ def unpictured_rounding(draft: Draft, note: Mapping[str, str]) -> list[str]:
     return [
         f"{unit.unit_id}: the note rounds a number, which is a value placed on a scale; draw "
         "it on a slide of a rounding example: a number line with the number marked between "
-        "the two whole numbers it lies between (see references/drawings.md)"
+        f"the two whole numbers it lies between (see references/drawings.md){_how(section)}"
         for unit, part in draft.written()
         if unit.unit_id != EVALUATION_STEP
-        and _ROUNDS.search(worked_section(note.get(unit.unit_id, "")))
+        and _ROUNDS.search(section := worked_section(note.get(unit.unit_id, "")))
         and not any(str(slide.get("figure") or "").strip() for slide, _ in slides_of(part))
     ]
