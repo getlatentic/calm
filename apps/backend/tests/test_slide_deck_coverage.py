@@ -14,6 +14,7 @@ from app.domains.content_engine.application.slide_deck_coverage import (
     uncovered_examples,
     worked_problems,
 )
+from app.domains.content_engine.application.slide_deck_pictures import unpictured_rounding
 from app.domains.content_engine.application.slide_deck_questions import evaluation_slide_issues
 from app.shared.session_plan_view import SessionPlanView
 from tests.slide_deck_support import deck, slide
@@ -187,3 +188,22 @@ async def test_the_review_reads_the_approved_note_of_the_lesson(db: AsyncSession
     issues = await slide_deck_review(_ApprovedNote())(db, deck(core=[RIBBON]))
 
     assert len(issues) == 1 and "has no slide" in issues[0]
+
+
+ROUNDING_NOTE = NOTE.replace("$1.65\\text{ m}$", "$1.65\\text{ m}\\approx 2\\text{ m}$")
+
+
+def test_a_step_that_rounds_in_a_worked_example_needs_a_drawing() -> None:
+    issues = unpictured_rounding(deck(core=[RIBBON, TANK]), {"core": ROUNDING_NOTE})
+
+    assert len(issues) == 1
+    assert issues[0].startswith("core: the note rounds a number")
+    assert "number line" in issues[0]
+
+
+def test_a_drawn_step_a_step_that_does_not_round_and_the_evaluation_pass() -> None:
+    drawn = {**RIBBON, "figure": "\\begin{tikzpicture}\\draw (0,0) -- (1,0);\\end{tikzpicture}"}
+
+    assert unpictured_rounding(deck(core=[drawn, TANK]), {"core": ROUNDING_NOTE}) == []
+    assert unpictured_rounding(deck(core=[RIBBON, TANK]), {"core": NOTE}) == []
+    assert unpictured_rounding(deck(evaluation=[RIBBON]), {"evaluation": ROUNDING_NOTE}) == []

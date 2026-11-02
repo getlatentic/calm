@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.content_engine.application.content_destination import Check
 from app.domains.content_engine.application.drafting_ports import Lessons
 from app.domains.content_engine.application.slide_deck_coverage import uncovered_examples
+from app.domains.content_engine.application.slide_deck_pictures import unpictured_rounding
 from app.domains.content_engine.application.slide_deck_questions import evaluation_slide_issues
 from app.domains.content_engine.application.slide_deck_repeats import repeated_slides
 from app.domains.content_engine.application.slide_deck_wording import wording_faults
@@ -97,6 +98,10 @@ def slide_deck_review(lessons: Lessons) -> Check:
             if draft.plan_version_id is not None
             else {}
         )
-        return [*slide_deck_issues(draft), *uncovered_examples(draft, note)]
+        return [
+            *slide_deck_issues(draft),
+            *uncovered_examples(draft, note),
+            *unpictured_rounding(draft, note),
+        ]
 
     return review
