@@ -25,10 +25,15 @@ _WORDS = re.compile(r"[a-z']+")
 _IN_FULL = 0.8
 
 
+def worked_section(note: str) -> str:
+    """The worked examples of one step's note, as written; empty when it has none."""
+    section = _SECTION.search(note)
+    return section.group(1) if section else ""
+
+
 def worked_problems(note: str) -> list[str]:
     """The problem of each worked example in one step's note, in order."""
-    section = _SECTION.search(note)
-    return _PROBLEM.findall(section.group(1)) if section else []
+    return _PROBLEM.findall(worked_section(note))
 
 
 def _words_of(text: str) -> set[str]:
