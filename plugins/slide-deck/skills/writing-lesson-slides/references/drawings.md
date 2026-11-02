@@ -21,17 +21,24 @@ A picture is shown to a whole class from the back of a room. Draw one idea, larg
 
 ## A number line, with a number marked and rounded
 
+Mark the whole number below the number and the whole number above it, and the number itself.
+Choose the positions by calculation: the first mark at 0, the last at 10, and every other mark at
+10 × (its value − first value) ÷ (last value − first value). A number a tenth of the way along is a
+tenth of the line from its whole number; never put it halfway.
+
 ```latex
-\begin{tikzpicture}[scale=1]
+\begin{tikzpicture}
   \draw[thick] (0,0) -- (10,0);
-  \foreach \x/\label in {0/7000, 5/7500, 10/8000} {
+  \foreach \x/\label in {0/FIRST, 5/MIDDLE, 10/LAST} {
     \draw[thick] (\x,0.15) -- (\x,-0.15);
     \node[below=4pt] at (\x,0) {\large \label};
   }
-  \fill (5,0) circle (0.12);
-  \draw[->, thick, blue] (5,0.6) -- (9.7,0.6) node[midway, above] {\large rounds up};
 \end{tikzpicture}
 ```
+
+Write each mark as `position/value` in the one `\foreach` list, with the values of the lesson in
+place of FIRST, MIDDLE and LAST and a position for each worked out as above. Add the number you
+round as one more mark in the list.
 
 ## A bar model: a whole split into parts
 

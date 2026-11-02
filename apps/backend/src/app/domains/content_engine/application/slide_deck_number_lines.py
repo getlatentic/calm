@@ -1,0 +1,60 @@
+"""A number line on a slide places each mark where its value belongs."""
+
+from __future__ import annotations
+
+import math
+import re
+
+from app.domains.content_engine.application.slide_deck_questions import slides_of
+from app.domains.content_engine.domain.draft import Draft
+
+_MARKS = re.compile(r"\\foreach\s*\\x/\\label\s+in\s*\{([^{}]*)\}")
+_NUMBER = r"-?\d+(?:\.\d+)?"
+_MARK = re.compile(rf"^\s*({_NUMBER})\s*/\s*({_NUMBER})\s*$")
+#: How far, in centimetres, a mark may sit from its place before the line misleads.
+_TOLERANCE = 0.1
+_TWO_MARKS = 2
+
+
+def marks_of(figure: str) -> dict[float, float]:
+    """The marks a drawing's foreach list places, as value to position."""
+    marks: dict[float, float] = {}
+    for listed in _MARKS.findall(figure):
+        for item in listed.split(","):
+            if found := _MARK.match(item):
+                marks[float(found.group(2))] = float(found.group(1))
+    return marks
+
+
+def _place(value: float, low: tuple[float, float], high: tuple[float, float]) -> float:
+    (low_value, low_at), (high_value, high_at) = low, high
+    return low_at + (value - low_value) * (high_at - low_at) / (high_value - low_value)
+
+
+def _faults(marks: dict[float, float]) -> list[str]:
+    values = sorted(marks)
+    low, high = (values[0], marks[values[0]]), (values[-1], marks[values[-1]])
+    faults = [
+        f"the mark {value:g} is at x={marks[value]:g} and belongs at x={want:.2f}"
+        for value in values[1:-1]
+        if abs((want := _place(value, low, high)) - marks[value]) > _TOLERANCE
+    ]
+    for value in values:
+        edges = (math.floor(value), math.ceil(value))
+        if value != edges[0] and not all(float(edge) in marks for edge in edges):
+            faults.append(
+                f"{value:g} lies between {edges[0]} and {edges[1]}: mark both, and place "
+                f"{value:g} the same share of the way between them"
+            )
+    return faults
+
+
+def number_line_issues(draft: Draft) -> list[str]:
+    """Each number line whose marks are not spaced by their values, or lack a whole number."""
+    return [
+        f"{unit.unit_id}: slide {number}: {fault}"
+        for unit, part in draft.written()
+        for number, (slide, _) in enumerate(slides_of(part), start=1)
+        if len(marks := marks_of(str(slide.get("figure") or ""))) >= _TWO_MARKS
+        for fault in _faults(marks)
+    ]
