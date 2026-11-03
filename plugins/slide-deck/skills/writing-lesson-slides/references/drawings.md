@@ -39,12 +39,13 @@ it at 10.
     \node[below=4pt] at (\x,0) {\Huge \label};
   }
   \draw[thick] (MARKAT,0.4) -- (MARKAT,-0.4);
-  \node[above=6pt] at (MARKAT,0) {\Huge NUMBER};
+  \node[above=4pt] at (MARKAT,0.4) {\Huge NUMBER};
 \end{tikzpicture}
 ```
 
 Put the lesson's own values in place of LOWER, HIGHER and NUMBER, and the position worked out as
-above in place of MARKAT.
+above in place of MARKAT. The label stands at the top end of the mark's tick, so the tick never
+crosses it.
 
 ## A bar model: a whole split into parts
 
