@@ -35,10 +35,9 @@ _BODY_TOP, _BODY_HEIGHT = Inches(1.8), Inches(5.0)
 #: A drawing at least twice as wide as it is tall, such as a number line, takes the full width
 #: below the points. Any other drawing takes the right part, beside the points.
 _WIDE_RATIO = 2
-_WIDE_POINTS_HEIGHT = Inches(2.3)
-_WIDE_FIGURE_TOP = Emu(_BODY_TOP + Inches(2.4))
 _FULL_WIDTH = Emu(_SLIDE_WIDTH - 2 * _MARGIN)
-_WIDE_FIGURE_BOX = (_FULL_WIDTH, Inches(2.9))
+#: What a wide drawing may take under the points: what they leave of the body, within these.
+_WIDE_FIGURE_MIN, _WIDE_FIGURE_MAX = Inches(1.3), Inches(2.9)
 _BODY_WIDTH_BESIDE_FIGURE = Inches(6.6)
 _FIGURE_LEFT = Inches(7.5)
 _FIGURE_BOX = (Inches(5.2), _BODY_HEIGHT)
@@ -47,7 +46,7 @@ _COVER_SUBTITLE_TOP, _COVER_LINE_SIZE = Inches(3.1), Pt(36)
 _COVER_OBJECTIVES_TOP = Inches(4.6)
 _ACCENT_BAR = Inches(0.28)
 #: The body text takes the largest of these sizes, in points, at which the slide's text fits.
-_POINT_SIZES = (48, 44, 40, 36, 32, 28)
+_POINT_SIZES = (48, 44, 40, 36, 32, 28, 24)
 _EMU_PER_POINT = 12700
 _CHARACTER_WIDTH, _LINE_HEIGHT, _POINT_GAP, _TEXT_INSET = 0.5, 1.2, 18, 40
 _FIGURE_PIXELS = 1600
@@ -162,13 +161,18 @@ def _place_picture(
     picture.top = Emu(top + (height_box - picture.height) // 2)
 
 
+def _text_height(points: list[str], width: Length, size: int) -> float:
+    """The height, in points, that the points take at ``size`` in a box of ``width``."""
+    usable_width = width / _EMU_PER_POINT - _TEXT_INSET
+    per_line = max(1, int(usable_width / (_CHARACTER_WIDTH * size)))
+    lines = sum(max(1, math.ceil(len(plain_maths(point)) / per_line)) for point in points)
+    return lines * size * _LINE_HEIGHT + len(points) * _POINT_GAP
+
+
 def _point_size(points: list[str], width: Length, height: Length) -> Length:
     """The largest size at which the points fit their box: a sparse slide reads large."""
-    usable_width = width / _EMU_PER_POINT - _TEXT_INSET
     for size in _POINT_SIZES:
-        per_line = max(1, int(usable_width / (_CHARACTER_WIDTH * size)))
-        lines = sum(max(1, math.ceil(len(plain_maths(point)) / per_line)) for point in points)
-        if lines * size * _LINE_HEIGHT + len(points) * _POINT_GAP <= height / _EMU_PER_POINT:
+        if _text_height(points, width, size) <= height / _EMU_PER_POINT:
             return Pt(size)
     return Pt(_POINT_SIZES[-1])
 
@@ -247,8 +251,15 @@ def _add_slide(deck: PresentationFile, content: DeckSlide) -> None:
     _write_title(slide, content.title, _TITLE_TOP, _TITLE_SIZE, _TITLE_HEIGHT)
     png = _figure_png(content.figure) if content.figure else None
     if png is not None and _is_wide(png):
-        _write_points(slide, content.points, _FULL_WIDTH, _WIDE_POINTS_HEIGHT)
-        _place_picture(slide, png, _MARGIN, _WIDE_FIGURE_TOP, _WIDE_FIGURE_BOX)
+        needed = Emu(
+            int(_text_height(content.points, _FULL_WIDTH, _POINT_SIZES[-1]) * _EMU_PER_POINT)
+        )
+        figure_height = Emu(min(_WIDE_FIGURE_MAX, max(_WIDE_FIGURE_MIN, _BODY_HEIGHT - needed)))
+        points_height = Emu(_BODY_HEIGHT - figure_height)
+        _write_points(slide, content.points, _FULL_WIDTH, points_height)
+        _place_picture(
+            slide, png, _MARGIN, Emu(_BODY_TOP + points_height), (_FULL_WIDTH, figure_height)
+        )
     elif png is not None:
         _write_points(slide, content.points, _BODY_WIDTH_BESIDE_FIGURE, _BODY_HEIGHT)
         _place_picture(slide, png, _FIGURE_LEFT, _BODY_TOP, _FIGURE_BOX)

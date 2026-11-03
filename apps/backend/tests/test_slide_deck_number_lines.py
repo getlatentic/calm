@@ -57,3 +57,39 @@ def test_labels_that_carry_their_unit_are_read_and_checked_too() -> None:
 
     assert marks_of(_line(marks)) == {6.9: 6.9, 7.0: 7.0}
     assert "6.9 lies between 6 and 7" in number_line_issues(deck(core=[_drawn(marks)]))[0]
+
+
+def _hand_drawn(*nodes: str) -> str:
+    return "\\begin{tikzpicture}\\draw[<->] (0,0) -- (6,0);" + "".join(nodes) + "\\end{tikzpicture}"
+
+
+def test_a_line_drawn_by_hand_is_checked_where_its_labels_stand() -> None:
+    figure = _hand_drawn(
+        "\\node at (0,-0.4) {6 km};",
+        "\\node at (6,-0.4) {7 km};",
+        "\\draw[blue] (3,0.2) -- (3,-0.2) node[below] {6.9 km};",
+    )
+
+    issues = number_line_issues(deck(core=[{**slide("A line"), "figure": figure}]))
+
+    assert issues == ["core: slide 1: the mark 6.9 is at x=3 and belongs at x=5.40"]
+
+
+def test_a_number_line_that_marks_only_the_decimal_is_sent_back() -> None:
+    figure = (
+        "\\begin{tikzpicture}\\draw[thick] (0,0) -- (10,0);"
+        "\\node[above=4pt] at (8.75,0) {\\Large 6.875};\\end{tikzpicture}"
+    )
+
+    issues = number_line_issues(deck(core=[{**slide("A line"), "figure": figure}]))
+
+    assert len(issues) == 1 and "6.875 lies between 6 and 7: mark both" in issues[0]
+
+
+def test_a_shape_with_decimal_side_labels_is_not_a_number_line() -> None:
+    triangle = (
+        "\\begin{tikzpicture}\\draw (0,0) -- (4,0) -- (0,3) -- cycle;"
+        "\\node at (2,-0.3) {4.5 cm};\\end{tikzpicture}"
+    )
+
+    assert number_line_issues(deck(core=[{**slide("A shape"), "figure": triangle}])) == []

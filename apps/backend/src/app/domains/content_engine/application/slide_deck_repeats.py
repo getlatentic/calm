@@ -35,3 +35,21 @@ def repeated_slides(draft: Draft) -> list[str]:
                     "show each idea once, on one slide"
                 )
     return issues
+
+
+def repeated_drawings(draft: Draft) -> list[str]:
+    """Each drawing that an earlier slide of the deck already has, told which slide."""
+    seen: dict[str, str] = {}
+    issues: list[str] = []
+    for unit, part in draft.written():
+        for number, (slide, _) in enumerate(slides_of(part), start=1):
+            figure = _SPACES.sub(" ", str(slide.get("figure") or "")).strip()
+            where = f"{unit.unit_id} slide {number}"
+            if figure and figure in seen:
+                issues.append(
+                    f"{where} has the same drawing as {seen[figure]}; draw it once, on the "
+                    "slide it belongs to"
+                )
+            elif figure:
+                seen[figure] = where
+    return issues

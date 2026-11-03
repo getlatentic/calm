@@ -10,12 +10,21 @@ from app.domains.content_engine.domain.draft import Draft
 
 _MARKS = re.compile(r"\\foreach\s*\\x/\\label\s+in\s*\{([^{}]*)\}")
 _NUMBER = r"-?\d+(?:\.\d+)?"
+#: A label's first number, after any size command such as ``\\Large``.
+_LABEL = rf"\{{\s*(?:\\[A-Za-z]+\s*)*({_NUMBER})"
+_AT_LABEL = re.compile(rf"at\s*\(\s*({_NUMBER})\s*,\s*-?[\d.]+\s*\)\s*{_LABEL}")
+_NODE_LABEL = re.compile(
+    rf"\(\s*({_NUMBER})\s*,\s*-?[\d.]+\s*\)\s*node\s*(?:\[[^\]]*\])?\s*{_LABEL}"
+)
+_AXIS = re.compile(r"\(\s*-?[\d.]+\s*,\s*0\s*\)\s*--\s*\(\s*-?[\d.]+\s*,\s*0\s*\)")
+_HEIGHT = re.compile(r"\(\s*-?[\d.]+\s*,\s*(-?[\d.]+)\s*\)")
+#: A drawing taller than this above or below its axis is a shape, not a number line.
+_MAX_RISE = 1.5
 #: A label may carry its unit, as in ``6.9\,km``.
 _MARK = re.compile(rf"^\s*({_NUMBER})\s*/\s*({_NUMBER})")
 _ITEM_BREAK = re.compile(r"(?<!\\),")
 #: How far, in centimetres, a mark may sit from its place before the line misleads.
 _TOLERANCE = 0.1
-_TWO_MARKS = 2
 _LINE_LENGTH = 10
 
 
@@ -26,13 +35,23 @@ def marks_to_write(value: float) -> str:
     return f"{{0/{low}, {at:g}/{value:g}, {_LINE_LENGTH}/{high}}}"
 
 
+def _is_number_line(figure: str) -> bool:
+    return bool(_AXIS.search(figure)) and all(
+        abs(float(rise)) <= _MAX_RISE for rise in _HEIGHT.findall(figure)
+    )
+
+
 def marks_of(figure: str) -> dict[float, float]:
-    """The marks a drawing's foreach list places, as value to position."""
+    """The marks a number line places, as value to position; empty for any other drawing."""
     marks: dict[float, float] = {}
+    if not _is_number_line(figure):
+        return marks
     for listed in _MARKS.findall(figure):
         for item in _ITEM_BREAK.split(listed):
             if found := _MARK.match(item):
                 marks[float(found.group(2))] = float(found.group(1))
+    for labelled in (*_AT_LABEL.findall(figure), *_NODE_LABEL.findall(figure)):
+        marks[float(labelled[1])] = float(labelled[0])
     return marks
 
 
@@ -66,6 +85,6 @@ def number_line_issues(draft: Draft) -> list[str]:
         f"{unit.unit_id}: slide {number}: {fault}"
         for unit, part in draft.written()
         for number, (slide, _) in enumerate(slides_of(part), start=1)
-        if len(marks := marks_of(str(slide.get("figure") or ""))) >= _TWO_MARKS
+        if (marks := marks_of(str(slide.get("figure") or "")))
         for fault in _faults(marks)
     ]
