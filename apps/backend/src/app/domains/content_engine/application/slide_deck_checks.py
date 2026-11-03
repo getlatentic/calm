@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content_engine.application.content_destination import Check
 from app.domains.content_engine.application.drafting_ports import Lessons
+from app.domains.content_engine.application.slide_deck_aim import unstated_aim
 from app.domains.content_engine.application.slide_deck_coverage import uncovered_examples
 from app.domains.content_engine.application.slide_deck_evaluation_drawings import (
     revealing_drawings,
@@ -125,16 +126,21 @@ def slide_deck_issues(draft: Draft) -> list[str]:
 
 
 def slide_deck_review(lessons: Lessons) -> Check:
-    """The deck's faults, and the worked examples of the approved note that it leaves out."""
+    """The deck's faults, and what the plan and the approved note have that it leaves out."""
 
     async def review(db: AsyncSession, draft: Draft) -> list[str]:
-        note = (
-            await lessons.approved_note_sections(db, draft.plan_version_id)
-            if draft.plan_version_id is not None
-            else {}
-        )
+        if draft.plan_version_id is None:
+            return slide_deck_issues(draft)
+        note = await lessons.approved_note_sections(db, draft.plan_version_id)
+        plan = await lessons.plan(db, draft.plan_version_id)
+        objectives = [
+            objective.objective_text
+            for objective in (plan.lesson_plan_objectives if plan else [])
+            if objective.objective_text
+        ]
         return [
             *slide_deck_issues(draft),
+            *unstated_aim(draft, objectives),
             *uncovered_examples(draft, note),
             *uncovered_questions(draft, note),
             *revealing_drawings(draft, note),
