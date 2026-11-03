@@ -1,0 +1,55 @@
+"""A step's slides put every question of the approved note to the class."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping
+
+from app.domains.artefacts.core.domain.part_markdown import title_of
+from app.domains.content_engine.application.problem_numbers import holds, number_count
+from app.domains.content_engine.application.slide_deck_coverage import words_of
+from app.domains.content_engine.application.slide_deck_questions import slides_of
+from app.domains.content_engine.domain.draft import Draft
+
+_FIELDS = ("questions_for_the_class", "classwork")
+_QUESTION = re.compile(
+    rf"\*\*{title_of('question')}\.\*\*\s*(.+?)\s*\*\*{title_of('expected_answer')}\.\*\*",
+    re.DOTALL,
+)
+_SHOWN = 70
+#: How much of a question's words one slide keeps for the question to be put as the note words it.
+_KEPT = 0.7
+#: A question with this many numbers is told from the others by them; one with fewer, by its words.
+_NUMBERED = 2
+
+
+def note_questions(note: str) -> list[str]:
+    """Each question the note puts to the class in one step, in order."""
+    sections = [
+        match.group(1)
+        for field in _FIELDS
+        for match in re.finditer(
+            rf"^####\s+{re.escape(title_of(field))}\s*$(.*?)(?=^####\s|\Z)",
+            note,
+            re.MULTILINE | re.DOTALL,
+        )
+    ]
+    return [question for section in sections for question in _QUESTION.findall(section)]
+
+
+def _put(question: str, slides: list[list[str]]) -> bool:
+    if number_count(question) >= _NUMBERED:
+        return any(holds(" ".join(points), question) for points in slides)
+    wanted = words_of(question)
+    return any(len(wanted & words_of(" ".join(points))) >= _KEPT * len(wanted) for points in slides)
+
+
+def uncovered_questions(draft: Draft, note: Mapping[str, str]) -> list[str]:
+    """Each question of the note that no slide of its step puts to the class."""
+    return [
+        f"{unit.unit_id}: the note's question {question[:_SHOWN]!r} has no slide; put it to the "
+        "class on a slide, worded as the note words it"
+        for unit, part in draft.written()
+        for question in note_questions(note.get(unit.unit_id, ""))
+        if not _put(question, [points for _, points in slides_of(part)])
+    ]
