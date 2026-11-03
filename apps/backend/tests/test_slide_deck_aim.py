@@ -21,7 +21,7 @@ def test_an_introduction_with_no_aim_slide_is_sent_back_with_the_objective() -> 
     issues = unstated_aim(deck(intro=[OPENING]), OBJECTIVES)
 
     assert len(issues) == 1
-    assert issues[0].startswith("intro: no slide states the aim")
+    assert issues[0].startswith("intro: none of the first slides states the aim")
     assert "Students will be able to estimate distances" in issues[0]
 
 
@@ -47,3 +47,11 @@ def test_only_the_introduction_states_an_aim() -> None:
         unstated_aim(deck(core=[slide("A rule")], evaluation=[slide("A question")]), OBJECTIVES)
         == []
     )
+
+
+def test_an_aim_that_comes_after_the_content_is_sent_back() -> None:
+    aim = slide("By the end, I can estimate a distance using my step length.")
+    content = [slide("What an estimate is"), slide("Why estimate?")]
+
+    assert unstated_aim(deck(intro=[OPENING, aim, *content]), OBJECTIVES) == []
+    assert len(unstated_aim(deck(intro=[OPENING, *content, aim]), OBJECTIVES)) == 1

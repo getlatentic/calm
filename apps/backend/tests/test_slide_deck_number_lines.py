@@ -95,22 +95,34 @@ def test_a_shape_with_decimal_side_labels_is_not_a_number_line() -> None:
     assert number_line_issues(deck(core=[{**slide("A shape"), "figure": triangle}])) == []
 
 
-def test_marks_so_close_that_their_labels_overlap_are_told_how_long_the_line_must_be() -> None:
+def test_marks_so_close_that_their_labels_overlap_are_told_to_stand_them_apart() -> None:
     issues = number_line_issues(deck(core=[_drawn("6/6, 6.9/6.9, 7/7")]))
 
     assert issues == [
         "core: slide 1: the labels of the marks run together; write the label of the number you "
-        "mark above the line and the labels of the whole numbers below it, or make the line "
-        "longer: first mark at x=0, last at x=9"
+        "mark above the line and the labels of the whole numbers below it. Do not lengthen the "
+        "line: a longer line makes every label smaller"
     ]
 
 
-def test_wide_labels_need_a_longer_line_than_short_ones() -> None:
+def test_wide_labels_run_together_where_short_ones_do_not() -> None:
     wide = number_line_issues(deck(core=[_drawn("0/6000, 9/6900, 10/7000")]))
     short = number_line_issues(deck(core=[_drawn("0/6, 9/6.9, 10/7")]))
 
     assert short == []
-    assert len(wide) == 1 and "last at x=13" in wide[0]
+    assert len(wide) == 1 and "run together" in wide[0]
+
+
+def test_a_line_longer_than_the_slide_keeps_its_labels_large_is_sent_back() -> None:
+    long = (
+        "\\begin{tikzpicture}\\draw (0,0) -- (17,0);"
+        "\\node[below=4pt] at (0,0) {\\Huge 6};\\node[below=4pt] at (17,0) {\\Huge 7};"
+        "\\end{tikzpicture}"
+    )
+
+    issues = number_line_issues(deck(core=[{**slide("A line"), "figure": long}]))
+
+    assert len(issues) == 1 and "the line is 17 long" in issues[0]
 
 
 def _labelled(size: str) -> str:
