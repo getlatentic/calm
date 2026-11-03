@@ -19,7 +19,7 @@ from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas i
     ReviewPackSection,
 )
 from app.domains.content_engine.domain.draft import DraftError
-from app.shared.json_types import JsonObject
+from app.shared.json_types import JsonObject, JsonValue
 
 
 def _section(section: ReviewPackSection) -> JsonObject:
@@ -73,7 +73,7 @@ class LessonLearners:
             },
             "marked_questions_needed_to_adapt": least,
             "session_signals": signals.model_dump(mode="json") if signals else None,
-            "objectives": objectives,
+            "objectives": list[JsonValue](objectives),
         }
 
     async def adapted(self, db: AsyncSession, plan_version_id: str, student_id: str) -> list[str]:

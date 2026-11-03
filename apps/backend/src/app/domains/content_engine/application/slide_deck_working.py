@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 
 from app.domains.artefacts.core.domain.part_markdown import title_of
 from app.domains.content_engine.application.note_across_steps import EVALUATION_STEP
 from app.domains.content_engine.application.problem_numbers import holds, number_count
-from app.domains.content_engine.application.slide_deck_coverage import worked_section
+from app.domains.content_engine.application.slide_deck_coverage import (
+    words_of,
+    worked_section,
+)
 from app.domains.content_engine.application.slide_deck_questions import slides_of
 from app.domains.content_engine.domain.draft import Draft
 from app.shared.latex_plain import plain_maths
@@ -21,6 +24,9 @@ _EXAMPLE = re.compile(
 _LINE = re.compile(r"^\s*[-*]\s+(.+?)\s*$", re.MULTILINE)
 _SHOWN = 70
 _REASON = " — "
+#: A point carries the note's reason when it keeps this share of the reason's words.
+_REASON_KEPT = 0.7
+_MIN_REASON_WORDS = 2
 
 
 def _working_of(line: str) -> str:
@@ -36,30 +42,54 @@ def worked_lines(note: str) -> list[tuple[str, list[str]]]:
     ]
 
 
-def missing_working(draft: Draft, note: Mapping[str, str]) -> list[str]:
-    """Each line of a note's worked example, with numbers, that its slide leaves out."""
-    faults: list[str] = []
+def _reason_of(line: str) -> str:
+    return line.split(_REASON, 1)[1] if _REASON in line else ""
+
+
+def _worked_slides(
+    draft: Draft, note: Mapping[str, str]
+) -> Iterator[tuple[str, str, int, list[str], list[str]]]:
+    """Each worked example that has a slide: step, problem, slide number, its points, its lines."""
     for unit, part in draft.written():
         if unit.unit_id == EVALUATION_STEP:
             continue
         slides = slides_of(part)
         for problem, lines in worked_lines(note.get(unit.unit_id, "")):
-            shown = next(
-                (
-                    (n, points)
-                    for n, (_, points) in enumerate(slides, start=1)
-                    if points and holds(points[0], problem)
-                ),
-                None,
-            )
-            if shown is None:
-                continue
-            number, points = shown
-            faults += [
-                f"{unit.unit_id}: slide {number} works the example {problem[:_SHOWN]!r} but "
-                f"leaves out the note's line {_working_of(line)!r}; show every line of the "
-                "note's working, in order"
-                for line in lines
-                if number_count(line) and not any(holds(point, line) for point in points[1:])
-            ]
-    return faults
+            for number, (_, points) in enumerate(slides, start=1):
+                if points and holds(points[0], problem):
+                    yield unit.unit_id, problem, number, points, lines
+                    break
+
+
+def missing_working(draft: Draft, note: Mapping[str, str]) -> list[str]:
+    """Each line of a note's worked example, with numbers, that its slide leaves out."""
+    return [
+        f"{step}: slide {number} works the example {problem[:_SHOWN]!r} but "
+        f"leaves out the note's line {_working_of(line)!r}; show every line of the "
+        "note's working, in order"
+        for step, problem, number, points, lines in _worked_slides(draft, note)
+        for line in lines
+        if number_count(line) and not any(holds(point, line) for point in points[1:])
+    ]
+
+
+def _gives_reason(point: str, line: str) -> bool:
+    reason = words_of(_reason_of(line))
+    if _REASON in point:
+        return True
+    return len(reason) >= _MIN_REASON_WORDS and (
+        len(reason & words_of(point)) >= _REASON_KEPT * len(reason)
+    )
+
+
+def reasons_on_slides(draft: Draft, note: Mapping[str, str]) -> list[str]:
+    """Each working point that carries the note's reason for the line, which is for the notes."""
+    return [
+        f"{step}: slide {number} writes the reason after the line {_working_of(line)!r}; a "
+        "working point is the line alone, in the note's numbers, and its reason goes in the "
+        "speaker notes"
+        for step, _, number, points, lines in _worked_slides(draft, note)
+        for line in lines
+        if _reason_of(line)
+        and any(holds(point, line) and _gives_reason(point, line) for point in points[1:])
+    ]

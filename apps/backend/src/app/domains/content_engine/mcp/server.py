@@ -22,6 +22,7 @@ from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.records import ContentItem
 from app.domains.content.application.service import ContentService
+from app.domains.content.domain.types import SLIDE_DECK_TYPE
 from app.domains.content_engine.application.comments import CommentDesk
 from app.domains.content_engine.application.draft_view import DraftView
 from app.domains.content_engine.application.drafting import DraftingService, LessonRef
@@ -30,7 +31,11 @@ from app.domains.content_engine.mcp.comment_tools import add_comment_tools
 from app.domains.content_engine.mcp.discovery_tools import add_discovery_tools
 from app.domains.content_engine.mcp.refusals import Sessions, a_part, refusing
 from app.domains.content_engine.mcp.skill_resources import add_skill_resources
-from app.domains.content_engine.mcp.slide_deck_file import DeckFiles, add_slide_deck_file
+from app.domains.content_engine.mcp.slide_deck_file import (
+    DeckFiles,
+    add_slide_deck_file,
+    download_of,
+)
 from app.domains.content_engine.mcp.viewer import content_viewer
 from app.domains.content_engine.mcp.views import Payload, as_payload, content_json, type_json
 
@@ -82,7 +87,7 @@ def build_content_mcp(
         lambda draft_id, ctx: _read_draft(drafting, sessions, draft_id, ctx),
     )
     server = MCPServer("plan-to-tutor-content", instructions=INSTRUCTIONS, extensions=[viewer])
-    _add_tools(server, drafting, sessions)
+    _add_tools(server, drafting, sessions, deck_files)
     _add_resources(
         server, drafting=drafting, content=content, catalogue=catalogue, sessions=sessions
     )
@@ -123,7 +128,10 @@ def _lesson_of(view: DraftView) -> LessonRef:
 
 
 def _add_tools(
-    server: MCPServer, drafting: Callable[[], DraftingService], sessions: Sessions
+    server: MCPServer,
+    drafting: Callable[[], DraftingService],
+    sessions: Sessions,
+    deck_files: DeckFiles | None,
 ) -> None:
     @server.tool()
     async def start_draft(
@@ -252,14 +260,24 @@ def _add_tools(
 
     @server.tool()
     async def submit_draft(draft_id: str, ctx: Context) -> Payload:
-        """Save the finished draft for the teacher to review and approve in the app."""
+        """Save the finished draft for the teacher to review and approve in the app.
+
+        A saved slide deck comes back with its download: the PowerPoint resource and a link.
+        """
         async with sessions() as db:
             signed_in = await _signed_in(db, ctx)
             service = drafting()
             view = await refusing(service.read(db, draft_id=draft_id, by=signed_in.by))
             await _permit_lesson(db, signed_in, _lesson_of(view))
             saved_as = await refusing(service.submit(db, draft_id=draft_id, by=signed_in.by))
-            return {"type": view.draft.type, "saved_as": saved_as, "review_status": "pending"}
+            saved: Payload = {
+                "type": view.draft.type,
+                "saved_as": saved_as,
+                "review_status": "pending",
+            }
+            if view.draft.type == SLIDE_DECK_TYPE:
+                saved["download"] = download_of(ctx.headers, saved_as, deck_files)
+            return saved
 
 
 def _add_resources(

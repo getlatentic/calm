@@ -60,6 +60,21 @@ def _link(headers: Mapping[str, str] | None, content_id: str, issued: tuple[int,
     return f"{_origin(headers)}{prefix}{path}?expires={expires}&signature={signature}"
 
 
+def download_of(
+    headers: Mapping[str, str] | None, content_id: str, files: DeckFiles | None
+) -> dict[str, str | int]:
+    """How to take a saved deck as a file: its resource and a fresh link, where links are set up."""
+    if files is None:
+        return {}
+    taken: dict[str, str | int] = {"resource": f"content://{content_id}/slides.pptx"}
+    if (issued := files.issue(content_id, time.time())) is not None:
+        taken |= {
+            "url": _link(headers, content_id, issued),
+            "expires_in_minutes": files.lifetime_minutes,
+        }
+    return taken
+
+
 async def _may_read(
     db: AsyncSession,
     content: Callable[[], ContentService],

@@ -55,3 +55,11 @@ def test_an_aim_that_comes_after_the_content_is_sent_back() -> None:
 
     assert unstated_aim(deck(intro=[OPENING, aim, *content]), OBJECTIVES) == []
     assert len(unstated_aim(deck(intro=[OPENING, *content, aim]), OBJECTIVES)) == 1
+
+
+def test_an_aim_that_leaves_out_the_objectives_own_words_is_sent_back() -> None:
+    vague = slide("By the end, I can estimate a distance by quick approximate calculation.")
+
+    issues = unstated_aim(deck(intro=[OPENING, vague]), OBJECTIVES)
+
+    assert len(issues) == 1 and "using the objective's own words" in issues[0]

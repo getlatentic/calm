@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from app.domains.content_engine.application.slide_deck_working import (
     missing_working,
+    reasons_on_slides,
     worked_lines,
 )
 from tests.slide_deck_support import deck, slide
@@ -90,3 +91,28 @@ def test_two_lines_written_as_one_point_hold_both() -> None:
 def test_the_evaluation_and_an_example_with_no_slide_are_left_to_the_other_checks() -> None:
     assert missing_working(deck(core=[SECOND]), {"core": NOTE}) == []
     assert missing_working(deck(evaluation=[slide(FULL[0])]), {"evaluation": NOTE}) == []
+
+
+def test_a_working_point_that_carries_the_notes_reason_is_sent_back() -> None:
+    reasoned = slide(
+        FULL[0],
+        FULL[1] + " — convert step length to metres",
+        FULL[2],
+        FULL[3],
+    )
+
+    issues = reasons_on_slides(deck(core=[reasoned, SECOND]), {"core": NOTE})
+
+    assert len(issues) == 1
+    assert issues[0].startswith("core: slide 1 writes the reason after the line")
+    assert "speaker notes" in issues[0]
+
+
+def test_a_reason_worded_without_the_dash_is_still_the_reason() -> None:
+    reasoned = slide(FULL[0], FULL[1] + " (convert step length to metres)", FULL[2], FULL[3])
+
+    assert len(reasons_on_slides(deck(core=[reasoned, SECOND]), {"core": NOTE})) == 1
+
+
+def test_working_lines_alone_carry_no_reason() -> None:
+    assert reasons_on_slides(deck(core=[slide(*FULL), SECOND]), {"core": NOTE}) == []
