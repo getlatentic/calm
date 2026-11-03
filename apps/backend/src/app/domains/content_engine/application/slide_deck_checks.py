@@ -9,6 +9,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.content_engine.application.content_destination import Check
 from app.domains.content_engine.application.drafting_ports import Lessons
 from app.domains.content_engine.application.slide_deck_coverage import uncovered_examples
+from app.domains.content_engine.application.slide_deck_evaluation_drawings import (
+    revealing_drawings,
+)
 from app.domains.content_engine.application.slide_deck_number_lines import number_line_issues
 from app.domains.content_engine.application.slide_deck_pictures import unpictured_rounding
 from app.domains.content_engine.application.slide_deck_question_coverage import (
@@ -134,6 +137,7 @@ def slide_deck_review(lessons: Lessons) -> Check:
             *slide_deck_issues(draft),
             *uncovered_examples(draft, note),
             *uncovered_questions(draft, note),
+            *revealing_drawings(draft, note),
             *unpictured_rounding(draft, note),
         ]
 

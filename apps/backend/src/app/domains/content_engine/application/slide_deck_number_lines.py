@@ -32,6 +32,7 @@ _ROOM_PER_CHARACTER, _ROOM_BESIDES = 0.22, 0.3
 #: The size commands and their point sizes; the room a character needs grows with them.
 _SIZES = {"large": 12.0, "Large": 14.4, "LARGE": 17.28, "huge": 20.74, "Huge": 24.88}
 _PLAIN_POINTS, _BIG_ENOUGH = 10.0, ("LARGE", "huge", "Huge")
+_FIGURES = re.compile(r"\d[\d,]*(?:\.\d+)?")
 _NODE_TEXT = re.compile(r"\\node[^;{]*\{([^{}]*)\}")
 _SIZE_COMMAND = re.compile(r"\\(large|Large|LARGE|huge|Huge)\b")
 
@@ -41,6 +42,13 @@ def marks_to_write(value: float) -> str:
     low, high = math.floor(value), math.ceil(value)
     at = _LINE_LENGTH * (value - low) / (high - low)
     return f"{{0/{low}, {at:g}/{value:g}, {_LINE_LENGTH}/{high}}}"
+
+
+def label_numbers(figure: str) -> list[str]:
+    """The numbers a drawing prints as labels, as written, in the order they first appear."""
+    texts = [f"{value:g}" for value in _listed_marks(figure)]
+    texts += [number for body in _NODE_TEXT.findall(figure) for number in _FIGURES.findall(body)]
+    return list(dict.fromkeys(texts))
 
 
 def _is_number_line(figure: str) -> bool:
