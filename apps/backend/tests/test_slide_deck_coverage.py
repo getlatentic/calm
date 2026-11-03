@@ -15,6 +15,10 @@ from app.domains.content_engine.application.slide_deck_coverage import (
     worked_problems,
 )
 from app.domains.content_engine.application.slide_deck_pictures import unpictured_rounding
+from app.domains.content_engine.application.slide_deck_question_coverage import (
+    note_questions,
+    uncovered_questions,
+)
 from app.domains.content_engine.application.slide_deck_questions import evaluation_slide_issues
 from app.shared.session_plan_view import SessionPlanView
 from tests.slide_deck_support import deck, slide
@@ -215,3 +219,64 @@ def test_a_drawn_step_a_step_that_does_not_round_and_the_evaluation_pass() -> No
     assert unpictured_rounding(deck(core=[drawn, TANK]), {"core": ROUNDING_NOTE}) == []
     assert unpictured_rounding(deck(core=[RIBBON, TANK]), {"core": NOTE}) == []
     assert unpictured_rounding(deck(evaluation=[RIBBON]), {"evaluation": ROUNDING_NOTE}) == []
+
+
+QUESTION_NOTE = """#### Questions for the class
+
+**1.**
+
+**Question.**
+
+A ribbon is 45 cm long and another is 1.2 m long. Find their total length in metres.
+
+**Expected answer.**
+
+$1.65\\text{ m}$
+
+**2.**
+
+**Question.**
+
+Why might we prefer an estimate rather than a precise measurement?
+
+**Expected answer.**
+
+Estimates are faster.
+
+#### On the board
+
+Total length.
+"""
+
+
+def test_the_questions_of_a_note_are_read_in_order() -> None:
+    assert note_questions(QUESTION_NOTE) == [
+        "A ribbon is 45 cm long and another is 1.2 m long. Find their total length in metres.",
+        "Why might we prefer an estimate rather than a precise measurement?",
+    ]
+
+
+def test_a_question_the_note_puts_to_the_class_but_no_slide_does_is_told() -> None:
+    note = {"evaluation": QUESTION_NOTE}
+    ribbon = slide("A ribbon is 45 cm long.", "Another is 1.2 m long. Find the total length.")
+    why = slide("Why might we prefer an estimate rather than a precise measurement?")
+
+    assert uncovered_questions(deck(evaluation=[ribbon, why]), note) == []
+    issues = uncovered_questions(deck(evaluation=[ribbon]), note)
+    assert len(issues) == 1
+    assert issues[0].startswith("evaluation: the note's question 'Why might we prefer an")
+    assert uncovered_questions(deck(evaluation=[why]), note)[0].startswith(
+        "evaluation: the note's question 'A ribbon is 45 cm"
+    )
+
+
+def test_a_question_with_one_number_is_not_met_by_another_slide_that_has_the_number() -> None:
+    note = {
+        "core": "#### Questions for the class\n\n**1.**\n\n**Question.**\n\nConvert a step"
+        " length of 75 cm to metres.\n\n**Expected answer.**\n\n0.75 m\n"
+    }
+    example = slide("A student's steps are 75 cm long. He takes 9,200 steps to the park.")
+
+    assert len(uncovered_questions(deck(core=[example]), note)) == 1
+    asked = slide("Convert a step length of 75 cm to metres.")
+    assert uncovered_questions(deck(core=[example, asked]), note) == []

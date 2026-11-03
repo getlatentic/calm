@@ -36,7 +36,7 @@ def worked_problems(note: str) -> list[str]:
     return _PROBLEM.findall(worked_section(note))
 
 
-def _words_of(text: str) -> set[str]:
+def words_of(text: str) -> set[str]:
     return set(_WORDS.findall(text.casefold().replace("\u2019", "'")))
 
 
@@ -46,8 +46,8 @@ def _starts_with(points: list[str], problem: str) -> bool:
 
 def _in_full(points: list[str], problem: str) -> bool:
     """Whether the first point keeps the note's own words, not a shortened label of them."""
-    wanted = _words_of(problem)
-    return bool(wanted) and len(wanted & _words_of(points[0])) >= _IN_FULL * len(wanted)
+    wanted = words_of(problem)
+    return bool(wanted) and len(wanted & words_of(points[0])) >= _IN_FULL * len(wanted)
 
 
 def _shows(slide: JsonObject, points: list[str], problem: str) -> bool:
