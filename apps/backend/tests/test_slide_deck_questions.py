@@ -164,3 +164,14 @@ def test_a_drawing_that_an_earlier_slide_already_has_is_told_where() -> None:
         "intro slide 1 has the same drawing as core1 slide 1; draw it once, on the slide it "
         "belongs to",
     ]
+
+
+def test_a_drawing_shares_its_slide_with_at_most_two_points() -> None:
+    line = "\\begin{tikzpicture}\\draw (0,0) -- (1,0);\\end{tikzpicture}"
+    crowded = {**_slide("One", "Two", "Three", title="Example"), "figure": line}
+    roomy = {**_slide("The line", title="Picture"), "figure": line.replace("(1,0)", "(2,0)")}
+
+    issues = slide_deck_issues(_deck(core1=[crowded, roomy]))
+
+    assert len(issues) == 1
+    assert "slide 1 has a drawing and 3 points; keep at most 2 with a drawing" in issues[0]

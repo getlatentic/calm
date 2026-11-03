@@ -56,8 +56,9 @@ Each rule corrects a way slide writers go wrong. Keep all of them.
 6. **A picture shows what words cannot.** Before you write a core step, ask what its idea is. If
    it is a quantity placed on a scale, parts of a whole, equal groups or a shape with its sides
    named, the step has a picture of it, on the slide of the example it explains or on a slide of
-   its own, and the slide's points talk about what it shows. Where the note's worked examples round a number, the step
-   draws one of them on a number line, with the number marked between the two whole numbers it
+   its own, and the slide's points talk about what it shows. A drawing has a slide of its own, with one point that says
+   what it shows, so the words and the drawing both read large from the back. Where the note's
+   worked examples round a number, the step draws one of them on a number line, with the number marked between the two whole numbers it
    lies between. Draw none that restates a number already on the slide, repeats a label from the
    points, shows an empty scale or only decorates. A slide with no such picture has no picture.
    Read `references/drawings.md` before you draw: it says how large, how many labels and how to
