@@ -29,6 +29,8 @@ MAX_POINT_WORDS = 12
 #: A slide's first point may state a problem or a question in full.
 MAX_FIRST_POINT_WORDS = 30
 MAX_TITLE_WORDS = 10
+#: A slide with a drawing keeps its words few, so the drawing and the words both read large.
+MAX_POINTS_WITH_DRAWING = 2
 MIN_NOTES_CHARS = 20
 
 _MATHS = re.compile(r"\$[^$]*\$")
@@ -49,15 +51,8 @@ def _text(value: JsonValue | None) -> str:
     return str(value).strip() if value is not None else ""
 
 
-def _slide_faults(number: int, slide: JsonObject) -> list[str]:
-    where = f"slide {number}"
+def _point_faults(where: str, points: list[str]) -> list[str]:
     faults: list[str] = []
-    title = _text(slide.get("title"))
-    if _words(title) > MAX_TITLE_WORDS:
-        faults.append(f"{where}: the title runs past {MAX_TITLE_WORDS} words; say it in a few")
-    points = [_text(p.get("point")) for p in _records(slide.get("points"))]
-    if len(points) > MAX_POINTS:
-        faults.append(f"{where} has {len(points)} points; keep at most {MAX_POINTS}")
     for index, point in enumerate(points):
         if _ONLY_WORDS_IN_MATHS.match(point):
             faults.append(
@@ -67,14 +62,38 @@ def _slide_faults(number: int, slide: JsonObject) -> list[str]:
         if _words(point) > limit:
             long = f"a point of {_words(point)} words runs past {limit}"
             faults.append(f"{where}: {long}: {point[:60]!r}")
+    return faults
+
+
+def _drawing_faults(where: str, slide: JsonObject, points: list[str]) -> list[str]:
+    if not _text(slide.get("figure")):
+        return [f"{where} shows nothing: give it points or a drawing"] if not any(points) else []
+    if len(points) > MAX_POINTS_WITH_DRAWING:
+        return [
+            f"{where} has a drawing and {len(points)} points; keep at most "
+            f"{MAX_POINTS_WITH_DRAWING} with a drawing: give the drawing a slide of its own, "
+            "with one point that says what it shows"
+        ]
+    return []
+
+
+def _slide_faults(number: int, slide: JsonObject) -> list[str]:
+    where = f"slide {number}"
+    faults: list[str] = []
+    title = _text(slide.get("title"))
+    if _words(title) > MAX_TITLE_WORDS:
+        faults.append(f"{where}: the title runs past {MAX_TITLE_WORDS} words; say it in a few")
+    points = [_text(p.get("point")) for p in _records(slide.get("points"))]
+    if len(points) > MAX_POINTS:
+        faults.append(f"{where} has {len(points)} points; keep at most {MAX_POINTS}")
+    faults += _point_faults(where, points)
     for shown in (*points, _text(slide.get("speaker_notes"))):
         if _COMMAND.search(_MATHS.sub("", shown)):
             faults.append(
                 f"{where}: {shown[:50]!r} has a LaTeX command outside $ signs; put the "
                 "mathematics between $ signs, or write the word"
             )
-    if not any(points) and not _text(slide.get("figure")):
-        faults.append(f"{where} shows nothing: give it points or a drawing")
+    faults += _drawing_faults(where, slide, points)
     if len(_text(slide.get("speaker_notes"))) < MIN_NOTES_CHARS:
         faults.append(f"{where} needs speaker notes: what the teacher says and asks while it is up")
     return [*faults, *wording_faults(where, slide)]

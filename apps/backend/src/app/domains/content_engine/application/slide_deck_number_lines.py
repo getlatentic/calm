@@ -26,8 +26,9 @@ _ITEM_BREAK = re.compile(r"(?<!\\),")
 #: How far, in centimetres, a mark may sit from its place before the line misleads.
 _TOLERANCE = 0.1
 _LINE_LENGTH = 10
-#: Closer than this, in centimetres, two labels of a listed mark run into each other.
-_LABEL_GAP = 0.8
+#: Two labels of listed marks need this much room, in centimetres, for each character of the
+#: longer one, and this much besides, to stand apart.
+_ROOM_PER_CHARACTER, _ROOM_BESIDES = 0.22, 0.3
 
 
 def marks_to_write(value: float) -> str:
@@ -62,15 +63,26 @@ def marks_of(figure: str) -> dict[float, float]:
     return marks
 
 
+def _room(low: float, high: float) -> float:
+    longer = max(len(f"{low:,g}"), len(f"{high:,g}"))
+    return _ROOM_PER_CHARACTER * longer + _ROOM_BESIDES
+
+
 def _crowded(figure: str) -> list[str]:
-    """Each pair of listed marks whose labels, set side by side, would overlap."""
+    """The fault of listed marks whose labels, set side by side, would overlap; at most one."""
     marks = _listed_marks(figure) if _is_number_line(figure) else {}
     values = sorted(marks)
+    pairs = [(low, high) for low, high in zip(values, values[1:], strict=False)]
+    squeeze = max(
+        (_room(low, high) / max(abs(marks[high] - marks[low]), 1e-9) for low, high in pairs),
+        default=0.0,
+    )
+    if squeeze <= 1:
+        return []
+    length = math.ceil(round((marks[values[-1]] - marks[values[0]]) * squeeze, 6))
     return [
-        f"the marks {low:g} and {high:g} are {gap:.2f} cm apart, so their labels run together; "
-        f"put the first mark at x=0 and the last at x={_LINE_LENGTH}, and every other by its value"
-        for low, high in zip(values, values[1:], strict=False)
-        if (gap := abs(marks[high] - marks[low])) < _LABEL_GAP
+        "the labels of the marks run together; put the first mark at x=0 and the last at "
+        f"x={length}, and every other mark by its value"
     ]
 
 

@@ -36,6 +36,9 @@ tenth of the line from its whole number; never put it halfway.
 \end{tikzpicture}
 ```
 
+Give the labels room: the line is 10 long for labels of up to three characters, such as 6.9,
+and longer for wider ones, about 14 for 6,900.
+
 Write each mark as `position/value` in the one `\foreach` list, with the values of the lesson in
 place of FIRST, MIDDLE and LAST and a position for each worked out as above. Add the number you
 round as one more mark in the list.
