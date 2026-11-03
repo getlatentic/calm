@@ -89,6 +89,7 @@ bedrock_mantle_api_key: CHANGE_ME
 # The engine's key on DeepSeek's own platform (HOSTS in src/app/infra/llm_models.py). The plugin
 # writers run on DeepSeek V4 Flash. Vault it.
 deepseek_api_key: CHANGE_ME
+download_link_secret: CHANGE_ME
 
 # ── Hugging Face (the seed chain fetches the gated MSc study datasets) ──────
 # A read token from an account granted access to tosinamuda/ng-jss1-math-*. Vault it.

@@ -11,6 +11,9 @@ from app.domains.artefacts.core.domain.types import ArtefactScope
 
 _SLUG = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
 
+#: The type of the slides for a lesson, which can be taken as a PowerPoint file.
+SLIDE_DECK_TYPE = "slide-deck"
+
 
 class Audience(str, Enum):
     """Teaching content is for the teacher; learning material is for learners."""

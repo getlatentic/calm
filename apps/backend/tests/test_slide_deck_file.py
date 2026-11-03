@@ -1,0 +1,183 @@
+"""A slide deck is taken as a file by an MCP client: as a resource, or by a signed link."""
+
+from __future__ import annotations
+
+import base64
+import io
+import json
+import time
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager, nullcontext
+from urllib.parse import parse_qs, urlparse
+
+import pytest
+from fastapi import HTTPException
+from mcp import Client
+from pptx import Presentation
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.content.api.slide_deck_routes import PPTX, download_slide_deck_by_link
+from app.domains.content.infrastructure.catalogue import build_content_catalogue
+from app.domains.content.infrastructure.download_links import (
+    LIFETIME_SECONDS,
+    SECRET_VARIABLE,
+    is_valid,
+    issue,
+)
+from app.domains.content.infrastructure.slide_deck_file import deck_file
+from app.domains.content.infrastructure.wiring import build_content_service
+from app.domains.content_engine.mcp.caller import as_the_app
+from app.domains.content_engine.mcp.server import build_content_mcp
+from app.domains.content_engine.mcp.slide_deck_file import DeckFiles
+from tests.content_engine_support import build_drafting_service, seed_lesson
+from tests.test_slide_deck_download import _a_deck
+
+SECRET = "a-secret-only-the-server-knows"
+NOW = 1_000_000.0
+
+
+def test_a_link_is_valid_for_its_content_until_it_ends() -> None:
+    expires, signature = issue(SECRET, "C1", NOW)
+
+    assert expires == int(NOW) + LIFETIME_SECONDS
+    assert is_valid(SECRET, "C1", expires, signature, NOW + LIFETIME_SECONDS - 1)
+    assert not is_valid(SECRET, "C1", expires, signature, NOW + LIFETIME_SECONDS + 1)
+
+
+def test_a_link_is_not_valid_for_other_content_or_another_time_or_without_a_secret() -> None:
+    expires, signature = issue(SECRET, "C1", NOW)
+
+    assert not is_valid(SECRET, "C2", expires, signature, NOW)
+    assert not is_valid(SECRET, "C1", expires + 600, signature, NOW)
+    assert not is_valid("another-secret", "C1", expires, signature, NOW)
+    assert not is_valid(None, "C1", expires, signature, NOW)
+
+
+@pytest.mark.asyncio
+async def test_the_holder_of_a_link_downloads_the_deck_without_signing_in(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(SECRET_VARIABLE, SECRET)
+    content_id = await _a_deck(db)
+    expires, signature = issue(SECRET, content_id, time.time())
+
+    response = await download_slide_deck_by_link(content_id, expires, signature, db)
+
+    assert response.media_type == PPTX
+    assert len(Presentation(io.BytesIO(response.body)).slides) == 3
+
+
+@pytest.mark.asyncio
+async def test_a_link_for_other_content_or_one_that_has_ended_is_refused(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(SECRET_VARIABLE, SECRET)
+    content_id = await _a_deck(db)
+    expires, signature = issue(SECRET, "another-content", time.time())
+    ended, ended_signature = issue(SECRET, content_id, 1.0)
+
+    for args in ((expires, signature), (ended, ended_signature)):
+        with pytest.raises(HTTPException) as refused:
+            await download_slide_deck_by_link(content_id, *args, db)
+        assert (refused.value.status_code, refused.value.detail) == (403, "link_expired_or_invalid")
+
+
+def _issuing(secret: str | None):
+    return lambda content_id, now: issue(secret, content_id, now) if secret else None
+
+
+@asynccontextmanager
+async def _client(
+    db: AsyncSession, secret: str | None = SECRET, *, signed_in: bool = True
+) -> AsyncIterator[Client]:
+    @asynccontextmanager
+    async def same_session() -> AsyncIterator[AsyncSession]:
+        yield db
+
+    server = build_content_mcp(
+        drafting=build_drafting_service,
+        content=build_content_service,
+        catalogue=build_content_catalogue,
+        sessions=same_session,
+        deck_files=DeckFiles(
+            build=lambda session, content_id: deck_file(
+                build_content_service(), session, content_id
+            ),
+            issue=_issuing(secret),
+            lifetime_minutes=LIFETIME_SECONDS // 60,
+        ),
+    )
+    async with Client(server) as client:
+        with as_the_app() if signed_in else nullcontext():
+            yield client
+
+
+@pytest.mark.asyncio
+async def test_a_client_reads_the_deck_as_a_binary_resource(db: AsyncSession) -> None:
+    content_id = await _a_deck(db)
+
+    async with _client(db) as client:
+        read = await client.read_resource(f"content://{content_id}/slides.pptx")
+
+    (contents,) = read.contents
+    assert contents.mime_type == PPTX
+    deck = base64.b64decode(contents.blob)
+    assert len(Presentation(io.BytesIO(deck)).slides) == 3
+
+
+@pytest.mark.asyncio
+async def test_a_client_asks_for_a_link_that_downloads_the_same_deck(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(SECRET_VARIABLE, SECRET)
+    content_id = await _a_deck(db)
+
+    async with _client(db) as client:
+        result = await client.call_tool("get_slide_deck_link", {"content_id": content_id})
+
+    link = json.loads(result.content[0].text)
+    url = urlparse(link["url"])
+    query = parse_qs(url.query)
+    assert link["expires_in_minutes"] == 15
+    assert url.path == f"/content/slide-decks/{content_id}.pptx" or url.path == (
+        f"/api/content/slide-decks/{content_id}.pptx"
+    )
+    response = await download_slide_deck_by_link(
+        content_id, int(query["expires"][0]), query["signature"][0], db
+    )
+    assert len(Presentation(io.BytesIO(response.body)).slides) == 3
+
+
+@pytest.mark.asyncio
+async def test_no_link_is_made_where_links_are_not_set_up(db: AsyncSession) -> None:
+    content_id = await _a_deck(db)
+
+    async with _client(db, secret=None) as client:
+        result = await client.call_tool("get_slide_deck_link", {"content_id": content_id})
+
+    assert result.is_error
+    assert "not set up" in result.content[0].text
+
+
+@pytest.mark.asyncio
+async def test_content_that_is_not_a_deck_is_not_offered_as_one(db: AsyncSession) -> None:
+    await seed_lesson(db)
+    async with _client(db) as client:
+        result = await client.call_tool("get_slide_deck_link", {"content_id": "CT-missing"})
+
+    assert result.is_error
+
+
+@pytest.mark.asyncio
+async def test_a_caller_who_has_not_signed_in_is_given_neither_the_file_nor_a_link(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(SECRET_VARIABLE, SECRET)
+    content_id = await _a_deck(db)
+
+    async with _client(db, signed_in=False) as client:
+        link = await client.call_tool("get_slide_deck_link", {"content_id": content_id})
+        with pytest.raises(Exception, match="Sign in"):
+            await client.read_resource(f"content://{content_id}/slides.pptx")
+
+    assert link.is_error and "Sign in" in link.content[0].text

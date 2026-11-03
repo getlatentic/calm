@@ -30,6 +30,7 @@ from app.domains.content_engine.mcp.comment_tools import add_comment_tools
 from app.domains.content_engine.mcp.discovery_tools import add_discovery_tools
 from app.domains.content_engine.mcp.refusals import Sessions, a_part, refusing
 from app.domains.content_engine.mcp.skill_resources import add_skill_resources
+from app.domains.content_engine.mcp.slide_deck_file import DeckFiles, add_slide_deck_file
 from app.domains.content_engine.mcp.viewer import content_viewer
 from app.domains.content_engine.mcp.views import Payload, as_payload, content_json, type_json
 
@@ -47,6 +48,8 @@ Write content of a registered type for one lesson, one part per unit.
    issues that stop the draft being saved.
 4. submit_draft saves it for the teacher to review. A teacher approves it in the app.
 5. show_draft(draft_id) and show_content(content_id) show it; hosts with MCP Apps draw a page.
+6. A saved slide deck is a PowerPoint file: read the resource content://{content_id}/slides.pptx,
+   or call get_slide_deck_link(content_id) for a link the teacher opens to download it.
 
 A type's spec pins the skills its content is written with, and a draft's brief carries them.
 Read skills:// for every skill (skills://?search=working to narrow it), and skill://{slug} for one.
@@ -65,10 +68,12 @@ def build_content_mcp(
     catalogue: Callable[[], ContentCatalogue],
     sessions: Sessions,
     comments: CommentDesk | None = None,
+    deck_files: DeckFiles | None = None,
 ) -> MCPServer:
     """The server, over services built per call so each call opens only what it uses.
 
     With ``comments``, a client can comment on content and read the conversation about it.
+    With ``deck_files``, a client can take a slide deck as a PowerPoint file.
     """
     viewer = content_viewer(
         lambda content_id, ctx: _read_content(
@@ -85,6 +90,8 @@ def build_content_mcp(
     add_discovery_tools(server, drafting, catalogue, sessions)
     if comments is not None:
         add_comment_tools(server, content, comments, sessions)
+    if deck_files is not None:
+        add_slide_deck_file(server, content, sessions, deck_files)
     return server
 
 
