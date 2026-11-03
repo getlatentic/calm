@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 
 _MATHS = re.compile(r"(?<!\\)\$\$(.+?)(?<!\\)\$\$|(?<!\\)\$(.+?)(?<!\\)\$", re.DOTALL)
+#: A character that a writer escapes outside maths, as in ``about \_\_\_ m`` or ``50\%``.
+_ESCAPED = re.compile(r"\\([$_%&#{}])")
 _DEGREE = re.compile(r"\^\s*(?:\\circ|\{\\circ\})")
 _SYMBOLS = {
     r"\times": " × ",
@@ -83,4 +85,4 @@ def _lowered(written: str) -> str:
 def plain_maths(text: str) -> str:
     """The text with each $…$ span written in symbols and plain letters."""
     typeset = _MATHS.sub(lambda found: _maths(found.group(1) or found.group(2)), text)
-    return typeset.replace("\\$", "$").translate(_PLAIN_SPACING)
+    return _ESCAPED.sub(r"\1", typeset).translate(_PLAIN_SPACING)
