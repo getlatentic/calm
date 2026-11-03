@@ -85,7 +85,8 @@ Look at the kind of step in the lesson plan.
   - The first slide puts the plan's recall activity to the class as one concrete question about
     something they know. Do not open with a statement.
   - The next slide states what the class will be able to do by the end, in the learners' words,
-    from the plan's objective.
+    from the plan's objective: "By the end, I can ...". "Today we focus on ..." is the teacher's
+    words, and the deck is sent back for it.
   - A slide recalls the earlier idea with one worked line the class can finish aloud.
   - Say in the speaker notes which entry behaviour to check and which misconception from the
     plan to listen for.

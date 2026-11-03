@@ -10,6 +10,8 @@ from app.shared.note_text import question_stem
 
 #: The step that keeps the plan's own questions, so another step changes its question instead.
 EVALUATION_STEP = "evaluation"
+#: The step that opens the lesson: the recall question, the aim, the idea the lesson builds on.
+INTRO_STEP = "intro"
 _ASKED = (
     ("questions_for_the_class", "question"),
     ("classwork", "question"),

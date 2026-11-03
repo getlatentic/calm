@@ -285,6 +285,17 @@ def test_a_question_with_one_number_is_not_met_by_another_slide_that_has_the_num
     assert uncovered_questions(deck(core=[example, asked]), note) == []
 
 
+def test_a_question_with_one_number_is_told_when_a_slide_changes_the_number() -> None:
+    note = {
+        "core": "#### Questions for the class\n\n**1.**\n\n**Question.**\n\nConvert a step"
+        " length of 75 cm to metres.\n\n**Expected answer.**\n\n0.75 m\n"
+    }
+    changed = slide("An athlete's step length is 90 cm. Convert it to metres.")
+
+    issues = uncovered_questions(deck(core=[changed]), note)
+    assert len(issues) == 1 and "with the numbers the note gives" in issues[0]
+
+
 def test_an_evaluation_drawing_with_numbers_no_question_states_is_sent_back() -> None:
     note = {"evaluation": QUESTION_NOTE}
     working = (

@@ -19,7 +19,8 @@ _QUESTION = re.compile(
 _SHOWN = 70
 #: How much of a question's words one slide keeps for the question to be put as the note words it.
 _KEPT = 0.7
-#: A question with this many numbers is told from the others by them; one with fewer, by its words.
+#: A question with this many numbers is told from the others by them; one with fewer, by its words
+#: as well as its numbers.
 _NUMBERED = 2
 
 
@@ -38,17 +39,22 @@ def note_questions(note: str) -> list[str]:
 
 
 def _put(question: str, slides: list[list[str]]) -> bool:
-    if number_count(question) >= _NUMBERED:
-        return any(holds(" ".join(points), question) for points in slides)
     wanted = words_of(question)
-    return any(len(wanted & words_of(" ".join(points))) >= _KEPT * len(wanted) for points in slides)
+    numbered = number_count(question)
+    for points in slides:
+        text = " ".join(points)
+        if numbered and not holds(text, question):
+            continue
+        if numbered >= _NUMBERED or len(wanted & words_of(text)) >= _KEPT * len(wanted):
+            return True
+    return False
 
 
 def uncovered_questions(draft: Draft, note: Mapping[str, str]) -> list[str]:
     """Each question of the note that no slide of its step puts to the class."""
     return [
         f"{unit.unit_id}: the note's question {question[:_SHOWN]!r} has no slide; put it to the "
-        "class on a slide, worded as the note words it"
+        "class on a slide, worded as the note words it and with the numbers the note gives"
         for unit, part in draft.written()
         for question in note_questions(note.get(unit.unit_id, ""))
         if not _put(question, [points for _, points in slides_of(part)])
