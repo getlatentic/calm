@@ -40,8 +40,9 @@ Each rule corrects a way slide writers go wrong. Keep all of them.
    point is the note's question, written in full as the note words it, so the class reads what is
    being solved. Every line of the note's working follows
    as a point, in order, ending on the answer with its unit; do not leave out a line, such as
-   the one that converts the step length. A point may hold two lines of working. The reason for each line goes in
-   the speaker notes.
+   the one that converts the step length. A point may hold two lines of working. A working point is the line alone: no dash and no
+   reason after it. The reason for each line goes in the speaker notes, and the deck is sent back
+   for a reason written on the slide.
 4. **Everything on a slide comes from this lesson.** Every number, name, term and drawing comes
    from the plan or the note. The shapes in this skill show how to build a slide: never copy a
    word or a number from them.
@@ -87,7 +88,8 @@ Look at the kind of step in the lesson plan.
     something they know: the note's first question to the class. Do not open with a statement,
     and put no other slide before it.
   - The next slide states what the class will be able to do by the end, in the learners' words,
-    from the plan's objective: "By the end, I can ...". "Today we focus on ..." is the teacher's
+    from the plan's objective: "By the end, I can ...", in the objective's own words (an objective
+    about step length and number of steps names both). "Today we focus on ..." is the teacher's
     words, and the deck is sent back for it.
   - A slide recalls the earlier idea with one worked line the class can finish aloud.
   - Say in the speaker notes which entry behaviour to check and which misconception from the

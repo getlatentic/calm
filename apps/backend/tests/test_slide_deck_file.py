@@ -29,8 +29,9 @@ from app.domains.content.infrastructure.wiring import build_content_service
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.content_engine.mcp.server import build_content_mcp
 from app.domains.content_engine.mcp.slide_deck_file import DeckFiles
-from tests.content_engine_support import build_drafting_service, seed_lesson
+from tests.content_engine_support import PLAN, build_drafting_service, seed_lesson
 from tests.test_slide_deck_download import _a_deck
+from tests.test_slide_deck_plugin import SLIDE, _installed
 
 SECRET = "a-secret-only-the-server-knows"
 NOW = 1_000_000.0
@@ -181,3 +182,26 @@ async def test_a_caller_who_has_not_signed_in_is_given_neither_the_file_nor_a_li
             await client.read_resource(f"content://{content_id}/slides.pptx")
 
     assert link.is_error and "Sign in" in link.content[0].text
+
+
+@pytest.mark.asyncio
+async def test_submitting_a_deck_hands_back_its_download(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(SECRET_VARIABLE, SECRET)
+    await _installed(db)
+    async with _client(db) as client:
+        started = await client.call_tool(
+            "start_draft", {"type": "slide-deck", "plan_version_id": PLAN}
+        )
+        draft_id = json.loads(started.content[0].text)["draft_id"]
+        for step in ("s1", "s2"):
+            await client.call_tool(
+                "add_part", {"draft_id": draft_id, "unit_id": step, "part": {"slides": [SLIDE]}}
+            )
+        submitted = await client.call_tool("submit_draft", {"draft_id": draft_id})
+
+    saved = json.loads(submitted.content[0].text)
+    assert saved["download"]["resource"] == f"content://{saved['saved_as']}/slides.pptx"
+    assert saved["download"]["url"].startswith("https://") or "://" in saved["download"]["url"]
+    assert saved["download"]["expires_in_minutes"] == 15

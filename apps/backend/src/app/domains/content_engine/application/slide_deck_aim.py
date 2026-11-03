@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Sequence
 
@@ -17,8 +18,9 @@ _FILLER = frozenset(
 )
 #: Words are compared by their first letters, so estimate, estimates and estimation match.
 _STEM = 4
-#: An aim is about the lesson when it shares this many words with the objective.
-_SHARED = 2
+#: An aim is about the lesson when it keeps at least this share of the objective's words,
+#: and never fewer than the minimum nor more than the cap.
+_SHARE, _MIN_SHARED, _MAX_SHARED = 0.5, 2, 4
 #: The aim comes right after the opening question: it is one of the first slides.
 _EARLY = 3
 _SHOWN = 80
@@ -28,20 +30,24 @@ def _stems(text: str) -> set[str]:
     return {word[:_STEM] for word in words_of(text) if len(word) >= _STEM and word not in _FILLER}
 
 
+def _keeps_objective(text: str, objective: str) -> bool:
+    wanted = _stems(objective)
+    needed = min(_MAX_SHARED, max(_MIN_SHARED, math.ceil(_SHARE * len(wanted))))
+    return len(_stems(text) & wanted) >= needed
+
+
 def _states_aim(points: list[str], objectives: Sequence[str]) -> bool:
     text = " ".join(points)
     if not _LEARNERS_WORDS.search(text):
         return False
-    return not objectives or any(
-        len(_stems(text) & _stems(objective)) >= _SHARED for objective in objectives
-    )
+    return not objectives or any(_keeps_objective(text, objective) for objective in objectives)
 
 
 def _fault(step: str, objectives: Sequence[str]) -> str:
     fault = (
         f"{step}: none of the first slides states the aim; give the second slide a point "
         "that says what the class will be able to do by the end, in the learners' words "
-        '("By the end, I can ...")'
+        '("By the end, I can ..."), using the objective\'s own words'
     )
     return f"{fault}, from the objective {objectives[0][:_SHOWN]!r}" if objectives else fault
 
