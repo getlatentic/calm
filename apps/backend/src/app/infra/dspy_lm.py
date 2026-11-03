@@ -70,13 +70,13 @@ def configured_model(role: str) -> str:
     return f"{provider}/{model}"
 
 
-def active_model_name() -> str:
+def active_model_name(role: str = "generator") -> str:
     """The model an LM built now would use — what a run records as its provenance.
 
     Harness arms set an override per process, so the configured model is not
     necessarily the one that answered.
     """
-    return _MODEL_OVERRIDE or configured_model("generator")
+    return _MODEL_OVERRIDE or configured_model(role)
 
 
 #: An escape hatch, not the configuration. A role's host normally comes from its model's
@@ -84,6 +84,7 @@ def active_model_name() -> str:
 #: endpoint without editing the repository.
 _ENDPOINT_ENV = {
     "generator": ("GENERATOR_API_BASE", "LLM_API_BASE", "BEDROCK_ENDPOINT"),
+    "engine": ("ENGINE_API_BASE",),
     "judge": ("JUDGE_API_BASE",),
 }
 
