@@ -31,3 +31,7 @@ from app.shared.latex_plain import plain_maths
 )
 def test_maths_is_written_in_symbols_and_plain_letters(written: str, plain: str) -> None:
     assert plain_maths(written) == plain
+
+
+def test_a_character_escaped_outside_maths_is_written_as_itself() -> None:
+    assert plain_maths(r"about \_\_\_ m, 50\% and \$5") == "about ___ m, 50% and $5"
