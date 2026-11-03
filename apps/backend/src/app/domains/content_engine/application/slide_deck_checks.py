@@ -14,6 +14,7 @@ from app.domains.content_engine.application.slide_deck_evaluation_drawings impor
     revealing_drawings,
 )
 from app.domains.content_engine.application.slide_deck_number_lines import number_line_issues
+from app.domains.content_engine.application.slide_deck_opening import unopened_lesson
 from app.domains.content_engine.application.slide_deck_pictures import unpictured_rounding
 from app.domains.content_engine.application.slide_deck_question_coverage import (
     uncovered_questions,
@@ -24,6 +25,7 @@ from app.domains.content_engine.application.slide_deck_repeats import (
     repeated_slides,
 )
 from app.domains.content_engine.application.slide_deck_wording import wording_faults
+from app.domains.content_engine.application.slide_deck_working import missing_working
 from app.domains.content_engine.domain.draft import Draft
 from app.shared.json_types import JsonObject, JsonValue
 
@@ -140,8 +142,10 @@ def slide_deck_review(lessons: Lessons) -> Check:
         ]
         return [
             *slide_deck_issues(draft),
+            *unopened_lesson(draft, note),
             *unstated_aim(draft, objectives),
             *uncovered_examples(draft, note),
+            *missing_working(draft, note),
             *uncovered_questions(draft, note),
             *revealing_drawings(draft, note),
             *unpictured_rounding(draft, note),

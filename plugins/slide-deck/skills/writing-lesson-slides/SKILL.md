@@ -38,8 +38,9 @@ Each rule corrects a way slide writers go wrong. Keep all of them.
    over two.
 3. **A worked example is one slide, and the note's every worked example has one.** Its first
    point is the note's question, written in full as the note words it, so the class reads what is
-   being solved. The lines of working follow
-   as the points, in order, ending on the answer with its unit. The reason for each line goes in
+   being solved. Every line of the note's working follows
+   as a point, in order, ending on the answer with its unit; do not leave out a line, such as
+   the one that converts the step length. A point may hold two lines of working. The reason for each line goes in
    the speaker notes.
 4. **Everything on a slide comes from this lesson.** Every number, name, term and drawing comes
    from the plan or the note. The shapes in this skill show how to build a slide: never copy a
@@ -83,7 +84,8 @@ Look at the kind of step in the lesson plan.
 - **An introduction step**: open with something the class can answer or picture, state the aim,
   then bring back the idea the lesson builds on.
   - The first slide puts the plan's recall activity to the class as one concrete question about
-    something they know. Do not open with a statement.
+    something they know: the note's first question to the class. Do not open with a statement,
+    and put no other slide before it.
   - The next slide states what the class will be able to do by the end, in the learners' words,
     from the plan's objective: "By the end, I can ...". "Today we focus on ..." is the teacher's
     words, and the deck is sent back for it.
