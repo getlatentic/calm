@@ -327,8 +327,14 @@ HOSTS: dict[str, Host] = {
 #: the model's own record — ``deepseek-v4-flash`` moves the generator to
 #: api.deepseek.com/v1 on DEEPSEEK_API_KEY with response_format dropped, without touching
 #: anything else. ``test_every_role_is_callable_as_declared`` guards that.
+#:
+#: ``generator`` is the study's frozen generator and the DSPy pipelines'. ``engine`` is the
+#: writer of the plugin types, run by the harness: a different decision with its own model,
+#: so choosing it never changes what a study run used. A machine that cannot reach
+#: DeepSeek, such as a developer's laptop, sets ``ENGINE_MODEL=openai/openai.gpt-oss-120b``.
 ROLES: dict[str, str] = {
     "generator": "gpt-oss-120b",
+    "engine": "deepseek-v4-flash",
     "judge": "claude-sonnet-4.6",
 }
 

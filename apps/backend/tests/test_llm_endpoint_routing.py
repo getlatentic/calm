@@ -215,3 +215,31 @@ def test_opencode_turns_deepseeks_thinking_off_and_leaves_other_models_alone() -
         "options": {"thinking": {"type": "disabled"}},
     }
     assert "options" not in models("openai.gpt-oss-120b")["openai.gpt-oss-120b"]
+
+
+def test_the_engine_runs_deepseek_and_the_studys_generator_stays_on_gpt_oss(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.domains.content_engine.infrastructure.harness.models import generator_route
+
+    monkeypatch.delenv("ENGINE_MODEL", raising=False)
+    monkeypatch.delenv("GENERATOR_MODEL", raising=False)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-key")
+
+    assert generator_route() == (
+        "deepseek-v4-flash",
+        "https://api.deepseek.com/v1",
+        "deepseek-key",
+    )
+    assert configured_model("generator") == "openai/openai.gpt-oss-120b"
+
+
+def test_a_machine_without_deepseek_points_the_engine_at_bedrock_by_its_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.domains.content_engine.infrastructure.harness.models import generator_route
+
+    monkeypatch.setenv("ENGINE_MODEL", "openai/openai.gpt-oss-120b")
+    monkeypatch.setenv("BEDROCK_MANTLE_API_KEY", "mantle-key")
+
+    assert generator_route() == ("openai.gpt-oss-120b", f"{MANTLE}/v1", "mantle-key")
