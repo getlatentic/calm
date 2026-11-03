@@ -12,6 +12,19 @@ The class reads a slide from the back of a room while the teacher teaches. A sli
 class should look at while the teacher talks. What the teacher says, asks and checks for goes in
 `speaker_notes`: the question to put to the class, the slip to watch for, how long to spend.
 
+## How to work
+
+Work in three moves, in this order.
+
+1. **Outline the deck.** Before you write any slide, read the plan and the note and write the
+   outline of every step: one line for each slide, with its title and where it comes from, such
+   as "note: worked example 2", "note: question 1", "plan: recall activity" or "plan:
+   objective". Count the note's worked examples and questions, and give each its line. A slide
+   with nothing to come from is not in the outline.
+2. **Write each step from its outline.** Follow the rules below for every slide.
+3. **Review the whole deck.** Read the draft back with `read_draft` and mend it as the
+   section "Review the whole deck" says, then submit.
+
 ## The rules
 
 Each rule corrects a way slide writers go wrong. Keep all of them.
@@ -82,9 +95,21 @@ Look at the kind of step in the lesson plan.
   most twelve words: its numbers, then the task. Put the working and the answer in the
   speaker notes.
 
-## Before you submit
+## Review the whole deck
 
-Read the deck once through as the class would. Does any idea or question appear twice? Does a
-slide only continue another? Is there a number or word that the plan and the note do not have?
-Does each worked example of the note have its slide, and does each begin with the note's question in full? Does a question slide show its answer? Does a picture only decorate? Mend what you find, then
-submit.
+After the last step is written, read the draft back and put these questions to every step.
+
+- **What is missing?** Is there anything the plan or the note has that no slide shows: the
+  recall question, the aim in the learners' words, each worked example, each question for the
+  class, the question the class discusses? Add a slide for it, or put it in the speaker notes
+  when it is only something the teacher says.
+- **What is thin?** Which slide shows so little that the teacher would only say it aloud, such as
+  one short line that nobody needs to read? Move its words to the speaker notes of the slide
+  next to it and delete the slide.
+- **What is not needed?** Which slide does the lesson's objective not need, or says what another
+  slide says better? Delete it.
+- **Does it read right from the back of the room?** Does any idea or question appear twice? Does
+  a slide only continue another? Is there a number or word that the plan and the note do not
+  have? Does a question slide show its answer? Does a picture only decorate?
+
+Mend each finding with `revise_part`, then submit.
