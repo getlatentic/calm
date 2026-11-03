@@ -14,6 +14,9 @@ from app.domains.content_engine.application.slide_deck_coverage import (
     uncovered_examples,
     worked_problems,
 )
+from app.domains.content_engine.application.slide_deck_evaluation_drawings import (
+    revealing_drawings,
+)
 from app.domains.content_engine.application.slide_deck_pictures import unpictured_rounding
 from app.domains.content_engine.application.slide_deck_question_coverage import (
     note_questions,
@@ -280,3 +283,24 @@ def test_a_question_with_one_number_is_not_met_by_another_slide_that_has_the_num
     assert len(uncovered_questions(deck(core=[example]), note)) == 1
     asked = slide("Convert a step length of 75 cm to metres.")
     assert uncovered_questions(deck(core=[example, asked]), note) == []
+
+
+def test_an_evaluation_drawing_with_numbers_no_question_states_is_sent_back() -> None:
+    note = {"evaluation": QUESTION_NOTE}
+    working = (
+        "\\begin{tikzpicture}\\draw (0,0) -- (10,0);"
+        "\\node[above=6pt] at (9.8,0) {\\Huge 1.65 m};\\end{tikzpicture}"
+    )
+    stated = (
+        "\\begin{tikzpicture}\\draw (0,0) -- (10,0);"
+        "\\node[above=6pt] at (4,0) {\\Huge 45 cm};\\end{tikzpicture}"
+    )
+
+    issues = revealing_drawings(deck(evaluation=[{**slide("A"), "figure": working}]), note)
+
+    assert len(issues) == 1 and "the drawing shows 1.65" in issues[0]
+    assert revealing_drawings(deck(evaluation=[{**slide("A"), "figure": stated}]), note) == []
+    assert (
+        revealing_drawings(deck(core=[{**slide("A"), "figure": working}]), {"core": QUESTION_NOTE})
+        == []
+    )

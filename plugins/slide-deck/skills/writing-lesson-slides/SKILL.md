@@ -94,7 +94,8 @@ Look at the kind of step in the lesson plan.
   class to try.
 - **An evaluation step**: the questions the note gives, one to a slide, each in two points of at
   most twelve words: its numbers, then the task. Put the working and the answer in the
-  speaker notes.
+  speaker notes. Draw nothing for the evaluation unless the question itself gives the drawing: a
+  picture of the working gives the answer away.
 
 ## Review the whole deck
 
