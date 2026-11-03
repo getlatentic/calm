@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from app.domains.content_engine.application.slide_deck_checks import slide_deck_issues
 from app.domains.content_engine.application.slide_deck_questions import evaluation_slide_issues
-from app.domains.content_engine.application.slide_deck_repeats import repeated_slides
+from app.domains.content_engine.application.slide_deck_repeats import (
+    repeated_drawings,
+    repeated_slides,
+)
 from tests.slide_deck_support import deck as _deck
 from tests.slide_deck_support import slide as _slide
 
@@ -143,3 +146,21 @@ def test_a_point_that_carries_on_the_sentence_of_the_point_before_it_is_sent_bac
 
     assert len(issues) == 1
     assert issues[0].startswith("intro: slide 1: 'and use the number of steps' carries on")
+
+
+def test_a_drawing_that_an_earlier_slide_already_has_is_told_where() -> None:
+    line = "\\begin{tikzpicture}\\draw (0,0) -- (1,0);\\end{tikzpicture}"
+    draft = _deck(
+        core1=[
+            {**_slide("One", title="First"), "figure": line},
+            {**_slide("Two", title="Second"), "figure": f"  {line}  "},
+        ],
+        intro=[{**_slide("Three", title="Third"), "figure": line}],
+    )
+
+    assert repeated_drawings(draft) == [
+        "core1 slide 2 has the same drawing as core1 slide 1; draw it once, on the slide it "
+        "belongs to",
+        "intro slide 1 has the same drawing as core1 slide 1; draw it once, on the slide it "
+        "belongs to",
+    ]

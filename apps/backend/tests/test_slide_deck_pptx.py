@@ -154,3 +154,25 @@ def test_a_drawing_that_cannot_be_placed_leaves_a_line_in_the_notes(
 
     assert "could not be placed" in slide.notes_slide.notes_text_frame.text
     assert not [s for s in slide.shapes if s.shape_type == 13]
+
+
+@pytest.mark.skipif(not tikz_available(), reason="TeX and dvisvgm are not installed")
+def test_a_wide_drawing_leaves_the_points_the_room_that_a_long_example_needs() -> None:
+    line = r"\begin{tikzpicture}\draw (0,0) -- (10,0);\node at (10,-0.3) {10};\end{tikzpicture}"
+    problem = " ".join(["A student takes steps to the market and then home."] * 3)
+    slide: JsonObject = {
+        "title": "Worked example",
+        "points": [{"point": point} for point in (problem, "a", "b", "c", "d")],
+        "figure": line,
+        "speaker_notes": "Walk through each line of the working.",
+    }
+    deck = _opened({"sections": [{"unit_id": "s", "part": {"slides": [slide]}}]})
+    shown = list(deck.slides)[0]
+    points = shown.placeholders[1]
+    picture = next(shape for shape in shown.shapes if shape.shape_type == 13)
+
+    sparse = _opened(_with_figure(line)).slides[0]
+
+    assert picture.top >= points.top + points.height
+    assert picture.top + picture.height <= points.top + 5.0 * 914400 + 1
+    assert points.height > sparse.placeholders[1].height

@@ -12,7 +12,10 @@ from app.domains.content_engine.application.slide_deck_coverage import uncovered
 from app.domains.content_engine.application.slide_deck_number_lines import number_line_issues
 from app.domains.content_engine.application.slide_deck_pictures import unpictured_rounding
 from app.domains.content_engine.application.slide_deck_questions import evaluation_slide_issues
-from app.domains.content_engine.application.slide_deck_repeats import repeated_slides
+from app.domains.content_engine.application.slide_deck_repeats import (
+    repeated_drawings,
+    repeated_slides,
+)
 from app.domains.content_engine.application.slide_deck_wording import wording_faults
 from app.domains.content_engine.domain.draft import Draft
 from app.shared.json_types import JsonObject, JsonValue
@@ -91,6 +94,7 @@ def slide_deck_issues(draft: Draft) -> list[str]:
         *issues,
         *evaluation_slide_issues(draft),
         *repeated_slides(draft),
+        *repeated_drawings(draft),
         *number_line_issues(draft),
     ]
 
