@@ -93,3 +93,12 @@ def test_a_shape_with_decimal_side_labels_is_not_a_number_line() -> None:
     )
 
     assert number_line_issues(deck(core=[{**slide("A shape"), "figure": triangle}])) == []
+
+
+def test_marks_so_close_that_their_labels_overlap_are_sent_back() -> None:
+    issues = number_line_issues(deck(core=[_drawn("6/6, 6.9/6.9, 7/7")]))
+
+    assert issues == [
+        "core: slide 1: the marks 6.9 and 7 are 0.10 cm apart, so their labels run together; "
+        "put the first mark at x=0 and the last at x=10, and every other by its value"
+    ]

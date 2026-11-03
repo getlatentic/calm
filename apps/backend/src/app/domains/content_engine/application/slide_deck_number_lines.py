@@ -26,6 +26,8 @@ _ITEM_BREAK = re.compile(r"(?<!\\),")
 #: How far, in centimetres, a mark may sit from its place before the line misleads.
 _TOLERANCE = 0.1
 _LINE_LENGTH = 10
+#: Closer than this, in centimetres, two labels of a listed mark run into each other.
+_LABEL_GAP = 0.8
 
 
 def marks_to_write(value: float) -> str:
@@ -41,18 +43,35 @@ def _is_number_line(figure: str) -> bool:
     )
 
 
-def marks_of(figure: str) -> dict[float, float]:
-    """The marks a number line places, as value to position; empty for any other drawing."""
+def _listed_marks(figure: str) -> dict[float, float]:
     marks: dict[float, float] = {}
-    if not _is_number_line(figure):
-        return marks
     for listed in _MARKS.findall(figure):
         for item in _ITEM_BREAK.split(listed):
             if found := _MARK.match(item):
                 marks[float(found.group(2))] = float(found.group(1))
+    return marks
+
+
+def marks_of(figure: str) -> dict[float, float]:
+    """The marks a number line places, as value to position; empty for any other drawing."""
+    if not _is_number_line(figure):
+        return {}
+    marks = _listed_marks(figure)
     for labelled in (*_AT_LABEL.findall(figure), *_NODE_LABEL.findall(figure)):
         marks[float(labelled[1])] = float(labelled[0])
     return marks
+
+
+def _crowded(figure: str) -> list[str]:
+    """Each pair of listed marks whose labels, set side by side, would overlap."""
+    marks = _listed_marks(figure) if _is_number_line(figure) else {}
+    values = sorted(marks)
+    return [
+        f"the marks {low:g} and {high:g} are {gap:.2f} cm apart, so their labels run together; "
+        f"put the first mark at x=0 and the last at x={_LINE_LENGTH}, and every other by its value"
+        for low, high in zip(values, values[1:], strict=False)
+        if (gap := abs(marks[high] - marks[low])) < _LABEL_GAP
+    ]
 
 
 def _place(value: float, low: tuple[float, float], high: tuple[float, float]) -> float:
@@ -79,12 +98,16 @@ def _faults(marks: dict[float, float]) -> list[str]:
     return faults
 
 
+def _slide_faults(figure: str) -> list[str]:
+    marks = marks_of(figure)
+    return [*_faults(marks), *_crowded(figure)] if marks else []
+
+
 def number_line_issues(draft: Draft) -> list[str]:
     """Each number line whose marks are not spaced by their values, or lack a whole number."""
     return [
         f"{unit.unit_id}: slide {number}: {fault}"
         for unit, part in draft.written()
         for number, (slide, _) in enumerate(slides_of(part), start=1)
-        if (marks := marks_of(str(slide.get("figure") or "")))
-        for fault in _faults(marks)
+        for fault in _slide_faults(str(slide.get("figure") or ""))
     ]
