@@ -25,6 +25,11 @@ from app.domains.content.application.records import ContentRecords
 from app.domains.content.application.service import ContentService
 from app.domains.content.domain.types import BuiltIn
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
+from app.domains.content.infrastructure.download_links import (
+    LIFETIME_SECONDS,
+    issue,
+    secret_from_environment,
+)
 from app.domains.content.infrastructure.generators import (
     ClassTestGenerator,
     LessonNoteGenerator,
@@ -38,6 +43,7 @@ from app.domains.content.infrastructure.review import (
     LifecycleApprover,
     RevisionConversation,
 )
+from app.domains.content.infrastructure.slide_deck_file import deck_file
 from app.domains.content_engine.application.comments import CommentDesk
 from app.domains.content_engine.infrastructure.content import (
     SqlAlchemyEngineContent,
@@ -54,6 +60,7 @@ from app.domains.content_engine.infrastructure.revision import EngineRevisionExe
 from app.domains.content_engine.infrastructure.tools import Source, mounted
 from app.domains.content_engine.infrastructure.wiring import build_drafting_service
 from app.domains.content_engine.mcp.server import build_content_mcp
+from app.domains.content_engine.mcp.slide_deck_file import DeckFiles
 
 
 def content_kinds(records: ContentRecords) -> dict[str, ContentKind]:
@@ -79,6 +86,11 @@ def content_kinds(records: ContentRecords) -> dict[str, ContentKind]:
 COMMENT_DESK = CommentDesk(lambda: build_content_service(), AsyncSessionLocal)
 
 
+def _issue_link(content_id: str, now: float) -> tuple[int, str] | None:
+    secret = secret_from_environment()
+    return issue(secret, content_id, now) if secret else None
+
+
 def build_content_mcp_server() -> MCPServer:
     return build_content_mcp(
         drafting=build_drafting_service,
@@ -86,6 +98,11 @@ def build_content_mcp_server() -> MCPServer:
         catalogue=build_content_catalogue,
         sessions=AsyncSessionLocal,
         comments=COMMENT_DESK,
+        deck_files=DeckFiles(
+            build=lambda db, content_id: deck_file(build_content_service(), db, content_id),
+            issue=_issue_link,
+            lifetime_minutes=LIFETIME_SECONDS // 60,
+        ),
     )
 
 
