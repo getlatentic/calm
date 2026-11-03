@@ -19,6 +19,8 @@ _FILLER = frozenset(
 _STEM = 4
 #: An aim is about the lesson when it shares this many words with the objective.
 _SHARED = 2
+#: The aim comes right after the opening question: it is one of the first slides.
+_EARLY = 3
 _SHOWN = 80
 
 
@@ -37,8 +39,9 @@ def _states_aim(points: list[str], objectives: Sequence[str]) -> bool:
 
 def _fault(step: str, objectives: Sequence[str]) -> str:
     fault = (
-        f"{step}: no slide states the aim; give one slide a point that says what the class "
-        'will be able to do by the end, in the learners\' words ("By the end, I can ...")'
+        f"{step}: none of the first slides states the aim; give the second slide a point "
+        "that says what the class will be able to do by the end, in the learners' words "
+        '("By the end, I can ...")'
     )
     return f"{fault}, from the objective {objectives[0][:_SHOWN]!r}" if objectives else fault
 
@@ -49,5 +52,5 @@ def unstated_aim(draft: Draft, objectives: Sequence[str]) -> list[str]:
         _fault(unit.unit_id, objectives)
         for unit, part in draft.written()
         if unit.unit_id == INTRO_STEP
-        and not any(_states_aim(points, objectives) for _, points in slides_of(part))
+        and not any(_states_aim(points, objectives) for _, points in slides_of(part)[:_EARLY])
     ]

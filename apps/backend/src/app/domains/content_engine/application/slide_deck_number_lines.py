@@ -16,7 +16,7 @@ _AT_LABEL = re.compile(rf"at\s*\(\s*({_NUMBER})\s*,\s*-?[\d.]+\s*\)\s*{_LABEL}")
 _NODE_LABEL = re.compile(
     rf"\(\s*({_NUMBER})\s*,\s*-?[\d.]+\s*\)\s*node\s*(?:\[[^\]]*\])?\s*{_LABEL}"
 )
-_AXIS = re.compile(r"\(\s*-?[\d.]+\s*,\s*0\s*\)\s*--\s*\(\s*-?[\d.]+\s*,\s*0\s*\)")
+_AXIS = re.compile(r"\(\s*(-?[\d.]+)\s*,\s*0\s*\)\s*--\s*\(\s*(-?[\d.]+)\s*,\s*0\s*\)")
 _HEIGHT = re.compile(r"\(\s*-?[\d.]+\s*,\s*(-?[\d.]+)\s*\)")
 #: A drawing taller than this above or below its axis is a shape, not a number line.
 _MAX_RISE = 1.5
@@ -26,6 +26,8 @@ _ITEM_BREAK = re.compile(r"(?<!\\),")
 #: How far, in centimetres, a mark may sit from its place before the line misleads.
 _TOLERANCE = 0.1
 _LINE_LENGTH = 10
+#: The picture is scaled to the slide's width, so a line longer than this shrinks its labels.
+_MAX_LINE_LENGTH = 12
 #: Two labels of listed marks need this much room, in centimetres, for each character of the
 #: longer one, and this much besides, to stand apart.
 _ROOM_PER_CHARACTER, _ROOM_BESIDES = 0.22, 0.3
@@ -99,11 +101,23 @@ def _crowded(figure: str) -> list[str]:
     )
     if squeeze <= 1:
         return []
-    length = math.ceil(round((marks[values[-1]] - marks[values[0]]) * squeeze, 6))
     return [
         "the labels of the marks run together; write the label of the number you mark above "
-        "the line and the labels of the whole numbers below it, or make the line longer: "
-        f"first mark at x=0, last at x={length}"
+        "the line and the labels of the whole numbers below it. Do not lengthen the line: a "
+        "longer line makes every label smaller"
+    ]
+
+
+def _long_line(figure: str) -> list[str]:
+    """The fault of a number line so long that the slide shows its labels small; at most one."""
+    longest = max(
+        (abs(float(end) - float(start)) for start, end in _AXIS.findall(figure)), default=0
+    )
+    if longest <= _MAX_LINE_LENGTH:
+        return []
+    return [
+        f"the line is {longest:g} long, and the slide shrinks a picture to its width, so its "
+        f"labels become small; draw the line {_LINE_LENGTH} long"
     ]
 
 
@@ -152,7 +166,9 @@ def _faults(marks: dict[float, float]) -> list[str]:
 
 def _slide_faults(figure: str) -> list[str]:
     marks = marks_of(figure)
-    return [*_faults(marks), *_crowded(figure), *_small_labels(figure)] if marks else []
+    if not marks:
+        return []
+    return [*_faults(marks), *_crowded(figure), *_long_line(figure), *_small_labels(figure)]
 
 
 def number_line_issues(draft: Draft) -> list[str]:

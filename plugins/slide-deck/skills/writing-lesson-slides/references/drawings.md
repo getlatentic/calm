@@ -29,7 +29,7 @@ a tenth of the way along is a tenth of the line from its whole number; never put
 Write the whole numbers below the line and the number you mark above it, so their labels never
 meet. Start every label with `\Huge`: the picture is shown across the whole slide, and a smaller
 label cannot be read from the back of the room. A longer line makes the labels smaller, so keep
-it at 10.
+it at 10: the deck is sent back for a line longer than 12.
 
 ```latex
 \begin{tikzpicture}
