@@ -38,16 +38,14 @@ def note_questions(note: str) -> list[str]:
     return [question for section in sections for question in _QUESTION.findall(section)]
 
 
-def _put(question: str, slides: list[list[str]]) -> bool:
-    wanted = words_of(question)
+def puts(question: str, points: list[str]) -> bool:
+    """Whether one slide's points put the note's question, as the note words it."""
+    text = " ".join(points)
     numbered = number_count(question)
-    for points in slides:
-        text = " ".join(points)
-        if numbered and not holds(text, question):
-            continue
-        if numbered >= _NUMBERED or len(wanted & words_of(text)) >= _KEPT * len(wanted):
-            return True
-    return False
+    if numbered and not holds(text, question):
+        return False
+    wanted = words_of(question)
+    return numbered >= _NUMBERED or len(wanted & words_of(text)) >= _KEPT * len(wanted)
 
 
 def uncovered_questions(draft: Draft, note: Mapping[str, str]) -> list[str]:
@@ -57,5 +55,5 @@ def uncovered_questions(draft: Draft, note: Mapping[str, str]) -> list[str]:
         "class on a slide, worded as the note words it and with the numbers the note gives"
         for unit, part in draft.written()
         for question in note_questions(note.get(unit.unit_id, ""))
-        if not _put(question, [points for _, points in slides_of(part)])
+        if not any(puts(question, points) for _, points in slides_of(part))
     ]
