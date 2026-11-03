@@ -29,6 +29,11 @@ _LINE_LENGTH = 10
 #: Two labels of listed marks need this much room, in centimetres, for each character of the
 #: longer one, and this much besides, to stand apart.
 _ROOM_PER_CHARACTER, _ROOM_BESIDES = 0.22, 0.3
+#: The size commands and their point sizes; the room a character needs grows with them.
+_SIZES = {"large": 12.0, "Large": 14.4, "LARGE": 17.28, "huge": 20.74, "Huge": 24.88}
+_PLAIN_POINTS, _BIG_ENOUGH = 10.0, ("LARGE", "huge", "Huge")
+_NODE_TEXT = re.compile(r"\\node[^;{]*\{([^{}]*)\}")
+_SIZE_COMMAND = re.compile(r"\\(large|Large|LARGE|huge|Huge)\b")
 
 
 def marks_to_write(value: float) -> str:
@@ -63,27 +68,54 @@ def marks_of(figure: str) -> dict[float, float]:
     return marks
 
 
-def _room(low: float, high: float) -> float:
+def _font_scale(figure: str) -> float:
+    """How much wider than a character of the large size the figure's largest labels are."""
+    points = max((_SIZES[name] for name in _SIZE_COMMAND.findall(figure)), default=_PLAIN_POINTS)
+    return points / _SIZES["large"]
+
+
+def _room(low: float, high: float, scale: float) -> float:
     longer = max(len(f"{low:,g}"), len(f"{high:,g}"))
-    return _ROOM_PER_CHARACTER * longer + _ROOM_BESIDES
+    return _ROOM_PER_CHARACTER * scale * longer + _ROOM_BESIDES
 
 
 def _crowded(figure: str) -> list[str]:
     """The fault of listed marks whose labels, set side by side, would overlap; at most one."""
     marks = _listed_marks(figure) if _is_number_line(figure) else {}
     values = sorted(marks)
+    scale = _font_scale(figure)
     pairs = [(low, high) for low, high in zip(values, values[1:], strict=False)]
     squeeze = max(
-        (_room(low, high) / max(abs(marks[high] - marks[low]), 1e-9) for low, high in pairs),
+        (_room(low, high, scale) / max(abs(marks[high] - marks[low]), 1e-9) for low, high in pairs),
         default=0.0,
     )
     if squeeze <= 1:
         return []
     length = math.ceil(round((marks[values[-1]] - marks[values[0]]) * squeeze, 6))
     return [
-        "the labels of the marks run together; put the first mark at x=0 and the last at "
-        f"x={length}, and every other mark by its value"
+        "the labels of the marks run together; write the label of the number you mark above "
+        "the line and the labels of the whole numbers below it, or make the line longer: "
+        f"first mark at x=0, last at x={length}"
     ]
+
+
+def _small_labels(figure: str) -> list[str]:
+    """The fault of a number line whose labels are too small to read from the back."""
+    if not _is_number_line(figure):
+        return []
+    small = any(
+        not any(size in found for size in _BIG_ENOUGH)
+        for text in _NODE_TEXT.findall(figure)
+        for found in [_SIZE_COMMAND.findall(text)]
+    )
+    return (
+        [
+            "the labels are too small to read from the back of the room; start every label "
+            "with \\Huge, as in \\node[below=4pt] at (0,0) {\\Huge 6}"
+        ]
+        if small
+        else []
+    )
 
 
 def _place(value: float, low: tuple[float, float], high: tuple[float, float]) -> float:
@@ -112,7 +144,7 @@ def _faults(marks: dict[float, float]) -> list[str]:
 
 def _slide_faults(figure: str) -> list[str]:
     marks = marks_of(figure)
-    return [*_faults(marks), *_crowded(figure)] if marks else []
+    return [*_faults(marks), *_crowded(figure), *_small_labels(figure)] if marks else []
 
 
 def number_line_issues(draft: Draft) -> list[str]:

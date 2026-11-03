@@ -65,9 +65,9 @@ def _hand_drawn(*nodes: str) -> str:
 
 def test_a_line_drawn_by_hand_is_checked_where_its_labels_stand() -> None:
     figure = _hand_drawn(
-        "\\node at (0,-0.4) {6 km};",
-        "\\node at (6,-0.4) {7 km};",
-        "\\draw[blue] (3,0.2) -- (3,-0.2) node[below] {6.9 km};",
+        "\\node at (0,-0.4) {\\Huge 6 km};",
+        "\\node at (6,-0.4) {\\Huge 7 km};",
+        "\\draw[blue] (3,0.2) -- (3,-0.2) node[below] {\\Huge 6.9 km};",
     )
 
     issues = number_line_issues(deck(core=[{**slide("A line"), "figure": figure}]))
@@ -78,7 +78,7 @@ def test_a_line_drawn_by_hand_is_checked_where_its_labels_stand() -> None:
 def test_a_number_line_that_marks_only_the_decimal_is_sent_back() -> None:
     figure = (
         "\\begin{tikzpicture}\\draw[thick] (0,0) -- (10,0);"
-        "\\node[above=4pt] at (8.75,0) {\\Large 6.875};\\end{tikzpicture}"
+        "\\node[above=4pt] at (8.75,0) {\\Huge 6.875};\\end{tikzpicture}"
     )
 
     issues = number_line_issues(deck(core=[{**slide("A line"), "figure": figure}]))
@@ -99,8 +99,9 @@ def test_marks_so_close_that_their_labels_overlap_are_told_how_long_the_line_mus
     issues = number_line_issues(deck(core=[_drawn("6/6, 6.9/6.9, 7/7")]))
 
     assert issues == [
-        "core: slide 1: the labels of the marks run together; put the first mark at x=0 and the "
-        "last at x=10, and every other mark by its value"
+        "core: slide 1: the labels of the marks run together; write the label of the number you "
+        "mark above the line and the labels of the whole numbers below it, or make the line "
+        "longer: first mark at x=0, last at x=9"
     ]
 
 
@@ -109,4 +110,32 @@ def test_wide_labels_need_a_longer_line_than_short_ones() -> None:
     short = number_line_issues(deck(core=[_drawn("0/6, 9/6.9, 10/7")]))
 
     assert short == []
-    assert len(wide) == 1 and "last at x=14" in wide[0]
+    assert len(wide) == 1 and "last at x=13" in wide[0]
+
+
+def _labelled(size: str) -> str:
+    return (
+        "\\begin{tikzpicture}\\draw (0,0) -- (10,0);"
+        f"\\node[below=4pt] at (0,0) {{{size} 6}};\\node[below=4pt] at (10,0) {{{size} 7}};"
+        "\\end{tikzpicture}"
+    )
+
+
+def test_labels_too_small_to_read_from_the_back_are_sent_back() -> None:
+    small = {**slide("A line"), "figure": _labelled("\\large")}
+    big = {**slide("A line"), "figure": _labelled("\\Huge")}
+
+    issues = number_line_issues(deck(core=[small]))
+
+    assert len(issues) == 1 and "too small to read from the back" in issues[0]
+    assert number_line_issues(deck(core=[big])) == []
+
+
+def test_bigger_labels_need_more_room_between_marks() -> None:
+    marks = "0/6, 9/6.9, 10/7"
+    huge = _line(marks).replace("\\foreach", "\\node at (0,0) {\\Huge 6};\\foreach")
+
+    assert number_line_issues(deck(core=[_drawn(marks)])) == []
+    assert "run together" in " ".join(
+        number_line_issues(deck(core=[{**slide("A"), "figure": huge}]))
+    )

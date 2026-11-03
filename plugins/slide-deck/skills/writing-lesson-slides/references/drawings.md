@@ -22,26 +22,29 @@ A picture is shown to a whole class from the back of a room. Draw one idea, larg
 ## A number line, with a number marked and rounded
 
 Mark the whole number below the number and the whole number above it, and the number itself.
-Choose the positions by calculation: the first mark at 0, the last at 10, and every other mark at
-10 × (its value − first value) ÷ (last value − first value). A number a tenth of the way along is a
-tenth of the line from its whole number; never put it halfway.
+The line is 10 long. Put the lower whole number at 0 and the higher at 10, and the number
+between them at 10 × (its value − the lower whole number) ÷ (the higher − the lower). A number
+a tenth of the way along is a tenth of the line from its whole number; never put it halfway.
+
+Write the whole numbers below the line and the number you mark above it, so their labels never
+meet. Start every label with `\Huge`: the picture is shown across the whole slide, and a smaller
+label cannot be read from the back of the room. A longer line makes the labels smaller, so keep
+it at 10.
 
 ```latex
 \begin{tikzpicture}
   \draw[thick] (0,0) -- (10,0);
-  \foreach \x/\label in {0/FIRST, 5/MIDDLE, 10/LAST} {
-    \draw[thick] (\x,0.15) -- (\x,-0.15);
-    \node[below=4pt] at (\x,0) {\large \label};
+  \foreach \x/\label in {0/LOWER, 10/HIGHER} {
+    \draw[thick] (\x,0.2) -- (\x,-0.2);
+    \node[below=4pt] at (\x,0) {\Huge \label};
   }
+  \draw[thick] (MARKAT,0.4) -- (MARKAT,-0.4);
+  \node[above=6pt] at (MARKAT,0) {\Huge NUMBER};
 \end{tikzpicture}
 ```
 
-Give the labels room: the line is 10 long for labels of up to three characters, such as 6.9,
-and longer for wider ones, about 14 for 6,900.
-
-Write each mark as `position/value` in the one `\foreach` list, with the values of the lesson in
-place of FIRST, MIDDLE and LAST and a position for each worked out as above. Add the number you
-round as one more mark in the list.
+Put the lesson's own values in place of LOWER, HIGHER and NUMBER, and the position worked out as
+above in place of MARKAT.
 
 ## A bar model: a whole split into parts
 
