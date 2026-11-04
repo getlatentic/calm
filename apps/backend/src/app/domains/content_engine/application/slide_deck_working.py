@@ -27,6 +27,8 @@ _REASON = " — "
 #: A point carries the note's reason when it keeps this share of the reason's words.
 _REASON_KEPT = 0.7
 _MIN_REASON_WORDS = 2
+#: A slide that is not a worked example holds this many points at most.
+_TEACHING_POINTS = 4
 
 
 def _working_of(line: str) -> str:
@@ -46,7 +48,7 @@ def _reason_of(line: str) -> str:
     return line.split(_REASON, 1)[1] if _REASON in line else ""
 
 
-def _worked_slides(
+def worked_slides(
     draft: Draft, note: Mapping[str, str]
 ) -> Iterator[tuple[str, str, int, list[str], list[str]]]:
     """Each worked example that has a slide: step, problem, slide number, its points, its lines."""
@@ -67,7 +69,7 @@ def missing_working(draft: Draft, note: Mapping[str, str]) -> list[str]:
         f"{step}: slide {number} works the example {problem[:_SHOWN]!r} but "
         f"leaves out the note's line {_working_of(line)!r}; show every line of the "
         "note's working, in order"
-        for step, problem, number, points, lines in _worked_slides(draft, note)
+        for step, problem, number, points, lines in worked_slides(draft, note)
         for line in lines
         if number_count(line) and not any(holds(point, line) for point in points[1:])
     ]
@@ -88,8 +90,22 @@ def reasons_on_slides(draft: Draft, note: Mapping[str, str]) -> list[str]:
         f"{step}: slide {number} writes the reason after the line {_working_of(line)!r}; a "
         "working point is the line alone, in the note's numbers, and its reason goes in the "
         "speaker notes"
-        for step, _, number, points, lines in _worked_slides(draft, note)
+        for step, _, number, points, lines in worked_slides(draft, note)
         for line in lines
         if _reason_of(line)
         and any(holds(point, line) and _gives_reason(point, line) for point in points[1:])
+    ]
+
+
+def crowded_slides(draft: Draft, note: Mapping[str, str]) -> list[str]:
+    """Each slide that is not a worked example and has more points than a class can hold."""
+    worked = {(step, number) for step, _, number, _, _ in worked_slides(draft, note)}
+    return [
+        f"{unit.unit_id}: slide {number} has {len(points)} points; a slide that teaches a rule "
+        f"or an idea holds at most {_TEACHING_POINTS}: put the rest on the next slide, so each "
+        "is shown large"
+        for unit, part in draft.written()
+        if unit.unit_id != EVALUATION_STEP
+        for number, (_, points) in enumerate(slides_of(part), start=1)
+        if len(points) > _TEACHING_POINTS and (unit.unit_id, number) not in worked
     ]

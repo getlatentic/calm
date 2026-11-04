@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from app.domains.content_engine.application.slide_deck_working import (
+    crowded_slides,
     missing_working,
     reasons_on_slides,
     worked_lines,
@@ -116,3 +117,14 @@ def test_a_reason_worded_without_the_dash_is_still_the_reason() -> None:
 
 def test_working_lines_alone_carry_no_reason() -> None:
     assert reasons_on_slides(deck(core=[slide(*FULL), SECOND]), {"core": NOTE}) == []
+
+
+def test_a_teaching_slide_of_five_points_is_sent_back_but_a_worked_example_is_not() -> None:
+    rule = slide("One", "Two", "Three", "Four", "Five", title="The rule")
+
+    issues = crowded_slides(deck(core=[slide(*FULL, "$6.9\\text{ km}$"), rule]), {"core": NOTE})
+
+    assert len(issues) == 1
+    assert issues[0].startswith("core: slide 2 has 5 points")
+    assert crowded_slides(deck(core=[slide("One", "Two", "Three", "Four")]), {"core": NOTE}) == []
+    assert crowded_slides(deck(evaluation=[rule]), {"evaluation": NOTE}) == []
