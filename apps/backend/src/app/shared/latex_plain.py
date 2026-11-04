@@ -7,6 +7,9 @@ import re
 _MATHS = re.compile(r"(?<!\\)\$\$(.+?)(?<!\\)\$\$|(?<!\\)\$(.+?)(?<!\\)\$", re.DOTALL)
 #: A character that a writer escapes outside maths, as in ``about \_\_\_ m`` or ``50\%``.
 _ESCAPED = re.compile(r"\\([$_%&#{}])")
+#: A blank to fill in, as in ``\underline{\hspace{1cm}}``, and the spacing commands beside it.
+_BLANK = re.compile(r"\\underline\s*\{\s*\\hspace\*?\s*\{[^{}]*\}\s*\}")
+_SPACE = re.compile(r"\\[hv]space\*?\s*\{[^{}]*\}")
 _DEGREE = re.compile(r"\^\s*(?:\\circ|\{\\circ\})")
 _SYMBOLS = {
     r"\times": " × ",
@@ -55,7 +58,8 @@ _RELATION = re.compile(r"\s*([=<>])\s*")
 
 
 def _maths(expression: str) -> str:
-    text = _DEGREE.sub("°", _WORDS.sub(r"\1", expression))
+    text = _SPACE.sub("", _BLANK.sub("\x00", expression))
+    text = _DEGREE.sub("°", _WORDS.sub(r"\1", text))
     text = _FRACTION.sub(lambda found: f"{_term(found[1])}/{_term(found[2])}", text)
     text = _ROOT.sub(r"√(\1)", text)
     text = _SYMBOL.sub(lambda found: _SYMBOLS[found.group(0)], text)
@@ -64,7 +68,7 @@ def _maths(expression: str) -> str:
     text = text.replace("{,}", ",").replace("{", "").replace("}", "")
     text = _LEFTOVER_COMMAND.sub(r"\1", text)
     text = _RELATION.sub(r" \1 ", text)
-    return re.sub(r"[ \t]{2,}", " ", text).strip()
+    return re.sub(r"[ \t]{2,}", " ", text).strip().replace("\x00", "____")
 
 
 def _term(written: str) -> str:
