@@ -226,3 +226,13 @@ def _title_pt(title: str) -> float:
 def test_a_long_title_is_set_smaller_so_it_stays_on_one_line() -> None:
     assert _title_pt("Worked example 1") == 40.0
     assert _title_pt("Rounding the Stadium Distance on a Number Line") == 32.0
+
+
+def test_a_long_cover_title_is_set_smaller_so_it_stays_above_the_subtitle() -> None:
+    def cover_pt(title: str) -> float:
+        content: JsonObject = {"cover": {"title": title, "subtitle": "Mathematics"}, "sections": []}
+        run = list(_opened(content).slides)[0].shapes.title.text_frame.paragraphs[0].runs[0]
+        return run.font.size.pt
+
+    assert cover_pt("Estimation") == 60.0
+    assert cover_pt("Multiplications and Divisions of Fractions") == 44.0
