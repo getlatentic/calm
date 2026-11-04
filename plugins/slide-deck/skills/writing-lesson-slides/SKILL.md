@@ -33,9 +33,10 @@ Each rule corrects a way slide writers go wrong. Keep all of them.
    step. Before you add a slide, look at the slides you have: if one already shows it, do not
    show it again. Never take a worked example apart over several slides and then show it whole.
 2. **Make each slide stand on its own.** A slide has a title that says its idea, and then two to
-   five points, or one point and a picture, or one question for the class. A line that only
+   four points, or one point and a picture, or one question for the class. A line that only
    continues the slide before it belongs on that slide. A sentence is one point: never split it
-   over two.
+   over two. A point says something: never write both sides of a relation the same, as in
+   "2 km ≈ 2 km".
 3. **A worked example is one slide, and the note's every worked example has one.** Its first
    point is the note's question, written in full as the note words it, so the class reads what is
    being solved. Every line of the note's working follows
@@ -69,7 +70,8 @@ Each rule corrects a way slide writers go wrong. Keep all of them.
    right. Test each rule on two numbers of your own before you write it; a rule that fails on
    either is wrong. Compare numbers by digits and place value, never by the name of the unit. A
    drawing agrees with its points: every label and every position is a number of the example.
-8. **Fit the room.** A title of a few words. At most five points, each of at most twelve words,
+8. **Fit the room.** A title of a few words. At most four points, each of at most twelve words (a worked example may take five: the
+   problem and the lines of its working),
    with the numbers of the example. The first point of a slide may run to thirty words, for the
    question of a worked example. No paragraph and no sentence that runs over a line. Put
    mathematics between `$` signs, one expression to a point, and words as plain text: write

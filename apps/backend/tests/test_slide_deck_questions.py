@@ -175,3 +175,13 @@ def test_a_drawing_shares_its_slide_with_at_most_two_points() -> None:
 
     assert len(issues) == 1
     assert "slide 1 has a drawing and 3 points; keep at most 2 with a drawing" in issues[0]
+
+
+def test_a_point_whose_two_sides_are_the_same_says_nothing() -> None:
+    nothing = _slide("For example, $2\\text{ km} \\approx 2\\text{ km}$.", title="Estimates")
+    something = _slide("For example, $1{,}980\\text{ m} \\approx 2\\text{ km}$.", title="Estimates")
+
+    issues = slide_deck_issues(_deck(core=[nothing, something]))
+
+    assert len(issues) == 1
+    assert issues[0].startswith("core: slide 1: ") and "says nothing" in issues[0]
