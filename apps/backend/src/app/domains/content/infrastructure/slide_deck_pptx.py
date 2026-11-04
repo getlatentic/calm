@@ -53,7 +53,10 @@ _CHARACTER_WIDTH, _LINE_HEIGHT, _POINT_GAP, _TEXT_INSET = 0.42, 1.2, 12, 20
 #: Text is sized to fill this share of its box, so a font wider than the estimate still fits.
 _FIT = 0.9
 _FIGURE_PIXELS = 1600
-_TITLE_SIZE = Pt(40)
+#: A title takes the largest of these sizes, in points, at which it stays on one line.
+_TITLE_SIZES = (40, 36, 32, 28)
+#: A bold character is this wide, in ems; wider than body text.
+_BOLD_CHARACTER_WIDTH = 0.52
 _INK = RGBColor(0x1F, 0x29, 0x37)
 _ACCENT = RGBColor(0xA8, 0x48, 0x1A)
 _ON_ACCENT = RGBColor(0xFF, 0xFF, 0xFF)
@@ -188,6 +191,16 @@ def _style(paragraph: _Paragraph, size: Length, colour: RGBColor, bold: bool | N
             run.font.bold = bold
 
 
+def _title_size(text: str) -> Length:
+    """The largest size at which the title fits on one line, so it never runs into the points."""
+    usable = _FULL_WIDTH / _EMU_PER_POINT - _TEXT_INSET
+    shown = len(plain_maths(text))
+    for size in _TITLE_SIZES:
+        if shown * _BOLD_CHARACTER_WIDTH * size <= usable:
+            return Pt(size)
+    return Pt(_TITLE_SIZES[-1])
+
+
 def _write_points(slide: PptxSlide, points: list[str], width: Length, height: Length) -> None:
     body = slide.placeholders[1]
     body.left, body.top, body.width, body.height = _MARGIN, _BODY_TOP, width, height
@@ -259,7 +272,7 @@ def _add_slide(deck: PresentationFile, content: DeckSlide) -> None:
         return
     slide = deck.slides.add_slide(deck.slide_layouts[1])
     _accent_bar(slide)
-    _write_title(slide, content.title, _TITLE_TOP, _TITLE_SIZE, _TITLE_HEIGHT)
+    _write_title(slide, content.title, _TITLE_TOP, _title_size(content.title), _TITLE_HEIGHT)
     png = _figure_png(content.figure) if content.figure else None
     if png is not None and _is_wide(png):
         needed = Emu(
