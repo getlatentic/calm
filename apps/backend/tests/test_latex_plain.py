@@ -35,3 +35,8 @@ def test_maths_is_written_in_symbols_and_plain_letters(written: str, plain: str)
 
 def test_a_character_escaped_outside_maths_is_written_as_itself() -> None:
     assert plain_maths(r"about \_\_\_ m, 50\% and \$5") == "about ___ m, 50% and $5"
+
+
+def test_a_blank_to_fill_in_is_written_as_underscores() -> None:
+    assert plain_maths(r"about $\underline{\hspace{1cm}}$ m") == "about ____ m"
+    assert plain_maths(r"$5\hspace{2mm}\text{ m}$") == "5 m"
