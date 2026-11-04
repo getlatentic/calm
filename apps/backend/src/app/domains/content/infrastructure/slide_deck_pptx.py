@@ -16,9 +16,10 @@ from PIL import Image
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
-from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE, PP_ALIGN
 from pptx.presentation import Presentation as PresentationFile
 from pptx.slide import Slide as PptxSlide
+from pptx.text.text import _Paragraph
 from pptx.util import Emu, Inches, Length, Pt
 
 from app.shared.json_types import JsonObject, JsonValue
@@ -30,8 +31,8 @@ logger = logging.getLogger(__name__)
 
 _SLIDE_WIDTH, _SLIDE_HEIGHT = Inches(13.333), Inches(7.5)
 _MARGIN = Inches(0.9)
-_TITLE_TOP, _TITLE_HEIGHT = Inches(0.4), Inches(1.2)
-_BODY_TOP, _BODY_HEIGHT = Inches(1.8), Inches(5.0)
+_TITLE_TOP, _TITLE_HEIGHT = Inches(0.35), Inches(1.0)
+_BODY_TOP, _BODY_HEIGHT = Inches(1.5), Inches(5.7)
 #: A drawing at least twice as wide as it is tall, such as a number line, takes the full width
 #: below the points. Any other drawing takes the right part, beside the points.
 _WIDE_RATIO = 2
@@ -39,8 +40,8 @@ _FULL_WIDTH = Emu(_SLIDE_WIDTH - 2 * _MARGIN)
 #: What a wide drawing may take under the points: what they leave of the body, within these.
 _WIDE_FIGURE_MIN, _WIDE_FIGURE_MAX = Inches(1.3), Inches(2.9)
 _BODY_WIDTH_BESIDE_FIGURE = Inches(6.6)
-_FIGURE_LEFT = Inches(7.5)
-_FIGURE_BOX = (Inches(5.2), _BODY_HEIGHT)
+_FIGURE_LEFT = Inches(7.7)
+_FIGURE_BOX = (Inches(5.0), _BODY_HEIGHT)
 _COVER_TITLE_TOP, _COVER_SIZE = Inches(1.6), Pt(60)
 _COVER_SUBTITLE_TOP, _COVER_LINE_SIZE = Inches(3.1), Pt(36)
 _COVER_OBJECTIVES_TOP = Inches(4.6)
@@ -48,7 +49,9 @@ _ACCENT_BAR = Inches(0.28)
 #: The body text takes the largest of these sizes, in points, at which the slide's text fits.
 _POINT_SIZES = (48, 44, 40, 36, 32, 28, 24)
 _EMU_PER_POINT = 12700
-_CHARACTER_WIDTH, _LINE_HEIGHT, _POINT_GAP, _TEXT_INSET = 0.5, 1.2, 18, 40
+_CHARACTER_WIDTH, _LINE_HEIGHT, _POINT_GAP, _TEXT_INSET = 0.42, 1.2, 12, 20
+#: Text is sized to fill this share of its box, so a font wider than the estimate still fits.
+_FIT = 0.9
 _FIGURE_PIXELS = 1600
 _TITLE_SIZE = Pt(40)
 _INK = RGBColor(0x1F, 0x29, 0x37)
@@ -172,9 +175,17 @@ def _text_height(points: list[str], width: Length, size: int) -> float:
 def _point_size(points: list[str], width: Length, height: Length) -> Length:
     """The largest size at which the points fit their box: a sparse slide reads large."""
     for size in _POINT_SIZES:
-        if _text_height(points, width, size) <= height / _EMU_PER_POINT:
+        if _text_height(points, width, size) <= _FIT * height / _EMU_PER_POINT:
             return Pt(size)
     return Pt(_POINT_SIZES[-1])
+
+
+def _style(paragraph: _Paragraph, size: Length, colour: RGBColor, bold: bool | None = None) -> None:
+    """Size, colour and weight set on the runs, which a slide program honours."""
+    for run in paragraph.runs:
+        run.font.size, run.font.color.rgb = size, colour
+        if bold is not None:
+            run.font.bold = bold
 
 
 def _write_points(slide: PptxSlide, points: list[str], width: Length, height: Length) -> None:
@@ -182,13 +193,13 @@ def _write_points(slide: PptxSlide, points: list[str], width: Length, height: Le
     body.left, body.top, body.width, body.height = _MARGIN, _BODY_TOP, width, height
     frame = body.text_frame
     frame.word_wrap = True
+    frame.auto_size = MSO_AUTO_SIZE.NONE
     size = _point_size(points, width, height)
     for index, point in enumerate(points):
         paragraph = frame.paragraphs[0] if index == 0 else frame.add_paragraph()
         paragraph.text = plain_maths(point)
-        paragraph.font.size = size
-        paragraph.font.color.rgb = _INK
-        paragraph.space_after = Pt(18)
+        _style(paragraph, size, _INK)
+        paragraph.space_after = Pt(_POINT_GAP)
     if not points:
         body._element.getparent().remove(body._element)
 
@@ -205,7 +216,7 @@ def _write_title(
     title.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
     heading = title.text_frame.paragraphs[0]
     heading.alignment = PP_ALIGN.LEFT
-    heading.font.size, heading.font.bold, heading.font.color.rgb = size, True, colour
+    _style(heading, size, colour, bold=True)
 
 
 def _accent_bar(slide: PptxSlide) -> None:
@@ -228,7 +239,7 @@ def _add_cover(deck: PresentationFile, content: DeckSlide) -> None:
     subtitle.text_frame.text = " ".join(content.points)
     line = subtitle.text_frame.paragraphs[0]
     line.alignment = PP_ALIGN.LEFT
-    line.font.size, line.font.color.rgb = _COVER_LINE_SIZE, _ON_ACCENT
+    _style(line, _COVER_LINE_SIZE, _ON_ACCENT)
     if content.objectives:
         box = slide.shapes.add_textbox(
             _MARGIN, _COVER_OBJECTIVES_TOP, Emu(_SLIDE_WIDTH - 2 * _MARGIN), Inches(2.2)
@@ -239,7 +250,7 @@ def _add_cover(deck: PresentationFile, content: DeckSlide) -> None:
                 box.text_frame.paragraphs[0] if index == 0 else box.text_frame.add_paragraph()
             )
             paragraph.text = plain_maths(objective)
-            paragraph.font.size, paragraph.font.color.rgb = Pt(30), _ON_ACCENT
+            _style(paragraph, Pt(30), _ON_ACCENT)
 
 
 def _add_slide(deck: PresentationFile, content: DeckSlide) -> None:
