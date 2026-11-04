@@ -6,6 +6,7 @@ import io
 
 import pytest
 from pptx import Presentation
+from pptx.enum.text import MSO_AUTO_SIZE
 from pptx.presentation import Presentation as PresentationFile
 
 from app.domains.content.infrastructure.slide_deck_pptx import build_pptx, deck_slides
@@ -174,5 +175,38 @@ def test_a_wide_drawing_leaves_the_points_the_room_that_a_long_example_needs() -
     sparse = _opened(_with_figure(line)).slides[0]
 
     assert picture.top >= points.top + points.height
-    assert picture.top + picture.height <= points.top + 5.0 * 914400 + 1
+    assert picture.top + picture.height <= points.top + 5.7 * 914400 + 1
     assert points.height > sparse.placeholders[1].height
+
+
+def _body_sizes(points: list[str]) -> set[float]:
+    slide_json: JsonObject = {
+        "title": "A worked example",
+        "points": [{"point": point} for point in points],
+        "speaker_notes": "Work it with the class, line by line.",
+    }
+    content: JsonObject = {"sections": [{"unit_id": "s", "part": {"slides": [slide_json]}}]}
+    body = list(_opened(content).slides)[0].placeholders[1]
+    assert body.text_frame.auto_size == MSO_AUTO_SIZE.NONE
+    return {run.font.size.pt for paragraph in body.text_frame.paragraphs for run in paragraph.runs}
+
+
+def test_a_rule_of_five_lines_and_a_worked_example_are_set_at_a_size_the_back_can_read() -> None:
+    rule = [
+        "Convert the step length from cm to m by dividing by 100.",
+        "Multiply the step length in metres by the total number of steps.",
+        "That gives the distance in metres.",
+        "Convert the distance from m to km by dividing by 1,000.",
+        "Round the final kilometre value to a convenient whole number.",
+    ]
+    example = [
+        "A student's steps are 75 cm long. He takes 9,200 steps to the park. "
+        "Estimate the distance to the park (nearest kilometre).",
+        r"$0.75\text{ m}=\frac{75\text{ cm}}{100}$",
+        r"$0.75\text{ m}\times 9{,}200 = 6{,}900\text{ m}$",
+        r"$6{,}900\text{ m}=6.9\text{ km}$",
+        r"$6.9\text{ km}\approx 7\text{ km}$",
+    ]
+
+    assert _body_sizes(rule) == {32.0}
+    assert _body_sizes(example) == {36.0}
