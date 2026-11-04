@@ -42,7 +42,9 @@ _WIDE_FIGURE_MIN, _WIDE_FIGURE_MAX = Inches(1.3), Inches(2.9)
 _BODY_WIDTH_BESIDE_FIGURE = Inches(6.6)
 _FIGURE_LEFT = Inches(7.7)
 _FIGURE_BOX = (Inches(5.0), _BODY_HEIGHT)
-_COVER_TITLE_TOP, _COVER_SIZE = Inches(1.6), Pt(60)
+_COVER_TITLE_TOP, _COVER_TITLE_HEIGHT = Inches(1.6), Inches(1.5)
+#: The cover title takes the largest of these sizes, in points, at which it fits its box.
+_COVER_SIZES = (60, 54, 48, 44, 40)
 _COVER_SUBTITLE_TOP, _COVER_LINE_SIZE = Inches(3.1), Pt(36)
 _COVER_OBJECTIVES_TOP = Inches(4.6)
 _ACCENT_BAR = Inches(0.28)
@@ -201,6 +203,17 @@ def _title_size(text: str) -> Length:
     return Pt(_TITLE_SIZES[-1])
 
 
+def _cover_title_size(text: str) -> Length:
+    """The largest size at which the cover title, over as many lines as it needs, fits its box."""
+    usable = _FULL_WIDTH / _EMU_PER_POINT - _TEXT_INSET
+    shown = len(plain_maths(text))
+    for size in _COVER_SIZES:
+        lines = math.ceil(shown * _BOLD_CHARACTER_WIDTH * size / usable)
+        if lines * size * _LINE_HEIGHT <= _COVER_TITLE_HEIGHT / _EMU_PER_POINT:
+            return Pt(size)
+    return Pt(_COVER_SIZES[-1])
+
+
 def _write_points(slide: PptxSlide, points: list[str], width: Length, height: Length) -> None:
     body = slide.placeholders[1]
     body.left, body.top, body.width, body.height = _MARGIN, _BODY_TOP, width, height
@@ -245,7 +258,14 @@ def _add_cover(deck: PresentationFile, content: DeckSlide) -> None:
     slide = deck.slides.add_slide(deck.slide_layouts[0])
     slide.background.fill.solid()
     slide.background.fill.fore_color.rgb = _ACCENT
-    _write_title(slide, content.title, _COVER_TITLE_TOP, _COVER_SIZE, Inches(1.5), _ON_ACCENT)
+    _write_title(
+        slide,
+        content.title,
+        _COVER_TITLE_TOP,
+        _cover_title_size(content.title),
+        _COVER_TITLE_HEIGHT,
+        _ON_ACCENT,
+    )
     subtitle = slide.placeholders[1]
     subtitle.left, subtitle.top = _MARGIN, _COVER_SUBTITLE_TOP
     subtitle.width, subtitle.height = Emu(_SLIDE_WIDTH - 2 * _MARGIN), Inches(0.9)
