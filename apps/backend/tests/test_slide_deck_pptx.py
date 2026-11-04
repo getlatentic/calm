@@ -210,3 +210,19 @@ def test_a_rule_of_five_lines_and_a_worked_example_are_set_at_a_size_the_back_ca
 
     assert _body_sizes(rule) == {32.0}
     assert _body_sizes(example) == {36.0}
+
+
+def _title_pt(title: str) -> float:
+    slide_json: JsonObject = {
+        "title": title,
+        "points": [{"point": "Look"}],
+        "speaker_notes": "Say what the slide shows.",
+    }
+    content: JsonObject = {"sections": [{"unit_id": "s", "part": {"slides": [slide_json]}}]}
+    run = list(_opened(content).slides)[0].shapes.title.text_frame.paragraphs[0].runs[0]
+    return run.font.size.pt
+
+
+def test_a_long_title_is_set_smaller_so_it_stays_on_one_line() -> None:
+    assert _title_pt("Worked example 1") == 40.0
+    assert _title_pt("Rounding the Stadium Distance on a Number Line") == 32.0
