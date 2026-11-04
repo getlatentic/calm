@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping, Sequence
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content_engine.application.content_destination import Check
 from app.domains.content_engine.application.drafting_ports import Lessons
 from app.domains.content_engine.application.slide_deck_aim import unstated_aim
-from app.domains.content_engine.application.slide_deck_coverage import uncovered_examples
+from app.domains.content_engine.application.slide_deck_coverage import (
+    uncovered_examples,
+    worked_problems,
+)
 from app.domains.content_engine.application.slide_deck_evaluation_drawings import (
     revealing_drawings,
 )
@@ -17,6 +21,7 @@ from app.domains.content_engine.application.slide_deck_number_lines import numbe
 from app.domains.content_engine.application.slide_deck_opening import unopened_lesson
 from app.domains.content_engine.application.slide_deck_pictures import unpictured_rounding
 from app.domains.content_engine.application.slide_deck_question_coverage import (
+    note_questions,
     uncovered_questions,
 )
 from app.domains.content_engine.application.slide_deck_questions import evaluation_slide_issues
@@ -109,7 +114,9 @@ def _slide_faults(number: int, slide: JsonObject) -> list[str]:
     return [*faults, *wording_faults(where, slide)]
 
 
-def slide_deck_issues(draft: Draft) -> list[str]:
+def slide_deck_issues(
+    draft: Draft, own_problems: Mapping[str, Sequence[str]] | None = None
+) -> list[str]:
     """Every fault in the slides written so far, each naming its step and slide."""
     issues: list[str] = []
     for unit, part in draft.written():
@@ -124,11 +131,16 @@ def slide_deck_issues(draft: Draft) -> list[str]:
             issues += [f"{unit.unit_id}: {fault}" for fault in _slide_faults(number, slide)]
     return [
         *issues,
-        *evaluation_slide_issues(draft),
+        *evaluation_slide_issues(draft, own_problems),
         *repeated_slides(draft),
         *repeated_drawings(draft),
         *number_line_issues(draft),
     ]
+
+
+def _own_problems(note: Mapping[str, str]) -> dict[str, list[str]]:
+    """The problems the note itself works or asks in each step."""
+    return {step: [*worked_problems(text), *note_questions(text)] for step, text in note.items()}
 
 
 def slide_deck_review(lessons: Lessons) -> Check:
@@ -145,7 +157,7 @@ def slide_deck_review(lessons: Lessons) -> Check:
             if objective.objective_text
         ]
         return [
-            *slide_deck_issues(draft),
+            *slide_deck_issues(draft, _own_problems(note)),
             *unopened_lesson(draft, note),
             *unstated_aim(draft, objectives),
             *uncovered_examples(draft, note),

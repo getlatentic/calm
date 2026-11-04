@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping, Sequence
 
 from app.domains.content_engine.application.note_across_steps import EVALUATION_STEP
 from app.domains.content_engine.application.problem_numbers import holds, number_count
@@ -54,7 +55,12 @@ def _answers_given(part: JsonObject) -> list[str]:
     ]
 
 
-def _rehearsals(draft: Draft, problems: list[str]) -> list[str]:
+def _own_problem(points: list[str], own: Sequence[str]) -> bool:
+    """Whether a slide starts from a problem the note itself puts in this step."""
+    return bool(points) and any(holds(points[0], problem) for problem in own)
+
+
+def _rehearsals(draft: Draft, problems: list[str], own: Mapping[str, Sequence[str]]) -> list[str]:
     return [
         f"{unit.unit_id}: slide {number} puts a problem the {EVALUATION_STEP} asks, so the class "
         "would meet it twice; delete the slide, or use another question of the note for this step"
@@ -62,11 +68,18 @@ def _rehearsals(draft: Draft, problems: list[str]) -> list[str]:
         if unit.unit_id != EVALUATION_STEP
         for number, slide in enumerate(_slides(part), start=1)
         if any(holds(_stated(slide), problem) for problem in problems)
+        and not _own_problem(_points(slide), own.get(unit.unit_id, ()))
     ]
 
 
-def evaluation_slide_issues(draft: Draft) -> list[str]:
-    """Faults of the evaluation's slides, and of slides that rehearse its problems."""
+def evaluation_slide_issues(
+    draft: Draft, own: Mapping[str, Sequence[str]] | None = None
+) -> list[str]:
+    """Faults of the evaluation's slides, and of slides that rehearse its problems.
+
+    ``own`` holds the problems the note itself works or asks in each step: a slide that starts
+    from one follows the note, so it is not a rehearsal.
+    """
     evaluation = [part for unit, part in draft.written() if unit.unit_id == EVALUATION_STEP]
     problems = [
         stated
@@ -75,4 +88,4 @@ def evaluation_slide_issues(draft: Draft) -> list[str]:
         if number_count(stated := _stated(slide)) >= _MIN_NUMBERS
     ]
     answers = [fault for part in evaluation for fault in _answers_given(part)]
-    return [*answers, *_rehearsals(draft, problems)]
+    return [*answers, *_rehearsals(draft, problems, own or {})]

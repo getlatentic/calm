@@ -185,3 +185,18 @@ def test_a_point_whose_two_sides_are_the_same_says_nothing() -> None:
 
     assert len(issues) == 1
     assert issues[0].startswith("core: slide 1: ") and "says nothing" in issues[0]
+
+
+def test_a_slide_that_starts_from_a_problem_the_note_itself_works_is_not_a_rehearsal() -> None:
+    worked = "Find the HCF of 30 and 45."
+    draft = _deck(
+        core=[_slide(worked, "$30 = 2 \\times 3 \\times 5$", title="HCF")],
+        evaluation=[_slide(worked, title="Check")],
+    )
+
+    assert len(evaluation_slide_issues(draft)) == 1
+    assert evaluation_slide_issues(draft, {"core": [worked]}) == []
+    other = _deck(
+        core=[_slide("Find the HCF of 12 and 18.", "30, 45")], evaluation=[_slide(worked)]
+    )
+    assert len(evaluation_slide_issues(other, {"core": [worked]})) == 1
