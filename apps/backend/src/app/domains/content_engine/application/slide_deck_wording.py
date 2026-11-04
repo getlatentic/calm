@@ -14,6 +14,12 @@ _WORD = re.compile(r"[A-Za-z]{3,}")
 _CONTINUES = re.compile(r"^(?:and|or|but|so|then|using|with|to|of|in|for|by|because|which|that)\b")
 _RELATION = re.compile(r"\s*[=≈≠≤≥<>]\s*")
 _GIVEN_OR_FIND = re.compile(r"^\s*(?:given|find)\s*:", re.IGNORECASE)
+_LEFT_WORD = re.compile(r"[a-z]+")
+#: Words that name no particular thing, so a side made only of them names nothing.
+_GENERIC = frozenset(
+    "a an the this that for example e g eg distance length value answer result number "
+    "amount estimate approximation".split()
+)
 
 
 def _points(slide: JsonObject) -> list[str]:
@@ -32,11 +38,19 @@ def _has_words_in_maths(point: str) -> bool:
     )
 
 
+def _names_nothing(left: str) -> bool:
+    """A side with no figure whose words are all generic, as in ``the distance``."""
+    words = _LEFT_WORD.findall(left)
+    return not any(c.isdigit() for c in left) and all(word in _GENERIC for word in words)
+
+
 def _says_nothing(point: str) -> bool:
-    """A point whose last side repeats the end of the side before it, as in ``2 km ≈ 2 km``."""
+    """A point whose result repeats the side before it (``2 km ≈ 2 km``) or has none to follow."""
     sides = [side.strip(" .").casefold() for side in _RELATION.split(plain_maths(point))]
     return any(
-        right and any(character.isdigit() for character in right) and left.endswith(right)
+        right
+        and any(character.isdigit() for character in right)
+        and (left.endswith(right) or _names_nothing(left))
         for left, right in zip(sides, sides[1:], strict=False)
     )
 

@@ -37,6 +37,10 @@ _PLAIN_POINTS, _BIG_ENOUGH = 10.0, ("LARGE", "huge", "Huge")
 _FIGURES = re.compile(r"\d[\d,]*(?:\.\d+)?")
 _NODE_TEXT = re.compile(r"\\node[^;{]*\{([^{}]*)\}")
 _SIZE_COMMAND = re.compile(r"\\(large|Large|LARGE|huge|Huge)\b")
+_PLACED_NODE = re.compile(
+    rf"\\node\s*(?:\[([^\]]*)\])?\s*at\s*\(\s*({_NUMBER})\s*,[^)]*\)\s*\{{([^{{}}]*)\}}"
+)
+_COMMAND_WORD = re.compile(r"\\[A-Za-z]+\s*")
 
 
 def marks_to_write(value: float) -> str:
@@ -89,8 +93,29 @@ def _room(low: float, high: float, scale: float) -> float:
     return _ROOM_PER_CHARACTER * scale * longer + _ROOM_BESIDES
 
 
+def _placed_labels(figure: str) -> dict[str, list[tuple[float, int]]]:
+    """Each side of the line to the labels set on it by a node: position and characters."""
+    sides: dict[str, list[tuple[float, int]]] = {"above": [], "below": []}
+    for options, at, body in _PLACED_NODE.findall(figure):
+        side = "above" if "above" in options else "below"
+        sides[side].append((float(at), len(_COMMAND_WORD.sub("", body).strip())))
+    return sides
+
+
+def _placed_squeeze(figure: str) -> float:
+    """How many times too close the nearest labels set on one side of the line stand."""
+    scale = _font_scale(figure)
+    squeezes = [
+        (_ROOM_PER_CHARACTER * scale * max(left[1], right[1]) + _ROOM_BESIDES)
+        / max(right[0] - left[0], 1e-9)
+        for labels in _placed_labels(figure).values()
+        for left, right in zip(sorted(labels), sorted(labels)[1:], strict=False)
+    ]
+    return max(squeezes, default=0.0)
+
+
 def _crowded(figure: str) -> list[str]:
-    """The fault of listed marks whose labels, set side by side, would overlap; at most one."""
+    """The fault of labels, set side by side, that would overlap; at most one."""
     marks = _listed_marks(figure) if _is_number_line(figure) else {}
     values = sorted(marks)
     scale = _font_scale(figure)
@@ -99,7 +124,7 @@ def _crowded(figure: str) -> list[str]:
         (_room(low, high, scale) / max(abs(marks[high] - marks[low]), 1e-9) for low, high in pairs),
         default=0.0,
     )
-    if squeeze <= 1:
+    if max(squeeze, _placed_squeeze(figure) if marks_of(figure) else 0.0) <= 1:
         return []
     return [
         "the labels of the marks run together; write the label of the number you mark above "
