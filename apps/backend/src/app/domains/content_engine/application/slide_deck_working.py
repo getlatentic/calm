@@ -31,9 +31,13 @@ _MIN_REASON_WORDS = 2
 _TEACHING_POINTS = 4
 
 
+def _line_of(line: str) -> str:
+    """A line of the note's working as written, without the reason that follows its dash."""
+    return line.split(_REASON, 1)[0]
+
+
 def _working_of(line: str) -> str:
-    """A line of the note's working without the reason that follows its dash."""
-    return plain_maths(line.split(_REASON, 1)[0])
+    return plain_maths(_line_of(line))
 
 
 def worked_lines(note: str) -> list[tuple[str, list[str]]]:
@@ -71,7 +75,8 @@ def missing_working(draft: Draft, note: Mapping[str, str]) -> list[str]:
         "note's working, in order"
         for step, problem, number, points, lines in worked_slides(draft, note)
         for line in lines
-        if number_count(line) and not any(holds(point, line) for point in points[1:])
+        if number_count(_line_of(line))
+        and not any(holds(point, _line_of(line)) for point in points[1:])
     ]
 
 
@@ -93,7 +98,7 @@ def reasons_on_slides(draft: Draft, note: Mapping[str, str]) -> list[str]:
         for step, _, number, points, lines in worked_slides(draft, note)
         for line in lines
         if _reason_of(line)
-        and any(holds(point, line) and _gives_reason(point, line) for point in points[1:])
+        and any(holds(point, _line_of(line)) and _gives_reason(point, line) for point in points[1:])
     ]
 
 

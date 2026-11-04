@@ -128,3 +128,11 @@ def test_a_teaching_slide_of_five_points_is_sent_back_but_a_worked_example_is_no
     assert issues[0].startswith("core: slide 2 has 5 points")
     assert crowded_slides(deck(core=[slide("One", "Two", "Three", "Four")]), {"core": NOTE}) == []
     assert crowded_slides(deck(evaluation=[rule]), {"evaluation": NOTE}) == []
+
+
+def test_the_numbers_of_a_reason_are_not_numbers_the_slide_must_show() -> None:
+    note = NOTE.replace(
+        "Multiply by the number of steps.", "Multiply by the 9,200 steps and then by 2."
+    ).replace("Convert step length to metres.", "Divide by 100 and check 5 digits.")
+
+    assert missing_working(deck(core=[slide(*FULL), SECOND]), {"core": note}) == []
