@@ -151,3 +151,17 @@ def test_bigger_labels_need_more_room_between_marks() -> None:
     assert "run together" in " ".join(
         number_line_issues(deck(core=[{**slide("A"), "figure": huge}]))
     )
+
+
+def _placed(*labels: str) -> dict[str, object]:
+    figure = "\\begin{tikzpicture}\\draw (0,0) -- (10,0);" + "".join(labels) + "\\end{tikzpicture}"
+    return {**slide("A line"), "figure": figure}
+
+
+def test_labels_set_by_separate_nodes_on_one_side_run_together_when_they_stand_close() -> None:
+    six, seven = "\\node[below=4pt] at (0,0) {\\Huge 6};", "\\node[below=4pt] at (10,0) {\\Huge 7};"
+    same_side = _placed(six, seven, "\\node[below=4pt] at (9,0) {\\Huge 6.9};")
+    other_side = _placed(six, seven, "\\node[above=4pt] at (9,0) {\\Huge 6.9};")
+
+    assert "run together" in " ".join(number_line_issues(deck(core=[same_side])))
+    assert number_line_issues(deck(core=[other_side])) == []

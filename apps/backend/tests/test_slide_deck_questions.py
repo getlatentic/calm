@@ -187,6 +187,15 @@ def test_a_point_whose_two_sides_are_the_same_says_nothing() -> None:
     assert issues[0].startswith("core: slide 1: ") and "says nothing" in issues[0]
 
 
+def test_a_result_with_only_a_generic_word_before_it_says_nothing() -> None:
+    bare = _slide("For example, the distance ≈ 2 km.", title="Estimates")
+    named = _slide("A field is about three football-pitch lengths ≈ 300 m.", title="Estimates")
+
+    issues = slide_deck_issues(_deck(core=[bare, named]))
+
+    assert len(issues) == 1 and issues[0].startswith("core: slide 1: ")
+
+
 def test_a_slide_that_starts_from_a_problem_the_note_itself_works_is_not_a_rehearsal() -> None:
     worked = "Find the HCF of 30 and 45."
     draft = _deck(
