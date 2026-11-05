@@ -11,6 +11,8 @@
     "max_first_point_words": 30,
     "max_title_words": 10,
     "max_points_with_drawing": 2,
-    "min_notes_chars": 20
-  }
+    "min_notes_chars": 20,
+    "aim_share_percent": 90
+  },
+  "measure_units": ["mm", "cm", "m", "km", "mg", "g", "kg", "ml", "l", "s", "min", "h"]
 }

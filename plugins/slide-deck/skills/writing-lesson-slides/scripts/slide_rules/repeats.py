@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import re
 
+from slide_rules.config import MEASURE_UNITS
 from slide_rules.deck import Deck
 from slide_rules.latex_plain import plain_maths
 from slide_rules.questions import slides_of
 
 _SPACES = re.compile(r"\s+")
+_MEASURE = re.compile(r"(?<![\w.,])(\d[\d,]*(?:\.\d+)?)\s*(" + "|".join(MEASURE_UNITS) + r")\b")
 
 
 def _said(point: str) -> str:
@@ -52,4 +54,25 @@ def repeated_drawings(draft: Deck) -> list[str]:
                 )
             elif figure:
                 seen[figure] = where
+    return issues
+
+
+def _measures(point: str) -> list[tuple[str, str]]:
+    return _MEASURE.findall(plain_maths(point))
+
+
+def repeated_measures(draft: Deck) -> list[str]:
+    """Each slide that is not working and says one measure, such as ``2 km``, more than once."""
+    issues: list[str] = []
+    for unit, part in draft.written():
+        for number, (_, points) in enumerate(slides_of(part), start=1):
+            if any("=" in plain_maths(point) for point in points):
+                continue
+            seen = [measure for point in points for measure in _measures(point)]
+            again = next((m for m in seen if seen.count(m) > 1), None)
+            if again is not None:
+                issues.append(
+                    f"{unit.unit_id}: slide {number} says {again[0]} {again[1]} more than "
+                    "once; say a measure once on a slide"
+                )
     return issues

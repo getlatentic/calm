@@ -13,7 +13,7 @@ OPENING = slide("Can you give an everyday situation where you estimate a distanc
 
 
 def test_an_introduction_that_states_the_aim_in_the_learners_words_has_no_fault() -> None:
-    aim = slide("By the end, I can estimate a distance using my step length.")
+    aim = slide("By the end, I can estimate a distance using my step length and number of steps.")
 
     assert unstated_aim(deck(intro=[OPENING, aim]), OBJECTIVES) == []
 
@@ -51,7 +51,7 @@ def test_only_the_introduction_states_an_aim() -> None:
 
 
 def test_an_aim_that_comes_after_the_content_is_sent_back() -> None:
-    aim = slide("By the end, I can estimate a distance using my step length.")
+    aim = slide("By the end, I can estimate a distance using my step length and number of steps.")
     content = [slide("What an estimate is"), slide("Why estimate?")]
 
     assert unstated_aim(deck(intro=[OPENING, aim, *content]), OBJECTIVES) == []
@@ -64,3 +64,12 @@ def test_an_aim_that_leaves_out_the_objectives_own_words_is_sent_back() -> None:
     issues = unstated_aim(deck(intro=[OPENING, vague]), OBJECTIVES)
 
     assert len(issues) == 1 and "using the objective's own words" in issues[0]
+
+
+def test_an_aim_that_drops_part_of_the_objective_is_sent_back() -> None:
+    partial = slide("By the end, I can estimate distances using step length.")
+
+    issues = unstated_aim(deck(intro=[OPENING, partial]), OBJECTIVES)
+
+    assert len(issues) == 1
+    assert issues[0].endswith("the aim leaves out: number")

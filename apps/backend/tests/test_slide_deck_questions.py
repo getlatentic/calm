@@ -5,6 +5,7 @@ from __future__ import annotations
 from slide_rules.questions import evaluation_slide_issues
 from slide_rules.repeats import (
     repeated_drawings,
+    repeated_measures,
     repeated_slides,
 )
 from slide_rules.review import slide_deck_issues
@@ -181,3 +182,33 @@ def test_a_slide_that_starts_from_a_problem_the_note_itself_works_is_not_a_rehea
         core=[_slide("Find the HCF of 12 and 18.", "30, 45")], evaluation=[_slide(worked)]
     )
     assert len(evaluation_slide_issues(other, {"core": [worked]})) == 1
+
+
+def test_a_measure_said_twice_on_a_slide_that_is_not_working_is_sent_back() -> None:
+    draft = _deck(
+        intro=[
+            _slide("A road of about 2 km: its distance $\\approx$ 2 km.", title="Estimates"),
+            _slide("A road of about $2$ km.", "A field of about 150 m.", "The road is 2 km long."),
+            _slide("A field of about 150 m.", "A road of about 2 km.", title="Lengths"),
+        ]
+    )
+
+    assert repeated_measures(draft) == [
+        "intro: slide 1 says 2 km more than once; say a measure once on a slide",
+        "intro: slide 2 says 2 km more than once; say a measure once on a slide",
+    ]
+
+
+def test_working_may_say_a_measure_again_and_a_step_count_is_not_a_measure() -> None:
+    draft = _deck(
+        core1=[
+            _slide(
+                "Steps are $60\\text{ cm}$ long, 8,315 steps.",
+                "$0.6\\text{ m}\\times 8{,}000 = 4{,}800\\text{ m}$",
+                "$4{,}800\\text{ m} = 4.8\\text{ km}$",
+            ),
+            _slide("Take 8,315 steps.", "Then take 8,315 steps more."),
+        ]
+    )
+
+    assert repeated_measures(draft) == []
