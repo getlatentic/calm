@@ -94,3 +94,10 @@ keep the rest as it is, and send the part again.
   `references/worked-solutions.md`.
 - Before you write a part that may carry a figure, a diagram, a shape, an angle or a
   construction, read `references/figures.md`.
+
+## Check before you submit
+
+`scripts/check.py` finds the faults of a draft that a program can check: a step with too little text to teach from, a second thought left in the text, a false rule for comparing sizes, a wrong rounding, a question asked in two steps, and a note that asks the class to round or estimate without having taught it. Where you can
+run commands, give it the draft on standard input (the shape is in the script's header) and mend
+what it reports. The app runs the same script when you submit, so a draft that fails it is sent
+back.

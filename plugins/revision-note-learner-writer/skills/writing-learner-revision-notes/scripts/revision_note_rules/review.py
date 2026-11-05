@@ -4,30 +4,25 @@ from __future__ import annotations
 
 import json
 
-from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
-    MIN_EXPLANATION_CHARS,
-)
-from app.domains.content_engine.domain.draft import Draft
-from app.shared.json_types import JsonObject
-from app.shared.note_text import (
+from .config import MIN_EXPLANATION_CHARS, MIN_PRACTICE_QUESTIONS, MIN_WORKED_EXAMPLES
+from .text_checks import (
     FALSE_SIZE_RULE_FIX,
+    SECOND_THOUGHT_FIX,
     corrects_itself,
     question_stem,
     states_false_size_rule,
     text_chars,
+    wrong_roundings,
 )
-from app.shared.rounding_text import wrong_roundings
-
-MIN_WORKED_EXAMPLES = 2
-MIN_PRACTICE_QUESTIONS = 3
 
 
-def _items(part: JsonObject, name: str) -> list[JsonObject]:
+def _items(part: dict[str, object], name: str) -> list[dict[str, object]]:
     value = part.get(name)
     return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
 
 
-def _faults(part: JsonObject) -> list[str]:
+def section_faults(part: dict[str, object]) -> list[str]:
+    """What one section lacks for a learner to revise from it alone."""
     faults: list[str] = []
     explained = text_chars(part.get("explanation"))
     if explained < MIN_EXPLANATION_CHARS:
@@ -50,17 +45,22 @@ def _faults(part: JsonObject) -> list[str]:
         faults.append(
             "a practice question is a worked example again; change its numbers or what it asks"
         )
-    if states_false_size_rule(json.dumps(part, ensure_ascii=False)):
+    text = json.dumps(part, ensure_ascii=False)
+    if states_false_size_rule(text):
         faults.append(FALSE_SIZE_RULE_FIX)
-    faults.extend(wrong_roundings(json.dumps(part, ensure_ascii=False)))
-    if corrects_itself(json.dumps(part, ensure_ascii=False)):
-        faults.append(
-            "the text leaves a second thought in it ('Wait', 'Actually, we made a mistake'): "
-            "work it out first and write only the corrected version"
-        )
+    faults.extend(wrong_roundings(text))
+    if corrects_itself(text):
+        faults.append(SECOND_THOUGHT_FIX)
     return faults
 
 
-def revision_note_issues(draft: Draft) -> list[str]:
-    """One line for each fault of each written section."""
-    return [f"{unit.unit_id}: {fault}" for unit, part in draft.written() for fault in _faults(part)]
+def review(payload: dict[str, object]) -> list[str]:
+    """One line for each fault of each section of the draft a payload holds."""
+    draft = payload.get("draft")
+    sections = draft.get("sections") if isinstance(draft, dict) else None
+    return [
+        f"{section['unit_id']}: {fault}"
+        for section in (sections if isinstance(sections, list) else [])
+        if isinstance(section, dict) and isinstance(section.get("part"), dict)
+        for fault in section_faults(section["part"])
+    ]

@@ -60,3 +60,10 @@ The lesson is the approved lesson note, or the plan's steps when the note is not
 
 - Before you choose the correct option, read `references/answer-key.md`.
 - Before you write a wrong option or a misconception code, read `references/distractors.md`.
+
+## Check before you submit
+
+`scripts/check.py` finds the faults of a draft that a program can check: a question whose options repeat or whose key is not one of A to D, a stem that leaves out the numbers it asks about, a wrong option without a snake_case misconception code, two questions with one stem, and an objective that names a size no question reaches. Where you can
+run commands, give it the draft on standard input (the shape is in the script's header) and mend
+what it reports. The app runs the same script when you submit, so a draft that fails it is sent
+back.

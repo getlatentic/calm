@@ -40,8 +40,8 @@ def test_a_right_rounding_or_none_is_not_reported(text: str) -> None:
 
 
 def test_a_lesson_note_with_a_wrong_rounding_goes_back_to_the_writer() -> None:
-    from app.domains.content_engine.application.lesson_note_destination import _faults
+    from lesson_note_rules.faults import step_faults
 
     part = {"explanation": "Walk 7,500 steps. Round 7,500 to 7,000 for a quick estimate. " * 6}
 
-    assert any("rounds 7,500 to 7,000" in fault for fault in _faults(part))
+    assert any("rounds 7,500 to 7,000" in fault for fault in step_faults(part))

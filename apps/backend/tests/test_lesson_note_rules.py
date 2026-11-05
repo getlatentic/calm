@@ -1,27 +1,16 @@
-"""Checks that look across the steps of a draft: a question asked in more than one step."""
+"""The lesson note's check script: what its steps say to each other and what each must hold."""
 
 from __future__ import annotations
 
-from app.domains.artefacts.core.domain.parts import Unit
-from app.domains.content_engine.application.note_across_steps import repeated_questions
-from app.domains.content_engine.application.rounding_taught import rounding_taught
-from app.domains.content_engine.domain.draft import Draft
-from app.domains.content_engine.domain.lesson import LessonUnit
+from lesson_note_rules.across_steps import repeated_questions
+from lesson_note_rules.review import review
+from lesson_note_rules.rounding_taught import rounding_taught
+
 from app.shared.json_types import JsonObject
 
 
-def _draft(type: str, **parts: JsonObject) -> Draft:
-    return Draft(
-        draft_id="D1",
-        type=type,
-        kind="k",
-        spec_revision=1,
-        plan_version_id="LPV-1",
-        session_id=None,
-        unit=Unit.PLAN_STEP,
-        units=tuple(LessonUnit(step, step.title(), Unit.PLAN_STEP) for step in parts),
-        parts=dict(parts),
-    )
+def _draft(type: str, **parts: JsonObject) -> list[tuple[str, dict[str, object]]]:
+    return [(step, dict(part)) for step, part in parts.items()]
 
 
 def _asking(*questions: str) -> JsonObject:
@@ -123,12 +112,38 @@ def test_rounding_shown_in_a_worked_example_and_practised_before_the_evaluation_
     assert rounding_taught(draft) == []
 
 
-def test_a_note_that_never_asks_for_rounding_needs_none_and_an_unfinished_draft_is_not_judged() -> (
-    None
-):
+def test_a_note_that_never_asks_for_rounding_needs_none() -> None:
     plain = _draft("lesson-note", core1=_asking("What is 1/4 + 2/4?"), evaluation=_asking("Q"))
-    unfinished = _draft("lesson-note", core1=_asking("Estimate 4.8 km."), evaluation=_asking("Q"))
-    del unfinished.parts["evaluation"]
 
     assert rounding_taught(plain) == []
-    assert rounding_taught(unfinished) == []
+
+
+def _payload(**parts: JsonObject) -> dict[str, object]:
+    sections = [{"unit_id": step, "label": step, "part": part} for step, part in parts.items()]
+    return {"draft": {"type": "lesson-note", "sections": sections}, "source": None}
+
+
+_ENOUGH = {"teaching_points": ["Place value of a digit depends on its position. " * 8]}
+
+
+def test_a_step_with_too_little_to_teach_from_is_sent_back() -> None:
+    faults = review(_payload(core1={"teaching_points": ["Place value."]}))
+
+    assert len(faults) == 1
+    assert faults[0].startswith("core1: the note holds 12 characters of text; add substance")
+
+
+def test_a_step_that_leaves_a_second_thought_a_false_rule_or_a_wrong_rounding_is_sent_back() -> (
+    None
+):
+    thoughts = {"teaching_points": [*_ENOUGH["teaching_points"], "Wait, that is not right."]}
+    rule = {"teaching_points": [*_ENOUGH["teaching_points"], "The larger unit name wins."]}
+    rounding = {"teaching_points": [*_ENOUGH["teaching_points"], "Round 7,500 to 7,000."]}
+
+    assert "second thought" in review(_payload(core1=thoughts))[0]
+    assert "larger unit name or leading digit" in review(_payload(core1=rule))[0]
+    assert "7,500 rounds to 8,000" in review(_payload(core1=rounding))[0]
+
+
+def test_a_note_with_enough_in_each_step_has_no_fault() -> None:
+    assert review(_payload(core1=_ENOUGH, evaluation=_ENOUGH)) == []

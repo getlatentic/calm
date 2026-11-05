@@ -14,7 +14,7 @@ from app.domains.content_engine.application.drafting_ports import ContentStore
 from app.domains.content_engine.domain.draft import Draft, DraftError
 from app.shared.json_types import JsonObject
 
-#: What a draft of one type must satisfy to be saved, as the lines it still needs to fix.
+#: What a finished draft must satisfy to be saved, as the lines it still needs to fix.
 Check = Callable[[AsyncSession, Draft], Awaitable[list[str]]]
 #: What the app adds to a type's saved content because it knows it, such as a deck's cover.
 Extras = Callable[[AsyncSession, Draft], Awaitable[JsonObject]]
@@ -26,16 +26,15 @@ class ContentDestination:
     def __init__(
         self,
         content: ContentStore,
-        check: Check | None = None,
         extras: Mapping[str, Extras] | None = None,
     ) -> None:
-        """What a draft of any type must satisfy; and, by type slug, what the app adds to it."""
+        """What the app adds to the content of a type, by its slug."""
         self._content = content
-        self._check = check
         self._extras = extras or {}
 
     async def issues(self, db: AsyncSession, draft: Draft) -> list[str]:
-        return await self._check(db, draft) if self._check is not None else []
+        """An engine type is checked by its plugin's scripts alone."""
+        return []
 
     def preview(self, draft: Draft) -> JsonObject:
         return {"content_type": draft.type, "sections": draft.sections()}
