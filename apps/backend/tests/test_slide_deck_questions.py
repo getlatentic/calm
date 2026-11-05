@@ -196,6 +196,27 @@ def test_a_result_with_only_a_generic_word_before_it_says_nothing() -> None:
     assert len(issues) == 1 and issues[0].startswith("core: slide 1: ")
 
 
+def test_an_example_whose_measure_another_point_gives_too_is_shown_once() -> None:
+    twice = _slide(
+        "Estimation gives an approximate value, e.g., the distance ≈ 2 km.",
+        "We estimate lengths, such as a road of about 2 km.",
+        title="Estimates",
+    )
+    once = _slide(
+        "Estimation gives an approximate value, e.g., the distance ≈ 2 km.",
+        "We also estimate a field of about 150 m.",
+        title="Estimates",
+    )
+    working = _slide(
+        "$0.6\\text{ m} = 60 / 100$", "$0.6\\text{ m} \\times 8{,}000$", title="Example"
+    )
+
+    issues = slide_deck_issues(_deck(core=[twice, once, working]))
+
+    assert len(issues) == 1 and issues[0].startswith("core: slide 1: ")
+    assert "another point of the slide gives too" in issues[0]
+
+
 def test_a_slide_that_starts_from_a_problem_the_note_itself_works_is_not_a_rehearsal() -> None:
     worked = "Find the HCF of 30 and 45."
     draft = _deck(
