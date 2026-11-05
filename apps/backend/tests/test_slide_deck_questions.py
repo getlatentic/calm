@@ -117,6 +117,14 @@ def test_a_latex_command_outside_dollar_signs_is_sent_back_on_a_slide_or_in_its_
     assert issues[0].startswith("core1: slide 1: 'Uses the symbol \\\\approx'")
 
 
+def test_a_spacing_command_outside_dollar_signs_is_sent_back() -> None:
+    draft = _deck(core=[_slide("A step of $60$\\,cm", title="Steps")])
+
+    issues = slide_deck_issues(draft)
+
+    assert len(issues) == 1 and "LaTeX command outside $ signs" in issues[0]
+
+
 def test_words_inside_dollar_signs_are_sent_back() -> None:
     draft = _deck(
         intro=[

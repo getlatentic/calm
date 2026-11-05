@@ -55,6 +55,8 @@ _LEFTOVER_COMMAND = re.compile(r"\\([A-Za-z]+)")
 #: Characters that many slide fonts lack, written as the plain ones beside them.
 _PLAIN_SPACING = str.maketrans({"\u2010": "-", "\u2011": "-", "\u202f": " ", "\u00a0": " "})
 _RELATION = re.compile(r"\s*([=<>])\s*")
+#: Spacing commands: a thin space reads as a space, and a negative one is nothing.
+_THIN_SPACE = re.compile(r"\\[,;:]")
 
 
 def _maths(expression: str) -> str:
@@ -88,5 +90,6 @@ def _lowered(written: str) -> str:
 
 def plain_maths(text: str) -> str:
     """The text with each $…$ span written in symbols and plain letters."""
-    typeset = _MATHS.sub(lambda found: _maths(found.group(1) or found.group(2)), text)
+    spaced = _THIN_SPACE.sub(" ", text).replace("\\!", "")
+    typeset = _MATHS.sub(lambda found: _maths(found.group(1) or found.group(2)), spaced)
     return _ESCAPED.sub(r"\1", typeset).translate(_PLAIN_SPACING)
