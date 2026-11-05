@@ -36,7 +36,11 @@ Each rule corrects a way slide writers go wrong. Keep all of them.
    four points, or one point and a picture, or one question for the class. A line that only
    continues the slide before it belongs on that slide. A sentence is one point: never split it
    over two. A point says something: never write both sides of a relation the same, as in
-   "2 km ≈ 2 km".
+   "2 km ≈ 2 km", and never a result with nothing named before it, as in "the distance ≈ 2 km":
+   name the thing the measure belongs to, or leave the point out. An example gives its measure
+   once on a slide: if one point says "a road of about 2 km", no other point of the slide says
+   "2 km" again. Write a problem as its numbers and its task; "Given:" and "Find:" labels are
+   not the words a teacher would say.
 3. **A worked example is one slide, and the note's every worked example has one.** Its first
    point is the note's question, written in full as the note words it, so the class reads what is
    being solved. Every line of the note's working follows

@@ -116,36 +116,18 @@ def test_a_latex_command_outside_dollar_signs_is_sent_back_on_a_slide_or_in_its_
     assert issues[0].startswith("core1: slide 1: 'Uses the symbol \\\\approx'")
 
 
-def test_words_inside_dollar_signs_and_given_find_on_a_question_without_numbers_are_sent_back() -> (
-    None
-):
+def test_words_inside_dollar_signs_are_sent_back() -> None:
     draft = _deck(
         intro=[
             _slide("$Estimation = \\text{a quick approximate calculation}$", title="Recall"),
-            _slide("Given: you walk to the market each day", "Find: how far you walk"),
             _slide("Given: step $60\\text{ cm}$", "Find: the step in $\\text{m}$"),
         ]
     )
 
     issues = slide_deck_issues(draft)
 
-    assert [issue.split(":")[1].strip() for issue in issues] == ["slide 1", "slide 2"]
+    assert [issue.split(":")[1].strip() for issue in issues] == ["slide 1"]
     assert "words inside $ signs" in issues[0]
-    assert "'Given' and 'Find' labels are for a problem with numbers" in issues[1]
-
-
-def test_a_point_that_carries_on_the_sentence_of_the_point_before_it_is_sent_back() -> None:
-    draft = _deck(
-        intro=[
-            _slide("By the end I can estimate distances", "and use the number of steps"),
-            _slide("Add the tops", "Keep the bottom"),
-        ]
-    )
-
-    issues = slide_deck_issues(draft)
-
-    assert len(issues) == 1
-    assert issues[0].startswith("intro: slide 1: 'and use the number of steps' carries on")
 
 
 def test_a_drawing_that_an_earlier_slide_already_has_is_told_where() -> None:
@@ -175,46 +157,6 @@ def test_a_drawing_shares_its_slide_with_at_most_two_points() -> None:
 
     assert len(issues) == 1
     assert "slide 1 has a drawing and 3 points; keep at most 2 with a drawing" in issues[0]
-
-
-def test_a_point_whose_two_sides_are_the_same_says_nothing() -> None:
-    nothing = _slide("For example, $2\\text{ km} \\approx 2\\text{ km}$.", title="Estimates")
-    something = _slide("For example, $1{,}980\\text{ m} \\approx 2\\text{ km}$.", title="Estimates")
-
-    issues = slide_deck_issues(_deck(core=[nothing, something]))
-
-    assert len(issues) == 1
-    assert issues[0].startswith("core: slide 1: ") and "says nothing" in issues[0]
-
-
-def test_a_result_with_only_a_generic_word_before_it_says_nothing() -> None:
-    bare = _slide("For example, the distance ≈ 2 km.", title="Estimates")
-    named = _slide("A field is about three football-pitch lengths ≈ 300 m.", title="Estimates")
-
-    issues = slide_deck_issues(_deck(core=[bare, named]))
-
-    assert len(issues) == 1 and issues[0].startswith("core: slide 1: ")
-
-
-def test_an_example_whose_measure_another_point_gives_too_is_shown_once() -> None:
-    twice = _slide(
-        "Estimation gives an approximate value, e.g., the distance ≈ 2 km.",
-        "We estimate lengths, such as a road of about 2 km.",
-        title="Estimates",
-    )
-    once = _slide(
-        "Estimation gives an approximate value, e.g., the distance ≈ 2 km.",
-        "We also estimate a field of about 150 m.",
-        title="Estimates",
-    )
-    working = _slide(
-        "$0.6\\text{ m} = 60 / 100$", "$0.6\\text{ m} \\times 8{,}000$", title="Example"
-    )
-
-    issues = slide_deck_issues(_deck(core=[twice, once, working]))
-
-    assert len(issues) == 1 and issues[0].startswith("core: slide 1: ")
-    assert "another point of the slide gives too" in issues[0]
 
 
 def test_a_slide_that_starts_from_a_problem_the_note_itself_works_is_not_a_rehearsal() -> None:
