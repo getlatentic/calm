@@ -40,3 +40,7 @@ def test_a_character_escaped_outside_maths_is_written_as_itself() -> None:
 def test_a_blank_to_fill_in_is_written_as_underscores() -> None:
     assert plain_maths(r"about $\underline{\hspace{1cm}}$ m") == "about ____ m"
     assert plain_maths(r"$5\hspace{2mm}\text{ m}$") == "5 m"
+
+
+def test_a_thin_space_command_reads_as_a_space_and_a_negative_one_as_nothing() -> None:
+    assert plain_maths("$60$\\,cm and $8$\\;m and $5\\!0$") == "60 cm and 8 m and 50"

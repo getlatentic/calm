@@ -47,7 +47,7 @@ MAX_POINTS_WITH_DRAWING = LIMITS["max_points_with_drawing"]
 MIN_NOTES_CHARS = LIMITS["min_notes_chars"]
 
 _MATHS = re.compile(r"\$[^$]*\$")
-_COMMAND = re.compile(r"\\[A-Za-z]+")
+_COMMAND = re.compile(r"\\[A-Za-z,;:!]")
 _ONLY_WORDS_IN_MATHS = re.compile(r"^\$\\text\{[^{}$]*\}\$$")
 
 
