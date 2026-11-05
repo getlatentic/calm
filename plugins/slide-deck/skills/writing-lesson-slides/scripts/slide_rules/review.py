@@ -27,6 +27,7 @@ from slide_rules.question_coverage import (
 from slide_rules.questions import evaluation_slide_issues
 from slide_rules.repeats import (
     repeated_drawings,
+    repeated_measures,
     repeated_slides,
 )
 from slide_rules.wording import wording_faults
@@ -132,6 +133,7 @@ def slide_deck_issues(
         *evaluation_slide_issues(draft, own_problems),
         *repeated_slides(draft),
         *repeated_drawings(draft),
+        *repeated_measures(draft),
         *number_line_issues(draft),
     ]
 

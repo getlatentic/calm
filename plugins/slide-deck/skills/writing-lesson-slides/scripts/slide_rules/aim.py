@@ -6,7 +6,7 @@ import math
 import re
 from collections.abc import Sequence
 
-from slide_rules.config import INTRO_STEP
+from slide_rules.config import INTRO_STEP, LIMITS
 from slide_rules.coverage import words_of
 from slide_rules.deck import Deck
 from slide_rules.questions import slides_of
@@ -18,9 +18,9 @@ _FILLER = frozenset(
 )
 #: Words are compared by their first letters, so estimate, estimates and estimation match.
 _STEM = 4
-#: An aim is about the lesson when it keeps at least this share of the objective's words,
-#: and never fewer than the minimum nor more than the cap.
-_SHARE, _MIN_SHARED, _MAX_SHARED = 0.5, 2, 4
+#: An aim states the objective when it keeps at least this share of the objective's words,
+#: and never fewer than the minimum: it drops no part of what the class will be able to do.
+_MIN_SHARED = 2
 #: The aim comes right after the opening question: it is one of the first slides.
 _EARLY = 3
 _SHOWN = 80
@@ -32,8 +32,15 @@ def _stems(text: str) -> set[str]:
 
 def _keeps_objective(text: str, objective: str) -> bool:
     wanted = _stems(objective)
-    needed = min(_MAX_SHARED, max(_MIN_SHARED, math.ceil(_SHARE * len(wanted))))
+    needed = max(_MIN_SHARED, math.ceil(LIMITS["aim_share_percent"] * len(wanted) / 100))
     return len(_stems(text) & wanted) >= needed
+
+
+def _left_out(points: list[str], objective: str) -> list[str]:
+    """The objective's words, in its order, that the points do not use."""
+    used = _stems(" ".join(points))
+    words = [w for w in words_of(objective) if len(w) >= _STEM and w not in _FILLER]
+    return list(dict.fromkeys(w for w in words if w[:_STEM] not in used))
 
 
 def _states_aim(points: list[str], objectives: Sequence[str]) -> bool:
@@ -43,20 +50,31 @@ def _states_aim(points: list[str], objectives: Sequence[str]) -> bool:
     return not objectives or any(_keeps_objective(text, objective) for objective in objectives)
 
 
-def _fault(step: str, objectives: Sequence[str]) -> str:
+def _fault(step: str, objectives: Sequence[str], stated: list[str] | None) -> str:
+    """What to send back: no aim, or an aim in the learners' words that falls short."""
     fault = (
         f"{step}: none of the first slides states the aim; give the second slide a point "
         "that says what the class will be able to do by the end, in the learners' words "
         '("By the end, I can ..."), using the objective\'s own words'
     )
-    return f"{fault}, from the objective {objectives[0][:_SHOWN]!r}" if objectives else fault
+    if not objectives:
+        return fault
+    fault = f"{fault}, from the objective {objectives[0][:_SHOWN]!r}"
+    left_out = _left_out(stated, objectives[0]) if stated else []
+    return f"{fault}; the aim leaves out: {', '.join(left_out)}" if left_out else fault
+
+
+def _aim_in_learners_words(slides: list[list[str]]) -> list[str] | None:
+    return next((points for points in slides if _LEARNERS_WORDS.search(" ".join(points))), None)
 
 
 def unstated_aim(draft: Deck, objectives: Sequence[str]) -> list[str]:
     """The introduction, when no slide states the objective as what the class can do."""
-    return [
-        _fault(unit.unit_id, objectives)
-        for unit, part in draft.written()
-        if unit.unit_id == INTRO_STEP
-        and not any(_states_aim(points, objectives) for _, points in slides_of(part)[:_EARLY])
-    ]
+    issues: list[str] = []
+    for unit, part in draft.written():
+        if unit.unit_id != INTRO_STEP:
+            continue
+        early = [points for _, points in slides_of(part)[:_EARLY]]
+        if not any(_states_aim(points, objectives) for points in early):
+            issues.append(_fault(unit.unit_id, objectives, _aim_in_learners_words(early)))
+    return issues

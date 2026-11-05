@@ -12,3 +12,5 @@ INTRO_STEP: str = _CONFIG["steps"]["intro"]
 #: The step that keeps the plan's own questions, so another step changes its question instead.
 EVALUATION_STEP: str = _CONFIG["steps"]["evaluation"]
 LIMITS: dict[str, int] = _CONFIG["limits"]
+#: The symbols after a number that make it a measure, such as ``2 km``.
+MEASURE_UNITS: list[str] = _CONFIG["measure_units"]
