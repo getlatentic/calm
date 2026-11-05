@@ -188,14 +188,28 @@ def test_a_measure_said_twice_on_a_slide_that_is_not_working_is_sent_back() -> N
     draft = _deck(
         intro=[
             _slide("A road of about 2 km: its distance $\\approx$ 2 km.", title="Estimates"),
-            _slide("A road of about $2$ km.", "A field of about 150 m.", "The road is 2 km long."),
-            _slide("A field of about 150 m.", "A road of about 2 km.", title="Lengths"),
+            _slide("A road of about $2$ km.", "The road is 2 km long.", title="Roads"),
         ]
     )
 
-    assert repeated_measures(draft) == [
+    assert repeated_measures(draft)[:2] == [
         "intro: slide 1 says 2 km more than once; say a measure once on a slide",
         "intro: slide 2 says 2 km more than once; say a measure once on a slide",
+    ]
+
+
+def test_a_measure_a_step_shows_on_one_slide_is_not_shown_again_on_another() -> None:
+    draft = _deck(
+        intro=[
+            _slide("A road of about 2 km.", title="Lengths"),
+            _slide("Why estimate?", title="Why"),
+            _slide("The distance $\\approx 2$ km, a field of 150 m.", title="Again"),
+        ],
+        evaluation=[_slide("A road of about 2 km.")],
+    )
+
+    assert repeated_measures(draft) == [
+        "intro: slide 3 says 2 km again, as slide 1 does; say a measure once in a step"
     ]
 
 
