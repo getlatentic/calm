@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from app.domains.content_engine.application.slide_deck_opening import unopened_lesson
+from slide_rules.opening import unopened_lesson
+
 from tests.slide_deck_support import deck, slide
 
 NOTE = """#### Questions for the class

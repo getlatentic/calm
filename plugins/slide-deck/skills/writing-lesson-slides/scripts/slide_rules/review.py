@@ -4,49 +4,47 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
+from typing import Any
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.content_engine.application.content_destination import Check
-from app.domains.content_engine.application.drafting_ports import Lessons
-from app.domains.content_engine.application.slide_deck_aim import unstated_aim
-from app.domains.content_engine.application.slide_deck_coverage import (
+from slide_rules.aim import unstated_aim
+from slide_rules.config import LIMITS
+from slide_rules.coverage import (
     uncovered_examples,
     worked_problems,
 )
-from app.domains.content_engine.application.slide_deck_evaluation_drawings import (
+from slide_rules.deck import Deck
+from slide_rules.evaluation_drawings import (
     revealing_drawings,
 )
-from app.domains.content_engine.application.slide_deck_number_lines import number_line_issues
-from app.domains.content_engine.application.slide_deck_opening import unopened_lesson
-from app.domains.content_engine.application.slide_deck_pictures import unpictured_rounding
-from app.domains.content_engine.application.slide_deck_question_coverage import (
+from slide_rules.json_types import JsonObject, JsonValue
+from slide_rules.number_lines import number_line_issues
+from slide_rules.opening import unopened_lesson
+from slide_rules.pictures import unpictured_rounding
+from slide_rules.question_coverage import (
     note_questions,
     uncovered_questions,
 )
-from app.domains.content_engine.application.slide_deck_questions import evaluation_slide_issues
-from app.domains.content_engine.application.slide_deck_repeats import (
+from slide_rules.questions import evaluation_slide_issues
+from slide_rules.repeats import (
     repeated_drawings,
     repeated_slides,
 )
-from app.domains.content_engine.application.slide_deck_wording import wording_faults
-from app.domains.content_engine.application.slide_deck_working import (
+from slide_rules.wording import wording_faults
+from slide_rules.working import (
     crowded_slides,
     missing_working,
     reasons_on_slides,
 )
-from app.domains.content_engine.domain.draft import Draft
-from app.shared.json_types import JsonObject, JsonValue
 
-MAX_SLIDES = 12
-MAX_POINTS = 5
-MAX_POINT_WORDS = 12
+MAX_SLIDES = LIMITS["max_slides"]
+MAX_POINTS = LIMITS["max_points"]
+MAX_POINT_WORDS = LIMITS["max_point_words"]
 #: A slide's first point may state a problem or a question in full.
-MAX_FIRST_POINT_WORDS = 30
-MAX_TITLE_WORDS = 10
+MAX_FIRST_POINT_WORDS = LIMITS["max_first_point_words"]
+MAX_TITLE_WORDS = LIMITS["max_title_words"]
 #: A slide with a drawing keeps its words few, so the drawing and the words both read large.
-MAX_POINTS_WITH_DRAWING = 2
-MIN_NOTES_CHARS = 20
+MAX_POINTS_WITH_DRAWING = LIMITS["max_points_with_drawing"]
+MIN_NOTES_CHARS = LIMITS["min_notes_chars"]
 
 _MATHS = re.compile(r"\$[^$]*\$")
 _COMMAND = re.compile(r"\\[A-Za-z]+")
@@ -115,7 +113,7 @@ def _slide_faults(number: int, slide: JsonObject) -> list[str]:
 
 
 def slide_deck_issues(
-    draft: Draft, own_problems: Mapping[str, Sequence[str]] | None = None
+    draft: Deck, own_problems: Mapping[str, Sequence[str]] | None = None
 ) -> list[str]:
     """Every fault in the slides written so far, each naming its step and slide."""
     issues: list[str] = []
@@ -143,30 +141,26 @@ def _own_problems(note: Mapping[str, str]) -> dict[str, list[str]]:
     return {step: [*worked_problems(text), *note_questions(text)] for step, text in note.items()}
 
 
-def slide_deck_review(lessons: Lessons) -> Check:
-    """The deck's faults, and what the plan and the approved note have that it leaves out."""
+def review(payload: Mapping[str, Any]) -> list[str]:
+    """The deck's faults, and what the plan and the approved note have that it leaves out.
 
-    async def review(db: AsyncSession, draft: Draft) -> list[str]:
-        if draft.plan_version_id is None:
-            return slide_deck_issues(draft)
-        note = await lessons.approved_note_sections(db, draft.plan_version_id)
-        plan = await lessons.plan(db, draft.plan_version_id)
-        objectives = [
-            objective.objective_text
-            for objective in (plan.lesson_plan_objectives if plan else [])
-            if objective.objective_text
-        ]
-        return [
-            *slide_deck_issues(draft, _own_problems(note)),
-            *unopened_lesson(draft, note),
-            *unstated_aim(draft, objectives),
-            *uncovered_examples(draft, note),
-            *missing_working(draft, note),
-            *reasons_on_slides(draft, note),
-            *crowded_slides(draft, note),
-            *uncovered_questions(draft, note),
-            *revealing_drawings(draft, note),
-            *unpictured_rounding(draft, note),
-        ]
-
-    return review
+    ``payload`` holds the ``draft`` (its ``sections``) and the ``source``: the approved ``note``
+    of each step and the lesson's ``objectives``; a draft without a source is checked alone.
+    """
+    deck = Deck.of(payload["draft"]["sections"])
+    source = payload.get("source")
+    if source is None:
+        return slide_deck_issues(deck)
+    note, objectives = source["note"], source["objectives"]
+    return [
+        *slide_deck_issues(deck, _own_problems(note)),
+        *unopened_lesson(deck, note),
+        *unstated_aim(deck, objectives),
+        *uncovered_examples(deck, note),
+        *missing_working(deck, note),
+        *reasons_on_slides(deck, note),
+        *crowded_slides(deck, note),
+        *uncovered_questions(deck, note),
+        *revealing_drawings(deck, note),
+        *unpictured_rounding(deck, note),
+    ]

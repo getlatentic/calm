@@ -5,11 +5,11 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 
-from app.domains.artefacts.core.domain.part_markdown import title_of
-from app.domains.content_engine.application.problem_numbers import holds, number_count
-from app.domains.content_engine.application.slide_deck_coverage import words_of
-from app.domains.content_engine.application.slide_deck_questions import slides_of
-from app.domains.content_engine.domain.draft import Draft
+from slide_rules.coverage import words_of
+from slide_rules.deck import Deck
+from slide_rules.problem_numbers import holds, number_count
+from slide_rules.questions import slides_of
+from slide_rules.titles import title_of
 
 _FIELDS = ("questions_for_the_class", "classwork")
 _QUESTION = re.compile(
@@ -48,7 +48,7 @@ def puts(question: str, points: list[str]) -> bool:
     return numbered >= _NUMBERED or len(wanted & words_of(text)) >= _KEPT * len(wanted)
 
 
-def uncovered_questions(draft: Draft, note: Mapping[str, str]) -> list[str]:
+def uncovered_questions(draft: Deck, note: Mapping[str, str]) -> list[str]:
     """Each question of the note that no slide of its step puts to the class."""
     return [
         f"{unit.unit_id}: the note's question {question[:_SHOWN]!r} has no slide; put it to the "

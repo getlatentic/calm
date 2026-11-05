@@ -26,17 +26,16 @@ class ContentDestination:
     def __init__(
         self,
         content: ContentStore,
-        checks: Mapping[str, Check] | None = None,
+        check: Check | None = None,
         extras: Mapping[str, Extras] | None = None,
     ) -> None:
-        """Both are by type slug: what a draft must satisfy, and what the app adds to it."""
+        """What a draft of any type must satisfy; and, by type slug, what the app adds to it."""
         self._content = content
-        self._checks = checks or {}
+        self._check = check
         self._extras = extras or {}
 
     async def issues(self, db: AsyncSession, draft: Draft) -> list[str]:
-        check = self._checks.get(draft.type)
-        return await check(db, draft) if check is not None else []
+        return await self._check(db, draft) if self._check is not None else []
 
     def preview(self, draft: Draft) -> JsonObject:
         return {"content_type": draft.type, "sections": draft.sections()}

@@ -15,8 +15,9 @@ from app.domains.content_engine.application.content_destination import ContentDe
 from app.domains.content_engine.application.drafting import DraftingService
 from app.domains.content_engine.application.lesson_note_destination import LessonNoteDestination
 from app.domains.content_engine.application.plan_destination import PlanDestination
-from app.domains.content_engine.application.slide_deck_checks import slide_deck_review
+from app.domains.content_engine.application.plugin_checks import plugin_script_check
 from app.domains.content_engine.application.slide_deck_cover import slide_deck_cover
+from app.domains.content_engine.infrastructure.check_script import run_check_script
 from app.domains.content_engine.infrastructure.class_test_destination import ClassTestDestination
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.drafts import SqlAlchemyDrafts
@@ -34,10 +35,11 @@ from app.domains.content_engine.infrastructure.revision_note_destination import 
 
 def build_drafting_service() -> DraftingService:
     content, planning = SqlAlchemyEngineContent(), LessonPlanning()
+    catalogue = build_content_catalogue()
     learner_pack = build_engine_learner_pack()
     lessons = SqlAlchemyLessons()
     return DraftingService(
-        catalogue=build_content_catalogue(),
+        catalogue=catalogue,
         drafts=SqlAlchemyDrafts(),
         lessons=lessons,
         planning=planning,
@@ -52,7 +54,7 @@ def build_drafting_service() -> DraftingService:
         },
         engine_destination=ContentDestination(
             content,
-            {"slide-deck": slide_deck_review(lessons)},
+            plugin_script_check(catalogue, lessons, run_check_script),
             {"slide-deck": slide_deck_cover(lessons)},
         ),
         drawings=TexDrawings(),
