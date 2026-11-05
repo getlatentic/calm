@@ -14,6 +14,8 @@ _WORD = re.compile(r"[A-Za-z]{3,}")
 _CONTINUES = re.compile(r"^(?:and|or|but|so|then|using|with|to|of|in|for|by|because|which|that)\b")
 _RELATION = re.compile(r"\s*[=≈≠≤≥<>]\s*")
 _GIVEN_OR_FIND = re.compile(r"^\s*(?:given|find)\s*:", re.IGNORECASE)
+_EXAMPLE = re.compile(r"\b(?:for example|for instance|e\.g\.|such as)", re.IGNORECASE)
+_QUANTITY = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*([a-z]+)")
 _LEFT_WORD = re.compile(r"[a-z]+")
 #: Words that name no particular thing, so a side made only of them names nothing.
 _GENERIC = frozenset(
@@ -55,6 +57,22 @@ def _says_nothing(point: str) -> bool:
     )
 
 
+def _quantities(point: str) -> set[tuple[str, str]]:
+    """The measures a point names, as number and unit, such as ``2 km``."""
+    return {
+        (number.replace(",", ""), unit)
+        for number, unit in _QUANTITY.findall(plain_maths(point).casefold())
+    }
+
+
+def _example_repeated(points: list[str], index: int) -> bool:
+    """Whether an example point gives a measure that another point of the slide gives too."""
+    if not _EXAMPLE.search(points[index]):
+        return False
+    others = set().union(*(_quantities(p) for i, p in enumerate(points) if i != index))
+    return bool(_quantities(points[index]) & others)
+
+
 def wording_faults(where: str, slide: JsonObject) -> list[str]:
     """Faults in how a slide's points are worded; each names its slide."""
     points = _points(slide)
@@ -76,6 +94,12 @@ def wording_faults(where: str, slide: JsonObject) -> list[str]:
         for point in points
         if _says_nothing(point)
     ]
+    faults += [
+        f"{where}: {point[:50]!r} gives an example whose measure another point of the slide "
+        "gives too; show the measure once"
+        for index, point in enumerate(points)
+        if _example_repeated(points, index)
+    ][:1]
     if any(_GIVEN_OR_FIND.match(point) for point in points) and not any(
         character.isdigit() for point in points for character in point
     ):
