@@ -52,11 +52,8 @@ def build_drafting_service() -> DraftingService:
                 ClassTestMaterials(), ApprovedLessonNoteText(), DspyItemReader()
             ),
         },
-        engine_destination=ContentDestination(
-            content,
-            plugin_script_check(catalogue, lessons, run_check_script),
-            {"slide-deck": slide_deck_cover(lessons)},
-        ),
+        engine_destination=ContentDestination(content, {"slide-deck": slide_deck_cover(lessons)}),
+        scripted_check=plugin_script_check(catalogue, lessons, run_check_script),
         drawings=TexDrawings(),
         learners=LessonLearners(learner_pack),
         learner_destinations={

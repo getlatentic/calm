@@ -34,7 +34,9 @@ class _Catalogue:
 
 class _Lessons:
     async def plan(self, db: AsyncSession, plan_version_id: str) -> SessionPlanView | None:
-        objective = SimpleNamespace(objective_text="Estimate a distance")
+        objective = SimpleNamespace(
+            lesson_objective_id="core", objective_text="Estimate a distance"
+        )
         return SimpleNamespace(lesson_plan_objectives=[objective])  # type: ignore[return-value]
 
     async def approved_note_sections(
@@ -76,7 +78,11 @@ async def test_each_check_script_of_the_plugin_reads_the_draft_and_what_the_less
 
     assert faults == ["fault of skills/a/scripts/check.py", "fault of skills/b/scripts/check.py"]
     payload = seen[0][1]
-    assert payload["source"] == {"note": {"core": "a note"}, "objectives": ["Estimate a distance"]}
+    assert payload["source"] == {
+        "note": {"core": "a note"},
+        "objectives": ["Estimate a distance"],
+        "objectives_by_step": {"core": "Estimate a distance"},
+    }
     assert payload["draft"] == {"type": "slide-deck", "sections": _draft().sections()}
 
 

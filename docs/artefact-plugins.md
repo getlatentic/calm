@@ -70,19 +70,21 @@ The file holds the type:
 
 ## Check scripts
 
-A skill can hold a script that finds faults in a draft. The app runs `skills/<name>/scripts/check.py` each time it looks over a draft, so a rule that a program can check lives in the plugin, not in the app. A rule about wording belongs in `SKILL.md`.
+A skill can hold a script that finds faults in a draft. The app runs `skills/<name>/scripts/check.py` each time it looks over a draft, so a rule that a program can check lives in the plugin, not in the app. This holds for every type, the app's own types included: the lesson note, the revision note and the class test keep their checks in their writer plugins. A rule about wording belongs in `SKILL.md`.
+
+The scripts run first. A type's own review, such as a second reading by a model, runs only when the scripts find nothing.
 
 The script reads one JSON object on standard input and writes a JSON list of strings on standard output. Each string is one fault. An empty list means the draft passes.
 
 ```json
 {
   "draft": {"type": "slide-deck", "sections": [{"unit_id": "core", "part": {}}]},
-  "source": {"note": {"core": "…"}, "objectives": ["…"]}
+  "source": {"note": {"core": "…"}, "objectives": ["…"], "objectives_by_step": {"core": "…"}}
 }
 ```
 
 - `draft.sections` holds the parts written so far, one for each unit, in order.
-- `source` is what the lesson already holds: the approved note of each plan step, and the lesson's objectives. It is `null` for a draft that is not made from a lesson.
+- `source` is what the lesson already holds: the approved note of each plan step, the lesson's objectives, and the objective of each plan step. It is `null` for a draft that is not made from a lesson.
 - The script is Python and uses the standard library only. It can import files beside it. It reads its limits from a file in the plugin, such as `config.json`, so a change to a limit is a change to the plugin.
 - The app runs it in a child process with an empty environment, a folder of its own, a 20-second limit and limits on memory and file size. A script that fails, runs too long, or writes anything but a list of strings stops the draft with an error.
 - A harness that can run commands finds the script in the skill folder of its workspace. `SKILL.md` can tell the writer to run it before it submits. The app runs the same script when the writer submits, so a harness that cannot run commands is checked too.

@@ -16,19 +16,21 @@ from app.domains.artefacts.types.post_class_review_pack.application.learner_part
     pinned,
 )
 from app.domains.content.domain.generator_contract import LEARNER_ADAPTABLE
-from app.domains.content_engine.application.revision_note_checks import revision_note_issues
 from app.domains.content_engine.domain.draft import Draft, DraftError
 from app.shared.json_types import JsonObject
 
 
 class LearnerRevisionNoteDestination:
-    """A learner's note is checked as the class note is, and held to what adaptation may change."""
+    """A learner's note is held to what adaptation may change.
+
+    Its plugin's scripts check the rest.
+    """
 
     def __init__(self, packs: EngineLearnerPack) -> None:
         self._packs = packs
 
     async def issues(self, db: AsyncSession, draft: Draft) -> list[str]:
-        faults = revision_note_issues(draft)
+        faults: list[str] = []
         if draft.plan_version_id is None or draft.student_id is None:
             return faults
         try:

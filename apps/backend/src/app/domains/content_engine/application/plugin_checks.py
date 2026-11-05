@@ -11,7 +11,7 @@ from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content_engine.application.content_destination import Check
 from app.domains.content_engine.application.drafting_ports import Lessons
 from app.domains.content_engine.domain.draft import Draft
-from app.shared.json_types import JsonObject
+from app.shared.json_types import JsonObject, JsonValue
 
 #: A skill of the plugin checks a draft with the script at this path in its folder.
 CHECK_SCRIPT = "skills/*/scripts/check.py"
@@ -23,13 +23,14 @@ ScriptRunner = Callable[[Mapping[str, str], str, JsonObject], Awaitable[list[str
 async def _source(db: AsyncSession, lessons: Lessons, plan_version_id: str) -> JsonObject:
     """What the lesson holds that a draft must agree with: its approved note and objectives."""
     plan = await lessons.plan(db, plan_version_id)
+    by_step: dict[str, JsonValue] = {
+        objective.lesson_objective_id: objective.objective_text or ""
+        for objective in (plan.lesson_plan_objectives if plan else [])
+    }
     return {
         "note": dict(await lessons.approved_note_sections(db, plan_version_id)),
-        "objectives": [
-            objective.objective_text
-            for objective in (plan.lesson_plan_objectives if plan else [])
-            if objective.objective_text
-        ],
+        "objectives": [text for text in by_step.values() if text],
+        "objectives_by_step": by_step,
     }
 
 
@@ -38,8 +39,9 @@ def plugin_script_check(catalogue: ContentCatalogue, lessons: Lessons, run: Scri
 
     Each is ``skills/*/scripts/check.py`` in the plugin's folder.
 
-    A script reads ``{"draft": {"type", "sections"}, "source": {"note", "objectives"} | null}``
-    as JSON and writes a JSON list of faults; a type with no such script has no faults.
+    A script reads ``{"draft": {"type", "sections"}, "source": {"note", "objectives",
+    "objectives_by_step"} | null}`` as JSON and writes a JSON list of faults. A type with no
+    such script has no faults.
     """
 
     async def check(db: AsyncSession, draft: Draft) -> list[str]:
