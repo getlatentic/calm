@@ -3,27 +3,25 @@
 from __future__ import annotations
 
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.content_engine.application.problem_numbers import holds
-from app.domains.content_engine.application.slide_deck_checks import (
-    slide_deck_issues,
-    slide_deck_review,
-)
-from app.domains.content_engine.application.slide_deck_coverage import (
+from slide_rules.coverage import (
     uncovered_examples,
     worked_problems,
 )
-from app.domains.content_engine.application.slide_deck_evaluation_drawings import (
+from slide_rules.evaluation_drawings import (
     revealing_drawings,
 )
-from app.domains.content_engine.application.slide_deck_pictures import unpictured_rounding
-from app.domains.content_engine.application.slide_deck_question_coverage import (
+from slide_rules.pictures import unpictured_rounding
+from slide_rules.problem_numbers import holds
+from slide_rules.question_coverage import (
     note_questions,
     uncovered_questions,
 )
-from app.domains.content_engine.application.slide_deck_questions import evaluation_slide_issues
-from app.shared.session_plan_view import SessionPlanView
+from slide_rules.questions import evaluation_slide_issues
+from slide_rules.review import (
+    review,
+    slide_deck_issues,
+)
+
 from tests.slide_deck_support import deck, slide
 
 NOTE = """#### Teaching points
@@ -177,22 +175,14 @@ def test_the_evaluations_problem_in_another_unit_is_still_rehearsed() -> None:
     assert len(evaluation_slide_issues(draft)) == 1
 
 
-class _ApprovedNote:
-    async def plan(self, db: AsyncSession, plan_version_id: str) -> SessionPlanView | None:
-        return None
+def test_the_review_reads_the_approved_note_of_the_lesson() -> None:
+    sections = [{"unit_id": "core", "part": {"slides": [RIBBON]}}]
+    payload = {
+        "draft": {"sections": sections},
+        "source": {"note": {"core": NOTE}, "objectives": []},
+    }
 
-    async def approved_note_sections(
-        self, db: AsyncSession, plan_version_id: str
-    ) -> dict[str, str]:
-        return {"core": NOTE}
-
-    async def concluded(self, db: AsyncSession, plan_version_id: str) -> bool:
-        return False
-
-
-@pytest.mark.asyncio
-async def test_the_review_reads_the_approved_note_of_the_lesson(db: AsyncSession) -> None:
-    issues = await slide_deck_review(_ApprovedNote())(db, deck(core=[RIBBON]))
+    issues = review(payload)
 
     assert len(issues) == 1 and "has no slide" in issues[0]
 

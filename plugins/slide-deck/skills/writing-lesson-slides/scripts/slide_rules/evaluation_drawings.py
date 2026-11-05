@@ -4,15 +4,15 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from app.domains.content_engine.application.note_across_steps import EVALUATION_STEP
-from app.domains.content_engine.application.problem_numbers import holds
-from app.domains.content_engine.application.slide_deck_number_lines import label_numbers
-from app.domains.content_engine.application.slide_deck_question_coverage import note_questions
-from app.domains.content_engine.application.slide_deck_questions import slides_of
-from app.domains.content_engine.domain.draft import Draft
+from slide_rules.config import EVALUATION_STEP
+from slide_rules.deck import Deck
+from slide_rules.number_lines import label_numbers
+from slide_rules.problem_numbers import holds
+from slide_rules.question_coverage import note_questions
+from slide_rules.questions import slides_of
 
 
-def revealing_drawings(draft: Draft, note: Mapping[str, str]) -> list[str]:
+def revealing_drawings(draft: Deck, note: Mapping[str, str]) -> list[str]:
     """Each drawing of the evaluation that prints a number its questions do not state."""
     issues: list[str] = []
     for unit, part in draft.written():

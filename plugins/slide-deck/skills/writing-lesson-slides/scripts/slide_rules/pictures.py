@@ -5,12 +5,12 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 
-from app.domains.content_engine.application.note_across_steps import EVALUATION_STEP
-from app.domains.content_engine.application.slide_deck_coverage import worked_section
-from app.domains.content_engine.application.slide_deck_number_lines import marks_to_write
-from app.domains.content_engine.application.slide_deck_questions import slides_of
-from app.domains.content_engine.domain.draft import Draft
-from app.shared.latex_plain import plain_maths
+from slide_rules.config import EVALUATION_STEP
+from slide_rules.coverage import worked_section
+from slide_rules.deck import Deck
+from slide_rules.latex_plain import plain_maths
+from slide_rules.number_lines import marks_to_write
+from slide_rules.questions import slides_of
 
 _ROUNDED = re.compile(r"(\d+\.\d+)\s*[^\d≈]{0,12}≈\s*\d")
 _ROUNDS = re.compile(r"≈|\\approx|\b(?:round(?:ed|ing)?|nearest)\b", re.IGNORECASE)
@@ -25,7 +25,7 @@ def _how(section: str) -> str:
     return f"; for {value} write \\foreach \\x/\\label in {marks_to_write(float(value))}"
 
 
-def unpictured_rounding(draft: Draft, note: Mapping[str, str]) -> list[str]:
+def unpictured_rounding(draft: Deck, note: Mapping[str, str]) -> list[str]:
     """Each step whose note rounds in a worked example and whose slides draw nothing."""
     return [
         f"{unit.unit_id}: the note rounds a number, which is a value placed on a scale; draw "

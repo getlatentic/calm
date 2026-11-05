@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from app.domains.content_engine.application.slide_deck_aim import unstated_aim
+from slide_rules.aim import unstated_aim
+
 from tests.slide_deck_support import deck, slide
 
 OBJECTIVES = [

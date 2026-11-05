@@ -6,10 +6,10 @@ import math
 import re
 from collections.abc import Sequence
 
-from app.domains.content_engine.application.note_across_steps import INTRO_STEP
-from app.domains.content_engine.application.slide_deck_coverage import words_of
-from app.domains.content_engine.application.slide_deck_questions import slides_of
-from app.domains.content_engine.domain.draft import Draft
+from slide_rules.config import INTRO_STEP
+from slide_rules.coverage import words_of
+from slide_rules.deck import Deck
+from slide_rules.questions import slides_of
 
 _LEARNERS_WORDS = re.compile(r"\b(?:i|we|you) can\b|\bbe able to\b", re.IGNORECASE)
 #: Words that every objective and every aim share, and so say nothing about the lesson.
@@ -52,7 +52,7 @@ def _fault(step: str, objectives: Sequence[str]) -> str:
     return f"{fault}, from the objective {objectives[0][:_SHOWN]!r}" if objectives else fault
 
 
-def unstated_aim(draft: Draft, objectives: Sequence[str]) -> list[str]:
+def unstated_aim(draft: Deck, objectives: Sequence[str]) -> list[str]:
     """The introduction, when no slide states the objective as what the class can do."""
     return [
         _fault(unit.unit_id, objectives)

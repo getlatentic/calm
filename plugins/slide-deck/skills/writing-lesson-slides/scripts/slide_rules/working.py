@@ -5,16 +5,16 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator, Mapping
 
-from app.domains.artefacts.core.domain.part_markdown import title_of
-from app.domains.content_engine.application.note_across_steps import EVALUATION_STEP
-from app.domains.content_engine.application.problem_numbers import holds, number_count
-from app.domains.content_engine.application.slide_deck_coverage import (
+from slide_rules.config import EVALUATION_STEP, LIMITS
+from slide_rules.coverage import (
     words_of,
     worked_section,
 )
-from app.domains.content_engine.application.slide_deck_questions import slides_of
-from app.domains.content_engine.domain.draft import Draft
-from app.shared.latex_plain import plain_maths
+from slide_rules.deck import Deck
+from slide_rules.latex_plain import plain_maths
+from slide_rules.problem_numbers import holds, number_count
+from slide_rules.questions import slides_of
+from slide_rules.titles import title_of
 
 _EXAMPLE = re.compile(
     rf"\*\*{title_of('problem')}\.\*\*\s*(.+?)\s*\*\*{title_of('solution')}\.\*\*\s*(.+?)"
@@ -28,7 +28,7 @@ _REASON = " — "
 _REASON_KEPT = 0.7
 _MIN_REASON_WORDS = 2
 #: A slide that is not a worked example holds this many points at most.
-_TEACHING_POINTS = 4
+_TEACHING_POINTS = LIMITS["teaching_points"]
 
 
 def _line_of(line: str) -> str:
@@ -53,7 +53,7 @@ def _reason_of(line: str) -> str:
 
 
 def worked_slides(
-    draft: Draft, note: Mapping[str, str]
+    draft: Deck, note: Mapping[str, str]
 ) -> Iterator[tuple[str, str, int, list[str], list[str]]]:
     """Each worked example that has a slide: step, problem, slide number, its points, its lines."""
     for unit, part in draft.written():
@@ -67,7 +67,7 @@ def worked_slides(
                     break
 
 
-def missing_working(draft: Draft, note: Mapping[str, str]) -> list[str]:
+def missing_working(draft: Deck, note: Mapping[str, str]) -> list[str]:
     """Each line of a note's worked example, with numbers, that its slide leaves out."""
     return [
         f"{step}: slide {number} works the example {problem[:_SHOWN]!r} but "
@@ -89,7 +89,7 @@ def _gives_reason(point: str, line: str) -> bool:
     )
 
 
-def reasons_on_slides(draft: Draft, note: Mapping[str, str]) -> list[str]:
+def reasons_on_slides(draft: Deck, note: Mapping[str, str]) -> list[str]:
     """Each working point that carries the note's reason for the line, which is for the notes."""
     return [
         f"{step}: slide {number} writes the reason after the line {_working_of(line)!r}; a "
@@ -102,7 +102,7 @@ def reasons_on_slides(draft: Draft, note: Mapping[str, str]) -> list[str]:
     ]
 
 
-def crowded_slides(draft: Draft, note: Mapping[str, str]) -> list[str]:
+def crowded_slides(draft: Deck, note: Mapping[str, str]) -> list[str]:
     """Each slide that is not a worked example and has more points than a class can hold."""
     worked = {(step, number) for step, _, number, _, _ in worked_slides(draft, note)}
     return [

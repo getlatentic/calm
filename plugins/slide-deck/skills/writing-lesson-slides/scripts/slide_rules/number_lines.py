@@ -5,8 +5,8 @@ from __future__ import annotations
 import math
 import re
 
-from app.domains.content_engine.application.slide_deck_questions import slides_of
-from app.domains.content_engine.domain.draft import Draft
+from slide_rules.deck import Deck
+from slide_rules.questions import slides_of
 
 _MARKS = re.compile(r"\\foreach\s*\\x/\\label\s+in\s*\{([^{}]*)\}")
 _NUMBER = r"-?\d+(?:\.\d+)?"
@@ -196,7 +196,7 @@ def _slide_faults(figure: str) -> list[str]:
     return [*_faults(marks), *_crowded(figure), *_long_line(figure), *_small_labels(figure)]
 
 
-def number_line_issues(draft: Draft) -> list[str]:
+def number_line_issues(draft: Deck) -> list[str]:
     """Each number line whose marks are not spaced by their values, or lack a whole number."""
     return [
         f"{unit.unit_id}: slide {number}: {fault}"

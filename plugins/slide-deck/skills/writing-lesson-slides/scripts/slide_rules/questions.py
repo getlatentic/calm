@@ -5,10 +5,10 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 
-from app.domains.content_engine.application.note_across_steps import EVALUATION_STEP
-from app.domains.content_engine.application.problem_numbers import holds, number_count
-from app.domains.content_engine.domain.draft import Draft
-from app.shared.json_types import JsonObject, JsonValue
+from slide_rules.config import EVALUATION_STEP
+from slide_rules.deck import Deck
+from slide_rules.json_types import JsonObject, JsonValue
+from slide_rules.problem_numbers import holds, number_count
 
 #: A problem has at least two numbers; one number alone is too common to tell problems apart.
 _MIN_NUMBERS = 2
@@ -60,7 +60,7 @@ def _own_problem(points: list[str], own: Sequence[str]) -> bool:
     return bool(points) and any(holds(points[0], problem) for problem in own)
 
 
-def _rehearsals(draft: Draft, problems: list[str], own: Mapping[str, Sequence[str]]) -> list[str]:
+def _rehearsals(draft: Deck, problems: list[str], own: Mapping[str, Sequence[str]]) -> list[str]:
     return [
         f"{unit.unit_id}: slide {number} puts a problem the {EVALUATION_STEP} asks, so the class "
         "would meet it twice; delete the slide, or use another question of the note for this step"
@@ -73,7 +73,7 @@ def _rehearsals(draft: Draft, problems: list[str], own: Mapping[str, Sequence[st
 
 
 def evaluation_slide_issues(
-    draft: Draft, own: Mapping[str, Sequence[str]] | None = None
+    draft: Deck, own: Mapping[str, Sequence[str]] | None = None
 ) -> list[str]:
     """Faults of the evaluation's slides, and of slides that rehearse its problems.
 

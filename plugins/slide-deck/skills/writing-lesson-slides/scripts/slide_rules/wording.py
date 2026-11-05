@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from app.shared.json_types import JsonObject, JsonValue
+from slide_rules.json_types import JsonObject, JsonValue
 
 _MATHS = re.compile(r"\$([^$]*)\$")
 _TEXT = re.compile(r"\\text\{[^{}]*\}")

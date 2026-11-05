@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from app.shared.latex_plain import plain_maths
+from slide_rules.latex_plain import plain_maths
 
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 #: A problem whose numbers have this many significant digits between them is told from

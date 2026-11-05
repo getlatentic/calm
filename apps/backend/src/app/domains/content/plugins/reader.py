@@ -168,12 +168,14 @@ def read_plugin(folder: Path) -> tuple[Plugin | None, list[Problem]]:
 
 
 def _plugin_paths(folder: Path) -> list[Path]:
-    """The files a plugin is made of: every file outside a hidden file or folder."""
+    """The files a plugin is made of: every file outside a hidden folder or a bytecode cache."""
     return sorted(
         path
         for path in folder.rglob("*")
         if path.is_file()
-        and not any(part.startswith(".") for part in path.relative_to(folder).parts)
+        and not any(
+            part.startswith(".") or part == "__pycache__" for part in path.relative_to(folder).parts
+        )
     )
 
 
