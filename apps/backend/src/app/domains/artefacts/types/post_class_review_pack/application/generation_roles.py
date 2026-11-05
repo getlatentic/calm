@@ -1,5 +1,6 @@
 """Product-owned roles for creating post-class review packs."""
 
+from collections.abc import Mapping
 from typing import Protocol
 
 from app.domains.artefacts.core.domain.specification import ContentSpecification
@@ -39,5 +40,6 @@ class ReviewPackPersonaliser(Protocol):
         base_pack_id: str,
         focal_learner_id: str,
         session_signals: SessionSignals | None,
+        marked_questions: Mapping[str, int] | None = None,
         specification: ContentSpecification | None = None,
     ) -> GeneratedReviewPack: ...

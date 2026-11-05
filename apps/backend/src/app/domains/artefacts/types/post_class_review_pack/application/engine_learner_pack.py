@@ -83,7 +83,7 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pa
 )
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.learner_state.application.service import LearnerStateService
-from app.shared.json_types import JsonObject
+from app.shared.json_types import JsonObject, JsonValue
 
 #: What a draft written for a learner passed before it was saved: the destination refuses it
 #: otherwise, so a stored note has passed each.
@@ -205,7 +205,7 @@ class EngineLearnerPack:
                 **grounding.refs(),
                 "review": review_record(checked, request, held_to=_HELD_TO if written else ()),
                 MADE_FROM: made_from(work.class_pack.artefact_id, work.class_pack.version),
-                "personalisation": outcomes,
+                "personalisation": list[JsonValue](outcomes),
                 "origin": "generated",
                 "generator": generator,
             },
