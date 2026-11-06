@@ -48,9 +48,11 @@ class ListedTools:
     checks: dict[str, list[str]]
     #: The tools the app calls when it saves a draft.
     adds: dict[str, list[str]]
+    #: The tools the app calls to make a file of saved content.
+    files: dict[str, list[str]]
 
     def servers(self) -> set[str]:
-        return {*self.writer, *self.checks, *self.adds}
+        return {*self.writer, *self.checks, *self.adds, *self.files}
 
 
 def _entry(
@@ -68,7 +70,7 @@ def _entry(
     secret, problems = _secret(name, fields.get("headers"))
     if name not in listed.servers():
         problems.append(
-            Problem(artefact_file, f"servers, checks or adds lists the tools of {name}")
+            Problem(artefact_file, f"servers, checks, adds or files lists the tools of {name}")
         )
     if problems:
         return None, problems
@@ -80,6 +82,7 @@ def _entry(
             secret,
             tuple(listed.checks.get(name, ())),
             tuple(listed.adds.get(name, ())),
+            tuple(listed.files.get(name, ())),
         )
         return ref, []
     except McpServerRefError as error:

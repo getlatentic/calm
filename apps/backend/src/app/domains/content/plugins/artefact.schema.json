@@ -159,6 +159,19 @@
       },
       "description": "The tools of each server in mcp.json the app calls with a draft's ID when it saves the draft; each answers fields that are added to the saved content."
     },
+    "files": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "minItems": 1,
+        "uniqueItems": true
+      },
+      "description": "The tools of each server in mcp.json the app calls with the ID of saved content to make a file of it."
+    },
     "implements": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",

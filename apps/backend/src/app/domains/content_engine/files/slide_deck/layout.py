@@ -5,21 +5,21 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
+from pathlib import Path
 
 from pptx.dml.color import RGBColor
 from pptx.util import Emu, Inches, Length, Pt
 
-from app.domains.content.domain.plugins import PluginFiles
 from app.shared.json_types import JsonObject, JsonValue
 
-#: The file of the plugin that says how its type's slides are laid out.
-LAYOUT_FILE = "com.tosinamuda.lpcg/powerpoint.json"
+#: The file beside this one that says how slides are laid out.
+LAYOUT_FILE = "powerpoint.json"
 EMU_PER_POINT = 12700
 _HEX_COLOUR = re.compile(r"[0-9A-Fa-f]{6}")
 
 
 class LayoutError(ValueError):
-    """The plugin's layout file is missing or does not say what a PowerPoint file needs."""
+    """The layout file is missing or does not say what a PowerPoint file needs."""
 
 
 @dataclass(frozen=True)
@@ -156,15 +156,12 @@ def parse_layout(source: JsonObject) -> SlideLayout:
     )
 
 
-def layout_of(plugin: PluginFiles | None) -> SlideLayout:
-    """The layout in the plugin's files; ``LayoutError`` where there is no plugin or file."""
-    text = plugin.files.get(LAYOUT_FILE) if plugin is not None else None
-    if text is None:
-        raise LayoutError(f"the slide plugin has no {LAYOUT_FILE}")
+def load_layout() -> SlideLayout:
+    """The layout in ``powerpoint.json`` beside this file."""
     try:
-        source = json.loads(text)
-    except json.JSONDecodeError as error:
-        raise LayoutError(f"{LAYOUT_FILE} is not JSON: {error}") from error
+        source = json.loads((Path(__file__).parent / LAYOUT_FILE).read_text("utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise LayoutError(f"{LAYOUT_FILE} cannot be read: {error}") from error
     if not isinstance(source, dict):
         raise LayoutError(f"{LAYOUT_FILE} must be an object")
     return parse_layout(source)

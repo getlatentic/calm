@@ -14,7 +14,11 @@ from app.domains.content.domain.types import SLIDE_DECK_TYPE
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.download_links import is_valid, secret_from_environment
 from app.domains.content.infrastructure.slide_deck_file import PPTX, deck_file
-from app.domains.content.infrastructure.wiring import build_content_service
+from app.domains.content.infrastructure.wiring import (
+    build_content_mcp_server,
+    build_content_service,
+)
+from app.domains.content_engine.infrastructure.tool_calls import tool_caller
 from app.shared.auth import Actor
 from app.shared.authz import requires
 
@@ -23,7 +27,13 @@ router = APIRouter(prefix="/content", tags=["content-slides"])
 
 async def _pptx(db: AsyncSession, content_id: str) -> Response:
     try:
-        deck = await deck_file(build_content_service(), build_content_catalogue(), db, content_id)
+        deck = await deck_file(
+            build_content_service(),
+            build_content_catalogue(),
+            tool_caller(build_content_mcp_server),
+            db,
+            content_id,
+        )
     except ContentError as error:
         raise HTTPException(status_code=error.status_code, detail=error.detail) from error
     return Response(

@@ -72,5 +72,10 @@
     "lpcg": [
       "slide_deck_cover"
     ]
+  },
+  "files": {
+    "lpcg": [
+      "build_slide_deck_file"
+    ]
   }
 }

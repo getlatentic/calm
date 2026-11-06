@@ -159,7 +159,7 @@ def read_plugin(folder: Path) -> tuple[Plugin | None, list[Problem]]:
     skills, more = _skills(manifest, folder, artefact.skills)
     servers, faults = read_servers(
         folder,
-        ListedTools(artefact.servers, artefact.checks, artefact.adds),
+        ListedTools(artefact.servers, artefact.checks, artefact.adds, artefact.files),
         manifest.artefact_file,
     )
     problems += more + faults

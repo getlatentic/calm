@@ -27,10 +27,12 @@ from app.domains.content_engine.application.comments import CommentDesk
 from app.domains.content_engine.application.draft_tools import DraftTools
 from app.domains.content_engine.application.draft_view import DraftView
 from app.domains.content_engine.application.drafting import DraftingService, LessonRef
+from app.domains.content_engine.files import BUILDERS
 from app.domains.content_engine.mcp.caller import Caller, caller, permit, permit_planning
 from app.domains.content_engine.mcp.comment_tools import add_comment_tools
 from app.domains.content_engine.mcp.discovery_tools import add_discovery_tools
 from app.domains.content_engine.mcp.draft_tools import add_draft_tools
+from app.domains.content_engine.mcp.file_tools import add_file_tools
 from app.domains.content_engine.mcp.refusals import Sessions, a_part, refusing
 from app.domains.content_engine.mcp.skill_resources import add_skill_resources
 from app.domains.content_engine.mcp.slide_deck_file import (
@@ -101,6 +103,7 @@ def build_content_mcp(
         add_comment_tools(server, content, comments, sessions)
     if deck_files is not None:
         add_slide_deck_file(server, content, sessions, deck_files)
+    add_file_tools(server, content, sessions, BUILDERS)
     if tools is not None:
         add_draft_tools(server, tools, sessions)
     return server

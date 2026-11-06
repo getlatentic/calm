@@ -15,8 +15,7 @@ worked-examples/
 │       └── references/            # optional markdown the instructions send the writer to
 ├── mcp.json                       # the MCP servers the plugin links to, if any
 └── com.tosinamuda.lpcg/           # the app's data
-    ├── artefact.json              # what the plugin makes
-    └── powerpoint.json            # slide-deck only: sizes and colours of the PowerPoint file
+    └── artefact.json              # what the plugin makes
 ```
 
 | File | Holds |
@@ -68,6 +67,7 @@ The file holds the type:
 - `servers` lists, for each server in `mcp.json`, the tools the writer may use. Every listed server needs an entry, and the app refuses a tool the server does not have.
 - `checks` lists, for each server in `mcp.json`, the tools the app calls to check a draft. See [check tools](#check-tools).
 - `adds` lists, for each server in `mcp.json`, the tools the app calls when it saves a draft. See [adding tools](#adding-tools).
+- `files` lists, for each server in `mcp.json`, the tools the app calls to make a file of saved content. See [file tools](#file-tools).
 
 ## Check tools
 
@@ -85,7 +85,7 @@ When every part of a draft is written, and again when the writer submits, the ap
 
 The check tools run first. A type's own review, such as a second reading by a model, runs only when they find nothing.
 
-- A link that is a path, such as `/mcp`, is the app's own MCP server. The app reaches it inside its own process, as itself, and the server lists checks only. The app's server reads the draft, the approved note of each plan step, the lesson's objectives and the objective of each plan step from the shared database, and keeps its rules and limits with its code: `apps/backend/src/app/domains/content_engine/rules/`. A rule change is a change to that code.
+- A link that is a path, such as `/mcp`, is the app's own MCP server. The app reaches it inside its own process, as itself, and the server lists checks, adds and files only. The app's server reads the draft, the approved note of each plan step, the lesson's objectives and the objective of each plan step from the shared database, and keeps its rules and limits with its code: `apps/backend/src/app/domains/content_engine/rules/`. A rule change is a change to that code.
 - A link that is an `https` URL is another system. The app reaches it over streamable HTTP, with the token of the environment variable that the server's `Authorization` header names in `mcp.json`. For now that system reads the draft from the same database, so it needs the same data.
 - The app's tools are `check_slide_deck`, `check_lesson_note`, `check_revision_note` and `check_class_test`. A caller other than the app reads only its own drafts.
 - A rule about wording belongs in `SKILL.md`.
@@ -100,9 +100,15 @@ Some content holds fields the writer does not write, because the app knows them 
 
 The tool answers `{"additions": {...}}`. The app saves those fields beside the writer's sections, and the fields of a later tool replace those of an earlier one with the same name. The tool of the app's own server is `slide_deck_cover`. The same rules as for check tools hold for the link, the time limit and who may read a draft.
 
-## PowerPoint layout
+## File tools
 
-The slide-deck plugin sets how its slides look in the PowerPoint file in `com.tosinamuda.lpcg/powerpoint.json`: the slide and margin sizes, the text sizes the builder may pick from (largest first), where a drawing goes and how much room it takes, the cover, and three colours. The app builds each file from the layout of the plugin revision that made the deck. A deck made before its plugin had a layout uses the layout of the plugin the type has now. A plugin with no layout cannot build a PowerPoint file: the download answers `409 slide_deck_layout_unavailable`.
+Content that is taken as a file, such as a slide deck as a PowerPoint file, is made by a tool. The plugin lists it in `files`, and the app calls it with the ID of the saved content when someone downloads the file.
+
+```json
+{"files": {"lpcg": ["build_slide_deck_file"]}}
+```
+
+The tool answers `{"file": {"extension": "pptx", "media_type": "…", "data": "<base64>"}}`. A deck made before its plugin listed a file tool is made into a file by the tool of the plugin the type has now. A type whose plugin lists no file tool answers `409 slide_deck_file_unavailable`. The app's own tool is `build_slide_deck_file`: its builder and its layout, the sizes and colours in `powerpoint.json`, are in `apps/backend/src/app/domains/content_engine/files/slide_deck/`.
 
 ## MCP servers
 

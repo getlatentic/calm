@@ -4,24 +4,25 @@ from __future__ import annotations
 
 import io
 import json
+from pathlib import Path
 
 import pytest
 from pptx import Presentation
 from pptx.enum.text import MSO_AUTO_SIZE
 from pptx.presentation import Presentation as PresentationFile
 
-from app.domains.content.infrastructure.slide_deck_layout import (
+from app.domains.content_engine.files.slide_deck import layout as layout_module
+from app.domains.content_engine.files.slide_deck.build import build_pptx, deck_slides
+from app.domains.content_engine.files.slide_deck.layout import (
     LAYOUT_FILE,
     LayoutError,
     SlideLayout,
     parse_layout,
 )
-from app.domains.content.infrastructure.slide_deck_pptx import build_pptx, deck_slides
 from app.shared.json_types import JsonObject
 from app.shared.tikz_svg import tikz_available
-from tests.test_slide_deck_plugin import PLUGIN
 
-LAYOUT_SOURCE = json.loads((PLUGIN / LAYOUT_FILE).read_text())
+LAYOUT_SOURCE = json.loads((Path(layout_module.__file__).parent / LAYOUT_FILE).read_text())
 LAYOUT: SlideLayout = parse_layout(LAYOUT_SOURCE)
 FIGURE = r"\begin{tikzpicture}\draw (0,0) rectangle (3,1);\end{tikzpicture}"
 
@@ -158,7 +159,7 @@ def test_a_drawing_that_cannot_be_placed_leaves_a_line_in_the_notes(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(
-        "app.domains.content.infrastructure.slide_deck_pptx.tikz_to_svg", lambda _: None
+        "app.domains.content_engine.files.slide_deck.build.tikz_to_svg", lambda _: None
     )
 
     slide = list(_opened(DECK).slides)[1]
@@ -248,7 +249,7 @@ def test_a_long_cover_title_is_set_smaller_so_it_stays_above_the_subtitle() -> N
     assert cover_pt("Multiplications and Divisions of Fractions") == 44.0
 
 
-def test_a_plugin_that_sets_other_sizes_and_colours_changes_the_file() -> None:
+def test_a_layout_that_sets_other_sizes_and_colours_changes_the_file() -> None:
     other = {
         **LAYOUT_SOURCE,
         "title": {**LAYOUT_SOURCE["title"], "sizes_pt": [24]},
