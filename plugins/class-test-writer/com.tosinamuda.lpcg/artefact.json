@@ -111,7 +111,8 @@
   ],
   "checks": {
     "lpcg": [
-      "check_class_test"
+      "check_class_test",
+      "class_test_second_reading"
     ]
   }
 }

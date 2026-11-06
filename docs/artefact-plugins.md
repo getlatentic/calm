@@ -81,9 +81,9 @@ A rule that a program can check belongs to a tool of an MCP server. The plugin n
 {"checks": {"lpcg": ["check_slide_deck"]}}
 ```
 
-When every part of a draft is written, and again when the writer submits, the app calls each listed check tool with the draft's ID: `{"draft_id": "…"}`. The tool answers `{"faults": ["…"]}`, one string for each fault, each naming its step. An empty list means the draft passes. The faults go back to the writer, and a draft that has any is not saved. The writer never sees a check tool, and a tool that fails, runs longer than 60 seconds, or answers anything else stops the draft with an error.
+When every part of a draft is written, and again when the writer submits, the app calls each listed check tool with the draft's ID: `{"draft_id": "…"}`. The tool answers `{"faults": ["…"]}`, one string for each fault, each naming its step. An empty list means the draft passes. The faults go back to the writer, and a draft that has any is not saved. The writer never sees a check tool, and a tool that fails, runs longer than 180 seconds, or answers anything else stops the draft with an error.
 
-The check tools run first. A type's own review, such as a second reading by a model, runs only when they find nothing.
+The app calls the check tools in the order listed and stops at the first that finds faults. List a tool that costs a model call, such as `class_test_second_reading`, last: it then reads only a draft the others pass.
 
 - A link that is a path, such as `/mcp`, is the app's own MCP server. The app reaches it inside its own process, as itself, and the server lists checks, adds and files only. The app's server reads the draft, the approved note of each plan step, the lesson's objectives and the objective of each plan step from the shared database, and keeps its rules and limits with its code: `apps/backend/src/app/domains/content_engine/rules/`. A rule change is a change to that code.
 - A link that is an `https` URL is another system. The app reaches it over streamable HTTP, with the token of the environment variable that the server's `Authorization` header names in `mcp.json`. For now that system reads the draft from the same database, so it needs the same data.

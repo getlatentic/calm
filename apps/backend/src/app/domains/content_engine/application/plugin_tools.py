@@ -39,21 +39,23 @@ def _fields(tool: str, answer: JsonObject) -> JsonObject:
 
 
 def plugin_tool_check(catalogue: ContentCatalogue, call: ToolCaller) -> Check:
-    """A check that calls every check tool the draft's spec lists, each with the draft's ID.
+    """A check that calls the check tools the draft's spec lists, each with the draft's ID.
 
-    A tool answers ``{"faults": [...]}``: what its rules find in the draft as it is stored. The
-    server it belongs to is the one the plugin's ``mcp.json`` links to. A spec that lists no
-    check tool has no faults.
+    A tool answers ``{"faults": [...]}``: what it finds in the draft as it is stored. The server
+    it belongs to is the one the plugin's ``mcp.json`` links to. The tools are called in the order
+    listed, and the first that finds faults ends the check, so a tool that costs a model call
+    is listed last and reads only a draft the cheaper tools pass. A spec that lists no check tool
+    has no faults.
     """
 
     async def check(db: AsyncSession, draft: Draft) -> list[str]:
         spec = await catalogue.revision(db, draft.type, draft.spec_revision)
-        return [
-            fault
-            for ref in spec.mcp
-            for tool in ref.checks
-            for fault in _faults(tool, await call(ref, tool, {"draft_id": draft.draft_id}))
-        ]
+        for ref in spec.mcp:
+            for tool in ref.checks:
+                faults = _faults(tool, await call(ref, tool, {"draft_id": draft.draft_id}))
+                if faults:
+                    return faults
+        return []
 
     return check
 

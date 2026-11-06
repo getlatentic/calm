@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,6 +12,9 @@ from app.domains.content_engine.domain.draft import Draft, DraftError
 from app.domains.content_engine.rules import Rule
 from app.shared.json_types import JsonObject, JsonValue
 from app.shared.session_plan_view import SessionPlanView
+
+#: Reads a stored draft with a model and answers its faults; the check tools that cost a call.
+Reading = Callable[[AsyncSession, Draft], Awaitable[list[str]]]
 
 
 class DraftTools:
@@ -23,15 +26,17 @@ class DraftTools:
         lessons: Lessons,
         checks: Mapping[str, Rule],
         adders: Mapping[str, Adder],
+        readings: Mapping[str, Reading],
     ) -> None:
         self._drafts = drafts
         self._lessons = lessons
         self._checks = checks
         self._adders = adders
+        self._readings = readings
 
     @property
     def check_tools(self) -> list[str]:
-        return sorted(self._checks)
+        return sorted({*self._checks, *self._readings})
 
     @property
     def add_tools(self) -> list[str]:
@@ -44,10 +49,13 @@ class DraftTools:
 
         ``only_by`` names the one person whose draft it may read; ``None`` reads any draft.
         """
-        rule = self._checks.get(tool)
-        if rule is None:
+        rule, reading = self._checks.get(tool), self._readings.get(tool)
+        if rule is None and reading is None:
             raise DraftError(f"there is no check {tool!r}")
         draft = await self._draft(db, draft_id, only_by)
+        if reading is not None:
+            return await reading(db, draft)
+        assert rule is not None
         payload: JsonObject = {
             "draft": {"type": draft.type, "sections": draft.sections()},
             "source": await self._source(db, draft),

@@ -26,6 +26,10 @@ from app.domains.content_engine.application.plugin_tools import (
     plugin_tool_check,
 )
 from app.domains.content_engine.infrastructure.class_test_destination import ClassTestDestination
+from app.domains.content_engine.infrastructure.class_test_reading import (
+    SECOND_READING_TOOL,
+    SecondReading,
+)
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.drafts import SqlAlchemyDrafts
 from app.domains.content_engine.infrastructure.drawings import TexDrawings
@@ -43,7 +47,14 @@ from app.domains.content_engine.rules import RULES
 
 
 def build_draft_tools() -> DraftTools:
-    return DraftTools(SqlAlchemyDrafts(), SqlAlchemyLessons(), RULES, ADDERS)
+    reading = SecondReading(lambda: DspyItemReader(), ApprovedLessonNoteText())
+    return DraftTools(
+        SqlAlchemyDrafts(),
+        SqlAlchemyLessons(),
+        RULES,
+        ADDERS,
+        {SECOND_READING_TOOL: reading.faults},
+    )
 
 
 def _own_mcp_server() -> MCPServer:
@@ -73,9 +84,7 @@ def build_drafting_service(
             BuiltIn.LESSON_PLAN.value: PlanDestination(planning),
             BuiltIn.LESSON_NOTE.value: LessonNoteDestination(SqlAlchemyLessonNotes()),
             BuiltIn.REVISION_NOTE.value: RevisionNoteDestination(),
-            BuiltIn.CLASS_TEST.value: ClassTestDestination(
-                ClassTestMaterials(), ApprovedLessonNoteText(), DspyItemReader()
-            ),
+            BuiltIn.CLASS_TEST.value: ClassTestDestination(ClassTestMaterials()),
         },
         engine_destination=ContentDestination(
             content, plugin_tool_additions(tool_caller(own_mcp_server))
