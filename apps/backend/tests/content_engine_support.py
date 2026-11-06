@@ -18,7 +18,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 from app.domains.content.domain.skills import Skill
 from app.domains.content.domain.types import Audience
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
-from app.domains.content.infrastructure.wiring import build_content_service
+from app.domains.content.infrastructure.wiring import build_content_files, build_content_service
 from app.domains.content_engine.infrastructure.engine import Engine, Externals
 from app.domains.content_engine.infrastructure.tools import WRITER_TOOLS, Source, tools_server
 from app.domains.content_engine.infrastructure.wiring import (
@@ -160,6 +160,7 @@ def server_over(db: AsyncSession) -> MCPServer:
         catalogue=build_content_catalogue,
         sessions=same_session,
         tools=build_draft_tools(),
+        content_files=build_content_files(),
     )
 
 

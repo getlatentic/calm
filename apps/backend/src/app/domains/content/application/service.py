@@ -95,8 +95,12 @@ class ContentService:
         ):
             raise ContentError(409, "class_test_has_student_answers")
 
+    async def find_record(self, db: AsyncSession, content_id: str) -> ContentRecord | None:
+        """The content's record, or none where the id is not content, such as a lesson plan."""
+        return await self._records.get(db, content_id)
+
     async def record(self, db: AsyncSession, content_id: str) -> ContentRecord:
-        found = await self._records.get(db, content_id)
+        found = await self.find_record(db, content_id)
         if found is None:
             raise ContentError(404, "content_not_found")
         return found

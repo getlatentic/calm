@@ -285,9 +285,8 @@ def _add_tools(
                 "saved_as": saved_as,
                 "review_status": "pending",
             }
-            if content_files is not None and await content_files.offers(
-                db, await content().record(db, saved_as)
-            ):
+            made = await content().find_record(db, saved_as)
+            if content_files is not None and made and await content_files.offers(db, made):
                 saved["download"] = download_of(ctx.headers, saved_as, content_files)
             return saved
 

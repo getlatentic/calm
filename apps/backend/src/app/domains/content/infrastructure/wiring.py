@@ -107,6 +107,15 @@ async def made_file(db: AsyncSession, content_id: str) -> StoredFile:
     )
 
 
+def build_content_files() -> ContentFiles:
+    return ContentFiles(
+        build=made_file,
+        offers=lambda db, record: offers_file(build_content_catalogue(), db, record),
+        issue=_issue_link,
+        lifetime_minutes=LIFETIME_SECONDS // 60,
+    )
+
+
 def build_content_mcp_server() -> MCPServer:
     return build_content_mcp(
         drafting=build_drafting_service,
@@ -115,12 +124,7 @@ def build_content_mcp_server() -> MCPServer:
         sessions=AsyncSessionLocal,
         comments=COMMENT_DESK,
         tools=build_draft_tools(),
-        content_files=ContentFiles(
-            build=made_file,
-            offers=lambda db, record: offers_file(build_content_catalogue(), db, record),
-            issue=_issue_link,
-            lifetime_minutes=LIFETIME_SECONDS // 60,
-        ),
+        content_files=build_content_files(),
     )
 
 

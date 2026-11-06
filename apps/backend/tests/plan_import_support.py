@@ -22,7 +22,7 @@ from app.domains.artefacts.types.lesson_plan.domain.plan_sections import split_p
 from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
 from app.domains.content.domain.types import BuiltIn
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
-from app.domains.content.infrastructure.wiring import build_content_service
+from app.domains.content.infrastructure.wiring import build_content_files, build_content_service
 from app.domains.content_engine.application.content_destination import ContentDestination
 from app.domains.content_engine.application.draft_tools import DraftTools
 from app.domains.content_engine.application.drafting import DraftingService
@@ -186,4 +186,5 @@ def plan_server(db: AsyncSession, planning: InMemoryPlanning) -> MCPServer:
             {},
             {PLAN_CHECK_TOOL: PlanReview(planning).faults},
         ),
+        content_files=build_content_files(),
     )
