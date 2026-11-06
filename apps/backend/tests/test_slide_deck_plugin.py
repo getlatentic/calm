@@ -14,6 +14,7 @@ from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.plugins.reader import folder_digest
 from app.domains.content_engine.additions.slide_deck import slide_deck_cover
 from app.domains.content_engine.infrastructure.engine import EngineIncompleteError, Request
+from app.domains.content_engine.rules.slide_deck.wording import wording_faults
 from app.shared.session_plan_view import SessionPlanView
 from tests.content_engine_support import PLAN, ScriptedWriter, engine_over, seed_lesson
 from tests.plugin_folder import read_plugin
@@ -184,3 +185,39 @@ async def test_the_frame_the_aim_is_worded_in_is_not_counted_in_a_points_length(
     )
 
     assert built.saved_as
+
+
+def _slide_with(*points: str) -> dict[str, object]:
+    return {"title": "Estimating a distance", "points": [{"point": point} for point in points]}
+
+
+@pytest.mark.parametrize(
+    ("point", "fault"),
+    [
+        ("$\\approx 2\\text{ km}$", "names nothing before it"),
+        ("≈ 2 km", "names nothing before it"),
+        ("$2\\text{ km} \\approx 2\\text{ km}$", "same on both sides"),
+        ("2 km ≈ 2 km", "same on both sides"),
+        ("$4 + 4 = 4 + 4$", "same on both sides"),
+    ],
+)
+def test_a_point_that_is_a_measure_of_nothing_or_a_relation_of_a_thing_to_itself_is_refused(
+    point: str, fault: str
+) -> None:
+    faults = wording_faults("slide 3", _slide_with(point))
+
+    assert len(faults) == 1 and fault in faults[0] and "slide 3" in faults[0]
+
+
+@pytest.mark.parametrize(
+    "point",
+    [
+        "The market is 2 km from the school",
+        "Distance to the market ≈ 2 km",
+        "$= \\frac{3}{4}$",
+        "$\\frac{1}{4} + \\frac{2}{4} = \\frac{3}{4}$",
+        "$x \\leq 5$",
+    ],
+)
+def test_a_relation_that_says_something_is_left_alone(point: str) -> None:
+    assert wording_faults("slide 3", _slide_with(point)) == []

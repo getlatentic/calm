@@ -381,6 +381,22 @@ def test_a_line_of_working_is_mathematics(line: str, problem: str | None) -> Non
 
 
 @pytest.mark.parametrize(
+    "line",
+    ["Chimaka → proper noun", "The market is full of buyers.", "$\\text{Ibadan}$ is a proper noun"],
+)
+def test_a_lesson_whose_working_is_not_a_calculation_writes_its_lines_as_plain_text(
+    line: str,
+) -> None:
+    schema = PartSchema.from_record(
+        [{"name": "working", "description": "One line of working", "type": "maths"}]
+    )
+
+    assert schema.validate({"working": line}, formulas=False) == {"working": line}
+    with pytest.raises(PartInvalidError):
+        schema.validate({"working": "Chimaka → proper noun"})
+
+
+@pytest.mark.parametrize(
     ("text", "problem"),
     [
         ("Add the numerators: $\\frac{1}{4} + \\frac{2}{4}$.\nThen simplify.", None),

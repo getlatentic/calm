@@ -1,6 +1,6 @@
 # Show worked solutions
 
-- Work every example line by line. Write each line of working in LaTeX between $ signs, and
+- Work every example line by line. Write each line of working in LaTeX between $ signs (plain text in a lesson that does not calculate), and
   give it a short commentary that says why it follows. Never give commentary without its
   working.
 - Work examples and classwork on what the objective names: a step on algebraic terms works on

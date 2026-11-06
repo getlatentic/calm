@@ -4,7 +4,7 @@
 
 - Give at least two worked examples, from simple to harder, the second harder than the first.
 - State the problem, then solve it line by line. Write each line of working in LaTeX
-  between $ signs, with a short commentary that says why it follows. Never give commentary
+  between $ signs (plain text in a lesson that does not calculate), with a short commentary that says why it follows. Never give commentary
   without its working.
 - The final answer follows from the last line of working.
 - Work on what the objective names: a section on algebraic terms works on algebraic terms,

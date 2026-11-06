@@ -23,8 +23,9 @@ def _at(where: str, name: str | int) -> str:
 class _Check:
     """One pass over a part, recording every problem instead of stopping at the first."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, formulas: bool = True) -> None:
         self.problems: list[str] = []
+        self._formulas = formulas
 
     def text(self, raw: object, field: PartField, where: str) -> str | None:
         if isinstance(raw, int | float) and not isinstance(raw, bool):
@@ -53,7 +54,7 @@ class _Check:
 
     def maths(self, raw: object, field: PartField, where: str) -> str | None:
         line = self.markdown(raw, field, where)
-        wrong = maths_line.problem(line) if line is not None else None
+        wrong = maths_line.problem(line, formulas=self._formulas) if line is not None else None
         if wrong:
             self.problems.append(f"{where}: {wrong}")
         return line
@@ -168,9 +169,9 @@ def _at_least(count: int) -> str:
     return " with at least one item" if count == 1 else f" with at least {count} items"
 
 
-def checked_part(part: object, fields: Sequence[PartField]) -> JsonObject:
+def checked_part(part: object, fields: Sequence[PartField], *, formulas: bool = True) -> JsonObject:
     """``part`` as stored, with text stripped and unset optional fields dropped."""
-    check = _Check()
+    check = _Check(formulas=formulas)
     stored = check.record(part, fields, "")
     if check.problems:
         raise PartInvalidError(check.problems)

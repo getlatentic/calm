@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
 from mcp import Client
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
@@ -23,6 +26,7 @@ from app.domains.content_engine.mcp.caller import as_the_app
 from experiments.lesson_note_engine.engine_arm import PLUGIN
 from tests.content_engine_support import (
     PLAN,
+    SESSION_PLAN,
     ScriptedWriter,
     engine_over,
     seed_lesson,
@@ -107,3 +111,65 @@ async def test_installed_its_skills_are_copied_into_a_harness_workspace_as_the_p
     )
     assert sorted(p.relative_to(copied) for p in copied.rglob("*") if p.is_file()) == files
     assert all((copied / f).read_bytes() == (source / f).read_bytes() for f in files)
+
+
+def _noun_example() -> dict[str, object]:
+    return {
+        "worked_examples": [
+            {
+                "problem": "Which kind of noun is Chimaka?",
+                "solution": [
+                    {"working": "Chimaka → proper noun", "commentary": "It names a person."}
+                ],
+                "answer": "A proper noun",
+            }
+        ],
+        "classwork": [
+            {"question": "Name a common noun.", "answer": "Any noun for a class of things"}
+        ],
+    }
+
+
+async def _add_part_for(db: AsyncSession, subject: str) -> tuple[bool, str]:
+    await seed_lesson(db)
+    await db.execute(
+        update(PlanVersion)
+        .where(PlanVersion.version_id == PLAN)
+        .values(session_plan=SESSION_PLAN | {"subject": subject})
+    )
+    plugin, _ = read_plugin(PLUGIN, "lesson-note-engine")
+    assert plugin is not None
+    await PluginInstaller(build_content_catalogue(), SqlAlchemyPlugins()).install(
+        db, plugin, folder_digest(PLUGIN), "Researcher"
+    )
+    with as_the_app():
+        async with Client(server_over(db)) as client:
+            opened = await client.call_tool(
+                "start_draft", {"type": "lesson-note-engine", "plan_version_id": PLAN}
+            )
+            assert opened.structured_content is not None
+            added = await client.call_tool(
+                "add_part",
+                {
+                    "draft_id": opened.structured_content["draft_id"],
+                    "unit_id": "s1",
+                    "part": _noun_example(),
+                },
+            )
+    return added.is_error, json.dumps([c.model_dump() for c in added.content])
+
+
+@pytest.mark.asyncio
+async def test_a_language_lesson_writes_its_working_as_plain_text(db: AsyncSession) -> None:
+    refused, said = await _add_part_for(db, "English Language")
+
+    assert not refused, said
+
+
+@pytest.mark.asyncio
+async def test_a_mathematics_lesson_still_writes_each_working_line_as_a_formula(
+    db: AsyncSession,
+) -> None:
+    refused, said = await _add_part_for(db, "Mathematics")
+
+    assert refused and "between $ signs" in said

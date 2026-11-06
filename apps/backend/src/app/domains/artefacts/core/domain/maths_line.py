@@ -16,8 +16,14 @@ _WORD = re.compile(r"[A-Za-z]{2,}")
 _MATHEMATICS = re.compile(r"\d|\\(?!text|mathrm|textrm|mbox)[A-Za-z]+|[=+\-*/<>^_|]")
 
 
-def problem(line: str) -> str | None:
-    """Why ``line`` is not a line of working, or None when it is one."""
+def problem(line: str, *, formulas: bool = True) -> str | None:
+    """Why ``line`` is not a line of working, or None when it is one.
+
+    ``formulas`` is false for a lesson whose working is not a calculation, such as naming the
+    kind of noun a word is: its lines are plain text, and nothing needs to be a formula.
+    """
+    if not formulas:
+        return None
     parts = [first or second for first, second in _MATHS.findall(line)]
     if not parts:
         return "write the working in LaTeX between $ signs"
