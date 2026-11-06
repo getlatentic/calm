@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,21 +16,17 @@ from app.shared.json_types import JsonObject
 
 #: What a finished draft must satisfy to be saved, as the lines it still needs to fix.
 Check = Callable[[AsyncSession, Draft], Awaitable[list[str]]]
-#: What the app adds to a type's saved content because it knows it, such as a deck's cover.
-Extras = Callable[[AsyncSession, Draft], Awaitable[JsonObject]]
+#: The fields a type's plugin adds to its saved content, such as a deck's cover.
+Additions = Callable[[Draft, ContentSpecification], Awaitable[JsonObject]]
 
 
 class ContentDestination:
     """Engine types: the draft's sections are the content, stored as they were written."""
 
-    def __init__(
-        self,
-        content: ContentStore,
-        extras: Mapping[str, Extras] | None = None,
-    ) -> None:
-        """What the app adds to the content of a type, by its slug."""
+    def __init__(self, content: ContentStore, additions: Additions | None = None) -> None:
+        """``additions`` are the fields the draft's plugin adds when the content is saved."""
         self._content = content
-        self._extras = extras or {}
+        self._additions = additions
 
     async def issues(self, db: AsyncSession, draft: Draft) -> list[str]:
         """An engine type is checked by its plugin's scripts alone."""
@@ -50,8 +46,8 @@ class ContentDestination:
             "unit": draft.unit.value,
             "sections": draft.sections(),
         }
-        if (extras := self._extras.get(draft.type)) is not None:
-            manifest = {**manifest, **await extras(db, draft)}
+        if self._additions is not None:
+            manifest = {**manifest, **await self._additions(draft, spec)}
         if draft.saved_as is not None:
             await self._content.replace(db, draft.saved_as, manifest)
             return draft.saved_as

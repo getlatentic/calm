@@ -15,12 +15,17 @@ from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.plugins.reader import folder_digest, read_plugin
-from app.domains.content_engine.application.plugin_checks import plugin_tool_check
+from app.domains.content_engine.additions import ADDERS
+from app.domains.content_engine.application.plugin_tools import (
+    ToolAnswerError,
+    plugin_tool_additions,
+    plugin_tool_check,
+)
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.content_engine.rules import RULES
 from app.shared.json_types import JsonObject
 from tests.content_engine_support import PLAN, seed_lesson, server_over
-from tests.test_slide_deck_plugin import PLUGIN, SLIDE
+from tests.test_slide_deck_plugin import PLUGIN, SLIDE, _installed
 
 
 class _Catalogue:
@@ -39,9 +44,9 @@ def _draft() -> Any:
 async def test_every_check_tool_the_spec_lists_is_called_with_the_drafts_id() -> None:
     seen: list[tuple[str, str, JsonObject]] = []
 
-    async def call(ref: McpServerRef, tool: str, arguments: JsonObject) -> list[str]:
+    async def call(ref: McpServerRef, tool: str, arguments: JsonObject) -> JsonObject:
         seen.append((ref.name, tool, arguments))
-        return [f"fault of {tool}"]
+        return {"faults": [f"fault of {tool}"]}
 
     own = McpServerRef("lpcg", "/mcp", (), checks=("check_a", "check_b"))
     elsewhere = McpServerRef("other", "https://checks.example.org/mcp", ("read",), checks=("c",))
@@ -59,7 +64,7 @@ async def test_every_check_tool_the_spec_lists_is_called_with_the_drafts_id() ->
 
 @pytest.mark.asyncio
 async def test_a_spec_that_lists_no_check_has_no_faults() -> None:
-    async def call(ref: McpServerRef, tool: str, arguments: JsonObject) -> list[str]:
+    async def call(ref: McpServerRef, tool: str, arguments: JsonObject) -> JsonObject:
         raise AssertionError("nothing to call")
 
     only_writer_tools = McpServerRef("other", "https://checks.example.org/mcp", ("read",))
@@ -72,9 +77,12 @@ async def test_a_spec_that_lists_no_check_has_no_faults() -> None:
 @pytest.mark.parametrize(
     ("record", "told"),
     [
-        ({"server": "lpcg", "url": "/mcp", "tools": ["x"]}, "lists checks only"),
-        ({"server": "lpcg", "url": "/mcp", "tools": [], "secret": "TOKEN"}, "lists checks only"),
-        ({"server": "lpcg", "url": "/../mcp", "tools": [], "checks": ["c"]}, "lists checks only"),
+        ({"server": "lpcg", "url": "/mcp", "tools": ["x"]}, "checks and adds only"),
+        ({"server": "lpcg", "url": "/mcp", "tools": [], "secret": "TOKEN"}, "checks and adds only"),
+        (
+            {"server": "lpcg", "url": "/../mcp", "tools": [], "checks": ["c"]},
+            "checks and adds only",
+        ),
         ({"server": "lpcg", "url": "/mcp", "tools": []}, "list each tool"),
         ({"server": "s", "url": "http://example.org/mcp", "checks": ["c"]}, "reached over https"),
     ],
@@ -159,6 +167,7 @@ def test_each_shipped_writer_plugin_links_to_a_check_tool_the_apps_server_has(
     (ref,) = plugin.servers
     assert ref.own and ref.url == "/mcp"
     assert set(ref.checks) <= set(RULES) and ref.checks
+    assert set(ref.adds) <= set(ADDERS)
 
 
 @pytest.mark.asyncio
@@ -179,4 +188,44 @@ async def test_a_writer_plugin_that_implements_a_type_binds_its_checks_to_the_sp
     assert binding.spec_revision is not None
     spec = await catalogue.revision(db, "lesson-note", binding.spec_revision)
 
-    assert [(ref.name, ref.checks) for ref in spec.mcp] == [("lpcg", ("check_lesson_note",))]
+    assert [(ref.name, ref.checks, ref.adds) for ref in spec.mcp] == [
+        ("lpcg", ("check_lesson_note",), ())
+    ]
+
+
+@pytest.mark.asyncio
+async def test_a_check_tool_that_answers_something_else_stops_the_draft() -> None:
+    async def call(ref: McpServerRef, tool: str, arguments: JsonObject) -> JsonObject:
+        return {"faults": "none"}
+
+    ref = McpServerRef("lpcg", "/mcp", (), checks=("check_a",))
+    check = plugin_tool_check(_Catalogue(ref), call)  # type: ignore[arg-type]
+
+    with pytest.raises(ToolAnswerError, match="one string for each fault"):
+        await check(None, _draft())  # type: ignore[arg-type]
+
+
+@pytest.mark.asyncio
+async def test_the_fields_every_adding_tool_answers_are_added_in_order() -> None:
+    async def call(ref: McpServerRef, tool: str, arguments: JsonObject) -> JsonObject:
+        return {"additions": {tool: arguments["draft_id"], "shared": tool}}
+
+    ref = McpServerRef("lpcg", "/mcp", (), adds=("first", "second"))
+    spec = SimpleNamespace(mcp=(ref,))
+
+    added = await plugin_tool_additions(call)(_draft(), spec)  # type: ignore[arg-type]
+
+    assert added == {"first": "D-1", "second": "D-1", "shared": "second"}
+
+
+@pytest.mark.asyncio
+async def test_the_cover_tool_answers_the_cover_of_the_drafts_lesson(db: AsyncSession) -> None:
+    await _installed(db)
+    with as_the_app():
+        async with Client(server_over(db)) as client:
+            draft_id = await _started_deck(client, "Adding")
+            answered = await client.call_tool("slide_deck_cover", {"draft_id": draft_id})
+
+    assert answered.structured_content is not None
+    cover = answered.structured_content["additions"]["cover"]
+    assert cover["title"] and cover["objectives"]

@@ -22,7 +22,7 @@ from app.domains.content.infrastructure.wiring import build_content_service
 from app.domains.content_engine.infrastructure.engine import Engine, Externals
 from app.domains.content_engine.infrastructure.tools import WRITER_TOOLS, Source, tools_server
 from app.domains.content_engine.infrastructure.wiring import (
-    build_draft_review,
+    build_draft_tools,
     build_drafting_service,
 )
 from app.domains.content_engine.mcp.server import build_content_mcp
@@ -159,7 +159,7 @@ def server_over(db: AsyncSession) -> MCPServer:
         content=build_content_service,
         catalogue=build_content_catalogue,
         sessions=same_session,
-        review=build_draft_review(),
+        tools=build_draft_tools(),
     )
 
 

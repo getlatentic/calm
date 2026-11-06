@@ -16,7 +16,7 @@ from app.domains.content.plugins.artefact import ArtefactFile, read_artefact
 from app.domains.content.plugins.manifest import PluginManifest, read_manifest
 from app.domains.content.plugins.plugin import Plugin
 from app.domains.content.plugins.problems import Problem, Severity, errors_in
-from app.domains.content.plugins.servers import read_servers
+from app.domains.content.plugins.servers import ListedTools, read_servers
 from app.domains.content.skill_seed import references_of
 
 SKILLS_DIR = "skills"
@@ -158,7 +158,9 @@ def read_plugin(folder: Path) -> tuple[Plugin | None, list[Problem]]:
         return None, problems
     skills, more = _skills(manifest, folder, artefact.skills)
     servers, faults = read_servers(
-        folder, artefact.servers, artefact.checks, manifest.artefact_file
+        folder,
+        ListedTools(artefact.servers, artefact.checks, artefact.adds),
+        manifest.artefact_file,
     )
     problems += more + faults
     definition, spec, faults = _specification(manifest, artefact, skills, servers)

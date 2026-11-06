@@ -15,14 +15,16 @@ from app.domains.assessments.infrastructure.lesson_notes import ApprovedLessonNo
 from app.domains.assessments.infrastructure.repository import ClassTestMaterials
 from app.domains.content.domain.types import BuiltIn
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
+from app.domains.content_engine.additions import ADDERS
 from app.domains.content_engine.application.content_destination import ContentDestination
-from app.domains.content_engine.application.draft_review import DraftReview
+from app.domains.content_engine.application.draft_tools import DraftTools
 from app.domains.content_engine.application.drafting import DraftingService
 from app.domains.content_engine.application.lesson_note_destination import LessonNoteDestination
 from app.domains.content_engine.application.plan_destination import PlanDestination
-from app.domains.content_engine.application.plugin_checks import plugin_tool_check
-from app.domains.content_engine.application.slide_deck_cover import slide_deck_cover
-from app.domains.content_engine.infrastructure.check_calls import tool_caller
+from app.domains.content_engine.application.plugin_tools import (
+    plugin_tool_additions,
+    plugin_tool_check,
+)
 from app.domains.content_engine.infrastructure.class_test_destination import ClassTestDestination
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.drafts import SqlAlchemyDrafts
@@ -36,11 +38,12 @@ from app.domains.content_engine.infrastructure.planning import LessonPlanning
 from app.domains.content_engine.infrastructure.revision_note_destination import (
     RevisionNoteDestination,
 )
+from app.domains.content_engine.infrastructure.tool_calls import tool_caller
 from app.domains.content_engine.rules import RULES
 
 
-def build_draft_review() -> DraftReview:
-    return DraftReview(SqlAlchemyDrafts(), SqlAlchemyLessons(), RULES)
+def build_draft_tools() -> DraftTools:
+    return DraftTools(SqlAlchemyDrafts(), SqlAlchemyLessons(), RULES, ADDERS)
 
 
 def _own_mcp_server() -> MCPServer:
@@ -74,7 +77,9 @@ def build_drafting_service(
                 ClassTestMaterials(), ApprovedLessonNoteText(), DspyItemReader()
             ),
         },
-        engine_destination=ContentDestination(content, {"slide-deck": slide_deck_cover(lessons)}),
+        engine_destination=ContentDestination(
+            content, plugin_tool_additions(tool_caller(own_mcp_server))
+        ),
         scripted_check=plugin_tool_check(catalogue, tool_caller(own_mcp_server)),
         drawings=TexDrawings(),
         learners=LessonLearners(learner_pack),
