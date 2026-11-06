@@ -7,8 +7,12 @@ from app.shared.session_plan_view import SessionPlanView
 
 
 def slide_deck_cover(plan: SessionPlanView | None) -> JsonObject:
-    """What a deck saves beside its slides: ``cover`` with title, subtitle and objectives."""
-    if plan is None or not (title := plan.title or plan.topic):
+    """What a deck saves beside its slides: ``cover`` with title, subtitle and objectives.
+
+    The deck is for one lesson, so its title is the lesson's: the plan's own, else its subtopic,
+    else its topic. The topic stays in the subtitle when the title is narrower than it.
+    """
+    if plan is None or not (title := plan.title or plan.subtopic or plan.topic):
         return {}
     subtitle = " · ".join(
         part

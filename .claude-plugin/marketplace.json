@@ -1,0 +1,39 @@
+{
+  "name": "plan-to-tutor",
+  "owner": {
+    "name": "Tosin Amuda"
+  },
+  "description": "Write and revise lesson plans, notes, class tests, revision notes and slides for your own classes with Plan-to-Tutor.",
+  "plugins": [
+    {
+      "name": "lpcg",
+      "source": "./integrations/codex/lpcg",
+      "category": "productivity"
+    },
+    {
+      "name": "slide-deck",
+      "source": "./plugins/slide-deck",
+      "category": "productivity"
+    },
+    {
+      "name": "lesson-plan-engine",
+      "source": "./plugins/lesson-plan-engine",
+      "category": "productivity"
+    },
+    {
+      "name": "lesson-note-engine",
+      "source": "./plugins/lesson-note-engine",
+      "category": "productivity"
+    },
+    {
+      "name": "class-test-engine",
+      "source": "./plugins/class-test-engine",
+      "category": "productivity"
+    },
+    {
+      "name": "revision-note-engine",
+      "source": "./plugins/revision-note-engine",
+      "category": "productivity"
+    }
+  ]
+}

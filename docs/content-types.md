@@ -133,7 +133,7 @@ A revision reopens the content as a draft with its parts. The writer changes the
 
 ## Connect an MCP client
 
-The API serves MCP at `/mcp` over streamable HTTP. Sign in with an access code, the same as in the app: the `x-teacher-code` header, or `Authorization: Bearer <code>`. A host that supplies its own model can use the tools alone: `integrations/codex/README.md` shows how to use them from Codex.
+The API serves MCP at `/mcp` over streamable HTTP; on a deployed instance the path is `/api/mcp`. Sign in with an access code, the same as in the app: the `x-teacher-code` header, or `Authorization: Bearer <code>`. A host that supplies its own model can use the tools alone: `integrations/codex/README.md` shows how to use them from Codex.
 
 | Tool | Does |
 | --- | --- |

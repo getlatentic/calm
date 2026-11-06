@@ -90,6 +90,24 @@ def test_a_plan_with_no_title_gives_its_cover_the_topic_for_a_title() -> None:
     assert slide_deck_cover(None) == {}
 
 
+def test_a_plan_with_no_title_gives_its_cover_the_lessons_subtopic_and_keeps_the_topic() -> None:
+    plan = SessionPlanView.model_validate(
+        {
+            "subject": "English Language",
+            "grade": "JSS1",
+            "topic": "Parts of Speech",
+            "subtopic": "Types of nouns",
+            "steps": [],
+        }
+    )
+
+    assert slide_deck_cover(plan)["cover"] == {
+        "title": "Types of nouns",
+        "subtitle": "English Language · JSS1 · Parts of Speech",
+        "objectives": [],
+    }
+
+
 async def _installed(db: AsyncSession) -> None:
     await seed_lesson(db)
     plugin, _ = read_plugin(PLUGIN)

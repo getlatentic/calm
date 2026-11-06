@@ -215,5 +215,5 @@ Agent Plugins does not define hooks: each client defines its own. Hooks for this
 
 ## Other clients
 
-- Claude Code reads `.claude-plugin/plugin.json` and `.mcp.json`. Its skills use the same `SKILL.md` layout. A later sprint checks that a plugin loads there.
+- Claude Code reads `.claude-plugin/plugin.json` and `.mcp.json`. Its skills use the same `SKILL.md` layout. The five type plugins and the `lpcg` workflow plugin carry both files, and `.claude-plugin/marketplace.json` lists them. The `lpcg` plugin holds the connection to the app's MCP server; a type plugin depends on it. `integrations/claude-code/README.md` shows how to install them. The app leaves hidden files out of an install, so these files are not part of a plugin's rows.
 - Codex reads the portable `plugin.json`. A later sprint checks that a plugin loads there.
