@@ -67,6 +67,7 @@ The file holds the type:
 - `skills` lists the skill folders. The spec pins them in this order. The first is the entry skill: a harness on native skills is told to load it before it writes anything, and it says which of its reference files to read and when. A type that holds one workflow, with its rules as reference files, is better than several skills that each have to be chosen from their descriptions. The app stores each skill under its folder name, so a skill name is global. Two plugins may carry the same skill with the same text, and it is stored once. The same name with different text is refused, and the message names the skill. A harness finds each skill in `.agents/skills/<name>/` of its workspace, the folder the plugin already has, with the same `SKILL.md` and reference files.
 - `servers` lists, for each server in `mcp.json`, the tools the writer may use. Every listed server needs an entry, and the app refuses a tool the server does not have.
 - `checks` lists, for each server in `mcp.json`, the tools the app calls to check a draft. See [check tools](#check-tools).
+- `adds` lists, for each server in `mcp.json`, the tools the app calls when it saves a draft. See [adding tools](#adding-tools).
 
 ## Check tools
 
@@ -88,6 +89,16 @@ The check tools run first. A type's own review, such as a second reading by a mo
 - A link that is an `https` URL is another system. The app reaches it over streamable HTTP, with the token of the environment variable that the server's `Authorization` header names in `mcp.json`. For now that system reads the draft from the same database, so it needs the same data.
 - The app's tools are `check_slide_deck`, `check_lesson_note`, `check_revision_note` and `check_class_test`. A caller other than the app reads only its own drafts.
 - A rule about wording belongs in `SKILL.md`.
+
+## Adding tools
+
+Some content holds fields the writer does not write, because the app knows them from the lesson. A slide deck's cover is one: its title, subject line and objectives come from the lesson plan. The plugin lists a tool in `adds`, and the app calls it with the draft's ID when it saves the draft.
+
+```json
+{"adds": {"lpcg": ["slide_deck_cover"]}}
+```
+
+The tool answers `{"additions": {...}}`. The app saves those fields beside the writer's sections, and the fields of a later tool replace those of an earlier one with the same name. The tool of the app's own server is `slide_deck_cover`. The same rules as for check tools hold for the link, the time limit and who may read a draft.
 
 ## PowerPoint layout
 

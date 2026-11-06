@@ -1,4 +1,4 @@
-"""Call the check tool a plugin lists, on the app's own MCP server or on the one it links to."""
+"""Call a tool a plugin lists, on the app's own MCP server or on the one it links to."""
 
 from __future__ import annotations
 
@@ -20,35 +20,37 @@ from app.shared.json_types import JsonObject
 TIMEOUT_SECONDS = 60
 
 
-class CheckToolError(RuntimeError):
-    """A plugin's check tool did not answer with a list of faults."""
+class ToolCallError(RuntimeError):
+    """A plugin's tool failed, or did not answer with a JSON object."""
 
 
-def _faults_of(result: CallToolResult) -> list[str]:
-    """The ``faults`` a check tool answers, as structured content or as JSON text."""
+def _text(result: CallToolResult) -> str:
+    return "".join(c.text for c in result.content if isinstance(c, TextContent))
+
+
+def _answer_of(result: CallToolResult) -> JsonObject:
+    """What a tool answers, as structured content or as JSON text."""
     answer: object = result.structured_content
     if answer is None:
-        text = "".join(c.text for c in result.content if isinstance(c, TextContent))
         try:
-            answer = json.loads(text)
+            answer = json.loads(_text(result))
         except ValueError as error:
-            raise CheckToolError(f"the check wrote no JSON: {error}") from error
-    faults = answer.get("faults") if isinstance(answer, dict) else None
-    if not isinstance(faults, list) or not all(isinstance(fault, str) for fault in faults):
-        raise CheckToolError('the check answers {"faults": [...]}, one string for each fault')
-    return faults
+            raise ToolCallError(f"the tool wrote no JSON: {error}") from error
+    if not isinstance(answer, dict):
+        raise ToolCallError("the tool answers a JSON object")
+    return {str(key): value for key, value in answer.items()}
 
 
 def tool_caller(
     own_server: Callable[[], MCPServer], environ: Mapping[str, str] = os.environ
-) -> Callable[[McpServerRef, str, JsonObject], Awaitable[list[str]]]:
-    """Calls a check tool with a draft's ID and returns the faults it answers.
+) -> Callable[[McpServerRef, str, JsonObject], Awaitable[JsonObject]]:
+    """Calls a tool with its arguments and returns the object it answers.
 
     A link that is a path reaches ``own_server`` inside this process, as the app. Any other link
     is reached over streamable HTTP with the token its ref names. Every call has a time limit.
     """
 
-    async def call(ref: McpServerRef, tool: str, arguments: JsonObject) -> list[str]:
+    async def call(ref: McpServerRef, tool: str, arguments: JsonObject) -> JsonObject:
         async with asyncio.timeout(TIMEOUT_SECONDS), AsyncExitStack() as stack:
             if ref.own:
                 stack.enter_context(as_the_app())
@@ -57,8 +59,7 @@ def tool_caller(
                 client = await open_client(stack, ref, environ)
             result = await client.call_tool(tool, arguments)
         if result.is_error:
-            text = "".join(c.text for c in result.content if isinstance(c, TextContent))
-            raise CheckToolError(f"{ref.name}.{tool} failed: {text}")
-        return _faults_of(result)
+            raise ToolCallError(f"{ref.name}.{tool} failed: {_text(result)}")
+        return _answer_of(result)
 
     return call

@@ -7,14 +7,12 @@ from pathlib import Path
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.parts import Unit
 from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.plugins.reader import folder_digest, read_plugin
-from app.domains.content_engine.application.slide_deck_cover import slide_deck_cover
-from app.domains.content_engine.domain.draft import Draft
+from app.domains.content_engine.additions.slide_deck import slide_deck_cover
 from app.domains.content_engine.infrastructure.engine import EngineIncompleteError, Request
 from app.shared.session_plan_view import SessionPlanView
 from tests.content_engine_support import PLAN, ScriptedWriter, engine_over, seed_lesson
@@ -69,53 +67,27 @@ async def test_installed_it_builds_a_deck_that_is_saved_as_content(db: AsyncSess
     }
 
 
-class _PlanWithoutTitle:
-    async def plan(self, db: AsyncSession, plan_version_id: str) -> SessionPlanView | None:
-        return SessionPlanView.model_validate(
-            {
-                "subject": "Mathematics",
-                "grade": "JSS1",
-                "topic": "Estimation",
-                "lesson_plan_objectives": [
-                    {"lesson_objective_id": "lop01", "objective_text": "Estimate a distance"}
-                ],
-                "steps": [],
-            }
-        )
-
-    async def approved_note_sections(
-        self, db: AsyncSession, plan_version_id: str
-    ) -> dict[str, str]:
-        return {}
-
-    async def concluded(self, db: AsyncSession, plan_version_id: str) -> bool:
-        return False
-
-
-@pytest.mark.asyncio
-async def test_a_plan_with_no_title_gives_its_cover_the_topic_for_a_title(
-    db: AsyncSession,
-) -> None:
-    draft = Draft(
-        draft_id="D1",
-        type="slide-deck",
-        kind="slide_deck",
-        spec_revision=1,
-        plan_version_id=PLAN,
-        session_id=None,
-        unit=Unit.PLAN_STEP,
-        units=(),
+def test_a_plan_with_no_title_gives_its_cover_the_topic_for_a_title() -> None:
+    plan = SessionPlanView.model_validate(
+        {
+            "subject": "Mathematics",
+            "grade": "JSS1",
+            "topic": "Estimation",
+            "lesson_plan_objectives": [
+                {"lesson_objective_id": "lop01", "objective_text": "Estimate a distance"}
+            ],
+            "steps": [],
+        }
     )
 
-    cover = await slide_deck_cover(_PlanWithoutTitle())(db, draft)
-
-    assert cover == {
+    assert slide_deck_cover(plan) == {
         "cover": {
             "title": "Estimation",
             "subtitle": "Mathematics · JSS1",
             "objectives": ["Estimate a distance"],
         }
     }
+    assert slide_deck_cover(None) == {}
 
 
 async def _installed(db: AsyncSession) -> None:

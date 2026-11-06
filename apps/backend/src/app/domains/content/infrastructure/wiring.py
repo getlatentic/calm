@@ -59,7 +59,7 @@ from app.domains.content_engine.infrastructure.plan_generator import PlanGenerat
 from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
 from app.domains.content_engine.infrastructure.tools import Source, mounted
 from app.domains.content_engine.infrastructure.wiring import (
-    build_draft_review,
+    build_draft_tools,
     build_drafting_service,
 )
 from app.domains.content_engine.mcp.server import build_content_mcp
@@ -101,7 +101,7 @@ def build_content_mcp_server() -> MCPServer:
         catalogue=build_content_catalogue,
         sessions=AsyncSessionLocal,
         comments=COMMENT_DESK,
-        review=build_draft_review(),
+        tools=build_draft_tools(),
         deck_files=DeckFiles(
             build=lambda db, content_id: deck_file(
                 build_content_service(), build_content_catalogue(), db, content_id

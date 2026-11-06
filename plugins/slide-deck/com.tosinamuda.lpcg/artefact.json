@@ -67,5 +67,10 @@
         ]
       }
     ]
+  },
+  "adds": {
+    "lpcg": [
+      "slide_deck_cover"
+    ]
   }
 }
