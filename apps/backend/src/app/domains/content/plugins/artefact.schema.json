@@ -8,6 +8,12 @@
   ],
   "additionalProperties": false,
   "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 64,
+      "description": "What the plugin calls this artefact when it makes more than one. The installed row and a generator's binding carry it. A plugin with one artefact may leave it out: the plugin's own name is used."
+    },
     "type": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",

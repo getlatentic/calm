@@ -106,14 +106,9 @@ run_seeds: false
 # OPENCODE_VERSION; a test fails when the two differ.
 opencode_version: "1.18.32"
 content_plugins: # the folders under plugins/ that every deploy installs or updates
-  - lesson-note-engine
-  - lesson-note-writer
-  - lesson-plan-writer
-  - class-test-engine
-  - class-test-writer
-  - revision-note-engine
-  - revision-note-writer
-  - revision-note-learner-writer
-  - lesson-plan-engine
+  - lesson-plan
+  - lesson-note
+  - class-test
+  - revision-note
   - slide-deck
 opencode_prefix: /opt/ptt-tools

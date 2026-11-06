@@ -43,7 +43,7 @@ class PluginInstaller:
         self, db: AsyncSession, plugin: Plugin, digest: str, by: str | None
     ) -> PluginRevision:
         """Register the plugin's type with its skills pinned; refuse a type or skill name in use."""
-        name = plugin.manifest.name
+        name = plugin.name
         if await self._store.latest(db, name) is not None:
             raise ContentError(409, f"plugin_installed:{name}")
         if plugin.definition is None:
@@ -67,7 +67,7 @@ class PluginInstaller:
         self, db: AsyncSession, plugin: Plugin, digest: str, by: str | None
     ) -> PluginRevision:
         """Install the plugin if it is new, else update it, so a deploy can always call it."""
-        if await self._store.latest(db, plugin.manifest.name) is None:
+        if await self._store.latest(db, plugin.name) is None:
             return await self.install(db, plugin, digest, by)
         return await self.update(db, plugin, digest, by)
 
@@ -75,7 +75,7 @@ class PluginInstaller:
         self, db: AsyncSession, plugin: Plugin, digest: str, by: str | None
     ) -> PluginRevision:
         """Store what changed: new skill revisions, and a new spec revision if the spec changed."""
-        name = plugin.manifest.name
+        name = plugin.name
         latest = await self._store.latest(db, name)
         if latest is None:
             raise ContentError(404, f"unknown_plugin:{name}")
@@ -121,7 +121,7 @@ class PluginInstaller:
             definition.audience,
             definition.made_from_a_plan_version,
         ):
-            raise ContentError(422, f"plugin_type_is_fixed:{plugin.manifest.name}")
+            raise ContentError(422, f"plugin_type_is_fixed:{plugin.name}")
 
     async def _pinned_by(self, db: AsyncSession, type_slug: str) -> set[str]:
         """The skill names the type's current spec pins; none while the type is not registered."""
@@ -135,7 +135,7 @@ class PluginInstaller:
         """Register the plugin as a generator of a type that exists, available and not default."""
         slug = plugin.slug
         fields = await self._fields(db, plugin, set())
-        binding = await self._catalogue.add_generator(db, slug, plugin.manifest.name, fields, by)
+        binding = await self._catalogue.add_generator(db, slug, plugin.name, fields, by)
         assert binding.spec_revision is not None
         return await self._record(
             db, plugin, digest, binding.spec_revision, PluginStatus.INSTALLED, by
@@ -149,7 +149,7 @@ class PluginInstaller:
         fields = await self._fields(db, plugin, {ref.slug for ref in previous.skills})
         changed = _spec_fields(previous.to_record()) != _spec_fields({**fields})
         revision = await self._catalogue.update_generator(
-            db, slug, plugin.manifest.name, fields if changed else None, by
+            db, slug, plugin.name, fields if changed else None, by
         )
         return await self._record(db, plugin, digest, revision, PluginStatus.INSTALLED, by)
 
@@ -180,7 +180,7 @@ class PluginInstaller:
         by: str | None,
     ) -> PluginRevision:
         revision = PluginRevision(
-            plugin.manifest.name, 0, plugin.manifest.version, digest,
+            plugin.name, 0, plugin.manifest.version, digest,
             plugin.slug, spec_revision, status, by, plugin.definition is None,
         )  # fmt: skip
         return await self._store.add(db, revision, plugin.files)

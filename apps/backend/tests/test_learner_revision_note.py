@@ -23,13 +23,14 @@ from app.domains.content.domain.types import BuiltIn, Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.wiring import build_content_service
-from app.domains.content.plugins.reader import folder_digest, read_plugin
+from app.domains.content.plugins.reader import folder_digest
 from app.domains.content_engine.infrastructure.engine import EngineIncompleteError, Request
 from app.domains.learners.models import LearnerProfile
 from tests.content_engine_support import PLAN, ScriptedWriter, engine_over
+from tests.plugin_folder import read_plugin
 from tests.test_revision_note_generator import _installed, _section
 
-LEARNER_WRITER = Path(__file__).parents[3] / "plugins" / "revision-note-learner-writer"
+LEARNER_WRITER = Path(__file__).parents[3] / "plugins" / "revision-note"
 NOTE = BuiltIn.REVISION_NOTE.value
 STUDENT = "ST-LN-1"
 
@@ -61,7 +62,7 @@ async def _learner(db: AsyncSession, *, marked: int = 2, misconception: str | No
 
 
 async def _with_the_learner_writer_installed(db: AsyncSession) -> None:
-    plugin, problems = read_plugin(LEARNER_WRITER)
+    plugin, problems = read_plugin(LEARNER_WRITER, "revision-note-learner-writer")
     assert plugin is not None, problems
     await PluginInstaller(build_content_catalogue(), SqlAlchemyPlugins()).install(
         db, plugin, folder_digest(LEARNER_WRITER), "Researcher"

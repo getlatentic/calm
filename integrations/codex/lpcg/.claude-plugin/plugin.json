@@ -1,9 +1,0 @@
-{
-  "name": "lpcg",
-  "version": "0.1.0",
-  "description": "Plan-to-Tutor: find your lessons, then write and revise lesson plans, notes and tests for them with the content engine's tools.",
-  "license": "UNLICENSED",
-  "author": {
-    "name": "Tosin Amuda"
-  }
-}

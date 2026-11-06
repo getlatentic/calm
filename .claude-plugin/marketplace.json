@@ -8,31 +8,52 @@
     {
       "name": "lpcg",
       "source": "./integrations/codex/lpcg",
+      "description": "Plan-to-Tutor: find your lessons, then write and revise lesson plans, notes and tests for them with the content engine's tools.",
+      "category": "productivity"
+    },
+    {
+      "name": "lesson-plan",
+      "source": "./plugins/lesson-plan",
+      "description": "A teacher's lesson plan for one lesson, written by the content engine one curriculum objective at a time: the type, and the generator the app runs.",
+      "dependencies": [
+        "lpcg"
+      ],
+      "category": "productivity"
+    },
+    {
+      "name": "lesson-note",
+      "source": "./plugins/lesson-note",
+      "description": "A teacher's lesson note for one step of a lesson, written by the content engine: the type, and the generator the app runs.",
+      "dependencies": [
+        "lpcg"
+      ],
+      "category": "productivity"
+    },
+    {
+      "name": "class-test",
+      "source": "./plugins/class-test",
+      "description": "A short multiple-choice class test on each lesson objective, with its answer key and a misconception code for each wrong option: the type, and the generator the app runs.",
+      "dependencies": [
+        "lpcg"
+      ],
+      "category": "productivity"
+    },
+    {
+      "name": "revision-note",
+      "source": "./plugins/revision-note",
+      "description": "A revision note for a learner revising a lesson alone at home, one section per lesson objective: the type, the class generator and the generator that adapts the note to one learner's marked work.",
+      "dependencies": [
+        "lpcg"
+      ],
       "category": "productivity"
     },
     {
       "name": "slide-deck",
       "source": "./plugins/slide-deck",
-      "category": "productivity"
-    },
-    {
-      "name": "lesson-plan-engine",
-      "source": "./plugins/lesson-plan-engine",
-      "category": "productivity"
-    },
-    {
-      "name": "lesson-note-engine",
-      "source": "./plugins/lesson-note-engine",
-      "category": "productivity"
-    },
-    {
-      "name": "class-test-engine",
-      "source": "./plugins/class-test-engine",
-      "category": "productivity"
-    },
-    {
-      "name": "revision-note-engine",
-      "source": "./plugins/revision-note-engine",
+      "description": "A teacher's slides for one lesson, written by the content engine from the lesson plan and the approved lesson note.",
+      "dependencies": [
+        "lpcg"
+      ],
       "category": "productivity"
     }
   ]

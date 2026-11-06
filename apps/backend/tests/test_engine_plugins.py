@@ -15,7 +15,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
-from app.domains.content.plugins.reader import folder_digest, read_plugin
+from app.domains.content.plugins.reader import folder_digest
 from app.domains.content_engine.infrastructure.harness.workspace import (
     SKILLS_DIR,
     pinned_skills,
@@ -24,6 +24,7 @@ from app.domains.content_engine.infrastructure.harness.workspace import (
 from app.domains.content_engine.mcp.caller import as_the_app
 from tests.content_engine_support import PLAN, SESSION_PLAN, seed_lesson, server_over
 from tests.plan_import_support import SECTIONS
+from tests.plugin_folder import read_plugin
 
 PLUGINS = Path(__file__).resolve().parents[3] / "plugins"
 GROUP_VARS = Path(__file__).resolve().parents[3] / "deploy" / "ansible" / "group_vars" / "all.yml"
@@ -31,6 +32,7 @@ GROUP_VARS = Path(__file__).resolve().parents[3] / "deploy" / "ansible" / "group
 
 @dataclass(frozen=True)
 class Kind:
+    plugin: str
     folder: str
     audience: str
     unit: str
@@ -41,6 +43,7 @@ class Kind:
 
 KINDS = [
     Kind(
+        "class-test",
         "class-test-engine",
         "learner",
         "lesson_objective",
@@ -49,6 +52,7 @@ KINDS = [
         ("references/answer-key.md", "references/distractors.md"),
     ),
     Kind(
+        "revision-note",
         "revision-note-engine",
         "learner",
         "lesson_objective",
@@ -57,6 +61,7 @@ KINDS = [
         ("references/figures.md", "references/worked-examples-and-practice.md"),
     ),
     Kind(
+        "lesson-plan",
         "lesson-plan-engine",
         "teacher",
         "curriculum_objective",
@@ -74,7 +79,7 @@ IDS = [kind.folder for kind in KINDS]
 
 @pytest.mark.parametrize("kind", KINDS, ids=IDS)
 def test_the_plugin_is_valid_with_one_entry_skill_and_its_reference_files(kind: Kind) -> None:
-    plugin, problems = read_plugin(PLUGINS / kind.folder)
+    plugin, problems = read_plugin(PLUGINS / kind.plugin, kind.folder)
 
     assert problems == [] and plugin is not None
     assert (plugin.definition.slug, plugin.definition.audience.value) == (
@@ -89,7 +94,7 @@ def test_the_plugin_is_valid_with_one_entry_skill_and_its_reference_files(kind: 
 
 
 def test_the_lesson_plan_plugin_accepts_the_parts_a_plan_is_assembled_from() -> None:
-    plugin, _ = read_plugin(PLUGINS / "lesson-plan-engine")
+    plugin, _ = read_plugin(PLUGINS / "lesson-plan", "lesson-plan-engine")
     assert plugin is not None and plugin.spec.parts is not None
     assert plugin.spec.lesson_parts is not None
 
@@ -111,8 +116,8 @@ async def test_installed_its_skills_reach_a_harness_workspace_as_the_plugin_has_
         .where(PlanVersion.version_id == PLAN)
         .values(session_plan=SESSION_PLAN | {"curriculum_objectives": objectives})
     )
-    folder = PLUGINS / kind.folder
-    plugin, _ = read_plugin(folder)
+    folder = PLUGINS / kind.plugin
+    plugin, _ = read_plugin(folder, kind.folder)
     assert plugin is not None
     installer = PluginInstaller(build_content_catalogue(), SqlAlchemyPlugins())
     await installer.install(db, plugin, folder_digest(folder), "Researcher")
@@ -127,7 +132,7 @@ async def test_installed_its_skills_reach_a_harness_workspace_as_the_plugin_has_
     write_skills(workspace, skills)
 
     source, copied = folder / "skills", workspace / SKILLS_DIR
-    files = sorted(p.relative_to(source) for p in source.rglob("*") if p.is_file())
+    files = sorted(p.relative_to(source) for p in (source / kind.skill).rglob("*") if p.is_file())
     assert sorted(p.relative_to(copied) for p in copied.rglob("*") if p.is_file()) == files
     assert all((copied / f).read_bytes() == (source / f).read_bytes() for f in files)
 

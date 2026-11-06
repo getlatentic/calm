@@ -15,10 +15,10 @@ MCP server supplies the tools, and the plugins supply the skills.
 
    ```bash
    codex plugin add lpcg@plan-to-tutor
-   codex plugin add lesson-plan-engine@plan-to-tutor
-   codex plugin add lesson-note-engine@plan-to-tutor
-   codex plugin add class-test-engine@plan-to-tutor
-   codex plugin add revision-note-engine@plan-to-tutor
+   codex plugin add lesson-plan@plan-to-tutor
+   codex plugin add lesson-note@plan-to-tutor
+   codex plugin add class-test@plan-to-tutor
+   codex plugin add revision-note@plan-to-tutor
    codex plugin add slide-deck@plan-to-tutor
    ```
 
@@ -43,7 +43,7 @@ app.
 | --- | --- |
 | `.agents/plugins/marketplace.json` | The marketplace: the six plugins below. |
 | `integrations/codex/lpcg/` | The workflow skill, `drafting-lesson-content`. |
-| `plugins/*-engine/` | One plugin for each type. Each has the skill that says how to write that type. |
+| `plugins/<type>/` | One plugin for each type. Each has the skills that say how to write that type. |
 
 The server asks for an access code and not for OAuth, so a plugin cannot carry the connection
 yet. Step 3 adds it by hand.

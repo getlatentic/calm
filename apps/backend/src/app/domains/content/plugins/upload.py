@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 
 from app.domains.content.plugins.plugin import Plugin
 from app.domains.content.plugins.problems import PluginError, Problem, errors_in
-from app.domains.content.plugins.reader import folder_digest, read_plugin
+from app.domains.content.plugins.reader import folder_digest, read_plugins
 
 MAX_FILES = 200
 MAX_BYTES = 1_000_000
@@ -27,8 +27,11 @@ def _refused(files: dict[str, str]) -> list[Problem]:
     return problems
 
 
-def plugin_from_files(files: dict[str, str]) -> tuple[Plugin, str]:
-    """Read the plugin the files make, with its digest; raise every problem found otherwise."""
+def plugins_from_files(files: dict[str, str]) -> tuple[list[Plugin], str]:
+    """Read the plugins the files make, one for each artefact, with the folder's digest.
+
+    Every problem found is raised otherwise.
+    """
     if problems := _refused(files):
         raise PluginError(problems)
     with tempfile.TemporaryDirectory(prefix="plugin-upload-") as scratch:
@@ -37,7 +40,7 @@ def plugin_from_files(files: dict[str, str]) -> tuple[Plugin, str]:
             target = folder / path
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(text, encoding="utf-8")
-        plugin, found = read_plugin(folder)
-        if plugin is None or errors_in(found):
+        plugins, found = read_plugins(folder)
+        if not plugins or errors_in(found):
             raise PluginError(found)
-        return plugin, folder_digest(folder)
+        return plugins, folder_digest(folder)

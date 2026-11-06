@@ -11,11 +11,12 @@ from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
-from app.domains.content.plugins.reader import folder_digest, read_plugin
+from app.domains.content.plugins.reader import folder_digest
 from app.domains.content_engine.additions.slide_deck import slide_deck_cover
 from app.domains.content_engine.infrastructure.engine import EngineIncompleteError, Request
 from app.shared.session_plan_view import SessionPlanView
 from tests.content_engine_support import PLAN, ScriptedWriter, engine_over, seed_lesson
+from tests.plugin_folder import read_plugin
 
 PLUGIN = Path(__file__).parents[3] / "plugins" / "slide-deck"
 SLIDE = {

@@ -25,11 +25,12 @@ from app.domains.content.infrastructure import wiring as content_wiring
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.content_file import content_file, offers_file
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
-from app.domains.content.plugins.reader import folder_digest, read_plugin
+from app.domains.content.plugins.reader import folder_digest
 from app.domains.content_engine.infrastructure.engine import Request
 from app.shared.auth import Actor
 from app.shared.json_types import JsonObject
 from tests.content_engine_support import PLAN, ScriptedWriter, engine_over, seed_lesson, server_over
+from tests.plugin_folder import read_plugin
 from tests.test_slide_deck_plugin import PLUGIN, SLIDE, _installed
 
 
@@ -107,7 +108,7 @@ async def _a_deck_from_plugin(db: AsyncSession, plugin: Path) -> str:
 def _plugin_without_a_file_tool(tmp_path: Path) -> Path:
     copy = tmp_path / "slide-deck"
     shutil.copytree(PLUGIN, copy)
-    artefact = copy / "com.tosinamuda.lpcg/artefact.json"
+    artefact = copy / "com.tosinamuda.lpcg/slide-deck.json"
     record = json.loads(artefact.read_text())
     del record["files"]
     artefact.write_text(json.dumps(record))

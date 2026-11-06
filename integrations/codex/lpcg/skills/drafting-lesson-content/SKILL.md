@@ -20,7 +20,9 @@ learner.
 4. **Read the lesson.** Call `read_lesson` with the `draft_id`.
 5. **Read the skill for the type.** It says how to write the content. The skills are
    `create-lesson-plan`, `create-lesson-note`, `create-class-test`, `create-revision-note` and
-   `writing-lesson-slides`.
+   `writing-lesson-slides`. A plugin may also carry the skills of the app's own writers, such as
+   `writing-revision-notes` and `drafting-lesson-plans`; leave those, which are not for this
+   workflow.
 6. **Write one part for each unit.** Call `add_part` with the `draft_id`, the `unit_id` and a
    part that matches the schema. The result lists the units still missing and, when none is
    missing, the issues that stop the draft being saved. Fix an issue with `revise_part`, and

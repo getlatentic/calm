@@ -49,9 +49,11 @@ POINTED: JsonObject = {"unit_id": "s2", "path": "examples.0.solution", "selected
 class _Reviser:
     """Stands in for the agent: it records what it was asked and how many ran at once."""
 
-    def __init__(self, delay: float = 0.0) -> None:
+    def __init__(self, delay: float = 0.0, gate: asyncio.Event | None = None) -> None:
         self.asked: list[tuple[str, JsonObject | None]] = []
         self.delay = delay
+        #: When set, a revision waits until the test opens it.
+        self.gate = gate
         self.fail: Exception | None = None
         self._running = 0
         self.most_at_once = 0
@@ -69,6 +71,8 @@ class _Reviser:
         self._running += 1
         self.most_at_once = max(self.most_at_once, self._running)
         try:
+            if self.gate is not None:
+                await self.gate.wait()
             await asyncio.sleep(self.delay)
             if self.fail is not None:
                 raise self.fail
@@ -126,13 +130,15 @@ async def _state(client: Client, content_id: str) -> JsonObject:
 
 async def test_a_comment_is_taken_at_once_and_the_agent_works_on_it_after(db: AsyncSession) -> None:
     content_id = await _content(db)
-    reviser = _Reviser(delay=0.05)
+    gate = asyncio.Event()
+    reviser = _Reviser(gate=gate)
     async with _server(db, reviser) as (client, desk):
         taken = await client.call_tool(
             "comment_on_content",
             {"content_id": content_id, "comment": "Simpler.", **POINTED},
         )
         working = await _state(client, content_id)
+        gate.set()
         await _quiet(desk, content_id)
         after = await _state(client, content_id)
 

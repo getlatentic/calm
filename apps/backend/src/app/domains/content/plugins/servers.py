@@ -56,8 +56,9 @@ class ListedTools:
 
 
 def _entry(
-    name: str, entry: object, listed: ListedTools, artefact_file: str
+    name: str, entry: object, listed: ListedTools
 ) -> tuple[McpServerRef | None, list[Problem]]:
+    """The server the artefact lists tools for; none, without a problem, for one it does not."""
     fields = {str(key): value for key, value in entry.items()} if isinstance(entry, dict) else {}
     if fields.get("type") != "streamable-http":
         is_listed = name in listed.servers()
@@ -67,11 +68,9 @@ def _entry(
             Severity.ERROR if is_listed else Severity.WARNING,
         )
         return None, [skipped]
-    secret, problems = _secret(name, fields.get("headers"))
     if name not in listed.servers():
-        problems.append(
-            Problem(artefact_file, f"servers, checks, adds or files lists the tools of {name}")
-        )
+        return None, []
+    secret, problems = _secret(name, fields.get("headers"))
     if problems:
         return None, problems
     try:
@@ -113,7 +112,7 @@ def read_servers(
     servers: list[McpServerRef] = []
     problems: list[Problem] = []
     for name, entry in listed.items():
-        ref, found = _entry(str(name), entry, listed_tools, artefact_file)
+        ref, found = _entry(str(name), entry, listed_tools)
         problems += found
         if ref is not None:
             servers.append(ref)
@@ -125,3 +124,21 @@ def read_servers(
         for name in sorted(listed_tools.servers() - set(map(str, listed)))
     ]
     return tuple(servers), problems
+
+
+def unused_servers(folder: Path, linked: set[str]) -> list[Problem]:
+    """A problem for each server of ``mcp.json`` that no artefact of the plugin lists tools for."""
+    path = folder / MCP_FILE
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+        names = {
+            str(name)
+            for name, entry in record["mcpServers"].items()
+            if isinstance(entry, dict) and entry.get("type") == "streamable-http"
+        }
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+    return [
+        Problem(MCP_FILE, f"{name}: no artefact file lists the tools of {name}")
+        for name in sorted(names - linked)
+    ]
