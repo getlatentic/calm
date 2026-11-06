@@ -136,3 +136,36 @@ def test_the_numbers_of_a_reason_are_not_numbers_the_slide_must_show() -> None:
     ).replace("Convert step length to metres.", "Divide by 100 and check 5 digits.")
 
     assert missing_working(deck(core=[slide(*FULL), SECOND]), {"core": note}) == []
+
+
+NOTE_WITHOUT_NUMBERS = """#### Worked examples
+
+**1.**
+
+**Problem.**
+
+Name the type of each noun in the sentence 'The trader sold a bunch of bananas in Ibadan.'
+
+**Solution.**
+
+- $\\text{trader}\\ \\rightarrow\\ \\text{common}$ — trader names any trader, so it is common.
+- $\\text{Ibadan}\\ \\rightarrow\\ \\text{proper}$ — Ibadan names one place, so it is proper.
+
+**Answer.**
+
+Trader is a common noun and Ibadan is a proper noun.
+
+#### Questions for the class
+"""
+
+
+def test_an_example_with_no_numbers_has_no_slide_the_working_checks_can_tell_it_by() -> None:
+    summary = slide(
+        "Common noun: any one of a class — trader, market.",
+        "Proper noun: one particular one — Chimaka, Ibadan.",
+    )
+    steps = deck(core=[summary])
+    note = {"core": NOTE_WITHOUT_NUMBERS}
+
+    assert reasons_on_slides(steps, note) == []
+    assert missing_working(steps, note) == []

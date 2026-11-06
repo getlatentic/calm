@@ -46,6 +46,20 @@ def test_an_item_whose_options_repeat_or_lack_the_answer_is_not_gradable() -> No
     assert not is_sound({**_SOUND, "D": "  "}, "B")
 
 
+#: Options that differ by a capital letter inside them: the question is about capital letters.
+_CAPITALS = {
+    "A": "My uncle lives in Abuja, the capital of Nigeria.",
+    "B": "My uncle lives in abuja, the capital of nigeria.",
+    "C": "My uncle lives in abuja, the capital of Nigeria.",
+    "D": "My uncle lives in Abuja, the Capital of Nigeria.",
+}
+
+
+def test_options_that_differ_by_a_capital_inside_them_are_different_answers() -> None:
+    assert is_sound(_CAPITALS, "A")
+    assert not is_sound({**_CAPITALS, "B": "my uncle lives in Abuja, the capital of Nigeria."}, "A")
+
+
 class _Draws:
     """Hands out one scripted list of items per draw."""
 
