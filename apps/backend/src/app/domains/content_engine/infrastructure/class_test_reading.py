@@ -1,10 +1,13 @@
-"""A second reader answers each drafted class-test question; the agent hears of a doubtful key."""
+"""A second reader answers each drafted class-test question; the writer hears of a doubtful key.
+
+It is the model call behind the ``class_test_second_reading`` tool of the app's MCP server.
+"""
 
 from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,6 +21,8 @@ from app.domains.assessments.application.item_reader import (
     ItemToRead,
     reads_as_keyed,
 )
+from app.domains.content_engine.domain.draft import Draft
+from app.domains.content_engine.infrastructure.class_test_items import item_of, questions_of
 from app.shared.json_types import JsonValue
 from app.shared.session_plan_view import SessionPlanView
 
@@ -25,6 +30,8 @@ from app.shared.session_plan_view import SessionPlanView
 #: checked. It is bounded: a long-running app holds the latest reads.
 _READ: dict[tuple[object, ...], frozenset[str]] = {}
 _LIMIT = 4000
+#: The name of the check tool a plugin lists to have a class test read a second time.
+SECOND_READING_TOOL = "class_test_second_reading"
 
 
 class Question:
@@ -50,9 +57,25 @@ async def plan_of(db: AsyncSession, plan_version_id: str) -> SessionPlanView | N
 
 
 class SecondReading:
-    def __init__(self, reader: ItemReader, lesson_notes: ApprovedLessonNotes) -> None:
-        self._reader = reader
+    """Reads the questions of a stored class-test draft with a reader made on first use."""
+
+    def __init__(self, reader: Callable[[], ItemReader], lesson_notes: ApprovedLessonNotes) -> None:
+        self._make_reader = reader
+        self._reader: ItemReader | None = None
         self._lesson_notes = lesson_notes
+
+    async def faults(self, db: AsyncSession, draft: Draft) -> list[str]:
+        """What a second reader finds against the keys of the draft's questions."""
+        if draft.plan_version_id is None:
+            return []
+        readable = [
+            Question(f"{unit.unit_id} question {number}", unit.unit_id, item_of(question))
+            for unit, part in draft.written()
+            for number, question in enumerate(questions_of(part), start=1)
+        ]
+        if not readable:
+            return []
+        return await self.problems(db, draft.plan_version_id, readable)
 
     async def problems(
         self, db: AsyncSession, plan_version_id: str, questions: Sequence[Question]
@@ -82,9 +105,11 @@ class SecondReading:
         objectives = {
             o.lesson_objective_id: o.objective_text or "" for o in plan.lesson_plan_objectives
         }
+        self._reader = self._reader or self._make_reader()
+        reader = self._reader
         reads = await asyncio.gather(
             *(
-                self._reader.correct_options(
+                reader.correct_options(
                     ItemToRead(
                         lesson=taught,
                         objective_text=objectives.get(q.objective_id, ""),

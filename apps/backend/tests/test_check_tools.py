@@ -26,8 +26,8 @@ from app.domains.content_engine.application.plugin_tools import (
     plugin_tool_file,
 )
 from app.domains.content_engine.files import BUILDERS
+from app.domains.content_engine.infrastructure.wiring import build_draft_tools
 from app.domains.content_engine.mcp.caller import as_the_app
-from app.domains.content_engine.rules import RULES
 from app.shared.json_types import JsonObject
 from tests.content_engine_support import PLAN, seed_lesson, server_over
 from tests.test_slide_deck_plugin import PLUGIN, SLIDE, _installed
@@ -46,7 +46,7 @@ def _draft() -> Any:
 
 
 @pytest.mark.asyncio
-async def test_every_check_tool_the_spec_lists_is_called_with_the_drafts_id() -> None:
+async def test_a_check_tool_is_called_with_the_drafts_id() -> None:
     seen: list[tuple[str, str, JsonObject]] = []
 
     async def call(ref: McpServerRef, tool: str, arguments: JsonObject) -> JsonObject:
@@ -59,12 +59,23 @@ async def test_every_check_tool_the_spec_lists_is_called_with_the_drafts_id() ->
 
     faults = await check(None, _draft())  # type: ignore[arg-type]
 
-    assert faults == ["fault of check_a", "fault of check_b", "fault of c"]
-    assert seen == [
-        ("lpcg", "check_a", {"draft_id": "D-1"}),
-        ("lpcg", "check_b", {"draft_id": "D-1"}),
-        ("other", "c", {"draft_id": "D-1"}),
-    ]
+    assert faults == ["fault of check_a"]
+    assert seen == [("lpcg", "check_a", {"draft_id": "D-1"})]
+
+
+@pytest.mark.asyncio
+async def test_the_checks_are_called_in_order_until_one_finds_a_fault() -> None:
+    seen: list[str] = []
+
+    async def call(ref: McpServerRef, tool: str, arguments: JsonObject) -> JsonObject:
+        seen.append(tool)
+        return {"faults": ["too long"] if tool == "check_b" else []}
+
+    own = McpServerRef("lpcg", "/mcp", (), checks=("check_a", "check_b", "reads_with_a_model"))
+    check = plugin_tool_check(_Catalogue(own), call)  # type: ignore[arg-type]
+
+    assert await check(None, _draft()) == ["too long"]  # type: ignore[arg-type]
+    assert seen == ["check_a", "check_b"]
 
 
 @pytest.mark.asyncio
@@ -174,7 +185,7 @@ def test_each_shipped_writer_plugin_links_to_a_check_tool_the_apps_server_has(
     assert plugin is not None and problems == []
     (ref,) = plugin.servers
     assert ref.own and ref.url == "/mcp"
-    assert set(ref.checks) <= set(RULES) and ref.checks
+    assert set(ref.checks) <= set(build_draft_tools().check_tools) and ref.checks
     assert set(ref.adds) <= set(ADDERS)
     assert set(ref.files) <= set(BUILDERS)
 

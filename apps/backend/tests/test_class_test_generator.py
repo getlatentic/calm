@@ -224,6 +224,32 @@ async def test_a_question_the_agent_leaves_doubtful_stops_the_run_with_the_reaso
 
 
 @pytest.mark.asyncio
+async def test_a_plugin_that_lists_no_second_reading_is_not_read_and_does_not_claim_it(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    folder = tmp_path / "class-test-writer"
+    shutil.copytree(WRITER, folder)
+    rewrite_artefact(folder, lambda a: a["checks"]["lpcg"].remove("class_test_second_reading"))
+    monkeypatch.setitem(_installed.__globals__, "WRITER", folder)
+    reader = _Reader({"A", "B"})
+    await _installed(db, monkeypatch, reader)
+    writer = ScriptedWriter(
+        {
+            "lop01": [
+                {"questions": [_question("What is 1/4 + 2/4?"), _question("What is 1/8 + 2/8?")]}
+            ]
+        }
+    )
+
+    built = await engine_over(db, writer).build(Request(type=TEST, plan_version_id=PLAN))
+
+    record = await SqlAlchemyContentRecords().get(db, built.saved_as)
+    assert reader.seen == []
+    assert record is not None and record.review is not None
+    assert "second_reading" not in [c["check"] for c in record.review["checks"]]
+
+
+@pytest.mark.asyncio
 async def test_a_question_without_a_code_for_each_wrong_option_is_sent_back(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:

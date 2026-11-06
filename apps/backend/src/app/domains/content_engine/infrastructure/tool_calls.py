@@ -17,7 +17,8 @@ from app.domains.content_engine.infrastructure.tools import open_client
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.shared.json_types import JsonObject
 
-TIMEOUT_SECONDS = 60
+#: Long enough for a tool that reads a draft with a model.
+TIMEOUT_SECONDS = 180
 
 
 class ToolCallError(RuntimeError):
