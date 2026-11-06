@@ -8,6 +8,7 @@ import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from typing import Any
 
 import pytest
 from mcp import Client
@@ -24,6 +25,7 @@ from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineCo
 from app.domains.content_engine.infrastructure.engine import Engine, Request
 from app.domains.content_engine.infrastructure.live import LiveConversations
 from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
+from app.domains.content_engine.infrastructure.wiring import build_drafting_service
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError, text_of
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.content_engine.mcp.server import build_content_mcp
@@ -33,7 +35,6 @@ from tests.content_engine_support import (
     PLAN,
     TYPE,
     ScriptedWriter,
-    build_drafting_service,
     engine_over,
     part,
     seed_lesson,
@@ -121,7 +122,7 @@ async def _quiet(desk: CommentDesk, content_id: str) -> None:
     raise AssertionError("the desk never went quiet")
 
 
-async def _state(client: Client, content_id: str) -> JsonObject:
+async def _state(client: Client, content_id: str) -> dict[str, Any]:
     shown = await client.call_tool("conversation_state", {"content_id": content_id})
     state = json.loads(text_of(shown))
     assert isinstance(state, dict)
