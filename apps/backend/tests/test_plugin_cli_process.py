@@ -2,21 +2,23 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
-from collections.abc import AsyncGenerator
 from pathlib import Path
 
-import pytest_asyncio
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+from sqlalchemy import create_engine
+from sqlalchemy.engine import make_url
 
+from app.db.metadata import target_metadata
+from tests import session_database
+from tests.conftest import TEST_DATABASE_URL
 from tests.plugin_folder import write_plugin
 
 BACKEND = Path(__file__).resolve().parents[1]
 
 
-def _run(*arguments: str) -> subprocess.CompletedProcess[str]:
+def _run(database: str, *arguments: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, "-m", "app.domains.content.plugins", *arguments],
         cwd=BACKEND,
@@ -24,33 +26,23 @@ def _run(*arguments: str) -> subprocess.CompletedProcess[str]:
         text=True,
         timeout=120,
         check=False,
+        env={**os.environ, "DATABASE_URL": database},
     )
-
-
-@pytest_asyncio.fixture
-async def _cleaned_up(_test_engine: AsyncEngine) -> AsyncGenerator[None, None]:
-    """The process commits to the test database; remove what it wrote once the test is done."""
-    yield
-    cleared = (
-        ("content_plugins", "name", "cli-sync-check"),
-        ("content_specifications", "kind", "cli_sync_check"),
-        ("content_types", "slug", "cli-sync-check"),
-        ("content_skills", "slug", "checking-worked-answers"),
-    )
-    async with _test_engine.begin() as connection:
-        for table, column, value in cleared:
-            await connection.execute(
-                text(f"delete from {table} where {column} = :value"), {"value": value}
-            )
 
 
 def test_sync_installs_the_plugin_in_a_process_of_its_own_and_changes_nothing_the_second_time(
-    db: AsyncSession, tmp_path: Path, _cleaned_up: None
+    tmp_path: Path,
 ) -> None:
     plugin = write_plugin(tmp_path / "p", "cli-sync-check", "cli-sync-check")
-    first = _run("sync", str(plugin))
-    second = _run("sync", str(plugin))
-    listed = _run("list")
+    with session_database.scratch(TEST_DATABASE_URL, "cli") as database:
+        sync = make_url(database).set(drivername="mysql+pymysql")
+        engine = create_engine(sync)
+        target_metadata.create_all(engine)
+        engine.dispose()
+
+        first = _run(database, "sync", str(plugin))
+        second = _run(database, "sync", str(plugin))
+        listed = _run(database, "list")
 
     assert first.returncode == 0, first.stderr
     assert "installed, revision 1" in first.stdout

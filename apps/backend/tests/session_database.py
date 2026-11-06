@@ -23,7 +23,8 @@ from __future__ import annotations
 
 import os
 import re
-from contextlib import suppress
+from collections.abc import Iterator
+from contextlib import contextmanager, suppress
 
 import pymysql
 import pymysql.cursors
@@ -52,6 +53,8 @@ def claim(base: str) -> str:
     suite runnable and lets the DB-backed tests report the real error themselves.
     """
     url = make_url(base)
+    if url.database is None:
+        return base
     owned = f"{url.database}{_owner_suffix()}"
     try:
         with _server(url) as connection, connection.cursor() as cursor:
@@ -78,6 +81,24 @@ def release(claimed_url: str) -> None:
             cursor.execute(f"DROP DATABASE IF EXISTS `{url.database}`")
     except pymysql.err.OperationalError as exc:
         print(f"session_database: {url.database!r} left behind ({exc})")
+
+
+@contextmanager
+def scratch(claimed_url: str, label: str) -> Iterator[str]:
+    """An empty database beside the session's own, for a test that runs a process of its own.
+
+    The process commits, and a commit is not rolled back with the test's transaction.
+    """
+    url = make_url(claimed_url)
+    name = f"{url.database}_{label}"
+    with _server(url) as connection, connection.cursor() as cursor:
+        cursor.execute(f"DROP DATABASE IF EXISTS `{name}`")
+        cursor.execute(f"CREATE DATABASE `{name}`")
+    try:
+        yield url.set(database=name).render_as_string(hide_password=False)
+    finally:
+        with _server(url) as connection, connection.cursor() as cursor:
+            cursor.execute(f"DROP DATABASE IF EXISTS `{name}`")
 
 
 def _owner_suffix() -> str:
