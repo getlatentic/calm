@@ -47,6 +47,8 @@ class SessionContext:
     # this None; ``persist_plan_version`` requires it to be non-None — the P5.7
     # canonical lesson chain attaches every lesson_plan to a real lesson_period.
     lesson_period_id: uuid.UUID | None = None
+    #: The subtopic the lesson teaches, whose performance objectives are the lesson's curriculum.
+    subtopic_id: str = ""
 
 
 @dataclass

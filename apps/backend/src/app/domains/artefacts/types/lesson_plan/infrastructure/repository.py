@@ -18,6 +18,9 @@ from app.domains.artefacts.types.lesson_plan.domain.types import (
 )
 from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import GeneratedLessonPlan
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import SessionPlan
+from app.domains.artefacts.types.lesson_plan.infrastructure.curriculum_objectives import (
+    ensure_curriculum_objectives,
+)
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
     LessonPlan,
     PlanVersion,
@@ -335,6 +338,7 @@ async def _session_context_from_class_session(
 
     return SessionContext(
         session_id=session_row.session_id,
+        subtopic_id=session_row.subtopic_id,
         subject=session_row.subject,
         track=session_row.track,
         grade=session_row.grade,
@@ -479,6 +483,7 @@ async def _session_context_from_lesson_period(
     return SessionContext(
         session_id=str(day_row.id),
         lesson_period_id=day_row.id,
+        subtopic_id=day_row.subtopic_id or "",
         subject=subject_row.name,
         track="General",
         grade=grade_row.name,
@@ -636,6 +641,7 @@ async def persist_plan_version(
     # previously left a committed version with zero objective rows if the process died
     # between them, silently drifting the derived table from the canonical JSON.
     await db.flush()
+    await ensure_curriculum_objectives(db, session_context)
     await _sync_plan_version_objectives(
         db, plan_version_id=version_id, session_plan=strict_session_plan
     )

@@ -22,6 +22,7 @@ from app.domains.artefacts.types.lesson_plan.application.schemas import (
     SessionScope,
     ValidationScope,
 )
+from app.domains.artefacts.types.lesson_plan.domain.objective_ids import performance_objective_id
 from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
 from app.shared.json_types import JsonObject
 
@@ -98,7 +99,11 @@ class SessionContextPayloadBuilder:
         ]
         return [
             {
-                "curriculum_objective_id": f"cur_obj{index:02d}",
+                "curriculum_objective_id": (
+                    performance_objective_id(session_context.subtopic_id, index)
+                    if session_context.subtopic_id
+                    else f"cur_obj{index:02d}"
+                ),
                 "objective_text": objective,
                 "objective_order": index,
             }
