@@ -24,9 +24,6 @@ from app.domains.artefacts.types.lesson_plan.domain.plan_sections import (
     carry_figures,
     split_plan,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_service import (
-    SessionPlanValidatorService,
-)
 from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.domain.types import Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
@@ -172,7 +169,7 @@ async def test_only_a_students_activity_says_whether_it_sets_work() -> None:
         parts["lesson"], [ObjectiveSection(OBJECTIVE, OBJECTIVE_TEXT, parts[OBJECTIVE])]
     ).content
 
-    assert check_manual_plan(CONTEXT, plan, SessionPlanValidatorService(), strict=True).passes
+    assert check_manual_plan(CONTEXT, plan, strict=True).passes
     steps = plan["steps"]
     assert isinstance(steps, list) and isinstance(steps[0], dict)
     assert steps[0]["activities"] == [{"who": "teacher", "what": "Ask what 1/4 means."}]

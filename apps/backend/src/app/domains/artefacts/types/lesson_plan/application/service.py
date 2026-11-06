@@ -412,7 +412,7 @@ class LessonPlanApplicationService:
             )
             if not owns:
                 raise PlanNotOwnedByTeacherError(session_id)
-        check = check_manual_plan(session_context, session_plan_content, self._validator)
+        check = check_manual_plan(session_context, session_plan_content)
         if not check.passes:
             first = next(iter(check.issues))
             raise PlanValidationError({first: check.issues[first]})

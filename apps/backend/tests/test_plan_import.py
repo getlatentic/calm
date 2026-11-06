@@ -21,9 +21,6 @@ from app.domains.artefacts.types.lesson_plan.domain.plan_sections import (
     assemble_plan,
     issue_lines,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_service import (
-    SessionPlanValidatorService,
-)
 from app.domains.content_engine.infrastructure.documents import (
     DocumentUnreadableError,
     document_text,
@@ -105,7 +102,7 @@ class _SectionWriter:
 async def test_the_sections_make_a_plan_the_checks_pass() -> None:
     plan = _plan(SECTIONS)
 
-    assert check_manual_plan(CONTEXT, plan, SessionPlanValidatorService()).passes
+    assert check_manual_plan(CONTEXT, plan).passes
     steps = plan["steps"]
     assert isinstance(steps, list)
     assert [step["step_id"] for step in steps if isinstance(step, dict)] == [
@@ -139,7 +136,7 @@ async def test_a_check_s_finding_names_the_section_and_the_place_in_it() -> None
     concept = _as_concept()
     plan = assemble_plan(concept["lesson"], [ObjectiveSection(OBJECTIVE, "", concept[OBJECTIVE])])
 
-    issues = check_manual_plan(CONTEXT, plan.content, SessionPlanValidatorService()).issues
+    issues = check_manual_plan(CONTEXT, plan.content).issues
 
     assert (
         "the cur_obj01 part, at lesson_objectives.0.core_step: "
