@@ -384,5 +384,10 @@
   },
   "skills": [
     "drafting-lesson-plans"
-  ]
+  ],
+  "checks": {
+    "lpcg": [
+      "check_lesson_plan"
+    ]
+  }
 }

@@ -21,6 +21,7 @@ from app.domains.content_engine.application.draft_tools import DraftTools
 from app.domains.content_engine.application.drafting import DraftingService
 from app.domains.content_engine.application.lesson_note_destination import LessonNoteDestination
 from app.domains.content_engine.application.plan_destination import PlanDestination
+from app.domains.content_engine.application.plan_review import PLAN_CHECK_TOOL, PlanReview
 from app.domains.content_engine.application.plugin_tools import (
     plugin_tool_additions,
     plugin_tool_check,
@@ -48,12 +49,13 @@ from app.domains.content_engine.rules import RULES
 
 def build_draft_tools() -> DraftTools:
     reading = SecondReading(lambda: DspyItemReader(), ApprovedLessonNoteText())
+    plan = PlanReview(LessonPlanning())
     return DraftTools(
         SqlAlchemyDrafts(),
         SqlAlchemyLessons(),
         RULES,
         ADDERS,
-        {SECOND_READING_TOOL: reading.faults},
+        {SECOND_READING_TOOL: reading.faults, PLAN_CHECK_TOOL: plan.faults},
     )
 
 

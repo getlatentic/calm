@@ -87,7 +87,7 @@ The app calls the check tools in the order listed and stops at the first that fi
 
 - A link that is a path, such as `/mcp`, is the app's own MCP server. The app reaches it inside its own process, as itself, and the server lists checks, adds and files only. The app's server reads the draft, the approved note of each plan step, the lesson's objectives and the objective of each plan step from the shared database, and keeps its rules and limits with its code: `apps/backend/src/app/domains/content_engine/rules/`. A rule change is a change to that code.
 - A link that is an `https` URL is another system. The app reaches it over streamable HTTP, with the token of the environment variable that the server's `Authorization` header names in `mcp.json`. For now that system reads the draft from the same database, so it needs the same data.
-- The app's tools are `check_slide_deck`, `check_lesson_note`, `check_revision_note` and `check_class_test`. A caller other than the app reads only its own drafts.
+- The app's tools are `check_slide_deck`, `check_lesson_note`, `check_revision_note`, `check_class_test`, `check_lesson_plan` and `class_test_second_reading`. A caller other than the app reads only its own drafts.
 - A rule about wording belongs in `SKILL.md`.
 
 ## Adding tools

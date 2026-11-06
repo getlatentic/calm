@@ -13,8 +13,8 @@ from app.domains.content_engine.rules import Rule
 from app.shared.json_types import JsonObject, JsonValue
 from app.shared.session_plan_view import SessionPlanView
 
-#: Reads a stored draft with a model and answers its faults; the check tools that cost a call.
-Reading = Callable[[AsyncSession, Draft], Awaitable[list[str]]]
+#: Reviews a stored draft against more than the draft: the lesson in the database, or a model.
+Review = Callable[[AsyncSession, Draft], Awaitable[list[str]]]
 
 
 class DraftTools:
@@ -26,17 +26,17 @@ class DraftTools:
         lessons: Lessons,
         checks: Mapping[str, Rule],
         adders: Mapping[str, Adder],
-        readings: Mapping[str, Reading],
+        reviews: Mapping[str, Review],
     ) -> None:
         self._drafts = drafts
         self._lessons = lessons
         self._checks = checks
         self._adders = adders
-        self._readings = readings
+        self._reviews = reviews
 
     @property
     def check_tools(self) -> list[str]:
-        return sorted({*self._checks, *self._readings})
+        return sorted({*self._checks, *self._reviews})
 
     @property
     def add_tools(self) -> list[str]:
@@ -49,18 +49,18 @@ class DraftTools:
 
         ``only_by`` names the one person whose draft it may read; ``None`` reads any draft.
         """
-        rule, reading = self._checks.get(tool), self._readings.get(tool)
-        if rule is None and reading is None:
+        review = self._reviews.get(tool)
+        rule = self._checks.get(tool)
+        if review is None and rule is None:
             raise DraftError(f"there is no check {tool!r}")
         draft = await self._draft(db, draft_id, only_by)
-        if reading is not None:
-            return await reading(db, draft)
-        assert rule is not None
+        if review is not None:
+            return await review(db, draft)
         payload: JsonObject = {
             "draft": {"type": draft.type, "sections": draft.sections()},
             "source": await self._source(db, draft),
         }
-        return rule(payload)
+        return rule(payload) if rule is not None else []
 
     async def additions(
         self, db: AsyncSession, *, tool: str, draft_id: str, only_by: str | None

@@ -175,6 +175,7 @@ SHIPPED = PLUGIN.parent
         "revision-note-writer",
         "revision-note-learner-writer",
         "class-test-writer",
+        "lesson-plan-writer",
     ],
 )
 def test_each_shipped_writer_plugin_links_to_a_check_tool_the_apps_server_has(
