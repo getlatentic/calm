@@ -13,10 +13,10 @@ from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.domain.plugins import PluginRevision, PluginStatus
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
-from app.domains.content.plugins.reader import folder_digest, read_plugin
+from app.domains.content.plugins.reader import folder_digest
 from app.domains.content_engine.mcp.caller import as_the_app
 from tests.content_engine_support import PLAN, seed_lesson, server_over
-from tests.plugin_folder import rewrite, rewrite_artefact, write_plugin
+from tests.plugin_folder import read_plugin, rewrite, rewrite_artefact, write_plugin
 
 pytestmark = pytest.mark.asyncio
 

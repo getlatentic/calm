@@ -27,7 +27,7 @@ from app.domains.content.domain.types import Audience
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.wiring import build_content_service
-from app.domains.content.plugins.reader import folder_digest, read_plugin
+from app.domains.content.plugins.reader import folder_digest, read_plugins
 from app.domains.content_engine.application.content_destination import ContentDestination
 from app.domains.content_engine.application.drafting import DraftingService
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
@@ -52,7 +52,7 @@ from app.shared.llm_markup import reader_ready
 from app.shared.session_plan_view import SessionPlanView
 
 #: The plugin the engine writes lesson notes with when a run names no other.
-PLUGIN = Path(__file__).resolve().parents[4] / "plugins" / "lesson-note-engine"
+PLUGIN = Path(__file__).resolve().parents[4] / "plugins" / "lesson-note"
 
 
 def without_blocks(plan: SessionPlanView) -> SessionPlanView:
@@ -196,13 +196,16 @@ async def _register(db: AsyncSession, chosen: JsonObject) -> None:
 
 
 async def _install(db: AsyncSession, folder: Path) -> str:
-    """Install the plugin in ``folder``; the slug of the type it adds."""
-    plugin, problems = read_plugin(folder)
-    if plugin is None:
+    """Install the type the plugin in ``folder`` adds; its slug."""
+    plugins, problems = read_plugins(folder)
+    added = [plugin for plugin in plugins if plugin.definition is not None]
+    if not added:
         raise SystemExit("\n".join(str(problem) for problem in problems))
     installer = PluginInstaller(build_content_catalogue(), SqlAlchemyPlugins())
-    await installer.install(db, plugin, folder_digest(folder), "lesson-note-comparison")
-    return plugin.definition.slug
+    await installer.install(db, added[0], folder_digest(folder), "lesson-note-comparison")
+    definition = added[0].definition
+    assert definition is not None
+    return definition.slug
 
 
 async def engine_notes(

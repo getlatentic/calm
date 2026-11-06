@@ -10,6 +10,7 @@ from app.domains.content.plugins.problems import Problem
 
 _KEYS = frozenset(
     {
+        "name",
         "type",
         "implements",
         "label",
@@ -27,6 +28,9 @@ _KEYS = frozenset(
 
 @dataclass(frozen=True)
 class ArtefactFile:
+    #: What the plugin calls this artefact when it makes more than one; the plugin's own name
+    #: otherwise.
+    name: str | None
     #: The slug of the type the plugin adds; none when it implements a type instead.
     type: str | None
     #: The slug of the existing type the plugin adds a generator to.
@@ -111,8 +115,11 @@ def _artefact(file: str, record: dict[str, object]) -> tuple[ArtefactFile | None
     problems = [Problem(file, f"{key} is not a field here") for key in sorted(set(record) - _KEYS)]
     problems += _what_it_adds(file, record)
     text = {
-        field: _text(record.get(field)) for field in ("type", "implements", "label", "audience")
+        field: _text(record.get(field))
+        for field in ("name", "type", "implements", "label", "audience")
     }
+    if "name" in record and text["name"] is None:
+        problems.append(Problem(file, "name is a non-empty string"))
     skills, servers = _strings(record.get("skills", [])), _tools(record.get("servers", {}))
     checks, adds = _tools(record.get("checks", {})), _tools(record.get("adds", {}))
     files = _tools(record.get("files", {}))
@@ -140,6 +147,7 @@ def _artefact(file: str, record: dict[str, object]) -> tuple[ArtefactFile | None
     ):
         return None, problems
     return ArtefactFile(
+        name=text["name"],
         type=text["type"],
         implements=text["implements"],
         label=text["label"] or "",

@@ -16,7 +16,7 @@ from app.domains.content.plugins.artefact import ArtefactFile, read_artefact
 from app.domains.content.plugins.manifest import PluginManifest, read_manifest
 from app.domains.content.plugins.plugin import Plugin
 from app.domains.content.plugins.problems import Problem, Severity, errors_in
-from app.domains.content.plugins.servers import ListedTools, read_servers
+from app.domains.content.plugins.servers import ListedTools, read_servers, unused_servers
 from app.domains.content.skill_seed import references_of
 
 SKILLS_DIR = "skills"
@@ -60,16 +60,14 @@ def _unmentioned_references(where: str, skill: Skill) -> list[Problem]:
     ]
 
 
-def _skill(manifest: PluginManifest, folder: Path, name: str) -> tuple[Skill | None, list[Problem]]:
+def _skill(artefact_file: str, folder: Path, name: str) -> tuple[Skill | None, list[Problem]]:
     where = f"{SKILLS_DIR}/{name}/SKILL.md"
     if not _FOLDER.match(name):
-        return None, [
-            Problem(manifest.artefact_file, f"skills names a folder of lowercase words: {name!r}")
-        ]
+        return None, [Problem(artefact_file, f"skills names a folder of lowercase words: {name!r}")]
     path = folder / where
     if not path.is_file():
         return None, [
-            Problem(where, f"add SKILL.md for the skill {name} that {manifest.artefact_file} lists")
+            Problem(where, f"add SKILL.md for the skill {name} that {artefact_file} lists")
         ]
     text = path.read_text(encoding="utf-8")
     try:
@@ -82,25 +80,30 @@ def _skill(manifest: PluginManifest, folder: Path, name: str) -> tuple[Skill | N
 
 
 def _skills(
-    manifest: PluginManifest, folder: Path, listed: tuple[str, ...]
+    artefact_file: str, folder: Path, listed: tuple[str, ...]
 ) -> tuple[tuple[Skill, ...], list[Problem]]:
     found: list[Skill] = []
     problems: list[Problem] = []
     for name in listed:
-        skill, faults = _skill(manifest, folder, name)
+        skill, faults = _skill(artefact_file, folder, name)
         problems += faults
         if skill is not None:
             found.append(skill)
+    return tuple(found), problems
+
+
+def _unpinned_skills(folder: Path, artefacts: list[tuple[str, ArtefactFile]]) -> list[Problem]:
+    """A warning for each skill folder that no artefact of the plugin lists."""
+    listed = {name for _, artefact in artefacts for name in artefact.skills}
     present = {path.parent.name for path in (folder / SKILLS_DIR).glob("*/SKILL.md")}
-    problems += [
+    return [
         Problem(
             f"{SKILLS_DIR}/{name}",
-            f"is not listed in {manifest.artefact_file}, so no spec pins it",
+            "is listed in no artefact file, so no spec pins it",
             Severity.WARNING,
         )
-        for name in sorted(present - set(listed))
+        for name in sorted(present - listed)
     ]
-    return tuple(found), problems
 
 
 def _slug(artefact: ArtefactFile) -> str:
@@ -123,7 +126,7 @@ def _definition(artefact: ArtefactFile) -> ContentTypeDefinition | None:
 
 
 def _specification(
-    manifest: PluginManifest,
+    artefact_file: str,
     artefact: ArtefactFile,
     skills: tuple[Skill, ...],
     servers: tuple[McpServerRef, ...],
@@ -143,32 +146,78 @@ def _specification(
         if definition is not None:
             definition.check(spec)
     except (KeyError, TypeError, ValueError, SkillRefError) as error:
-        return None, None, [Problem(manifest.artefact_file, f"spec: {error}")]
+        return None, None, [Problem(artefact_file, f"spec: {error}")]
     return definition, spec, []
 
 
-def read_plugin(folder: Path) -> tuple[Plugin | None, list[Problem]]:
-    """The plugin in ``folder`` and every problem found; no plugin when one is an error."""
+def _names(
+    manifest: PluginManifest, artefacts: list[tuple[str, ArtefactFile]]
+) -> tuple[list[str], list[Problem]]:
+    """The name each artefact installs under: its own, or the plugin's when it is the only one."""
+    names = [artefact.name or manifest.name for _, artefact in artefacts]
+    problems = [
+        Problem(file, "name tells this artefact from the plugin's others")
+        for file, artefact in artefacts
+        if artefact.name is None and len(manifest.artefacts) > 1
+    ]
+    problems += [
+        Problem(file, f"name {name!r} is used by another artefact of the plugin")
+        for (file, _), name in zip(artefacts, names, strict=True)
+        if names.count(name) > 1
+    ]
+    return names, problems
+
+
+def _files_for(
+    files: dict[str, str], manifest: PluginManifest, own: ArtefactFile, own_file: str
+) -> dict[str, str]:
+    """The folder's files that one artefact uses: not another's skills, nor another's file."""
+    others = {path.removeprefix("./") for path in manifest.artefacts} - {own_file}
+    return {
+        path: text
+        for path, text in files.items()
+        if path not in others
+        and not (path.startswith(f"{SKILLS_DIR}/") and path.split("/")[1] not in own.skills)
+    }
+
+
+def read_plugins(folder: Path) -> tuple[list[Plugin], list[Problem]]:
+    """The plugins in ``folder``, one for each artefact, and every problem found.
+
+    No plugin is returned when any problem is an error: a folder installs whole or not at all.
+    """
     manifest, problems = read_manifest(folder)
     if manifest is None:
-        return None, problems
-    artefact, more = read_artefact(folder, manifest.artefact)
-    problems += more
-    if artefact is None:
-        return None, problems
-    skills, more = _skills(manifest, folder, artefact.skills)
-    servers, faults = read_servers(
-        folder,
-        ListedTools(artefact.servers, artefact.checks, artefact.adds, artefact.files),
-        manifest.artefact_file,
-    )
-    problems += more + faults
-    definition, spec, faults = _specification(manifest, artefact, skills, servers)
-    files, more = read_files(folder)
-    problems += faults + more
-    if errors_in(problems) or spec is None:
-        return None, problems
-    return Plugin(manifest, definition, artefact.implements, spec, skills, servers, files), problems
+        return [], problems
+    artefacts: list[tuple[str, ArtefactFile]] = []
+    for path in manifest.artefacts:
+        artefact, more = read_artefact(folder, path)
+        problems += more
+        if artefact is not None:
+            artefacts.append((path.removeprefix("./"), artefact))
+    names, more = _names(manifest, artefacts)
+    files, faults = read_files(folder)
+    problems += more + faults + _unpinned_skills(folder, artefacts)
+    plugins: list[Plugin] = []
+    for (file, artefact), name in zip(artefacts, names, strict=True):
+        skills, more = _skills(file, folder, artefact.skills)
+        servers, faults = read_servers(
+            folder,
+            ListedTools(artefact.servers, artefact.checks, artefact.adds, artefact.files),
+            file,
+        )
+        definition, spec, found = _specification(file, artefact, skills, servers)
+        problems += more + faults + found
+        if spec is not None:
+            own = _files_for(files, manifest, artefact, file)
+            plugins.append(
+                Plugin(manifest, name, definition, artefact.implements, spec, skills, servers, own)
+            )
+    linked = {server.name for plugin in plugins for server in plugin.servers}
+    problems = list(dict.fromkeys([*problems, *unused_servers(folder, linked)]))
+    if errors_in(problems) or len(plugins) != len(manifest.artefacts):
+        return [], problems
+    return plugins, problems
 
 
 def _plugin_paths(folder: Path) -> list[Path]:

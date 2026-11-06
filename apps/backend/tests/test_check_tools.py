@@ -17,7 +17,7 @@ from app.domains.artefacts.core.domain.mcp_refs import McpServerRef
 from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
-from app.domains.content.plugins.reader import folder_digest, read_plugin
+from app.domains.content.plugins.reader import folder_digest
 from app.domains.content_engine.additions import ADDERS
 from app.domains.content_engine.application.plugin_tools import (
     ToolAnswerError,
@@ -30,6 +30,7 @@ from app.domains.content_engine.infrastructure.wiring import build_draft_tools
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.shared.json_types import JsonObject
 from tests.content_engine_support import PLAN, seed_lesson, server_over
+from tests.plugin_folder import read_plugin
 from tests.test_slide_deck_plugin import PLUGIN, SLIDE, _installed
 
 
@@ -168,20 +169,20 @@ SHIPPED = PLUGIN.parent
 
 
 @pytest.mark.parametrize(
-    "folder",
+    ("folder", "artefact"),
     [
-        "slide-deck",
-        "lesson-note-writer",
-        "revision-note-writer",
-        "revision-note-learner-writer",
-        "class-test-writer",
-        "lesson-plan-writer",
+        ("slide-deck", "slide-deck"),
+        ("lesson-note", "lesson-note-writer"),
+        ("revision-note", "revision-note-writer"),
+        ("revision-note", "revision-note-learner-writer"),
+        ("class-test", "class-test-writer"),
+        ("lesson-plan", "lesson-plan-writer"),
     ],
 )
-def test_each_shipped_writer_plugin_links_to_a_check_tool_the_apps_server_has(
-    folder: str,
+def test_each_shipped_writer_links_to_a_check_tool_the_apps_server_has(
+    folder: str, artefact: str
 ) -> None:
-    plugin, problems = read_plugin(SHIPPED / folder)
+    plugin, problems = read_plugin(SHIPPED / folder, artefact)
 
     assert plugin is not None and problems == []
     (ref,) = plugin.servers
@@ -196,8 +197,8 @@ async def test_a_writer_plugin_that_implements_a_type_binds_its_checks_to_the_sp
     db: AsyncSession,
 ) -> None:
     await seed_lesson(db)
-    folder = SHIPPED / "lesson-note-writer"
-    plugin, _ = read_plugin(folder)
+    folder = SHIPPED / "lesson-note"
+    plugin, _ = read_plugin(folder, "lesson-note-writer")
     assert plugin is not None
     catalogue = build_content_catalogue()
     await PluginInstaller(catalogue, SqlAlchemyPlugins()).install(

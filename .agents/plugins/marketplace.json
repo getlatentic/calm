@@ -17,10 +17,10 @@
       "category": "Productivity"
     },
     {
-      "name": "lesson-plan-engine",
+      "name": "lesson-plan",
       "source": {
         "source": "local",
-        "path": "./plugins/lesson-plan-engine"
+        "path": "./plugins/lesson-plan"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -29,10 +29,10 @@
       "category": "Productivity"
     },
     {
-      "name": "lesson-note-engine",
+      "name": "lesson-note",
       "source": {
         "source": "local",
-        "path": "./plugins/lesson-note-engine"
+        "path": "./plugins/lesson-note"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -41,10 +41,10 @@
       "category": "Productivity"
     },
     {
-      "name": "class-test-engine",
+      "name": "class-test",
       "source": {
         "source": "local",
-        "path": "./plugins/class-test-engine"
+        "path": "./plugins/class-test"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -53,10 +53,10 @@
       "category": "Productivity"
     },
     {
-      "name": "revision-note-engine",
+      "name": "revision-note",
       "source": {
         "source": "local",
-        "path": "./plugins/revision-note-engine"
+        "path": "./plugins/revision-note"
       },
       "policy": {
         "installation": "AVAILABLE",

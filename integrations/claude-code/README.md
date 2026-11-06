@@ -15,10 +15,10 @@ A teacher can write and revise lesson content from Claude Code. Claude supplies 
    first one:
 
    ```bash
-   claude plugin install lesson-plan-engine@plan-to-tutor
-   claude plugin install lesson-note-engine@plan-to-tutor
-   claude plugin install class-test-engine@plan-to-tutor
-   claude plugin install revision-note-engine@plan-to-tutor
+   claude plugin install lesson-plan@plan-to-tutor
+   claude plugin install lesson-note@plan-to-tutor
+   claude plugin install class-test@plan-to-tutor
+   claude plugin install revision-note@plan-to-tutor
    claude plugin install slide-deck@plan-to-tutor
    ```
 
@@ -48,9 +48,10 @@ claude --plugin-dir plugins/slide-deck --plugin-dir integrations/codex/lpcg
 
 | Path | Holds |
 | --- | --- |
-| `.claude-plugin/marketplace.json` | The marketplace: the six plugins below. |
+| `.claude-plugin/marketplace.json` | The marketplace: the six plugins below, with each one's description and dependencies. |
 | `integrations/codex/lpcg/` | `lpcg`: the workflow skill and `.mcp.json`, the connection to the server. |
-| `plugins/<type>/.claude-plugin/plugin.json` | The manifest of each type plugin, which depends on `lpcg`. |
+| `plugins/<type>/` | One plugin for each type, with its skills. It depends on `lpcg`. |
 
-`plugin.json` and `.claude-plugin/plugin.json` of a plugin say the same name, version and
-description; `tests/test_claude_code_plugins.py` fails when they differ.
+A plugin has one manifest, `plugin.json`. Claude Code needs no manifest of its own, so the marketplace
+holds what only Claude Code reads. `tests/test_claude_code_plugins.py` fails when a plugin gains a
+second manifest or its description differs from the marketplace's.

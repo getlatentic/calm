@@ -14,9 +14,9 @@ from app.domains.content.domain.plugins import PluginRevision, PluginStatus
 from app.domains.content.domain.types import BuiltIn, Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
-from app.domains.content.plugins.reader import folder_digest, read_plugin
+from app.domains.content.plugins.reader import folder_digest
 from tests.content_engine_support import PARTS, seed_lesson
-from tests.plugin_folder import implementing_plan, rewrite_artefact, write_plugin
+from tests.plugin_folder import implementing_plan, read_plugin, rewrite_artefact, write_plugin
 
 pytestmark = pytest.mark.asyncio
 

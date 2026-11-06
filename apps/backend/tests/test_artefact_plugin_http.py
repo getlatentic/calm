@@ -46,11 +46,11 @@ async def test_a_researcher_installs_updates_and_removes_a_plugin(
     removed = await client.delete("/content/plugins/lesson-tools")
 
     assert installed.status_code == 201, installed.text
-    assert installed.json()["type"] == TYPE
+    assert installed.json()[0]["type"] == TYPE
     assert [p["name"] for p in listed.json()] == ["lesson-tools"]
     assert TYPE in [t["type"] for t in types.json()]
     assert again.status_code == 409
-    assert (updated.json()["revision"], updated.json()["spec_revision"]) == (2, 2)
+    assert (updated.json()[0]["revision"], updated.json()[0]["spec_revision"]) == (2, 2)
     assert removed.json()["status"] == "removed"
     retired = {t["type"]: t["retired"] for t in (await client.get("/content/types")).json()}
     assert retired[TYPE] is True and retired["lesson-note"] is False
@@ -126,5 +126,5 @@ async def test_a_plugin_that_ships_with_the_app_is_listed_as_system_and_the_api_
     for refused in (refused_install, refused_update, refused_removal):
         assert refused.status_code == 409
         assert "plugin_ships_with_the_app" in refused.text
-    assert installed.status_code == 201 and installed.json()["system"] is False
+    assert installed.status_code == 201 and installed.json()[0]["system"] is False
     assert {p["name"]: p["system"] for p in listed.json()} == {"other-tools": False}

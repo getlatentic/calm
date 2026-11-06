@@ -9,6 +9,9 @@ from typing import Any
 
 from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.content.plugins.manifest import NAMESPACE
+from app.domains.content.plugins.plugin import Plugin
+from app.domains.content.plugins.problems import Problem
+from app.domains.content.plugins.reader import read_plugins
 from app.domains.content.plugins.standard import MCP_SCHEMA, PLUGIN_SCHEMA
 from tests.content_engine_support import PARTS
 
@@ -21,6 +24,12 @@ Work every example line by line.
 
 
 ARTEFACT_PATH = f"./{NAMESPACE}/artefact.json"
+
+
+def read_plugin(folder: Path, name: str | None = None) -> tuple[Plugin | None, list[Problem]]:
+    """One artefact of the folder, the named one or else the first; none when it is refused."""
+    plugins, problems = read_plugins(folder)
+    return next((plugin for plugin in plugins if name in (None, plugin.name)), None), problems
 
 
 def artefact_record(type_slug: str = "worked-examples") -> dict[str, object]:
@@ -60,7 +69,7 @@ def write_plugin(
         "name": name,
         "version": "1.0.0",
         "description": "x",
-        "extensions": {NAMESPACE: {"artefact": ARTEFACT_PATH}},
+        "extensions": {NAMESPACE: {"artefacts": [ARTEFACT_PATH]}},
     }
     (folder / "plugin.json").write_text(json.dumps(manifest))
     artefact = folder / ARTEFACT_PATH.removeprefix("./")
@@ -80,9 +89,12 @@ def rewrite(path: Path, change: Callable[[dict[str, Any]], None]) -> None:
     path.write_text(json.dumps(record))
 
 
-def rewrite_artefact(folder: Path, change: Callable[[dict[str, Any]], None]) -> None:
-    """Edit the plugin's artefact file."""
-    rewrite(folder / ARTEFACT_PATH.removeprefix("./"), change)
+def rewrite_artefact(
+    folder: Path, change: Callable[[dict[str, Any]], None], name: str | None = None
+) -> None:
+    """Edit the plugin's artefact file: the one of the named artefact, else the only one."""
+    path = ARTEFACT_PATH if name is None else f"./{NAMESPACE}/{name}.json"
+    rewrite(folder / path.removeprefix("./"), change)
 
 
 SPEC_FIELDS = (

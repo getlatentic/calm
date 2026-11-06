@@ -21,19 +21,20 @@ from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.review import LifecycleApprover
 from app.domains.content.infrastructure.wiring import content_kinds
-from app.domains.content.plugins.reader import folder_digest, read_plugin
+from app.domains.content.plugins.reader import folder_digest
 from app.domains.content_engine.infrastructure.engine import EngineIncompleteError, Request
 from app.domains.content_engine.infrastructure.wiring import build_drafting_service
 from tests.content_engine_support import PLAN, ScriptedWriter, engine_over, seed_lesson
+from tests.plugin_folder import read_plugin
 from tests.test_content_api import _Generator, _Revisions
 
-WRITER = Path(__file__).parents[3] / "plugins" / "lesson-note-writer"
+WRITER = Path(__file__).parents[3] / "plugins" / "lesson-note"
 NOTE = BuiltIn.LESSON_NOTE.value
 
 
 async def _installed(db: AsyncSession) -> None:
     await seed_lesson(db)
-    plugin, problems = read_plugin(WRITER)
+    plugin, problems = read_plugin(WRITER, "lesson-note-writer")
     assert plugin is not None, problems
     await PluginInstaller(build_content_catalogue(), SqlAlchemyPlugins()).install(
         db, plugin, folder_digest(WRITER), "Researcher"
@@ -148,7 +149,7 @@ async def test_generation_goes_to_the_engine_when_a_plugin_is_the_default(
 
 
 def test_a_part_is_set_down_as_headed_markdown_in_the_specs_order() -> None:
-    plugin, _ = read_plugin(WRITER)
+    plugin, _ = read_plugin(WRITER, "lesson-note-writer")
     assert plugin is not None and plugin.spec.parts is not None
     part = {
         "worked_examples": [

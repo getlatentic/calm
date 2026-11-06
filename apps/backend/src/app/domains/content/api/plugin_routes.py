@@ -16,7 +16,7 @@ from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.plugins.problems import PluginError
 from app.domains.content.plugins.shipped import shipped_names
-from app.domains.content.plugins.upload import plugin_from_files
+from app.domains.content.plugins.upload import plugins_from_files
 from app.shared.auth import Actor
 from app.shared.authz import requires
 from app.shared.schema_base import StrictRequest
@@ -82,41 +82,46 @@ async def list_plugins(
     return [PluginResponse.of(plugin) for plugin in await _installer().installed(db)]
 
 
-@router.post("", response_model=PluginResponse, status_code=201)
+@router.post("", response_model=list[PluginResponse], status_code=201)
 async def install_plugin(
     body: PluginFiles,
     actor: Actor = Depends(requires(obj="content_type:*", act="revise")),
     db: AsyncSession = Depends(get_db),
-) -> PluginResponse:
-    """Register the plugin's content type, with its skills and servers."""
+) -> list[PluginResponse]:
+    """Register each content type or generator the folder makes, with its skills and servers."""
     try:
-        plugin, digest = plugin_from_files(body.files)
-        _refuse_shipped(plugin.manifest.name)
-        installed = await _installer().install(db, plugin, digest, actor.display_name)
+        plugins, digest = plugins_from_files(body.files)
+        for plugin in plugins:
+            _refuse_shipped(plugin.name)
+        installed = [
+            await _installer().install(db, plugin, digest, actor.display_name) for plugin in plugins
+        ]
     except (ContentError, PluginError) as error:
         _raise(error)
     await db.commit()
-    return PluginResponse.of(installed)
+    return [PluginResponse.of(plugin) for plugin in installed]
 
 
-@router.put("/{name}", response_model=PluginResponse)
+@router.put("/{name}", response_model=list[PluginResponse])
 async def update_plugin(
     name: str,
     body: PluginFiles,
     actor: Actor = Depends(requires(obj="content_type:*", act="revise")),
     db: AsyncSession = Depends(get_db),
-) -> PluginResponse:
-    """Store what changed in an installed plugin."""
+) -> list[PluginResponse]:
+    """Store what changed in the folder's artefacts; ``name`` is one of them."""
     try:
         _refuse_shipped(name)
-        plugin, digest = plugin_from_files(body.files)
-        if plugin.manifest.name != name:
+        plugins, digest = plugins_from_files(body.files)
+        if name not in {plugin.name for plugin in plugins}:
             raise ContentError(422, f"plugin_name_differs:{name}")
-        updated = await _installer().update(db, plugin, digest, actor.display_name)
+        updated = [
+            await _installer().update(db, plugin, digest, actor.display_name) for plugin in plugins
+        ]
     except (ContentError, PluginError) as error:
         _raise(error)
     await db.commit()
-    return PluginResponse.of(updated)
+    return [PluginResponse.of(plugin) for plugin in updated]
 
 
 @router.delete("/{name}", response_model=PluginResponse)

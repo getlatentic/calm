@@ -51,7 +51,6 @@ from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.infrastructure import generators
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
-from app.domains.content.plugins.reader import read_plugin
 from app.domains.teaching.models.syllabus import LessonPeriod
 from app.infra.jobs.models import Job
 from app.main import app
@@ -59,7 +58,7 @@ from app.shared import authz
 from app.shared.auth import Actor, get_actor
 from migrations.data.casbin_policy_seed import _CAPABILITY_POLICIES
 from migrations.data.content_registry_seed import seed_content_registry
-from tests.plugin_folder import implementing_plan
+from tests.plugin_folder import implementing_plan, read_plugin
 from tests.queued_jobs import run_queued_job
 
 PLAN = "LPV-HTTP-1"

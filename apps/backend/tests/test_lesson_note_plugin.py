@@ -12,7 +12,7 @@ from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
-from app.domains.content.plugins.reader import folder_digest, read_plugin
+from app.domains.content.plugins.reader import folder_digest
 from app.domains.content_engine.infrastructure.engine import Request
 from app.domains.content_engine.infrastructure.harness.workspace import (
     SKILLS_DIR,
@@ -28,12 +28,13 @@ from tests.content_engine_support import (
     seed_lesson,
     server_over,
 )
+from tests.plugin_folder import read_plugin
 
 SKILLS = ["create-lesson-note"]
 
 
 def test_the_lesson_note_plugin_is_valid_and_writes_notes_in_four_parts_with_one_skill() -> None:
-    plugin, problems = read_plugin(PLUGIN)
+    plugin, problems = read_plugin(PLUGIN, "lesson-note-engine")
 
     assert problems == []
     assert plugin is not None
@@ -60,7 +61,7 @@ def test_the_lesson_note_plugin_is_valid_and_writes_notes_in_four_parts_with_one
 @pytest.mark.asyncio
 async def test_installed_it_builds_a_draft_that_is_saved_as_content(db: AsyncSession) -> None:
     await seed_lesson(db)
-    plugin, _ = read_plugin(PLUGIN)
+    plugin, _ = read_plugin(PLUGIN, "lesson-note-engine")
     assert plugin is not None
     installer = PluginInstaller(build_content_catalogue(), SqlAlchemyPlugins())
     await installer.install(db, plugin, folder_digest(PLUGIN), "Researcher")
@@ -84,7 +85,7 @@ async def test_installed_its_skills_are_copied_into_a_harness_workspace_as_the_p
     db: AsyncSession, tmp_path: Path
 ) -> None:
     await seed_lesson(db)
-    plugin, _ = read_plugin(PLUGIN)
+    plugin, _ = read_plugin(PLUGIN, "lesson-note-engine")
     assert plugin is not None
     installer = PluginInstaller(build_content_catalogue(), SqlAlchemyPlugins())
     await installer.install(db, plugin, folder_digest(PLUGIN), "Researcher")
@@ -101,6 +102,8 @@ async def test_installed_its_skills_are_copied_into_a_harness_workspace_as_the_p
 
     source = PLUGIN / "skills"
     copied = workspace / SKILLS_DIR
-    files = sorted(p.relative_to(source) for p in source.rglob("*") if p.is_file())
+    files = sorted(
+        p.relative_to(source) for p in (source / "create-lesson-note").rglob("*") if p.is_file()
+    )
     assert sorted(p.relative_to(copied) for p in copied.rglob("*") if p.is_file()) == files
     assert all((copied / f).read_bytes() == (source / f).read_bytes() for f in files)

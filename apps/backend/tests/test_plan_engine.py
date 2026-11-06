@@ -28,7 +28,6 @@ from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.domain.types import Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
-from app.domains.content.plugins.reader import read_plugin
 from app.domains.content_engine.infrastructure.engine import (
     Engine,
     EngineIncompleteError,
@@ -49,10 +48,11 @@ from tests.plan_import_support import (
     seed_types,
 )
 from tests.plugin_folder import implementing_plan as _implementing
+from tests.plugin_folder import read_plugin
 
 pytestmark = pytest.mark.asyncio
 PLAN_SLUG = "lesson-plan"
-WRITER = Path(__file__).parents[3] / "plugins" / "lesson-plan-writer"
+WRITER = Path(__file__).parents[3] / "plugins" / "lesson-plan"
 OBJECTIVE = "cur_obj01"
 OBJECTIVE_TEXT = "add fractions with a common denominator"
 
@@ -352,7 +352,7 @@ async def test_the_shipped_plugin_writes_the_plan_to_the_apps_own_spec(db: Async
     await seed_types(db)
     catalogue = build_content_catalogue()
     own = await catalogue.current(db, PLAN_SLUG)
-    plugin, problems = read_plugin(WRITER)
+    plugin, problems = read_plugin(WRITER, "lesson-plan-writer")
     assert plugin is not None, problems
     installed = await PluginInstaller(catalogue, SqlAlchemyPlugins()).install(
         db, plugin, "digest", "Researcher"
