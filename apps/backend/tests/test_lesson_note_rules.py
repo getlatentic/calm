@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from lesson_note_rules.across_steps import repeated_questions
-from lesson_note_rules.review import review
-from lesson_note_rules.rounding_taught import rounding_taught
-
+from app.domains.content_engine.rules.lesson_note.across_steps import repeated_questions
+from app.domains.content_engine.rules.lesson_note.review import review
+from app.domains.content_engine.rules.lesson_note.rounding_taught import rounding_taught
 from app.shared.json_types import JsonObject
 
 

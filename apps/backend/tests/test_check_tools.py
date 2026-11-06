@@ -1,0 +1,182 @@
+"""A plugin links to the app's MCP server, and the app calls the check tools it lists."""
+
+from __future__ import annotations
+
+import json
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+from mcp import Client
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.artefacts.core.domain.mcp_refs import McpServerRef
+from app.domains.content.application.plugins import PluginInstaller
+from app.domains.content.infrastructure.catalogue import build_content_catalogue
+from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
+from app.domains.content.plugins.reader import folder_digest, read_plugin
+from app.domains.content_engine.application.plugin_checks import plugin_tool_check
+from app.domains.content_engine.mcp.caller import as_the_app
+from app.domains.content_engine.rules import RULES
+from app.shared.json_types import JsonObject
+from tests.content_engine_support import PLAN, seed_lesson, server_over
+from tests.test_slide_deck_plugin import PLUGIN, SLIDE
+
+
+class _Catalogue:
+    def __init__(self, *refs: McpServerRef) -> None:
+        self._refs = refs
+
+    async def revision(self, db: AsyncSession, slug: str, revision: int) -> Any:
+        return SimpleNamespace(mcp=self._refs)
+
+
+def _draft() -> Any:
+    return SimpleNamespace(type="slide-deck", spec_revision=3, draft_id="D-1")
+
+
+@pytest.mark.asyncio
+async def test_every_check_tool_the_spec_lists_is_called_with_the_drafts_id() -> None:
+    seen: list[tuple[str, str, JsonObject]] = []
+
+    async def call(ref: McpServerRef, tool: str, arguments: JsonObject) -> list[str]:
+        seen.append((ref.name, tool, arguments))
+        return [f"fault of {tool}"]
+
+    own = McpServerRef("lpcg", "/mcp", (), checks=("check_a", "check_b"))
+    elsewhere = McpServerRef("other", "https://checks.example.org/mcp", ("read",), checks=("c",))
+    check = plugin_tool_check(_Catalogue(own, elsewhere), call)  # type: ignore[arg-type]
+
+    faults = await check(None, _draft())  # type: ignore[arg-type]
+
+    assert faults == ["fault of check_a", "fault of check_b", "fault of c"]
+    assert seen == [
+        ("lpcg", "check_a", {"draft_id": "D-1"}),
+        ("lpcg", "check_b", {"draft_id": "D-1"}),
+        ("other", "c", {"draft_id": "D-1"}),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_a_spec_that_lists_no_check_has_no_faults() -> None:
+    async def call(ref: McpServerRef, tool: str, arguments: JsonObject) -> list[str]:
+        raise AssertionError("nothing to call")
+
+    only_writer_tools = McpServerRef("other", "https://checks.example.org/mcp", ("read",))
+
+    check = plugin_tool_check(_Catalogue(only_writer_tools), call)  # type: ignore[arg-type]
+
+    assert await check(None, _draft()) == []  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("record", "told"),
+    [
+        ({"server": "lpcg", "url": "/mcp", "tools": ["x"]}, "lists checks only"),
+        ({"server": "lpcg", "url": "/mcp", "tools": [], "secret": "TOKEN"}, "lists checks only"),
+        ({"server": "lpcg", "url": "/../mcp", "tools": [], "checks": ["c"]}, "lists checks only"),
+        ({"server": "lpcg", "url": "/mcp", "tools": []}, "list each tool"),
+        ({"server": "s", "url": "http://example.org/mcp", "checks": ["c"]}, "reached over https"),
+    ],
+)
+def test_a_link_to_a_server_is_refused_when_it_is_unsafe_or_lists_no_tool(
+    record: JsonObject, told: str
+) -> None:
+    with pytest.raises(ValueError, match=told):
+        McpServerRef.from_record(record)
+
+
+def test_a_link_that_is_a_path_is_the_apps_own_server_and_keeps_its_checks() -> None:
+    ref = McpServerRef.from_record({"server": "lpcg", "url": "/mcp", "checks": ["check_a"]})
+
+    assert ref.own and ref.checks == ("check_a",)
+    assert McpServerRef.from_record(ref.to_record()) == ref
+
+
+async def _started_deck(client: Client, title: str) -> str:
+    started = await client.call_tool("start_draft", {"type": "slide-deck", "plan_version_id": PLAN})
+    assert started.structured_content is not None
+    draft_id = str(started.structured_content["draft_id"])
+    for unit in ("s1", "s2"):
+        part = {"slides": [{**SLIDE, "title": title}]}
+        added = await client.call_tool(
+            "add_part", {"draft_id": draft_id, "unit_id": unit, "part": part}
+        )
+        assert not added.is_error
+    return draft_id
+
+
+@pytest.mark.asyncio
+async def test_the_check_tool_of_the_apps_server_answers_the_faults_of_a_stored_draft(
+    db: AsyncSession,
+) -> None:
+    await seed_lesson(db)
+    plugin, _ = read_plugin(PLUGIN)
+    assert plugin is not None
+    await PluginInstaller(build_content_catalogue(), SqlAlchemyPlugins()).install(
+        db, plugin, folder_digest(PLUGIN), "Researcher"
+    )
+
+    with as_the_app():
+        async with Client(server_over(db)) as client:
+            draft_id = await _started_deck(client, " ".join(["word"] * 11))
+            answered = await client.call_tool("check_slide_deck", {"draft_id": draft_id})
+
+    assert answered.structured_content is not None
+    assert [f.split(":")[0] for f in answered.structured_content["faults"]] == ["s1", "s2"]
+    assert all("the title runs past 10" in f for f in answered.structured_content["faults"])
+
+
+@pytest.mark.asyncio
+async def test_the_check_tool_refuses_a_draft_that_is_not_there(db: AsyncSession) -> None:
+    with as_the_app():
+        async with Client(server_over(db)) as client:
+            answered = await client.call_tool("check_slide_deck", {"draft_id": "D-missing"})
+
+    assert answered.is_error
+    assert "there is no draft" in json.dumps([c.model_dump() for c in answered.content])
+
+
+SHIPPED = PLUGIN.parent
+
+
+@pytest.mark.parametrize(
+    "folder",
+    [
+        "slide-deck",
+        "lesson-note-writer",
+        "revision-note-writer",
+        "revision-note-learner-writer",
+        "class-test-writer",
+    ],
+)
+def test_each_shipped_writer_plugin_links_to_a_check_tool_the_apps_server_has(
+    folder: str,
+) -> None:
+    plugin, problems = read_plugin(SHIPPED / folder)
+
+    assert plugin is not None and problems == []
+    (ref,) = plugin.servers
+    assert ref.own and ref.url == "/mcp"
+    assert set(ref.checks) <= set(RULES) and ref.checks
+
+
+@pytest.mark.asyncio
+async def test_a_writer_plugin_that_implements_a_type_binds_its_checks_to_the_spec_it_adds(
+    db: AsyncSession,
+) -> None:
+    await seed_lesson(db)
+    folder = SHIPPED / "lesson-note-writer"
+    plugin, _ = read_plugin(folder)
+    assert plugin is not None
+    catalogue = build_content_catalogue()
+    await PluginInstaller(catalogue, SqlAlchemyPlugins()).install(
+        db, plugin, folder_digest(folder), "Researcher"
+    )
+
+    generators = await catalogue.generators_of(db, await catalogue.type(db, "lesson-note"))
+    binding = next(g for g in generators if g.ref == "lesson-note-writer")
+    assert binding.spec_revision is not None
+    spec = await catalogue.revision(db, "lesson-note", binding.spec_revision)
+
+    assert [(ref.name, ref.checks) for ref in spec.mcp] == [("lpcg", ("check_lesson_note",))]

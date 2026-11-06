@@ -104,7 +104,4 @@ keep the rest as it is, and send the part again.
 
 ## Check before you submit
 
-`scripts/check.py` finds the faults of a draft that a program can check: a section with too short an explanation, too few worked examples or practice questions, a practice question repeated or copied from a worked example, a false rule for comparing sizes, a wrong rounding, and a second thought left in the text. Where you can
-run commands, give it the draft on standard input (the shape is in the script's header) and mend
-what it reports. The app runs the same script when you submit, so a draft that fails it is sent
-back.
+Once every part is written, the app checks the draft for the faults that a program can check: a section with too short an explanation, too few worked examples or practice questions, a practice question repeated or copied from a worked example, a false rule for comparing sizes, a wrong rounding, and a second thought left in the text. The faults come back in the result of the last part you add, and again if you submit; a draft that has any is not saved, so mend each with `revise_part`.

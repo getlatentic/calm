@@ -216,7 +216,7 @@ def _learner_level_spec(folder: Path) -> None:
         (
             _tools_not_listed,
             "com.tosinamuda.lpcg/artefact.json",
-            "servers lists the tools of maths",
+            "servers or checks lists the tools of maths",
         ),
         (_server_not_in_mcp_json, "com.tosinamuda.lpcg/artefact.json", "other"),
         (_spec_without_parts, "com.tosinamuda.lpcg/artefact.json", "spec:"),

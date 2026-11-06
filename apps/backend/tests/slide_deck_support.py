@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from slide_rules.deck import Deck
-from slide_rules.json_types import JsonObject
+from app.domains.content_engine.rules.slide_deck.deck import Deck
+from app.shared.json_types import JsonObject
 
 NOTES = "Ask the class, wait for answers, and note anyone who forgets to round."
 

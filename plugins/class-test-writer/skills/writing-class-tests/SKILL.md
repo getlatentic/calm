@@ -63,7 +63,4 @@ The lesson is the approved lesson note, or the plan's steps when the note is not
 
 ## Check before you submit
 
-`scripts/check.py` finds the faults of a draft that a program can check: a question whose options repeat or whose key is not one of A to D, a stem that leaves out the numbers it asks about, a wrong option without a snake_case misconception code, two questions with one stem, and an objective that names a size no question reaches. Where you can
-run commands, give it the draft on standard input (the shape is in the script's header) and mend
-what it reports. The app runs the same script when you submit, so a draft that fails it is sent
-back.
+Once every part is written, the app checks the draft for the faults that a program can check: a question whose options repeat or whose key is not one of A to D, a stem that leaves out the numbers it asks about, a wrong option without a snake_case misconception code, two questions with one stem, and an objective that names a size no question reaches. The faults come back in the result of the last part you add, and again if you submit; a draft that has any is not saved, so mend each with `revise_part`.

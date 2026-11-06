@@ -3,25 +3,25 @@
 from __future__ import annotations
 
 import pytest
-from slide_rules.coverage import (
+
+from app.domains.content_engine.rules.slide_deck.coverage import (
     uncovered_examples,
     worked_problems,
 )
-from slide_rules.evaluation_drawings import (
+from app.domains.content_engine.rules.slide_deck.evaluation_drawings import (
     revealing_drawings,
 )
-from slide_rules.pictures import unpictured_rounding
-from slide_rules.problem_numbers import holds
-from slide_rules.question_coverage import (
+from app.domains.content_engine.rules.slide_deck.pictures import unpictured_rounding
+from app.domains.content_engine.rules.slide_deck.problem_numbers import holds
+from app.domains.content_engine.rules.slide_deck.question_coverage import (
     note_questions,
     uncovered_questions,
 )
-from slide_rules.questions import evaluation_slide_issues
-from slide_rules.review import (
+from app.domains.content_engine.rules.slide_deck.questions import evaluation_slide_issues
+from app.domains.content_engine.rules.slide_deck.review import (
     review,
     slide_deck_issues,
 )
-
 from tests.slide_deck_support import deck, slide
 
 NOTE = """#### Teaching points

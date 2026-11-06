@@ -26,6 +26,7 @@ from app.domains.content.infrastructure.download_links import (
 )
 from app.domains.content.infrastructure.slide_deck_file import deck_file
 from app.domains.content.infrastructure.wiring import build_content_service
+from app.domains.content_engine.infrastructure.wiring import build_draft_review
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.content_engine.mcp.server import build_content_mcp
 from app.domains.content_engine.mcp.slide_deck_file import DeckFiles
@@ -96,10 +97,11 @@ async def _client(
         yield db
 
     server = build_content_mcp(
-        drafting=build_drafting_service,
+        drafting=lambda: build_drafting_service(lambda: server),
         content=build_content_service,
         catalogue=build_content_catalogue,
         sessions=same_session,
+        review=build_draft_review(),
         deck_files=DeckFiles(
             build=lambda session, content_id: deck_file(
                 build_content_service(), build_content_catalogue(), session, content_id

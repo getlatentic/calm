@@ -122,5 +122,10 @@
   },
   "skills": [
     "writing-learner-revision-notes"
-  ]
+  ],
+  "checks": {
+    "lpcg": [
+      "check_revision_note"
+    ]
+  }
 }

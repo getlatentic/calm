@@ -5,6 +5,11 @@
   "skills": [
     "writing-lesson-slides"
   ],
+  "checks": {
+    "lpcg": [
+      "check_slide_deck"
+    ]
+  },
   "spec": {
     "material": "the slides for one step of a lesson, to show the class while the teacher teaches the step",
     "audience": "the class, read from the back of a classroom, with the teacher beside them",

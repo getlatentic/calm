@@ -105,5 +105,10 @@
   },
   "skills": [
     "writing-lesson-notes"
-  ]
+  ],
+  "checks": {
+    "lpcg": [
+      "check_lesson_note"
+    ]
+  }
 }

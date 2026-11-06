@@ -12,10 +12,8 @@ worked-examples/
 ├── skills/
 │   └── show-worked-solutions/
 │       ├── SKILL.md               # instructions, with front matter
-│       ├── references/            # optional markdown the instructions send the writer to
-│       └── scripts/
-│           └── check.py           # optional: finds faults in a draft
-├── mcp.json                       # external MCP servers, if any
+│       └── references/            # optional markdown the instructions send the writer to
+├── mcp.json                       # the MCP servers the plugin links to, if any
 └── com.tosinamuda.lpcg/           # the app's data
     ├── artefact.json              # what the plugin makes
     └── powerpoint.json            # slide-deck only: sizes and colours of the PowerPoint file
@@ -68,27 +66,28 @@ The file holds the type:
 - `spec` has the fields of a [content type spec](content-types.md#register-a-type), without `skills` and `mcp`. The app fills those in.
 - `skills` lists the skill folders. The spec pins them in this order. The first is the entry skill: a harness on native skills is told to load it before it writes anything, and it says which of its reference files to read and when. A type that holds one workflow, with its rules as reference files, is better than several skills that each have to be chosen from their descriptions. The app stores each skill under its folder name, so a skill name is global. Two plugins may carry the same skill with the same text, and it is stored once. The same name with different text is refused, and the message names the skill. A harness finds each skill in `.agents/skills/<name>/` of its workspace, the folder the plugin already has, with the same `SKILL.md` and reference files.
 - `servers` lists, for each server in `mcp.json`, the tools the writer may use. Every listed server needs an entry, and the app refuses a tool the server does not have.
+- `checks` lists, for each server in `mcp.json`, the tools the app calls to check a draft. See [check tools](#check-tools).
 
-## Check scripts
+## Check tools
 
-A skill can hold a script that finds faults in a draft. The app runs `skills/<name>/scripts/check.py` each time it looks over a draft, so a rule that a program can check lives in the plugin, not in the app. This holds for every type, the app's own types included: the lesson note, the revision note and the class test keep their checks in their writer plugins. A rule about wording belongs in `SKILL.md`.
-
-The scripts run first. A type's own review, such as a second reading by a model, runs only when the scripts find nothing.
-
-The script reads one JSON object on standard input and writes a JSON list of strings on standard output. Each string is one fault. An empty list means the draft passes.
+A rule that a program can check belongs to a tool of an MCP server. The plugin names the server in `mcp.json` and lists the tool in `checks`; it holds no code. This holds for every type: the lesson note, the revision note, the class test and the slide deck are each checked by a tool.
 
 ```json
-{
-  "draft": {"type": "slide-deck", "sections": [{"unit_id": "core", "part": {}}]},
-  "source": {"note": {"core": "…"}, "objectives": ["…"], "objectives_by_step": {"core": "…"}}
-}
+{"mcpServers": {"lpcg": {"type": "streamable-http", "url": "/mcp"}}}
 ```
 
-- `draft.sections` holds the parts written so far, one for each unit, in order.
-- `source` is what the lesson already holds: the approved note of each plan step, the lesson's objectives, and the objective of each plan step. It is `null` for a draft that is not made from a lesson.
-- The script is Python and uses the standard library only. It can import files beside it. It reads its limits from a file in the plugin, such as `config.json`, so a change to a limit is a change to the plugin.
-- The app runs it in a child process with an empty environment, a folder of its own, a 20-second limit and limits on memory and file size. A script that fails, runs too long, or writes anything but a list of strings stops the draft with an error.
-- A harness that can run commands finds the script in the skill folder of its workspace. `SKILL.md` can tell the writer to run it before it submits. The app runs the same script when the writer submits, so a harness that cannot run commands is checked too.
+```json
+{"checks": {"lpcg": ["check_slide_deck"]}}
+```
+
+When every part of a draft is written, and again when the writer submits, the app calls each listed check tool with the draft's ID: `{"draft_id": "…"}`. The tool answers `{"faults": ["…"]}`, one string for each fault, each naming its step. An empty list means the draft passes. The faults go back to the writer, and a draft that has any is not saved. The writer never sees a check tool, and a tool that fails, runs longer than 60 seconds, or answers anything else stops the draft with an error.
+
+The check tools run first. A type's own review, such as a second reading by a model, runs only when they find nothing.
+
+- A link that is a path, such as `/mcp`, is the app's own MCP server. The app reaches it inside its own process, as itself, and the server lists checks only. The app's server reads the draft, the approved note of each plan step, the lesson's objectives and the objective of each plan step from the shared database, and keeps its rules and limits with its code: `apps/backend/src/app/domains/content_engine/rules/`. A rule change is a change to that code.
+- A link that is an `https` URL is another system. The app reaches it over streamable HTTP, with the token of the environment variable that the server's `Authorization` header names in `mcp.json`. For now that system reads the draft from the same database, so it needs the same data.
+- The app's tools are `check_slide_deck`, `check_lesson_note`, `check_revision_note` and `check_class_test`. A caller other than the app reads only its own drafts.
+- A rule about wording belongs in `SKILL.md`.
 
 ## PowerPoint layout
 
