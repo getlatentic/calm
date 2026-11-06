@@ -3,16 +3,26 @@
 from __future__ import annotations
 
 import io
+import json
 
 import pytest
 from pptx import Presentation
 from pptx.enum.text import MSO_AUTO_SIZE
 from pptx.presentation import Presentation as PresentationFile
 
+from app.domains.content.infrastructure.slide_deck_layout import (
+    LAYOUT_FILE,
+    LayoutError,
+    SlideLayout,
+    parse_layout,
+)
 from app.domains.content.infrastructure.slide_deck_pptx import build_pptx, deck_slides
 from app.shared.json_types import JsonObject
 from app.shared.tikz_svg import tikz_available
+from tests.test_slide_deck_plugin import PLUGIN
 
+LAYOUT_SOURCE = json.loads((PLUGIN / LAYOUT_FILE).read_text())
+LAYOUT: SlideLayout = parse_layout(LAYOUT_SOURCE)
 FIGURE = r"\begin{tikzpicture}\draw (0,0) rectangle (3,1);\end{tikzpicture}"
 
 DECK: JsonObject = {
@@ -85,8 +95,8 @@ def test_the_slides_of_a_deck_are_read_step_after_step() -> None:
     assert slides[2].points == []
 
 
-def _opened(deck: JsonObject) -> PresentationFile:
-    return Presentation(io.BytesIO(build_pptx(deck_slides(deck))))
+def _opened(deck: JsonObject, layout: SlideLayout = LAYOUT) -> PresentationFile:
+    return Presentation(io.BytesIO(build_pptx(deck_slides(deck), layout)))
 
 
 def test_each_slide_has_its_title_its_points_and_its_notes_as_text() -> None:
@@ -220,7 +230,7 @@ def _title_pt(title: str) -> float:
     }
     content: JsonObject = {"sections": [{"unit_id": "s", "part": {"slides": [slide_json]}}]}
     run = list(_opened(content).slides)[0].shapes.title.text_frame.paragraphs[0].runs[0]
-    return run.font.size.pt
+    return float(run.font.size.pt)
 
 
 def test_a_long_title_is_set_smaller_so_it_stays_on_one_line() -> None:
@@ -232,7 +242,41 @@ def test_a_long_cover_title_is_set_smaller_so_it_stays_above_the_subtitle() -> N
     def cover_pt(title: str) -> float:
         content: JsonObject = {"cover": {"title": title, "subtitle": "Mathematics"}, "sections": []}
         run = list(_opened(content).slides)[0].shapes.title.text_frame.paragraphs[0].runs[0]
-        return run.font.size.pt
+        return float(run.font.size.pt)
 
     assert cover_pt("Estimation") == 60.0
     assert cover_pt("Multiplications and Divisions of Fractions") == 44.0
+
+
+def test_a_plugin_that_sets_other_sizes_and_colours_changes_the_file() -> None:
+    other = {
+        **LAYOUT_SOURCE,
+        "title": {**LAYOUT_SOURCE["title"], "sizes_pt": [24]},
+        "colours": {**LAYOUT_SOURCE["colours"], "ink": "112233"},
+    }
+    slide = list(_opened(DECK, parse_layout(other)).slides)[1]
+
+    title_run = slide.shapes.title.text_frame.paragraphs[0].runs[0]
+    body_run = slide.placeholders[1].text_frame.paragraphs[0].runs[0]
+    assert title_run.font.size.pt == 24.0
+    assert str(body_run.font.color.rgb) == "112233"
+
+
+@pytest.mark.parametrize(
+    ("change", "told"),
+    [
+        ({"title": None}, "no 'title'"),
+        ({"body": {"top_in": 1.5}}, "'height_in'"),
+        ({"title": {"top_in": 0.3, "height_in": 1, "sizes_pt": [28, 40]}}, "largest first"),
+        ({"title": {"top_in": 0.3, "height_in": 1, "sizes_pt": []}}, "text sizes"),
+        ({"colours": {"ink": "red", "accent": "A8481A", "on_accent": "FFFFFF"}}, "'ink'"),
+        ({"fit": {**LAYOUT_SOURCE["fit"], "fill_share": 0}}, "above zero"),
+    ],
+)
+def test_a_layout_that_leaves_out_or_misstates_a_value_is_refused(
+    change: dict[str, object], told: str
+) -> None:
+    source = {k: v for k, v in {**LAYOUT_SOURCE, **change}.items() if v is not None}
+
+    with pytest.raises(LayoutError, match=told):
+        parse_layout(source)

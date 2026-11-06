@@ -17,7 +17,8 @@ worked-examples/
 │           └── check.py           # optional: finds faults in a draft
 ├── mcp.json                       # external MCP servers, if any
 └── com.tosinamuda.lpcg/           # the app's data
-    └── artefact.json              # what the plugin makes
+    ├── artefact.json              # what the plugin makes
+    └── powerpoint.json            # slide-deck only: sizes and colours of the PowerPoint file
 ```
 
 | File | Holds |
@@ -88,6 +89,10 @@ The script reads one JSON object on standard input and writes a JSON list of str
 - The script is Python and uses the standard library only. It can import files beside it. It reads its limits from a file in the plugin, such as `config.json`, so a change to a limit is a change to the plugin.
 - The app runs it in a child process with an empty environment, a folder of its own, a 20-second limit and limits on memory and file size. A script that fails, runs too long, or writes anything but a list of strings stops the draft with an error.
 - A harness that can run commands finds the script in the skill folder of its workspace. `SKILL.md` can tell the writer to run it before it submits. The app runs the same script when the writer submits, so a harness that cannot run commands is checked too.
+
+## PowerPoint layout
+
+The slide-deck plugin sets how its slides look in the PowerPoint file in `com.tosinamuda.lpcg/powerpoint.json`: the slide and margin sizes, the text sizes the builder may pick from (largest first), where a drawing goes and how much room it takes, the cover, and three colours. The app builds each file from the layout of the plugin revision that made the deck. A deck made before its plugin had a layout uses the layout of the plugin the type has now. A plugin with no layout cannot build a PowerPoint file: the download answers `409 slide_deck_layout_unavailable`.
 
 ## MCP servers
 

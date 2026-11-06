@@ -102,7 +102,7 @@ async def _client(
         sessions=same_session,
         deck_files=DeckFiles(
             build=lambda session, content_id: deck_file(
-                build_content_service(), session, content_id
+                build_content_service(), build_content_catalogue(), session, content_id
             ),
             issue=_issuing(secret),
             lifetime_minutes=LIFETIME_SECONDS // 60,
