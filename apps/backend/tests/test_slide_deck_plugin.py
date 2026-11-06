@@ -150,3 +150,18 @@ async def test_a_formula_counts_as_one_word_on_a_slide(db: AsyncSession) -> None
     )
 
     assert built.saved_as
+
+
+@pytest.mark.asyncio
+async def test_the_frame_the_aim_is_worded_in_is_not_counted_in_a_points_length(
+    db: AsyncSession,
+) -> None:
+    await _installed(db)
+    aim = "By the end, I can sort objects as living or non-living, with reasons."
+    deck = {"slides": [{**SLIDE, "points": [{"point": "Intro"}, {"point": aim}]}]}
+
+    built = await engine_over(db, ScriptedWriter({"s1": [deck], "s2": [deck]})).build(
+        Request(type="slide-deck", plan_version_id=PLAN)
+    )
+
+    assert built.saved_as

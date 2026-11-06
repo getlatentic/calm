@@ -50,7 +50,12 @@ _POWER = re.compile(r"\^\s*(?:\{([^{}]*)\}|(\w))")
 _INDEX = re.compile(r"_\s*(?:\{([^{}]*)\}|(\w))")
 #: Longest first, so \le does not take the front of \leq.
 _COMMANDS: list[str] = sorted(_SYMBOLS, key=lambda name: -len(name))
-_SYMBOL = re.compile("|".join(re.escape(name) + r"(?![A-Za-z])" for name in _COMMANDS))
+#: A named command ends where its letters end; a symbol command such as ``\ `` ends at once.
+_SYMBOL = re.compile(
+    "|".join(
+        re.escape(name) + (r"(?![A-Za-z])" if name[-1].isalpha() else "") for name in _COMMANDS
+    )
+)
 _LEFTOVER_COMMAND = re.compile(r"\\([A-Za-z]+)")
 #: Characters that many slide fonts lack, written as the plain ones beside them.
 _PLAIN_SPACING = str.maketrans({"\u2010": "-", "\u2011": "-", "\u202f": " ", "\u00a0": " "})

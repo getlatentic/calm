@@ -49,6 +49,8 @@ MIN_NOTES_CHARS = LIMITS["min_notes_chars"]
 _MATHS = re.compile(r"\$[^$]*\$")
 _COMMAND = re.compile(r"\\[A-Za-z,;:!]")
 _ONLY_WORDS_IN_MATHS = re.compile(r"^\$\\text\{[^{}$]*\}\$$")
+#: The frame the aim is worded in: fixed wording, so it is not part of the point's length.
+_AIM_FRAME = re.compile(r"^\s*by the end,?\s+(?:i|we) can\b", re.IGNORECASE)
 
 
 def _words(text: str) -> int:
@@ -72,8 +74,9 @@ def _point_faults(where: str, points: list[str]) -> list[str]:
                 f"{where}: {point!r} is only words inside $ signs; write it as plain text"
             )
         limit = MAX_FIRST_POINT_WORDS if index == 0 else MAX_POINT_WORDS
-        if _words(point) > limit:
-            long = f"a point of {_words(point)} words runs past {limit}"
+        length = _words(_AIM_FRAME.sub("", point))
+        if length > limit:
+            long = f"a point of {length} words runs past {limit}"
             faults.append(f"{where}: {long}: {point[:60]!r}")
     return faults
 
