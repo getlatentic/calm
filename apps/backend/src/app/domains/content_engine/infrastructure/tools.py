@@ -110,22 +110,34 @@ def tools_server(
     )
 
 
+async def open_client(
+    stack: AsyncExitStack, ref: McpServerRef, environ: Mapping[str, str]
+) -> Client:
+    """A client of the server ``ref`` links to, closed with ``stack``.
+
+    The bearer token is read from the environment variable the ref names and is sent only to
+    this server. ``ExternalServerError`` when the token is not set.
+    """
+    headers: dict[str, str] = {}
+    if ref.secret is not None:
+        token = environ.get(ref.secret)
+        if not token:
+            raise ExternalServerError(f"{ref.name}: {ref.secret} is not set")
+        headers["Authorization"] = f"Bearer {token}"
+    transport = streamable_http_client(ref.url, http_client=create_mcp_http_client(headers=headers))
+    return await stack.enter_async_context(Client(transport))
+
+
 async def _connect(
     stack: AsyncExitStack, refs: Sequence[McpServerRef], environ: Mapping[str, str]
 ) -> tuple[list[Source], ExternalServerError | None]:
-    """Connect to each external server; the problem with the first that cannot be used, if any."""
+    """Connect to each server a writer uses; the problem with the first that cannot be used."""
     sources: list[Source] = []
-    for ref in refs:
-        headers: dict[str, str] = {}
-        if ref.secret is not None:
-            token = environ.get(ref.secret)
-            if not token:
-                return sources, ExternalServerError(f"{ref.name}: {ref.secret} is not set")
-            headers["Authorization"] = f"Bearer {token}"
-        transport = streamable_http_client(
-            ref.url, http_client=create_mcp_http_client(headers=headers)
-        )
-        client = await stack.enter_async_context(Client(transport))
+    for ref in (r for r in refs if r.tools):
+        try:
+            client = await open_client(stack, ref, environ)
+        except ExternalServerError as error:
+            return sources, error
         missing = set(ref.tools) - {tool.name for tool in (await client.list_tools()).tools}
         if missing:
             return sources, ExternalServerError(f"{ref.name} has no tools {sorted(missing)}")

@@ -38,11 +38,15 @@ def _secret(name: str, headers: object) -> tuple[str | None, list[Problem]]:
 
 
 def _entry(
-    name: str, entry: object, tools: dict[str, list[str]], artefact_file: str
+    name: str,
+    entry: object,
+    tools: dict[str, list[str]],
+    checks: dict[str, list[str]],
+    artefact_file: str,
 ) -> tuple[McpServerRef | None, list[Problem]]:
     fields = {str(key): value for key, value in entry.items()} if isinstance(entry, dict) else {}
     if fields.get("type") != "streamable-http":
-        listed = name in tools
+        listed = name in tools or name in checks
         skipped = Problem(
             MCP_FILE,
             f"{name}: skipped, the app connects to streamable-http servers only",
@@ -50,20 +54,31 @@ def _entry(
         )
         return None, [skipped]
     secret, problems = _secret(name, fields.get("headers"))
-    if name not in tools:
-        problems.append(Problem(artefact_file, f"servers lists the tools of {name}"))
+    if name not in tools and name not in checks:
+        problems.append(Problem(artefact_file, f"servers or checks lists the tools of {name}"))
     if problems:
         return None, problems
     try:
-        return McpServerRef(name, str(fields.get("url")), tuple(tools[name]), secret), []
+        ref = McpServerRef(
+            name,
+            str(fields.get("url")),
+            tuple(tools.get(name, ())),
+            secret,
+            tuple(checks.get(name, ())),
+        )
+        return ref, []
     except McpServerRefError as error:
         return None, [Problem(MCP_FILE, str(error))]
 
 
 def read_servers(
-    folder: Path, tools: dict[str, list[str]], artefact_file: str
+    folder: Path, tools: dict[str, list[str]], checks: dict[str, list[str]], artefact_file: str
 ) -> tuple[tuple[McpServerRef, ...], list[Problem]]:
-    """The servers in ``folder``'s ``mcp.json``, each with the tools the artefact file lists."""
+    """The servers in ``folder``'s ``mcp.json``, each with the tools the artefact file lists.
+
+    ``tools`` are the ones the writer may use and ``checks`` the ones the app calls to check a
+    draft.
+    """
     path = folder / MCP_FILE
     if not path.is_file():
         unused = [
@@ -71,7 +86,7 @@ def read_servers(
                 artefact_file,
                 f"servers lists {name}, which has no {MCP_FILE}",
             )
-            for name in tools
+            for name in sorted({*tools, *checks})
         ]
         return (), unused
     try:
@@ -84,7 +99,7 @@ def read_servers(
     servers: list[McpServerRef] = []
     problems: list[Problem] = []
     for name, entry in listed.items():
-        ref, found = _entry(str(name), entry, tools, artefact_file)
+        ref, found = _entry(str(name), entry, tools, checks, artefact_file)
         problems += found
         if ref is not None:
             servers.append(ref)
@@ -93,6 +108,6 @@ def read_servers(
             artefact_file,
             f"servers lists {name}, which {MCP_FILE} does not have",
         )
-        for name in sorted(set(tools) - set(map(str, listed)))
+        for name in sorted({*tools, *checks} - set(map(str, listed)))
     ]
     return tuple(servers), problems

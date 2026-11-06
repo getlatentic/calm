@@ -157,7 +157,9 @@ def read_plugin(folder: Path) -> tuple[Plugin | None, list[Problem]]:
     if artefact is None:
         return None, problems
     skills, more = _skills(manifest, folder, artefact.skills)
-    servers, faults = read_servers(folder, artefact.servers, manifest.artefact_file)
+    servers, faults = read_servers(
+        folder, artefact.servers, artefact.checks, manifest.artefact_file
+    )
     problems += more + faults
     definition, spec, faults = _specification(manifest, artefact, skills, servers)
     files, more = read_files(folder)

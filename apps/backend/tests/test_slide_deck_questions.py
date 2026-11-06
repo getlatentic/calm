@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-from slide_rules.questions import evaluation_slide_issues
-from slide_rules.repeats import (
+from app.domains.content_engine.rules.slide_deck.questions import evaluation_slide_issues
+from app.domains.content_engine.rules.slide_deck.repeats import (
     repeated_drawings,
     repeated_measures,
     repeated_slides,
 )
-from slide_rules.review import slide_deck_issues
-
+from app.domains.content_engine.rules.slide_deck.review import slide_deck_issues
 from tests.slide_deck_support import deck as _deck
 from tests.slide_deck_support import slide as _slide
 

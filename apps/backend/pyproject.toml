@@ -83,13 +83,8 @@ build-backend = "hatchling.build"
 packages = ["src/app"]
 
 [tool.pytest.ini_options]
-# The checks the slide-deck plugin ships as scripts are tested where they are written.
 pythonpath = [
   ".",
-  "../../plugins/slide-deck/skills/writing-lesson-slides/scripts",
-  "../../plugins/lesson-note-writer/skills/writing-lesson-notes/scripts",
-  "../../plugins/revision-note-writer/skills/writing-revision-notes/scripts",
-  "../../plugins/class-test-writer/skills/writing-class-tests/scripts",
 ]
 markers = [
     # The structural guards. `uv run pytest -m architecture` is the whole set, so a new

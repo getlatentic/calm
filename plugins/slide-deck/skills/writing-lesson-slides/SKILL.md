@@ -129,8 +129,6 @@ Mend each finding with `revise_part`, then submit.
 
 ## Check before you submit
 
-`scripts/check.py` finds the faults of a deck that a program can check: the counts and lengths of
+Once every part is written, the app checks the draft for the faults that a program can check: the counts and lengths of
 the rules, each worked example and question of the note having its slide, the marks of a number
-line, and an evaluation question that shows its answer. Where you can run commands, give it the
-draft and the note on standard input (the shape is in the script's header) and mend what it
-reports. The app runs the same script when you submit, so a deck that fails it is sent back.
+line, and an evaluation question that shows its answer. The faults come back in the result of the last part you add, and again if you submit; a draft that has any is not saved, so mend each with `revise_part`.

@@ -24,9 +24,11 @@ from app.domains.content.application.records import ContentItem
 from app.domains.content.application.service import ContentService
 from app.domains.content.domain.types import SLIDE_DECK_TYPE
 from app.domains.content_engine.application.comments import CommentDesk
+from app.domains.content_engine.application.draft_review import DraftReview
 from app.domains.content_engine.application.draft_view import DraftView
 from app.domains.content_engine.application.drafting import DraftingService, LessonRef
 from app.domains.content_engine.mcp.caller import Caller, caller, permit, permit_planning
+from app.domains.content_engine.mcp.check_tools import add_check_tools
 from app.domains.content_engine.mcp.comment_tools import add_comment_tools
 from app.domains.content_engine.mcp.discovery_tools import add_discovery_tools
 from app.domains.content_engine.mcp.refusals import Sessions, a_part, refusing
@@ -74,11 +76,13 @@ def build_content_mcp(
     sessions: Sessions,
     comments: CommentDesk | None = None,
     deck_files: DeckFiles | None = None,
+    review: DraftReview | None = None,
 ) -> MCPServer:
     """The server, over services built per call so each call opens only what it uses.
 
     With ``comments``, a client can comment on content and read the conversation about it.
-    With ``deck_files``, a client can take a slide deck as a PowerPoint file.
+    With ``deck_files``, a client can take a slide deck as a PowerPoint file. With ``review``,
+    a plugin can have its type's drafts checked by the tools it lists.
     """
     viewer = content_viewer(
         lambda content_id, ctx: _read_content(
@@ -97,6 +101,8 @@ def build_content_mcp(
         add_comment_tools(server, content, comments, sessions)
     if deck_files is not None:
         add_slide_deck_file(server, content, sessions, deck_files)
+    if review is not None:
+        add_check_tools(server, review, sessions)
     return server
 
 
