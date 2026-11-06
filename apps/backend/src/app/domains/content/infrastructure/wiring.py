@@ -99,7 +99,9 @@ def build_content_mcp_server() -> MCPServer:
         sessions=AsyncSessionLocal,
         comments=COMMENT_DESK,
         deck_files=DeckFiles(
-            build=lambda db, content_id: deck_file(build_content_service(), db, content_id),
+            build=lambda db, content_id: deck_file(
+                build_content_service(), build_content_catalogue(), db, content_id
+            ),
             issue=_issue_link,
             lifetime_minutes=LIFETIME_SECONDS // 60,
         ),
