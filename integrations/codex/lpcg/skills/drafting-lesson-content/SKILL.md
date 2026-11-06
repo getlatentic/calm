@@ -1,6 +1,6 @@
 ---
 name: drafting-lesson-content
-description: Use when a teacher asks to write, create, draft, revise or change a lesson plan, lesson note, class test or revision note for one of their own lessons with the Plan-to-Tutor (lpcg) tools. It covers finding the lesson, opening a draft, writing it one part at a time, and saving it for the teacher to review.
+description: Use when a teacher asks to write, create, draft, revise or change a lesson plan, lesson note, class test, revision note or slide deck for one of their own lessons with the Plan-to-Tutor (lpcg) tools. It covers finding the lesson, opening a draft, writing it one part at a time, and saving it for the teacher to review.
 ---
 The `lpcg` MCP server writes lesson content for a teacher's own classes. You write a draft one
 part at a time with its tools, and the teacher approves it in the app. Nothing you do reaches a
@@ -19,7 +19,8 @@ learner.
    to write a part for, the schema of each kind of part, and a `draft_id`.
 4. **Read the lesson.** Call `read_lesson` with the `draft_id`.
 5. **Read the skill for the type.** It says how to write the content. The skills are
-   `create-lesson-plan`, `create-lesson-note`, `create-class-test` and `create-revision-note`.
+   `create-lesson-plan`, `create-lesson-note`, `create-class-test`, `create-revision-note` and
+   `writing-lesson-slides`.
 6. **Write one part for each unit.** Call `add_part` with the `draft_id`, the `unit_id` and a
    part that matches the schema. The result lists the units still missing and, when none is
    missing, the issues that stop the draft being saved. Fix an issue with `revise_part`, and

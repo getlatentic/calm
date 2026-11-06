@@ -1,0 +1,12 @@
+{
+  "name": "lesson-plan-engine",
+  "version": "1.0.0",
+  "description": "A teacher's lesson plan for one lesson, written by the content engine one curriculum objective at a time with one skill.",
+  "license": "UNLICENSED",
+  "dependencies": [
+    "lpcg"
+  ],
+  "author": {
+    "name": "Tosin Amuda"
+  }
+}
