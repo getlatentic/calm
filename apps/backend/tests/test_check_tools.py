@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import base64
+import io
 import json
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from mcp import Client
+from pptx import Presentation
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.domain.mcp_refs import McpServerRef
@@ -20,7 +23,9 @@ from app.domains.content_engine.application.plugin_tools import (
     ToolAnswerError,
     plugin_tool_additions,
     plugin_tool_check,
+    plugin_tool_file,
 )
+from app.domains.content_engine.files import BUILDERS
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.content_engine.rules import RULES
 from app.shared.json_types import JsonObject
@@ -77,11 +82,14 @@ async def test_a_spec_that_lists_no_check_has_no_faults() -> None:
 @pytest.mark.parametrize(
     ("record", "told"),
     [
-        ({"server": "lpcg", "url": "/mcp", "tools": ["x"]}, "checks and adds only"),
-        ({"server": "lpcg", "url": "/mcp", "tools": [], "secret": "TOKEN"}, "checks and adds only"),
+        ({"server": "lpcg", "url": "/mcp", "tools": ["x"]}, "checks, adds and files only"),
+        (
+            {"server": "lpcg", "url": "/mcp", "tools": [], "secret": "TOKEN"},
+            "checks, adds and files only",
+        ),
         (
             {"server": "lpcg", "url": "/../mcp", "tools": [], "checks": ["c"]},
-            "checks and adds only",
+            "checks, adds and files only",
         ),
         ({"server": "lpcg", "url": "/mcp", "tools": []}, "list each tool"),
         ({"server": "s", "url": "http://example.org/mcp", "checks": ["c"]}, "reached over https"),
@@ -168,6 +176,7 @@ def test_each_shipped_writer_plugin_links_to_a_check_tool_the_apps_server_has(
     assert ref.own and ref.url == "/mcp"
     assert set(ref.checks) <= set(RULES) and ref.checks
     assert set(ref.adds) <= set(ADDERS)
+    assert set(ref.files) <= set(BUILDERS)
 
 
 @pytest.mark.asyncio
@@ -229,3 +238,37 @@ async def test_the_cover_tool_answers_the_cover_of_the_drafts_lesson(db: AsyncSe
     assert answered.structured_content is not None
     cover = answered.structured_content["additions"]["cover"]
     assert cover["title"] and cover["objectives"]
+
+
+@pytest.mark.asyncio
+async def test_the_file_tool_answers_the_decks_powerpoint_file_and_refuses_unknown_content(
+    db: AsyncSession,
+) -> None:
+    await _installed(db)
+    with as_the_app():
+        async with Client(server_over(db)) as client:
+            draft_id = await _started_deck(client, "Adding")
+            submitted = await client.call_tool("submit_draft", {"draft_id": draft_id})
+            assert not submitted.is_error and submitted.structured_content is not None
+            content_id = str(submitted.structured_content["saved_as"])
+            made = await client.call_tool("build_slide_deck_file", {"content_id": content_id})
+            unknown = await client.call_tool("build_slide_deck_file", {"content_id": "AT-missing"})
+
+    assert made.structured_content is not None
+    file = made.structured_content["file"]
+    slides = Presentation(io.BytesIO(base64.b64decode(file["data"]))).slides
+    assert (file["extension"], len(slides)) == ("pptx", 3)
+    assert unknown.is_error
+
+
+@pytest.mark.asyncio
+async def test_a_file_tool_that_answers_data_that_is_not_base64_stops_the_download() -> None:
+    async def call(ref: McpServerRef, tool: str, arguments: JsonObject) -> JsonObject:
+        return {"file": {"extension": "pptx", "media_type": "x", "data": "not base64!"}}
+
+    ref = McpServerRef("lpcg", "/mcp", (), files=("build",))
+    spec = SimpleNamespace(mcp=(ref,))
+
+    with pytest.raises(ToolAnswerError, match="not base64"):
+        await plugin_tool_file(spec, "AT-1", call)  # type: ignore[arg-type]
+    assert await plugin_tool_file(SimpleNamespace(mcp=()), "AT-1", call) is None  # type: ignore[arg-type]

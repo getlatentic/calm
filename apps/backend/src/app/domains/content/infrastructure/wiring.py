@@ -57,6 +57,7 @@ from app.domains.content_engine.infrastructure.learner_generator import EngineLe
 from app.domains.content_engine.infrastructure.live import LiveConversations
 from app.domains.content_engine.infrastructure.plan_generator import PlanGenerator
 from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
+from app.domains.content_engine.infrastructure.tool_calls import tool_caller
 from app.domains.content_engine.infrastructure.tools import Source, mounted
 from app.domains.content_engine.infrastructure.wiring import (
     build_draft_tools,
@@ -104,7 +105,11 @@ def build_content_mcp_server() -> MCPServer:
         tools=build_draft_tools(),
         deck_files=DeckFiles(
             build=lambda db, content_id: deck_file(
-                build_content_service(), build_content_catalogue(), db, content_id
+                build_content_service(),
+                build_content_catalogue(),
+                tool_caller(build_content_mcp_server),
+                db,
+                content_id,
             ),
             issue=_issue_link,
             lifetime_minutes=LIFETIME_SECONDS // 60,

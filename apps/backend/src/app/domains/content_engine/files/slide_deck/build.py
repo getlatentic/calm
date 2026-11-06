@@ -22,7 +22,7 @@ from pptx.slide import Slide as PptxSlide
 from pptx.text.text import _Paragraph
 from pptx.util import Emu, Length, Pt
 
-from app.domains.content.infrastructure.slide_deck_layout import EMU_PER_POINT, SlideLayout
+from app.domains.content_engine.files.slide_deck.layout import EMU_PER_POINT, SlideLayout
 from app.shared.json_types import JsonObject, JsonValue
 from app.shared.latex_plain import plain_maths
 from app.shared.native_libs import ensure_native_lib_path

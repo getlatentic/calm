@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -69,3 +72,39 @@ def plugin_tool_additions(call: ToolCaller) -> Additions:
         return added
 
     return additions
+
+
+@dataclass(frozen=True)
+class StoredFile:
+    """The file a plugin's tool made of saved content."""
+
+    extension: str
+    media_type: str
+    data: bytes
+
+
+def _file(tool: str, answer: JsonObject) -> StoredFile:
+    made = answer.get("file")
+    fields = made if isinstance(made, dict) else {}
+    extension, media_type, data = (fields.get(k) for k in ("extension", "media_type", "data"))
+    if not (isinstance(extension, str) and isinstance(media_type, str) and isinstance(data, str)):
+        raise ToolAnswerError(
+            f'{tool} answers {{"file": {{"extension", "media_type", "data"}}}}, data in base64'
+        )
+    try:
+        return StoredFile(extension, media_type, base64.b64decode(data, validate=True))
+    except binascii.Error as error:
+        raise ToolAnswerError(f"{tool} answers data that is not base64: {error}") from error
+
+
+async def plugin_tool_file(
+    spec: ContentSpecification, content_id: str, call: ToolCaller
+) -> StoredFile | None:
+    """The file the spec's first file tool makes of the saved content; none if it lists no tool.
+
+    The tool is called with the content's ID and answers ``{"file": {...}}``.
+    """
+    for ref in spec.mcp:
+        for tool in ref.files:
+            return _file(tool, await call(ref, tool, {"content_id": content_id}))
+    return None

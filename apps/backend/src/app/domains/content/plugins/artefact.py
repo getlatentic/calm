@@ -20,6 +20,7 @@ _KEYS = frozenset(
         "servers",
         "checks",
         "adds",
+        "files",
     }
 )
 
@@ -43,6 +44,8 @@ class ArtefactFile:
     checks: dict[str, list[str]]
     #: The tools of each server in ``mcp.json`` the app calls when it saves a draft.
     adds: dict[str, list[str]]
+    #: The tools of each server in ``mcp.json`` the app calls to make a file of saved content.
+    files: dict[str, list[str]]
 
 
 def _text(value: object) -> str | None:
@@ -112,6 +115,7 @@ def _artefact(file: str, record: dict[str, object]) -> tuple[ArtefactFile | None
     }
     skills, servers = _strings(record.get("skills", [])), _tools(record.get("servers", {}))
     checks, adds = _tools(record.get("checks", {})), _tools(record.get("adds", {}))
+    files = _tools(record.get("files", {}))
     spec = _object(record.get("spec"))
     if skills is None:
         problems.append(Problem(file, "skills lists the names of the plugin's skills"))
@@ -121,6 +125,8 @@ def _artefact(file: str, record: dict[str, object]) -> tuple[ArtefactFile | None
         problems.append(Problem(file, "checks maps each server to the list of its check tools"))
     if adds is None:
         problems.append(Problem(file, "adds maps each server to the list of its adding tools"))
+    if files is None:
+        problems.append(Problem(file, "files maps each server to the list of its file tools"))
     if spec is None:
         problems.append(Problem(file, "spec is an object holding the type's spec"))
     if (
@@ -129,6 +135,7 @@ def _artefact(file: str, record: dict[str, object]) -> tuple[ArtefactFile | None
         or servers is None
         or checks is None
         or adds is None
+        or files is None
         or spec is None
     ):
         return None, problems
@@ -143,4 +150,5 @@ def _artefact(file: str, record: dict[str, object]) -> tuple[ArtefactFile | None
         servers=servers,
         checks=checks,
         adds=adds,
+        files=files,
     ), []

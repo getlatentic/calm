@@ -14,16 +14,23 @@ from pptx import Presentation
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.domains.content.api.routes as content_routes
+from app.domains.content.api import slide_deck_routes
 from app.domains.content.api.slide_deck_routes import PPTX, download_slide_deck
 from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
-from app.domains.content.infrastructure.slide_deck_layout import LAYOUT_FILE
 from app.domains.content.plugins.reader import folder_digest, read_plugin
 from app.domains.content_engine.infrastructure.engine import Request
 from app.shared.auth import Actor
-from tests.content_engine_support import PLAN, ScriptedWriter, engine_over, seed_lesson
+from tests.content_engine_support import PLAN, ScriptedWriter, engine_over, seed_lesson, server_over
 from tests.test_slide_deck_plugin import PLUGIN, SLIDE, _installed
+
+
+@pytest.fixture(autouse=True)
+def _own_server_on_the_tests_session(db: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The route reaches the app's own MCP server; here it reads the test's session."""
+    monkeypatch.setattr(slide_deck_routes, "build_content_mcp_server", lambda: server_over(db))
+
 
 TEACHER = Actor(role="teacher", auth_id="code|t", teacher_id=uuid.UUID(int=1))
 RESEARCHER = Actor(role="research_manager", auth_id="code|r", teacher_id=uuid.UUID(int=2))
@@ -89,40 +96,24 @@ async def _a_deck_from_plugin(db: AsyncSession, plugin: Path) -> str:
     return built.saved_as
 
 
-def _plugin_copy(tmp_path: Path, layout: dict[str, object] | None) -> Path:
-    """The shipped slide plugin with its layout changed, or taken out when ``layout`` is None."""
+def _plugin_without_a_file_tool(tmp_path: Path) -> Path:
     copy = tmp_path / "slide-deck"
     shutil.copytree(PLUGIN, copy)
-    file = copy / LAYOUT_FILE
-    if layout is None:
-        file.unlink()
-    else:
-        file.write_text(json.dumps(layout))
+    artefact = copy / "com.tosinamuda.lpcg/artefact.json"
+    record = json.loads(artefact.read_text())
+    del record["files"]
+    artefact.write_text(json.dumps(record))
     return copy
 
 
 @pytest.mark.asyncio
-async def test_the_deck_is_laid_out_as_the_plugin_that_made_it_says(
+async def test_a_deck_whose_plugin_lists_no_file_tool_is_refused_with_the_reason(
     db: AsyncSession, tmp_path: Path
 ) -> None:
-    layout = json.loads((PLUGIN / LAYOUT_FILE).read_text())
-    layout["title"]["sizes_pt"] = [24]
-    content_id = await _a_deck_from_plugin(db, _plugin_copy(tmp_path, layout))
-
-    response = await download_slide_deck(content_id, RESEARCHER, db)
-
-    slide = list(Presentation(io.BytesIO(response.body)).slides)[1]
-    assert slide.shapes.title.text_frame.paragraphs[0].runs[0].font.size.pt == 24.0
-
-
-@pytest.mark.asyncio
-async def test_a_deck_whose_plugin_says_nothing_of_layout_is_refused_with_the_reason(
-    db: AsyncSession, tmp_path: Path
-) -> None:
-    content_id = await _a_deck_from_plugin(db, _plugin_copy(tmp_path, None))
+    content_id = await _a_deck_from_plugin(db, _plugin_without_a_file_tool(tmp_path))
 
     with pytest.raises(HTTPException) as refused:
         await download_slide_deck(content_id, RESEARCHER, db)
 
     assert refused.value.status_code == 409
-    assert str(refused.value.detail).startswith("slide_deck_layout_unavailable:")
+    assert refused.value.detail == "slide_deck_file_unavailable:its plugin lists no file tool"

@@ -29,10 +29,11 @@ class McpServerRef:
 
     Only the tools it lists are offered to a writer, each as ``<name>__<tool>``. The app calls
     the others itself, with a draft's ID, and the writer never sees them: ``checks`` find a
-    draft's faults, and ``adds`` answer fields that are added to the content when it is saved.
+    draft's faults, ``adds`` answer fields that are added to the content when it is saved, and
+    ``files`` make a file of saved content.
     The token the server needs is read from the environment variable ``secret`` names, never
-    stored here. A link that is a path (``/mcp``) is the app's own server, which lists checks
-    and adds only.
+    stored here. A link that is a path (``/mcp``) is the app's own server, which lists checks,
+    adds and files only.
     """
 
     name: str
@@ -41,6 +42,7 @@ class McpServerRef:
     secret: str | None = None
     checks: tuple[str, ...] = ()
     adds: tuple[str, ...] = ()
+    files: tuple[str, ...] = ()
 
     @property
     def own(self) -> bool:
@@ -52,7 +54,7 @@ class McpServerRef:
         if not _NAME.match(self.name) or len(self.name) > _NAME_LIMIT or self.name in RESERVED:
             raise McpServerRefError(f"a server has a lowercase name of its own: {self.name!r}")
         self._refuse_unsafe_link()
-        listed = (*self.tools, *self.checks, *self.adds)
+        listed = (*self.tools, *self.checks, *self.adds, *self.files)
         if not listed or len(set(listed)) != len(listed):
             raise McpServerRefError(f"{self.name}: list each tool it may use, once")
         if not all(_TOOL.match(tool) for tool in listed):
@@ -64,8 +66,8 @@ class McpServerRef:
         if self.own:
             if not _OWN_PATH.match(self.url) or self.tools or self.secret is not None:
                 raise McpServerRefError(
-                    f"{self.name}: the app's own server is a path and lists checks and adds only: "
-                    f"{self.url!r}"
+                    f"{self.name}: the app's own server is a path and lists "
+                    f"checks, adds and files only: {self.url!r}"
                 )
             return
         parts = urlsplit(self.url)
@@ -84,19 +86,21 @@ class McpServerRef:
         if not isinstance(record, dict):
             raise McpServerRefError("a server reference is an object with server, url and tools")
         fields = {str(key): value for key, value in record.items()}
-        unknown = set(fields) - {"server", "url", "tools", "secret", "checks", "adds"}
+        unknown = set(fields) - {"server", "url", "tools", "secret", "checks", "adds", "files"}
         tools = fields.get("tools") or []
         checks = fields.get("checks") or []
         adds = fields.get("adds") or []
+        files = fields.get("files") or []
         secret = fields.get("secret")
         if (
             unknown
             or not isinstance(tools, list | tuple)
             or not isinstance(checks, list | tuple)
             or not isinstance(adds, list | tuple)
+            or not isinstance(files, list | tuple)
         ):
             raise McpServerRefError(
-                f"a server reference has server, url, tools, checks, adds, secret: {fields}"
+                f"a server reference has server, url, tools, checks, adds, files, secret: {fields}"
             )
         return cls(
             name=str(fields.get("server")),
@@ -105,6 +109,7 @@ class McpServerRef:
             secret=str(secret) if secret is not None else None,
             checks=tuple(str(check) for check in checks),
             adds=tuple(str(add) for add in adds),
+            files=tuple(str(file) for file in files),
         )
 
     def public(self) -> JsonObject:
@@ -119,4 +124,6 @@ class McpServerRef:
             record["checks"] = list(self.checks)
         if self.adds:
             record["adds"] = list(self.adds)
+        if self.files:
+            record["files"] = list(self.files)
         return record

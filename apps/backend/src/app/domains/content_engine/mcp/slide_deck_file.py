@@ -16,10 +16,9 @@ from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ResourceError, ToolError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.content.application.records import ContentRecord
 from app.domains.content.application.service import ContentService
 from app.domains.content.domain.types import SLIDE_DECK_TYPE
-from app.domains.content_engine.mcp.caller import caller, permit
+from app.domains.content_engine.mcp.reading import may_read
 from app.domains.content_engine.mcp.refusals import Sessions, refusing
 from app.domains.content_engine.mcp.views import Payload
 
@@ -75,19 +74,6 @@ def download_of(
     return taken
 
 
-async def _may_read(
-    db: AsyncSession,
-    content: Callable[[], ContentService],
-    content_id: str,
-    ctx: Context,
-    raising: type[Exception],
-) -> ContentRecord:
-    signed_in = await caller(db, ctx.headers)
-    record = await refusing(content().record(db, content_id), raising)
-    await refusing(permit(db, signed_in, "read", plan_version_id=record.plan_version_id), raising)
-    return record
-
-
 def add_slide_deck_file(
     server: MCPServer,
     content: Callable[[], ContentService],
@@ -98,7 +84,7 @@ def add_slide_deck_file(
     async def slides_file(content_id: str, ctx: Context) -> bytes:
         """The PowerPoint file of a slide deck, if the caller may read its lesson's content."""
         async with sessions() as db:
-            await _may_read(db, content, content_id, ctx, ResourceError)
+            await may_read(db, content, content_id, ctx, ResourceError)
             return await refusing(files.build(db, content_id), ResourceError)
 
     @server.tool()
@@ -109,7 +95,7 @@ def add_slide_deck_file(
         teacher at once. Ask again for a new one.
         """
         async with sessions() as db:
-            record = await _may_read(db, content, content_id, ctx, ToolError)
+            record = await may_read(db, content, content_id, ctx, ToolError)
         if record.type != SLIDE_DECK_TYPE:
             raise ToolError(f"{content_id} is {record.type} content, not a slide deck")
         issued = files.issue(content_id, time.time())

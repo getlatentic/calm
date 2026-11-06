@@ -16,6 +16,7 @@ from mcp import Client
 from pptx import Presentation
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.content.api import slide_deck_routes
 from app.domains.content.api.slide_deck_routes import PPTX, download_slide_deck_by_link
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.download_links import (
@@ -26,13 +27,21 @@ from app.domains.content.infrastructure.download_links import (
 )
 from app.domains.content.infrastructure.slide_deck_file import deck_file
 from app.domains.content.infrastructure.wiring import build_content_service
+from app.domains.content_engine.infrastructure.tool_calls import tool_caller
 from app.domains.content_engine.infrastructure.wiring import build_draft_tools
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.content_engine.mcp.server import build_content_mcp
 from app.domains.content_engine.mcp.slide_deck_file import DeckFiles
-from tests.content_engine_support import PLAN, build_drafting_service, seed_lesson
+from tests.content_engine_support import PLAN, build_drafting_service, seed_lesson, server_over
 from tests.test_slide_deck_download import _a_deck
 from tests.test_slide_deck_plugin import SLIDE, _installed
+
+
+@pytest.fixture(autouse=True)
+def _own_server_on_the_tests_session(db: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The route reaches the app's own MCP server; here it reads the test's session."""
+    monkeypatch.setattr(slide_deck_routes, "build_content_mcp_server", lambda: server_over(db))
+
 
 SECRET = "a-secret-only-the-server-knows"
 NOW = 1_000_000.0
@@ -104,7 +113,11 @@ async def _client(
         tools=build_draft_tools(),
         deck_files=DeckFiles(
             build=lambda session, content_id: deck_file(
-                build_content_service(), build_content_catalogue(), session, content_id
+                build_content_service(),
+                build_content_catalogue(),
+                tool_caller(lambda: server),
+                session,
+                content_id,
             ),
             issue=_issuing(secret),
             lifetime_minutes=LIFETIME_SECONDS // 60,
