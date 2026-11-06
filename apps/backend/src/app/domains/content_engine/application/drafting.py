@@ -182,7 +182,8 @@ class DraftingService:
         """Add a unit's part, or replace it. Returns it as stored, with what is left to do."""
         draft = await self._own_draft(db, draft_id, by, for_update=True)
         spec = await self._draft_spec(db, draft)
-        stored = draft.put(unit_id, part, spec, replace=replace)
+        frame = await self._frame(db, _ref(draft))
+        stored = draft.put(unit_id, part, spec, replace=replace, formulas=frame.formulas)
         await self._drafts.save(db, draft)
         await db.commit()
         return {
@@ -418,7 +419,12 @@ class DraftingService:
             raise DraftError(f"there is no lesson {lesson.session_id!r}")
         facts = period.facts
         title = str(facts.get("subtopic") or facts.get("topic") or "The lesson")
-        return LessonFrame(title, str(facts.get("grade") or ""), period.curriculum_objectives)
+        return LessonFrame(
+            title,
+            str(facts.get("grade") or ""),
+            period.curriculum_objectives,
+            subject=str(facts.get("subject") or ""),
+        )
 
     async def _open_frame(self, db: AsyncSession, lesson: LessonRef) -> LessonFrame:
         frame = await self._frame(db, lesson)

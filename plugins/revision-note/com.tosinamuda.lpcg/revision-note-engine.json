@@ -63,7 +63,7 @@
             "fields": [
               {
                 "name": "working",
-                "description": "One line of the working, in LaTeX between $ signs",
+                "description": "One line of the working, in LaTeX between $ signs; plain text in a lesson that does not calculate, such as naming kinds of words",
                 "type": "maths"
               },
               {

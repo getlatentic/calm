@@ -109,6 +109,10 @@ The app refuses a part that would show as code: a `working` line that is not a f
 typed as text outside a formula. The refusal names the part and the line. Rewrite that line,
 keep the rest as it is, and send the part again.
 
+A lesson whose working is not a calculation, such as naming the kind of word each word is,
+writes each `working` line as plain text: the app asks for `$` signs only where the lesson
+is mathematics. Never put plain words in `\text{}` to look like a formula.
+
 ## When a part needs more
 
 - Before you write `worked_examples` or `practice`, read
