@@ -61,6 +61,8 @@ def worked_slides(
             continue
         slides = slides_of(part)
         for problem, lines in worked_lines(note.get(unit.unit_id, "")):
+            if not number_count(problem):
+                continue
             for number, (_, points) in enumerate(slides, start=1):
                 if points and holds(points[0], problem):
                     yield unit.unit_id, problem, number, points, lines
@@ -97,7 +99,8 @@ def reasons_on_slides(draft: Deck, note: Mapping[str, str]) -> list[str]:
         "speaker notes"
         for step, _, number, points, lines in worked_slides(draft, note)
         for line in lines
-        if _reason_of(line)
+        if number_count(_line_of(line))
+        and _reason_of(line)
         and any(holds(point, _line_of(line)) and _gives_reason(point, line) for point in points[1:])
     ]
 

@@ -5,8 +5,9 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 
+from app.domains.assessments.domain.item_checks import is_sound, says_what_it_asks
+
 from .config import LETTERS
-from .item_checks import is_sound, says_what_it_asks
 from .scale import reaches_scale
 
 _CODE = re.compile(r"^[a-z][a-z0-9]*(_[a-z0-9]+)*$")
