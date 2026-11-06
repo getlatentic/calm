@@ -145,13 +145,13 @@ export const approveLessonPlan = async (
   return approveContent(plan.id, plan.version);
 };
 
-/** A slide deck as a PowerPoint file, with the name the server gave it. */
-export const downloadSlideDeck = async (
+/** The file made of saved content, with the name the server gave it. */
+export const downloadContentFile = async (
   contentId: string,
 ): Promise<{ blob: Blob; filename: string }> => {
-  const { blob, response } = await apiFetchBlob(`${id(contentId)}/slides.pptx`);
+  const { blob, response } = await apiFetchBlob(`${id(contentId)}/file`);
   const named = /filename="?([^"]+)"?/.exec(
     response.headers.get("content-disposition") ?? "",
   );
-  return { blob, filename: named?.[1] ?? `${contentId}.pptx` };
+  return { blob, filename: named?.[1] ?? contentId };
 };

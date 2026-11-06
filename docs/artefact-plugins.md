@@ -108,7 +108,7 @@ Content that is taken as a file, such as a slide deck as a PowerPoint file, is m
 {"files": {"lpcg": ["build_slide_deck_file"]}}
 ```
 
-The tool answers `{"file": {"extension": "pptx", "media_type": "…", "data": "<base64>"}}`. A deck made before its plugin listed a file tool is made into a file by the tool of the plugin the type has now. A type whose plugin lists no file tool answers `409 slide_deck_file_unavailable`. The app's own tool is `build_slide_deck_file`: its builder and its layout, the sizes and colours in `powerpoint.json`, are in `apps/backend/src/app/domains/content_engine/files/slide_deck/`.
+The tool answers `{"file": {"extension": "pptx", "media_type": "…", "data": "<base64>"}}`. The app names no type: `GET /content/{id}/file` answers the file of any content whose plugin lists a file tool, with the media type and the extension the tool gave, and `has_file` on the content says whether its type has one. An MCP client reads the resource `content://{id}/file` or calls `get_content_file_link`; `submit_draft` hands back the download of content that has a file. Content made before its plugin listed a file tool is made into a file by the tool of the plugin the type has now. A type whose plugin lists no file tool answers `409 file_unavailable`. The app's own tool is `build_slide_deck_file`: its builder and its layout, the sizes and colours in `powerpoint.json`, are in `apps/backend/src/app/domains/content_engine/files/slide_deck/`.
 
 ## MCP servers
 
@@ -145,7 +145,7 @@ The `plugins/` folder holds the engine types the app ships. Each has one entry s
 | `revision-note-learner-writer` | A generator for one learner's revision note: it adapts the approved class note to what the learner's marked work showed. Learner level only, on the revision note. | `lesson_objective` |
 | `revision-note-writer` | A generator for the built-in class revision note, with the same sections and skill. It adds no type. | `lesson_objective` |
 | `lesson-plan-engine` | A lesson plan: the lesson's own part, then one section for each curriculum objective. | `curriculum_objective` |
-| `slide-deck` | The slides for one lesson step, to show the class: a title and at most five short points on each, with the teacher's words in speaker notes. Written from the lesson plan and the approved lesson note, with a picture where it teaches better than words. The app sets the deck's cover, from the lesson's title and objectives. `GET /content/{id}/slides.pptx` saves the deck as a PowerPoint file, with the points and notes as editable text and each drawing as a picture. | `plan_step` |
+| `slide-deck` | The slides for one lesson step, to show the class: a title and at most five short points on each, with the teacher's words in speaker notes. Written from the lesson plan and the approved lesson note, with a picture where it teaches better than words. The app sets the deck's cover, from the lesson's title and objectives. `GET /content/{id}/file` saves the deck as a PowerPoint file, with the points and notes as editable text and each drawing as a picture. | `plan_step` |
 
 An engine type saves its content under its own type. `lesson-plan-engine` does not save a plan version. The built-in `lesson-plan` type, which the engine also drafts, does.
 

@@ -144,6 +144,8 @@ export type ReviewRecord = {
 export type ContentItem = ContentSummary & {
   content: Record<string, unknown>;
   review: ReviewRecord | null;
+  /** Its type's plugin makes it into a file, which can be downloaded. */
+  has_file: boolean;
 };
 
 export type Revision = {
