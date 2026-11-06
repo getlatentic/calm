@@ -25,6 +25,7 @@ from app.domains.content.application.records import ContentRecords
 from app.domains.content.application.service import ContentService
 from app.domains.content.domain.types import BuiltIn
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
+from app.domains.content.infrastructure.content_file import content_file, offers_file
 from app.domains.content.infrastructure.download_links import (
     LIFETIME_SECONDS,
     issue,
@@ -43,8 +44,8 @@ from app.domains.content.infrastructure.review import (
     LifecycleApprover,
     RevisionConversation,
 )
-from app.domains.content.infrastructure.slide_deck_file import deck_file
 from app.domains.content_engine.application.comments import CommentDesk
+from app.domains.content_engine.application.plugin_tools import StoredFile
 from app.domains.content_engine.infrastructure.content import (
     SqlAlchemyEngineContent,
     SqlAlchemyPlanContent,
@@ -63,8 +64,8 @@ from app.domains.content_engine.infrastructure.wiring import (
     build_draft_tools,
     build_drafting_service,
 )
+from app.domains.content_engine.mcp.content_file import ContentFiles
 from app.domains.content_engine.mcp.server import build_content_mcp
-from app.domains.content_engine.mcp.slide_deck_file import DeckFiles
 
 
 def content_kinds(records: ContentRecords) -> dict[str, ContentKind]:
@@ -95,6 +96,17 @@ def _issue_link(content_id: str, now: float) -> tuple[int, str] | None:
     return issue(secret, content_id, now) if secret else None
 
 
+async def made_file(db: AsyncSession, content_id: str) -> StoredFile:
+    """The file the content's plugin makes of it, by the tool of the app's own server."""
+    return await content_file(
+        build_content_service(),
+        build_content_catalogue(),
+        tool_caller(build_content_mcp_server),
+        db,
+        content_id,
+    )
+
+
 def build_content_mcp_server() -> MCPServer:
     return build_content_mcp(
         drafting=build_drafting_service,
@@ -103,14 +115,9 @@ def build_content_mcp_server() -> MCPServer:
         sessions=AsyncSessionLocal,
         comments=COMMENT_DESK,
         tools=build_draft_tools(),
-        deck_files=DeckFiles(
-            build=lambda db, content_id: deck_file(
-                build_content_service(),
-                build_content_catalogue(),
-                tool_caller(build_content_mcp_server),
-                db,
-                content_id,
-            ),
+        content_files=ContentFiles(
+            build=made_file,
+            offers=lambda db, record: offers_file(build_content_catalogue(), db, record),
             issue=_issue_link,
             lifetime_minutes=LIFETIME_SECONDS // 60,
         ),

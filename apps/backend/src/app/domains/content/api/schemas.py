@@ -198,6 +198,8 @@ class ContentResponse(ContentSummary):
     content: JsonObject
     #: The checks it passed and the passages it cites, as recorded when it was written.
     review: JsonObject | None = None
+    #: Its type's plugin lists a tool that makes it into a file, which can be downloaded.
+    has_file: bool = False
 
 
 class RevisionRequest(StrictRequest):

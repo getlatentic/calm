@@ -12,7 +12,7 @@ import { MissingPackPanel } from "@/features/pack-review/components/MissingPackP
 import { useReviewLessonPlan } from "@/features/pack-review/hooks/useReviewLessonPlan";
 
 import { ContentView } from "../components/ContentView";
-import { DownloadSlidesButton } from "../components/DownloadSlidesButton";
+import { DownloadFileButton } from "../components/DownloadFileButton";
 import { ReviewEvidence } from "../components/ReviewEvidence";
 import {
   useApproveContent,
@@ -314,9 +314,7 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
                 {comparing ? "Hide lesson plan" : "Compare with lesson plan"}
               </Button>
             ) : null}
-            {item.type === "slide-deck" ? (
-              <DownloadSlidesButton contentId={item.id} />
-            ) : null}
+            {item.has_file ? <DownloadFileButton contentId={item.id} /> : null}
             {item.read_only ? null : <ContentChat contentId={item.id} />}
           </div>
         </header>

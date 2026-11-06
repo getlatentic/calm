@@ -36,6 +36,7 @@ from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.application.records import ContentItem, ContentRecord
 from app.domains.content.domain.types import Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
+from app.domains.content.infrastructure.content_file import offers_file
 from app.domains.content.infrastructure.wiring import build_content_service
 from app.domains.content.jobs import generation_subject
 from app.domains.jobs.api.schemas import JobAccepted
@@ -80,9 +81,12 @@ def _summary(record: ContentRecord) -> ContentSummary:
     )
 
 
-def _item(item: ContentItem) -> ContentResponse:
+async def _item(db: AsyncSession, item: ContentItem) -> ContentResponse:
     return ContentResponse(
-        **_summary(item.record).model_dump(), content=item.content, review=item.record.review
+        **_summary(item.record).model_dump(),
+        content=item.content,
+        review=item.record.review,
+        has_file=await offers_file(build_content_catalogue(), db, item.record),
     )
 
 
@@ -319,7 +323,7 @@ async def get_content(
     db: AsyncSession = Depends(get_db),
 ) -> ContentResponse:
     await owned_record(actor, db, content_id)
-    return _item(await build_content_service().get(db, content_id))
+    return await _item(db, await build_content_service().get(db, content_id))
 
 
 @router.post("/{content_id}/revisions", response_model=RevisionResponse, status_code=201)
@@ -372,7 +376,7 @@ async def approve_content(
         )
     except ContentError as error:
         _raise(error)
-    return _item(item)
+    return await _item(db, item)
 
 
 @router.post("/{content_id}/rejections", response_model=ContentResponse, status_code=201)
@@ -394,7 +398,7 @@ async def reject_content(
         )
     except ContentError as error:
         _raise(error)
-    return _item(item)
+    return await _item(db, item)
 
 
 @router.get("/{content_id}/approvals", response_model=list[ApprovalResponse])

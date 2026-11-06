@@ -1,8 +1,8 @@
-"""A slide deck as a file an MCP client can take: a resource of its bytes, and a download link.
+"""Saved content as a file an MCP client can take: a resource of its bytes, and a download link.
 
-A client that reads binary resources reads ``content://{content_id}/slides.pptx``. One that
-passes only tools to its model, or cannot save a resource as a file, asks ``get_slide_deck_link``
-for a link its user opens in a browser.
+A client that reads binary resources reads ``content://{content_id}/file``. One that passes only
+tools to its model, or cannot save a resource as a file, asks ``get_content_file_link`` for a
+link its user opens in a browser. Content has a file when its type's plugin lists a file tool.
 """
 
 from __future__ import annotations
@@ -16,26 +16,30 @@ from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ResourceError, ToolError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.content.application.records import ContentRecord
 from app.domains.content.application.service import ContentService
-from app.domains.content.domain.types import SLIDE_DECK_TYPE
+from app.domains.content_engine.application.plugin_tools import StoredFile
 from app.domains.content_engine.mcp.reading import may_read
 from app.domains.content_engine.mcp.refusals import Sessions, refusing
 from app.domains.content_engine.mcp.views import Payload
 
-PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 #: Where the API answers on a public host: the web server serves it under this path.
 PUBLIC_API_PATH = "/api"
-LINK_PATH = "/content/slide-decks/{content_id}.pptx"
+LINK_PATH = "/content/files/{content_id}"
+#: The type of the file differs by content, and a resource template names one type.
+RESOURCE_TYPE = "application/octet-stream"
 _LOCAL_HOSTS = ("localhost", "127.0.0.1", "[::1]")
 
 
 @dataclass(frozen=True)
-class DeckFiles:
-    """What the server needs to hand a deck out as a file."""
+class ContentFiles:
+    """What the server needs to hand saved content out as a file."""
 
-    #: The deck's PowerPoint bytes.
-    build: Callable[[AsyncSession, str], Awaitable[bytes]]
-    #: When a link to the deck ends, and its signature; none where links are not set up.
+    #: The file the content's plugin makes of it.
+    build: Callable[[AsyncSession, str], Awaitable[StoredFile]]
+    #: Whether the content's type has a tool that makes it into a file.
+    offers: Callable[[AsyncSession, ContentRecord], Awaitable[bool]]
+    #: When a link to the content ends, and its signature; none where links are not set up.
     issue: Callable[[str, float], tuple[int, str] | None]
     #: How long a link lasts, for the message that hands it out.
     lifetime_minutes: int
@@ -60,12 +64,10 @@ def _link(headers: Mapping[str, str] | None, content_id: str, issued: tuple[int,
 
 
 def download_of(
-    headers: Mapping[str, str] | None, content_id: str, files: DeckFiles | None
+    headers: Mapping[str, str] | None, content_id: str, files: ContentFiles
 ) -> dict[str, str | int]:
-    """How to take a saved deck as a file: its resource and a fresh link, where links are set up."""
-    if files is None:
-        return {}
-    taken: dict[str, str | int] = {"resource": f"content://{content_id}/slides.pptx"}
+    """How to take saved content as a file: its resource, and a link where links are set up."""
+    taken: dict[str, str | int] = {"resource": f"content://{content_id}/file"}
     if (issued := files.issue(content_id, time.time())) is not None:
         taken |= {
             "url": _link(headers, content_id, issued),
@@ -74,30 +76,32 @@ def download_of(
     return taken
 
 
-def add_slide_deck_file(
+def add_content_file(
     server: MCPServer,
     content: Callable[[], ContentService],
     sessions: Sessions,
-    files: DeckFiles,
+    files: ContentFiles,
 ) -> None:
-    @server.resource("content://{content_id}/slides.pptx", mime_type=PPTX, name="slide_deck_file")
-    async def slides_file(content_id: str, ctx: Context) -> bytes:
-        """The PowerPoint file of a slide deck, if the caller may read its lesson's content."""
+    @server.resource("content://{content_id}/file", mime_type=RESOURCE_TYPE, name="content_file")
+    async def file_resource(content_id: str, ctx: Context) -> bytes:
+        """The file of saved content, if the caller may read its lesson's content."""
         async with sessions() as db:
             await may_read(db, content, content_id, ctx, ResourceError)
-            return await refusing(files.build(db, content_id), ResourceError)
+            return (await refusing(files.build(db, content_id), ResourceError)).data
 
     @server.tool()
-    async def get_slide_deck_link(content_id: str, ctx: Context) -> Payload:
-        """A link that downloads a slide deck as a PowerPoint file, for a person to open.
+    async def get_content_file_link(content_id: str, ctx: Context) -> Payload:
+        """A link that downloads saved content as a file, for a person to open.
 
-        The link works without signing in and ends after a few minutes: give it to the
-        teacher at once. Ask again for a new one.
+        Only content whose type's plugin lists a file tool has one, such as a slide deck. The
+        link works without signing in and ends after a few minutes: give it to the teacher at
+        once. Ask again for a new one.
         """
         async with sessions() as db:
             record = await may_read(db, content, content_id, ctx, ToolError)
-        if record.type != SLIDE_DECK_TYPE:
-            raise ToolError(f"{content_id} is {record.type} content, not a slide deck")
+            has_file = await files.offers(db, record)
+        if not has_file:
+            raise ToolError(f"{content_id} is {record.type} content, which has no file")
         issued = files.issue(content_id, time.time())
         if issued is None:
             raise ToolError("download links are not set up on this server")
