@@ -23,6 +23,7 @@ from app.shared.latex_plain import plain_maths
         (r"$x<5$ and $y>2$", "x < 5 and y > 2"),
         ("football\u2011pitch and 60\u202fcm", "football-pitch and 60 cm"),
         (r"$180^\circ$", "180°"),
+        (r"$\text{Chimaka}\ \rightarrow\ \text{proper}$", "Chimaka → proper"),
         (r"$\text{Convert cm to m (÷100)}$", "Convert cm to m (÷100)"),
         (r"$\unknown{3}$", "unknown3"),
         ("no maths here", "no maths here"),
