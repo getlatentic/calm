@@ -20,9 +20,6 @@ from app.domains.artefacts.types.lesson_plan.application.payload_builder import 
 )
 from app.domains.artefacts.types.lesson_plan.domain.plan_sections import split_plan
 from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
-from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_service import (
-    SessionPlanValidatorService,
-)
 from app.domains.content.domain.types import BuiltIn
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.wiring import build_content_service
@@ -129,9 +126,7 @@ class InMemoryPlanning:
     async def issues(
         self, db: AsyncSession, session_id: str, content: JsonObject, *, strict: bool = False
     ) -> JsonObject:
-        return check_manual_plan(
-            CONTEXT, content, SessionPlanValidatorService(), strict=strict
-        ).issues
+        return check_manual_plan(CONTEXT, content, strict=strict).issues
 
     async def save(
         self,
