@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Mapping
 from typing import Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -28,6 +29,11 @@ from app.domains.artefacts.types.lesson_plan.application.errors import (
 from app.domains.artefacts.types.lesson_plan.application.manual_check import check_manual_plan
 from app.domains.artefacts.types.lesson_plan.application.payload_builder import (
     SessionContextPayloadBuilder,
+)
+from app.domains.artefacts.types.lesson_plan.application.plan_reuse import (
+    ReusedPlan,
+    canonical_content,
+    map_curriculum,
 )
 from app.domains.artefacts.types.lesson_plan.application.ports import (
     LessonPlanGeneratorPort,
@@ -378,6 +384,7 @@ class LessonPlanApplicationService:
         source_type: str = "manual",
         original_document_attachment_id: str | None = None,
         generator: JsonObject | None = None,
+        imported_from: str | None = None,
     ) -> PlanGenerateResponse:
         """Persist a hand-entered teacher lesson plan as a new draft version.
 
@@ -436,6 +443,7 @@ class LessonPlanApplicationService:
                             else {}
                         ),
                         **({"generator": generator} if generator is not None else {}),
+                        **({"imported_from": imported_from} if imported_from else {}),
                     },
                 ),
                 created_by=teacher_id,
@@ -446,6 +454,42 @@ class LessonPlanApplicationService:
             raise PlanValidationError("; ".join(messages) or "invalid plan") from None
 
         return await self.get_plan(plan_id=plan_version.version_id)
+
+    async def reuse_plan(
+        self,
+        *,
+        session_id: str,
+        source: JsonObject,
+        chosen: Mapping[str, str],
+        teacher_id: str | None,
+        imported_from: str | None,
+    ) -> ReusedPlan:
+        """Save ``source`` as the lesson's plan, or say which objectives need a curriculum one.
+
+        The plan keeps its content. Its field names are read as a stored plan's are, and each
+        lesson objective is pointed at a curriculum objective of this lesson, by the choices made
+        or by the only one the lesson has. The saved draft passes the same checks as a plan
+        entered by hand, and the teacher still reviews and accepts it.
+        """
+        session_context = await build_session_context(self._db, session_id)
+        if session_context is None:
+            raise SessionNotFoundError(session_id)
+        curriculum = (
+            SessionContextPayloadBuilder()
+            .build(session_context)
+            .curriculum_scope.curriculum_objectives
+        )
+        mapped = map_curriculum(canonical_content(source), curriculum, chosen)
+        if mapped.unmapped:
+            return ReusedPlan(None, mapped.unmapped, [dict(found) for found in curriculum])
+        plan = await self.create_manual(
+            session_id=session_id,
+            session_plan_content=mapped.content,
+            teacher_id=teacher_id,
+            source_type="experiment_reused",
+            imported_from=imported_from,
+        )
+        return ReusedPlan(plan, [], [])
 
     async def get_plan(self, *, plan_id: str) -> PlanGenerateResponse:
         row = await get_plan_row(self._db, plan_or_version_id=plan_id)

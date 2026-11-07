@@ -253,6 +253,17 @@ The issues are the checks a teacher's own plan passes: the plan schema, the draf
 
 While the job runs, `GET /artefacts/lesson-plans/drafting-progress?session_id=...&after=<n>` returns what the agent is doing, from the latest run's start. When the plan is saved, the agent's work is the plan's first chat.
 
+### Reuse a plan that already exists
+
+A plan that already exists, such as the study's, can become an experiment's plan without being written again. The plan keeps its steps and the wording of its objectives. `POST /experiments/{experiment_id}/plan/reuse` takes either a saved plan version (`source_plan_version_id`) or a plan's content (`session_plan`).
+
+- The server reads the plan's field names as it reads a stored plan, so a plan written before the renames (`step_role`, `knowledge_type`) is accepted.
+- Each lesson objective is pointed at a curriculum objective of the lesson it now sits in. An objective takes the one chosen for it in `curriculum_choices`, then the one it already names when the lesson has it, then the lesson's only curriculum objective. When an objective still has none, nothing is saved and the response lists the choices to make (`needs_curriculum_choice`).
+- The plan passes the same checks as a plan entered by hand, and is saved as a draft for the teacher to accept. It is recorded as `experiment_reused`, with the plan version it came from in the version's `run_metadata.imported_from`.
+- A teacher can reuse a plan of a lesson they teach. A research manager can reuse any plan.
+
+The page is the **or reuse an existing plan →** link on the lesson's plan step. It is separate from writing a plan from a document (`POST /plan-imports`), where the engine writes the plan.
+
 ### Revise a lesson plan
 
 A teacher revises a plan in its chat (`ContentChat`). The teacher may select text on the plan to point at a step or block. The engine reopens the plan as a draft with its parts (`split_plan`, the inverse of the assembly). The agent changes the parts the message concerns, and the next draft version is saved. A message that changes nothing saves no version. A figure is not a part. It stays in its step when a revision saves.

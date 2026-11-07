@@ -1,0 +1,129 @@
+import { useState } from "react";
+
+import {
+  useExperimentWorkspaceLessons,
+  useExperimentWorkspaces,
+} from "@/features/experiments/hooks/useExperiments";
+
+import type { PlanSource } from "../api/reusePlan";
+
+const FIELD =
+  "rounded-md border border-(--line) bg-(--surface) px-2 py-1.5 text-sm text-(--ink)";
+
+/** Read a plan file as a plan's content; anything that is not a JSON object is refused. */
+async function readPlanFile(file: File): Promise<Record<string, unknown>> {
+  const parsed: unknown = JSON.parse(await file.text());
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new Error("The file does not hold a lesson plan.");
+  }
+  return parsed as Record<string, unknown>;
+}
+
+/** Choose the plan to reuse: an approved plan of any lesson, or a plan file. */
+export function PlanSourcePicker({
+  onChange,
+}: {
+  onChange: (source: PlanSource | null) => void;
+}) {
+  const workspaces = useExperimentWorkspaces();
+  const [workspaceId, setWorkspaceId] = useState<string | null>(null);
+  const lessons = useExperimentWorkspaceLessons(workspaceId);
+  const [fileError, setFileError] = useState<string | null>(null);
+
+  const withPlans = (lessons.data ?? []).filter(
+    (lesson) => lesson.latest_approved_version_id,
+  );
+
+  return (
+    <div className="space-y-5">
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-semibold text-(--ink)">
+          An approved plan
+        </legend>
+        {workspaces.isError ? (
+          <p className="text-sm text-(--danger-ink)">
+            Couldn&apos;t load the lessons that have plans. Use a plan file
+            instead.
+          </p>
+        ) : (
+          <div className="flex flex-wrap gap-3">
+            <select
+              aria-label="Class"
+              className={FIELD}
+              value={workspaceId ?? ""}
+              onChange={(event) => {
+                setWorkspaceId(event.target.value || null);
+                onChange(null);
+              }}
+            >
+              <option value="">Choose a class</option>
+              {(workspaces.data ?? []).map((workspace) => (
+                <option
+                  key={workspace.teacher_workspace_id}
+                  value={workspace.teacher_workspace_id}
+                >
+                  {`${workspace.class_name} · ${workspace.subject_name} · ${workspace.term} ${workspace.academic_year}`}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Lesson"
+              className={FIELD}
+              disabled={workspaceId === null}
+              defaultValue=""
+              onChange={(event) => {
+                const version = withPlans.find(
+                  (lesson) => lesson.lesson_period_id === event.target.value,
+                )?.latest_approved_version_id;
+                onChange(
+                  version ? { kind: "version", planVersionId: version } : null,
+                );
+              }}
+            >
+              <option value="">
+                {workspaceId && !lessons.isLoading && withPlans.length === 0
+                  ? "No lesson here has an approved plan"
+                  : "Choose a lesson"}
+              </option>
+              {withPlans.map((lesson) => (
+                <option
+                  key={lesson.lesson_period_id}
+                  value={lesson.lesson_period_id}
+                >
+                  {`Week ${lesson.week_number}, period ${lesson.period_number}: ${lesson.lesson_title}`}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </fieldset>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-semibold text-(--ink)">
+          A plan file
+        </legend>
+        <input
+          type="file"
+          accept=".json,application/json"
+          aria-label="Plan file"
+          className="text-sm text-(--ink-2)"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            setFileError(null);
+            if (!file) return onChange(null);
+            readPlanFile(file)
+              .then((sessionPlan) =>
+                onChange({ kind: "file", sessionPlan, fileName: file.name }),
+              )
+              .catch(() => {
+                setFileError("The file is not a lesson plan in JSON.");
+                onChange(null);
+              });
+          }}
+        />
+        {fileError ? (
+          <p className="text-sm text-(--danger-ink)">{fileError}</p>
+        ) : null}
+      </fieldset>
+    </div>
+  );
+}
