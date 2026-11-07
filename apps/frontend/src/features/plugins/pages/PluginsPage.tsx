@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useContentTypes } from "@/features/content/hooks/useContent";
 import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
+import { TabBar } from "@/shared/components/ui/TabBar";
 
 import {
   useInstallPlugin,
@@ -17,8 +18,17 @@ import { GeneratorsPanel } from "./GeneratorsPanel";
 
 const SHIPS_WITH_APP = "Ships with the app: a deploy installs and updates it.";
 
-/** Researcher: the plugins that add kinds of content, with where to add, update and remove one. */
-export function PluginsPage() {
+const TABS = [
+  { href: "/research/plugins", label: "Plugins", tab: "plugins" },
+  {
+    href: "/research/plugins/generators",
+    label: "Generators",
+    tab: "generators",
+  },
+] as const;
+
+/** Researcher: the plugins that add kinds of content, and the generators each kind can use. */
+export function PluginsPage({ tab }: { tab: (typeof TABS)[number]["tab"] }) {
   const { data: plugins, isLoading, isError } = usePlugins();
   const types = useContentTypes();
   const install = useInstallPlugin();
@@ -55,42 +65,53 @@ export function PluginsPage() {
 
       <Problems lines={problems} onClose={() => setProblems([])} />
 
-      {isLoading ? (
-        <p className="text-sm text-(--muted)">Loading plugins…</p>
-      ) : isError ? (
-        <p className="text-sm text-(--danger)">Couldn&apos;t load plugins.</p>
-      ) : !plugins?.length ? (
-        <p className="text-sm text-(--muted)">No plugin is installed.</p>
-      ) : (
-        <div className="overflow-x-auto border border-(--line) bg-(--surface)">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-(--line) text-[11px] font-semibold uppercase tracking-[0.08em] text-(--muted)">
-              <tr>
-                <th className="px-4 py-3">Plugin</th>
-                <th className="px-4 py-3">Content type</th>
-                <th className="px-4 py-3">Revision</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {inPluginOrder(plugins).map((plugin, index, rows) => (
-                <PluginRow
-                  key={plugin.name}
-                  first={
-                    index === 0 || rows[index - 1].plugin !== plugin.plugin
-                  }
-                  plugin={plugin}
-                  label={labels.get(plugin.type)}
-                  onProblems={setProblems}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <TabBar
+        label="Plugins"
+        tabs={TABS.map((item) => ({ ...item, active: item.tab === tab }))}
+      />
 
-      <GeneratorsPanel />
+      {tab === "generators" ? (
+        <GeneratorsPanel />
+      ) : (
+        <>
+          {isLoading ? (
+            <p className="text-sm text-(--muted)">Loading plugins…</p>
+          ) : isError ? (
+            <p className="text-sm text-(--danger)">
+              Couldn&apos;t load plugins.
+            </p>
+          ) : !plugins?.length ? (
+            <p className="text-sm text-(--muted)">No plugin is installed.</p>
+          ) : (
+            <div className="overflow-x-auto border border-(--line) bg-(--surface)">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-(--line) text-[11px] font-semibold uppercase tracking-[0.08em] text-(--muted)">
+                  <tr>
+                    <th className="px-4 py-3">Plugin</th>
+                    <th className="px-4 py-3">Content type</th>
+                    <th className="px-4 py-3">Revision</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {inPluginOrder(plugins).map((plugin, index, rows) => (
+                    <PluginRow
+                      key={plugin.name}
+                      first={
+                        index === 0 || rows[index - 1].plugin !== plugin.plugin
+                      }
+                      plugin={plugin}
+                      label={labels.get(plugin.type)}
+                      onProblems={setProblems}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
     </main>
   );
 }
