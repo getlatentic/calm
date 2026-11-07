@@ -61,6 +61,8 @@ class ExitAssessmentItemResponse(BaseModel):
     options: dict[str, str] | None = None
     correct_option: str | None = None
     chosen_option: str | None = None
+    # The teacher's own words for the misconception, where they gave them.
+    misconception_why: str | None = None
 
 
 class ExitAssessmentObjectiveSurvey(BaseModel):

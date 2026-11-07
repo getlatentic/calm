@@ -4,8 +4,11 @@ import { Button } from "@/shared/components/ui/Button";
 import { AttachmentField } from "@/shared/components/ui/AttachmentField";
 
 import type { OnBehalfItem, OnBehalfObjective, OnBehalfRequest } from "../api/onBehalf";
+import { hasMarks, toMarkedWork, type WorkMark, type WorkedQuestion } from "../lib/markedWork";
+import { ClassworkQuestions } from "./ClassworkQuestions";
+import { MarkedWorkForm } from "./MarkedWorkForm";
 
-type Mode = "chosen" | "score";
+type Mode = "chosen" | "score" | "work";
 type ScoreDraft = Record<string, { score: string; max: string }>;
 
 const inputClass =
@@ -20,12 +23,17 @@ export function ResponseEntryForm({
   studentName,
   items,
   objectives,
+  questions,
+  onQuestionsChange,
   busy,
   onSubmit,
 }: {
   studentName: string;
   items: OnBehalfItem[];
   objectives: OnBehalfObjective[];
+  /** The classwork's worked questions, kept by the page so they last from one student to the next. */
+  questions: WorkedQuestion[];
+  onQuestionsChange: (questions: WorkedQuestion[]) => void;
   busy: boolean;
   onSubmit: (payload: Omit<OnBehalfRequest, "student_id">) => void;
 }) {
@@ -33,6 +41,7 @@ export function ResponseEntryForm({
   const [mode, setMode] = useState<Mode>(hasItems ? "chosen" : "score");
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [scores, setScores] = useState<ScoreDraft>({});
+  const [marks, setMarks] = useState<Record<string, WorkMark>>({});
   const [attachmentId, setAttachmentId] = useState<string | null>(null);
 
   const objectiveText = useMemo(
@@ -53,32 +62,57 @@ export function ResponseEntryForm({
     })
     .filter((entry) => Number.isFinite(entry.score) && entry.max_score > 0 && entry.score <= entry.max_score);
 
-  const canSave = mode === "chosen" ? chosenPayload.length > 0 : scorePayload.length > 0;
+  const workPayload = toMarkedWork(questions, marks);
+
+  const canSave =
+    mode === "chosen"
+      ? chosenPayload.length > 0
+      : mode === "score"
+        ? scorePayload.length > 0
+        : hasMarks(workPayload);
 
   const save = () =>
     onSubmit(
       mode === "chosen"
         ? { answers: chosenPayload, provenance_attachment_id: attachmentId }
-        : { objective_scores: scorePayload, provenance_attachment_id: attachmentId }
+        : mode === "score"
+          ? { objective_scores: scorePayload, provenance_attachment_id: attachmentId }
+          : { marked_work: workPayload, provenance_attachment_id: attachmentId }
     );
 
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <p className="text-sm font-semibold text-(--ink)">Recording for {studentName}</p>
-        {hasItems ? (
-          <div className="flex gap-0.5 border border-(--line-2) text-xs">
+        <div className="flex gap-0.5 border border-(--line-2) text-xs">
+          {hasItems ? (
             <ModeTab active={mode === "chosen"} onClick={() => setMode("chosen")}>
               Per question
             </ModeTab>
-            <ModeTab active={mode === "score"} onClick={() => setMode("score")}>
-              Score only
-            </ModeTab>
-          </div>
-        ) : null}
+          ) : null}
+          <ModeTab active={mode === "work"} onClick={() => setMode("work")}>
+            Marked work
+          </ModeTab>
+          <ModeTab active={mode === "score"} onClick={() => setMode("score")}>
+            Score only
+          </ModeTab>
+        </div>
       </div>
 
-      {mode === "chosen" ? (
+      {mode === "work" ? (
+        <div className="space-y-5">
+          <ClassworkQuestions
+            questions={questions}
+            objectives={objectives}
+            onChange={onQuestionsChange}
+          />
+          <MarkedWorkForm
+            questions={questions}
+            marks={marks}
+            onMark={(id, mark) => setMarks((current) => ({ ...current, [id]: mark }))}
+          />
+        </div>
+      ) : mode === "chosen" ? (
         <div className="space-y-4">
           {items.map((item, index) => (
             <fieldset key={item.item_id} className="space-y-2 border border-(--line-2) bg-(--surface) p-3">
@@ -107,7 +141,7 @@ export function ResponseEntryForm({
         <div className="space-y-2">
           <p className="text-xs text-(--muted)">
             Enter how many each student got right per objective. This gives a band but no
-            misconception (use Per question to capture the chosen distractor).
+            misconception (use Per question or Marked work to capture the mistake).
           </p>
           {objectives.map((objective) => {
             const draft = scores[objective.lesson_objective_id] ?? { score: "", max: "" };

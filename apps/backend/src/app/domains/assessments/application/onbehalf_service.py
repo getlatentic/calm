@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.assessments.application.marked_work import marked_work_results
 from app.domains.assessments.application.scoring import (
     ObjectiveDiagnosticResults,
     ScoredObjectiveDiagnostic,
@@ -22,6 +23,7 @@ from app.domains.assessments.application.service import (
     AssessmentApplicationService,
 )
 from app.domains.assessments.infrastructure.repository import AssessmentRepository
+from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.assessments.onbehalf_schemas import (
     OnBehalfContextResponse,
     OnBehalfItem,
@@ -98,6 +100,29 @@ class OnBehalfResponseService:
         ):
             raise AssessmentApplicationError(409, "already_submitted")
 
+        submission, scored = await self._record(
+            db=db,
+            plan_version_id=plan_version_id,
+            request=request,
+            entered_by=entered_by,
+        )
+
+        return OnBehalfResponseResult(
+            diagnostic_id=submission.diagnostic_id,
+            student_id=submission.student_id,
+            plan_version_id=plan_version_id,
+            objectives_scored=scored,
+        )
+
+    async def _record(
+        self,
+        *,
+        db: AsyncSession,
+        plan_version_id: str,
+        request: OnBehalfResponseRequest,
+        entered_by: str | None,
+    ) -> tuple[ExitTicketSubmission, int]:
+        """Persist the one kind of entry the request holds; return it and how many were scored."""
         if request.answers:
             submission = await self._assessment.grade_and_persist(
                 db=db,
@@ -109,25 +134,26 @@ class OnBehalfResponseService:
                 entered_by=entered_by,
                 provenance_attachment_id=request.provenance_attachment_id,
             )
-            scored = len({answer.item_id for answer in request.answers})
+            return submission, len({answer.item_id for answer in request.answers})
+        if request.marked_work:
+            results = marked_work_results(
+                request.marked_work, request.survey, request.session_survey
+            )
+            scored = len(
+                {e.lesson_objective_id for e in request.marked_work if e.mark != "unmarked"}
+            )
         else:
             results = self._score_only_results(request)
-            submission = await self._assessment.persist_diagnostic(
-                db=db,
-                student_id=request.student_id,
-                plan_version_id=plan_version_id,
-                results=results,
-                entered_by=entered_by,
-                provenance_attachment_id=request.provenance_attachment_id,
-            )
             scored = len(request.objective_scores)
-
-        return OnBehalfResponseResult(
-            diagnostic_id=submission.diagnostic_id,
-            student_id=submission.student_id,
+        submission = await self._assessment.persist_diagnostic(
+            db=db,
+            student_id=request.student_id,
             plan_version_id=plan_version_id,
-            objectives_scored=scored,
+            results=results,
+            entered_by=entered_by,
+            provenance_attachment_id=request.provenance_attachment_id,
         )
+        return submission, scored
 
     def _score_only_results(self, request: OnBehalfResponseRequest) -> JsonObject:
         """Build the diagnostic results from per-objective scores alone.
