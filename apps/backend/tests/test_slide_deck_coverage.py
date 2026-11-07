@@ -206,6 +206,33 @@ def test_the_note_rounding_a_decimal_tells_the_writer_the_marks_to_write() -> No
     assert issues[0].endswith("; for 6.9 write \\foreach \\x/\\label in {0/6, 9/6.9, 10/7}")
 
 
+def _with_comment(comment: str) -> str:
+    return NOTE.replace("Convert to metres.", comment)
+
+
+def test_round_as_a_preposition_is_not_rounding() -> None:
+    for comment in (
+        "Put brackets round the multiplication and the division.",
+        "The minus before the bracket turns every sign inside it round.",
+    ):
+        assert (
+            unpictured_rounding(deck(core=[RIBBON, TANK]), {"core": _with_comment(comment)}) == []
+        )
+
+
+def test_round_as_a_verb_is_rounding() -> None:
+    for comment in (
+        "Round 6.87 to the nearest whole number.",
+        "Round $6.87$ here.",
+        "Round up, because the next digit is 5.",
+        "Rounded to one decimal place.",
+        "Rounding gives 7.",
+    ):
+        issues = unpictured_rounding(deck(core=[RIBBON, TANK]), {"core": _with_comment(comment)})
+
+        assert len(issues) == 1, comment
+
+
 def test_a_drawn_step_a_step_that_does_not_round_and_the_evaluation_pass() -> None:
     drawn = {**RIBBON, "figure": "\\begin{tikzpicture}\\draw (0,0) -- (1,0);\\end{tikzpicture}"}
 

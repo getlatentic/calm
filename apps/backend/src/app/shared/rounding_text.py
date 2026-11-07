@@ -4,6 +4,10 @@ from __future__ import annotations
 
 import re
 
+#: What says a number is rounded. A bare "round" is the preposition in "brackets round the sum", so
+#: it counts only as the verb: followed by a direction, "to", or a number.
+ROUNDING_WORDS = r"\b(?:rounded|rounding|nearest)\b|\brounds?\s+(?:off|up|down|to|\$?\d)"
+ROUNDING_SIGNS = r"≈|\\approx"
 _NUMBER = r"\d{1,3}(?:[,{}]+\d{3})+|\d+"
 #: "round 7,500 to 7,000" and "round 7,500 steps to 7,000", never "round down 7,500 to 7,000".
 _ROUNDING = re.compile(

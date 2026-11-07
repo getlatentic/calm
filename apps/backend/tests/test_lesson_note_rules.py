@@ -111,6 +111,16 @@ def test_rounding_shown_in_a_worked_example_and_practised_before_the_evaluation_
     assert rounding_taught(draft) == []
 
 
+def test_round_as_a_preposition_in_a_question_is_not_a_request_to_round() -> None:
+    algebra = _draft(
+        "lesson-note",
+        core1=_asking("Put brackets round the first two terms of 3a + 2a - 4."),
+        evaluation=_asking("The minus sign turns every sign inside the bracket round. Simplify."),
+    )
+
+    assert rounding_taught(algebra) == []
+
+
 def test_a_note_that_never_asks_for_rounding_needs_none() -> None:
     plain = _draft("lesson-note", core1=_asking("What is 1/4 + 2/4?"), evaluation=_asking("Q"))
 
