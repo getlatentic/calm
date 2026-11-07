@@ -156,7 +156,7 @@ async def test_the_comparison_arm_installs_the_generator_as_a_type_of_its_own_ru
 ) -> None:
     await seed_lesson(db)
 
-    slug = await _install(db, PLUGIN)
+    slug = await _install(db, PLUGIN, WRITER)
 
     spec = await build_content_catalogue().current(db, slug)
     assert slug == RUN_TYPE
