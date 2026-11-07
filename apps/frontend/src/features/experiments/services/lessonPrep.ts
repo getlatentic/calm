@@ -101,7 +101,10 @@ export function buildLessonPrepSteps(
     {
       title: "Students take the assessment",
       detail: "Students answer it — their results shape each one's personalised revision note.",
-      status: someSubmitted ? "current" : assessment.sent ? "current" : "upcoming",
+      // A student's note is made from that student's answers, so once notes exist the students
+      // have taken it.
+      status:
+        made > 0 || awaiting > 0 ? "done" : someSubmitted || assessment.sent ? "current" : "upcoming",
     },
     {
       title: "Create each student's draft revision note",

@@ -119,7 +119,8 @@ function ContentReviewRoute({
 /** `/research/teacher/*` children (spliced into the research route table). */
 export const teacherRoutes: RouteObject[] = [
   { path: "teacher/to-do", element: <TeacherTodoPage /> },
-  { path: "teacher/experiment-plans", element: <TeacherExperimentPlansPage /> },
+  { path: "teacher/experiment-plans", element: <TeacherExperimentPlansPage view="to-prepare" /> },
+  { path: "teacher/experiment-plans/all", element: <TeacherExperimentPlansPage view="all" /> },
   {
     path: "teacher/experiment-plans/:experimentId",
     element: <ExperimentPlanRoute />,
