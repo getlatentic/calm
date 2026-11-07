@@ -13,7 +13,7 @@ import { useAssessmentStatus } from "../hooks/useAssessmentStatus";
 import { useExperimentSummary } from "../hooks/useExperiments";
 import { usePendingStudentNotes } from "../hooks/usePendingStudentNotes";
 import { useStudentNotesMade } from "../hooks/useStudentNotesMade";
-import { experimentTitle } from "../lib/experiments";
+import { lessonHeading } from "../lib/lessonHeading";
 
 /** The class revision note of an experiment's lesson is its C4 pack, which step 5 builds. */
 const MADE_BY_THE_JOURNEY = {
@@ -69,10 +69,8 @@ export function TeacherLessonPrepPage({ experimentId }: { experimentId: string }
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
               Lesson preparation
             </p>
-            <h1 className="text-2xl font-semibold text-(--ink)">{experimentTitle(experiment)}</h1>
-            <p className="text-sm text-(--muted)">
-              {[experiment.subject_name, experiment.grade_level].filter(Boolean).join(" · ")}
-            </p>
+            <h1 className="text-2xl font-semibold text-(--ink)">{lessonHeading(experiment).name}</h1>
+            <p className="text-sm text-(--muted)">{lessonHeading(experiment).where}</p>
           </header>
 
           <Card padding="lg" className="space-y-5">

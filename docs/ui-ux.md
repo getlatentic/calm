@@ -46,6 +46,7 @@ plan ─▶ accept plan ─▶ lesson note ─▶ accept note ─▶ class revis
 |---|---|
 | See subtopics that need a lesson plan | `/research/teacher/to-do` |
 | Open the list of lessons to prepare | `/research/teacher/experiment-plans` |
+| Open every lesson, finished ones too | `/research/teacher/experiment-plans/all` |
 | Work through one lesson's checklist | `/research/teacher/experiment-plans/:experimentId` |
 | Review and accept the lesson plan | `/research/teacher/experiment-plans/:experimentId/plan` |
 | Enter a lesson plan by hand | `/research/teacher/experiment-plans/:experimentId/manual`, `/research/teacher/lesson-plan/manual` |
