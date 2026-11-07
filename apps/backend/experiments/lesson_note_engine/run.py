@@ -19,7 +19,12 @@ from app.infra.dspy_lm import build_dspy_lm
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanStepView, SessionPlanView
 from experiments.lesson_note_engine.current_arm import current_notes
-from experiments.lesson_note_engine.engine_arm import PLUGIN, engine_notes, without_blocks
+from experiments.lesson_note_engine.engine_arm import (
+    GENERATOR,
+    PLUGIN,
+    engine_notes,
+    without_blocks,
+)
 from experiments.lesson_note_engine.review import blinded
 from experiments.lesson_note_engine.teacher_arm import teacher_notes
 from experiments.run_folders import add_run_arguments, open_run
@@ -60,6 +65,8 @@ class Condition:
     candidate: JsonObject | None = None
     #: The plugin whose type the engine writes; the lesson-note plugin when not given.
     plugin: Path = PLUGIN
+    #: The generator of that plugin the engine writes with.
+    generator: str = GENERATOR
     #: Whether both arms read the plan's blocks.
     blocks: bool = True
     #: The loop the engine's writer and checker run on.
@@ -92,6 +99,7 @@ async def _lesson(plan_version_id: str, folder: Path, condition: Condition) -> J
         lm,
         candidate=condition.candidate,
         plugin=condition.plugin,
+        generator=condition.generator,
         blocks=condition.blocks,
         harness=condition.harness,
         skills=condition.skills,
@@ -161,6 +169,9 @@ if __name__ == "__main__":
         "--plugin", type=Path, default=PLUGIN, help="The plugin folder whose type the engine writes"
     )
     parser.add_argument(
+        "--generator", default=GENERATOR, help="The generator of that plugin the engine writes with"
+    )
+    parser.add_argument(
         "--harness",
         choices=[harness.value for harness in Harness],
         default=Harness.DSPY.value,
@@ -186,6 +197,7 @@ if __name__ == "__main__":
             else None
         ),
         plugin=arguments.plugin,
+        generator=arguments.generator,
         blocks=not arguments.without_blocks,
         harness=Harness(arguments.harness),
         skills=SkillsMode(arguments.skills),

@@ -52,7 +52,8 @@ from app.shared.json_types import JsonObject, JsonValue
 from app.shared.llm_markup import reader_ready
 from app.shared.session_plan_view import SessionPlanView
 
-#: The plugin the engine writes lesson notes with when a run names no other, and its generator.
+#: The plugin the engine writes lesson notes with when a run names no other, and the generator
+#: of it a run uses. A plugin folder may hold several, so a run names which.
 PLUGIN = Path(__file__).resolve().parents[4] / "plugins" / "lesson-note"
 GENERATOR = "lesson-note-writer"
 #: The type the generator is installed under for a run: it is rolled back with the run.
@@ -199,12 +200,14 @@ async def _register(db: AsyncSession, chosen: JsonObject) -> None:
     )
 
 
-async def _install(db: AsyncSession, folder: Path) -> str:
-    """Install the folder's lesson note generator as a type of this run's own; its slug."""
+async def _install(db: AsyncSession, folder: Path, generator: str) -> str:
+    """Install the folder's named generator as a type of this run's own; its slug."""
     plugins, problems = read_plugins(folder)
-    writer = next((plugin for plugin in plugins if plugin.name == GENERATOR), None)
+    writer = next((plugin for plugin in plugins if plugin.name == generator), None)
     if writer is None:
-        raise SystemExit("\n".join(str(problem) for problem in problems) or f"no {GENERATOR}")
+        raise SystemExit(
+            "\n".join(str(problem) for problem in problems) or f"no {generator} in {folder}"
+        )
     definition = ContentTypeDefinition(
         slug=RUN_TYPE,
         kind=ContentTypeDefinition.kind_for(RUN_TYPE),
@@ -227,6 +230,7 @@ async def engine_notes(
     *,
     candidate: JsonObject | None = None,
     plugin: Path = PLUGIN,
+    generator: str = GENERATOR,
     blocks: bool = True,
     harness: Harness = Harness.DSPY,
     skills: SkillsMode = SkillsMode.PINNED,
@@ -248,7 +252,7 @@ async def engine_notes(
             await _register(db, candidate)
             slug = str(candidate["type"])
         else:
-            slug = await _install(db, plugin)
+            slug = await _install(db, plugin, generator)
         with (
             replay_context(
                 kind="lesson_note_comparison",
