@@ -224,24 +224,28 @@ Each entity has a UUID `id` and a unique business key. Foreign keys, payloads, U
 
 ## O. Words that name more than one thing
 
-### Prototype and study
+### Prototype and study; everyday use and research flow
 
 | Term | Meaning |
 | --- | --- |
-| **Prototype** | The app. Teachers plan, write, approve and teach with it, and learners read what they approve. Its flow is the **teacher flow** ([L](#l-roles--generation-flows)), also called **everyday use**. |
-| **Study** | What a researcher runs on the prototype: experiments, the conditions C0–C4 and P0–P1, blinded packets, raters, analysis. Its flow is the **experiment flow**, also called the **research flow**. Code: `experiments/`, `app/domains/experiments`, `scripts/`. |
+| **Prototype** / **everyday use** | The app that teachers and learners use. A teacher plans, writes, approves and teaches with it, and learners read what is approved. Its flow is the **teacher flow** ([L](#l-roles--generation-flows)). |
+| **Study** / **research flow** | What a researcher runs on top of the prototype: experiments, the conditions C0–C4 and P0–P1, blinded packets and raters. Its flow is the **experiment flow** ([L](#l-roles--generation-flows)). Code: `experiments/`, `app/domains/experiments`, `scripts/`. |
 
-Everyday use and the research flow are the same split as prototype and study, named by who is using it. The two share code on purpose: an everyday lesson plan is held to the lesson spec the study used, and the pinned prompt snapshots show the study and the app serve the same prompts.
+Everyday use and the research flow are the same split as prototype and study, named by who is using it. The two share code on purpose: everyday lesson plans are held to the lesson spec the study used, and the study and the app serve the same prompts.
 
-### Three meanings of "harness"
+### Plugin plus an existing harness, or a custom DSPy harness
 
-| Word | Means | Where |
+"Harness" and "DSPy" each mean more than one thing.
+
+| Word | What it is | Code |
 | --- | --- | --- |
-| **Experiment harness** | The code that runs a study: conditions, executions, packet export. | `experiments/` |
-| **Engine loop** | The agent loop the content engine writes and checks with: OpenCode (the default), DeepAgents, dsh, pi, or a loop of our own built on DSPy. All five read the same plugin: its skills and its checks. | `Harness` in `content_engine/infrastructure/harness/choice.py` |
-| **Generator kind** | Which kind of generator wrote a piece of content: `engine` (a plugin, run by an engine loop) or `dspy-pipeline` (an older fixed program). | `Harness` in `content/domain/generators.py`, column `content_type_generators.harness` |
+| **Experiment harness** | The code that runs a study. | `experiments/` |
+| **Engine loop** | The agent loop the content engine writes with: OpenCode (the default, and what staging uses), DeepAgents, dsh, pi, or a loop of ours built on DSPy. All five read the same plugin. | `EngineLoop` in `content_engine/infrastructure/harness/choice.py`. A run records it as `harness`. |
+| **Generator kind** | What made a piece of content: `engine` (a plugin run by an engine loop) or `dspy-pipeline` (an older fixed program). | `GeneratorKind` in `content/domain/generators.py`. It is stored and sent as `harness`, in the column `content_type_generators.harness` and in a content record's provenance. |
 
-### Two meanings of "DSPy"
+The names `harness` in storage and in the API are older than the two enums. The enums are named for what they are, and the stored name stays so that content already made still reads.
 
-- A **`dspy-pipeline` generator** is an older fixed program, such as the review-pack pipelines `2026-08-25` and `2026-09-02` and the GEPA plan programs. It carries its prompts in code and reads no plugin. The study used its prompts, so it stays runnable and can be pinned.
+"DSPy" also means two things:
+
+- A **`dspy-pipeline` generator** is an older fixed program, such as the review-pack versions `2026-08-25` and `2026-09-02` and the GEPA plan programs. It carries its prompts in code and reads no plugin. The study used its prompts, so it stays runnable and can be pinned.
 - The **DSPy engine loop** is one of the five engine loops. It reads a plugin like the others and is not used for everyday writing.

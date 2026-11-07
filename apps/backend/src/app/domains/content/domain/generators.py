@@ -9,10 +9,11 @@ from app.domains.content.domain.types import Level
 from app.shared.json_types import JsonObject
 
 
-class Harness(str, Enum):
+class GeneratorKind(str, Enum):
     """Which kind of generator made content: a fixed DSPy program, or a plugin run by the engine.
 
-    Not the engine's own ``Harness``, which is the loop it runs a plugin with.
+    Not the engine's ``EngineLoop``, which is the loop it runs a plugin with. Stored and
+    sent as ``harness``, the name content records already carry.
     """
 
     DSPY_PIPELINE = "dspy-pipeline"
@@ -40,7 +41,7 @@ class GeneratorBinding:
 
     type_slug: str
     level: Level
-    harness: Harness
+    harness: GeneratorKind
     schema: SchemaSource
     #: A pipeline name such as ``2026-09-02``, or what holds the spec for an engine generator.
     ref: str

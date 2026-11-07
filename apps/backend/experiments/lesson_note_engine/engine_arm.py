@@ -41,7 +41,11 @@ from app.domains.content_engine.infrastructure.engine import (
     Request,
     Writer,
 )
-from app.domains.content_engine.infrastructure.harness.choice import Harness, SkillsMode, loop_for
+from app.domains.content_engine.infrastructure.harness.choice import (
+    EngineLoop,
+    SkillsMode,
+    loop_for,
+)
 from app.domains.content_engine.infrastructure.lessons import SqlAlchemyLessons
 from app.domains.content_engine.infrastructure.planning import LessonPlanning
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError
@@ -175,7 +179,7 @@ class EngineRun:
 
 
 def _measures(
-    harness: Harness, skills: SkillsMode, rounds: _Rounds, spend: Spend, seconds: float
+    harness: EngineLoop, skills: SkillsMode, rounds: _Rounds, spend: Spend, seconds: float
 ) -> JsonObject:
     return {
         "harness": harness.value,
@@ -232,7 +236,7 @@ async def engine_notes(
     plugin: Path = PLUGIN,
     generator: str = GENERATOR,
     blocks: bool = True,
-    harness: Harness = Harness.DSPY,
+    harness: EngineLoop = EngineLoop.DSPY,
     skills: SkillsMode = SkillsMode.PINNED,
     prepare: Callable[[AsyncSession], Awaitable[None]] | None = None,
 ) -> EngineRun:

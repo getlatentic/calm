@@ -38,8 +38,11 @@ from app.domains.replay.application.recorder import GenerationLog
 from app.infra.dspy_lm import build_dspy_lm, sampling_settings
 
 
-class Harness(str, Enum):
-    """The loop the engine runs a plugin with; not a generator's kind, which is in ``content``."""
+class EngineLoop(str, Enum):
+    """The loop the engine runs a plugin with, not a generator's ``GeneratorKind``.
+
+    A run records the loop as ``harness``, the name its stored runs already carry.
+    """
 
     DSPY = "dspy"
     DEEP_AGENTS = "deepagents"
@@ -60,7 +63,7 @@ class SkillsMode(str, Enum):
 #: The loop the app's engine runs, and where its writer gets the skills a type pins: OpenCode
 #: loading them from its workspace, as compared against DSPy's loop (experiments/lesson_note_engine/
 #: HARNESSES.md).
-ENGINE_HARNESS = Harness.OPENCODE
+ENGINE_LOOP = EngineLoop.OPENCODE
 ENGINE_SKILLS = SkillsMode.NATIVE
 
 
@@ -126,7 +129,7 @@ def _pi(skills: SkillsMode) -> Loop:
 
 
 def loop_for(
-    harness: Harness = ENGINE_HARNESS,
+    harness: EngineLoop = ENGINE_LOOP,
     *,
     lm: dspy.BaseLM | None = None,
     skills: SkillsMode | None = None,
@@ -137,19 +140,19 @@ def loop_for(
     Only OpenCode, dsh and pi load skills from a workspace; asking it of another loop is an error.
     """
     if skills is None:
-        skills = ENGINE_SKILLS if harness is ENGINE_HARNESS else SkillsMode.PINNED
+        skills = ENGINE_SKILLS if harness is ENGINE_LOOP else SkillsMode.PINNED
     if skills is SkillsMode.NATIVE and harness not in (
-        Harness.OPENCODE,
-        Harness.DEEPSEEK,
-        Harness.PI,
+        EngineLoop.OPENCODE,
+        EngineLoop.DEEPSEEK,
+        EngineLoop.PI,
     ):
         raise ValueError(f"{harness.value} does not load skills from a workspace")
-    if harness is Harness.DEEP_AGENTS:
+    if harness is EngineLoop.DEEP_AGENTS:
         return _deep_agents()
-    if harness is Harness.OPENCODE:
+    if harness is EngineLoop.OPENCODE:
         return _opencode(skills)
-    if harness is Harness.DEEPSEEK:
+    if harness is EngineLoop.DEEPSEEK:
         return _dsh(skills)
-    if harness is Harness.PI:
+    if harness is EngineLoop.PI:
         return _pi(skills)
     return _dspy(lm)

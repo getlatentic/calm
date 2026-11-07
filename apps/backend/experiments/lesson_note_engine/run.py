@@ -14,7 +14,7 @@ from sqlalchemy import select
 from app.db.session import AsyncSessionLocal
 from app.db.session import engine as db_engine
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
-from app.domains.content_engine.infrastructure.harness.choice import Harness, SkillsMode
+from app.domains.content_engine.infrastructure.harness.choice import EngineLoop, SkillsMode
 from app.infra.dspy_lm import build_dspy_lm
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanStepView, SessionPlanView
@@ -70,7 +70,7 @@ class Condition:
     #: Whether both arms read the plan's blocks.
     blocks: bool = True
     #: The loop the engine's writer and checker run on.
-    harness: Harness = Harness.DSPY
+    harness: EngineLoop = EngineLoop.DSPY
     #: Where the engine's writer gets the skills its type pins.
     skills: SkillsMode = SkillsMode.PINNED
 
@@ -173,8 +173,8 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--harness",
-        choices=[harness.value for harness in Harness],
-        default=Harness.DSPY.value,
+        choices=[harness.value for harness in EngineLoop],
+        default=EngineLoop.DSPY.value,
         help="The loop the engine's writer and checker run on",
     )
     parser.add_argument(
@@ -199,7 +199,7 @@ if __name__ == "__main__":
         plugin=arguments.plugin,
         generator=arguments.generator,
         blocks=not arguments.without_blocks,
-        harness=Harness(arguments.harness),
+        harness=EngineLoop(arguments.harness),
         skills=SkillsMode(arguments.skills),
     )
     asyncio.run(main(arguments.label or "compare", arguments.resume, arguments.frozen, condition))
