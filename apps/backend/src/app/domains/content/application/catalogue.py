@@ -18,8 +18,8 @@ from app.domains.content.application.type_registry import ContentTypes
 from app.domains.content.domain.generator_contract import refuse_unfit_spec
 from app.domains.content.domain.generators import (
     GeneratorBinding,
+    GeneratorKind,
     GeneratorStatus,
-    Harness,
     SchemaSource,
 )
 from app.domains.content.domain.plugins import PluginFiles
@@ -96,7 +96,7 @@ class ContentCatalogue:
             return GeneratorBinding(
                 type_slug=definition.slug,
                 level=level,
-                harness=Harness.ENGINE,
+                harness=GeneratorKind.ENGINE,
                 schema=SchemaSource.SPEC,
                 ref=definition.slug,
                 status=GeneratorStatus.DEFAULT,
@@ -134,7 +134,7 @@ class ContentCatalogue:
                 if specification.levels == frozenset({ArtefactScope.LEARNER_LEVEL})
                 else Level.CLASS
             ),
-            harness=Harness.ENGINE,
+            harness=GeneratorKind.ENGINE,
             schema=SchemaSource.SPEC,
             ref=generator,
             status=GeneratorStatus.AVAILABLE,
@@ -186,7 +186,7 @@ class ContentCatalogue:
         if binding.status is GeneratorStatus.DEFAULT:
             return binding
         current = await self.generator(db, definition, level)
-        if binding.harness is current.harness is Harness.DSPY_PIPELINE:
+        if binding.harness is current.harness is GeneratorKind.DSPY_PIPELINE:
             raise ContentError(409, f"native_generator_is_locked:{slug}")
         await self._generators.set_default(db, binding, by)
         return binding

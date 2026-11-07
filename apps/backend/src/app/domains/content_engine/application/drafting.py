@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.errors import ContentError
-from app.domains.content.domain.generators import Harness
+from app.domains.content.domain.generators import GeneratorKind
 from app.domains.content.domain.types import ContentTypeDefinition, Engine, Level
 from app.domains.content_engine.application.content_destination import Check
 from app.domains.content_engine.application.draft_view import DraftView
@@ -322,7 +322,7 @@ class DraftingService:
             binding = await self._catalogue.generator(db, definition, Level.CLASS)
         except (DraftError, ContentError):
             return False
-        return binding.harness is Harness.ENGINE
+        return binding.harness is GeneratorKind.ENGINE
 
     def _destination(self, definition: ContentTypeDefinition) -> Destination:
         if definition.engine is Engine.MCP:

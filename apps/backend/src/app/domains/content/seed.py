@@ -8,8 +8,8 @@ from pathlib import Path
 
 from app.domains.content.domain.generators import (
     GeneratorBinding,
+    GeneratorKind,
     GeneratorStatus,
-    Harness,
     SchemaSource,
 )
 from app.domains.content.domain.types import Audience, ContentTypeDefinition, Engine, Level
@@ -43,7 +43,7 @@ def seed_generators() -> tuple[GeneratorBinding, ...]:
         GeneratorBinding(
             type_slug=record["type"],
             level=Level(record["level"]),
-            harness=Harness(record["harness"]),
+            harness=GeneratorKind(record["harness"]),
             schema=SchemaSource(record["schema"]),
             ref=record["ref"],
             status=GeneratorStatus(record["status"]),

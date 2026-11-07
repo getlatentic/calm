@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.plugins import PluginInstaller
-from app.domains.content.domain.generators import GeneratorStatus, Harness
+from app.domains.content.domain.generators import GeneratorKind, GeneratorStatus
 from app.domains.content.domain.plugins import PluginRevision, PluginStatus
 from app.domains.content.domain.types import BuiltIn, Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
@@ -57,7 +57,7 @@ async def test_installing_a_generator_keeps_the_types_spec_and_default(
     assert default.ref == "builtin"
     mine = await catalogue.generator(db, definition, Level.CLASS, "plan-writer")
     assert (mine.harness, mine.status, mine.spec_revision) == (
-        Harness.ENGINE,
+        GeneratorKind.ENGINE,
         GeneratorStatus.AVAILABLE,
         recorded.spec_revision,
     )

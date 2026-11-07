@@ -18,7 +18,7 @@ from app.domains.assessments.application.service import AssessmentApplicationSer
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.application.plugins import PluginInstaller
-from app.domains.content.domain.generators import Harness
+from app.domains.content.domain.generators import GeneratorKind
 from app.domains.content.domain.types import BuiltIn, Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
@@ -103,7 +103,7 @@ async def test_the_shipped_learner_plugin_is_a_learner_level_generator(db: Async
 
     assert (binding.ref, binding.harness, binding.level) == (
         "revision-note-learner-writer",
-        Harness.ENGINE,
+        GeneratorKind.ENGINE,
         Level.LEARNER,
     )
     assert (await catalogue.generator(db, await catalogue.type(db, NOTE), Level.CLASS)).ref != (

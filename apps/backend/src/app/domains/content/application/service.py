@@ -14,7 +14,7 @@ from app.domains.content.application.generation import ContentGenerator, Generat
 from app.domains.content.application.kinds import ContentKind
 from app.domains.content.application.records import ContentItem, ContentRecord, ContentRecords
 from app.domains.content.application.review import Revisions
-from app.domains.content.domain.generators import GeneratorBinding, Harness
+from app.domains.content.domain.generators import GeneratorBinding, GeneratorKind
 from app.domains.content.domain.types import BuiltIn, ContentTypeDefinition, Engine, Level
 from app.shared.concluded import ConcludedLessonError
 from app.shared.json_types import JsonObject
@@ -53,7 +53,7 @@ class ContentService:
         self, definition: ContentTypeDefinition, binding: GeneratorBinding
     ) -> ContentGenerator | None:
         """The engine builds what its generator is, and any engine type; else the type's own."""
-        if definition.engine is Engine.MCP or binding.harness is Harness.ENGINE:
+        if definition.engine is Engine.MCP or binding.harness is GeneratorKind.ENGINE:
             return self._engine_generator
         return self._generators.get(definition.slug)
 
@@ -81,7 +81,7 @@ class ContentService:
         if (
             type.is_(BuiltIn.REVISION_NOTE)
             and level is Level.CLASS
-            and binding.harness is Harness.ENGINE
+            and binding.harness is GeneratorKind.ENGINE
             and await self._records.has_class_revision_note(db, plan_version_id)
         ):
             raise ContentError(409, "lesson_already_has_a_class_revision_note")
@@ -182,9 +182,9 @@ class ContentService:
         except NoGeneratorError:
             self._refuse_what_the_type_never_makes(definition, level, choices)
             raise
-        if choices.instructions and binding.harness is not Harness.ENGINE:
+        if choices.instructions and binding.harness is not GeneratorKind.ENGINE:
             raise ContentError(422, "instructions_apply_to_engine_types_only")
-        if choices.sources and binding.harness is Harness.ENGINE:
+        if choices.sources and binding.harness is GeneratorKind.ENGINE:
             raise ContentError(422, "sources_apply_to_the_pipeline_only")
         await self._refuse_a_second_class_note_from_the_engine(
             db, plan_version_id, definition, level, binding
