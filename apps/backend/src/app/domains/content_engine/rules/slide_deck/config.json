@@ -8,7 +8,7 @@
     "max_points": 5,
     "teaching_points": 4,
     "max_point_words": 12,
-    "max_first_point_words": 30,
+    "max_first_point_words": 40,
     "max_title_words": 10,
     "max_points_with_drawing": 2,
     "min_notes_chars": 20,
