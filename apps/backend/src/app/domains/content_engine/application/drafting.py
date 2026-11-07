@@ -312,8 +312,11 @@ class DraftingService:
         """Whether a new draft of the type can be started with these tools now.
 
         The type needs a destination, and its default generator must be the engine's: a native
-        pipeline default makes the type's content itself.
+        pipeline default makes the type's content itself. A type whose plugin was removed is not
+        offered.
         """
+        if await self._catalogue.retired(db, definition.slug):
+            return False
         try:
             self._destination(definition)
             binding = await self._catalogue.generator(db, definition, Level.CLASS)
