@@ -7,16 +7,25 @@
  *   npx cypress run --spec cypress/e2e/mcp_app_view.cy.ts
  *
  * It needs the run everyday_path.cy.ts leaves in cypress/fixtures/e2e-run.json, and the lesson
- * note engine plugin installed on the server. The engine writes a lesson note for that run's
- * plan with the real model, which takes a few minutes.
+ * note plugin's generator as the lesson note's default on the server. The engine writes another
+ * lesson note for that run's plan with the real model, which takes a few minutes.
  */
 
-import { as, GENERATION_MS, get, post, Run, RUN_FILE, teacher, until } from "../support/stack";
+import {
+  as,
+  GENERATION_MS,
+  get,
+  post,
+  Run,
+  RUN_FILE,
+  teacher,
+  until,
+} from "../support/stack";
 
 type Summary = { id: string; type: string };
 
-/** The content type the lesson note engine plugin adds. */
-const ENGINE_TYPE = "lesson-note-engine";
+/** The built-in type the engine writes through the lesson note plugin's generator. */
+const NOTE_TYPE = "lesson-note";
 /** The height a frame has before the page it holds has told the host its own. */
 const FIRST_HEIGHT = 160;
 
@@ -26,14 +35,25 @@ describe("engine content in the page of an MCP server", () => {
   it("has the engine write a lesson note for the everyday run's plan", () => {
     cy.readFile<Run>(RUN_FILE).then((run) => {
       const planVersionId = encodeURIComponent(run.planVersionId);
-      post("/content", teacher(), { plan_version_id: run.planVersionId, type: ENGINE_TYPE });
-      until(
-        () => get<Summary[]>(`/content?plan_version_id=${planVersionId}&type=${ENGINE_TYPE}`, teacher()),
-        (found) => found.length > 0,
-        GENERATION_MS,
-        "the engine's lesson note",
-      ).then((found) => {
-        contentId = found[0].id;
+      const notes = () =>
+        get<Summary[]>(
+          `/content?plan_version_id=${planVersionId}&type=${NOTE_TYPE}`,
+          teacher(),
+        );
+      notes().then((before) => {
+        const known = new Set(before.map((note) => note.id));
+        post("/content", teacher(), {
+          plan_version_id: run.planVersionId,
+          type: NOTE_TYPE,
+        });
+        until(
+          notes,
+          (found) => found.some((note) => !known.has(note.id)),
+          GENERATION_MS,
+          "the engine's lesson note",
+        ).then((found) => {
+          contentId = found.find((note) => !known.has(note.id))?.id ?? "";
+        });
       });
     });
   });
@@ -43,8 +63,12 @@ describe("engine content in the page of an MCP server", () => {
 
     cy.get('iframe[data-mcp-view="ready"]').as("view");
     cy.get("@view").should("have.attr", "sandbox", "allow-scripts");
-    cy.get("@view").its("0.offsetHeight").should("be.greaterThan", FIRST_HEIGHT);
-    cy.get('[data-mcp-view="failed"], [data-mcp-view="none"]').should("not.exist");
+    cy.get("@view")
+      .its("0.offsetHeight")
+      .should("be.greaterThan", FIRST_HEIGHT);
+    cy.get('[data-mcp-view="failed"], [data-mcp-view="none"]').should(
+      "not.exist",
+    );
   });
 
   it("draws the item again once it is approved", () => {
@@ -54,6 +78,8 @@ describe("engine content in the page of an MCP server", () => {
     cy.contains("button", "Approve").click();
 
     cy.contains("Approved").should("be.visible");
-    cy.get('iframe[data-mcp-view="ready"]').its("0.offsetHeight").should("be.greaterThan", FIRST_HEIGHT);
+    cy.get('iframe[data-mcp-view="ready"]')
+      .its("0.offsetHeight")
+      .should("be.greaterThan", FIRST_HEIGHT);
   });
 });

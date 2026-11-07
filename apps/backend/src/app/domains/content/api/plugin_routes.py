@@ -32,6 +32,8 @@ class PluginFiles(StrictRequest):
 
 class PluginResponse(BaseModel):
     name: str
+    #: The plugin folder it belongs to; one plugin may make several things, each a row.
+    plugin: str
     revision: int
     version: str
     type: str
@@ -47,6 +49,7 @@ class PluginResponse(BaseModel):
     def of(cls, plugin: PluginRevision) -> PluginResponse:
         return cls(
             name=plugin.name,
+            plugin=plugin.plugin or plugin.name,
             revision=plugin.revision,
             version=plugin.version,
             type=plugin.type_slug,

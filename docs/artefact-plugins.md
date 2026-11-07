@@ -137,18 +137,16 @@ The `plugins/` folder holds the plugins the app ships. A plugin is one folder fo
 
 | Folder | Artefact | Makes | Unit |
 | --- | --- | --- | --- |
-| `lesson-plan` | `lesson-plan-engine` | A lesson plan: the lesson's own part, then one section for each curriculum objective. | `curriculum_objective` |
-| | `lesson-plan-writer` | A generator for the built-in lesson plan, with the same spec and, under its own name, the same skill. It adds no type. | `curriculum_objective` |
-| `lesson-note` | `lesson-note-engine` | The teacher's note for one lesson step. | `plan_step` |
-| | `lesson-note-writer` | A generator for the built-in lesson note, with the same spec and skill. It adds no type. | `plan_step` |
-| `class-test` | `class-test-engine` | Multiple-choice questions with a key and a misconception code on each wrong option. | `lesson_objective` |
-| | `class-test-writer` | A generator for the built-in class test, with the same questions and skill. It adds no type. | `lesson_objective` |
-| `revision-note` | `revision-note-engine` | A learner's revision section: explanation, worked examples and practice with answers. | `lesson_objective` |
-| | `revision-note-writer` | A generator for the built-in class revision note, with the same sections and skill. It adds no type. | `lesson_objective` |
-| | `revision-note-learner-writer` | A generator for one learner's revision note: it adapts the approved class note to what the learner's marked work showed. Learner level only, on the revision note. | `lesson_objective` |
+| `lesson-plan` | `lesson-plan-writer` | A generator for the built-in lesson plan: the lesson's own part, then one section for each curriculum objective. | `curriculum_objective` |
+| `lesson-note` | `lesson-note-writer` | A generator for the built-in lesson note: the teacher's note for one lesson step. | `plan_step` |
+| `class-test` | `class-test-writer` | A generator for the built-in class test: multiple-choice questions with a key and a misconception code on each wrong option. | `lesson_objective` |
+| `revision-note` | `revision-note-writer` | A generator for the built-in class revision note: explanation, worked examples and practice with answers. | `lesson_objective` |
+| | `revision-note-learner-writer` | A generator for one learner's revision note: it adapts the approved class note to what the learner's marked work showed. Learner level only. | `lesson_objective` |
 | `slide-deck` | `slide-deck` | The slides for one lesson step, to show the class: a title and at most five short points on each, with the teacher's words in speaker notes. Written from the lesson plan and the approved lesson note, with a picture where it teaches better than words. The app sets the deck's cover, from the lesson's title and objectives. `GET /content/{id}/file` saves the deck as a PowerPoint file, with the points and notes as editable text and each drawing as a picture. | `plan_step` |
 
-An engine type saves its content under its own type. `lesson-plan-engine` does not save a plan version. The built-in `lesson-plan` type, which the generator also drafts, does.
+The lesson plan, lesson note, class test and revision note are built-in types: the app reads, approves and shows what their generators write. A generator adds no type. The slide deck is the one plugin that adds a type.
+
+A plugin that leaves `plugins/` is listed in `retired_plugins` in the same file. Each deploy runs `remove --if-installed` for it, which stops new drafts of its type and leaves content already made readable.
 
 ## Manage plugins in the app
 

@@ -74,9 +74,12 @@ export function PluginsPage() {
               </tr>
             </thead>
             <tbody>
-              {plugins.map((plugin) => (
+              {inPluginOrder(plugins).map((plugin, index, rows) => (
                 <PluginRow
                   key={plugin.name}
+                  first={
+                    index === 0 || rows[index - 1].plugin !== plugin.plugin
+                  }
                   plugin={plugin}
                   label={labels.get(plugin.type)}
                   onProblems={setProblems}
@@ -120,12 +123,22 @@ function Problems({
   );
 }
 
+/** The rows of one plugin together, so a plugin that makes several things is one block. */
+function inPluginOrder(plugins: PluginRevision[]): PluginRevision[] {
+  return [...plugins].sort(
+    (a, b) => a.plugin.localeCompare(b.plugin) || a.name.localeCompare(b.name),
+  );
+}
+
 function PluginRow({
   plugin,
+  first,
   label,
   onProblems,
 }: {
   plugin: PluginRevision;
+  /** The first row of its plugin, which names the plugin. */
+  first: boolean;
   label: string | undefined;
   onProblems: (problems: string[]) => void;
 }) {
@@ -140,9 +153,11 @@ function PluginRow({
       className={`border-b border-(--line) align-top last:border-b-0 ${removed ? "opacity-60" : ""}`}
     >
       <td className="px-4 py-3">
-        <div className="font-medium text-(--ink)">{plugin.name}</div>
+        {first ? (
+          <div className="font-medium text-(--ink)">{plugin.plugin}</div>
+        ) : null}
         <div className="font-mono text-[11px] text-(--muted)">
-          v{plugin.version}
+          {plugin.name} · v{plugin.version}
         </div>
       </td>
       <td className="px-4 py-3">

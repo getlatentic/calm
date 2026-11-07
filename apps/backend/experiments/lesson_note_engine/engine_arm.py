@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from time import perf_counter
 
@@ -23,7 +23,8 @@ from app.db.concluded_record import is_concluded
 from app.db.session import engine as db_engine
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.content.application.plugins import PluginInstaller
-from app.domains.content.domain.types import Audience
+from app.domains.content.domain.types import Audience, ContentTypeDefinition
+from app.domains.content.domain.types import Engine as TypeEngine
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.wiring import build_content_service
@@ -51,8 +52,11 @@ from app.shared.json_types import JsonObject, JsonValue
 from app.shared.llm_markup import reader_ready
 from app.shared.session_plan_view import SessionPlanView
 
-#: The plugin the engine writes lesson notes with when a run names no other.
+#: The plugin the engine writes lesson notes with when a run names no other, and its generator.
 PLUGIN = Path(__file__).resolve().parents[4] / "plugins" / "lesson-note"
+GENERATOR = "lesson-note-writer"
+#: The type the generator is installed under for a run: it is rolled back with the run.
+RUN_TYPE = "lesson-note-comparison"
 
 
 def without_blocks(plan: SessionPlanView) -> SessionPlanView:
@@ -196,16 +200,24 @@ async def _register(db: AsyncSession, chosen: JsonObject) -> None:
 
 
 async def _install(db: AsyncSession, folder: Path) -> str:
-    """Install the type the plugin in ``folder`` adds; its slug."""
+    """Install the folder's lesson note generator as a type of this run's own; its slug."""
     plugins, problems = read_plugins(folder)
-    added = [plugin for plugin in plugins if plugin.definition is not None]
-    if not added:
-        raise SystemExit("\n".join(str(problem) for problem in problems))
+    writer = next((plugin for plugin in plugins if plugin.name == GENERATOR), None)
+    if writer is None:
+        raise SystemExit("\n".join(str(problem) for problem in problems) or f"no {GENERATOR}")
+    definition = ContentTypeDefinition(
+        slug=RUN_TYPE,
+        kind=ContentTypeDefinition.kind_for(RUN_TYPE),
+        label="Lesson note (comparison)",
+        audience=Audience.TEACHER,
+        engine=TypeEngine.MCP,
+        made_from_a_plan_version=True,
+        position=0,
+    )
+    as_type = replace(writer, name=RUN_TYPE, definition=definition, implements=None)
     installer = PluginInstaller(build_content_catalogue(), SqlAlchemyPlugins())
-    await installer.install(db, added[0], folder_digest(folder), "lesson-note-comparison")
-    definition = added[0].definition
-    assert definition is not None
-    return definition.slug
+    await installer.install(db, as_type, folder_digest(folder), "lesson-note-comparison")
+    return RUN_TYPE
 
 
 async def engine_notes(
