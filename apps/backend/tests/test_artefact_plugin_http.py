@@ -48,6 +48,7 @@ async def test_a_researcher_installs_updates_and_removes_a_plugin(
     assert installed.status_code == 201, installed.text
     assert installed.json()[0]["type"] == TYPE
     assert [p["name"] for p in listed.json()] == ["lesson-tools"]
+    assert [p["plugin"] for p in listed.json()] == ["lesson-tools"]
     assert TYPE in [t["type"] for t in types.json()]
     assert again.status_code == 409
     assert (updated.json()[0]["revision"], updated.json()[0]["spec_revision"]) == (2, 2)

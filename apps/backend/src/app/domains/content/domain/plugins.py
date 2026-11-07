@@ -28,6 +28,9 @@ class PluginRevision:
     installed_by: str | None = None
     #: The plugin adds a generator to ``type_slug``, which another source registered.
     implements: bool = False
+    #: The plugin folder this belongs to, which may make more than one thing: its manifest's
+    #: name. A removal keeps no files, so it falls back to ``name``.
+    plugin: str = ""
 
     @property
     def installed(self) -> bool:

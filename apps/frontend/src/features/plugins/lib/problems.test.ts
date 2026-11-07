@@ -17,12 +17,12 @@ describe("problemsOf", () => {
   it("says a refusal code as a sentence", () => {
     const error = new Error(
       JSON.stringify({
-        detail: "plugin_ships_with_the_app:lesson-note-engine",
+        detail: "plugin_ships_with_the_app:lesson-note-writer",
       }),
     );
 
     expect(problemsOf(error)).toEqual([
-      "lesson-note-engine ships with the app, so only a deploy changes it.",
+      "lesson-note-writer ships with the app, so only a deploy changes it.",
     ]);
   });
 

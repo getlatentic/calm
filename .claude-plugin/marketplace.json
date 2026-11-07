@@ -14,7 +14,7 @@
     {
       "name": "lesson-plan",
       "source": "./plugins/lesson-plan",
-      "description": "A teacher's lesson plan for one lesson, written by the content engine one curriculum objective at a time: the type, and the generator the app runs.",
+      "description": "A teacher's lesson plan for one lesson, written by the content engine one curriculum objective at a time.",
       "dependencies": [
         "lpcg"
       ],
@@ -23,7 +23,7 @@
     {
       "name": "lesson-note",
       "source": "./plugins/lesson-note",
-      "description": "A teacher's lesson note for one step of a lesson, written by the content engine: the type, and the generator the app runs.",
+      "description": "A teacher's lesson note for one step of a lesson, written by the content engine.",
       "dependencies": [
         "lpcg"
       ],
@@ -32,7 +32,7 @@
     {
       "name": "class-test",
       "source": "./plugins/class-test",
-      "description": "A short multiple-choice class test on each lesson objective, with its answer key and a misconception code for each wrong option: the type, and the generator the app runs.",
+      "description": "A short multiple-choice class test on each lesson objective, with its answer key and a misconception code for each wrong option.",
       "dependencies": [
         "lpcg"
       ],
@@ -41,7 +41,7 @@
     {
       "name": "revision-note",
       "source": "./plugins/revision-note",
-      "description": "A revision note for a learner revising a lesson alone at home, one section per lesson objective: the type, the class generator and the generator that adapts the note to one learner's marked work.",
+      "description": "A revision note for a learner revising a lesson alone at home, one section per lesson objective: the class note, and the note adapted to one learner's marked work.",
       "dependencies": [
         "lpcg"
       ],

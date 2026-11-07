@@ -1,6 +1,9 @@
 /** One plugin at its latest revision, as the API lists it. */
 export type PluginRevision = {
+  /** What it makes: a type, or a generator for one. */
   name: string;
+  /** The plugin folder it belongs to, which may make more than one thing. */
+  plugin: string;
   revision: number;
   version: string;
   /** The slug of the content type the plugin adds. */

@@ -58,7 +58,7 @@ class Condition:
     earlier: Path | None = None
     #: The engine's candidate type and spec as JSON, for the older ablations.
     candidate: JsonObject | None = None
-    #: The plugin whose type the engine writes; the lesson-note-engine plugin when not given.
+    #: The plugin whose type the engine writes; the lesson-note plugin when not given.
     plugin: Path = PLUGIN
     #: Whether both arms read the plan's blocks.
     blocks: bool = True
