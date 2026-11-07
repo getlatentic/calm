@@ -10,7 +10,10 @@ from app.shared.json_types import JsonObject
 
 
 class Harness(str, Enum):
-    """What drives the model: a DSPy program, or the content engine's loop."""
+    """Which kind of generator made content: a fixed DSPy program, or a plugin run by the engine.
+
+    Not the engine's own ``Harness``, which is the loop it runs a plugin with.
+    """
 
     DSPY_PIPELINE = "dspy-pipeline"
     ENGINE = "engine"
