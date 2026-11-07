@@ -10,11 +10,13 @@ from typing import Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefact_revision.application.errors import ArtefactRevisionError
 from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
 from app.domains.artefact_revision.application.highlight import format_highlight
 from app.domains.artefacts.core.application.specifications import ContentSpecifications
 from app.domains.artefacts.core.domain.specification import ArtefactSpec, ContentSpecification
 from app.domains.artefacts.core.domain.types import ArtefactReviewStatus, ArtefactType
+from app.domains.artefacts.lesson_note.application.errors import UnreadableReplyError
 from app.domains.artefacts.lesson_note.application.store import LessonNotes
 from app.domains.artefacts.lesson_note.domain.note import LessonNote, NoteSection
 from app.domains.artefacts.specifications.seed import seed_specification
@@ -88,12 +90,15 @@ class LessonNoteRevisionExecutor:
         plan = await self._notes.plan(db, note.plan_version_id)
         reader = reader_for((plan.grade if plan is not None else None) or "")
         brief = (await self._specification(db, stored.artefact_refs)).brief(reader)
-        sections, change_summary = await self._reviser.revise(
-            brief=brief,
-            current_sections=note.sections,
-            highlighted_section=format_highlight(highlight, ("step_id",)),
-            instruction=instruction,
-        )
+        try:
+            sections, change_summary = await self._reviser.revise(
+                brief=brief,
+                current_sections=note.sections,
+                highlighted_section=format_highlight(highlight, ("step_id",)),
+                instruction=instruction,
+            )
+        except UnreadableReplyError as error:
+            raise ArtefactRevisionError(502, "the_model_reply_could_not_be_read") from error
         if [section.step_id for section in sections] != [s.step_id for s in note.sections]:
             raise ValueError("revision_changed_the_note_s_sections")
         manifest = note.model_copy(update={"sections": sections}).model_dump(mode="json")
