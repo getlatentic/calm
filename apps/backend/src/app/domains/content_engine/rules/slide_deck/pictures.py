@@ -11,9 +11,10 @@ from app.domains.content_engine.rules.slide_deck.deck import Deck
 from app.domains.content_engine.rules.slide_deck.number_lines import marks_to_write
 from app.domains.content_engine.rules.slide_deck.questions import slides_of
 from app.shared.latex_plain import plain_maths
+from app.shared.rounding_text import ROUNDING_SIGNS, ROUNDING_WORDS
 
 _ROUNDED = re.compile(r"(\d+\.\d+)\s*[^\d≈]{0,12}≈\s*\d")
-_ROUNDS = re.compile(r"≈|\\approx|\b(?:round(?:ed|ing)?|nearest)\b", re.IGNORECASE)
+_ROUNDS = re.compile(f"{ROUNDING_SIGNS}|{ROUNDING_WORDS}", re.IGNORECASE)
 
 
 def _how(section: str) -> str:

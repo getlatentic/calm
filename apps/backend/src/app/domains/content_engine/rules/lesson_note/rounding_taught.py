@@ -5,11 +5,13 @@ from __future__ import annotations
 import json
 import re
 
+from app.shared.rounding_text import ROUNDING_SIGNS, ROUNDING_WORDS
+
 from .across_steps import Steps, texts_of
 from .config import EVALUATION_STEP, PRACTISED, WORKED
 
-_ASKS = re.compile(r"\b(?:round(?:ed|ing)?|nearest|estimat\w*|approximat\w*)\b", re.IGNORECASE)
-_SHOWS = re.compile(r"≈|\\approx|\b(?:round(?:ed|ing)?|nearest)\b", re.IGNORECASE)
+_ASKS = re.compile(rf"{ROUNDING_WORDS}|\b(?:estimat\w*|approximat\w*)\b", re.IGNORECASE)
+_SHOWS = re.compile(f"{ROUNDING_SIGNS}|{ROUNDING_WORDS}", re.IGNORECASE)
 
 
 def _questions(part: dict[str, object]) -> list[str]:
