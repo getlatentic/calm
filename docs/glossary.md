@@ -206,6 +206,8 @@ Two generation flows:
 
 Each entity has a UUID `id` and a unique business key. Foreign keys, payloads, URLs and seeds use the business key. Keys and examples: [data-model.md §4](data-model.md#4-dual-key-identifier-pattern).
 
+A record the app creates at run time has a business key of the form `<PREFIX>-<32 hex digits>`, made by `new_public_id` with a prefix from `PublicIdPrefix` (`apps/backend/src/app/shared/ids.py`). The prefix names the kind of record: `EXP` an experiment, `LPV` a lesson-plan version, `LP` a lesson plan, `AT` an artefact, `INV` an investigation. An experiment and an investigation also have a readable code (`EXP-PTRS-JSS1-MATH-T1-003`, `msc-study-2026-09`) for people to read. Routes take the id, not the code.
+
 ---
 
 ## N. Naming divergences (current code vs canonical term)

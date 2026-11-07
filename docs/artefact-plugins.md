@@ -150,7 +150,7 @@ A plugin that leaves `plugins/` is listed in `retired_plugins` in the same file.
 
 ## Manage plugins in the app
 
-A researcher opens **Plugins** in the researcher navigation (`/research/plugins`).
+A researcher opens **Plugins** in the researcher navigation (`/research/plugins`). The page has two tabs: **Plugins** lists the installed plugins, and **Generators** (`/research/plugins/generators`) lists how each kind of content can be made and which way new content uses.
 
 - **Add a plugin:** choose its folder. The page sends the folder's text files, leaving out hidden files and `node_modules`, and lists every problem the app finds. A plugin that passes is installed at once, each of its artefacts as a row. A folder with an error installs nothing.
 - **Update:** choose the folder again on an artefact's row. The app updates every artefact the folder holds and stores what changed. Content already made keeps the revision it was built with.
