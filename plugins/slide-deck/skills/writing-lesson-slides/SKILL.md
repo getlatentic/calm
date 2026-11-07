@@ -76,7 +76,7 @@ Each rule corrects a way slide writers go wrong. Keep all of them.
    drawing agrees with its points: every label and every position is a number of the example.
 8. **Fit the room.** A title of a few words. At most four points, each of at most twelve words (a worked example may take five: the
    problem and the lines of its working),
-   with the numbers of the example. The first point of a slide may run to thirty words, for the
+   with the numbers of the example. The first point of a slide may run to forty words, for the
    question of a worked example. No paragraph and no sentence that runs over a line. Put
    mathematics between `$` signs, one expression to a point, and words as plain text: write
    "Result in cm" as plain text, never as `$\text{Result in cm}$`. A unit or a word inside a
