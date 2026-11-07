@@ -77,6 +77,8 @@ class ScoredObjectiveDiagnostic(BaseModel):
     confidence_score: int | None = None
     difficulty_score: int | None = None
     misconception_code: str | None = None
+    # The teacher's words for that misconception, where they gave them.
+    misconception_description: str | None = None
     # The missed items behind the diagnosis — rides into the learner state and
     # focal-case snapshots so P1 can target the actual chosen distractors.
     evidence: list[AnswerEvidenceResult] = Field(default_factory=list)
@@ -108,7 +110,7 @@ def score_objective_diagnostic(
     for response in item_responses:
         agg = aggregates.setdefault(
             response.lesson_objective_id,
-            {"score": 0, "max_score": 0, "misconceptions": [], "evidence": []},
+            {"score": 0, "max_score": 0, "misconceptions": [], "whys": {}, "evidence": []},
         )
         agg["max_score"] += 1
         if response.is_correct:
@@ -117,6 +119,8 @@ def score_objective_diagnostic(
         if response.misconception_code:
             # A missed item's flagged misconception is the diagnostic signal.
             agg["misconceptions"].append(response.misconception_code)
+            if response.misconception_why:
+                agg["whys"].setdefault(response.misconception_code, response.misconception_why)
         if response.stem:
             # Option-level evidence: the question + chosen distractor (spec:
             # evidence items are the WRONG answers).
@@ -135,6 +139,9 @@ def score_objective_diagnostic(
         survey_entry = survey_by_objective.get(objective_id)
         # Only surface a misconception when the objective is not fully mastered.
         surfaces_misconception = bool(agg["misconceptions"]) and agg["score"] < agg["max_score"]
+        misconception_code = (
+            _modal_misconception(agg["misconceptions"]) if surfaces_misconception else None
+        )
         confidence_score = survey_entry.confidence if survey_entry else None
         difficulty_score = survey_entry.perceived_difficulty if survey_entry else None
         objectives.append(
@@ -146,9 +153,8 @@ def score_objective_diagnostic(
                 perceived_difficulty=_scale_bucket(difficulty_score),
                 confidence_score=confidence_score,
                 difficulty_score=difficulty_score,
-                misconception_code=(
-                    _modal_misconception(agg["misconceptions"]) if surfaces_misconception else None
-                ),
+                misconception_code=misconception_code,
+                misconception_description=agg["whys"].get(misconception_code),
                 evidence=agg["evidence"],
             )
         )

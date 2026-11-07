@@ -50,7 +50,7 @@ plan ─▶ accept plan ─▶ lesson note ─▶ accept note ─▶ class revis
 | Review and accept the lesson plan | `/research/teacher/experiment-plans/:experimentId/plan` |
 | Enter a lesson plan by hand | `/research/teacher/experiment-plans/:experimentId/manual`, `/research/teacher/lesson-plan/manual` |
 | Enter the lesson's classwork by hand | `/research/teacher/experiment-plans/:experimentId/classwork` |
-| Enter students' answers for them | `/research/teacher/experiment-plans/:experimentId/responses` |
+| Enter students' results for them: per question, as marked work, or as scores | `/research/teacher/experiment-plans/:experimentId/responses` |
 | Draft or edit a lesson plan. The page shows what the agent is doing while it drafts. **Chat with the agent** revises the plan, and selected text on the plan goes with the message. | `/research/teacher/lesson-plan/new`, `/research/teacher/lesson-plan/:planId` |
 | Review any content: approve it, or revise it by instruction | `/research/teacher/content/:contentId` |
 | Review the class test | `/research/teacher/diagnostics/:planVersionId` |
@@ -61,6 +61,7 @@ plan ─▶ accept plan ─▶ lesson note ─▶ accept note ─▶ class revis
 
 - The checklist shows the next step and links to the screen for it. The steps are in `features/experiments/services/lessonPrep.ts`.
 - The study conditions run in the background. The teacher never sees a condition code.
+- Classwork that is not multiple choice is entered as **Marked work** on the results page. The teacher enters the classwork's questions once, with the model answer and the objective each checks. Then, for each student, they mark each question correct, incorrect or not marked, and add the student's working and, for an incorrect one, the mistake it shows. A question not marked counts for nothing. The marks give the objective's score and the missed questions' evidence, the same way a student's answers to a class test do, so the learner's band and note follow from them. `POST /assessments/exit-assessment/{planVersionId}/responses/manual` takes them as `marked_work`.
 
 ## Student
 
