@@ -7,6 +7,10 @@ import { useStudentNotesMade } from "./useStudentNotesMade";
 import { ExperimentSummary } from "../lib/experiments";
 import { buildLessonPrepSteps, summariseLessonPrep, LessonPrepStep } from "../services/lessonPrep";
 
+/** An ended lesson is closed: it takes no more work, so it is not the teacher's to prepare. */
+export const isOpen = (experiment: ExperimentSummary): boolean =>
+  experiment.lifecycle_status !== "ended";
+
 /** One lesson, with its progress summary. */
 export type PreparedLesson = {
   experiment: ExperimentSummary;
@@ -66,7 +70,7 @@ export const useLessonsToPrepare = (teacherId?: string) => {
       awaiting: pv ? (pendingNotesByPlan.get(pv) ?? 0) : 0,
     });
 
-    return (experimentsQuery.data ?? []).map((experiment) => {
+    return (experimentsQuery.data ?? []).filter(isOpen).map((experiment) => {
       const planIncomplete = !experiment.plan_version_id || !experiment.baseline_approved_by;
       const notePending =
         Boolean(experiment.baseline_approved_by) && !experiment.readiness.base_pack_approved;
