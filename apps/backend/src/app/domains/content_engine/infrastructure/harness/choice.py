@@ -39,6 +39,8 @@ from app.infra.dspy_lm import build_dspy_lm, sampling_settings
 
 
 class Harness(str, Enum):
+    """The loop the engine runs a plugin with; not a generator's kind, which is in ``content``."""
+
     DSPY = "dspy"
     DEEP_AGENTS = "deepagents"
     OPENCODE = "opencode"

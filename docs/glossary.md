@@ -219,3 +219,29 @@ Each entity has a UUID `id` and a unique business key. Foreign keys, payloads, U
 | Researcher | DB role `research_manager`, Casbin role `researcher` |
 | Artefact kind | ORM attribute `artefact_type`, column `artefact_kind` |
 | Artefact reference on an event | ORM attribute `Event.artefact_id`, column `events.pack_id` |
+
+---
+
+## O. Words that name more than one thing
+
+### Prototype and study
+
+| Term | Meaning |
+| --- | --- |
+| **Prototype** | The app. Teachers plan, write, approve and teach with it, and learners read what they approve. Its flow is the **teacher flow** ([L](#l-roles--generation-flows)), also called **everyday use**. |
+| **Study** | What a researcher runs on the prototype: experiments, the conditions C0–C4 and P0–P1, blinded packets, raters, analysis. Its flow is the **experiment flow**, also called the **research flow**. Code: `experiments/`, `app/domains/experiments`, `scripts/`. |
+
+Everyday use and the research flow are the same split as prototype and study, named by who is using it. The two share code on purpose: an everyday lesson plan is held to the lesson spec the study used, and the pinned prompt snapshots show the study and the app serve the same prompts.
+
+### Three meanings of "harness"
+
+| Word | Means | Where |
+| --- | --- | --- |
+| **Experiment harness** | The code that runs a study: conditions, executions, packet export. | `experiments/` |
+| **Engine loop** | The agent loop the content engine writes and checks with: OpenCode (the default), DeepAgents, dsh, pi, or a loop of our own built on DSPy. All five read the same plugin: its skills and its checks. | `Harness` in `content_engine/infrastructure/harness/choice.py` |
+| **Generator kind** | Which kind of generator wrote a piece of content: `engine` (a plugin, run by an engine loop) or `dspy-pipeline` (an older fixed program). | `Harness` in `content/domain/generators.py`, column `content_type_generators.harness` |
+
+### Two meanings of "DSPy"
+
+- A **`dspy-pipeline` generator** is an older fixed program, such as the review-pack pipelines `2026-08-25` and `2026-09-02` and the GEPA plan programs. It carries its prompts in code and reads no plugin. The study used its prompts, so it stays runnable and can be pinned.
+- The **DSPy engine loop** is one of the five engine loops. It reads a plugin like the others and is not used for everyday writing.
