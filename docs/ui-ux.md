@@ -49,6 +49,7 @@ plan ─▶ accept plan ─▶ lesson note ─▶ accept note ─▶ class revis
 | Work through one lesson's checklist | `/research/teacher/experiment-plans/:experimentId` |
 | Review and accept the lesson plan | `/research/teacher/experiment-plans/:experimentId/plan` |
 | Enter a lesson plan by hand | `/research/teacher/experiment-plans/:experimentId/manual`, `/research/teacher/lesson-plan/manual` |
+| Reuse an existing lesson plan | `/research/teacher/experiment-plans/:experimentId/reuse` |
 | Enter the lesson's classwork by hand | `/research/teacher/experiment-plans/:experimentId/classwork` |
 | Enter students' answers for them | `/research/teacher/experiment-plans/:experimentId/responses` |
 | Draft or edit a lesson plan. The page shows what the agent is doing while it drafts. **Chat with the agent** revises the plan, and selected text on the plan goes with the message. | `/research/teacher/lesson-plan/new`, `/research/teacher/lesson-plan/:planId` |

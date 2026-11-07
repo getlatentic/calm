@@ -9,7 +9,7 @@ This census lists every entrypoint into the experiments domain and the use case 
 
 ## Summary
 
-- 37 HTTP handlers and 3 job kinds start an experiments use case.
+- 38 HTTP handlers and 3 job kinds start an experiments use case.
 - One use case, `LaunchExecution`, has the operation shape (see [Operation shape](#operation-shape)).
 
 | Gap | Count | Meaning |
@@ -45,6 +45,7 @@ The Gap column uses the four codes from the summary table.
 | `POST /experiments` | `create_experiment` | `ExperimentApplicationService.create_experiment` | session |
 | `POST /experiments/{experiment_id}/plan` | `author_experiment_plan` | `ExperimentApplicationService.check_plan_authoring` | session |
 | `POST /experiments/{experiment_id}/plan/manual` | `author_experiment_plan_manual` | `ExperimentApplicationService.author_experiment_plan_manual` | session, assembly |
+| `POST /experiments/{experiment_id}/plan/reuse` | `reuse_experiment_plan` | `ExperimentPlanReuse` | |
 | `POST /experiments/{experiment_id}/plan/freeze` | `freeze_experiment_plan` | `ExperimentApplicationService.freeze_experiment_plan` | session, assembly |
 | `POST /experiments/{experiment_id}/review-note` | `create_experiment_review_note` | `ExperimentApplicationService.create_review_note` | session, assembly |
 | `POST /experiments/{experiment_id}/classwork/manual` | `author_experiment_classwork_manual` | `ExperimentApplicationService.author_experiment_classwork_manual` | session |

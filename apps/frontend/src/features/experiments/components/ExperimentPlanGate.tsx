@@ -81,6 +81,12 @@ export function ExperimentPlanGate({
           >
             or enter it manually →
           </Link>
+          <Link
+            href={`/research/teacher/experiment-plans/${experimentId}/reuse`}
+            className="text-sm font-semibold text-(--accent-deep) hover:underline"
+          >
+            or reuse an existing plan →
+          </Link>
         </div>
       </Card>
     );

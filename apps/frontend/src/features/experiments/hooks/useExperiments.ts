@@ -31,7 +31,7 @@ import {
   ExperimentFilters,
 } from "../lib/experiments";
 
-const experimentKey = (experimentId: string) => ["experiment", experimentId] as const;
+export const experimentKey = (experimentId: string) => ["experiment", experimentId] as const;
 const executionKey = (executionId: string) => ["experimentExecution", executionId] as const;
 
 /** Lists experiment containers using the current filter state. */

@@ -13,6 +13,7 @@ import { LearnerDetailPage } from "@/features/learners/pages/StudentDetailPage";
 import { LearnerListPage } from "@/features/learners/pages/StudentListPage";
 import LessonPlanGeneratorPage from "@/features/lesson-plan/pages/LessonPlanGeneratorPage";
 import ManualPlanEntryPage from "@/features/lesson-plan/pages/ManualPlanEntryPage";
+import { ReusePlanPage } from "@/features/lesson-plan/pages/ReusePlanPage";
 import { ContentReviewPage } from "@/features/content/pages/ContentReviewPage";
 import LessonPreviewPage from "@/features/pack-review/pages/LessonPreviewPage";
 import PackReviewQueuePage from "@/features/pack-review/pages/PackReviewQueuePage";
@@ -59,6 +60,11 @@ function ExperimentManualPlanRoute() {
       initialSessionId={lessonId}
     />
   );
+}
+
+function ExperimentReusePlanRoute() {
+  const { experimentId = "" } = useParams();
+  return <ReusePlanPage experimentId={experimentId} />;
 }
 
 function ExperimentManualClassworkRoute() {
@@ -125,6 +131,10 @@ export const teacherRoutes: RouteObject[] = [
   {
     path: "teacher/experiment-plans/:experimentId/manual",
     element: <ExperimentManualPlanRoute />,
+  },
+  {
+    path: "teacher/experiment-plans/:experimentId/reuse",
+    element: <ExperimentReusePlanRoute />,
   },
   {
     path: "teacher/experiment-plans/:experimentId/classwork",
