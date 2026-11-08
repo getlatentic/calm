@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from typing import NoReturn
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
@@ -24,6 +24,8 @@ from app.domains.content.api.schemas import (
     ContentTypeResponse,
     DefaultGeneratorRequest,
     GenerateContentRequest,
+    GenerationProgress,
+    GenerationProgressLine,
     RegisterTypeRequest,
     RejectionRequest,
     ReplayEventResponse,
@@ -42,8 +44,11 @@ from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.content_file import offers_file
 from app.domains.content.infrastructure.wiring import build_content_service
 from app.domains.content.jobs import generation_subject
+from app.domains.content.progress import generation_channel
 from app.domains.content_engine.infrastructure.draft_runs import draft_runs, run_parts
+from app.domains.content_engine.infrastructure.progress_lines import data_of, lines_after
 from app.domains.jobs.api.schemas import JobAccepted
+from app.infra import progress
 from app.infra.jobs.kinds import GENERATE_CONTENT
 from app.infra.jobs.queue import JobQueue
 from app.shared.auth import ROLE_TEACHER, Actor
@@ -288,6 +293,27 @@ async def generate_content(
         requested_by=actor.auth_id,
     )
     return JobAccepted(job_id=job_id)
+
+
+@router.get("/generation-progress", response_model=GenerationProgress)
+async def generation_progress(
+    plan_version_id: str,
+    type: str,
+    after: int = Query(0, ge=0),
+    actor: Actor = Depends(requires(obj="content:*", act="read")),
+    db: AsyncSession = Depends(get_db),
+) -> GenerationProgress:
+    """What the agent making this content is doing, from the latest run's start on."""
+    await _assert_owns(actor, db, plan_version_id)
+    channel = generation_channel(plan_version_id, type)
+    fresh = lines_after(await progress.after(db, channel, 0), after)
+    return GenerationProgress(
+        lines=[
+            GenerationProgressLine(id=event_id, kind=str(event.get("kind")), data=data_of(event))
+            for event_id, event in fresh
+        ],
+        next=fresh[-1][0] if fresh else after,
+    )
 
 
 @router.get("", response_model=list[ContentSummary])

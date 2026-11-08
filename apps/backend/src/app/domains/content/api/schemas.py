@@ -216,6 +216,21 @@ class RevisionResponse(BaseModel):
     highlight: RevisionHighlight | None = None
 
 
+class GenerationProgressLine(BaseModel):
+    """One thing the agent making content said or did, as the chat keeps it."""
+
+    id: int
+    kind: str
+    data: JsonObject
+
+
+class GenerationProgress(BaseModel):
+    """What the agent has done since the caller last read, and where to read on from."""
+
+    lines: list[GenerationProgressLine]
+    next: int
+
+
 class ReplayEventResponse(BaseModel):
     """One thing the chat showed while the content was made: a message, text, or a tool call."""
 

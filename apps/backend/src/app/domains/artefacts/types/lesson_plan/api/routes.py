@@ -19,7 +19,6 @@ from app.domains.artefacts.types.lesson_plan.api.schemas import (
     PlanVersionSummary,
     ProgressLine,
 )
-from app.domains.artefacts.types.lesson_plan.application.drafting_progress import lines_after
 from app.domains.artefacts.types.lesson_plan.application.errors import (
     PlanLookupNotFoundError,
     PlanNotOwnedByTeacherError,
@@ -42,6 +41,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.deps import (
 )
 from app.domains.artefacts.types.lesson_plan.jobs import drafting_channel, drafting_subject
 from app.domains.assessments.infrastructure.wiring import build_diagnostic_service
+from app.domains.content_engine.infrastructure.progress_lines import data_of, lines_after
 from app.domains.jobs.api.schemas import JobAccepted
 from app.domains.learners.infrastructure.repository import LearnerRepository
 from app.infra import progress
@@ -49,7 +49,6 @@ from app.infra.jobs.kinds import GENERATE_LESSON_PLAN
 from app.infra.jobs.queue import JobQueue
 from app.shared.auth import ROLE_TEACHER, Actor
 from app.shared.authz import requires
-from app.shared.json_types import JsonObject
 
 if TYPE_CHECKING:
     from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (
@@ -148,11 +147,6 @@ async def generate_plan(
     return JobAccepted(job_id=job_id)
 
 
-def _data_of(event: JsonObject) -> JsonObject:
-    data = event.get("data")
-    return data if isinstance(data, dict) else {}
-
-
 @router.get("/drafting-progress", response_model=DraftingProgress)
 async def drafting_progress(
     session_id: str,
@@ -166,7 +160,7 @@ async def drafting_progress(
     fresh = lines_after(await progress.after(db, drafting_channel(session_id), 0), after)
     return DraftingProgress(
         lines=[
-            ProgressLine(id=event_id, kind=str(event.get("kind")), data=_data_of(event))
+            ProgressLine(id=event_id, kind=str(event.get("kind")), data=data_of(event))
             for event_id, event in fresh
         ],
         next=fresh[-1][0] if fresh else after,

@@ -1,14 +1,15 @@
-"""What a lesson plan's drafting agent reports while it works, and how a page reads it."""
+"""What a drafting or content-making agent reports while it works, and how a page reads it."""
 
 from __future__ import annotations
 
 import pytest
 
-from app.domains.artefacts.types.lesson_plan.application.drafting_progress import (
+from app.domains.artefacts.types.lesson_plan.jobs import drafting_channel
+from app.domains.content.progress import generation_channel
+from app.domains.content_engine.infrastructure.progress_lines import (
     MAX_LINES,
     lines_after,
 )
-from app.domains.artefacts.types.lesson_plan.jobs import drafting_channel
 from app.domains.content_engine.infrastructure.progress_tap import ProgressTap
 from app.domains.content_engine.infrastructure.tap import ChatEvent
 from app.infra import progress
@@ -113,6 +114,28 @@ def test_progress_is_for_signed_in_users() -> None:
     response = TestClient(app).get(
         "/artefacts/lesson-plans/drafting-progress",
         params={"session_id": "00000000-0000-0000-0000-000000000902"},
+    )
+
+    assert response.status_code in (401, 403)
+
+
+def test_a_contents_channel_is_the_same_for_both_spellings_of_the_plan_version_id() -> None:
+    dashed = "LPV-04F1F1F6-4EB8-4BF6-829E-D1E23587F62F"
+
+    assert generation_channel(dashed, "slide-deck") == generation_channel(
+        dashed.replace("-", "").lower(), "slide-deck"
+    )
+    assert generation_channel(dashed, "slide-deck") != generation_channel(dashed, "class-test")
+
+
+def test_content_progress_is_for_signed_in_users() -> None:
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    app.dependency_overrides.clear()
+    response = TestClient(app).get(
+        "/content/generation-progress", params={"plan_version_id": "LPV-1", "type": "slide-deck"}
     )
 
     assert response.status_code in (401, 403)
