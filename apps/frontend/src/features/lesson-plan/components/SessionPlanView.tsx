@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { LessonStepStructured } from "@/shared/types/lesson-schema";
 import { SourceReferences } from "@/shared/components/references/SourceReferences";
 
-import { Pager } from "@/shared/components/renderer/Pager";
-
 import { PlanStepCard } from "./PlanStepCard";
 
 declare global {
@@ -96,7 +94,10 @@ export interface SessionPlanData {
   references?: string[] | null;
 }
 
-/** Renders a session plan from structured sections in NERDC format. */
+/**
+ * Renders a session plan as a document in NERDC format: its objectives, the rest of the plan's
+ * context on one line that opens, then every step, open.
+ */
 export function SessionPlanView({
   sessionPlan,
   metadata,
@@ -106,13 +107,7 @@ export function SessionPlanView({
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [mathJaxReady, setMathJaxReady] = useState(false);
-  const [activeStep, setActiveStep] = useState(0);
   const steps = sessionPlan.steps;
-  const total = steps.length;
-
-  useEffect(() => {
-    setActiveStep(0);
-  }, [sessionPlan]);
 
   useEffect(() => loadMathJax(() => setMathJaxReady(true)), []);
 
@@ -134,13 +129,13 @@ export function SessionPlanView({
       }
     };
     void run();
-  }, [mathJaxReady, sessionPlan, activeStep]);
+  }, [mathJaxReady, sessionPlan]);
 
   return (
     <div
       ref={containerRef}
       id="lesson-plan-content"
-      className="flex min-h-0 flex-1 flex-col gap-3"
+      className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain"
     >
       {/* Header: Subject, Grade, Term, Week */}
       {metadata && (
@@ -182,135 +177,102 @@ export function SessionPlanView({
         </div>
       )}
 
-      <Pager
-        count={1 + total}
-        index={activeStep}
-        onIndexChange={setActiveStep}
-        heading={(i) =>
-          i === 0 ? `Overview · ${total} steps` : `Step ${i} of ${total}`
-        }
-      >
-        {(i) => (
-          <div className="relative max-h-[70dvh] overflow-y-auto overscroll-contain md:max-h-none md:min-h-0 md:flex-1">
-            {i === 0 ? (
-              <PlanFields sessionPlan={sessionPlan} />
-            ) : (
-              <PlanStepCard
-                key={steps[i - 1].step_id}
-                step={steps[i - 1]}
-                index={i - 1}
-              />
-            )}
-          </div>
-        )}
-      </Pager>
+      <PlanObjectives sessionPlan={sessionPlan} />
+      <PlanContext sessionPlan={sessionPlan} />
+
+      <section aria-label="Steps" className="space-y-3">
+        <h3 className="text-base font-semibold text-(--ink)">
+          Steps <span className="font-normal text-(--faint)">· {steps.length}</span>
+        </h3>
+        {steps.map((step, index) => (
+          <PlanStepCard key={step.step_id} step={step} index={index} />
+        ))}
+      </section>
     </div>
   );
 }
 
-interface Section {
+function ListSection({
+  label,
+  items,
+  ids,
+}: {
   label: string;
-  items?: string[];
+  items: string[];
   ids?: (string | undefined)[];
-  subSections?: { label: string; items: string[] }[];
+}) {
+  return (
+    <div>
+      <h3 className="text-xs font-semibold text-(--faint) uppercase tracking-wider mb-2">
+        {label}
+      </h3>
+      <ul className="space-y-1">
+        {items.map((item, i) => (
+          <li
+            key={i}
+            data-objective-id={ids?.[i]}
+            className="text-sm text-(--ink-2) flex gap-2"
+          >
+            <span className="text-(--faint) shrink-0">&#8226;</span>
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{item}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
-/** Renders plan-level fields: objectives, entry behaviour, materials, references. */
-function PlanFields({ sessionPlan }: { sessionPlan: SessionPlanData }) {
-  const sections: Section[] = [];
-
-  if (sessionPlan.curriculum_objectives?.length) {
-    sections.push({
-      label: "Curriculum Objectives",
-      items: sessionPlan.curriculum_objectives.map((o) => o.objective_text),
-    });
-  }
-  if (sessionPlan.lesson_plan_objectives?.length) {
-    sections.push({
-      label: "Lesson Plan Objectives",
-      items: sessionPlan.lesson_plan_objectives.map((o) => o.objective_text),
-      ids: sessionPlan.lesson_plan_objectives.map((o) => o.lesson_objective_id),
-    });
-  }
-  if (sessionPlan.entry_behaviour?.length) {
-    sections.push({
-      label: "Entry Behaviour",
-      items: sessionPlan.entry_behaviour,
-    });
-  }
-
-  if (sessionPlan.instructional_materials?.length) {
-    sections.push({
-      label: "Instructional Materials",
-      items: sessionPlan.instructional_materials,
-    });
-  }
-  const hasRefs = !!sessionPlan.references?.length;
-
-  if (sections.length === 0 && !hasRefs) return null;
-
+/** What the lesson sets out to do: the curriculum's objectives and the plan's own. */
+function PlanObjectives({ sessionPlan }: { sessionPlan: SessionPlanData }) {
+  const curriculum = sessionPlan.curriculum_objectives ?? [];
+  const lesson = sessionPlan.lesson_plan_objectives ?? [];
+  if (!curriculum.length && !lesson.length) return null;
   return (
-    <div className="divide-y divide-(--line) rounded-xl border border-(--line) bg-white px-4 [&>*]:py-4">
-      {sections.length ? (
-        <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-          {sections.map((section) => (
-            <div key={section.label}>
-              <h3 className="text-xs font-semibold text-(--faint) uppercase tracking-wider mb-2">
-                {section.label}
-              </h3>
-              {section.subSections ? (
-                <div className="space-y-3">
-                  {section.subSections.map((sub) => (
-                    <div key={sub.label}>
-                      <p className="text-[0.625rem] font-semibold text-(--faint) uppercase tracking-wider mb-1">
-                        {sub.label}
-                      </p>
-                      <ul className="space-y-1">
-                        {sub.items.map((item, i) => (
-                          <li
-                            key={i}
-                            className="text-sm text-(--ink-2) flex gap-2"
-                          >
-                            <span className="text-(--faint) shrink-0">
-                              &#8226;
-                            </span>
-                            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                              {item}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <ul className="space-y-1">
-                  {section.items?.map((item, i) => (
-                    <li
-                      key={i}
-                      data-objective-id={section.ids?.[i]}
-                      className="text-sm text-(--ink-2) flex gap-2"
-                    >
-                      <span className="text-(--faint) shrink-0">&#8226;</span>
-                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                        {item}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ))}
-        </div>
+    <div className="grid gap-x-6 gap-y-4 rounded-xl border border-(--line) bg-white p-4 sm:grid-cols-2">
+      {curriculum.length ? (
+        <ListSection
+          label="Curriculum Objectives"
+          items={curriculum.map((o) => o.objective_text)}
+        />
       ) : null}
-      {hasRefs ? (
-        <div>
-          <h3 className="text-xs font-semibold text-(--faint) uppercase tracking-wider mb-2">
-            References
-          </h3>
-          <SourceReferences references={sessionPlan.references!} />
-        </div>
+      {lesson.length ? (
+        <ListSection
+          label="Lesson Plan Objectives"
+          items={lesson.map((o) => o.objective_text)}
+          ids={lesson.map((o) => o.lesson_objective_id)}
+        />
       ) : null}
     </div>
+  );
+}
+
+/** What the lesson draws on: entry behaviour, materials and references, kept to one line. */
+function PlanContext({ sessionPlan }: { sessionPlan: SessionPlanData }) {
+  const entry = sessionPlan.entry_behaviour ?? [];
+  const materials = sessionPlan.instructional_materials ?? [];
+  const references = sessionPlan.references ?? [];
+  if (!entry.length && !materials.length && !references.length) return null;
+  return (
+    <details className="rounded-xl border border-(--line) bg-white px-4 py-3">
+      <summary className="cursor-pointer text-sm font-semibold text-(--accent-deep)">
+        Entry behaviour, instructional materials and references
+      </summary>
+      <div className="mt-4 space-y-4">
+        <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+          {entry.length ? <ListSection label="Entry Behaviour" items={entry} /> : null}
+          {materials.length ? (
+            <ListSection label="Instructional Materials" items={materials} />
+          ) : null}
+        </div>
+        {references.length ? (
+          <div>
+            <h3 className="text-xs font-semibold text-(--faint) uppercase tracking-wider mb-2">
+              References
+            </h3>
+            <SourceReferences references={references} />
+          </div>
+        ) : null}
+      </div>
+    </details>
   );
 }
