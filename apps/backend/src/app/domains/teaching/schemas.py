@@ -116,3 +116,16 @@ class LearnerResultsResponse(BaseModel):
     """Newest first."""
     objectives: list[LearnerObjectiveResponse]
     """Weakest first."""
+
+
+class LessonReviewResponse(BaseModel):
+    lesson_period_id: uuid.UUID
+    plans_to_approve: int
+    materials_to_review: int
+    notes_to_review: int
+
+
+class LessonReviewsResponse(BaseModel):
+    """The lessons with something waiting for the teacher; the others are left out."""
+
+    lessons: list[LessonReviewResponse]
