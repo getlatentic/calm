@@ -185,7 +185,7 @@ export default function LessonPlanGeneratorPage({
       </Drawer>
 
       <div className="space-y-6">
-            {showSessionHistory ? (
+            {planData ? null : showSessionHistory ? (
               <SessionHistoryCard
                 versions={sessionPlans || []}
                 onResume={(versionId) =>
@@ -217,7 +217,6 @@ export default function LessonPlanGeneratorPage({
                 }}
                 isGenerating={isGenerating}
                 selectedSession={selectedSession}
-                hasPlan={Boolean(planData)}
               />
             )}
 

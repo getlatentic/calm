@@ -32,17 +32,19 @@ export function appendLines(
 /**
  * What an agent is doing, read from `path` now and then while `running`. Empty when nothing is
  * running, so a finished run's lines are never shown against the next. A null `path` reads nothing.
+ * With `keep`, a run that stopped is read once and its lines stay, to show where it stopped.
  */
 export function useProgressLines(
   path: string | null,
   params: Record<string, string>,
   running: boolean,
+  keep = false,
 ): ProgressLine[] {
   const [lines, setLines] = useState<ProgressLine[]>([]);
   const key = JSON.stringify(params);
 
   useEffect(() => {
-    if (!running || !path) return;
+    if (!(running || keep) || !path) return;
     const controller = new AbortController();
     let kept: ProgressLine[] = [];
     let after = 0;
@@ -66,12 +68,12 @@ export function useProgressLines(
       }
     };
     void read();
-    const timer = setInterval(() => void read(), POLL_MS);
+    const timer = running ? setInterval(() => void read(), POLL_MS) : undefined;
     return () => {
       controller.abort();
       clearInterval(timer);
     };
-  }, [path, key, running]);
+  }, [path, key, running, keep]);
 
-  return running ? lines : [];
+  return running || keep ? lines : [];
 }
