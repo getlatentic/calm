@@ -54,3 +54,16 @@ it("offers to reject, ask for changes and approve a version waiting for review",
     expect(screen.getByRole("button", { name })).toBeTruthy();
   }
 });
+
+it("offers a feedback box to revise a material, but not a class test that is to be sent", () => {
+  expect(decisionOf(item({}), "lesson note", null)?.body).toBeTruthy();
+  expect(decisionOf(item({ type: "class-test" }), "class test", null)?.body).toBeUndefined();
+});
+
+it("labels the feedback box so a teacher can find it", () => {
+  const body = decisionOf(item({}), "lesson note", null)!.body;
+  render(<QueryClientProvider client={new QueryClient()}>{body}</QueryClientProvider>);
+
+  expect(screen.getByText("Revise with feedback")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Send revision" })).toBeTruthy();
+});
