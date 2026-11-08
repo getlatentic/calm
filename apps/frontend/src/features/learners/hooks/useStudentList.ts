@@ -1,86 +1,35 @@
-import { useState, useMemo, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import { apiFetch } from "@/shared/api/client";
-import { ClassResponse, PaginatedLearnerResponse } from "../types";
+import { filterLearners } from "../lib/filterLearners";
+import { PaginatedLearnerResponse } from "../types";
 
+/** A class is a few dozen learners, so the whole class loads at once and search runs here. */
+const CLASS_PAGE_SIZE = 100;
+
+/** The learners of the class the teacher has open. */
 export function useLearnerList() {
   const { currentWorkspace } = useTeachingWorkspace();
+  const [search, setSearch] = useState("");
 
-  // Filters
-  const [filterGrade, setFilterGrade] = useState("SS1");
-  const [filterTrack, setFilterTrack] = useState("General");
-  const [filterClassId, setFilterClassId] = useState("");
-
-  // Pagination
-  const [page, setPage] = useState(1);
-  const [pageSize] = useState(10);
-
-  // Sync workspace grade
-  useEffect(() => {
-    if (currentWorkspace?.grade_level) {
-      setFilterGrade(currentWorkspace.grade_level);
-      setPage(1); // Reset page on filter change
-    }
-  }, [currentWorkspace]);
-
-  // Reset page when filters change
-  useEffect(() => {
-    setPage(1);
-  }, [filterTrack, filterClassId]);
+  const classId = currentWorkspace?.class_id ?? "";
+  const grade = currentWorkspace?.grade_level ?? "";
 
   const learnersQuery = useQuery({
-    queryKey: [
-      "learners",
-      filterGrade,
-      filterTrack,
-      filterClassId,
-      page,
-      pageSize,
-    ],
+    queryKey: ["learners", "class", classId || grade],
     queryFn: () => {
-      const params = new URLSearchParams();
-      if (filterGrade) params.set("grade", filterGrade);
-      if (filterTrack) params.set("track", filterTrack);
-      if (filterClassId) params.set("class_id", filterClassId);
-      params.set("page", page.toString());
-      params.set("page_size", pageSize.toString());
-
-      const query = params.toString();
-      return apiFetch<PaginatedLearnerResponse>(`/learners${query ? `?${query}` : ""}`);
+      const params = new URLSearchParams({ page: "1", page_size: String(CLASS_PAGE_SIZE) });
+      if (classId) params.set("class_id", classId);
+      else params.set("grade", grade);
+      return apiFetch<PaginatedLearnerResponse>(`/learners?${params.toString()}`);
     },
-    placeholderData: (previousData) => previousData,
+    enabled: Boolean(classId || grade),
   });
 
-  const classesQuery = useQuery({
-    queryKey: ["schoolClasses", filterGrade],
-    queryFn: () => {
-      const params = new URLSearchParams();
-      if (filterGrade) params.set("grade", filterGrade);
-      return apiFetch<ClassResponse[]>(
-        `/school/classes?${params.toString()}`
-      );
-    },
-  });
+  const everyone = learnersQuery.data?.data;
+  const learners = useMemo(() => filterLearners(everyone ?? [], search), [everyone, search]);
 
-  const classOptions = useMemo(() => {
-    if (!classesQuery.data) return [];
-    return classesQuery.data.map((c) => ({ value: c.id, label: c.name }));
-  }, [classesQuery.data]);
-
-  return {
-    filterGrade,
-    setFilterGrade,
-    filterTrack,
-    setFilterTrack,
-    filterClassId,
-    setFilterClassId,
-    learnersQuery,
-    classOptions,
-    page,
-    setPage,
-    pageSize,
-    total: learnersQuery.data?.total ?? 0,
-  };
+  return { learnersQuery, learners, total: everyone?.length ?? 0, search, setSearch };
 }

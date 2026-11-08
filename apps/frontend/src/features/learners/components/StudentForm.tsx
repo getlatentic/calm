@@ -78,7 +78,7 @@ export function StudentForm({
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="field">
-                <label>Class</label>
+                <label>Grade</label>
                 <input {...form.register("grade")} />
               </div>
               <div className="field">
