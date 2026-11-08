@@ -9,14 +9,17 @@ const INTERNAL_ID = new RegExp(
   String.raw`(?:\b(?:in|at|for|to|of|on|from)\s+)?(?:\bthe\s+)?(?:\b${POINTER}\s+)?` +
     String.raw`[("'“‘\x60]*\b(?:[a-z]+:)?[a-z]{1,8}\d{2,}\b(?:'s|’s)?[)"'”’\x60]*` +
     String.raw`(?:\s+${POINTER}\b)?`,
-  "g"
+  "g",
 );
 
-/** A revision's summary as the teacher reads it: the change, without the app's internal ids. */
+/**
+ * A revision's summary as the teacher reads it: the change, without the app's internal ids.
+ * Its line breaks stay, so markdown headings, lists and paragraphs still read as written.
+ */
 export function withoutInternalIds(summary: string): string {
   return summary
     .replace(INTERNAL_ID, "")
-    .replace(/\s+([,.;:!?])/g, "$1")
-    .replace(/\s{2,}/g, " ")
+    .replace(/[ \t]+([,.;:!?])/g, "$1")
+    .replace(/[ \t]{2,}/g, " ")
     .trim();
 }
