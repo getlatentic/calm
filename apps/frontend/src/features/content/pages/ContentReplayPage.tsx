@@ -18,8 +18,14 @@ import { ReplayEvent } from "../types";
 
 const NONE: readonly ReplayEvent[] = [];
 
-function Controls({ events }: { events: readonly ReplayEvent[] }) {
-  const play = useReplayPlayback(events);
+function Controls({
+  contentId,
+  events,
+}: {
+  contentId: string;
+  events: readonly ReplayEvent[];
+}) {
+  const play = useReplayPlayback(contentId, events);
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 border-b border-(--line) px-4 py-3">
@@ -145,7 +151,7 @@ export function ContentReplayPage({ contentId }: { contentId: string }) {
             Nothing was recorded for this one.
           </p>
         ) : (
-          <Controls events={replay.data ?? NONE} />
+          <Controls contentId={contentId} events={replay.data ?? NONE} />
         )}
       </aside>
     </main>
