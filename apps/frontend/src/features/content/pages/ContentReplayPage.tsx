@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { Link } from "@/shared/router";
 import { GenerationTracePlayer } from "@/shared/components/generation-trace/GenerationTracePlayer";
+import { RevisionSummary } from "@/shared/components/renderer/RevisionSummary";
 import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
 
@@ -24,7 +25,9 @@ function StepCard({ step }: { step: ReplayStep }) {
           {new Date(step.at).toLocaleString()}
         </time>
       </div>
-      {line.note ? (
+      {line.note && step.kind === "revised" ? (
+        <RevisionSummary text={line.note} className="text-sm text-(--ink-2)" />
+      ) : line.note ? (
         <p className="text-sm text-(--ink-2)">
           {step.kind === "feedback" ? `“${line.note}”` : line.note}
         </p>
