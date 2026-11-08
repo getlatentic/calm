@@ -64,15 +64,16 @@ it("shows every step open, with what the teacher does, and no paging", () => {
   expect(screen.queryByText(/Overview ·/)).toBeNull();
 });
 
-it("shows the objectives, and keeps the rest of the plan's context on one line that opens", () => {
+it("shows the objectives and the basis for the plan, with nothing folded away", () => {
   const { container } = render(<SessionPlanView sessionPlan={plan} />);
 
   expect(
     screen.getByText("Convert improper fractions to mixed fractions."),
   ).toBeTruthy();
-  const context = container.querySelector("details");
-  expect(context?.hasAttribute("open")).toBe(false);
-  expect(context?.textContent).toContain("Fraction charts");
+  expect(container.querySelector("details")).toBeNull();
+  const basis = screen.getByRole("region", { name: "Basis for the plan" });
+  expect(basis.textContent).toContain("Students already know");
+  expect(basis.textContent).toContain("Fraction charts");
 });
 
 it("says how many steps there are", () => {

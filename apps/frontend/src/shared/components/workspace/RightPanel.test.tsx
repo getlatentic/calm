@@ -41,3 +41,20 @@ it("switches tabs without losing the other tab's content", () => {
   fireEvent.click(screen.getByRole("tab", { name: "Needs you · 2" }));
   expect(screen.getByText("Class test")).toBeTruthy();
 });
+
+it("lets a decision send the teacher to the agent", () => {
+  const item = {
+    id: "a",
+    title: "Approve the plan?",
+    actions: ({ openAgent }: { openAgent: () => void }) => (
+      <button type="button" onClick={openAgent}>
+        Ask for changes
+      </button>
+    ),
+  };
+  render(<RightPanel needs={[item]} agent={<p>Chat</p>} defaultTab="needs" />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Ask for changes" }));
+
+  expect(screen.getByText("Chat")).toBeTruthy();
+});

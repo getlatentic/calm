@@ -246,33 +246,28 @@ function PlanObjectives({ sessionPlan }: { sessionPlan: SessionPlanData }) {
   );
 }
 
-/** What the lesson draws on: entry behaviour, materials and references, kept to one line. */
+/** What the lesson draws on: what students already know, the materials and the sources. */
 function PlanContext({ sessionPlan }: { sessionPlan: SessionPlanData }) {
   const entry = sessionPlan.entry_behaviour ?? [];
   const materials = sessionPlan.instructional_materials ?? [];
   const references = sessionPlan.references ?? [];
   if (!entry.length && !materials.length && !references.length) return null;
   return (
-    <details className="rounded-xl border border-(--line) bg-white px-4 py-3">
-      <summary className="cursor-pointer text-sm font-semibold text-(--accent-deep)">
-        Entry behaviour, instructional materials and references
-      </summary>
-      <div className="mt-4 space-y-4">
+    <section aria-label="Basis for the plan" className="rounded-xl border border-(--line) bg-white p-4">
+      <div className="space-y-4">
         <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-          {entry.length ? <ListSection label="Entry Behaviour" items={entry} /> : null}
-          {materials.length ? (
-            <ListSection label="Instructional Materials" items={materials} />
-          ) : null}
+          {entry.length ? <ListSection label="Students already know" items={entry} /> : null}
+          {materials.length ? <ListSection label="Materials" items={materials} /> : null}
         </div>
         {references.length ? (
           <div>
             <h3 className="text-xs font-semibold text-(--faint) uppercase tracking-wider mb-2">
-              References
+              Sources
             </h3>
             <SourceReferences references={references} />
           </div>
         ) : null}
       </div>
-    </details>
+    </section>
   );
 }

@@ -13,6 +13,7 @@ import { LearnerDetailPage } from "@/features/learners/pages/StudentDetailPage";
 import { LearnerListPage } from "@/features/learners/pages/StudentListPage";
 import { LessonHomePage } from "@/features/lesson-home/pages/LessonHomePage";
 import LessonPlanGeneratorPage from "@/features/lesson-plan/pages/LessonPlanGeneratorPage";
+import { PlanPage } from "@/features/lesson-plan/pages/PlanPage";
 import ManualPlanEntryPage from "@/features/lesson-plan/pages/ManualPlanEntryPage";
 import { ReusePlanPage } from "@/features/lesson-plan/pages/ReusePlanPage";
 import { ContentReplayPage } from "@/features/content/pages/ContentReplayPage";
@@ -46,7 +47,7 @@ function LessonHomeRoute() {
 
 function LessonPlanEditRoute() {
   const { planId = "" } = useParams();
-  return <LessonPlanGeneratorPage initialPlanId={planId} />;
+  return <PlanPage planId={planId} />;
 }
 
 function ManualPlanEntryRoute() {
