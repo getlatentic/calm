@@ -44,3 +44,16 @@ it("runs the action of an item that switches class", () => {
 
   expect(onSelect).toHaveBeenCalledOnce();
 });
+
+it("lists several rows that open the same page, each once", () => {
+  renderNav([
+    {
+      items: [
+        { label: "Slides", href: "/lesson" },
+        { label: "Exam questions", href: "/lesson" },
+      ],
+    },
+  ]);
+
+  expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Slides", "Exam questions"]);
+});

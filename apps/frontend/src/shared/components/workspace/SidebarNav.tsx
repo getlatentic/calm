@@ -60,7 +60,7 @@ export function SidebarNav({ groups, label }: { groups: SidebarGroup[]; label: s
             </p>
           ) : null}
           {group.items.map((item) => (
-            <Row key={item.href ?? item.label} item={item} />
+            <Row key={item.label} item={item} />
           ))}
         </div>
       ))}

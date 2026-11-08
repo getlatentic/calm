@@ -1,6 +1,8 @@
+import { LessonSidebar } from "@/features/lesson-home/components/LessonSidebar";
 import { SidebarNav, type SidebarGroup } from "@/shared/components/workspace/SidebarNav";
 import { usePathname, useRouter } from "@/shared/router";
 
+import { useLessonScope } from "../hooks/useLessonScope";
 import { useTeachingWorkspace } from "../context/TeachingWorkspaceContext";
 import { formatClassLabel } from "../lib/labels";
 
@@ -13,13 +15,15 @@ const PAGES = [
 /** Switching class keeps a teacher on the list page they were reading, now for the new class. */
 const LISTS_THAT_FOLLOW_THE_CLASS = PAGES.slice(0, 2).map((page) => page.href);
 
-/** The teacher's sidebar: this class's pages, then the teacher's other classes. */
+/** The teacher's sidebar: inside a lesson, the lesson; otherwise this class's pages, then the other classes. */
 export function TeacherSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { workspaces, currentWorkspace, setWorkspace, isLoading } = useTeachingWorkspace();
+  const { lessonPeriodId, resolving } = useLessonScope();
 
-  if (isLoading || !currentWorkspace) return null;
+  if (isLoading || !currentWorkspace || resolving) return null;
+  if (lessonPeriodId) return <LessonSidebar lessonPeriodId={lessonPeriodId} />;
 
   const groups: SidebarGroup[] = [
     {
