@@ -130,4 +130,18 @@ export type LearnerResults = {
   tests: LearnerTest[];
   /** Weakest first. */
   objectives: LearnerObjectiveResult[];
+  /** Every lesson with a plan: those with a test newest first, then the rest as taught. */
+  lessons: LearnerLesson[];
+};
+
+export type RevisionNoteStatus = "to_review" | "approved" | "waiting_for_test" | "not_made";
+
+export type LearnerLesson = {
+  lesson_period_id: string;
+  lesson_title: string;
+  correct: number | null;
+  out_of: number | null;
+  band: ClassBand | null;
+  revision_note: RevisionNoteStatus;
+  revision_note_id: string | null;
 };

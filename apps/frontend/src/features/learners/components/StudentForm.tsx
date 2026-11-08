@@ -213,8 +213,8 @@ export function StudentForm({
               {isBusy
                 ? "Saving..."
                 : selectedLearnerId
-                ? "Save Changes"
-                : "Create Learner"}
+                  ? "Save Changes"
+                  : "Create Learner"}
             </button>
           </div>
         </div>

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -111,6 +112,17 @@ class LearnerObjectiveResponse(BaseModel):
     out_of: int | None
 
 
+class LearnerLessonResponse(BaseModel):
+    lesson_period_id: uuid.UUID
+    lesson_title: str
+    correct: int | None = None
+    out_of: int | None = None
+    band: ObjectiveBand | None = None
+    revision_note: Literal["to_review", "approved", "waiting_for_test", "not_made"]
+    """`waiting_for_test` while the learner has not sat the lesson's class test."""
+    revision_note_id: str | None = None
+
+
 class LearnerResultsResponse(BaseModel):
     student_id: str
     full_name: str
@@ -118,6 +130,8 @@ class LearnerResultsResponse(BaseModel):
     """Newest first."""
     objectives: list[LearnerObjectiveResponse]
     """Weakest first."""
+    lessons: list[LearnerLessonResponse] = Field(default_factory=list)
+    """Every lesson with a plan: those with a test, newest first, then the rest as taught."""
 
 
 class LessonReviewResponse(BaseModel):
