@@ -68,3 +68,23 @@ async def learner_results(
         )
     except TeachingSequenceApplicationError as error:
         raise HTTPException(status_code=error.status_code, detail=error.detail) from error
+
+
+@router.get(
+    "/workspaces/{workspace_id}/lessons/{lesson_period_id}/evidence",
+    response_model=ClassLearnersResponse,
+)
+async def lesson_evidence(
+    workspace_id: uuid.UUID,
+    lesson_period_id: uuid.UUID,
+    actor: Actor = Depends(get_actor),
+    db: AsyncSession = Depends(get_db),
+) -> ClassLearnersResponse:
+    """How each learner of the class did on one lesson's class test."""
+    await enforce(actor, obj="learner:*", act="read", db=db, dom=f"workspace|{workspace_id}")
+    try:
+        return await TeachingWorkspaceApplicationService().class_learners(
+            db=db, workspace_id=workspace_id, lesson_period_id=lesson_period_id
+        )
+    except TeachingSequenceApplicationError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.detail) from error

@@ -5,6 +5,8 @@ const PAGES_WITH_PANEL = [
   /^\/research\/teacher\/lesson-plan\/(?!new$|manual)[^/]+$/,
   // A material, by its content id or its artefact id; the replay below it is a different page.
   /^\/research\/teacher\/(?:content|pack-reviews)\/[^/]+$/,
+  // The queue of personalised notes.
+  /^\/research\/teacher\/pack-reviews$/,
 ];
 
 export const hasPanel = (pathname: string): boolean => PAGES_WITH_PANEL.some((page) => page.test(pathname));

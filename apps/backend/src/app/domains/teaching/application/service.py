@@ -110,12 +110,19 @@ class TeachingWorkspaceApplicationService:
         )
 
     async def class_learners(
-        self, *, db: AsyncSession, workspace_id: uuid.UUID
+        self,
+        *,
+        db: AsyncSession,
+        workspace_id: uuid.UUID,
+        lesson_period_id: uuid.UUID | None = None,
     ) -> ClassLearnersResponse:
-        """Each learner of the workspace's class with how they did on their latest class test."""
-        rows = await self.class_tests.learners_with_latest_test(db, workspace_id)
+        """Each learner of the workspace's class with how they did on their latest class test.
+
+        The latest for the subject, or for one lesson when `lesson_period_id` is given.
+        """
+        rows = await self.class_tests.learners_with_latest_test(db, workspace_id, lesson_period_id)
         if rows is None:
-            raise TeachingSequenceApplicationError(404, "workspace_not_found")
+            raise TeachingSequenceApplicationError(404, "workspace_or_lesson_not_found")
         learners: list[ClassLearnerResponse] = []
         for row in rows:
             outcome = (

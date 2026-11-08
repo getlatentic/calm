@@ -133,11 +133,22 @@ class ClassTestRepository:
         ).scalar_one_or_none()
 
     async def learners_with_latest_test(
-        self, db: AsyncSession, workspace_id: uuid.UUID
+        self,
+        db: AsyncSession,
+        workspace_id: uuid.UUID,
+        lesson_period_id: uuid.UUID | None = None,
     ) -> list[ClassLearnerRow] | None:
-        """Every learner of the workspace's class, or None when the workspace does not exist."""
+        """Every learner of the workspace's class, with their latest class test.
+
+        The test is the latest for the subject, or for one lesson when `lesson_period_id` is given.
+        None when the workspace does not exist, or the lesson is not one of its subject's.
+        """
         offering = await self._offering_of(db, workspace_id)
         if offering is None:
+            return None
+        if lesson_period_id is not None and not await self._is_lesson_of(
+            db, offering.id, lesson_period_id
+        ):
             return None
 
         learners = (
@@ -148,15 +159,32 @@ class ClassTestRepository:
             )
         ).all()
         latest = await self._latest_test_per_learner(
-            db, offering.id, [student_id for student_id, _ in learners]
+            db, offering.id, [student_id for student_id, _ in learners], lesson_period_id
         )
         return [
             ClassLearnerRow(student_id, full_name, latest.get(student_id))
             for student_id, full_name in learners
         ]
 
+    async def _is_lesson_of(
+        self, db: AsyncSession, offering_id: uuid.UUID, lesson_period_id: uuid.UUID
+    ) -> bool:
+        found = await db.execute(
+            select(LessonPeriod.id)
+            .join(SchemeOfWork, SchemeOfWork.id == LessonPeriod.scheme_of_work_id)
+            .where(
+                LessonPeriod.id == lesson_period_id,
+                SchemeOfWork.term_class_subject_id == offering_id,
+            )
+        )
+        return found.scalar_one_or_none() is not None
+
     async def _latest_test_per_learner(
-        self, db: AsyncSession, offering_id: uuid.UUID, student_ids: list[str]
+        self,
+        db: AsyncSession,
+        offering_id: uuid.UUID,
+        student_ids: list[str],
+        lesson_period_id: uuid.UUID | None,
     ) -> dict[str, LatestTest]:
         if not student_ids:
             return {}
@@ -164,6 +192,7 @@ class ClassTestRepository:
             partition_by=ExitTicketSubmission.student_id,
             order_by=ExitTicketSubmission.created_at.desc(),
         )
+        in_lesson = [LessonPeriod.id == lesson_period_id] if lesson_period_id else []
         ranked = (
             select(
                 ExitTicketSubmission.student_id.label("student_id"),
@@ -179,6 +208,7 @@ class ClassTestRepository:
             .where(
                 SchemeOfWork.term_class_subject_id == offering_id,
                 ExitTicketSubmission.student_id.in_(student_ids),
+                *in_lesson,
             )
             .subquery()
         )

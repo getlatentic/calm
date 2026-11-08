@@ -41,6 +41,7 @@ CLASS_ID = uuid.uuid4()
 MATHS_OFFERING = uuid.uuid4()
 SCIENCE_OFFERING = uuid.uuid4()
 WORKSPACE = uuid.uuid4()
+PERIOD_OF: dict[str, uuid.UUID] = {}
 
 
 def _objective(objective_id: str, correct: int, total: int) -> dict[str, object]:
@@ -49,6 +50,7 @@ def _objective(objective_id: str, correct: int, total: int) -> dict[str, object]
 
 def _lesson(offering: uuid.UUID, name: str) -> list[object]:
     scheme, period = uuid.uuid4(), uuid.uuid4()
+    PERIOD_OF[name] = period
     return [
         SchemeOfWork(id=scheme, term_class_subject_id=offering, week_number=1, title=name),
         LessonPeriod(id=period, scheme_of_work_id=scheme, period_number=1),
@@ -255,3 +257,27 @@ async def test_another_teacher_cannot_read_a_learner_page(client) -> None:  # ty
     response = await http.get(f"/teaching/workspaces/{WORKSPACE}/learners/S-ADA/results")
 
     assert response.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_lesson_evidence_is_each_learners_test_for_that_lesson(client) -> None:  # type: ignore[no-untyped-def]
+    http, _ = client
+    lesson = PERIOD_OF["Fractions"]
+
+    response = await http.get(f"/teaching/workspaces/{WORKSPACE}/lessons/{lesson}/evidence")
+
+    assert response.status_code == 200, response.text
+    rows = _by_id(response.json())
+    assert rows["S-ADA"]["last_test"]["lesson_title"] == "Fractions"  # type: ignore[index]
+    assert rows["S-ADA"]["last_test"]["correct"] == 2  # type: ignore[index]
+    assert rows["S-NEW"]["last_test"] is None
+
+
+@pytest.mark.asyncio
+async def test_a_lesson_of_another_subject_has_no_evidence_here(client) -> None:  # type: ignore[no-untyped-def]
+    http, _ = client
+    lesson = PERIOD_OF["Cells"]
+
+    response = await http.get(f"/teaching/workspaces/{WORKSPACE}/lessons/{lesson}/evidence")
+
+    assert response.status_code == 404
