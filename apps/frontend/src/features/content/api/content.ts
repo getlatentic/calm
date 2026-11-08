@@ -95,16 +95,6 @@ export const generateContent = (
     }),
   });
 
-/** Revise it with the teacher's feedback; it goes back to pending review. */
-export const reviseContent = (
-  contentId: string,
-  feedback: string,
-): Promise<Revision> =>
-  apiFetch<Revision>(`${id(contentId)}/revisions`, {
-    method: "POST",
-    body: JSON.stringify({ feedback }),
-  });
-
 export const listRevisions = (contentId: string): Promise<Revision[]> =>
   apiFetch<Revision[]>(`${id(contentId)}/revisions`);
 
