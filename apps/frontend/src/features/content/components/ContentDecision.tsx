@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { Button } from "@/shared/components/ui/Button";
 import type { NeedsItem } from "@/shared/components/workspace/RightPanel";
+import { ReasonAction } from "@/shared/components/workspace/ReasonAction";
 
 import { useApproveContent, useRejectContent, useReviseContent } from "../hooks/useContent";
 import { ContentItem } from "../types";
@@ -9,52 +10,21 @@ import { ContentItem } from "../types";
 /** Reject a pending version, or withdraw an approved one, with the reason the teacher gives. */
 export function Rejection({ item }: { item: ContentItem }) {
   const reject = useRejectContent(item.id);
-  const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState("");
   const withdrawing = item.review_status === "approved";
-  const verb = withdrawing ? "Withdraw approval" : "Reject";
-
-  if (!open) {
-    return (
-      <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>
-        {verb}
-      </Button>
-    );
-  }
   return (
-    <div className="w-full space-y-2">
-      <label htmlFor="content-reason" className="text-sm font-semibold text-(--ink)">
-        Why? Your reason is kept with it.
-      </label>
-      <textarea
-        id="content-reason"
-        rows={2}
-        value={reason}
-        onChange={(event) => setReason(event.target.value)}
-        className="w-full border border-(--line) p-2 text-sm outline-none focus:border-(--accent)"
-      />
-      {withdrawing && item.type === "revision-note" && item.level === "class" ? (
-        <p className="text-xs text-(--ink-2)">The learners&apos; notes made from this one are withdrawn with it.</p>
-      ) : null}
-      {reject.isError ? (
-        <p className="text-xs text-(--danger-ink)">
-          It changed since you opened it. Review the current version, then try again.
-        </p>
-      ) : null}
-      <div className="flex gap-2">
-        <Button
-          size="sm"
-          isLoading={reject.isPending}
-          disabled={reason.trim().length < 3}
-          onClick={() => reject.mutate({ expectedVersion: item.version, reason: reason.trim() })}
-        >
-          {verb}
-        </Button>
-        <Button size="sm" variant="secondary" onClick={() => setOpen(false)}>
-          Cancel
-        </Button>
-      </div>
-    </div>
+    <ReasonAction
+      verb={withdrawing ? "Withdraw approval" : "Reject"}
+      isPending={reject.isPending}
+      error={
+        reject.isError ? "It changed since you opened it. Review the current version, then try again." : null
+      }
+      note={
+        withdrawing && item.type === "revision-note" && item.level === "class"
+          ? "The learners' notes made from this one are withdrawn with it."
+          : undefined
+      }
+      onSubmit={(reason) => reject.mutate({ expectedVersion: item.version, reason })}
+    />
   );
 }
 

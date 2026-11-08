@@ -61,6 +61,14 @@ class ContentRecords(Protocol):
         student_id: str | None,
     ) -> list[ContentRecord]: ...
 
+    async def plan_refusal(self, db: AsyncSession, plan_version_id: str) -> str | None:
+        """Why content may not be made from this plan version, or none when it may.
+
+        Content is made from the newest approved version of a plan: a draft, a closed version, or
+        one a newer approved version has taken over is refused.
+        """
+        ...
+
     async def mark_changed(self, db: AsyncSession, content_id: str) -> None:
         """Record that the content changed: a new version, back to pending review."""
         ...

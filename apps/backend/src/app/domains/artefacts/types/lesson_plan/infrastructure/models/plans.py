@@ -52,6 +52,11 @@ class PlanVersion(Base):
     )
     approved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     approved_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    # Set when the teacher discards a draft (rejected) or takes an approval back (withdrawn):
+    # when, who, and the reason they gave.
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    closed_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    closed_reason: Mapped[str | None] = mapped_column(String(512), nullable=True)
     # Set when the teacher releases the exit assessment to students. NULL until
     # then — students cannot fetch or submit an unreleased assessment.
     assessment_released_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

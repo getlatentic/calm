@@ -8,10 +8,22 @@ from app.shared.json_types import JsonObject
 
 
 class PlanVersionStatus(str, Enum):
-    """Lifecycle of a ``PlanVersion`` row — draft until a teacher approves it."""
+    """Lifecycle of a ``PlanVersion`` row: draft until a teacher approves it.
+
+    A draft the teacher discards is ``rejected``; an approved version taken back is
+    ``withdrawn``. Both stay in the plan's history with their reason, and neither is a version
+    that content is made from.
+    """
 
     DRAFT = "draft"
     APPROVED = "approved"
+    REJECTED = "rejected"
+    WITHDRAWN = "withdrawn"
+
+    @property
+    def is_live(self) -> bool:
+        """A draft being worked on, or the approved version content is made from."""
+        return self in (PlanVersionStatus.DRAFT, PlanVersionStatus.APPROVED)
 
 
 @dataclass

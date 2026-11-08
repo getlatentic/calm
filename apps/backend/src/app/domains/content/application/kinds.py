@@ -24,6 +24,7 @@ from app.domains.content.domain.types import Level
 from app.shared.json_types import JsonObject
 
 APPROVED = "approved"
+REJECTED = "rejected"
 
 
 class ContentKind(Protocol):
@@ -226,6 +227,10 @@ class LessonPlanVersions(Protocol):
         self, db: AsyncSession, record: ContentRecord, *, approved_by: str
     ) -> None: ...
 
+    async def close(
+        self, db: AsyncSession, record: ContentRecord, *, closed_by: str, reason: str
+    ) -> None: ...
+
     async def frozen(self, db: AsyncSession, plan_id: str) -> list[Approval]: ...
 
 
@@ -248,6 +253,8 @@ class LessonPlanContent:
     ) -> None:
         if record.review_status == APPROVED:
             raise ContentError(409, "lesson_plan_already_approved")
+        if record.review_status == REJECTED:
+            raise ContentError(409, "a_closed_lesson_plan_cannot_be_approved")
         if expected_version is not None and expected_version != record.version:
             raise ContentError(409, "lesson_plan_changed_since_it_was_reviewed")
         await self._versions.freeze(db, record, approved_by=approved_by)
@@ -261,7 +268,9 @@ class LessonPlanContent:
         rejected_by: str,
         reason: str,
     ) -> None:
-        raise ContentError(409, "a_lesson_plan_is_revised_not_rejected")
+        if expected_version is not None and expected_version != record.version:
+            raise ContentError(409, "lesson_plan_changed_since_it_was_reviewed")
+        await self._versions.close(db, record, closed_by=rejected_by, reason=reason)
 
     async def approvals(self, db: AsyncSession, record: ContentRecord) -> list[Approval]:
         return await self._versions.frozen(db, record.content_id)

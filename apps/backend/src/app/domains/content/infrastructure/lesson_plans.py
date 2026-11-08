@@ -18,9 +18,13 @@ from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStat
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     approve_plan_version,
+    close_plan_version,
 )
+from app.domains.content.application.errors import ContentError
 from app.domains.content.application.records import ContentRecord
 from app.domains.content.domain.types import BuiltIn, Level
+from app.domains.experiments.domain.types import ExperimentLifecycleStatus
+from app.domains.experiments.infrastructure.models import Experiment
 
 #: Who made a plan, by how its first version was written.
 _ORIGIN = {
@@ -34,8 +38,20 @@ _ORIGIN = {
 }
 
 
+def _current(versions: list[PlanVersion]) -> PlanVersion:
+    """The version a plan is read as: its newest live one, else its newest."""
+    live = [version for version in versions if version.status.is_live]
+    return (live or versions)[-1]
+
+
+def _review_status(current: PlanVersion) -> str:
+    if current.status == PlanVersionStatus.APPROVED:
+        return "approved"
+    return "pending" if current.status.is_live else "rejected"
+
+
 def _record(versions: list[PlanVersion]) -> ContentRecord:
-    first, latest = versions[0], versions[-1]
+    first, latest = versions[0], _current(versions)
     origin = _ORIGIN.get(first.source_type)
     return ContentRecord(
         content_id=latest.plan_id,
@@ -45,7 +61,8 @@ def _record(versions: list[PlanVersion]) -> ContentRecord:
         plan_version_id=latest.version_id,
         student_id=None,
         version=len(versions),
-        review_status="approved" if latest.status == PlanVersionStatus.APPROVED else "pending",
+        review_status=_review_status(latest),
+        review_reason=None if latest.status.is_live else latest.closed_reason,
         created_at=latest.created_at,
         provenance={
             **({"origin": origin} if origin else {}),
@@ -94,6 +111,31 @@ class PlanVersionFreezer:
     async def freeze(self, db: AsyncSession, record: ContentRecord, *, approved_by: str) -> None:
         await approve_plan_version(db, version_id=record.plan_version_id, approved_by=approved_by)
 
+    async def close(
+        self, db: AsyncSession, record: ContentRecord, *, closed_by: str, reason: str
+    ) -> None:
+        """Discard the draft a plan is at, or take back the approval it is at.
+
+        A version a running study froze stays approved: its record is the study's.
+        """
+        current = (await _versions_of(db, {record.content_id}) or [[]])[0]
+        version = _current(current) if current else None
+        if version is None or not version.status.is_live:
+            raise ContentError(409, "lesson_plan_is_already_closed")
+        if version.status == PlanVersionStatus.APPROVED and await _frozen_into_a_study(db, version):
+            raise ContentError(409, "lesson_plan_is_frozen_into_a_running_study")
+        await close_plan_version(
+            db,
+            version_id=version.version_id,
+            status=(
+                PlanVersionStatus.WITHDRAWN
+                if version.status == PlanVersionStatus.APPROVED
+                else PlanVersionStatus.REJECTED
+            ),
+            closed_by=closed_by,
+            reason=reason,
+        )
+
     async def frozen(self, db: AsyncSession, plan_id: str) -> list[Approval]:
         versions = (await _versions_of(db, {plan_id}) or [[]])[0]
         return [
@@ -106,3 +148,13 @@ class PlanVersionFreezer:
             for number, version in enumerate(versions, start=1)
             if version.status == PlanVersionStatus.APPROVED and version.approved_at is not None
         ]
+
+
+async def _frozen_into_a_study(db: AsyncSession, version: PlanVersion) -> bool:
+    running = await db.scalar(
+        select(Experiment.id)
+        .where(Experiment.plan_version_id == version.version_id)
+        .where(Experiment.lifecycle_status != ExperimentLifecycleStatus.ENDED)
+        .limit(1)
+    )
+    return running is not None

@@ -13,6 +13,7 @@ from app.domains.artefact_revision.application.diagnostic_executor import (
 )
 from app.domains.artefacts.core.domain.types import ArtefactReviewStatus, ArtefactType
 from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pack import (
     is_the_lessons_pack,
@@ -176,6 +177,23 @@ class SqlAlchemyContentRecords:
 
     async def concluded(self, db: AsyncSession, plan_version_id: str) -> bool:
         return await is_concluded(db, plan_version_id)
+
+    async def plan_refusal(self, db: AsyncSession, plan_version_id: str) -> str | None:
+        version = (
+            await db.execute(select(PlanVersion).where(PlanVersion.version_id == plan_version_id))
+        ).scalar_one_or_none()
+        if version is None:
+            return None
+        if version.status != PlanVersionStatus.APPROVED:
+            return "lesson_plan_not_approved"
+        newer = await db.scalar(
+            select(PlanVersion.id)
+            .where(PlanVersion.plan_id == version.plan_id)
+            .where(PlanVersion.status == PlanVersionStatus.APPROVED)
+            .where(PlanVersion.created_at > version.created_at)
+            .limit(1)
+        )
+        return "a_newer_plan_version_is_approved" if newer is not None else None
 
     async def class_pack_awaits_its_experiment(
         self, db: AsyncSession, plan_version_id: str

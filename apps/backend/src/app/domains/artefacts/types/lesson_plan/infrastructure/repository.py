@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from typing import cast as typing_cast
 
 import sqlalchemy as sa
-from sqlalchemy import or_, select
+from sqlalchemy import case, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -713,6 +713,31 @@ async def approve_plan_version(
     return plan_version
 
 
+async def close_plan_version(
+    db: AsyncSession,
+    *,
+    version_id: str,
+    status: PlanVersionStatus,
+    closed_by: str,
+    reason: str,
+) -> PlanVersion | None:
+    """Discard a draft (``rejected``) or take an approval back (``withdrawn``), and keep why."""
+    plan_version = (
+        (await db.execute(select(PlanVersion).filter(PlanVersion.version_id == version_id)))
+        .scalars()
+        .first()
+    )
+    if plan_version is None:
+        return None
+    plan_version.status = status
+    plan_version.closed_at = datetime.now(timezone.utc)
+    plan_version.closed_by = closed_by
+    plan_version.closed_reason = reason[:512]
+    await db.commit()
+    await db.refresh(plan_version)
+    return plan_version
+
+
 async def list_plan_version_rows(
     db: AsyncSession,
     *,
@@ -817,7 +842,15 @@ async def get_plan_row(
                 PlanVersion.plan_id == plan_or_version_id,
             )
         )
-        .order_by(PlanVersion.created_at.desc())
+        # A plan is read as its newest version that is still live; only a plan whose every
+        # version was closed is read as its newest closed one.
+        .order_by(
+            case(
+                (PlanVersion.status.in_([PlanVersionStatus.DRAFT, PlanVersionStatus.APPROVED]), 0),
+                else_=1,
+            ),
+            PlanVersion.created_at.desc(),
+        )
     )
     result = await db.execute(stmt)
     row = result.first()

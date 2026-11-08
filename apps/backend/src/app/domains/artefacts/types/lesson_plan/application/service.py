@@ -219,6 +219,7 @@ class LessonPlanApplicationService:
             session_plan=SessionPlan.model_validate(generation.session_plan),
             session_id=session_context.session_id,
             version_status=plan_version.status,
+            closed_reason=plan_version.closed_reason,
         )
 
     async def list_versions(
@@ -508,6 +509,7 @@ class LessonPlanApplicationService:
             session_plan=SessionPlan.model_validate(normalized, context=READING_A_STORED_PLAN),
             session_id=str(plan.lesson_period_id),
             version_status=plan_version.status,
+            closed_reason=plan_version.closed_reason,
             compiled_artefact_id=compiled_artefact_id,
             unmet_requirements=await self._unmet_requirements(
                 normalized, str(plan.lesson_period_id)

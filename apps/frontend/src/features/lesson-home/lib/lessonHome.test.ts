@@ -5,7 +5,15 @@ import type { PlanVersionSummary } from "@/features/lesson-plan/hooks/useSession
 
 import type { TermClassSubject } from "@/features/curriculum/hooks/useSchemeOfWork";
 
-import { approvedVersionOf, learnerRows, lessonOf, materialRows, planRow, waitingOn } from "./lessonHome";
+import {
+  approvedVersionOf,
+  learnerRows,
+  lessonOf,
+  materialRows,
+  planRow,
+  versionsWithMaterials,
+  waitingOn,
+} from "./lessonHome";
 
 const plan = (status: string, version_id = "LPV-1"): PlanVersionSummary => ({
   plan_id: "LP-1",
@@ -20,7 +28,7 @@ const plan = (status: string, version_id = "LPV-1"): PlanVersionSummary => ({
 const type = (slug: string, label: string, over: Partial<ContentTypeInfo> = {}): ContentTypeInfo =>
   ({ type: slug, label, made_from_a_plan_version: true, retired: false, ...over }) as ContentTypeInfo;
 const item = (slug: string, review_status: string): ContentSummary =>
-  ({ id: `C-${slug}`, type: slug, level: "class", review_status }) as ContentSummary;
+  ({ id: `C-${slug}`, type: slug, level: "class", review_status, plan_version_id: "LPV-1" }) as ContentSummary;
 
 it("offers to create the plan when the lesson has none", () => {
   const row = planRow([], "S");
@@ -45,7 +53,7 @@ it("makes materials from the newest approved version, not from a newer draft", (
 });
 
 it("locks every material until the plan is approved", () => {
-  const rows = materialRows([type("lesson-note", "Lesson note")], [], false);
+  const rows = materialRows([type("lesson-note", "Lesson note")], [], null);
 
   expect(rows.map((row) => row.status)).toEqual(["locked"]);
   expect(rows[0].create).toBeUndefined();
@@ -53,7 +61,7 @@ it("locks every material until the plan is approved", () => {
 
 it("offers to make a material that is not made, and reads one that is", () => {
   const types = [type("lesson-note", "Lesson note"), type("slides", "Slides"), type("class-test", "Class test")];
-  const rows = materialRows(types, [item("slides", "pending"), item("class-test", "approved")], true);
+  const rows = materialRows(types, [item("slides", "pending"), item("class-test", "approved")], "LPV-1");
 
   expect(rows[0].create).toEqual({ type: "lesson-note" });
   expect(rows[1].action?.label).toBe("Review");
@@ -64,14 +72,14 @@ it("offers to make a material that is not made, and reads one that is", () => {
 it("leaves out a type that is not made from a plan version, and a retired type with nothing made", () => {
   const types = [type("lesson-plan", "Lesson plan", { made_from_a_plan_version: false }), type("old", "Old", { retired: true })];
 
-  expect(materialRows(types, [], true)).toEqual([]);
+  expect(materialRows(types, [], "LPV-1")).toEqual([]);
 });
 
 it("shows an engine variant only once it has been made", () => {
   const types = [type("class-test", "Class test"), type("class-test-engine", "Class test (engine)")];
 
-  expect(materialRows(types, [], true).map((row) => row.key)).toEqual(["class-test"]);
-  expect(materialRows(types, [item("class-test-engine", "pending")], true).map((row) => row.key)).toEqual([
+  expect(materialRows(types, [], "LPV-1").map((row) => row.key)).toEqual(["class-test"]);
+  expect(materialRows(types, [item("class-test-engine", "pending")], "LPV-1").map((row) => row.key)).toEqual([
     "class-test",
     "class-test-engine",
   ]);
@@ -100,4 +108,39 @@ it("finds a lesson in the scheme of work, with its week", () => {
   expect(lessonOf(scheme, "P1")).toEqual({ title: "Mixed fractions", week: 2 });
   expect(lessonOf(scheme, "missing")).toBeNull();
   expect(lessonOf(undefined, "P1")).toBeNull();
+});
+
+it("does not read a rejected or withdrawn version as the plan", () => {
+  expect(planRow([plan("rejected")], "S").status).toBe("notStarted");
+  expect(planRow([plan("rejected")], "S").detail).toBe("The last plan was rejected");
+  expect(planRow([plan("withdrawn")], "S").detail).toBe("The last plan's approval was withdrawn");
+  expect(planRow([plan("rejected", "LPV-2"), plan("approved", "LPV-1")], "S").status).toBe("complete");
+});
+
+it("keeps the materials already made when the plan's approval is withdrawn", () => {
+  const types = [type("lesson-note", "Lesson note"), type("slides", "Slides")];
+  const rows = materialRows(types, [item("lesson-note", "approved")], null);
+
+  expect(rows[0]).toMatchObject({ status: "complete", href: "/research/teacher/content/C-lesson-note" });
+  expect(rows[1].status).toBe("locked");
+});
+
+it("offers to update a material made from an earlier version of the plan", () => {
+  const rows = materialRows([type("lesson-note", "Lesson note")], [item("lesson-note", "approved")], "LPV-2");
+
+  expect(rows[0]).toMatchObject({
+    status: "needsYou",
+    detail: "The plan changed after this was made",
+    href: "/research/teacher/content/C-lesson-note",
+    create: { type: "lesson-note", label: "Update" },
+  });
+});
+
+it("reads materials from every version that was ever approved", () => {
+  const plans = [plan("draft", "LPV-3"), plan("withdrawn", "LPV-2"), plan("approved", "LPV-1")].map((p, i) => ({
+    ...p,
+    approved_at: i === 0 ? undefined : "2026-11-04T10:00:00Z",
+  }));
+
+  expect(versionsWithMaterials(plans)).toEqual(["LPV-2", "LPV-1"]);
 });
