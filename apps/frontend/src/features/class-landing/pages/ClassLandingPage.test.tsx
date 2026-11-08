@@ -8,6 +8,7 @@ import { ClassLandingPage } from "./ClassLandingPage";
 const state = vi.hoisted(() => ({
   setWorkspace: vi.fn(),
   lessons: { lessons: [{}, {}], todo: [{}, {}] } as { lessons: unknown[]; todo: unknown[] },
+  dates: {} as { current_week_number?: number; starts_on?: string },
 }));
 
 const FIRST = { id: "W1", term: "First Term", class_id: "C1", subject_code: "MTH", class_name: "JSS1", subject_name: "Mathematics", term_class_subject_id: "T1" };
@@ -21,8 +22,9 @@ vi.mock("@/features/curriculum/hooks/useSchemeOfWork", () => ({
     isLoading: false,
     isError: false,
     data: {
+      current_week_number: state.dates.current_week_number,
       weeks: [
-        { id: "K1", week_number: 1, title: "Fractions", lesson_periods: [{ id: "P1", period_number: 1, title: null, subtopic_title: "Meaning of fraction" }] },
+        { id: "K1", week_number: 1, starts_on: state.dates.starts_on, title: "Fractions", lesson_periods: [{ id: "P1", period_number: 1, title: null, subtopic_title: "Meaning of fraction" }] },
         { id: "K2", week_number: 2, title: "Mixed numbers", lesson_periods: [] },
       ],
     },
@@ -35,6 +37,7 @@ vi.mock("@/features/experiments/components/TeacherAttentionPreview", () => ({ Te
 afterEach(() => {
   cleanup();
   state.setWorkspace.mockClear();
+  state.dates = {};
 });
 
 const open = () =>
@@ -80,4 +83,32 @@ it("switches to another term of the same class", () => {
   fireEvent.change(screen.getByLabelText("Term"), { target: { value: "W2" } });
 
   expect(state.setWorkspace).toHaveBeenCalledWith(SECOND);
+});
+
+it("shows the week the term is in, open, with the day it starts", () => {
+  state.dates = { current_week_number: 2, starts_on: "2026-09-14" };
+  open();
+
+  expect(screen.getByText("This week")).toBeTruthy();
+  expect(screen.getByText("14 Sep")).toBeTruthy();
+  expect(screen.getByRole("button", { name: /Mixed numbers/ }).getAttribute("aria-expanded")).toBe("true");
+});
+
+it("opens the current week from the button, whatever was open", () => {
+  state.dates = { current_week_number: 2 };
+  open();
+  fireEvent.click(screen.getByRole("button", { name: /Fractions/ }));
+  Element.prototype.scrollIntoView = vi.fn();
+
+  fireEvent.click(screen.getByRole("button", { name: "Go to this week" }));
+
+  expect(screen.getByRole("button", { name: /Mixed numbers/ }).getAttribute("aria-expanded")).toBe("true");
+  expect(screen.getByRole("button", { name: /Fractions/ }).getAttribute("aria-expanded")).toBe("false");
+});
+
+it("offers no jump to this week when the term has no dates", () => {
+  open();
+
+  expect(screen.queryByRole("button", { name: "Go to this week" })).toBeNull();
+  expect(screen.queryByText("This week")).toBeNull();
 });

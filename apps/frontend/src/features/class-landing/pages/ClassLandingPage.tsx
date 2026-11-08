@@ -30,7 +30,7 @@ function Chevron({ open }: { open: boolean }) {
 /** One week: its number, topic and lesson count, opening to its lessons. */
 function Week({ week, open, onToggle }: { week: WeekRow; open: boolean; onToggle: () => void }) {
   return (
-    <li className="border-t border-(--line) first:border-t-0">
+    <li id={`week-${week.id}`} className="border-t border-(--line) first:border-t-0">
       <button
         type="button"
         aria-expanded={open}
@@ -38,7 +38,11 @@ function Week({ week, open, onToggle }: { week: WeekRow; open: boolean; onToggle
         className="flex w-full items-center gap-4 px-4 py-3 text-left hover:bg-(--sunken)"
       >
         <span className="w-12 text-sm text-(--ink-2)">Wk {week.number}</span>
-        <span className="flex-1 text-sm font-semibold text-(--ink)">{week.title}</span>
+        <span className="flex flex-1 flex-wrap items-baseline gap-x-3 text-sm font-semibold text-(--ink)">
+          {week.title}
+          {week.current ? <span className="text-xs font-normal text-(--accent)">This week</span> : null}
+        </span>
+        {week.startsOn ? <span className="text-xs text-(--ink-2)">{week.startsOn}</span> : null}
         <span className="text-xs text-(--ink-2)">{lessonCountText(week.lessons.length)}</span>
         <Chevron open={open} />
       </button>
@@ -67,12 +71,19 @@ export function ClassLandingPage() {
   const scheme = useSchemeOfWork(currentWorkspace?.term_class_subject_id);
   const lessons = useWorkspaceLessons(currentWorkspace?.id ?? null);
   const packs = usePendingPacks();
-  const [openWeek, setOpenWeek] = useState<string | null>(null);
+  const [chosenWeek, setChosenWeek] = useState<string | null | undefined>(undefined);
 
   if (!currentWorkspace) {
     return <p className="px-8 py-6 text-sm text-(--ink-2)">You are not assigned to a class yet.</p>;
   }
   const weeks = weekRows(scheme.data);
+  const thisWeek = weeks.find((week) => week.current);
+  const openWeek = chosenWeek === undefined ? (thisWeek?.id ?? null) : chosenWeek;
+  const goToThisWeek = () => {
+    if (!thisWeek) return;
+    setChosenWeek(thisWeek.id);
+    document.getElementById(`week-${thisWeek.id}`)?.scrollIntoView({ block: "center" });
+  };
   const terms = termsOf(workspaces, currentWorkspace);
   const nothingPlanned = lessons.lessons.length > 0 && lessons.todo.length === lessons.lessons.length;
 
@@ -129,6 +140,11 @@ export function ClassLandingPage() {
               ))}
             </select>
           ) : null}
+          {thisWeek ? (
+            <button type="button" onClick={goToThisWeek} className={buttonClass({ variant: "secondary", size: "sm" })}>
+              Go to this week
+            </button>
+          ) : null}
           {nothingPlanned ? (
             <p className="text-sm text-(--ink-2)">Open a week, then open a lesson to start planning.</p>
           ) : null}
@@ -145,7 +161,7 @@ export function ClassLandingPage() {
                 key={week.id}
                 week={week}
                 open={openWeek === week.id}
-                onToggle={() => setOpenWeek(openWeek === week.id ? null : week.id)}
+                onToggle={() => setChosenWeek(openWeek === week.id ? null : week.id)}
               />
             ))}
           </ul>

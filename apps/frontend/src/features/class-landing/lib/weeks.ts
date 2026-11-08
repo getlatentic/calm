@@ -5,7 +5,17 @@ export type WeekRow = {
   id: string;
   number: number;
   title: string;
+  /** The day the week starts, as "14 Sep"; null when the term has no dates. */
+  startsOn: string | null;
+  current: boolean;
   lessons: { id: string; title: string }[];
+};
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const dayAndMonth = (isoDate: string): string => {
+  const [, month, day] = isoDate.split("-").map(Number);
+  return `${day} ${MONTHS[month - 1]}`;
 };
 
 /** The class's weeks in order, each with its lessons. */
@@ -16,6 +26,8 @@ export function weekRows(scheme: TermClassSubject | undefined): WeekRow[] {
       id: week.id,
       number: week.week_number,
       title: week.title,
+      startsOn: week.starts_on ? dayAndMonth(week.starts_on) : null,
+      current: week.week_number === scheme?.current_week_number,
       lessons: [...week.lesson_periods]
         .sort((a, b) => a.period_number - b.period_number)
         .map((period) => ({
