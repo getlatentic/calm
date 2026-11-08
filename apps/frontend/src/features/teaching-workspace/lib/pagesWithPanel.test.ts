@@ -2,7 +2,8 @@ import { expect, it } from "vitest";
 
 import { hasPanel } from "./pagesWithPanel";
 
-it("fills the frame for a lesson's home", () => {
+it("fills the frame for the class landing and a lesson's home", () => {
+  expect(hasPanel("/research/teacher/lessons")).toBe(true);
   expect(hasPanel("/research/teacher/lessons/abc")).toBe(true);
 });
 
