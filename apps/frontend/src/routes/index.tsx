@@ -14,6 +14,7 @@ import {
 } from "./redirects";
 import { researchRoutes } from "./research-routes";
 import { RootLayout } from "./RootLayout";
+import { RouteErrorPage } from "./RouteErrorPage";
 
 function ResearchLayout() {
   return (
@@ -27,6 +28,7 @@ function ResearchLayout() {
 export const routes: RouteObject[] = [
   {
     element: <RootLayout />,
+    errorElement: <RouteErrorPage />,
     children: [
       { path: "/", element: <HomePage /> },
       { path: "/home", element: <HomePage /> },
