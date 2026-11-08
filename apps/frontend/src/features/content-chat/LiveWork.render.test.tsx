@@ -13,7 +13,6 @@ it("draws what the agent says and does as the chat does, under the title it is g
       footer="It takes a few minutes."
       events={[
         { id: 1, kind: "start", data: {} },
-        { id: 2, kind: "status", data: { working: true } },
         {
           id: 2,
           kind: "agent_text",
@@ -29,6 +28,7 @@ it("draws what the agent says and does as the chat does, under the title it is g
   );
 
   expect(screen.getByText("The agent is writing the class test")).toBeTruthy();
+  expect(screen.getByText("Working on it")).toBeTruthy();
   expect(screen.getByText("Read the draft back")).toBeTruthy();
   expect(screen.getByText("It takes a few minutes.")).toBeTruthy();
 });
