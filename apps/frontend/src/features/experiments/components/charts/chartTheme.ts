@@ -6,7 +6,7 @@ export const CHART = {
   info: "#46546b",
   success: "#4a7a45",
   warning: "#8a6300",
-  danger: "#9e2f28",
+  danger: "#a3243f",
   ink: "#1c1917",
   muted: "#6f6862",
   line: "#e7e4dd",
