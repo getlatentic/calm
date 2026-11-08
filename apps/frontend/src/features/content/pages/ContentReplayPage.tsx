@@ -65,7 +65,8 @@ function Controls({ events }: { events: readonly ReplayEvent[] }) {
 
 /**
  * How a piece of content was made, played back from the log: the content as the teacher reviews
- * it, beside the chat that wrote it. The chat is drawn as it was live; no model is called.
+ * it, beside the chat with the agent that wrote it. The chat is drawn as it was live and plays
+ * from the log; no model is called.
  */
 export function ContentReplayPage({ contentId }: { contentId: string }) {
   const [section, setSection] = useState(0);
@@ -123,17 +124,13 @@ export function ContentReplayPage({ contentId }: { contentId: string }) {
         />
       </div>
       <aside
-        aria-label="How it was made"
+        aria-label="Chat with the agent"
         className="flex min-h-[24rem] flex-col rounded-2xl border border-(--line) bg-(--surface) md:min-h-0"
       >
         <header className="border-b border-(--line) px-4 py-3">
           <h1 className="text-base font-semibold text-(--ink)">
-            How this was made
+            Chat with the agent
           </h1>
-          <p className="text-xs text-(--muted)">
-            Played from the log of the agent&apos;s work. Nothing waits on a
-            model.
-          </p>
         </header>
         {replay.isLoading ? (
           <p className="p-4 text-sm text-(--muted)">Loading…</p>
