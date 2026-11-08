@@ -1,16 +1,38 @@
 from __future__ import annotations
 
 import uuid
+from dataclasses import dataclass
+from datetime import date
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
+from app.domains.school.models.core import AcademicYear, Term
 from app.domains.school.models.subject_offerings import TermClassSubject
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork
 
 
+@dataclass(frozen=True)
+class TermDates:
+    starts_on: date
+    ends_on: date
+
+
 class TeachingSequenceRepository:
+    async def term_dates(
+        self, db: AsyncSession, term_name: str, year_name: str
+    ) -> TermDates | None:
+        """The named term's dates in the named academic year; None when unset."""
+        row = (
+            await db.execute(
+                select(Term.start_date, Term.end_date)
+                .join(AcademicYear, AcademicYear.id == Term.academic_year_id)
+                .where(Term.name == term_name, AcademicYear.name == year_name)
+            )
+        ).first()
+        return None if row is None else TermDates(row.start_date, row.end_date)
+
     async def get_term_class_subject(
         self,
         db: AsyncSession,
