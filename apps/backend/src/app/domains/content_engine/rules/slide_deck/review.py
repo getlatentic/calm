@@ -9,6 +9,7 @@ from app.domains.content_engine.rules.slide_deck.aim import unstated_aim
 from app.domains.content_engine.rules.slide_deck.config import LIMITS
 from app.domains.content_engine.rules.slide_deck.coverage import (
     uncovered_examples,
+    unreadable_examples,
     worked_problems,
 )
 from app.domains.content_engine.rules.slide_deck.deck import Deck
@@ -176,6 +177,7 @@ def review(payload: Mapping[str, object]) -> list[str]:
         *slide_deck_issues(deck, _own_problems(note)),
         *unopened_lesson(deck, note),
         *unstated_aim(deck, objectives),
+        *unreadable_examples(deck, note),
         *uncovered_examples(deck, note),
         *missing_working(deck, note),
         *reasons_on_slides(deck, note),

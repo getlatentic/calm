@@ -6,8 +6,8 @@ import re
 from collections.abc import Mapping
 
 from app.domains.content_engine.rules.slide_deck.config import EVALUATION_STEP
-from app.domains.content_engine.rules.slide_deck.coverage import worked_section
 from app.domains.content_engine.rules.slide_deck.deck import Deck
+from app.domains.content_engine.rules.slide_deck.note_examples import worked_text
 from app.domains.content_engine.rules.slide_deck.number_lines import marks_to_write
 from app.domains.content_engine.rules.slide_deck.questions import slides_of
 from app.shared.latex_plain import plain_maths
@@ -34,6 +34,6 @@ def unpictured_rounding(draft: Deck, note: Mapping[str, str]) -> list[str]:
         f"the two whole numbers it lies between (see references/drawings.md){_how(section)}"
         for unit, part in draft.written()
         if unit.unit_id != EVALUATION_STEP
-        and _ROUNDS.search(section := worked_section(note.get(unit.unit_id, "")))
+        and _ROUNDS.search(section := worked_text(note.get(unit.unit_id, "")))
         and not any(str(slide.get("figure") or "").strip() for slide, _ in slides_of(part))
     ]
