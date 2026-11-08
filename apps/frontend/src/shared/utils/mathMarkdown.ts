@@ -7,9 +7,20 @@
 export function tidyMathMarkdown(markdown: string): string {
   return displayBareEnvironments(
     withDisplaysIndentedAsOpened(
-      withoutEmptyDisplays(withDisplayFencesAlone(withDollarDelimiters(markdown))),
+      withoutEmptyDisplays(
+        withDisplayFencesAlone(withDollarDelimiters(withoutCurrencyEscapes(markdown))),
+      ),
     ),
   );
+}
+
+/**
+ * A backslash before the naira sign or before a digit is a currency escape that left its
+ * mark: neither is LaTeX, and both would be drawn as a stray `\`. The `\\` of a line break
+ * is kept.
+ */
+function withoutCurrencyEscapes(markdown: string): string {
+  return markdown.replace(/(?<!\\)\\(?=[₦\d])/g, "");
 }
 
 /** `remark-math` reads `$…$` and `$$…$$`; the model writes the LaTeX `\(…\)` and `\[…\]`. */

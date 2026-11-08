@@ -3,6 +3,16 @@ import { describe, expect, it } from "vitest";
 import { tidyMathMarkdown } from "./mathMarkdown";
 
 describe("tidyMathMarkdown", () => {
+  it("drops the backslash left before the naira sign and before an amount", () => {
+    expect(tidyMathMarkdown("Write it as $\\₦P$, so \\15 naira less is $\\₦(P-15)$.")).toBe(
+      "Write it as $₦P$, so 15 naira less is $₦(P-15)$.",
+    );
+  });
+
+  it("keeps the backslashes of a line break, even before a digit", () => {
+    expect(tidyMathMarkdown("$a \\\\1 b$")).toBe("$a \\\\1 b$");
+  });
+
   it("rewrites the LaTeX delimiters, but not a spaced line break", () => {
     expect(tidyMathMarkdown("So \\(x\\) and \\[y \\\\[4pt] z\\].")).toBe("So $x$ and $$y \\\\[4pt] z$$.");
   });
