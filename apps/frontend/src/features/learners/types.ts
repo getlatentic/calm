@@ -100,3 +100,31 @@ export type ClassLearner = {
 };
 
 export type ClassLearnersResponse = { learners: ClassLearner[] };
+
+export type LearnerTest = {
+  lesson_period_id: string;
+  lesson_title: string;
+  band: ClassBand;
+  correct: number | null;
+  out_of: number | null;
+  taken_at: string;
+};
+
+export type LearnerObjectiveResult = {
+  objective_text: string;
+  lesson_period_id: string;
+  lesson_title: string;
+  band: ClassBand;
+  correct: number | null;
+  out_of: number | null;
+};
+
+/** One learner's class tests for a class's subject, and how they did on each objective. */
+export type LearnerResults = {
+  student_id: string;
+  full_name: string;
+  /** Newest first. */
+  tests: LearnerTest[];
+  /** Weakest first. */
+  objectives: LearnerObjectiveResult[];
+};

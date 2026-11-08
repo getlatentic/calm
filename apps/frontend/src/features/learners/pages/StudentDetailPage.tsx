@@ -65,7 +65,7 @@ export function LearnerDetailPage({ learnerId }: StudentDetailPageProps) {
   }
 
   return (
-    <div className="page student-detail p-6 max-w-4xl mx-auto w-full h-full">
+    <div className="flex flex-col gap-6">
       {isEditing ? (
         <div className="flex flex-col h-full animate-fade-in">
           <div className="flex justify-between items-center mb-4">

@@ -13,7 +13,11 @@ from app.domains.teaching.application import (
     TeachingSequenceApplicationError,
     TeachingWorkspaceApplicationService,
 )
-from app.domains.teaching.schemas import ClassLearnersResponse, TeachingWorkspaceResponse
+from app.domains.teaching.schemas import (
+    ClassLearnersResponse,
+    LearnerResultsResponse,
+    TeachingWorkspaceResponse,
+)
 from app.shared.auth import Actor, get_actor
 from app.shared.authz import enforce
 
@@ -41,6 +45,26 @@ async def class_learners(
     try:
         return await TeachingWorkspaceApplicationService().class_learners(
             db=db, workspace_id=workspace_id
+        )
+    except TeachingSequenceApplicationError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.detail) from error
+
+
+@router.get(
+    "/workspaces/{workspace_id}/learners/{student_id}/results",
+    response_model=LearnerResultsResponse,
+)
+async def learner_results(
+    workspace_id: uuid.UUID,
+    student_id: str,
+    actor: Actor = Depends(get_actor),
+    db: AsyncSession = Depends(get_db),
+) -> LearnerResultsResponse:
+    """One learner's class tests for the workspace's subject, and how they did per objective."""
+    await enforce(actor, obj="learner:*", act="read", db=db, dom=f"workspace|{workspace_id}")
+    try:
+        return await TeachingWorkspaceApplicationService().learner_results(
+            db=db, workspace_id=workspace_id, student_id=student_id
         )
     except TeachingSequenceApplicationError as error:
         raise HTTPException(status_code=error.status_code, detail=error.detail) from error

@@ -86,3 +86,30 @@ class ClassLearnerResponse(BaseModel):
 
 class ClassLearnersResponse(BaseModel):
     learners: list[ClassLearnerResponse]
+
+
+class LearnerTestResponse(BaseModel):
+    lesson_period_id: uuid.UUID
+    lesson_title: str
+    band: ObjectiveBand
+    correct: int | None
+    out_of: int | None
+    taken_at: UtcDatetime
+
+
+class LearnerObjectiveResponse(BaseModel):
+    objective_text: str
+    lesson_period_id: uuid.UUID
+    lesson_title: str
+    band: ObjectiveBand
+    correct: int | None
+    out_of: int | None
+
+
+class LearnerResultsResponse(BaseModel):
+    student_id: str
+    full_name: str
+    tests: list[LearnerTestResponse]
+    """Newest first."""
+    objectives: list[LearnerObjectiveResponse]
+    """Weakest first."""

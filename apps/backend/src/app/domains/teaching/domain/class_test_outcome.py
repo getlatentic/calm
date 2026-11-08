@@ -41,3 +41,29 @@ def outcome_of(student_id: str, results: JsonObject) -> ClassTestOutcome | None:
         correct=sum(state.questions_correct or 0 for state in states),
         out_of=sum(state.questions_total or 0 for state in states),
     )
+
+
+@dataclass(frozen=True)
+class ObjectiveOutcome:
+    lesson_objective_id: str
+    band: ObjectiveBand
+    correct: int | None
+    out_of: int | None
+
+
+def objective_outcomes(student_id: str, results: JsonObject) -> list[ObjectiveOutcome]:
+    """How the learner did on each objective the test covered."""
+    states = (
+        LearnerStateService()
+        .build(student_id=student_id, student_profile=None, diagnostic_results=results)
+        .objective_states
+    )
+    return [
+        ObjectiveOutcome(
+            lesson_objective_id=state.lesson_objective_id,
+            band=state.band,
+            correct=state.questions_correct,
+            out_of=state.questions_total,
+        )
+        for state in states
+    ]
