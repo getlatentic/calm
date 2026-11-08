@@ -82,3 +82,21 @@ export type LearnerFormState = {
   pace_preference: string;
   time_budget_minutes: string;
 };
+
+/** How a teacher's class test places a learner: by their weakest objective. */
+export type ClassBand = "remediate" | "reinforce" | "extend";
+
+export type ClassLearner = {
+  student_id: string;
+  full_name: string;
+  last_test: {
+    lesson_title: string;
+    band: ClassBand;
+    /** Null when the test was recorded without counts. */
+    correct: number | null;
+    out_of: number | null;
+    taken_at: string;
+  } | null;
+};
+
+export type ClassLearnersResponse = { learners: ClassLearner[] };

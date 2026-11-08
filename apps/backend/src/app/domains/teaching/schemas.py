@@ -4,6 +4,7 @@ import uuid
 
 from pydantic import BaseModel, Field
 
+from app.domains.learner_state.domain.models import ObjectiveBand
 from app.shared.json_types import JsonObject
 from app.shared.schema_base import UtcDatetime
 
@@ -67,3 +68,21 @@ class LessonPeriodCreateRequest(BaseModel):
 class LessonPeriodUpdateRequest(BaseModel):
     subtopic_id: str | None = Field(default=None, min_length=1)
     period_number: int | None = Field(default=None, ge=1)
+
+
+class LastClassTestResponse(BaseModel):
+    lesson_title: str
+    band: ObjectiveBand
+    correct: int | None
+    out_of: int | None
+    taken_at: UtcDatetime
+
+
+class ClassLearnerResponse(BaseModel):
+    student_id: str
+    full_name: str
+    last_test: LastClassTestResponse | None
+
+
+class ClassLearnersResponse(BaseModel):
+    learners: list[ClassLearnerResponse]

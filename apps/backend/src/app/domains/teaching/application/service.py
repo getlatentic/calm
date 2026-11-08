@@ -1,12 +1,21 @@
 from __future__ import annotations
 
+import uuid
 from typing import cast
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.teaching.application.sequence_service import TeachingSequenceApplicationError
 from app.domains.teaching.domain import canonical_term_sort_key
+from app.domains.teaching.domain.class_test_outcome import outcome_of
+from app.domains.teaching.infrastructure.class_test_repository import ClassTestRepository
 from app.domains.teaching.infrastructure.repository import TeachingRepository
-from app.domains.teaching.schemas import TeachingWorkspaceResponse
+from app.domains.teaching.schemas import (
+    ClassLearnerResponse,
+    ClassLearnersResponse,
+    LastClassTestResponse,
+    TeachingWorkspaceResponse,
+)
 from app.domains.users.application import UserApplicationService
 from app.shared.json_types import JsonObject
 
@@ -16,9 +25,11 @@ class TeachingWorkspaceApplicationService:
         self,
         users: UserApplicationService | None = None,
         repository: TeachingRepository | None = None,
+        class_tests: ClassTestRepository | None = None,
     ) -> None:
         self.users = users or UserApplicationService()
         self.repository = repository or TeachingRepository()
+        self.class_tests = class_tests or ClassTestRepository()
 
     async def list_workspaces(
         self,
@@ -92,6 +103,36 @@ class TeachingWorkspaceApplicationService:
                 workspace.name,
             ),
         )
+
+    async def class_learners(
+        self, *, db: AsyncSession, workspace_id: uuid.UUID
+    ) -> ClassLearnersResponse:
+        """Each learner of the workspace's class with how they did on their latest class test."""
+        rows = await self.class_tests.learners_with_latest_test(db, workspace_id)
+        if rows is None:
+            raise TeachingSequenceApplicationError(404, "workspace_not_found")
+        learners: list[ClassLearnerResponse] = []
+        for row in rows:
+            outcome = (
+                outcome_of(row.student_id, row.latest_test.results) if row.latest_test else None
+            )
+            last_test = (
+                LastClassTestResponse(
+                    lesson_title=row.latest_test.lesson_title,
+                    band=outcome.band,
+                    correct=outcome.correct,
+                    out_of=outcome.out_of,
+                    taken_at=row.latest_test.taken_at,
+                )
+                if row.latest_test and outcome
+                else None
+            )
+            learners.append(
+                ClassLearnerResponse(
+                    student_id=row.student_id, full_name=row.full_name, last_test=last_test
+                )
+            )
+        return ClassLearnersResponse(learners=learners)
 
 
 def _settings_json(value: object) -> JsonObject | None:
