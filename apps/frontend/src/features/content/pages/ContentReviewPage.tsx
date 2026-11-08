@@ -36,19 +36,36 @@ function PlanBeside({ planVersionId }: { planVersionId: string }) {
       ) : plan.data ? (
         <LessonPlanComparePanel plan={plan.data} />
       ) : (
-        <p className="text-sm text-(--danger-ink)">Couldn&apos;t load the lesson plan.</p>
+        <p className="text-sm text-(--danger-ink)">
+          Couldn&apos;t load the lesson plan.
+        </p>
       )}
     </div>
   );
 }
 
 /** The chat with the agent, unless the material can no longer change. */
-function AgentNote({ item, children }: { item: ContentItem; children: ReactNode }) {
+function AgentNote({
+  item,
+  children,
+}: {
+  item: ContentItem;
+  children: ReactNode;
+}) {
   if (item.read_only) {
-    return <p className="text-xs text-(--faint)">This belongs to a concluded study. It can be read, and it will not change.</p>;
+    return (
+      <p className="text-xs text-(--faint)">
+        This belongs to a concluded study. It can be read, and it will not
+        change.
+      </p>
+    );
   }
   if (item.type === "class-test" && item.review_status === "approved") {
-    return <p className="text-xs text-(--faint)">Sent to students; it can no longer be revised.</p>;
+    return (
+      <p className="text-xs text-(--faint)">
+        Sent to students; it can no longer be revised.
+      </p>
+    );
   }
   return <>{children}</>;
 }
@@ -66,10 +83,15 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
     return <p className="px-8 py-6 text-sm text-(--ink-2)">Loading…</p>;
   }
   if (query.isError || !item) {
-    return <p className="px-8 py-6 text-sm text-(--ink-2)">This material was not found.</p>;
+    return (
+      <p className="px-8 py-6 text-sm text-(--ink-2)">
+        This material was not found.
+      </p>
+    );
   }
 
-  const label = types.data?.find((type) => type.type === item.type)?.label ?? item.type;
+  const label =
+    types.data?.find((type) => type.type === item.type)?.label ?? item.type;
   const spec = item.provenance.specification;
   const grounding = groundingLine(item.provenance);
   const approved = item.review_status === "approved";
@@ -82,7 +104,12 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
       needs={decision ? [decision] : []}
       agent={
         <AgentNote item={item}>
-          <ContentConversation contentId={item.id} open highlight={null} onSent={() => undefined} />
+          <ContentConversation
+            contentId={item.id}
+            open
+            highlight={null}
+            onSent={() => undefined}
+          />
         </AgentNote>
       }
     />
@@ -93,27 +120,28 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
       <div className="flex flex-col gap-5">
         <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <div className="min-w-0 space-y-1">
-            <button type="button" onClick={router.back} className="text-sm text-(--accent-deep) hover:underline">
+            <button
+              type="button"
+              onClick={router.back}
+              className="text-sm text-(--accent-deep) hover:underline"
+            >
               ← Back
             </button>
             <h1 className="text-2xl font-semibold text-(--ink)">
               {label}
               {item.level === "learner" ? " · for one learner" : ""}
             </h1>
-            <p className="text-xs text-(--ink-2)">
-              {item.provenance.origin ? `${ORIGINS[item.provenance.origin]} · ` : ""}
-              Version {item.version}
-              {spec ? ` · spec revision ${spec.revision}` : ""}
-              {item.provenance.pipeline ? ` · pipeline ${item.provenance.pipeline}` : ""}
-              {item.provenance.generator && item.provenance.generator.ref !== "builtin"
-                ? ` · generator ${item.provenance.generator.ref}`
-                : ""}
-              {grounding ? ` · ${grounding}` : ""}
-            </p>
+            {item.version > 1 ? (
+              <p className="text-xs text-(--ink-2)">Version {item.version}</p>
+            ) : null}
           </div>
           <div className="flex items-center gap-2">
             {item.type === "revision-note" ? (
-              <Button size="sm" variant="secondary" onClick={() => setComparing((value) => !value)}>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => setComparing((value) => !value)}
+              >
                 {comparing ? "Hide lesson plan" : "Compare with lesson plan"}
               </Button>
             ) : null}
@@ -126,15 +154,43 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
             <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-2">
               <PlanBeside planVersionId={item.plan_version_id} />
               <div className="flex min-h-0 min-w-0 flex-col">
-                <ContentView item={item} section={section} onSectionChange={setSection} />
+                <ContentView
+                  item={item}
+                  section={section}
+                  onSectionChange={setSection}
+                />
               </div>
             </div>
           ) : (
-            <ContentView item={item} section={section} onSectionChange={setSection} />
+            <ContentView
+              item={item}
+              section={section}
+              onSectionChange={setSection}
+            />
           )}
         </div>
 
         {approved ? <Status kind="complete">Approved</Status> : null}
+        <details className="text-xs text-(--ink-2)">
+          <summary className="cursor-pointer font-semibold hover:text-(--ink)">
+            How it was made
+          </summary>
+          <p className="mt-2">
+            {item.provenance.origin
+              ? `${ORIGINS[item.provenance.origin]} · `
+              : ""}
+            Version {item.version}
+            {spec ? ` · spec revision ${spec.revision}` : ""}
+            {item.provenance.pipeline
+              ? ` · pipeline ${item.provenance.pipeline}`
+              : ""}
+            {item.provenance.generator &&
+            item.provenance.generator.ref !== "builtin"
+              ? ` · generator ${item.provenance.generator.ref}`
+              : ""}
+            {grounding ? ` · ${grounding}` : ""}
+          </p>
+        </details>
         {item.type === "revision-note" && item.level === "class" && approved ? (
           <MissingPackPanel planVersionId={item.plan_version_id} />
         ) : null}
