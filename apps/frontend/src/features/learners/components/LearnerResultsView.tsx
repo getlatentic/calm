@@ -66,13 +66,13 @@ function LessonsTable({ lessons }: { lessons: LearnerLesson[] }) {
                   periodId={lesson.lesson_period_id}
                 />
               </td>
-              <td className="px-4 py-3 text-(--ink-2)">
+              <td className="whitespace-nowrap px-4 py-3 text-(--ink-2)">
                 {lesson.band ? scoreText(lesson.correct, lesson.out_of) : ""}
               </td>
               <td className="px-4 py-3 text-(--ink-2)">
                 {lesson.band ? BAND_LABEL[lesson.band] : ""}
               </td>
-              <td className="px-4 py-3 text-(--ink-2)">
+              <td className="whitespace-nowrap px-4 py-3 text-(--ink-2)">
                 <RevisionNote lesson={lesson} />
               </td>
             </tr>

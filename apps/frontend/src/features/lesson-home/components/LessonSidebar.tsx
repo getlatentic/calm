@@ -16,8 +16,16 @@ export function LessonSidebar({ lessonPeriodId }: { lessonPeriodId: string }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1 px-4">
-        <Link href="/research/teacher/lesson-plan" className="text-xs text-(--ink-2) hover:text-(--ink)">
-          ‹ {currentWorkspace ? formatClassLabel(currentWorkspace) : "Lessons"}
+        <Link
+          href="/research/teacher/lessons"
+          className="text-xs text-(--ink-2) hover:text-(--ink)"
+        >
+          ‹{" "}
+          {currentWorkspace
+            ? [currentWorkspace.class_name, currentWorkspace.subject_name]
+                .filter(Boolean)
+                .join(" · ") || formatClassLabel(currentWorkspace)
+            : "Lessons"}
         </Link>
         <Link
           href={lessonHome}
@@ -28,7 +36,10 @@ export function LessonSidebar({ lessonPeriodId }: { lessonPeriodId: string }) {
         </Link>
       </div>
       {home.isLoading ? null : (
-        <SidebarNav label="Lesson" groups={lessonSidebarGroups(lessonHome, home.rows, pathname)} />
+        <SidebarNav
+          label="Lesson"
+          groups={lessonSidebarGroups(lessonHome, home.rows, pathname)}
+        />
       )}
     </div>
   );

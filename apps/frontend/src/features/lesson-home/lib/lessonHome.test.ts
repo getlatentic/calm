@@ -60,13 +60,33 @@ it("locks every material until the plan is approved", () => {
 });
 
 it("offers to make a material that is not made, and reads one that is", () => {
-  const types = [type("lesson-note", "Lesson note"), type("slides", "Slides"), type("class-test", "Class test")];
-  const rows = materialRows(types, [item("slides", "pending"), item("class-test", "approved")], "LPV-1");
+  const types = [type("lesson-note", "Lesson note"), type("slide-deck", "Slides"), type("class-test", "Class test")];
+  const rows = materialRows(types, [item("slide-deck", "pending"), item("class-test", "approved")], "LPV-1");
 
   expect(rows[0].create).toEqual({ type: "lesson-note" });
   expect(rows[1].action?.label).toBe("Review");
   expect(rows[2]).toMatchObject({ status: "complete", detail: "Sent to students" });
-  expect(waitingOn(rows).map((row) => row.key)).toEqual(["slides"]);
+  expect(waitingOn(rows).map((row) => row.key)).toEqual(["slide-deck"]);
+});
+
+it("lists the materials in the order a teacher meets them, others last", () => {
+  const types = [
+    type("worked-examples", "Worked examples"),
+    type("class-test", "Class test"),
+    type("slide-deck", "Slides"),
+    type("lesson-note", "Lesson note"),
+    type("exam-questions", "Exam questions"),
+    type("revision-note", "Revision note"),
+  ];
+
+  expect(materialRows(types, [], "LPV-1").map((row) => row.key)).toEqual([
+    "lesson-note",
+    "slide-deck",
+    "revision-note",
+    "class-test",
+    "exam-questions",
+    "worked-examples",
+  ]);
 });
 
 it("leaves out a type that is not made from a plan version, and a retired type with nothing made", () => {

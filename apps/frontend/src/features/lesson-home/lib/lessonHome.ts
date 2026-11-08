@@ -112,6 +112,14 @@ function materialRow(
 /** The engine variants of a type exist to compare harnesses; a lesson shows them only once made. */
 const isVariant = (info: ContentTypeInfo): boolean => info.type.endsWith("-engine");
 
+/** The order a teacher meets the materials in; any other type follows. */
+const TEACHING_ORDER = ["lesson-note", "slide-deck", "revision-note", "class-test", "exam-questions"];
+
+const placeOf = (info: ContentTypeInfo): number => {
+  const place = TEACHING_ORDER.indexOf(info.type);
+  return place === -1 ? TEACHING_ORDER.length : place;
+};
+
 /**
  * The class materials, from the server's types. A material not made yet is locked until a plan is
  * approved; one already made stays whatever happens to the plan.
@@ -124,6 +132,7 @@ export function materialRows(
   return types
     .filter((info) => info.made_from_a_plan_version)
     .filter((info) => (!info.retired && !isVariant(info)) || currentContent(content, info.type))
+    .sort((a, b) => placeOf(a) - placeOf(b))
     .map((info) => materialRow(info, currentContent(content, info.type), approvedVersionId));
 }
 
