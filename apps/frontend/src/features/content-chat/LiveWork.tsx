@@ -35,13 +35,16 @@ export function LiveWork({
   title: string;
   footer: string;
 }) {
+  // This is shown only while the agent works, and the progress channel carries no status.
   const transcript = useMemo(
-    () =>
-      events.reduce(
+    () => ({
+      ...events.reduce(
         (state, event) =>
           reduce(state, { seq: event.id, kind: event.kind, data: event.data }),
         empty,
       ),
+      working: true,
+    }),
     [events],
   );
   return (
