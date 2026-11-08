@@ -61,12 +61,21 @@ const record = (value: unknown): Record<string, unknown> =>
     ? (value as Record<string, unknown>)
     : {};
 
+/** The agent's own way of returning a structured answer: not something a person reads. */
+const HIDDEN_TOOLS = new Set(["StructuredOutput"]);
+
 /** The transcript after one more event; a kept event already seen is ignored. */
 export function reduce(state: Transcript, event: ServerEvent): Transcript {
   if (event.seq !== null && event.seq <= state.lastSeq) return state;
   const next = event.seq !== null ? { ...state, lastSeq: event.seq } : state;
   const id = event.seq !== null ? `e${event.seq}` : `l${state.lines.length}`;
   const { data } = event;
+  if (
+    (event.kind === "tool" || event.kind === "working_on") &&
+    HIDDEN_TOOLS.has(text(data.tool))
+  ) {
+    return next;
+  }
   switch (event.kind) {
     case "user_message": {
       const pointed = text(record(data.highlight).selected_text) || undefined;

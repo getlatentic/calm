@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { pauseAfter, transcriptAt } from "../replayPlayback";
 import { ReplayEvent } from "../types";
 
-export const SPEEDS = [1, 4, 16] as const;
+export const SPEEDS = [1, 2] as const;
 export type Speed = (typeof SPEEDS)[number];
 
 /**
@@ -13,7 +13,7 @@ export type Speed = (typeof SPEEDS)[number];
 export function useReplayPlayback(events: readonly ReplayEvent[]) {
   const [shown, setShown] = useState(0);
   const [playing, setPlaying] = useState(true);
-  const [speed, setSpeed] = useState<Speed>(4);
+  const [speed, setSpeed] = useState<Speed>(1);
   const total = events.length;
   const done = shown >= total;
 
@@ -26,7 +26,10 @@ export function useReplayPlayback(events: readonly ReplayEvent[]) {
     return () => clearTimeout(timer);
   }, [events, playing, done, shown, speed]);
 
-  const transcript = useMemo(() => transcriptAt(events, shown), [events, shown]);
+  const transcript = useMemo(
+    () => transcriptAt(events, shown),
+    [events, shown],
+  );
   return {
     transcript,
     shown,
