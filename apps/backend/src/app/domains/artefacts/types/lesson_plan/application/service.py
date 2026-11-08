@@ -510,6 +510,7 @@ class LessonPlanApplicationService:
             session_id=str(plan.lesson_period_id),
             version_status=plan_version.status,
             closed_reason=plan_version.closed_reason,
+            closed_at=plan_version.closed_at,
             compiled_artefact_id=compiled_artefact_id,
             unmet_requirements=await self._unmet_requirements(
                 normalized, str(plan.lesson_period_id)

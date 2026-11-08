@@ -136,6 +136,12 @@ export function materialRows(
     .map((info) => materialRow(info, currentContent(content, info.type), approvedVersionId));
 }
 
+/** The materials a teacher can ask for once a plan is approved, in the order they are met. */
+export const materialsToMake = (types: ContentTypeInfo[]): ContentTypeInfo[] =>
+  types
+    .filter((info) => info.made_from_a_plan_version && !info.retired && !isVariant(info))
+    .sort((a, b) => placeOf(a) - placeOf(b));
+
 /** What the teacher has waiting on this lesson, for the panel. */
 export const waitingOn = (rows: HomeRow[]): HomeRow[] => rows.filter((row) => row.status === "needsYou");
 

@@ -26,7 +26,8 @@ import {
 
 const fieldClass =
   "w-full border border-(--line-2) bg-(--surface) px-3 py-2 text-sm text-(--ink) outline-none focus:border-(--accent)";
-const labelClass = "text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)";
+const labelClass =
+  "text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)";
 
 /**
  * Manual lesson-plan entry (FD-01): a teacher or researcher transcribes a
@@ -55,17 +56,25 @@ export default function ManualPlanEntryPage({
 
   const curriculumOptions = useMemo(
     () => context.data?.curriculum_objectives ?? [],
-    [context.data]
+    [context.data],
   );
   const curriculumById = useMemo(
-    () => new Map(curriculumOptions.map((option) => [option.curriculum_objective_id, option])),
-    [curriculumOptions]
+    () =>
+      new Map(
+        curriculumOptions.map((option) => [
+          option.curriculum_objective_id,
+          option,
+        ]),
+      ),
+    [curriculumOptions],
   );
   const issues = manualDraftIssues(draft);
   const patch = (next: Partial<ManualPlanDraft>) =>
     setDraft((current) => ({ ...current, ...next }));
 
-  const creating = experimentId ? createExperimentPlan.isPending : createPlan.isPending;
+  const creating = experimentId
+    ? createExperimentPlan.isPending
+    : createPlan.isPending;
   const createError = experimentId
     ? createExperimentPlan.isError
       ? (createExperimentPlan.error as Error).message
@@ -79,14 +88,21 @@ export default function ManualPlanEntryPage({
     const sessionPlan = buildManualSessionPlanContent(draft, curriculumById);
     if (experimentId) {
       createExperimentPlan.mutate(
-        { experimentId, sessionPlan, originalDocumentAttachmentId: originalDocId },
-        { onSuccess: () => router.push(`/research/teacher/experiment-plans/${experimentId}`) }
+        {
+          experimentId,
+          sessionPlan,
+          originalDocumentAttachmentId: originalDocId,
+        },
+        {
+          onSuccess: () =>
+            router.push(`/research/teacher/experiment-plans/${experimentId}`),
+        },
       );
       return;
     }
     createPlan.mutate(
       { sessionId, sessionPlan },
-      { onSuccess: (result) => setCreatedVersionId(result.version_id) }
+      { onSuccess: (result) => setCreatedVersionId(result.version_id) },
     );
   };
 
@@ -96,10 +112,13 @@ export default function ManualPlanEntryPage({
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
           Manual lesson plan
         </p>
-        <h1 className="text-2xl font-semibold text-(--ink)">Enter a teacher-authored plan</h1>
+        <h1 className="text-2xl font-semibold text-(--ink)">
+          Enter a teacher-authored plan
+        </h1>
         <p className="text-sm text-(--muted)">
-          Transcribe the teacher&apos;s plan. The lesson and its curriculum objectives are fixed by
-          the selected lesson; you enter the objectives and instructional content.
+          Transcribe the teacher&apos;s plan. The lesson and its curriculum
+          objectives are fixed by the selected lesson; you enter the objectives
+          and instructional content.
         </p>
       </header>
 
@@ -109,13 +128,17 @@ export default function ManualPlanEntryPage({
         </Card>
       ) : context.isError || !context.data ? (
         <Card padding="lg">
-          <p className="text-sm text-(--danger-ink)">Could not load that lesson.</p>
+          <p className="text-sm text-(--danger-ink)">
+            Could not load that lesson.
+          </p>
         </Card>
       ) : (
         <>
           <Card variant="glass" padding="lg" className="space-y-1">
             <p className={labelClass}>Lesson</p>
-            <h2 className="text-lg font-semibold text-(--ink)">{context.data.subtopic}</h2>
+            <h2 className="text-lg font-semibold text-(--ink)">
+              {context.data.subtopic}
+            </h2>
             <p className="text-sm text-(--muted)">
               {[
                 context.data.subject,
@@ -126,10 +149,13 @@ export default function ManualPlanEntryPage({
                 .filter(Boolean)
                 .join(" · ")}
             </p>
-            <p className="text-sm text-(--ink-2)">Topic: {context.data.topic}</p>
+            <p className="text-sm text-(--ink-2)">
+              Topic: {context.data.topic}
+            </p>
             <p className="text-xs text-(--muted)">
               {context.data.curriculum_objectives.length} curriculum objective
-              {context.data.curriculum_objectives.length === 1 ? "" : "s"} to map your objectives to.
+              {context.data.curriculum_objectives.length === 1 ? "" : "s"} to
+              map your objectives to.
             </p>
           </Card>
 
@@ -138,7 +164,9 @@ export default function ManualPlanEntryPage({
             experimentId={experimentId}
             onImported={(plan) =>
               experimentId
-                ? router.push(`/research/teacher/experiment-plans/${experimentId}`)
+                ? router.push(
+                    `/research/teacher/experiment-plans/${experimentId}`,
+                  )
                 : setCreatedVersionId(plan.plan_version_id)
             }
           />
@@ -160,11 +188,15 @@ export default function ManualPlanEntryPage({
               className={fieldClass}
               value={draft.intro.title}
               placeholder="Intro title"
-              onChange={(event) => patch({ intro: { ...draft.intro, title: event.target.value } })}
+              onChange={(event) =>
+                patch({ intro: { ...draft.intro, title: event.target.value } })
+              }
             />
             <RichContentEditor
               value={draft.intro.content}
-              onChange={(text) => patch({ intro: { ...draft.intro, content: text } })}
+              onChange={(text) =>
+                patch({ intro: { ...draft.intro, content: text } })
+              }
               rows={2}
               placeholder="How the lesson opens / prior knowledge activated"
             />
@@ -175,7 +207,11 @@ export default function ManualPlanEntryPage({
               <p className={labelClass}>Objectives</p>
               <Button
                 variant="secondary"
-                onClick={() => patch({ objectives: [...draft.objectives, emptyObjectiveDraft()] })}
+                onClick={() =>
+                  patch({
+                    objectives: [...draft.objectives, emptyObjectiveDraft()],
+                  })
+                }
               >
                 + Add objective
               </Button>
@@ -189,12 +225,14 @@ export default function ManualPlanEntryPage({
                 onChange={(next) =>
                   patch({
                     objectives: draft.objectives.map((current, i) =>
-                      i === index ? next : current
+                      i === index ? next : current,
                     ),
                   })
                 }
                 onRemove={() =>
-                  patch({ objectives: draft.objectives.filter((_, i) => i !== index) })
+                  patch({
+                    objectives: draft.objectives.filter((_, i) => i !== index),
+                  })
                 }
               />
             ))}
@@ -206,7 +244,9 @@ export default function ManualPlanEntryPage({
               rows={2}
               className={fieldClass}
               value={draft.evaluationSummary}
-              onChange={(event) => patch({ evaluationSummary: event.target.value })}
+              onChange={(event) =>
+                patch({ evaluationSummary: event.target.value })
+              }
             />
           </Card>
 
@@ -218,8 +258,9 @@ export default function ManualPlanEntryPage({
                 onChange={(items) => patch({ misconceptions: items })}
               />
               <p className="text-xs text-(--muted)">
-                These guide instruction for the whole class. The specific misconception each wrong
-                answer reveals is captured later, on the classwork — not here.
+                These guide instruction for the whole class. The specific
+                misconception each wrong answer reveals is captured later, on
+                the classwork — not here.
               </p>
             </div>
             <StringListField
@@ -240,7 +281,10 @@ export default function ManualPlanEntryPage({
           </Card>
 
           {issues.length > 0 ? (
-            <Card padding="md" className="border border-(--warning-ink)/30 bg-(--warning-tint)/30">
+            <Card
+              padding="md"
+              className="border border-(--warning-ink)/30 bg-(--warning-tint)/30"
+            >
               <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-(--warning-ink)">
                 Before you can create the plan
               </p>
@@ -263,14 +307,24 @@ export default function ManualPlanEntryPage({
               versionId={createdVersionId}
               isFreezing={approvePlan.isPending}
               isFrozen={approvePlan.isSuccess}
-              error={approvePlan.isError ? (approvePlan.error as Error).message : null}
+              error={
+                approvePlan.isError
+                  ? (approvePlan.error as Error).message
+                  : null
+              }
               onFreeze={() =>
                 approvePlan.mutate({ versionId: createdVersionId })
               }
             />
           ) : (
-            <Button isLoading={creating} disabled={issues.length > 0} onClick={submit}>
-              {experimentId ? "Create plan & continue to freeze" : "Create draft plan"}
+            <Button
+              isLoading={creating}
+              disabled={issues.length > 0}
+              onClick={submit}
+            >
+              {experimentId
+                ? "Create plan & continue to freeze"
+                : "Create draft plan"}
             </Button>
           )}
         </>
@@ -299,8 +353,8 @@ function ConfirmFreeze({
       </p>
       {isFrozen ? (
         <p className="text-sm text-(--accent-deep)">
-          Plan confirmed and frozen. No diagnostic was generated — add the teacher&apos;s classwork
-          next.
+          Plan confirmed and frozen. No diagnostic was generated — add the
+          teacher&apos;s classwork next.
         </p>
       ) : (
         <Button isLoading={isFreezing} onClick={onFreeze}>

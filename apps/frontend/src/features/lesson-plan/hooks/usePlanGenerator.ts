@@ -67,6 +67,7 @@ export type PlanGenerationResponse = {
   version_status?: string;
   /** Why the teacher discarded this draft or took its approval back. */
   closed_reason?: string | null;
+  closed_at?: string | null;
   approved_at?: string | null;
   approved_by?: string | null;
   artefact_id?: string;
