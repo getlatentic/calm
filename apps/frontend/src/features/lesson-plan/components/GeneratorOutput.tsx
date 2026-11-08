@@ -33,7 +33,9 @@ export const GeneratorOutput = ({
         className="h-full flex items-center justify-center p-10 animate-fade-up delay-2"
       >
         <div className="text-center space-y-2">
-          <CardTitle className="text-(--faint)">Nothing generated yet</CardTitle>
+          <CardTitle className="text-(--faint)">
+            Nothing generated yet
+          </CardTitle>
           <p className="text-(--faint)">
             Select a session and generate to see results.
           </p>
@@ -48,7 +50,7 @@ export const GeneratorOutput = ({
     <Card className="animate-fade-up delay-2 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <CardTitle>Generated Plan</CardTitle>
+          <CardTitle>Lesson plan</CardTitle>
           <div className="flex items-center gap-2 mt-2">
             <Badge variant={isApproved ? "success" : "default"}>
               {planData.version_status?.toUpperCase() ?? "DRAFT"}
@@ -78,25 +80,25 @@ export const GeneratorOutput = ({
         </div>
       </div>
 
+      <SessionPlanView sessionPlan={planData.session_plan} />
+
       {isApproved && (
         <div className="rounded-xl border border-(--success-tint) bg-(--success-tint) p-4">
           <p className="text-sm font-semibold text-green-800">Plan approved</p>
           <p className="mt-1 text-sm text-green-700">
-            Next: create and approve this lesson&apos;s lesson note, class test and revision
-            note below. Each student&apos;s own revision note is made when they submit their
-            class test.
+            Next: create and approve this lesson&apos;s lesson note, class test
+            and revision note below. Each student&apos;s own revision note is
+            made when they submit their class test.
           </p>
         </div>
       )}
 
-      {isApproved && <LessonContentCard planVersionId={planData.version_id} />}
-
-      <div className="mt-4">
-        <h3 className="text-sm font-semibold text-(--ink-2) uppercase tracking-wider mb-4">
-          Content Preview
-        </h3>
-        <SessionPlanView sessionPlan={planData.session_plan} />
-      </div>
+      {isApproved && (
+        <LessonContentCard
+          planVersionId={planData.version_id}
+          without={["lesson-plan"]}
+        />
+      )}
     </Card>
   );
 };

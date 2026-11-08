@@ -2,7 +2,12 @@ import { Link } from "@/shared/router";
 
 import { useLessonContent, useContentTypes } from "../hooks/useContent";
 import { currentContent, contentStatus } from "../status";
-import { Audience, ContentSummary, ContentTypeInfo, ContentTypeSlug } from "../types";
+import {
+  Audience,
+  ContentSummary,
+  ContentTypeInfo,
+  ContentTypeSlug,
+} from "../types";
 import { CreateMaterial } from "./CreateMaterial";
 import { MaterialRow } from "./MaterialRow";
 
@@ -72,9 +77,12 @@ const SECTIONS: { audience: Audience; title: string; lede: string }[] = [
 export function LessonContentCard({
   planVersionId,
   madeElsewhere = {},
+  without = [],
 }: {
   planVersionId: string;
   madeElsewhere?: Partial<Record<ContentTypeSlug, string>>;
+  /** Types the page already shows in full, so their rows are left out. */
+  without?: readonly ContentTypeSlug[];
 }) {
   const types = useContentTypes();
   const lessonContent = useLessonContent(planVersionId);
@@ -108,6 +116,7 @@ export function LessonContentCard({
           <ul className="space-y-3">
             {(types.data ?? [])
               .filter((info) => info.audience === section.audience)
+              .filter((info) => !without.includes(info.type))
               .filter(
                 (info) => !info.retired || currentContent(loaded, info.type),
               )
