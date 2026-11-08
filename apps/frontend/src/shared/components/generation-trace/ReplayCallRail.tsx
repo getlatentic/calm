@@ -1,6 +1,7 @@
 import { Badge } from "@/shared/components/ui/Badge";
 
 import { durationLabel, eventHadError, kindLabel } from "./replayPresentation";
+import { engineStep, stepFailed, stepLabel } from "./engineSteps";
 import { ReplayEvent } from "./types";
 
 type ReplayCallRailProps = {
@@ -21,7 +22,8 @@ export function ReplayCallRail({ events, revealed, onJump }: ReplayCallRailProps
       {events.map((event, index) => {
         const isCurrent = index === currentIndex;
         const reached = index < revealed;
-        const errored = eventHadError(event);
+        const step = engineStep(event);
+        const errored = step ? stepFailed(step) : eventHadError(event);
         return (
           <li key={event.id}>
             <button
@@ -35,7 +37,7 @@ export function ReplayCallRail({ events, revealed, onJump }: ReplayCallRailProps
             >
               <span className="w-5 shrink-0 text-xs font-semibold text-(--muted)">{index + 1}</span>
               <span className="min-w-0 flex-1 truncate text-sm text-(--ink)">
-                {kindLabel(event.kind)}
+                {step ? stepLabel(step) : kindLabel(event.kind)}
               </span>
               {errored ? (
                 <Badge variant="error">!</Badge>
