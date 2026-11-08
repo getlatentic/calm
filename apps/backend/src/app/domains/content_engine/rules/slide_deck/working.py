@@ -2,26 +2,16 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterator, Mapping
 
 from app.domains.content_engine.rules.slide_deck.config import EVALUATION_STEP, LIMITS
-from app.domains.content_engine.rules.slide_deck.coverage import (
-    words_of,
-    worked_section,
-)
+from app.domains.content_engine.rules.slide_deck.coverage import words_of
 from app.domains.content_engine.rules.slide_deck.deck import Deck
+from app.domains.content_engine.rules.slide_deck.note_examples import worked_examples
 from app.domains.content_engine.rules.slide_deck.problem_numbers import holds, number_count
 from app.domains.content_engine.rules.slide_deck.questions import slides_of
-from app.domains.content_engine.rules.slide_deck.titles import title_of
 from app.shared.latex_plain import plain_maths
 
-_EXAMPLE = re.compile(
-    rf"\*\*{title_of('problem')}\.\*\*\s*(.+?)\s*\*\*{title_of('solution')}\.\*\*\s*(.+?)"
-    rf"(?=\*\*{title_of('answer')}\.\*\*|\*\*\d+\.\*\*|\Z)",
-    re.DOTALL,
-)
-_LINE = re.compile(r"^\s*[-*]\s+(.+?)\s*$", re.MULTILINE)
 _SHOWN = 70
 _REASON = " — "
 #: A point carries the note's reason when it keeps this share of the reason's words.
@@ -42,10 +32,7 @@ def _working_of(line: str) -> str:
 
 def worked_lines(note: str) -> list[tuple[str, list[str]]]:
     """The problem of each worked example in a step's note with the lines of its working."""
-    return [
-        (problem, _LINE.findall(solution))
-        for problem, solution in _EXAMPLE.findall(worked_section(note))
-    ]
+    return [(example.problem, example.lines) for example in worked_examples(note)]
 
 
 def _reason_of(line: str) -> str:

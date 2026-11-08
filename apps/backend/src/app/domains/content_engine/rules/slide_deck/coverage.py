@@ -7,33 +7,23 @@ from collections.abc import Mapping
 
 from app.domains.content_engine.rules.slide_deck.config import EVALUATION_STEP
 from app.domains.content_engine.rules.slide_deck.deck import Deck
+from app.domains.content_engine.rules.slide_deck.note_examples import (
+    has_unreadable_examples,
+    worked_examples,
+)
 from app.domains.content_engine.rules.slide_deck.problem_numbers import holds, number_count
 from app.domains.content_engine.rules.slide_deck.questions import slides_of
-from app.domains.content_engine.rules.slide_deck.titles import title_of
 from app.shared.json_types import JsonObject
 
-_SECTION = re.compile(
-    rf"^####\s+{re.escape(title_of('worked_examples'))}\s*$(.*?)(?=^####\s|\Z)",
-    re.MULTILINE | re.DOTALL,
-)
-_PROBLEM = re.compile(
-    rf"\*\*{title_of('problem')}\.\*\*\s*(.+?)\s*\*\*{title_of('solution')}\.\*\*", re.DOTALL
-)
 _SHOWN = 70
 _WORDS = re.compile(r"[a-z']+")
 #: How much of the note's wording a first point keeps for the problem to read as stated in full.
 _IN_FULL = 0.8
 
 
-def worked_section(note: str) -> str:
-    """The worked examples of one step's note, as written; empty when it has none."""
-    section = _SECTION.search(note)
-    return section.group(1) if section else ""
-
-
 def worked_problems(note: str) -> list[str]:
     """The problem of each worked example in one step's note, in order."""
-    return _PROBLEM.findall(worked_section(note))
+    return [example.problem for example in worked_examples(note)]
 
 
 def words_of(text: str) -> set[str]:
@@ -92,4 +82,15 @@ def uncovered_examples(draft: Deck, note: Mapping[str, str]) -> list[str]:
         if unit.unit_id != EVALUATION_STEP
         for problem in worked_problems(note.get(unit.unit_id, ""))
         for fault in _fault(unit.unit_id, problem, slides_of(part))
+    ]
+
+
+def unreadable_examples(draft: Deck, note: Mapping[str, str]) -> list[str]:
+    """Each step whose note works examples in a form the checks cannot read."""
+    return [
+        f"{unit.unit_id}: the note works examples in a form these checks cannot read, so the "
+        "slides cannot be checked against them; the lesson note needs rewriting before this "
+        "step's slides can be checked"
+        for unit, _ in draft.written()
+        if unit.unit_id != EVALUATION_STEP and has_unreadable_examples(note.get(unit.unit_id, ""))
     ]
