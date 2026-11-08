@@ -32,7 +32,7 @@ PERSISTED = frozenset(
 
 
 @dataclass(frozen=True)
-class ChatEvent:
+class AgentChatEvent:
     kind: str
     data: JsonObject
 
@@ -42,7 +42,7 @@ class ChatEvent:
 
 
 class Tap(Protocol):
-    async def emit(self, event: ChatEvent) -> None: ...
+    async def emit(self, event: AgentChatEvent) -> None: ...
 
 
 @dataclass(frozen=True)
@@ -51,7 +51,7 @@ class TapGroup:
 
     taps: tuple[Tap, ...]
 
-    async def emit(self, event: ChatEvent) -> None:
+    async def emit(self, event: AgentChatEvent) -> None:
         for tap in self.taps:
             await tap.emit(event)
 
@@ -76,4 +76,4 @@ def current_tap() -> Tap | None:
 async def emit(kind: str, data: JsonObject) -> None:
     """Report to the tap of the message being answered, if there is one."""
     if (tap := _CURRENT.get()) is not None:
-        await tap.emit(ChatEvent(kind, data))
+        await tap.emit(AgentChatEvent(kind, data))

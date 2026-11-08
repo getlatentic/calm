@@ -147,6 +147,7 @@ def test_get_plan_includes_compiled_artefact_id():
         version_id=version_id,
         plan_id=plan_id,
         status="approved",
+        closed_reason=None,
         session_plan=_session_plan_payload(),
         created_at=datetime.now(timezone.utc),
     )
@@ -198,6 +199,7 @@ def test_get_plan_no_artefact_returns_null():
         version_id=version_id,
         plan_id=plan_id,
         status="approved",
+        closed_reason=None,
         session_plan=_session_plan_payload(),
         created_at=datetime.now(timezone.utc),
     )
@@ -262,6 +264,7 @@ def test_get_plan_normalizes_saved_session_plan_content():
         version_id=version_id,
         plan_id=plan_id,
         status="approved",
+        closed_reason=None,
         session_plan=session_plan,
         created_at=datetime.now(timezone.utc),
     )

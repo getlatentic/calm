@@ -17,7 +17,7 @@ import pytest
 import pytest_asyncio
 from casbin.persist.adapters.string_adapter import StringAdapter
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, update
 
 from app.db.deps import get_db
 from app.domains.artefact_revision.application.lesson_note_executor import (
@@ -201,7 +201,7 @@ async def client(db, monkeypatch) -> AsyncIterator[tuple[AsyncClient, _Caller]]:
                 plan_id="P-HTTP-1",
                 source_type="experiment_manual",
                 session_plan=SESSION_PLAN,
-                status=PlanVersionStatus.DRAFT,
+                status=PlanVersionStatus.APPROVED,
             ),
         ]
     )
@@ -388,8 +388,15 @@ async def test_a_teacher_rejects_a_note_with_a_reason_and_no_other_teacher_can(
 
 
 @pytest.mark.asyncio
-async def test_a_teacher_approves_their_lesson_plan_as_content_and_no_one_else_can(client) -> None:  # type: ignore[no-untyped-def]
+async def test_a_teacher_approves_their_lesson_plan_as_content_and_no_one_else_can(
+    client, db
+) -> None:  # type: ignore[no-untyped-def]
     http, caller = client
+    await db.execute(
+        update(PlanVersion)
+        .where(PlanVersion.version_id == PLAN)
+        .values(status=PlanVersionStatus.DRAFT)
+    )
     [plan] = (
         await http.get("/content", params={"plan_version_id": PLAN, "type": "lesson-plan"})
     ).json()

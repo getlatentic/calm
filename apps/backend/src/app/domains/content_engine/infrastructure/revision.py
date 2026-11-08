@@ -32,7 +32,7 @@ from app.domains.content_engine.infrastructure.live import (
     LiveConversations,
     TooManyConversationsError,
 )
-from app.domains.content_engine.infrastructure.tap import ChatEvent, Tap
+from app.domains.content_engine.infrastructure.tap import AgentChatEvent, Tap
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError
 from app.shared.json_types import JsonObject
 from app.shared.keyed_locks import KeyedLocks
@@ -118,7 +118,7 @@ class EngineRevisionExecutor:
         )
         tap = ThreadTap(self._chat, thread_id) if self._chat is not None else None
         if tap is not None:
-            await tap.emit(ChatEvent("user_message", _said(instruction, highlight)))
+            await tap.emit(AgentChatEvent("user_message", _said(instruction, highlight)))
         try:
             async with _CONTENT.of(subject_id):
                 built = await self._built(
@@ -132,12 +132,12 @@ class EngineRevisionExecutor:
                 )
         except TurnStoppedError:
             if tap is not None:
-                await tap.emit(ChatEvent("turn_stopped", {}))
+                await tap.emit(AgentChatEvent("turn_stopped", {}))
             raise
         except Exception as error:
             problem = _translated(error)
             if tap is not None:
-                await tap.emit(ChatEvent("turn_failed", {"error": str(problem) or "failed"}))
+                await tap.emit(AgentChatEvent("turn_failed", {"error": str(problem) or "failed"}))
             raise problem from error
         if tap is not None:
             await _report(tap, built, subject_id)
@@ -209,7 +209,7 @@ async def _report(tap: Tap, built: Built, content_id: str) -> None:
     done: JsonObject = {"summary": built.summary, "changed": built.changed}
     if built.version is not None:
         done["version"] = built.version
-    await tap.emit(ChatEvent("turn_done", done))
+    await tap.emit(AgentChatEvent("turn_done", done))
     if built.changed:
         view: JsonObject = {"tool": "show_content", "input": {"content_id": content_id}}
-        await tap.emit(ChatEvent("view", view))
+        await tap.emit(AgentChatEvent("view", view))

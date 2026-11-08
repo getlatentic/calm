@@ -11,7 +11,7 @@ from app.domains.content_engine.infrastructure.progress_lines import (
     lines_after,
 )
 from app.domains.content_engine.infrastructure.progress_tap import ProgressTap
-from app.domains.content_engine.infrastructure.tap import ChatEvent
+from app.domains.content_engine.infrastructure.tap import AgentChatEvent
 from app.infra import progress
 
 
@@ -69,10 +69,10 @@ async def test_the_agents_words_and_tools_are_published_as_the_chat_keeps_them(
     tap = ProgressTap("lesson-draft:x")
 
     await tap.start()
-    await tap.emit(ChatEvent("agent_text", {"text": "Reading the records"}))
-    await tap.emit(ChatEvent("tool", {"tool": "add_part", "unit_id": "lesson"}))
-    await tap.emit(ChatEvent("working_on", {"tool": "add_part"}))
-    await tap.emit(ChatEvent("turn_done", {}))
+    await tap.emit(AgentChatEvent("agent_text", {"text": "Reading the records"}))
+    await tap.emit(AgentChatEvent("tool", {"tool": "add_part", "unit_id": "lesson"}))
+    await tap.emit(AgentChatEvent("working_on", {"tool": "add_part"}))
+    await tap.emit(AgentChatEvent("turn_done", {}))
 
     assert [event for _, event in published] == [
         {"kind": "start", "data": {}},
