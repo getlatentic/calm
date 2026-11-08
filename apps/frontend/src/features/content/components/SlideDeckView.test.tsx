@@ -74,15 +74,33 @@ it("shows one slide at a time with its notes, and moves across steps with Next",
   );
 
   expect(screen.getByText("Slide 1 of 3 · Introduction")).toBeTruthy();
-  expect(screen.getByText("What we learn")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "What we learn" })).toBeTruthy();
   expect(screen.getByText("What we learn notes for the teacher")).toBeTruthy();
-  expect(screen.queryByText("The rule")).toBeNull();
+  expect(screen.queryByRole("heading", { name: "The rule" })).toBeNull();
 
   fireEvent.click(screen.getByText("Next"));
   fireEvent.click(screen.getByText("Next"));
 
   expect(screen.getByText("Slide 3 of 3 · Core teaching")).toBeTruthy();
-  expect(screen.getByText("The rule")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "The rule" })).toBeTruthy();
+});
+
+it("lists every slide as a thumbnail, marks the one shown, and shows the one picked", () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SlideDeckView manifest={deck} />
+    </QueryClientProvider>,
+  );
+  const thumbnails = screen.getAllByRole("button", { name: /^Slide \d: / });
+
+  expect(thumbnails).toHaveLength(3);
+  expect(thumbnails[0].getAttribute("aria-current")).toBe("true");
+
+  fireEvent.click(thumbnails[2]);
+
+  expect(screen.getByText("Slide 3 of 3 · Core teaching")).toBeTruthy();
+  expect(thumbnails[2].getAttribute("aria-current")).toBe("true");
+  expect(thumbnails[0].getAttribute("aria-current")).toBeNull();
 });
 
 it("says so when the deck has no slides", () => {
