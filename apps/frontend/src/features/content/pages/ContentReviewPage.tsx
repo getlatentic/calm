@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { useRouter } from "@/shared/router";
+import { Link, useRouter } from "@/shared/router";
 
 import { RevisionSummary } from "@/shared/components/renderer/RevisionSummary";
 import { Badge } from "@/shared/components/ui/Badge";
@@ -222,6 +222,12 @@ function History({ contentId }: { contentId: string }) {
           No revisions or approvals yet.
         </p>
       ) : null}
+      <Link
+        href={`/research/teacher/content/${contentId}/replay`}
+        className="mt-3 inline-block text-sm font-semibold text-(--accent-deep) hover:underline"
+      >
+        Replay how it was made →
+      </Link>
     </details>
   );
 }
