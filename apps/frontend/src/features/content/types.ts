@@ -162,6 +162,15 @@ export type Approval = {
   approved_at: string;
 };
 
+/** One step in how content was made: the engine writing it, feedback, a revision, an approval. */
+export type ReplayStep = {
+  kind: "written" | "feedback" | "revised" | "approved";
+  at: string;
+  detail: string;
+  /** The engine run behind the step; its model calls play back from the replay log. */
+  run: { correlation_id: string; calls: number; seconds: number } | null;
+};
+
 /** Where a piece of content came from. */
 export type Origin = "teacher" | "study_record" | "generated";
 

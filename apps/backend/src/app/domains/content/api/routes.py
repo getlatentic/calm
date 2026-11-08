@@ -26,6 +26,8 @@ from app.domains.content.api.schemas import (
     GenerateContentRequest,
     RegisterTypeRequest,
     RejectionRequest,
+    ReplayRun,
+    ReplayStepResponse,
     RevisionRequest,
     RevisionResponse,
     SpecBody,
@@ -34,11 +36,13 @@ from app.domains.content.api.schemas import (
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.application.records import ContentItem, ContentRecord
+from app.domains.content.application.replay_timeline import ReplayStep, replay_steps
 from app.domains.content.domain.types import Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.content_file import offers_file
 from app.domains.content.infrastructure.wiring import build_content_service
 from app.domains.content.jobs import generation_subject
+from app.domains.content_engine.infrastructure.draft_runs import draft_runs
 from app.domains.jobs.api.schemas import JobAccepted
 from app.infra.jobs.kinds import GENERATE_CONTENT
 from app.infra.jobs.queue import JobQueue
@@ -108,6 +112,20 @@ def _approval(approval: Approval) -> ApprovalResponse:
         approved_version=approval.approved_version,
         approved_by=approval.approved_by,
         approved_at=approval.approved_at,
+    )
+
+
+def _replay_step(step: ReplayStep) -> ReplayStepResponse:
+    run = step.run
+    return ReplayStepResponse(
+        kind=step.kind,
+        at=step.at,
+        detail=step.detail,
+        run=(
+            ReplayRun(correlation_id=run.correlation_id, calls=run.calls, seconds=run.seconds)
+            if run
+            else None
+        ),
     )
 
 
@@ -356,6 +374,23 @@ async def list_revisions(
 ) -> list[RevisionResponse]:
     await owned_record(actor, db, content_id)
     return [_revision(r) for r in await build_content_service().revisions(db, content_id)]
+
+
+@router.get("/{content_id}/replay", response_model=list[ReplayStepResponse])
+async def replay_content(
+    content_id: str,
+    actor: Actor = Depends(requires(obj="content:*", act="read")),
+    db: AsyncSession = Depends(get_db),
+) -> list[ReplayStepResponse]:
+    """How it was made: each writing, each piece of feedback, each approval, in order."""
+    await owned_record(actor, db, content_id)
+    service = build_content_service()
+    steps = replay_steps(
+        await draft_runs(db, content_id),
+        await service.revisions(db, content_id),
+        await service.approvals(db, content_id),
+    )
+    return [_replay_step(step) for step in steps]
 
 
 @router.post("/{content_id}/approvals", response_model=ContentResponse, status_code=201)

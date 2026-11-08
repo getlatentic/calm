@@ -13,6 +13,7 @@ import {
   getContent,
   getSpec,
   listApprovals,
+  listReplaySteps,
   listContentTypes,
   listRevisions,
   reviseContent,
@@ -31,6 +32,7 @@ const keys = {
     ["content", "revisions", contentId] as const,
   approvals: (contentId: string) =>
     ["content", "approvals", contentId] as const,
+  replay: (contentId: string) => ["content", "replay", contentId] as const,
 };
 
 export function useContentTypes() {
@@ -80,6 +82,13 @@ export function useContentRevisions(contentId: string) {
   return useQuery({
     queryKey: keys.revisions(contentId),
     queryFn: () => listRevisions(contentId),
+  });
+}
+
+export function useContentReplay(contentId: string) {
+  return useQuery({
+    queryKey: keys.replay(contentId),
+    queryFn: () => listReplaySteps(contentId),
   });
 }
 

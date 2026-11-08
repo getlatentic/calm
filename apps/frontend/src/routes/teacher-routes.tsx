@@ -14,6 +14,7 @@ import { LearnerListPage } from "@/features/learners/pages/StudentListPage";
 import LessonPlanGeneratorPage from "@/features/lesson-plan/pages/LessonPlanGeneratorPage";
 import ManualPlanEntryPage from "@/features/lesson-plan/pages/ManualPlanEntryPage";
 import { ReusePlanPage } from "@/features/lesson-plan/pages/ReusePlanPage";
+import { ContentReplayPage } from "@/features/content/pages/ContentReplayPage";
 import { ContentReviewPage } from "@/features/content/pages/ContentReviewPage";
 import LessonPreviewPage from "@/features/pack-review/pages/LessonPreviewPage";
 import PackReviewQueuePage from "@/features/pack-review/pages/PackReviewQueuePage";
@@ -116,6 +117,11 @@ function ContentReviewRoute({
   return <ContentReviewPage contentId={params[contentParam] ?? ""} />;
 }
 
+function ContentReplayRoute() {
+  const { contentId = "" } = useParams();
+  return <ContentReplayPage contentId={contentId} />;
+}
+
 /** `/research/teacher/*` children (spliced into the research route table). */
 export const teacherRoutes: RouteObject[] = [
   { path: "teacher/to-do", element: <TeacherTodoPage /> },
@@ -178,5 +184,6 @@ export const teacherRoutes: RouteObject[] = [
     element: <DiagnosticReviewRoute />,
   },
   { path: "teacher/content/:contentId", element: <ContentReviewRoute /> },
+  { path: "teacher/content/:contentId/replay", element: <ContentReplayRoute /> },
   { path: "teacher/syllabus", element: <TeacherSyllabusRoute /> },
 ];
