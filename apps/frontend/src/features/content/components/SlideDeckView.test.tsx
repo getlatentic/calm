@@ -117,3 +117,23 @@ it("shows the cover as a title slide with its objectives", () => {
   expect(screen.getByText("Mathematics · JSS1")).toBeTruthy();
   expect(screen.getByText("Estimate a distance from steps")).toBeTruthy();
 });
+
+it("draws the maths in a slide's title instead of showing its dollar signs", () => {
+  const maths = manifest([
+    step(
+      "s1",
+      "Core teaching",
+      String.raw`Convert $5\frac{3}{4}$ to an improper fraction`,
+    ),
+  ]);
+
+  const { container } = render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SlideDeckView manifest={maths} />
+    </QueryClientProvider>,
+  );
+
+  const heading = container.querySelector("h2");
+  expect(heading?.querySelector(".katex")).not.toBeNull();
+  expect(heading?.textContent).not.toContain("$");
+});

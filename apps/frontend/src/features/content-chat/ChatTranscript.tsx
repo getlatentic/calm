@@ -72,11 +72,11 @@ function LineView({
     case "agent":
       return line.minor ? (
         <li className="mr-8 border-l-2 border-(--line) pl-3 text-xs text-(--muted)">
-          <RevisionSummary text={line.text} />
+          <RevisionSummary text={line.text} blocks />
         </li>
       ) : (
         <li className="px-1 py-1 text-sm text-(--ink)">
-          <RevisionSummary text={line.text} />
+          <RevisionSummary text={line.text} blocks />
         </li>
       );
     default:

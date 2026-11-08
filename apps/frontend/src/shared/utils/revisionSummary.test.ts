@@ -26,7 +26,14 @@ describe("withoutInternalIds", () => {
   });
 
   it("leaves a summary without ids as it is", () => {
-    const summary = "Reduced step 2 to 18 minutes, keeping the 45-minute lesson.";
+    const summary =
+      "Reduced step 2 to 18 minutes, keeping the 45-minute lesson.";
     expect(withoutInternalIds(summary)).toBe(summary);
+  });
+
+  it("keeps the line breaks that markdown needs for headings and lists", () => {
+    expect(withoutInternalIds("Done.\n\n## What changed\n\n- one\n- two")).toBe(
+      "Done.\n\n## What changed\n\n- one\n- two",
+    );
   });
 });

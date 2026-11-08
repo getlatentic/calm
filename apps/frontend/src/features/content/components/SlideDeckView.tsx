@@ -9,7 +9,9 @@ import { EngineManifest } from "../types";
 function CoverSlide({ slide }: { slide: Slide }) {
   return (
     <article className="relative flex max-h-[60dvh] flex-col justify-center gap-6 overflow-y-auto overscroll-contain rounded-2xl bg-(--accent-deep) p-10 text-white md:max-h-none md:min-h-0 md:flex-1">
-      <h2 className="text-5xl font-semibold leading-tight">{slide.title}</h2>
+      <h2 className="text-5xl font-semibold leading-tight [&_p]:inline">
+        <RichText text={slide.title} breaks={false} />
+      </h2>
       {slide.points.map((point, at) => (
         <p key={at} className="text-2xl text-white/85">
           {point}
@@ -30,7 +32,9 @@ function CoverSlide({ slide }: { slide: Slide }) {
 function ContentSlide({ slide }: { slide: Slide }) {
   return (
     <article className="relative max-h-[60dvh] overflow-y-auto overscroll-contain rounded-2xl border border-(--line) border-l-[14px] border-l-(--accent-deep) bg-white p-10 md:max-h-none md:min-h-0 md:flex-1">
-      <h2 className="text-3xl font-semibold text-(--ink)">{slide.title}</h2>
+      <h2 className="text-3xl font-semibold text-(--ink) [&_p]:inline">
+        <RichText text={slide.title} breaks={false} />
+      </h2>
       {slide.points.length > 0 ? (
         <ul className="mt-6 space-y-4">
           {slide.points.map((point, at) => (

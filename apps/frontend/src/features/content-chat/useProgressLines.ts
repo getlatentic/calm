@@ -41,7 +41,14 @@ export function useProgressLines(
   keep = false,
 ): ProgressLine[] {
   const [lines, setLines] = useState<ProgressLine[]>([]);
+  const [wasRunning, setWasRunning] = useState(running);
   const key = JSON.stringify(params);
+
+  // A run that starts is not a continuation of the one before: its lines begin from nothing.
+  if (running !== wasRunning) {
+    setWasRunning(running);
+    if (running) setLines([]);
+  }
 
   useEffect(() => {
     if (!(running || keep) || !path) return;
