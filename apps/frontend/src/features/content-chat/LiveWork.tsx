@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 
-import { ChatTranscript } from "@/features/content-chat/ChatTranscript";
-import { empty, reduce } from "@/features/content-chat/transcript";
-
-import type { ProgressLine } from "../hooks/useDraftingProgress";
+import { ChatTranscript } from "./ChatTranscript";
+import { empty, reduce } from "./transcript";
+import type { ProgressLine } from "./useProgressLines";
 
 /** Seconds as minutes and seconds, such as 2:05. */
 export const clock = (seconds: number): string =>
@@ -24,11 +23,18 @@ function Elapsed() {
 }
 
 /**
- * The chat with the agent that is drafting the plan, drawn as the plan's chat is, from the
- * moment it starts. A message can be sent once the plan is saved: until then there is no plan
- * for the agent to change.
+ * What an agent that is writing something does, drawn as a chat is, from the moment it starts.
+ * `footer` says what the teacher can do meanwhile.
  */
-export function DraftingChat({ events }: { events: readonly ProgressLine[] }) {
+export function LiveWork({
+  events,
+  title,
+  footer,
+}: {
+  events: readonly ProgressLine[];
+  title: string;
+  footer: string;
+}) {
   const transcript = useMemo(
     () =>
       events.reduce(
@@ -40,7 +46,7 @@ export function DraftingChat({ events }: { events: readonly ProgressLine[] }) {
   );
   return (
     <section
-      aria-label="Chat with the agent"
+      aria-label="The agent at work"
       className="flex max-h-[34rem] min-h-[18rem] flex-col border border-(--line) bg-(--surface)"
     >
       <header className="flex items-center justify-between gap-3 border-b border-(--line) px-4 py-3">
@@ -49,9 +55,7 @@ export function DraftingChat({ events }: { events: readonly ProgressLine[] }) {
             aria-hidden
             className="h-2 w-2 animate-pulse rounded-full bg-(--accent)"
           />
-          <h3 className="text-sm font-semibold text-(--ink)">
-            The agent is drafting this plan
-          </h3>
+          <h3 className="text-sm font-semibold text-(--ink)">{title}</h3>
         </div>
         <span className="text-xs text-(--muted)">
           <Elapsed />
@@ -65,8 +69,7 @@ export function DraftingChat({ events }: { events: readonly ProgressLine[] }) {
         )}
       </div>
       <footer className="border-t border-(--line) px-4 py-2 text-xs text-(--muted)">
-        From the curriculum and the textbook. It takes a few minutes. You can message the
-        agent once the plan is saved.
+        {footer}
       </footer>
     </section>
   );

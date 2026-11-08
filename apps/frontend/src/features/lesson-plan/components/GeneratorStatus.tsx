@@ -1,5 +1,5 @@
-import type { ProgressLine } from "../hooks/useDraftingProgress";
-import { DraftingChat } from "./DraftingChat";
+import { LiveWork } from "@/features/content-chat/LiveWork";
+import type { ProgressLine } from "@/features/content-chat/useProgressLines";
 
 /** Turns a raw apiFetch error body into a readable message (handles the 422 validation shape). */
 export function parseGenerateError(error: unknown): string {
@@ -11,7 +11,7 @@ export function parseGenerateError(error: unknown): string {
     if (Array.isArray(detail?.errors)) {
       return detail.errors
         .map((e: { message?: string; path?: string[] }) =>
-          e.path?.length ? `${e.message} (${e.path.join(" › ")})` : e.message
+          e.path?.length ? `${e.message} (${e.path.join(" › ")})` : e.message,
         )
         .filter(Boolean)
         .join("; ");
@@ -43,7 +43,15 @@ export function GeneratorStatus({
   onRetry,
   progress = [],
 }: GeneratorStatusProps) {
-  if (state === "loading") return <DraftingChat events={progress} />;
+  if (state === "loading") {
+    return (
+      <LiveWork
+        events={progress}
+        title="The agent is drafting this plan"
+        footer="From the curriculum and the textbook. It takes a few minutes. You can message the agent once the plan is saved."
+      />
+    );
+  }
 
   if (state === "error") {
     return (
@@ -52,8 +60,12 @@ export function GeneratorStatus({
           <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-(--danger-tint) text-xl text-(--danger)">
             !
           </div>
-          <h3 className="mb-1 font-semibold text-(--danger-ink)">Generation failed</h3>
-          <p className="mb-4 max-w-lg text-sm text-(--danger-ink)">{errorMessage}</p>
+          <h3 className="mb-1 font-semibold text-(--danger-ink)">
+            Generation failed
+          </h3>
+          <p className="mb-4 max-w-lg text-sm text-(--danger-ink)">
+            {errorMessage}
+          </p>
           {onRetry ? (
             <button
               type="button"
@@ -89,7 +101,8 @@ export function GeneratorStatus({
         </div>
         <h3 className="mb-1 font-medium text-(--ink)">Lesson Preview</h3>
         <p className="max-w-md text-sm">
-          Generated content will appear here after you select a topic and click generate.
+          Generated content will appear here after you select a topic and click
+          generate.
         </p>
       </div>
     </section>

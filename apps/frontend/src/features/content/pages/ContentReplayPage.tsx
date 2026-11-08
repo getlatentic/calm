@@ -71,7 +71,7 @@ function Controls({
 
 /**
  * How a piece of content was made, played back from the log: the content as the teacher reviews
- * it, beside the chat with the agent that wrote it. The chat is drawn as it was live and plays
+ * it, beside the agent's work that wrote it. The chat is drawn as it was live and plays
  * from the log; no model is called.
  */
 export function ContentReplayPage({ contentId }: { contentId: string }) {
@@ -132,12 +132,12 @@ export function ContentReplayPage({ contentId }: { contentId: string }) {
         />
       </div>
       <aside
-        aria-label="Chat with the agent"
+        aria-label="The agent at work"
         className="flex min-h-[24rem] flex-col rounded-2xl border border-(--line) bg-(--surface) md:min-h-0"
       >
         <header className="border-b border-(--line) px-4 py-3">
           <h1 className="text-base font-semibold text-(--ink)">
-            Chat with the agent
+            The agent at work
           </h1>
         </header>
         {replay.isLoading ? (

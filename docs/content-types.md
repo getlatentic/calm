@@ -253,6 +253,8 @@ The issues are the checks a teacher's own plan passes: the plan schema, the draf
 
 While the job runs, `GET /artefacts/lesson-plans/drafting-progress?session_id=...&after=<n>` returns what the agent is doing, from the latest run's start. When the plan is saved, the agent's work is the plan's first chat.
 
+Content that the engine writes from a plan version reports the same way. While its job runs, `GET /content/generation-progress?plan_version_id=...&type=...&after=<n>` returns what the agent is doing, and the lesson's content card draws it as the agent's chat. When the content is saved, that work is the content's first chat, and **Replay how it was made** plays it back.
+
 ### Reuse a plan that already exists
 
 A plan that already exists, such as the study's, can become an experiment's plan without being written again. The plan keeps its steps and the wording of its objectives. `POST /experiments/{experiment_id}/plan/reuse` takes either a saved plan version (`source_plan_version_id`) or a plan's content (`session_plan`).

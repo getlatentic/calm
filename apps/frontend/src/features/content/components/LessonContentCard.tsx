@@ -1,10 +1,12 @@
 import { useState } from "react";
 
+import { LiveWork } from "@/features/content-chat/LiveWork";
 import { Link } from "@/shared/router";
 
 import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
 
+import { useGenerationProgress } from "../hooks/useGenerationProgress";
 import {
   useGenerateContent,
   useLessonContent,
@@ -106,6 +108,11 @@ function CreateContent({
   const [instructions, setInstructions] = useState("");
   const choosesSources = info.type === "revision-note";
   const takesInstructions = info.engine === "mcp";
+  const progress = useGenerationProgress(
+    planVersionId,
+    info.type,
+    generate.isPending && takesInstructions,
+  );
   return (
     <>
       {choosesSources ? (
@@ -154,6 +161,13 @@ function CreateContent({
           </span>
         ) : null}
       </div>
+      {generate.isPending && takesInstructions ? (
+        <LiveWork
+          events={progress}
+          title={`The agent is writing the ${info.label.toLowerCase()}`}
+          footer="It takes a few minutes. When it is made, keep talking to the same agent from its page."
+        />
+      ) : null}
     </>
   );
 }
