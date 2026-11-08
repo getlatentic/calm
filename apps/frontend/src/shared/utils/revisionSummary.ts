@@ -19,6 +19,8 @@ const INTERNAL_ID = new RegExp(
 export function withoutInternalIds(summary: string): string {
   return summary
     .replace(INTERNAL_ID, "")
+    .replace(/\*\*[ \t]*\*\*|__[ \t]*__/g, "")
+    .replace(/^([ \t]*[-*][ \t]+)[—–][ \t]+/gm, "$1")
     .replace(/[ \t]+([,.;:!?])/g, "$1")
     .replace(/[ \t]{2,}/g, " ")
     .trim();
