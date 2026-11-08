@@ -1,0 +1,103 @@
+import { expect, it } from "vitest";
+
+import type { ContentSummary, ContentTypeInfo } from "@/features/content/types";
+import type { PlanVersionSummary } from "@/features/lesson-plan/hooks/useSessionPlans";
+
+import type { TermClassSubject } from "@/features/curriculum/hooks/useSchemeOfWork";
+
+import { approvedVersionOf, learnerRows, lessonOf, materialRows, planRow, waitingOn } from "./lessonHome";
+
+const plan = (status: string, version_id = "LPV-1"): PlanVersionSummary => ({
+  plan_id: "LP-1",
+  version_id,
+  session_id: "S",
+  subject: "Maths",
+  grade: "JSS1",
+  status,
+  created_at: "2026-11-01T00:00:00Z",
+  approved_at: status === "approved" ? "2026-11-04T10:00:00Z" : undefined,
+});
+const type = (slug: string, label: string, over: Partial<ContentTypeInfo> = {}): ContentTypeInfo =>
+  ({ type: slug, label, made_from_a_plan_version: true, retired: false, ...over }) as ContentTypeInfo;
+const item = (slug: string, review_status: string): ContentSummary =>
+  ({ id: `C-${slug}`, type: slug, level: "class", review_status }) as ContentSummary;
+
+it("offers to create the plan when the lesson has none", () => {
+  const row = planRow([], "S");
+
+  expect(row.status).toBe("notStarted");
+  expect(row.action).toEqual({ label: "Create plan", href: "/research/teacher/lesson-plan/new?session_id=S", primary: true });
+});
+
+it("asks for a review while the latest plan is a draft, and opens an approved plan", () => {
+  expect(planRow([plan("draft")], "S").status).toBe("needsYou");
+
+  const approved = planRow([plan("approved")], "S");
+  expect(approved.status).toBe("complete");
+  expect(approved.detail).toBe("Approved 2026-11-04");
+  expect(approved.action).toBeUndefined();
+});
+
+it("makes materials from the newest approved version, not from a newer draft", () => {
+  const plans = [plan("draft", "LPV-3"), plan("approved", "LPV-2"), plan("approved", "LPV-1")];
+
+  expect(approvedVersionOf(plans)?.version_id).toBe("LPV-2");
+});
+
+it("locks every material until the plan is approved", () => {
+  const rows = materialRows([type("lesson-note", "Lesson note")], [], false);
+
+  expect(rows.map((row) => row.status)).toEqual(["locked"]);
+  expect(rows[0].create).toBeUndefined();
+});
+
+it("offers to make a material that is not made, and reads one that is", () => {
+  const types = [type("lesson-note", "Lesson note"), type("slides", "Slides"), type("class-test", "Class test")];
+  const rows = materialRows(types, [item("slides", "pending"), item("class-test", "approved")], true);
+
+  expect(rows[0].create).toEqual({ type: "lesson-note" });
+  expect(rows[1].action?.label).toBe("Review");
+  expect(rows[2]).toMatchObject({ status: "complete", detail: "Sent to students" });
+  expect(waitingOn(rows).map((row) => row.key)).toEqual(["slides"]);
+});
+
+it("leaves out a type that is not made from a plan version, and a retired type with nothing made", () => {
+  const types = [type("lesson-plan", "Lesson plan", { made_from_a_plan_version: false }), type("old", "Old", { retired: true })];
+
+  expect(materialRows(types, [], true)).toEqual([]);
+});
+
+it("shows an engine variant only once it has been made", () => {
+  const types = [type("class-test", "Class test"), type("class-test-engine", "Class test (engine)")];
+
+  expect(materialRows(types, [], true).map((row) => row.key)).toEqual(["class-test"]);
+  expect(materialRows(types, [item("class-test-engine", "pending")], true).map((row) => row.key)).toEqual([
+    "class-test",
+    "class-test-engine",
+  ]);
+});
+
+it("opens class evidence only once the class test is sent", () => {
+  const notes = { made: 0, awaiting: 0 };
+
+  expect(learnerRows([], "LPV-1", notes)[0].status).toBe("locked");
+  expect(learnerRows([item("class-test", "approved")], "LPV-1", notes)[0].href).toBe("/research/teacher/diagnostics/LPV-1");
+});
+
+it("asks for a review when personalised notes wait, and counts the approved ones", () => {
+  const waiting = learnerRows([], null, { made: 2, awaiting: 1 })[1];
+
+  expect(waiting).toMatchObject({ status: "needsYou", detail: "2 approved · 1 to review" });
+});
+
+it("finds a lesson in the scheme of work, with its week", () => {
+  const scheme = {
+    weeks: [
+      { week_number: 2, title: "Fractions", lesson_periods: [{ id: "P1", title: null, subtopic_title: "Mixed fractions" }] },
+    ],
+  } as unknown as TermClassSubject;
+
+  expect(lessonOf(scheme, "P1")).toEqual({ title: "Mixed fractions", week: 2 });
+  expect(lessonOf(scheme, "missing")).toBeNull();
+  expect(lessonOf(undefined, "P1")).toBeNull();
+});

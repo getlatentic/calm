@@ -1,3 +1,5 @@
+import { Link } from "@/shared/router";
+
 type SelectedLesson = {
   term: string;
   week: number;
@@ -12,9 +14,12 @@ type SelectedLesson = {
  */
 export function SelectedLessonBar({
   session,
+  homeHref,
   onChange,
 }: {
   session: SelectedLesson | null;
+  /** Where the selected lesson's home is. */
+  homeHref?: string;
   onChange: () => void;
 }) {
   return (
@@ -46,13 +51,23 @@ export function SelectedLessonBar({
           )}
         </div>
       </div>
-      <button
-        type="button"
-        onClick={onChange}
-        className="text-sm font-medium text-(--accent) transition-colors hover:text-(--accent-deep)"
-      >
-        {session ? "Change lesson" : "Choose lesson"}
-      </button>
+      <div className="flex items-center gap-4">
+        {session && homeHref ? (
+          <Link
+            href={homeHref}
+            className="text-sm font-medium text-(--accent) transition-colors hover:text-(--accent-deep)"
+          >
+            Open lesson
+          </Link>
+        ) : null}
+        <button
+          type="button"
+          onClick={onChange}
+          className="text-sm font-medium text-(--accent) transition-colors hover:text-(--accent-deep)"
+        >
+          {session ? "Change lesson" : "Choose lesson"}
+        </button>
+      </div>
     </div>
   );
 }
