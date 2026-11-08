@@ -9,7 +9,11 @@ const events: ReplayEvent[] = [
   { kind: "working_on", data: { tool: "read_draft" } },
   {
     kind: "tool",
-    data: { tool: "read_draft", status: "completed", observed: "2 parts to write" },
+    data: {
+      tool: "read_draft",
+      status: "completed",
+      observed: "2 parts to write",
+    },
   },
   { kind: "turn_done", data: { changed: true } },
 ];
@@ -27,7 +31,11 @@ describe("transcriptAt", () => {
 
   it("puts what the agent said into the call that follows it, as the live chat does", () => {
     const [line] = transcriptAt(events, 4).lines;
-    expect(line).toMatchObject({ from: "tool", said: "Reading the lesson.", observed: "2 parts to write" });
+    expect(line).toMatchObject({
+      from: "tool",
+      said: "Reading the lesson.",
+      observed: "2 parts to write",
+    });
   });
 
   it("is idle and saved once every event has been shown", () => {

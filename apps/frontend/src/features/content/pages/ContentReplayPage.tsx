@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { ChatTranscript } from "@/features/content-chat/ChatTranscript";
-import { Link } from "@/shared/router";
+import { useRouter } from "@/shared/router";
 import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
 
@@ -18,8 +18,14 @@ import { ReplayEvent } from "../types";
 
 const NONE: readonly ReplayEvent[] = [];
 
-function Controls({ events }: { events: readonly ReplayEvent[] }) {
-  const play = useReplayPlayback(events);
+function Controls({
+  contentId,
+  events,
+}: {
+  contentId: string;
+  events: readonly ReplayEvent[];
+}) {
+  const play = useReplayPlayback(contentId, events);
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 border-b border-(--line) px-4 py-3">
@@ -69,6 +75,7 @@ function Controls({ events }: { events: readonly ReplayEvent[] }) {
  * from the log; no model is called.
  */
 export function ContentReplayPage({ contentId }: { contentId: string }) {
+  const router = useRouter();
   const [section, setSection] = useState(0);
   const content = useContent(contentId);
   const replay = useContentReplay(contentId);
@@ -97,12 +104,13 @@ export function ContentReplayPage({ contentId }: { contentId: string }) {
       <div className="flex min-h-0 min-w-0 flex-col gap-3">
         <header className="shrink-0 space-y-0.5">
           <div className="flex items-baseline gap-3">
-            <Link
-              href={`/research/teacher/content/${contentId}`}
+            <button
+              type="button"
+              onClick={router.back}
               className="text-sm text-(--accent-deep) hover:underline"
             >
-              ← Back to the content
-            </Link>
+              ← Back
+            </button>
             <p className="text-xs uppercase tracking-wide text-(--accent-deep)">
               {label ?? item.type} · replay
             </p>
@@ -143,7 +151,7 @@ export function ContentReplayPage({ contentId }: { contentId: string }) {
             Nothing was recorded for this one.
           </p>
         ) : (
-          <Controls events={replay.data ?? NONE} />
+          <Controls contentId={contentId} events={replay.data ?? NONE} />
         )}
       </aside>
     </main>

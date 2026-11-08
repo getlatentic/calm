@@ -1,4 +1,8 @@
-import { empty, reduce, type Transcript } from "@/features/content-chat/transcript";
+import {
+  empty,
+  reduce,
+  type Transcript,
+} from "@/features/content-chat/transcript";
 
 import { ReplayEvent } from "./types";
 
