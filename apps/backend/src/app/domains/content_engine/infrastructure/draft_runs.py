@@ -62,3 +62,16 @@ async def draft_runs(db: AsyncSession, content_id: str) -> list[DraftRun]:
         )
         for draft in found
     ]
+
+
+async def run_parts(db: AsyncSession, correlation_ids: list[str]) -> dict[str, list[object]]:
+    """The parts of each logged model call of the runs, call by call in the order they were made."""
+    steps: dict[str, list[object]] = {correlation_id: [] for correlation_id in correlation_ids}
+    rows = await db.execute(
+        select(GenerationEvent.correlation_id, GenerationEvent.response)
+        .where(GenerationEvent.correlation_id.in_(correlation_ids))
+        .order_by(GenerationEvent.seq.asc())
+    )
+    for correlation_id, response in rows:
+        steps[str(correlation_id)].append(response.get("parts") if response else None)
+    return steps

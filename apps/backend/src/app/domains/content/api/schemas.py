@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Literal
-
 from pydantic import BaseModel, Field
 
 from app.domains.artefact_revision.api.schemas import RevisionHighlight
@@ -218,19 +216,11 @@ class RevisionResponse(BaseModel):
     highlight: RevisionHighlight | None = None
 
 
-class ReplayRun(BaseModel):
-    #: The id the run's model calls are logged under; ``/replay/events`` plays them back.
-    correlation_id: str
-    #: Zero for a run made before model calls were logged.
-    calls: int
-    seconds: float
+class ReplayEventResponse(BaseModel):
+    """One thing the chat showed while the content was made: a message, text, or a tool call."""
 
-
-class ReplayStepResponse(BaseModel):
-    kind: Literal["written", "feedback", "revised", "approved"]
-    at: UtcDatetime
-    detail: str
-    run: ReplayRun | None = None
+    kind: str
+    data: JsonObject
 
 
 class ApprovalRequest(StrictRequest):
