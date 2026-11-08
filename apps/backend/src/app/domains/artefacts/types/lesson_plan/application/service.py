@@ -219,7 +219,6 @@ class LessonPlanApplicationService:
             session_plan=SessionPlan.model_validate(generation.session_plan),
             session_id=session_context.session_id,
             version_status=plan_version.status,
-            closed_reason=plan_version.closed_reason,
         )
 
     async def list_versions(
