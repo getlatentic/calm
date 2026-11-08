@@ -168,4 +168,5 @@ async def test_a_teacher_lists_plans_but_has_no_class_of_their_own(client) -> No
 
     assert listed.status_code == 200
     assert {row["version_id"] for row in listed.json()} == {"LPV-Fractions", "LPV-Integers"}
+    assert {row["source_type"] for row in listed.json()} == {"manual"}
     assert (await http.get("/artefacts/lesson-plans/for-my-class")).status_code == 403

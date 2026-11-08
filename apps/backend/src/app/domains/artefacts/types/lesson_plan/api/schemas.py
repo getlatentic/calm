@@ -115,6 +115,8 @@ class PlanVersionSummary(BaseModel):
     topic: str | None = None
     subtopic: str | None = None
     status: str
+    #: How the version came to be: `generated`, `manual`, `revised`, `document_import`, a study's.
+    source_type: str | None = None
     approved_at: UtcDatetime | None = None
     approved_by: str | None = None
     created_at: UtcDatetime | None = None

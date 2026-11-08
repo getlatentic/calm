@@ -13,6 +13,8 @@ export interface PlanVersionSummary {
   topic?: string;
   subtopic?: string;
   status: string;
+  /** How the version came to be: `generated`, `manual`, `revised`, `document_import`. */
+  source_type?: string | null;
   approved_at?: string;
   approved_by?: string;
   created_at: string;
