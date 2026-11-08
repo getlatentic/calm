@@ -11,16 +11,20 @@ function Chevron() {
   );
 }
 
-function LastTest({ test }: { test: NonNullable<ClassLearner["last_test"]> }) {
-  const score = test.correct === null ? "Taken" : `${test.correct} of ${test.out_of}`;
-  return (
-    <span className="flex flex-col">
-      <span>{score}</span>
-      <span className="max-w-xs truncate text-xs text-(--faint)" title={test.lesson_title}>
-        {test.lesson_title}
+const lastTestScore = (test: NonNullable<ClassLearner["last_test"]>): string =>
+  test.correct === null ? "Taken" : `${test.correct} of ${test.out_of}`;
+
+/** Where a learner's notes stand: some to review, all approved, or none made yet. */
+function Notes({ learner }: { learner: ClassLearner }) {
+  if (learner.notes_to_review > 0) {
+    return (
+      <span className="flex items-center gap-2">
+        <span aria-hidden="true" className="size-2 rounded-full bg-(--accent)" />
+        {learner.notes_to_review} to review
       </span>
-    </span>
-  );
+    );
+  }
+  return <span>{learner.notes_approved > 0 ? "All approved" : "No notes yet"}</span>;
 }
 
 /** A class's learners. A row is the way into the learner, so it carries no button of its own. */
@@ -43,6 +47,7 @@ export function LearnerTable({ learners, isLoading }: { learners: ClassLearner[]
           <th className="px-4 py-2 font-semibold">Name</th>
           <th className="px-4 py-2 font-semibold">Band</th>
           <th className="px-4 py-2 font-semibold">Last test</th>
+          <th className="px-4 py-2 font-semibold">Notes</th>
           <th className="w-10" />
         </tr>
       </thead>
@@ -58,10 +63,13 @@ export function LearnerTable({ learners, isLoading }: { learners: ClassLearner[]
               </Link>
             </td>
             <td className="px-4 py-3 text-(--ink-2)">
-              {learner.last_test ? BAND_LABEL[learner.last_test.band] : "No test yet"}
+              {learner.last_test ? BAND_LABEL[learner.last_test.band] : "Not answered"}
             </td>
             <td className="px-4 py-3 text-(--ink-2)">
-              {learner.last_test ? <LastTest test={learner.last_test} /> : null}
+              {learner.last_test ? lastTestScore(learner.last_test) : "—"}
+            </td>
+            <td className="px-4 py-3 text-(--ink-2)">
+              <Notes learner={learner} />
             </td>
             <td className="pr-4">
               <Chevron />

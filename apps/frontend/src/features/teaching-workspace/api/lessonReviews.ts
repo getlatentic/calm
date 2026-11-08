@@ -6,6 +6,9 @@ export type LessonReview = {
   plans_to_approve: number;
   materials_to_review: number;
   notes_to_review: number;
+  /** `plan`, or the type of the material that has waited longest. */
+  oldest_kind: string;
+  waiting_since: string;
 };
 
 /** The lessons of the workspace's subject that have something waiting; the others are left out. */

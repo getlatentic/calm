@@ -117,10 +117,10 @@ it("offers no jump to this week when the term has no dates", () => {
 });
 
 it("marks a week with what waits in its lessons and says it on the lesson", () => {
-  state.reviews = [{ lesson_period_id: "P1", plans_to_approve: 0, materials_to_review: 0, notes_to_review: 3 }];
+  state.reviews = [{ lesson_period_id: "P1", plans_to_approve: 0, materials_to_review: 0, notes_to_review: 3, oldest_kind: "lesson-note", waiting_since: new Date().toISOString() }];
   open();
 
-  expect(screen.getByText("3 waiting")).toBeTruthy();
+  expect(screen.getByRole("img", { name: "3 waiting" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: /Fractions/ }));
   expect(screen.getByText("3 notes to review")).toBeTruthy();
 });
@@ -131,4 +131,28 @@ it("offers the first lesson with no plan as where to start", () => {
 
   expect(screen.getByText("Meaning of fraction")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Start planning" }).getAttribute("href")).toBe("/research/teacher/lessons/P1");
+});
+
+it("puts what has waited longest on a card, with the button that reviews it", () => {
+  state.reviews = [
+    {
+      lesson_period_id: "P1",
+      plans_to_approve: 0,
+      materials_to_review: 1,
+      notes_to_review: 0,
+      oldest_kind: "slide-deck",
+      waiting_since: new Date().toISOString(),
+    },
+  ];
+  open();
+
+  expect(screen.getByRole("link", { name: "Review slides" }).getAttribute("href")).toBe("/research/teacher/lessons/P1");
+  expect(screen.queryByRole("link", { name: "Start planning" })).toBeNull();
+});
+
+it("says which week of the term it is", () => {
+  state.dates = { current_week_number: 2 };
+  open();
+
+  expect(screen.getByText("Week 2 of 2")).toBeTruthy();
 });

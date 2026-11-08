@@ -97,6 +97,9 @@ export type ClassLearner = {
     out_of: number | null;
     taken_at: string;
   } | null;
+  /** The learner's personalised notes waiting for the teacher, and those already approved. */
+  notes_to_review: number;
+  notes_approved: number;
 };
 
 export type ClassLearnersResponse = { learners: ClassLearner[] };

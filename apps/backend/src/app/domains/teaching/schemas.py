@@ -85,6 +85,8 @@ class ClassLearnerResponse(BaseModel):
     student_id: str
     full_name: str
     last_test: LastClassTestResponse | None
+    notes_to_review: int = 0
+    notes_approved: int = 0
 
 
 class ClassLearnersResponse(BaseModel):
@@ -123,6 +125,9 @@ class LessonReviewResponse(BaseModel):
     plans_to_approve: int
     materials_to_review: int
     notes_to_review: int
+    oldest_kind: str
+    """`plan`, or the type of the material that has waited longest."""
+    waiting_since: UtcDatetime
 
 
 class LessonReviewsResponse(BaseModel):

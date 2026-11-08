@@ -86,3 +86,42 @@ export function termsOf(workspaces: TeachingWorkspace[], current: TeachingWorksp
     (workspace) => workspace.class_id === current.class_id && workspace.subject_code === current.subject_code,
   );
 }
+
+const WAITING_LABEL: Record<string, string> = {
+  plan: "plan",
+  "lesson-note": "lesson note",
+  "slide-deck": "slides",
+  "revision-note": "revision note",
+  "class-test": "class test",
+  "exam-questions": "exam questions",
+};
+
+export type LessonWaiting = { id: string; title: string; weekNumber: number; since: string; action: string };
+
+const DAY = 24 * 60 * 60 * 1000;
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** "Monday" within the last week, otherwise "14 Sep". */
+export function sinceText(since: string, now: Date): string {
+  const at = new Date(since);
+  return now.getTime() - at.getTime() < 6 * DAY ? WEEKDAYS[at.getDay()] : dayAndMonth(since.slice(0, 10));
+}
+
+/** The lesson that has had something waiting for the longest, and what the teacher does about it. */
+export function longestWaiting(weeks: WeekRow[], reviews: LessonReview[], now: Date): LessonWaiting | null {
+  const oldest = [...reviews].sort((a, b) => a.waiting_since.localeCompare(b.waiting_since))[0];
+  if (!oldest) return null;
+  for (const week of weeks) {
+    const lesson = week.lessons.find((l) => l.id === oldest.lesson_period_id);
+    if (!lesson) continue;
+    const label = WAITING_LABEL[oldest.oldest_kind];
+    return {
+      id: lesson.id,
+      title: lesson.title,
+      weekNumber: week.number,
+      since: sinceText(oldest.waiting_since, now),
+      action: label ? `Review ${label}` : "Review",
+    };
+  }
+  return null;
+}

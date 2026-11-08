@@ -5,7 +5,7 @@ import type { TeachingWorkspace } from "@/features/teaching-workspace/types";
 
 import type { LessonReview } from "@/features/teaching-workspace/api/lessonReviews";
 
-import { lessonCountText, lessonToStart, termsOf, waitingText, weekRows } from "./weeks";
+import { lessonCountText, lessonToStart, longestWaiting, sinceText, termsOf, waitingText, weekRows } from "./weeks";
 
 const scheme = {
   weeks: [
@@ -50,6 +50,8 @@ const review = (lesson: string, plans: number, materials: number, notes: number)
   plans_to_approve: plans,
   materials_to_review: materials,
   notes_to_review: notes,
+  oldest_kind: "slide-deck",
+  waiting_since: "2026-11-02T09:00:00Z",
 });
 
 it("says what waits in a lesson, and nothing when nothing does", () => {
@@ -74,4 +76,24 @@ it("starts with the first lesson that has no plan, this week's before the others
   expect(lessonToStart(rows, noPlan, [])).toEqual({ id: "P1", title: "Mixed fractions", weekNumber: 2 });
   expect(lessonToStart(rows, noPlan, [review("P1", 1, 0, 0)])).toEqual({ id: "P2", title: "Lesson 2", weekNumber: 2 });
   expect(lessonToStart(rows, new Set(), [])).toBeNull();
+});
+
+it("names the lesson that has waited longest and what to do about it", () => {
+  const rows = weekRows(scheme);
+  const newer = { ...review("P2", 0, 1, 0), waiting_since: "2026-11-05T09:00:00Z", oldest_kind: "lesson-note" };
+  const older = review("P1", 0, 1, 0);
+
+  expect(longestWaiting(rows, [newer, older], new Date("2026-11-04T12:00:00Z"))).toEqual({
+    id: "P1",
+    title: "Mixed fractions",
+    weekNumber: 2,
+    since: "Monday",
+    action: "Review slides",
+  });
+  expect(longestWaiting(rows, [], new Date())).toBeNull();
+});
+
+it("says a day of the week for a wait of under a week, and the date for longer", () => {
+  expect(sinceText("2026-11-02T09:00:00Z", new Date("2026-11-04T12:00:00Z"))).toBe("Monday");
+  expect(sinceText("2026-10-02T09:00:00Z", new Date("2026-11-04T12:00:00Z"))).toBe("2 Oct");
 });

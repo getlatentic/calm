@@ -7,6 +7,8 @@ import { evidenceCounts, filterEvidence } from "./evidence";
 const learner = (name: string, band?: ClassBand): ClassLearner => ({
   student_id: name,
   full_name: name,
+  notes_to_review: 0,
+  notes_approved: 0,
   last_test: band
     ? { lesson_title: "Fractions", band, correct: 2, out_of: 5, taken_at: "2026-11-04T00:00:00Z" }
     : null,

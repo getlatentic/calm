@@ -10,7 +10,10 @@ from app.domains.teaching.domain import canonical_term_sort_key
 from app.domains.teaching.domain.class_test_outcome import objective_outcomes, outcome_of
 from app.domains.teaching.infrastructure.class_test_repository import ClassTestRepository
 from app.domains.teaching.infrastructure.repository import TeachingRepository
-from app.domains.teaching.infrastructure.review_queue_repository import ReviewQueueRepository
+from app.domains.teaching.infrastructure.review_queue_repository import (
+    LearnerNotes,
+    ReviewQueueRepository,
+)
 from app.domains.teaching.schemas import (
     ClassLearnerResponse,
     ClassLearnersResponse,
@@ -128,6 +131,7 @@ class TeachingWorkspaceApplicationService:
         rows = await self.class_tests.learners_with_latest_test(db, workspace_id, lesson_period_id)
         if rows is None:
             raise TeachingSequenceApplicationError(404, "workspace_or_lesson_not_found")
+        notes = await self.review_queue.notes_by_learner(db, workspace_id)
         learners: list[ClassLearnerResponse] = []
         for row in rows:
             outcome = (
@@ -146,7 +150,11 @@ class TeachingWorkspaceApplicationService:
             )
             learners.append(
                 ClassLearnerResponse(
-                    student_id=row.student_id, full_name=row.full_name, last_test=last_test
+                    student_id=row.student_id,
+                    full_name=row.full_name,
+                    last_test=last_test,
+                    notes_to_review=notes.get(row.student_id, LearnerNotes()).to_review,
+                    notes_approved=notes.get(row.student_id, LearnerNotes()).approved,
                 )
             )
         return ClassLearnersResponse(learners=learners)
@@ -163,6 +171,8 @@ class TeachingWorkspaceApplicationService:
                     plans_to_approve=found.plans_to_approve,
                     materials_to_review=found.materials_to_review,
                     notes_to_review=found.notes_to_review,
+                    oldest_kind=found.oldest_kind,
+                    waiting_since=found.oldest_since,
                 )
                 for lesson, found in counts.items()
             ]
