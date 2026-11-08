@@ -10,6 +10,8 @@ export type SidebarItem = {
   disabled?: boolean;
   /** A small trailing count. */
   count?: number;
+  /** Marks that something waits for the teacher behind this row. */
+  waiting?: boolean;
 };
 
 export type SidebarGroup = { heading?: string; items: SidebarItem[] };
@@ -22,7 +24,13 @@ function Row({ item }: { item: SidebarItem }) {
     : item.disabled
       ? "border-transparent text-(--faint)"
       : "border-transparent text-(--ink-2) hover:text-(--ink)";
-  const trailing = item.count ? <span className="text-xs text-(--faint)">{item.count}</span> : null;
+  const trailing =
+    item.count || item.waiting ? (
+      <span className="flex items-center gap-2 text-xs text-(--faint)">
+        {item.waiting ? <span aria-hidden="true" className="size-2 rounded-full bg-(--accent)" /> : null}
+        {item.count ? item.count : null}
+      </span>
+    ) : null;
 
   if (item.disabled) {
     return (

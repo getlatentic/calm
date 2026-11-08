@@ -9,15 +9,22 @@ import { NewLearnerPage } from "./NewStudentPage";
 const WORKSPACE = { currentWorkspace: { grade_level: "JSS1" } };
 const ROUTER = { replace: vi.fn(), push: vi.fn() };
 
-vi.mock("@/features/teaching-workspace/context/TeachingWorkspaceContext", () => ({
-  useTeachingWorkspace: () => WORKSPACE,
-}));
+vi.mock(
+  "@/features/teaching-workspace/context/TeachingWorkspaceContext",
+  () => ({
+    useTeachingWorkspace: () => WORKSPACE,
+  }),
+);
 vi.mock("@/shared/router", () => ({ useRouter: () => ROUTER }));
 vi.mock("@/shared/api/client", () => ({
   apiFetch: vi.fn(async (path: string) =>
     path.startsWith("/school/subject-offerings")
-      ? { fields_of_study: {}, trade_subjects: [], core_compulsory_subjects: [] }
-      : []
+      ? {
+          fields_of_study: {},
+          trade_subjects: [],
+          core_compulsory_subjects: [],
+        }
+      : [],
   ),
 }));
 
@@ -27,9 +34,10 @@ it("opens with the workspace's grade and makes the code from the name", async ()
   const { container } = render(
     <QueryClientProvider client={new QueryClient()}>
       <NewLearnerPage />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
-  const field = (name: string) => container.querySelector<HTMLInputElement>(`[name="${name}"]`)!;
+  const field = (name: string) =>
+    container.querySelector<HTMLInputElement>(`[name="${name}"]`)!;
 
   await waitFor(() => expect(field("grade").value).toBe("JSS1"));
 

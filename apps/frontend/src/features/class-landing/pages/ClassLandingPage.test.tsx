@@ -34,7 +34,6 @@ vi.mock("@/features/curriculum/hooks/useSchemeOfWork", () => ({
 vi.mock("@/features/teaching-workspace/hooks/useLessonReviews", () => ({ useLessonReviews: () => ({ reviews: state.reviews }) }));
 vi.mock("@/features/teaching-workspace/hooks/useWorkspaceLessons", () => ({ useWorkspaceLessons: () => state.lessons }));
 vi.mock("@/features/pack-review/hooks/usePendingPacks", () => ({ usePendingPacks: () => ({ packs: [] }) }));
-vi.mock("@/features/experiments/components/TeacherAttentionPreview", () => ({ TeacherAttentionPreview: () => null }));
 
 afterEach(() => {
   cleanup();

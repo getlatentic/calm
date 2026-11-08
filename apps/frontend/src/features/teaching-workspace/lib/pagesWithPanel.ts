@@ -8,6 +8,8 @@ const PAGES_WITH_PANEL = [
   /^\/research\/teacher\/(?:content|pack-reviews)\/[^/]+$/,
   // The queue of personalised notes.
   /^\/research\/teacher\/pack-reviews$/,
+  // The class's learners, and one learner; "new" is the form to add one.
+  /^\/research\/teacher\/learners(?:\/(?!new$)[^/]+)?$/,
 ];
 
 export const hasPanel = (pathname: string): boolean => PAGES_WITH_PANEL.some((page) => page.test(pathname));

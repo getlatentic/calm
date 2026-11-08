@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { WorkspaceShell } from "@/shared/components/workspace/WorkspaceShell";
 import { Link } from "@/shared/router";
 
+import { TeacherCrumbs } from "./TeacherCrumbs";
 import { TeacherSidebar } from "./TeacherSidebar";
 
 /** The teacher's frame. The sidebar appears once someone is signed in. */
@@ -28,12 +29,19 @@ export function TeacherShell({
           >
             Plan-to-Tutor
           </Link>
-          {userMenu}
+          {signedIn ? <TeacherCrumbs /> : null}
         </>
       }
       sidebar={signedIn ? <TeacherSidebar /> : null}
+      sidebarFooter={userMenu}
     >
-      {fillsFrame ? children : <div className="mx-auto w-full max-w-[1200px] px-6 py-5">{children}</div>}
+      {fillsFrame ? (
+        children
+      ) : (
+        <div className="mx-auto w-full max-w-[1200px] px-6 py-5">
+          {children}
+        </div>
+      )}
     </WorkspaceShell>
   );
 }

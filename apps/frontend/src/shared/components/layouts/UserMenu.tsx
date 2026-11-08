@@ -5,6 +5,8 @@ import type { AuthMe } from "@/shared/api/auth";
 type UserMenuProps = {
   actor: AuthMe;
   onSignOut: () => void;
+  /** `avatar` is the initials alone, opening downward. `row` is a sidebar row of avatar and name, opening upward. */
+  variant?: "avatar" | "row";
 };
 
 /** First letter of each word in the source name, max two, uppercased. */
@@ -25,7 +27,11 @@ function initialsFrom(actor: AuthMe): string {
  * Escape. The same shape any productised app uses for the identity strip —
  * preserves header space for navigation rather than spelling identity inline.
  */
-export function UserMenu({ actor, onSignOut }: UserMenuProps) {
+export function UserMenu({
+  actor,
+  onSignOut,
+  variant = "avatar",
+}: UserMenuProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -51,29 +57,53 @@ export function UserMenu({ actor, onSignOut }: UserMenuProps) {
   const displayName = actor.full_name ?? actor.email ?? actor.auth_id;
   const subline = actor.full_name ? actor.email : null;
 
+  const asRow = variant === "row";
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className={asRow ? "relative w-full" : "relative"}>
       <button
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Account menu — ${displayName}`}
         onClick={() => setOpen((value) => !value)}
-        className={`flex h-9 w-9 items-center justify-center border bg-(--surface) text-xs font-semibold uppercase tracking-[0.06em] transition ${
-          open
-            ? "border-(--accent) text-(--accent)"
-            : "border-(--line-2) text-(--ink-2) hover:border-(--accent) hover:text-(--ink)"
-        }`}
+        className={
+          asRow
+            ? "flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold text-(--ink) hover:bg-(--line)"
+            : `flex h-9 w-9 items-center justify-center border bg-(--surface) text-xs font-semibold uppercase tracking-[0.06em] transition ${
+                open
+                  ? "border-(--accent) text-(--accent)"
+                  : "border-(--line-2) text-(--ink-2) hover:border-(--accent) hover:text-(--ink)"
+              }`
+        }
       >
-        {initials}
+        {asRow ? (
+          <>
+            <span className="flex size-8 shrink-0 items-center justify-center bg-(--ink) text-[11px] font-semibold uppercase text-white">
+              {initials}
+            </span>
+            <span className="flex-1 truncate">{displayName}</span>
+            <span aria-hidden="true" className="text-(--ink-2)">
+              ···
+            </span>
+          </>
+        ) : (
+          initials
+        )}
       </button>
       {open ? (
         <div
           role="menu"
-          className="absolute right-0 top-[calc(100%+8px)] z-30 w-72 border border-(--line) bg-(--surface)"
+          className={`absolute z-30 w-72 border border-(--line) bg-(--surface) ${
+            asRow
+              ? "bottom-[calc(100%+4px)] left-2"
+              : "right-0 top-[calc(100%+8px)]"
+          }`}
         >
           <div className="space-y-1.5 border-b border-(--line) p-4">
-            <p className="text-sm font-semibold text-(--ink)" title={displayName}>
+            <p
+              className="text-sm font-semibold text-(--ink)"
+              title={displayName}
+            >
               {displayName}
             </p>
             {subline ? (
