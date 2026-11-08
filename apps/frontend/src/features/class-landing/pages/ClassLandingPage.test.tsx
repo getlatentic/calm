@@ -7,7 +7,8 @@ import { ClassLandingPage } from "./ClassLandingPage";
 
 const state = vi.hoisted(() => ({
   setWorkspace: vi.fn(),
-  lessons: { lessons: [{}, {}], todo: [{}, {}] } as { lessons: unknown[]; todo: unknown[] },
+  lessons: { lessons: [{}, {}], todo: [{ lesson_period_id: "P1" }, {}] } as { lessons: unknown[]; todo: unknown[] },
+  reviews: [] as unknown[],
   dates: {} as { current_week_number?: number; starts_on?: string },
 }));
 
@@ -30,6 +31,7 @@ vi.mock("@/features/curriculum/hooks/useSchemeOfWork", () => ({
     },
   }),
 }));
+vi.mock("@/features/teaching-workspace/hooks/useLessonReviews", () => ({ useLessonReviews: () => ({ reviews: state.reviews }) }));
 vi.mock("@/features/teaching-workspace/hooks/useWorkspaceLessons", () => ({ useWorkspaceLessons: () => state.lessons }));
 vi.mock("@/features/pack-review/hooks/usePendingPacks", () => ({ usePendingPacks: () => ({ packs: [] }) }));
 vi.mock("@/features/experiments/components/TeacherAttentionPreview", () => ({ TeacherAttentionPreview: () => null }));
@@ -38,6 +40,7 @@ afterEach(() => {
   cleanup();
   state.setWorkspace.mockClear();
   state.dates = {};
+  state.reviews = [];
 });
 
 const open = () =>
@@ -111,4 +114,21 @@ it("offers no jump to this week when the term has no dates", () => {
 
   expect(screen.queryByRole("button", { name: "Go to this week" })).toBeNull();
   expect(screen.queryByText("This week")).toBeNull();
+});
+
+it("marks a week with what waits in its lessons and says it on the lesson", () => {
+  state.reviews = [{ lesson_period_id: "P1", plans_to_approve: 0, materials_to_review: 0, notes_to_review: 3 }];
+  open();
+
+  expect(screen.getByText("3 waiting")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /Fractions/ }));
+  expect(screen.getByText("3 notes to review")).toBeTruthy();
+});
+
+it("offers the first lesson with no plan as where to start", () => {
+  state.lessons = { lessons: [{}, {}], todo: [{ lesson_period_id: "P1" }] };
+  open();
+
+  expect(screen.getByText("Meaning of fraction")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Start planning" }).getAttribute("href")).toBe("/research/teacher/lessons/P1");
 });

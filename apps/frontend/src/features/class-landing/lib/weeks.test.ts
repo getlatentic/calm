@@ -3,7 +3,9 @@ import { expect, it } from "vitest";
 import type { TermClassSubject } from "@/features/curriculum/hooks/useSchemeOfWork";
 import type { TeachingWorkspace } from "@/features/teaching-workspace/types";
 
-import { lessonCountText, termsOf, weekRows } from "./weeks";
+import type { LessonReview } from "@/features/teaching-workspace/api/lessonReviews";
+
+import { lessonCountText, lessonToStart, termsOf, waitingText, weekRows } from "./weeks";
 
 const scheme = {
   weeks: [
@@ -41,4 +43,35 @@ it("finds the other terms of the same class and subject", () => {
 
   expect(termsOf(all, first).map((w) => w.id)).toEqual(["a", "b"]);
   expect(termsOf(all, null)).toEqual([]);
+});
+
+const review = (lesson: string, plans: number, materials: number, notes: number): LessonReview => ({
+  lesson_period_id: lesson,
+  plans_to_approve: plans,
+  materials_to_review: materials,
+  notes_to_review: notes,
+});
+
+it("says what waits in a lesson, and nothing when nothing does", () => {
+  expect(waitingText(review("P1", 1, 0, 0))).toBe("Plan to approve");
+  expect(waitingText(review("P1", 0, 1, 3))).toBe("1 material to review · 3 notes to review");
+  expect(waitingText(review("P1", 0, 0, 0))).toBeNull();
+  expect(waitingText(undefined)).toBeNull();
+});
+
+it("adds up what waits across the lessons of a week", () => {
+  const rows = weekRows(scheme, [review("P1", 1, 0, 2), review("P2", 0, 1, 0)]);
+
+  expect(rows[1].waiting).toBe(4);
+  expect(rows[0].waiting).toBe(0);
+  expect(rows[1].lessons.map((lesson) => lesson.waiting)).toEqual(["Plan to approve · 2 notes to review", "1 material to review"]);
+});
+
+it("starts with the first lesson that has no plan, this week's before the others", () => {
+  const rows = weekRows({ ...scheme, current_week_number: 2 } as TermClassSubject);
+  const noPlan = new Set(["P1", "P2"]);
+
+  expect(lessonToStart(rows, noPlan, [])).toEqual({ id: "P1", title: "Mixed fractions", weekNumber: 2 });
+  expect(lessonToStart(rows, noPlan, [review("P1", 1, 0, 0)])).toEqual({ id: "P2", title: "Lesson 2", weekNumber: 2 });
+  expect(lessonToStart(rows, new Set(), [])).toBeNull();
 });

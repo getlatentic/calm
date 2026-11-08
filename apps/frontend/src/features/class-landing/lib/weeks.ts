@@ -1,4 +1,5 @@
 import type { TermClassSubject } from "@/features/curriculum/hooks/useSchemeOfWork";
+import type { LessonReview } from "@/features/teaching-workspace/api/lessonReviews";
 import type { TeachingWorkspace } from "@/features/teaching-workspace/types";
 
 export type WeekRow = {
@@ -8,7 +9,9 @@ export type WeekRow = {
   /** The day the week starts, as "14 Sep"; null when the term has no dates. */
   startsOn: string | null;
   current: boolean;
-  lessons: { id: string; title: string }[];
+  /** How many things in the week's lessons wait for the teacher. */
+  waiting: number;
+  lessons: { id: string; title: string; waiting: string | null }[];
 };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -19,7 +22,8 @@ const dayAndMonth = (isoDate: string): string => {
 };
 
 /** The class's weeks in order, each with its lessons. */
-export function weekRows(scheme: TermClassSubject | undefined): WeekRow[] {
+export function weekRows(scheme: TermClassSubject | undefined, reviews: LessonReview[] = []): WeekRow[] {
+  const reviewOf = new Map(reviews.map((review) => [review.lesson_period_id, review]));
   return [...(scheme?.weeks ?? [])]
     .sort((a, b) => a.week_number - b.week_number)
     .map((week) => ({
@@ -28,13 +32,49 @@ export function weekRows(scheme: TermClassSubject | undefined): WeekRow[] {
       title: week.title,
       startsOn: week.starts_on ? dayAndMonth(week.starts_on) : null,
       current: week.week_number === scheme?.current_week_number,
+      waiting: week.lesson_periods.reduce((sum, period) => sum + waitingCount(reviewOf.get(period.id)), 0),
       lessons: [...week.lesson_periods]
         .sort((a, b) => a.period_number - b.period_number)
         .map((period) => ({
           id: period.id,
           title: period.subtopic_title ?? period.title ?? `Lesson ${period.period_number}`,
+          waiting: waitingText(reviewOf.get(period.id)),
         })),
     }));
+}
+
+const waitingCount = (review: LessonReview | undefined): number =>
+  review ? review.plans_to_approve + review.materials_to_review + review.notes_to_review : 0;
+
+const counted = (count: number, one: string, many: string): string | null =>
+  count === 0 ? null : `${count} ${count === 1 ? one : many}`;
+
+/** What waits in a lesson, as "Plan to approve · 2 notes to review"; null when nothing does. */
+export function waitingText(review: LessonReview | undefined): string | null {
+  if (!review) return null;
+  const parts = [
+    review.plans_to_approve > 0 ? "Plan to approve" : null,
+    counted(review.materials_to_review, "material to review", "materials to review"),
+    counted(review.notes_to_review, "note to review", "notes to review"),
+  ].filter((part): part is string => part !== null);
+  return parts.length > 0 ? parts.join(" · ") : null;
+}
+
+export type LessonToStart = { id: string; title: string; weekNumber: number };
+
+/** The first lesson with no plan at all, starting with this week and then the weeks in order. */
+export function lessonToStart(
+  weeks: WeekRow[],
+  lessonsWithoutApprovedPlan: Set<string>,
+  reviews: LessonReview[],
+): LessonToStart | null {
+  const drafted = new Set(reviews.filter((review) => review.plans_to_approve > 0).map((review) => review.lesson_period_id));
+  const ordered = [...weeks.filter((week) => week.current), ...weeks.filter((week) => !week.current)];
+  for (const week of ordered) {
+    const lesson = week.lessons.find((l) => lessonsWithoutApprovedPlan.has(l.id) && !drafted.has(l.id));
+    if (lesson) return { id: lesson.id, title: lesson.title, weekNumber: week.number };
+  }
+  return null;
 }
 
 export const lessonCountText = (count: number): string => `${count} ${count === 1 ? "lesson" : "lessons"}`;

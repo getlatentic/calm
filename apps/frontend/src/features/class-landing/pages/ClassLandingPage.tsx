@@ -4,6 +4,7 @@ import { TeacherAttentionPreview } from "@/features/experiments/components/Teach
 import { useSchemeOfWork } from "@/features/curriculum/hooks/useSchemeOfWork";
 import { usePendingPacks } from "@/features/pack-review/hooks/usePendingPacks";
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
+import { useLessonReviews } from "@/features/teaching-workspace/hooks/useLessonReviews";
 import { useWorkspaceLessons } from "@/features/teaching-workspace/hooks/useWorkspaceLessons";
 import { formatClassLabel } from "@/features/teaching-workspace/lib/labels";
 import { buttonClass } from "@/shared/components/ui/Button";
@@ -11,7 +12,7 @@ import { RightPanel, type NeedsItem } from "@/shared/components/workspace/RightP
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
 import { Link } from "@/shared/router";
 
-import { lessonCountText, termsOf, weekRows, type WeekRow } from "../lib/weeks";
+import { lessonCountText, lessonToStart, termsOf, weekRows, type WeekRow } from "../lib/weeks";
 
 function Chevron({ open }: { open: boolean }) {
   return (
@@ -42,6 +43,12 @@ function Week({ week, open, onToggle }: { week: WeekRow; open: boolean; onToggle
           {week.title}
           {week.current ? <span className="text-xs font-normal text-(--accent)">This week</span> : null}
         </span>
+        {week.waiting > 0 ? (
+          <span className="flex items-center gap-1.5 text-xs text-(--ink-2)">
+            <span aria-hidden="true" className="size-2 rounded-full bg-(--accent)" />
+            {week.waiting} waiting
+          </span>
+        ) : null}
         {week.startsOn ? <span className="text-xs text-(--ink-2)">{week.startsOn}</span> : null}
         <span className="text-xs text-(--ink-2)">{lessonCountText(week.lessons.length)}</span>
         <Chevron open={open} />
@@ -51,6 +58,7 @@ function Week({ week, open, onToggle }: { week: WeekRow; open: boolean; onToggle
           {week.lessons.map((lesson) => (
             <li key={lesson.id} className="flex items-center gap-4 border-t border-(--line) py-2.5 pl-20 pr-4">
               <span className="flex-1 text-sm text-(--ink)">{lesson.title}</span>
+              {lesson.waiting ? <span className="text-xs text-(--ink-2)">{lesson.waiting}</span> : null}
               <Link
                 href={`/research/teacher/lessons/${lesson.id}`}
                 className={buttonClass({ variant: "secondary", size: "sm" })}
@@ -70,13 +78,15 @@ export function ClassLandingPage() {
   const { workspaces, currentWorkspace, setWorkspace } = useTeachingWorkspace();
   const scheme = useSchemeOfWork(currentWorkspace?.term_class_subject_id);
   const lessons = useWorkspaceLessons(currentWorkspace?.id ?? null);
+  const { reviews } = useLessonReviews(currentWorkspace?.id ?? null);
   const packs = usePendingPacks();
   const [chosenWeek, setChosenWeek] = useState<string | null | undefined>(undefined);
 
   if (!currentWorkspace) {
     return <p className="px-8 py-6 text-sm text-(--ink-2)">You are not assigned to a class yet.</p>;
   }
-  const weeks = weekRows(scheme.data);
+  const weeks = weekRows(scheme.data, reviews);
+  const toStart = lessonToStart(weeks, new Set(lessons.todo.map((lesson) => lesson.lesson_period_id)), reviews);
   const thisWeek = weeks.find((week) => week.current);
   const openWeek = chosenWeek === undefined ? (thisWeek?.id ?? null) : chosenWeek;
   const goToThisWeek = () => {
@@ -149,6 +159,21 @@ export function ClassLandingPage() {
             <p className="text-sm text-(--ink-2)">Open a week, then open a lesson to start planning.</p>
           ) : null}
         </div>
+
+        {toStart ? (
+          <section className="flex items-center gap-4 border border-(--line) bg-(--surface) px-4 py-3">
+            <div className="flex flex-1 flex-col gap-0.5">
+              <span className="text-xs text-(--ink-2)">Start with · Wk {toStart.weekNumber}</span>
+              <span className="text-sm font-semibold text-(--ink)">{toStart.title}</span>
+            </div>
+            <Link
+              href={`/research/teacher/lessons/${toStart.id}`}
+              className={buttonClass({ variant: "primary", size: "sm" })}
+            >
+              Start planning
+            </Link>
+          </section>
+        ) : null}
 
         <TeacherAttentionPreview />
 
