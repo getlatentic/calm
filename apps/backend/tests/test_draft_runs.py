@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.content_engine.infrastructure.draft_runs import draft_runs
+from app.domains.content_engine.infrastructure.draft_runs import draft_runs, run_parts
 from app.domains.content_engine.infrastructure.models import ContentDraftRecord
 from app.domains.replay.models.generation_event import GenerationEvent
 
@@ -71,3 +71,17 @@ async def test_runs_are_the_submitted_drafts_saved_as_the_content_oldest_first(
 @pytest.mark.asyncio
 async def test_content_with_no_drafts_has_no_runs(db: AsyncSession) -> None:
     assert await draft_runs(db, "AT-none") == []
+
+
+@pytest.mark.asyncio
+async def test_run_parts_are_each_calls_parts_in_the_order_made(db: AsyncSession) -> None:
+    first = GenerationEvent(
+        kind="engine_content", model="m", correlation_id="DR-1", response={"parts": ["one"]}
+    )
+    second = GenerationEvent(
+        kind="engine_content", model="m", correlation_id="DR-1", response={"parts": ["two"]}
+    )
+    db.add_all([first, second])
+    await db.flush()
+
+    assert await run_parts(db, ["DR-1", "DR-none"]) == {"DR-1": [["one"], ["two"]], "DR-none": []}

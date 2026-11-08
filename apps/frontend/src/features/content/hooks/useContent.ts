@@ -13,7 +13,7 @@ import {
   getContent,
   getSpec,
   listApprovals,
-  listReplaySteps,
+  listReplayEvents,
   listContentTypes,
   listRevisions,
   reviseContent,
@@ -88,7 +88,7 @@ export function useContentRevisions(contentId: string) {
 export function useContentReplay(contentId: string) {
   return useQuery({
     queryKey: keys.replay(contentId),
-    queryFn: () => listReplaySteps(contentId),
+    queryFn: () => listReplayEvents(contentId),
   });
 }
 

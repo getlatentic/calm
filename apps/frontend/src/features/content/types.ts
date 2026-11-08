@@ -162,14 +162,8 @@ export type Approval = {
   approved_at: string;
 };
 
-/** One step in how content was made: the engine writing it, feedback, a revision, an approval. */
-export type ReplayStep = {
-  kind: "written" | "feedback" | "revised" | "approved";
-  at: string;
-  detail: string;
-  /** The engine run behind the step; its model calls play back from the replay log. */
-  run: { correlation_id: string; calls: number; seconds: number } | null;
-};
+/** One thing the chat showed while content was made: a message, the agent's text, or a tool call. */
+export type ReplayEvent = { kind: string; data: Record<string, unknown> };
 
 /** Where a piece of content came from. */
 export type Origin = "teacher" | "study_record" | "generated";
