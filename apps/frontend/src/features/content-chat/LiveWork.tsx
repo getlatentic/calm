@@ -24,18 +24,21 @@ function Elapsed() {
 
 /**
  * What an agent that is writing something does, drawn as a chat is, from the moment it starts.
- * `footer` says what the teacher can do meanwhile.
+ * `footer` says what the teacher can do meanwhile. A `stopped` agent is no longer at work: the
+ * panel keeps what it did, and `footer` says why it stopped.
  */
 export function LiveWork({
   events,
   title,
   footer,
+  stopped = false,
 }: {
   events: readonly ProgressLine[];
   title: string;
   footer: string;
+  stopped?: boolean;
 }) {
-  // This is shown only while the agent works, and the progress channel carries no status.
+  // The progress channel carries no status: an agent that has not stopped is at work.
   const transcript = useMemo(
     () => ({
       ...events.reduce(
@@ -43,26 +46,28 @@ export function LiveWork({
           reduce(state, { seq: event.id, kind: event.kind, data: event.data }),
         empty,
       ),
-      working: true,
+      working: !stopped,
     }),
-    [events],
+    [events, stopped],
   );
   return (
     <section
       aria-label="The agent at work"
-      className="flex max-h-[34rem] min-h-[18rem] flex-col border border-(--line) bg-(--surface)"
+      className="flex max-h-[30rem] min-h-[12rem] flex-col border border-(--line) bg-(--surface)"
     >
       <header className="flex items-center justify-between gap-3 border-b border-(--line) px-4 py-3">
         <div className="flex items-center gap-2.5">
           <span
             aria-hidden
-            className="h-2 w-2 animate-pulse rounded-full bg-(--accent)"
+            className={`h-2 w-2 rounded-full ${stopped ? "bg-(--danger)" : "animate-pulse bg-(--accent)"}`}
           />
           <h3 className="text-sm font-semibold text-(--ink)">{title}</h3>
         </div>
-        <span className="text-xs text-(--muted)">
-          <Elapsed />
-        </span>
+        {stopped ? null : (
+          <span className="text-xs text-(--muted)">
+            <Elapsed />
+          </span>
+        )}
       </header>
       <div className="flex min-h-0 flex-1 flex-col px-4 py-3">
         {events.length === 0 ? (
@@ -71,7 +76,9 @@ export function LiveWork({
           <ChatTranscript transcript={transcript} queued={[]} />
         )}
       </div>
-      <footer className="border-t border-(--line) px-4 py-2 text-xs text-(--muted)">
+      <footer
+        className={`border-t border-(--line) px-4 py-2 text-xs ${stopped ? "text-(--danger-ink)" : "text-(--muted)"}`}
+      >
         {footer}
       </footer>
     </section>

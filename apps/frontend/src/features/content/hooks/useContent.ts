@@ -140,12 +140,16 @@ export function useGenerateContent(
       }),
     onSuccess: refresh,
   });
+  const job = followed.job;
+  const stopped = job?.state === "failed" || job?.state === "cancelled";
   return {
     create: mutation.mutate,
     createAsync: mutation.mutateAsync,
     isPending: mutation.isPending || followed.running,
     isError: mutation.isError,
     error: mutation.error,
+    /** Why the latest attempt stopped, when it did; it stays until the next attempt. */
+    failure: stopped ? (job.error ?? `job_${job.state}`) : null,
   };
 }
 

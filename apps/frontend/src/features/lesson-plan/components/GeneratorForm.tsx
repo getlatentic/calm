@@ -22,9 +22,6 @@ interface GeneratorFormProps {
     topic: string;
     subtopic_title: string;
   } | null;
-  /** Whether a plan already exists. When true the generate button is demoted so
-   *  the downstream "Approve Plan" stays the sole primary action. */
-  hasPlan?: boolean;
 }
 
 /**
@@ -34,7 +31,6 @@ export const GeneratorForm = ({
   onGenerate,
   isGenerating,
   selectedSession,
-  hasPlan = false,
 }: GeneratorFormProps) => {
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -158,14 +154,9 @@ export const GeneratorForm = ({
           isLoading={isGenerating}
           disabled={!selectedSession}
           size="lg"
-          variant={hasPlan ? "outline" : "primary"}
           className="w-full xl:min-w-[16rem] xl:w-auto xl:shrink-0"
         >
-          {isGenerating
-            ? "Generating..."
-            : hasPlan
-              ? "Regenerate Plan"
-              : "Generate Lesson Plan"}
+          {isGenerating ? "Generating..." : "Generate Lesson Plan"}
         </Button>
       </form>
     </Card>
