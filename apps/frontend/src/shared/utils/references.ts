@@ -1,10 +1,19 @@
 export type ParsedReference = { label: string; recordId: string | null };
 
+/** A record id leads a reference as `ch09-b027: ` or `ch09-b030-i01: `. */
+const LEADING_ID = /^([a-z]{2,}\d+-[\w-]+):\s+(.*)$/i;
+
 /**
- * Splits a reference string like "Chapter 2: Highest common factor … (ch02-b005)"
- * into its human label and the trailing textbook record id (if present).
+ * Splits a reference into its human label and the textbook record id (if present). Two forms
+ * are read: "Chapter 2: Highest common factor (ch02-b005)", and the engine's
+ * "ch02-b005: Chapter 2: Highest common factor (exposition)", where the trailing bracket
+ * names the kind of passage and is dropped.
  */
 export function parseReference(ref: string): ParsedReference {
+  const leading = ref.match(LEADING_ID);
+  if (leading) {
+    return { label: leading[2].replace(/\s*\([^()]*\)\s*$/, "").trim(), recordId: leading[1] };
+  }
   const match = ref.match(/^(.*?)\s*\(([^()]+)\)\s*$/);
   if (match) return { label: match[1].trim(), recordId: match[2].trim() };
   return { label: ref.trim(), recordId: null };
