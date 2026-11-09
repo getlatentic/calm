@@ -8,6 +8,10 @@ export type StudySource = {
   learners: number;
   /** Whether this lesson's approved plan has every objective the marks were written against. */
   fits: boolean;
+  /** The evaluation lesson's approved lesson note, when it has one. */
+  lesson_note_id: string | null;
+  /** Whether that note has a section for every step of this lesson's plan. */
+  note_fits: boolean;
 };
 
 export type StudyObjectiveResult = {

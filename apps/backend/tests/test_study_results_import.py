@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import json
 import uuid
 
 import pytest
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
     LessonPlan,
@@ -305,3 +307,86 @@ async def test_a_source_whose_objectives_the_plan_has_is_marked_as_fitting(
     sources = await StudyResultsService().sources(db, target_period)
 
     assert [(s.plan_version_id, s.fits) for s in sources] == [(STUDY, True)]
+
+
+async def _with_note(
+    db: AsyncSession,
+    *,
+    plan_steps: list[str],
+    note_steps: list[str],
+    evaluation_steps: tuple[str, ...] = (),
+) -> None:
+    """The evaluation lesson has an approved note; the target's plan has these steps."""
+    await db.execute(
+        text("UPDATE plan_versions SET session_plan = :plan WHERE version_id = :version"),
+        {
+            "plan": json.dumps(
+                {
+                    "steps": [
+                        {
+                            "step_id": step,
+                            "step_kind": "evaluation" if step in evaluation_steps else "core",
+                        }
+                        for step in plan_steps
+                    ]
+                }
+            ),
+            "version": TARGET,
+        },
+    )
+    db.add(
+        Artefact(
+            artefact_id="AT-NOTE",
+            artefact_type="lesson_note",
+            scope="class_level",
+            plan_version_id=STUDY,
+            manifest={
+                "sections": [{"step_id": step, "body": f"Body of {step}"} for step in note_steps]
+            },
+            artefact_refs={},
+            version=1,
+            review_status="approved",
+        )
+    )
+    await db.flush()
+
+
+async def test_an_evaluation_lesson_offers_its_approved_note_when_it_covers_every_step(
+    db: AsyncSession,
+) -> None:
+    _, target_period, _ = await _seed(db)
+    await _with_note(db, plan_steps=["s1", "s2"], note_steps=["s1", "s2", "s3"])
+
+    source = (await StudyResultsService().sources(db, target_period))[0]
+
+    assert (source.lesson_note_id, source.note_fits) == ("AT-NOTE", True)
+
+
+async def test_an_evaluation_note_that_lacks_a_step_of_the_plan_is_marked_as_not_fitting(
+    db: AsyncSession,
+) -> None:
+    _, target_period, _ = await _seed(db)
+    await _with_note(db, plan_steps=["s1", "s2"], note_steps=["s1"])
+
+    source = (await StudyResultsService().sources(db, target_period))[0]
+
+    assert (source.lesson_note_id, source.note_fits) == ("AT-NOTE", False)
+
+
+async def test_only_the_evaluations_own_lessons_are_known_as_such(db: AsyncSession) -> None:
+    await _seed(db)
+    service = StudyResultsService()
+
+    assert await service.is_evaluation_lesson(db, STUDY) is True
+    assert await service.is_evaluation_lesson(db, TARGET) is False
+
+
+async def test_an_evaluation_step_needs_no_section_in_the_note_for_it_to_fit(
+    db: AsyncSession,
+) -> None:
+    _, target_period, _ = await _seed(db)
+    await _with_note(db, plan_steps=["s1", "s2"], note_steps=["s1"], evaluation_steps=("s2",))
+
+    source = (await StudyResultsService().sources(db, target_period))[0]
+
+    assert source.note_fits is True
