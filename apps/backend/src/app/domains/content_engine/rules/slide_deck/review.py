@@ -19,6 +19,7 @@ from app.domains.content_engine.rules.slide_deck.evaluation_drawings import (
 from app.domains.content_engine.rules.slide_deck.number_lines import number_line_issues
 from app.domains.content_engine.rules.slide_deck.opening import unopened_lesson
 from app.domains.content_engine.rules.slide_deck.pictures import unpictured_rounding
+from app.domains.content_engine.rules.slide_deck.placeholders import placeholder_drawings
 from app.domains.content_engine.rules.slide_deck.question_coverage import (
     note_questions,
     uncovered_questions,
@@ -136,6 +137,7 @@ def slide_deck_issues(
         *evaluation_slide_issues(draft, own_problems),
         *repeated_slides(draft),
         *repeated_drawings(draft),
+        *placeholder_drawings(draft),
         *repeated_measures(draft),
         *number_line_issues(draft),
     ]
