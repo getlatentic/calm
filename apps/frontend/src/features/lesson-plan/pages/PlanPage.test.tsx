@@ -38,6 +38,9 @@ vi.mock("../components/PlanDocument", () => ({
 vi.mock("../components/MakeMaterials", () => ({
   MakeMaterials: () => <p>Make the class materials</p>,
 }));
+vi.mock("../components/MaterialsAtWork", () => ({
+  MaterialsAtWork: () => <p>The agent at work</p>,
+}));
 vi.mock("../components/WithdrawApproval", () => ({
   WithdrawApproval: ({
     onWithdraw,
@@ -124,6 +127,7 @@ it("says an approved plan is approved, offers the class materials, and opens on 
     screen.getByText("Approved 2026-11-04. The class materials are unlocked."),
   ).toBeTruthy();
   expect(screen.getByText("Make the class materials")).toBeTruthy();
+  expect(screen.getByText("The agent at work")).toBeTruthy();
   expect(screen.getByText("The agent's chat")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
 });

@@ -10,5 +10,7 @@ it("says the requirements are met when none is unmet", () => {
 });
 
 it("lists each unmet requirement as something to look at", () => {
-  expect(planChecks(["A step has no activity."])).toEqual([{ text: "A step has no activity.", status: "needsYou" }]);
+  expect(planChecks(["A step has no activity."])).toEqual([
+    { text: "A step has no activity.", status: "needsYou" },
+  ]);
 });

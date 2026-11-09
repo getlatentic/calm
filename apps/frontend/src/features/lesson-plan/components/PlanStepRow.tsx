@@ -1,9 +1,13 @@
 import { ContentBlockRenderer } from "@/shared/components/renderer/ContentBlockRenderer";
 import { ExplanationBlock } from "@/shared/components/renderer/ExplanationBlock";
 import { RichText } from "@/shared/components/renderer/RichText";
-import type { ContentBlock, LessonStepStructured } from "@/shared/types/lesson-schema";
+import type {
+  ContentBlock,
+  LessonStepStructured,
+} from "@/shared/types/lesson-schema";
 
-const OVERLINE = "text-[11px] font-semibold uppercase tracking-[0.12em] text-(--faint)";
+const OVERLINE =
+  "text-[11px] font-semibold uppercase tracking-[0.12em] text-(--faint)";
 
 function Activities({ label, items }: { label: string; items: string[] }) {
   return (
@@ -28,16 +32,26 @@ function Activities({ label, items }: { label: string; items: string[] }) {
 /** One step: its title and length, what the teacher does beside what the students do, and its content on request. */
 export function PlanStepRow({ step }: { step: LessonStepStructured }) {
   const minutes = step.duration_minutes ?? step.estimated_minutes;
-  const teacher = step.activities?.filter((a) => a.who === "teacher").map((a) => a.what) ?? [];
-  const students = step.activities?.filter((a) => a.who === "student").map((a) => a.what) ?? [];
+  const teacher =
+    step.activities?.filter((a) => a.who === "teacher").map((a) => a.what) ??
+    [];
+  const students =
+    step.activities?.filter((a) => a.who === "student").map((a) => a.what) ??
+    [];
   const narrative = step.content?.trim();
   const blocks = step.blocks ?? [];
 
   return (
-    <section id={`step-${step.step_id}`} data-step-id={step.step_id} className="flex flex-col gap-4 py-6">
+    <section
+      id={`step-${step.step_id}`}
+      data-step-id={step.step_id}
+      className="flex flex-col gap-4 py-6"
+    >
       <header className="flex items-baseline justify-between gap-4">
         <h3 className="text-base font-semibold text-(--ink)">{step.title}</h3>
-        {minutes != null ? <span className="text-xs text-(--faint)">{minutes} min</span> : null}
+        {minutes != null ? (
+          <span className="text-xs text-(--faint)">{minutes} min</span>
+        ) : null}
       </header>
       <div className="grid gap-6 sm:grid-cols-2">
         <Activities label="Teacher" items={teacher} />
@@ -50,7 +64,13 @@ export function PlanStepRow({ step }: { step: LessonStepStructured }) {
           </summary>
           <div className="mt-3 flex flex-col gap-3 border-l-2 border-(--line) pl-4">
             {narrative ? (
-              <ExplanationBlock block={{ id: `${step.step_id}-content`, type: "explanation", content: narrative }} />
+              <ExplanationBlock
+                block={{
+                  id: `${step.step_id}-content`,
+                  type: "explanation",
+                  content: narrative,
+                }}
+              />
             ) : null}
             {blocks.map((block: ContentBlock, at: number) => (
               <div key={block.id || `block-${at}`} data-block-id={block.id}>

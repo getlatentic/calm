@@ -8,12 +8,16 @@ import type {
 
 const fieldClass =
   "w-full border border-(--line-2) bg-(--surface) px-3 py-2 text-sm text-(--ink) outline-none focus:border-(--accent)";
-const labelClass = "text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)";
+const labelClass =
+  "text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)";
 
 const KC_TYPES: { value: KcType; label: string }[] = [
   { value: "concept", label: "Concept (definition / idea)" },
   { value: "procedure", label: "Procedure (step-by-step method)" },
-  { value: "representation", label: "Representation (diagram / number line / table)" },
+  {
+    value: "representation",
+    label: "Representation (diagram / number line / table)",
+  },
 ];
 
 /**
@@ -35,13 +39,16 @@ export function ManualObjectiveCard({
   onChange: (next: ObjectiveDraft) => void;
   onRemove: () => void;
 }) {
-  const patch = (next: Partial<ObjectiveDraft>) => onChange({ ...objective, ...next });
+  const patch = (next: Partial<ObjectiveDraft>) =>
+    onChange({ ...objective, ...next });
   const needsWorkedExample = objective.kcType !== "concept";
 
   return (
     <div className="space-y-4 border border-(--line-2) bg-(--surface) p-4">
       <div className="flex items-center justify-between border-b border-(--line) pb-2">
-        <p className="text-sm font-semibold text-(--ink)">Objective {index + 1}</p>
+        <p className="text-sm font-semibold text-(--ink)">
+          Objective {index + 1}
+        </p>
         <button
           type="button"
           onClick={onRemove}
@@ -56,11 +63,16 @@ export function ManualObjectiveCard({
         <select
           className={fieldClass}
           value={objective.curriculumObjectiveId}
-          onChange={(event) => patch({ curriculumObjectiveId: event.target.value })}
+          onChange={(event) =>
+            patch({ curriculumObjectiveId: event.target.value })
+          }
         >
           <option value="">— map to a curriculum objective —</option>
           {curriculumOptions.map((option) => (
-            <option key={option.curriculum_objective_id} value={option.curriculum_objective_id}>
+            <option
+              key={option.curriculum_objective_id}
+              value={option.curriculum_objective_id}
+            >
               {option.objective_order}. {option.objective_text}
             </option>
           ))}
@@ -68,7 +80,9 @@ export function ManualObjectiveCard({
       </label>
 
       <label className="block space-y-1">
-        <span className={labelClass}>Objective — what the learner will be able to do</span>
+        <span className={labelClass}>
+          Objective — what the learner will be able to do
+        </span>
         <textarea
           rows={2}
           className={fieldClass}
@@ -83,7 +97,9 @@ export function ManualObjectiveCard({
           <select
             className={fieldClass}
             value={objective.kcType}
-            onChange={(event) => patch({ kcType: event.target.value as KcType })}
+            onChange={(event) =>
+              patch({ kcType: event.target.value as KcType })
+            }
           >
             {KC_TYPES.map((kc) => (
               <option key={kc.value} value={kc.value}>
@@ -121,7 +137,9 @@ export function ManualObjectiveCard({
           <span className={labelClass}>Practice question</span>
           <RichContentEditor
             value={objective.practice.question}
-            onChange={(text) => patch({ practice: { ...objective.practice, question: text } })}
+            onChange={(text) =>
+              patch({ practice: { ...objective.practice, question: text } })
+            }
             rows={2}
           />
         </div>
@@ -129,7 +147,9 @@ export function ManualObjectiveCard({
           <span className={labelClass}>Practice answer</span>
           <RichContentEditor
             value={objective.practice.answer}
-            onChange={(text) => patch({ practice: { ...objective.practice, answer: text } })}
+            onChange={(text) =>
+              patch({ practice: { ...objective.practice, answer: text } })
+            }
             rows={2}
           />
         </div>
@@ -146,13 +166,18 @@ function WorkedExampleEditor({
   onChange: (next: ObjectiveDraft) => void;
 }) {
   const { workedExample } = objective;
-  const labelClassLocal = "text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)";
+  const labelClassLocal =
+    "text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)";
   const patchWorked = (next: Partial<ObjectiveDraft["workedExample"]>) =>
     onChange({ ...objective, workedExample: { ...workedExample, ...next } });
-  const setStep = (stepIndex: number, key: "label" | "content", value: string) =>
+  const setStep = (
+    stepIndex: number,
+    key: "label" | "content",
+    value: string,
+  ) =>
     patchWorked({
       steps: workedExample.steps.map((step, i) =>
-        i === stepIndex ? { ...step, [key]: value } : step
+        i === stepIndex ? { ...step, [key]: value } : step,
       ),
     });
 
@@ -166,18 +191,25 @@ function WorkedExampleEditor({
         placeholder="Problem statement"
       />
       {workedExample.steps.map((step, stepIndex) => (
-        <div key={stepIndex} className="space-y-1 border-l-2 border-(--line) pl-3">
+        <div
+          key={stepIndex}
+          className="space-y-1 border-l-2 border-(--line) pl-3"
+        >
           <div className="flex items-center justify-between">
             <input
               className="max-w-[140px] border border-(--line-2) bg-(--surface) px-2 py-1 text-xs text-(--ink)"
               value={step.label}
-              onChange={(event) => setStep(stepIndex, "label", event.target.value)}
+              onChange={(event) =>
+                setStep(stepIndex, "label", event.target.value)
+              }
               placeholder="Step 1"
             />
             <button
               type="button"
               onClick={() =>
-                patchWorked({ steps: workedExample.steps.filter((_, i) => i !== stepIndex) })
+                patchWorked({
+                  steps: workedExample.steps.filter((_, i) => i !== stepIndex),
+                })
               }
               className="text-xs text-(--muted) hover:text-(--danger)"
             >

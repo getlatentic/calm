@@ -113,7 +113,8 @@ export function SessionPlanView({
 
       <section aria-label="Steps" className="space-y-3">
         <h3 className="text-base font-semibold text-(--ink)">
-          Steps <span className="font-normal text-(--faint)">· {steps.length}</span>
+          Steps{" "}
+          <span className="font-normal text-(--faint)">· {steps.length}</span>
         </h3>
         {steps.map((step, index) => (
           <PlanStepCard key={step.step_id} step={step} index={index} />
@@ -145,7 +146,9 @@ function ListSection({
             className="text-sm text-(--ink-2) flex gap-2"
           >
             <span className="text-(--faint) shrink-0">&#8226;</span>
-            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{item}</span>
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+              {item}
+            </span>
           </li>
         ))}
       </ul>
@@ -184,11 +187,18 @@ function PlanContext({ sessionPlan }: { sessionPlan: SessionPlanData }) {
   const references = sessionPlan.references ?? [];
   if (!entry.length && !materials.length && !references.length) return null;
   return (
-    <section aria-label="Basis for the plan" className="rounded-xl border border-(--line) bg-white p-4">
+    <section
+      aria-label="Basis for the plan"
+      className="rounded-xl border border-(--line) bg-white p-4"
+    >
       <div className="space-y-4">
         <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-          {entry.length ? <ListSection label="Students already know" items={entry} /> : null}
-          {materials.length ? <ListSection label="Materials" items={materials} /> : null}
+          {entry.length ? (
+            <ListSection label="Students already know" items={entry} />
+          ) : null}
+          {materials.length ? (
+            <ListSection label="Materials" items={materials} />
+          ) : null}
         </div>
         {references.length ? (
           <div>

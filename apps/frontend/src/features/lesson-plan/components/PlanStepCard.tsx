@@ -1,7 +1,10 @@
 import { ContentBlockRenderer } from "@/shared/components/renderer/ContentBlockRenderer";
 import { ExplanationBlock } from "@/shared/components/renderer/ExplanationBlock";
 import { RichText } from "@/shared/components/renderer/RichText";
-import { ContentBlock, LessonStepStructured } from "@/shared/types/lesson-schema";
+import {
+  ContentBlock,
+  LessonStepStructured,
+} from "@/shared/types/lesson-schema";
 
 /** Renders a single instructional step with its metadata and content blocks. */
 export function PlanStepCard({
@@ -13,17 +16,17 @@ export function PlanStepCard({
 }) {
   const blocks = step.blocks ?? [];
   const minutes = step.duration_minutes ?? step.estimated_minutes;
-  const badgeLabel =
-    step.instructional_type ??
-    step.step_kind ??
-    step.type;
+  const badgeLabel = step.instructional_type ?? step.step_kind ?? step.type;
   // Rendered as the NERDC form prints them — two columns — while the underlying
   // `activities` list keeps the order the step actually runs in.
   const teacherActivities =
-    step.activities?.filter((a) => a.who === "teacher").map((a) => a.what) ?? [];
+    step.activities?.filter((a) => a.who === "teacher").map((a) => a.what) ??
+    [];
   const studentActivities =
-    step.activities?.filter((a) => a.who === "student").map((a) => a.what) ?? [];
-  const hasActivities = teacherActivities.length > 0 || studentActivities.length > 0;
+    step.activities?.filter((a) => a.who === "student").map((a) => a.what) ??
+    [];
+  const hasActivities =
+    teacherActivities.length > 0 || studentActivities.length > 0;
   const hasBlocks = blocks.length > 0;
   const stepContent = step.content?.trim();
 
@@ -53,12 +56,18 @@ export function PlanStepCard({
         <div className="grid sm:grid-cols-2 gap-0 border-b border-(--line)">
           {teacherActivities.length ? (
             <div className="p-3 border-r border-(--line)">
-              <ActivityList label="Teacher Activities" activities={teacherActivities} />
+              <ActivityList
+                label="Teacher Activities"
+                activities={teacherActivities}
+              />
             </div>
           ) : null}
           {studentActivities.length ? (
             <div className="p-3">
-              <ActivityList label="Student Activities" activities={studentActivities} />
+              <ActivityList
+                label="Student Activities"
+                activities={studentActivities}
+              />
             </div>
           ) : null}
         </div>
@@ -69,7 +78,11 @@ export function PlanStepCard({
       {stepContent ? (
         <div className="p-4 border-b border-(--line)">
           <ExplanationBlock
-            block={{ id: `${step.step_id}-content`, type: "explanation", content: stepContent }}
+            block={{
+              id: `${step.step_id}-content`,
+              type: "explanation",
+              content: stepContent,
+            }}
           />
         </div>
       ) : null}
@@ -89,7 +102,13 @@ export function PlanStepCard({
 }
 
 /** One column of a step's activities; each activity is markdown with maths. */
-function ActivityList({ label, activities }: { label: string; activities: string[] }) {
+function ActivityList({
+  label,
+  activities,
+}: {
+  label: string;
+  activities: string[];
+}) {
   return (
     <>
       <p className="text-[10px] font-bold text-(--faint) uppercase tracking-wider mb-1">

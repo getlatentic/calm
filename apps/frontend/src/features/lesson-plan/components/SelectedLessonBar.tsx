@@ -39,14 +39,18 @@ export function SelectedLessonBar({
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--faint)">
                 {session.term} · Week {session.week} · {session.topic}
               </p>
-              <p className="font-semibold text-(--ink)">{session.subtopic_title}</p>
+              <p className="font-semibold text-(--ink)">
+                {session.subtopic_title}
+              </p>
             </>
           ) : (
             <>
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--faint)">
                 No lesson selected
               </p>
-              <p className="font-semibold text-(--ink)">Choose a lesson to begin</p>
+              <p className="font-semibold text-(--ink)">
+                Choose a lesson to begin
+              </p>
             </>
           )}
         </div>

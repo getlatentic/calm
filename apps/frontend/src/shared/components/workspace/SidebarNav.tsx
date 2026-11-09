@@ -16,7 +16,8 @@ export type SidebarItem = {
 
 export type SidebarGroup = { heading?: string; items: SidebarItem[] };
 
-const ROW = "flex w-full items-center justify-between gap-3 border-l-2 px-4 py-2 text-left text-sm";
+const ROW =
+  "flex w-full items-center justify-between gap-3 border-l-2 px-4 py-2 text-left text-sm";
 
 function Row({ item }: { item: SidebarItem }) {
   const tone = item.active
@@ -27,7 +28,12 @@ function Row({ item }: { item: SidebarItem }) {
   const trailing =
     item.count || item.waiting ? (
       <span className="flex items-center gap-2 text-xs text-(--faint)">
-        {item.waiting ? <span aria-hidden="true" className="size-2 rounded-full bg-(--accent)" /> : null}
+        {item.waiting ? (
+          <span
+            aria-hidden="true"
+            className="size-2 rounded-full bg-(--accent)"
+          />
+        ) : null}
         {item.count ? item.count : null}
       </span>
     ) : null;
@@ -42,7 +48,11 @@ function Row({ item }: { item: SidebarItem }) {
   }
   if (item.href) {
     return (
-      <Link href={item.href} aria-current={item.active ? "page" : undefined} className={`${ROW} ${tone}`}>
+      <Link
+        href={item.href}
+        aria-current={item.active ? "page" : undefined}
+        className={`${ROW} ${tone}`}
+      >
         {item.label}
         {trailing}
       </Link>
@@ -57,7 +67,13 @@ function Row({ item }: { item: SidebarItem }) {
 }
 
 /** The sidebar's navigation: groups of rows, no status marks, one selected row. */
-export function SidebarNav({ groups, label }: { groups: SidebarGroup[]; label: string }) {
+export function SidebarNav({
+  groups,
+  label,
+}: {
+  groups: SidebarGroup[];
+  label: string;
+}) {
   return (
     <nav aria-label={label} className="flex flex-col gap-4">
       {groups.map((group, index) => (

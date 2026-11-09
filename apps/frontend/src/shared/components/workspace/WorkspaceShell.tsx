@@ -25,10 +25,16 @@ export function WorkspaceShell({
         {sidebar ? (
           <aside className="flex w-full shrink-0 flex-col border-b border-(--line) bg-(--sunken) md:w-[220px] md:border-b-0 md:border-r">
             <div className="min-h-0 flex-1 overflow-y-auto py-3">{sidebar}</div>
-            {sidebarFooter ? <div className="shrink-0 border-t border-(--line)">{sidebarFooter}</div> : null}
+            {sidebarFooter ? (
+              <div className="shrink-0 border-t border-(--line)">
+                {sidebarFooter}
+              </div>
+            ) : null}
           </aside>
         ) : null}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">{children}</div>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+          {children}
+        </div>
       </div>
     </div>
   );

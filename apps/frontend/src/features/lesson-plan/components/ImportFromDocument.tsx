@@ -6,7 +6,11 @@ import { runJob } from "@/shared/api/jobs";
 import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
 
-import { ImportedPlan, READABLE_DOCUMENTS, importPlanFromDocument } from "../api/importPlan";
+import {
+  ImportedPlan,
+  READABLE_DOCUMENTS,
+  importPlanFromDocument,
+} from "../api/importPlan";
 
 const fieldClass =
   "w-full rounded-lg border border-(--line) bg-(--surface) px-3 py-2 text-sm text-(--ink)";
@@ -29,7 +33,11 @@ export function ImportFromDocument({
   const importing = useMutation({
     mutationFn: () =>
       runJob<ImportedPlan>(() =>
-        importPlanFromDocument(sessionId, { text: text.trim() || undefined, file: file ?? undefined }, experimentId)
+        importPlanFromDocument(
+          sessionId,
+          { text: text.trim() || undefined, file: file ?? undefined },
+          experimentId,
+        ),
       ),
     onSuccess: onImported,
   });
@@ -42,9 +50,10 @@ export function ImportFromDocument({
           Import from a document
         </p>
         <p className="text-sm text-(--ink-2)">
-          Paste the teacher&apos;s plan or send the file ({READABLE_DOCUMENTS.replaceAll(",", ", ")}
-          ). The app writes it into this lesson&apos;s plan in the teacher&apos;s words, as a draft
-          for review.
+          Paste the teacher&apos;s plan or send the file (
+          {READABLE_DOCUMENTS.replaceAll(",", ", ")}
+          ). The app writes it into this lesson&apos;s plan in the
+          teacher&apos;s words, as a draft for review.
         </p>
       </div>
       <textarea
@@ -72,7 +81,9 @@ export function ImportFromDocument({
           {importing.isPending ? "Writing the plan…" : "Import the plan"}
         </Button>
         {importing.isPending ? (
-          <span className="text-xs text-(--muted)">This takes a minute or two.</span>
+          <span className="text-xs text-(--muted)">
+            This takes a minute or two.
+          </span>
         ) : null}
         {importing.isError ? (
           <span className="text-xs text-(--danger-ink)">

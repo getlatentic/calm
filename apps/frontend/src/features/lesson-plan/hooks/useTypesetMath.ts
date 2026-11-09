@@ -51,7 +51,10 @@ function loadMathJax(onReady: () => void): () => void {
 }
 
 /** Typesets the maths inside `container` whenever `content` changes. */
-export function useTypesetMath(container: RefObject<HTMLElement | null>, content: unknown): void {
+export function useTypesetMath(
+  container: RefObject<HTMLElement | null>,
+  content: unknown,
+): void {
   const [ready, setReady] = useState(false);
 
   useEffect(() => loadMathJax(() => setReady(true)), []);

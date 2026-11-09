@@ -6,12 +6,23 @@ import { usePlanVersion } from "../hooks/usePlanVersion";
 import type { PlanGenerationResponse } from "../hooks/usePlanGenerator";
 import { useSessionPlans } from "../hooks/useSessionPlans";
 import { diffPlans } from "../lib/planDiff";
-import { sourceLabel, statusWord, versionsOfPlan, type NumberedVersion } from "../lib/planVersions";
+import {
+  sourceLabel,
+  statusWord,
+  versionsOfPlan,
+  type NumberedVersion,
+} from "../lib/planVersions";
 import { PlanDiffView } from "./PlanDiffView";
 import type { SessionPlanData } from "./SessionPlanView";
 
 /** What one version changed, against the version before it. */
-function WhatChanged({ version, before }: { version: NumberedVersion; before: NumberedVersion }) {
+function WhatChanged({
+  version,
+  before,
+}: {
+  version: NumberedVersion;
+  before: NumberedVersion;
+}) {
   const after = usePlanVersion(version.version_id);
   const was = usePlanVersion(before.version_id);
   if (!after.data || !was.data) {
@@ -23,7 +34,10 @@ function WhatChanged({ version, before }: { version: NumberedVersion; before: Nu
         Version {before.number} to version {version.number}
       </p>
       <PlanDiffView
-        diff={diffPlans(was.data.session_plan as SessionPlanData, after.data.session_plan as SessionPlanData)}
+        diff={diffPlans(
+          was.data.session_plan as SessionPlanData,
+          after.data.session_plan as SessionPlanData,
+        )}
       />
     </div>
   );
@@ -42,7 +56,10 @@ export function PlanHistory({ plan }: { plan: PlanGenerationResponse }) {
   return (
     <details className="text-sm">
       <summary className="cursor-pointer text-base font-semibold text-(--ink)">
-        History <span className="text-sm font-normal text-(--ink-2)">· {versions.length} versions</span>
+        History{" "}
+        <span className="text-sm font-normal text-(--ink-2)">
+          · {versions.length} versions
+        </span>
       </summary>
       <ul className="mt-3 border border-(--line) bg-(--surface)">
         {[...versions].reverse().map((version) => (
@@ -56,7 +73,11 @@ export function PlanHistory({ plan }: { plan: PlanGenerationResponse }) {
                 {version.version_id === plan.version_id ? " · current" : ""}
               </span>
               <span className="text-xs text-(--ink-2)">
-                {[sourceLabel(version.source_type), statusWord(version.status), version.created_at.slice(0, 10)]
+                {[
+                  sourceLabel(version.source_type),
+                  statusWord(version.status),
+                  version.created_at.slice(0, 10),
+                ]
                   .filter(Boolean)
                   .join(" · ")}
               </span>
@@ -65,7 +86,9 @@ export function PlanHistory({ plan }: { plan: PlanGenerationResponse }) {
               <Button
                 size="sm"
                 variant="secondary"
-                onClick={() => setShown(shown === version.number ? null : version.number)}
+                onClick={() =>
+                  setShown(shown === version.number ? null : version.number)
+                }
               >
                 {shown === version.number ? "Hide changes" : "What changed"}
               </Button>

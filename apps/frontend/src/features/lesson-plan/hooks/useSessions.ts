@@ -35,10 +35,10 @@ export const useSessions = ({
     queryFn: () =>
       apiFetch<SessionSummary[]>(
         `/curriculum/sessions?subject=${encodeURIComponent(
-          subject
+          subject,
         )}&track=${track}&grade=${encodeURIComponent(
-          grade
-        )}&term=${encodeURIComponent(term)}&week=${week}`
+          grade,
+        )}&term=${encodeURIComponent(term)}&week=${week}`,
       ),
   });
 };

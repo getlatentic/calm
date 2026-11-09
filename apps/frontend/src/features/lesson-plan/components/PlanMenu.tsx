@@ -10,7 +10,8 @@ export function PlanMenu({ items }: { items: PlanMenuItem[] }) {
   useEffect(() => {
     if (!open) return;
     const away = (event: MouseEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
+      if (ref.current && !ref.current.contains(event.target as Node))
+        setOpen(false);
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
@@ -37,7 +38,10 @@ export function PlanMenu({ items }: { items: PlanMenuItem[] }) {
         ···
       </button>
       {open ? (
-        <div role="menu" className="absolute right-0 top-[calc(100%+4px)] z-20 w-56 border border-(--line) bg-(--surface)">
+        <div
+          role="menu"
+          className="absolute right-0 top-[calc(100%+4px)] z-20 w-56 border border-(--line) bg-(--surface)"
+        >
           {items.map((item) => (
             <button
               key={item.label}

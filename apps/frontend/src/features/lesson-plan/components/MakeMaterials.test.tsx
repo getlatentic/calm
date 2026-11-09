@@ -81,19 +81,6 @@ it("asks for the material from that plan version", () => {
   expect(state.create).toHaveBeenCalledWith({});
 });
 
-it("shows the agent at work while a material is being made", () => {
-  state.pending = true;
-  render(
-    <MemoryRouter>
-      <MakeMaterials planVersionId="LPV-1" />
-    </MemoryRouter>,
-  );
-
-  expect(
-    screen.getAllByText("The agent is writing the lesson note").length,
-  ).toBe(1);
-});
-
 it("offers a way into a material once it is made", () => {
   state.content = [
     {

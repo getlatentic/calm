@@ -1,5 +1,9 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
+import {
+  PANEL_COLUMN_CLASS,
+  PanelSlotContext,
+} from "@/shared/components/workspace/WorkspacePage";
 import { WorkspaceShell } from "@/shared/components/workspace/WorkspaceShell";
 import { Link } from "@/shared/router";
 
@@ -19,6 +23,7 @@ export function TeacherShell({
   userMenu: ReactNode;
   children: ReactNode;
 }) {
+  const [panelColumn, setPanelColumn] = useState<HTMLElement | null>(null);
   return (
     <WorkspaceShell
       top={
@@ -36,7 +41,18 @@ export function TeacherShell({
       sidebarFooter={userMenu}
     >
       {fillsFrame ? (
-        children
+        <PanelSlotContext.Provider value={panelColumn}>
+          <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+              {children}
+            </div>
+            <aside
+              ref={setPanelColumn}
+              aria-label="Needs you and agent"
+              className={PANEL_COLUMN_CLASS}
+            />
+          </div>
+        </PanelSlotContext.Provider>
       ) : (
         <div className="mx-auto w-full max-w-[1200px] px-6 py-5">
           {children}

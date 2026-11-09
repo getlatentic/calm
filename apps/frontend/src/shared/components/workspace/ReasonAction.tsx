@@ -34,7 +34,10 @@ export function ReasonAction({
   }
   return (
     <div className="w-full space-y-2">
-      <label htmlFor="decision-reason" className="text-sm font-semibold text-(--ink)">
+      <label
+        htmlFor="decision-reason"
+        className="text-sm font-semibold text-(--ink)"
+      >
         Why? Your reason is kept with it.
       </label>
       <textarea

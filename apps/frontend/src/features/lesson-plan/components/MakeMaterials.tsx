@@ -1,6 +1,3 @@
-import { LiveWork } from "@/features/content-chat/LiveWork";
-import { failureLine } from "@/features/content/failure";
-import { useGenerationProgress } from "@/features/content/hooks/useGenerationProgress";
 import {
   useContentTypes,
   useGenerateContent,
@@ -12,10 +9,7 @@ import { materialsToMake } from "@/features/lesson-home/lib/lessonHome";
 import { Button, buttonClass } from "@/shared/components/ui/Button";
 import { Link } from "@/shared/router";
 
-/**
- * One material to make: its button, then the agent at work while it writes, then a way in once it
- * exists. The job runs on the server, so coming back to the page finds it still going.
- */
+/** One material to make: its button, or a way into it once it exists. The agent's work is in its tab. */
 function MaterialMaker({
   info,
   planVersionId,
@@ -28,64 +22,35 @@ function MaterialMaker({
     useLessonContent(planVersionId).data ?? [],
     info.type,
   );
-  const failure = generate.failure ?? (generate.isError ? "refused" : null);
-  const stopped = !generate.isPending && failure !== null;
-  const progress = useGenerationProgress(
-    planVersionId,
-    info.type,
-    generate.isPending,
-    stopped,
-  );
+  const stopped =
+    !generate.isPending && (generate.failure !== null || generate.isError);
   const label = info.label.toLowerCase();
 
+  if (made && !generate.isPending) {
+    return (
+      <Link
+        href={`/research/teacher/content/${made.id}`}
+        className={buttonClass({ variant: "outline", size: "sm" })}
+      >
+        {made.review_status === "approved"
+          ? `Open ${label}`
+          : `Review ${label}`}
+      </Link>
+    );
+  }
   return (
-    <>
-      {made && !generate.isPending ? (
-        <Link
-          href={`/research/teacher/content/${made.id}`}
-          className={buttonClass({ variant: "outline", size: "sm" })}
-        >
-          {made.review_status === "approved"
-            ? `Open ${label}`
-            : `Review ${label}`}
-        </Link>
-      ) : (
-        <Button
-          size="sm"
-          variant="secondary"
-          isLoading={generate.isPending}
-          onClick={() => generate.create({})}
-        >
-          {generate.isPending
-            ? "Creating…"
-            : stopped
-              ? `Try ${label} again`
-              : `Create ${label}`}
-        </Button>
-      )}
-      {generate.isPending || (stopped && progress.length > 0) ? (
-        <div className="order-last w-full">
-          <LiveWork
-            events={progress}
-            stopped={stopped}
-            title={
-              stopped
-                ? `The agent could not finish the ${label}`
-                : `The agent is writing the ${label}`
-            }
-            footer={
-              stopped
-                ? failureLine(failure ?? "refused")
-                : "It takes a few minutes. You can leave this page; the lesson page shows it when it is made."
-            }
-          />
-        </div>
-      ) : stopped ? (
-        <p className="order-last w-full text-xs text-(--danger-ink)">
-          {failureLine(failure ?? "refused")}
-        </p>
-      ) : null}
-    </>
+    <Button
+      size="sm"
+      variant="secondary"
+      isLoading={generate.isPending}
+      onClick={() => generate.create({})}
+    >
+      {generate.isPending
+        ? "Creating…"
+        : stopped
+          ? `Try ${label} again`
+          : `Create ${label}`}
+    </Button>
   );
 }
 

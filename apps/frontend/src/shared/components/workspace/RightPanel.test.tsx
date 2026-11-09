@@ -7,7 +7,11 @@ import { RightPanel } from "./RightPanel";
 afterEach(cleanup);
 
 const ITEMS = [
-  { id: "a", title: "Approve the plan?", actions: <button type="button">Approve</button> },
+  {
+    id: "a",
+    title: "Approve the plan?",
+    actions: <button type="button">Approve</button>,
+  },
   { id: "b", title: "Class test" },
 ];
 
@@ -19,16 +23,29 @@ it("opens on the agent unless the page is a decision", () => {
 });
 
 it("opens on needs-you for a decision page and counts what is waiting", () => {
-  render(<RightPanel needs={ITEMS} agent={<p>Ask me anything</p>} defaultTab="needs" />);
+  render(
+    <RightPanel
+      needs={ITEMS}
+      agent={<p>Ask me anything</p>}
+      defaultTab="needs"
+    />,
+  );
 
-  expect(screen.getByRole("tab", { name: "Needs you · 2" }).getAttribute("aria-selected")).toBe("true");
+  expect(
+    screen
+      .getByRole("tab", { name: "Needs you · 2" })
+      .getAttribute("aria-selected"),
+  ).toBe("true");
   expect(screen.getByRole("button", { name: "Approve" })).toBeTruthy();
 });
 
 it("keeps both tabs, in the same order, when nothing is waiting", () => {
   render(<RightPanel needs={[]} agent={<p>Chat</p>} defaultTab="needs" />);
 
-  expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Needs you", "Agent"]);
+  expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+    "Needs you",
+    "Agent",
+  ]);
   expect(screen.getByText("Nothing is waiting for you here.")).toBeTruthy();
 });
 

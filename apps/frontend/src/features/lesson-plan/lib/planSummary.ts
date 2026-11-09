@@ -9,7 +9,8 @@ export type TimelineSegment = {
   share: number;
 };
 
-const minutesOf = (step: LessonStepStructured): number | null => step.duration_minutes ?? step.estimated_minutes ?? null;
+const minutesOf = (step: LessonStepStructured): number | null =>
+  step.duration_minutes ?? step.estimated_minutes ?? null;
 
 export const totalMinutes = (steps: LessonStepStructured[]): number =>
   steps.reduce((sum, step) => sum + (minutesOf(step) ?? 0), 0);
@@ -22,7 +23,8 @@ export function timelineOf(steps: LessonStepStructured[]): TimelineSegment[] {
     number: at + 1,
     title: step.title,
     minutes: minutesOf(step),
-    share: total > 0 ? ((minutesOf(step) ?? 0) / total) * 100 : 100 / steps.length,
+    share:
+      total > 0 ? ((minutesOf(step) ?? 0) / total) * 100 : 100 / steps.length,
   }));
 }
 
@@ -34,7 +36,12 @@ export function planSubtitle(plan: {
   week?: number | null;
   steps: LessonStepStructured[];
 }): string {
-  const termAndWeek = [plan.term, plan.week != null ? `week ${plan.week}` : null].filter(Boolean).join(", ");
+  const termAndWeek = [
+    plan.term,
+    plan.week != null ? `week ${plan.week}` : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
   const minutes = totalMinutes(plan.steps);
   return [
     plan.grade,
