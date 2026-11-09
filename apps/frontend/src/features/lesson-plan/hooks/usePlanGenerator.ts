@@ -1,7 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/shared/api/client";
 import { runJob, type JobAccepted } from "@/shared/api/jobs";
-import { approveLessonPlan, closeLessonPlan, generateContent } from "@/features/content/api/content";
+import {
+  approveLessonPlan,
+  closeLessonPlan,
+  generateContent,
+} from "@/features/content/api/content";
 import { FormValues } from "../schemas";
 
 import { LessonStepStructured } from "@/shared/types/lesson-schema";
@@ -77,18 +81,30 @@ export type PlanGenerationResponse = {
  * A plan as it stands. A page opened by a version's id shows that plan's latest version, since a
  * chat with the agent that wrote it adds versions to the plan, not to the one that was opened.
  */
-export async function latestVersionOf(id: string): Promise<PlanGenerationResponse> {
-  const opened = await apiFetch<PlanGenerationResponse>(`/artefacts/lesson-plans/${id}`);
+export async function latestVersionOf(
+  id: string,
+): Promise<PlanGenerationResponse> {
+  const opened = await apiFetch<PlanGenerationResponse>(
+    `/artefacts/lesson-plans/${id}`,
+  );
   return opened.plan_id === id
     ? opened
-    : apiFetch<PlanGenerationResponse>(`/artefacts/lesson-plans/${opened.plan_id}`);
+    : apiFetch<PlanGenerationResponse>(
+        `/artefacts/lesson-plans/${opened.plan_id}`,
+      );
 }
 
 export const usePlanGenerator = (initialPlanId?: string) => {
   const queryClient = useQueryClient();
-  const activePlanId = initialPlanId && initialPlanId !== "new" ? initialPlanId : undefined;
+  const activePlanId =
+    initialPlanId && initialPlanId !== "new" ? initialPlanId : undefined;
 
-  const { data: fetchedPlan, isLoading: isFetching } = useQuery({
+  const {
+    data: fetchedPlan,
+    isLoading: isFetching,
+    isError: loadFailed,
+    refetch,
+  } = useQuery({
     queryKey: ["plan", activePlanId],
     queryFn: () => latestVersionOf(activePlanId as string),
     enabled: !!activePlanId,
@@ -107,7 +123,9 @@ export const usePlanGenerator = (initialPlanId?: string) => {
           }),
         }),
       );
-      return apiFetch<PlanGenerationResponse>(`/artefacts/lesson-plans/${drafted.plan_id}`);
+      return apiFetch<PlanGenerationResponse>(
+        `/artefacts/lesson-plans/${drafted.plan_id}`,
+      );
     },
     onSuccess: (data) => {
       // Pre-populate the cache for the new plan so it's ready upon redirect
@@ -130,8 +148,13 @@ export const usePlanGenerator = (initialPlanId?: string) => {
   });
 
   const closeMutation = useMutation({
-    mutationFn: ({ versionId, reason }: { versionId: string; reason: string }) =>
-      closeLessonPlan(versionId, reason),
+    mutationFn: ({
+      versionId,
+      reason,
+    }: {
+      versionId: string;
+      reason: string;
+    }) => closeLessonPlan(versionId, reason),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["plan"] });
       void queryClient.invalidateQueries({ queryKey: ["sessionPlans"] });
@@ -152,6 +175,8 @@ export const usePlanGenerator = (initialPlanId?: string) => {
     isGenerating: generateMutation.isPending,
     isApproving: approveMutation.isPending,
     isFetching,
+    loadFailed,
+    reload: refetch,
     generateError: generateMutation.error,
     approveError: approveMutation.error,
   };

@@ -8,8 +8,10 @@ import { PlanPage } from "./PlanPage";
 
 const generator = vi.hoisted(() => ({
   planData: null as unknown,
+  loadFailed: false,
   approve: vi.fn(),
   close: vi.fn(),
+  reload: vi.fn(),
 }));
 
 vi.mock("../hooks/usePlanGenerator", () => ({
@@ -22,6 +24,8 @@ vi.mock("../hooks/usePlanGenerator", () => ({
     isApproving: false,
     isFetching: false,
     approveError: null,
+    loadFailed: generator.loadFailed,
+    reload: generator.reload,
   }),
 }));
 vi.mock("@/features/content-chat/ContentChat", () => ({
@@ -53,6 +57,8 @@ afterEach(() => {
   cleanup();
   generator.approve.mockClear();
   generator.close.mockClear();
+  generator.reload.mockClear();
+  generator.loadFailed = false;
 });
 
 const plan = (
@@ -186,4 +192,19 @@ it("says a withdrawn approval leaves what was made as it is", () => {
   expect(
     screen.getByText(/Materials already made from it stay as they are/),
   ).toBeTruthy();
+});
+
+it("says the plan could not be loaded, rather than not found, when the server failed", () => {
+  generator.loadFailed = true;
+  generator.planData = null;
+  render(
+    <MemoryRouter>
+      <PlanPage planId="LP-1" />
+    </MemoryRouter>,
+  );
+
+  expect(screen.getByText("The plan could not be loaded.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+  expect(generator.reload).toHaveBeenCalled();
 });

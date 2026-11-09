@@ -136,6 +136,8 @@ export function PlanPage({ planId }: { planId: string }) {
     isApproving,
     isFetching,
     approveError,
+    loadFailed,
+    reload,
   } = usePlanGenerator(planId);
   const manualEdit = useManualEdit(planId);
   const { selection, clear } = useTextSelection();
@@ -143,6 +145,18 @@ export function PlanPage({ planId }: { planId: string }) {
   const [withdrawing, setWithdrawing] = useState(false);
 
   if (!planData) {
+    if (loadFailed) {
+      return (
+        <div className="flex flex-col items-start gap-3 px-8 py-6">
+          <p className="text-sm text-(--danger)">
+            The plan could not be loaded.
+          </p>
+          <Button size="sm" variant="secondary" onClick={() => void reload()}>
+            Try again
+          </Button>
+        </div>
+      );
+    }
     return (
       <p className="px-8 py-6 text-sm text-(--ink-2)">
         {isFetching ? "Loading the plan…" : "This plan was not found."}

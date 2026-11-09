@@ -40,7 +40,7 @@ export function planRow(plans: PlanVersionSummary[], sessionId: string): HomeRow
       action: { label: "Create plan", href: `${PLAN_PATH}/new?session_id=${sessionId}`, primary: true },
     };
   }
-  const planHref = `${PLAN_PATH}/${latest.plan_id}?session_id=${sessionId}`;
+  const planHref = `${PLAN_PATH}/${latest.plan_id}`;
   if (latest.status !== "approved") {
     return {
       key: "plan",

@@ -125,9 +125,7 @@ export default function LessonPlanGeneratorPage() {
   }) => {
     // If the selected session has an existing plan, navigate to that plan
     if (session.existingPlanId) {
-      router.push(
-        `/research/teacher/lesson-plan/${session.existingPlanId}?session_id=${session.session_id}`,
-      );
+      router.push(`/research/teacher/lesson-plan/${session.existingPlanId}`);
     } else {
       // No plan exists for this session, navigate to /new to create one
       router.push(

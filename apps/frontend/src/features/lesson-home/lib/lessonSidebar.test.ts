@@ -11,7 +11,7 @@ const row = (key: string, over: Partial<HomeRow> = {}): HomeRow => ({
   ...over,
 });
 const rows = {
-  plan: row("Plan", { href: "/research/teacher/lesson-plan/LP-1?session_id=P-1" }),
+  plan: row("Plan", { href: "/research/teacher/lesson-plan/LP-1" }),
   materials: [
     row("Lesson note", { href: "/research/teacher/content/C-1" }),
     row("Slides", { status: "notStarted", create: { type: "slides" } }),

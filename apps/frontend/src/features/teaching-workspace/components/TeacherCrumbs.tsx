@@ -1,12 +1,13 @@
+import { useSchemeOfWork } from "@/features/curriculum/hooks/useSchemeOfWork";
+import { lessonOf } from "@/features/lesson-home/lib/lessonHome";
 import { useTeachingWorkspace } from "../context/TeachingWorkspaceContext";
 import { useLessonScope } from "../hooks/useLessonScope";
-import { useWorkspaceLessons } from "../hooks/useWorkspaceLessons";
 
 /** Where the teacher is: the class and term, and inside a lesson the class and the lesson's name. */
 export function TeacherCrumbs() {
   const { currentWorkspace } = useTeachingWorkspace();
   const { lessonPeriodId } = useLessonScope();
-  const { lessons } = useWorkspaceLessons(currentWorkspace?.id ?? null);
+  const scheme = useSchemeOfWork(currentWorkspace?.term_class_subject_id);
   if (!currentWorkspace) return null;
 
   const classAndSubject = [
@@ -15,19 +16,15 @@ export function TeacherCrumbs() {
   ]
     .filter(Boolean)
     .join(" · ");
-  const lesson = lessons.find(
-    (candidate) => candidate.lesson_period_id === lessonPeriodId,
-  );
-  if (lessonPeriodId && lesson) {
+  const lesson = lessonPeriodId ? lessonOf(scheme.data, lessonPeriodId) : null;
+  if (lesson) {
     return (
       <p className="flex items-center gap-2 text-sm">
         <span className="text-(--faint)">{classAndSubject}</span>
         <span aria-hidden="true" className="text-(--faint)">
           /
         </span>
-        <span className="font-semibold text-(--ink)">
-          {lesson.lesson_title}
-        </span>
+        <span className="font-semibold text-(--ink)">{lesson.title}</span>
       </p>
     );
   }
