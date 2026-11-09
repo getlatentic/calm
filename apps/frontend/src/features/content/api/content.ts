@@ -149,6 +149,19 @@ export const approveLessonPlan = async (
   return approveContent(plan.id, plan.version);
 };
 
+/**
+ * Discard the lesson plan's draft, or take back its approval, and say why. A plan is content, so
+ * this is the same rejection a material has; the server decides which it is.
+ */
+export const closeLessonPlan = async (
+  planVersionId: string,
+  reason: string,
+): Promise<ContentItem> => {
+  const [plan] = await findContent(planVersionId, "lesson-plan");
+  if (!plan) throw new Error("This lesson plan was not found.");
+  return rejectContent(plan.id, plan.version, reason);
+};
+
 /** The file made of saved content, with the name the server gave it. */
 export const downloadContentFile = async (
   contentId: string,

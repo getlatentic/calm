@@ -61,6 +61,13 @@ class ContentService:
         if await self._records.concluded(db, plan_version_id):
             raise ContentError(409, ConcludedLessonError.detail)
 
+    async def _refuse_a_plan_that_is_not_current(
+        self, db: AsyncSession, plan_version_id: str
+    ) -> None:
+        refusal = await self._records.plan_refusal(db, plan_version_id)
+        if refusal is not None:
+            raise ContentError(409, refusal)
+
     async def _refuse_a_second_class_pack(
         self, db: AsyncSession, plan_version_id: str, type: ContentTypeDefinition, level: Level
     ) -> None:
@@ -192,6 +199,7 @@ class ContentService:
         generator = self._generator(definition, binding)
         if generator is None or not definition.made_from_a_plan_version:
             raise ContentError(422, f"{definition.slug}_is_not_generated_from_a_plan_version")
+        await self._refuse_a_plan_that_is_not_current(db, plan_version_id)
         generator.check(level, choices)
         return generator, binding
 

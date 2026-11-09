@@ -15,20 +15,28 @@ export type HomeRow = {
   /** The one thing to do now. */
   action?: { label: string; href: string; primary?: boolean };
   /** A material to make: the row carries the button that makes it. */
-  create?: { type: string };
+  create?: { type: string; label?: string };
 };
 
 const PLAN_PATH = "/research/teacher/lesson-plan";
 const CLASS_TEST = "class-test";
 
-/** The plan's row, from the lesson's plan versions (newest first). */
+const isLive = (plan: PlanVersionSummary): boolean => plan.status === "draft" || plan.status === "approved";
+
+const CLOSED_DETAIL: Record<string, string> = {
+  rejected: "The last plan was rejected",
+  withdrawn: "The last plan's approval was withdrawn",
+};
+
+/** The plan's row, from the lesson's plan versions (newest first). A closed version is not the plan. */
 export function planRow(plans: PlanVersionSummary[], sessionId: string): HomeRow {
-  const latest = plans[0];
+  const latest = plans.find(isLive);
   if (!latest) {
     return {
       key: "plan",
       title: "Lesson plan",
       status: "notStarted",
+      detail: plans[0] ? CLOSED_DETAIL[plans[0].status] : undefined,
       action: { label: "Create plan", href: `${PLAN_PATH}/new?session_id=${sessionId}`, primary: true },
     };
   }
@@ -55,12 +63,33 @@ export function planRow(plans: PlanVersionSummary[], sessionId: string): HomeRow
 export const approvedVersionOf = (plans: PlanVersionSummary[]): PlanVersionSummary | undefined =>
   plans.find((plan) => plan.status === "approved");
 
-function materialRow(info: ContentTypeInfo, item: ContentSummary | undefined, planApproved: boolean): HomeRow {
+/** The plan versions materials were made from: every version that was ever approved. */
+export const versionsWithMaterials = (plans: PlanVersionSummary[]): string[] =>
+  plans.filter((plan) => plan.approved_at).map((plan) => plan.version_id);
+
+function materialRow(
+  info: ContentTypeInfo,
+  item: ContentSummary | undefined,
+  approvedVersionId: string | null,
+): HomeRow {
   const base = { key: info.type, title: info.label };
-  if (!planApproved) return { ...base, status: "locked" };
-  if (!item) return { ...base, status: "notStarted", create: { type: info.type } };
+  if (!item) {
+    return approvedVersionId
+      ? { ...base, status: "notStarted", create: { type: info.type } }
+      : { ...base, status: "locked" };
+  }
 
   const href = `/research/teacher/content/${item.id}`;
+  if (approvedVersionId && item.plan_version_id !== approvedVersionId) {
+    // A material made from an earlier version stays as it is; making it again uses the current one.
+    return {
+      ...base,
+      status: "needsYou",
+      detail: "The plan changed after this was made",
+      href,
+      create: { type: info.type, label: "Update" },
+    };
+  }
   if (item.review_status === "rejected") {
     return { ...base, status: "rejected", detail: "Rejected", href };
   }
@@ -83,16 +112,19 @@ function materialRow(info: ContentTypeInfo, item: ContentSummary | undefined, pl
 /** The engine variants of a type exist to compare harnesses; a lesson shows them only once made. */
 const isVariant = (info: ContentTypeInfo): boolean => info.type.endsWith("-engine");
 
-/** The class materials, from the server's types, locked until the plan is approved. */
+/**
+ * The class materials, from the server's types. A material not made yet is locked until a plan is
+ * approved; one already made stays whatever happens to the plan.
+ */
 export function materialRows(
   types: ContentTypeInfo[],
   content: ContentSummary[],
-  planApproved: boolean,
+  approvedVersionId: string | null,
 ): HomeRow[] {
   return types
     .filter((info) => info.made_from_a_plan_version)
     .filter((info) => (!info.retired && !isVariant(info)) || currentContent(content, info.type))
-    .map((info) => materialRow(info, currentContent(content, info.type), planApproved));
+    .map((info) => materialRow(info, currentContent(content, info.type), approvedVersionId));
 }
 
 /** What the teacher has waiting on this lesson, for the panel. */

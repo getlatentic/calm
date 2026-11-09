@@ -38,6 +38,8 @@ class PlanGenerateResponse(BaseModel):
     session_plan: SessionPlan
     session_id: str | None = None
     version_status: str = "draft"
+    #: Why the teacher discarded this draft or took its approval back, when they did.
+    closed_reason: str | None = None
     status: str = "ok"
     compiled_artefact_id: str | None = None
     #: Where the plan breaks the lesson document or leaves the lesson-plan spec unmet.

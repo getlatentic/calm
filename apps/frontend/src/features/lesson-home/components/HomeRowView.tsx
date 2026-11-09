@@ -43,7 +43,7 @@ function CreateRow({ row, planVersionId }: { row: HomeRow; planVersionId: string
         className={buttonClass({ variant: "secondary", size: "sm" })}
         onClick={() => generate.create({ sources: type === "revision-note" ? "lesson-note" : undefined })}
       >
-        {stopped ? "Try again" : "Create"}
+        {stopped ? "Try again" : (row.create?.label ?? "Create")}
       </button>
     </li>
   );

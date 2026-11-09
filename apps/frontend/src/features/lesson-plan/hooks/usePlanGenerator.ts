@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/shared/api/client";
 import { runJob, type JobAccepted } from "@/shared/api/jobs";
-import { approveLessonPlan, generateContent } from "@/features/content/api/content";
+import { approveLessonPlan, closeLessonPlan, generateContent } from "@/features/content/api/content";
 import { FormValues } from "../schemas";
 
 import { LessonStepStructured } from "@/shared/types/lesson-schema";
@@ -63,7 +63,10 @@ export type PlanGenerationResponse = {
     course_id?: string;
     [key: string]: unknown;
   };
+  /** `draft`, `approved`, or `rejected` and `withdrawn` for a version the teacher closed. */
   version_status?: string;
+  /** Why the teacher discarded this draft or took its approval back. */
+  closed_reason?: string | null;
   approved_at?: string | null;
   approved_by?: string | null;
   artefact_id?: string;
@@ -125,6 +128,16 @@ export const usePlanGenerator = (initialPlanId?: string) => {
     },
   });
 
+  const closeMutation = useMutation({
+    mutationFn: ({ versionId, reason }: { versionId: string; reason: string }) =>
+      closeLessonPlan(versionId, reason),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["plan"] });
+      void queryClient.invalidateQueries({ queryKey: ["sessionPlans"] });
+      void queryClient.invalidateQueries({ queryKey: ["content"] });
+    },
+  });
+
   // Prefer fetched plan (persistent), fallback to just-generated plan (ephemeral before redirect)
   const planData = fetchedPlan || generateMutation.data || null;
 
@@ -132,6 +145,9 @@ export const usePlanGenerator = (initialPlanId?: string) => {
     planData,
     generate: generateMutation.mutate,
     approve: approveMutation.mutate,
+    close: closeMutation.mutate,
+    isClosing: closeMutation.isPending,
+    closeError: closeMutation.error,
     isGenerating: generateMutation.isPending,
     isApproving: approveMutation.isPending,
     isFetching,
