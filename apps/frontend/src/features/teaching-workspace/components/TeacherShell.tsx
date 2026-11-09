@@ -9,9 +9,12 @@ import { TeacherSidebar } from "./TeacherSidebar";
 export function TeacherShell({
   signedIn,
   userMenu,
+  fillsFrame,
   children,
 }: {
   signedIn: boolean;
+  /** The page carries its own padding and panel, so the frame adds none. */
+  fillsFrame: boolean;
   userMenu: ReactNode;
   children: ReactNode;
 }) {
@@ -30,7 +33,7 @@ export function TeacherShell({
       }
       sidebar={signedIn ? <TeacherSidebar /> : null}
     >
-      <div className="mx-auto w-full max-w-[1200px] px-6 py-5">{children}</div>
+      {fillsFrame ? children : <div className="mx-auto w-full max-w-[1200px] px-6 py-5">{children}</div>}
     </WorkspaceShell>
   );
 }

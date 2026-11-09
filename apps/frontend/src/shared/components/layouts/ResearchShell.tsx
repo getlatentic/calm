@@ -3,6 +3,7 @@ import { usePathname, useRouter } from "@/shared/router";
 import type { ReactNode } from "react";
 
 import { TeacherShell } from "@/features/teaching-workspace/components/TeacherShell";
+import { hasPanel } from "@/features/teaching-workspace/lib/pagesWithPanel";
 import { ResearchManagerGate } from "@/shared/components/layouts/ResearchManagerGate";
 import { ResearchRoleGuard } from "@/shared/components/layouts/ResearchRoleGuard";
 import { UserMenu } from "@/shared/components/layouts/UserMenu";
@@ -94,6 +95,7 @@ export function ResearchShell({ children }: ResearchShellProps) {
     return (
       <TeacherShell
         signedIn={isAuthenticated}
+        fillsFrame={hasPanel(pathname)}
         userMenu={isAuthenticated && actor ? <UserMenu actor={actor} onSignOut={signOut} /> : null}
       >
         <ResearchManagerGate>

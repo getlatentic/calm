@@ -11,6 +11,7 @@ import { TeacherLessonPrepPage } from "@/features/experiments/pages/TeacherLesso
 import { NewLearnerPage } from "@/features/learners/pages/NewStudentPage";
 import { LearnerDetailPage } from "@/features/learners/pages/StudentDetailPage";
 import { LearnerListPage } from "@/features/learners/pages/StudentListPage";
+import { LessonHomePage } from "@/features/lesson-home/pages/LessonHomePage";
 import LessonPlanGeneratorPage from "@/features/lesson-plan/pages/LessonPlanGeneratorPage";
 import ManualPlanEntryPage from "@/features/lesson-plan/pages/ManualPlanEntryPage";
 import { ReusePlanPage } from "@/features/lesson-plan/pages/ReusePlanPage";
@@ -36,6 +37,11 @@ function ExperimentPlanRoute({ review }: { review?: boolean }) {
 function LearnerDetailRoute() {
   const { learnerId = "" } = useParams();
   return <LearnerDetailPage learnerId={learnerId} />;
+}
+
+function LessonHomeRoute() {
+  const { lessonPeriodId = "" } = useParams();
+  return <LessonHomePage lessonPeriodId={lessonPeriodId} />;
 }
 
 function LessonPlanEditRoute() {
@@ -154,6 +160,7 @@ export const teacherRoutes: RouteObject[] = [
   { path: "teacher/learners", element: <LearnerListPage /> },
   { path: "teacher/learners/new", element: <NewLearnerPage /> },
   { path: "teacher/learners/:learnerId", element: <LearnerDetailRoute /> },
+  { path: "teacher/lessons/:lessonPeriodId", element: <LessonHomeRoute /> },
   { path: "teacher/lesson-plan", element: <LessonPlanGeneratorPage /> },
   { path: "teacher/lesson-plan/new", element: <LessonPlanGeneratorPage /> },
   { path: "teacher/lesson-plan/manual", element: <ManualPlanEntryPage /> },

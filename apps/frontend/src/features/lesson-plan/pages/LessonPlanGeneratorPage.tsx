@@ -165,6 +165,7 @@ export default function LessonPlanGeneratorPage({
 
       <SelectedLessonBar
         session={selectedSession}
+        homeHref={selectedSession ? `/research/teacher/lessons/${selectedSession.session_id}` : undefined}
         onChange={() => setDrawerOpen(true)}
       />
 
