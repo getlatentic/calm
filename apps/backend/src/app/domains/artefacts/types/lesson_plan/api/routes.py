@@ -16,6 +16,8 @@ from app.domains.artefacts.types.lesson_plan.api.schemas import (
     PlanGenerateResponse,
     PlanManualCreateRequest,
     PlanManualEditRequest,
+    PlanReuseRequest,
+    PlanReuseResponse,
     PlanVersionSummary,
     ProgressLine,
 )
@@ -27,6 +29,9 @@ from app.domains.artefacts.types.lesson_plan.application.errors import (
 )
 from app.domains.artefacts.types.lesson_plan.application.ownership import (
     teacher_owns_lesson_period,
+)
+from app.domains.artefacts.types.lesson_plan.application.reuse_for_teacher import (
+    reuse_plan_for_lesson,
 )
 from app.domains.artefacts.types.lesson_plan.application.service import (
     LessonPlanApplicationService,
@@ -268,6 +273,39 @@ async def create_manual_plan(
         ) from None
     except PlanValidationError as error:
         raise HTTPException(status_code=422, detail=error.detail) from None
+
+
+@router.post("/reuse", response_model=PlanReuseResponse)
+async def reuse_lesson_plan(
+    payload: PlanReuseRequest,
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
+    db: AsyncSession = Depends(get_db),
+    service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
+) -> PlanReuseResponse:
+    """Use an existing plan as this lesson's plan: it is saved as a draft to review and accept."""
+    try:
+        reused = await reuse_plan_for_lesson(
+            db,
+            service,
+            actor,
+            session_id=payload.session_id,
+            source_plan_version_id=payload.source_plan_version_id,
+            session_plan=payload.session_plan,
+            curriculum_choices=payload.curriculum_choices,
+        )
+    except SessionNotFoundError:
+        raise HTTPException(status_code=404, detail="session not found") from None
+    except PlanLookupNotFoundError:
+        raise HTTPException(status_code=404, detail="source_plan_not_found") from None
+    except PlanNotOwnedByTeacherError:
+        raise HTTPException(status_code=403, detail="not_your_lesson") from None
+    except PlanValidationError as error:
+        raise HTTPException(status_code=422, detail=error.detail) from None
+    if reused.plan is None:
+        return PlanReuseResponse(
+            status="needs_curriculum_choice", unmapped=reused.unmapped, choices=reused.choices
+        )
+    return PlanReuseResponse(status="reused", plan=reused.plan)
 
 
 @router.get("/{plan_id}", response_model=PlanGenerateResponse)

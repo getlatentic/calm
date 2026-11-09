@@ -59,3 +59,24 @@ it("lists the plan's conversation and each made material's, and leaves out what 
     ["Revision noteOpen chat", "/research/teacher/content/C-3"],
   ]);
 });
+
+it("lists no conversation for a plan that has not been started", () => {
+  state.rows = {
+    plan: row("plan", "Lesson plan", {
+      status: "notStarted",
+      action: {
+        label: "Create plan",
+        href: "/research/teacher/lesson-plan/new?session_id=S",
+      },
+    }),
+    materials: [],
+    learners: [],
+  };
+  const { container } = render(
+    <MemoryRouter>
+      <LessonConversations lessonPeriodId="P-1" />
+    </MemoryRouter>,
+  );
+
+  expect(container.textContent).toBe("");
+});

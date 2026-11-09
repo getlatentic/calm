@@ -6,6 +6,7 @@ import logging
 from typing import NoReturn
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
@@ -43,7 +44,7 @@ from app.domains.content.domain.types import Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.content_file import offers_file
 from app.domains.content.infrastructure.teacher_preferences import TeacherPreferences
-from app.domains.content.infrastructure.wiring import build_content_service
+from app.domains.content.infrastructure.wiring import build_content_service, build_note_reuse
 from app.domains.content.jobs import generation_subject
 from app.domains.content.progress import generation_channel
 from app.domains.content_engine.infrastructure.draft_runs import draft_runs, run_parts
@@ -54,6 +55,7 @@ from app.infra.jobs.kinds import GENERATE_CONTENT
 from app.infra.jobs.queue import JobQueue
 from app.shared.auth import ROLE_TEACHER, Actor
 from app.shared.authz import requires
+from app.shared.schema_base import StrictRequest
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/content", tags=["content"])
@@ -301,6 +303,35 @@ async def generate_content(
         requested_by=actor.auth_id,
     )
     return JobAccepted(job_id=job_id)
+
+
+class ReuseNoteRequest(StrictRequest):
+    #: The lesson note to copy.
+    source_content_id: str = Field(..., min_length=1)
+    #: The plan version to copy it onto.
+    plan_version_id: str = Field(..., min_length=1)
+
+
+class ReusedNote(BaseModel):
+    content_id: str
+
+
+@router.post("/reuse-note", response_model=ReusedNote, status_code=201)
+async def reuse_lesson_note(
+    body: ReuseNoteRequest,
+    actor: Actor = Depends(requires(obj="content:*", act="create")),
+    db: AsyncSession = Depends(get_db),
+) -> ReusedNote:
+    """Copy a lesson note onto a plan with the same steps. It waits for the teacher's review."""
+    await _assert_owns(actor, db, body.plan_version_id)
+    await owned_record(actor, db, body.source_content_id)
+    try:
+        content_id = await build_note_reuse()(
+            db, source_id=body.source_content_id, plan_version_id=body.plan_version_id
+        )
+    except ContentError as error:
+        _raise(error)
+    return ReusedNote(content_id=content_id)
 
 
 @router.get("/generation-progress", response_model=GenerationProgress)

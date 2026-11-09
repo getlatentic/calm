@@ -22,8 +22,11 @@ async function readPlanFile(file: File): Promise<Record<string, unknown>> {
 /** Choose the plan to reuse: an approved plan of any lesson, or a plan file. */
 export function PlanSourcePicker({
   onChange,
+  allowFile = true,
 }: {
   onChange: (source: PlanSource | null) => void;
+  /** Whether a plan file can be chosen too; a lesson note is copied from a saved plan only. */
+  allowFile?: boolean;
 }) {
   const workspaces = useExperimentWorkspaces();
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
@@ -97,6 +100,7 @@ export function PlanSourcePicker({
           </div>
         )}
       </fieldset>
+      {allowFile ? (
       <fieldset className="space-y-2">
         <legend className="text-sm font-semibold text-(--ink)">
           A plan file
@@ -124,6 +128,7 @@ export function PlanSourcePicker({
           <p className="text-sm text-(--danger-ink)">{fileError}</p>
         ) : null}
       </fieldset>
+      ) : null}
     </div>
   );
 }
