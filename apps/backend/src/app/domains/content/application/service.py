@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.service import ChatRecord, RevisionRecord
 from app.domains.artefacts.core.application.ports import Approval
+from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import ExpertSources
 from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.errors import ContentError, NoGeneratorError
 from app.domains.content.application.generation import ContentGenerator, GenerationChoices
@@ -204,7 +205,12 @@ class ContentService:
             raise
         if choices.instructions and binding.harness is not GeneratorKind.ENGINE:
             raise ContentError(422, "instructions_apply_to_engine_types_only")
-        if choices.sources and binding.harness is GeneratorKind.ENGINE and not choices.replay:
+        if (
+            choices.sources not in (None, ExpertSources.LESSON_NOTE.value)
+            and binding.harness is GeneratorKind.ENGINE
+            and not choices.replay
+        ):
+            # An engine writer grounds a revision note in the lesson note, which is the default.
             raise ContentError(422, "sources_apply_to_the_pipeline_only")
         await self._refuse_a_second_class_note_from_the_engine(
             db, plan_version_id, definition, level, binding
