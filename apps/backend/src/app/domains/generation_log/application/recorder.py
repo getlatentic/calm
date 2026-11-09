@@ -1,11 +1,11 @@
-"""Cross-cutting capture of every LLM call into the replay log.
+"""Cross-cutting capture of every LLM call into the generation log.
 
-``GenerationReplayRecorder`` is a DSPy callback registered globally in
+``GenerationLogRecorder`` is a DSPy callback registered globally in
 ``app.dspy_setup``; it persists each LM call to ``generation_events`` using the sync
 session (so it works from both async request handlers and jobs' processes).
-``replay_context(...)`` is the seam app code uses to tag the calls it makes with
+``log_context(...)`` is the seam app code uses to tag the calls it makes with
 meaningful context (which lesson plan, student, objective, experiment condition),
-so the recorded events can be grouped and labelled for replay.
+so the recorded events can be grouped and labelled.
 """
 
 from __future__ import annotations
@@ -24,35 +24,35 @@ from dspy.utils.callback import BaseCallback
 from dspy.utils.usage_tracker import UsageTracker
 
 from app.db.session import SessionLocal
-from app.domains.replay.application.spend import count
-from app.domains.replay.models.generation_event import GenerationEvent
+from app.domains.generation_log.application.spend import count
+from app.domains.generation_log.models.generation_event import GenerationEvent
 
 logger = logging.getLogger(__name__)
 
-# Tags applied to every LM call made within an active replay_context() block.
-_replay_context: contextvars.ContextVar[dict[str, Any] | None] = contextvars.ContextVar(
-    "replay_context", default=None
+# Tags applied to every LM call made within an active log_context() block.
+_log_context: contextvars.ContextVar[dict[str, Any] | None] = contextvars.ContextVar(
+    "log_context", default=None
 )
 
 _MAX_DEPTH = 6
 
 
 @contextlib.contextmanager
-def replay_context(**tags: Any) -> Iterator[None]:
-    """Tag the LM calls made inside this block for the replay log.
+def log_context(**tags: Any) -> Iterator[None]:
+    """Tag the LM calls made inside this block for the generation log.
 
     Recognised tags: ``kind`` (lesson_plan | diagnostic | personalise_section |
-    experiment_condition), ``correlation_id`` (groups one replayable run), plus
+    experiment_condition), ``correlation_id`` (groups one run), plus
     any free-form context (``plan_version_id``, ``student_id``,
     ``lesson_objective_id``, ``condition_code``, ...). ``None`` values are dropped;
     nested blocks merge with the enclosing tags.
     """
-    merged = {**(_replay_context.get() or {}), **{k: v for k, v in tags.items() if v is not None}}
-    token = _replay_context.set(merged)
+    merged = {**(_log_context.get() or {}), **{k: v for k, v in tags.items() if v is not None}}
+    token = _log_context.set(merged)
     try:
         yield
     finally:
-        _replay_context.reset(token)
+        _log_context.reset(token)
 
 
 def _jsonable(value: Any, depth: int = 0) -> Any:
@@ -132,7 +132,7 @@ class _Call:
 
 @dataclass(frozen=True)
 class Generation:
-    """One model call as the replay log keeps it."""
+    """One model call as the generation log keeps it."""
 
     model: str
     tags: dict[str, Any]
@@ -143,14 +143,14 @@ class Generation:
 
 
 def current_tags() -> dict[str, Any]:
-    """The replay tags a model call made now is recorded under."""
-    return dict(_replay_context.get() or {})
+    """The log tags a model call made now is recorded under."""
+    return dict(_log_context.get() or {})
 
 
 class GenerationLog:
-    """Writes model calls to ``generation_events``, grouped by their replay tags.
+    """Writes model calls to ``generation_events``, grouped by their log tags.
 
-    Failures here are swallowed and logged — replay logging must never break generation.
+    Failures here are swallowed and logged — generation logging must never break generation.
     """
 
     def record(self, generation: Generation) -> None:
@@ -178,12 +178,12 @@ class GenerationLog:
             with SessionLocal() as session:
                 session.add(GenerationEvent(**fields))
                 session.commit()
-        except Exception:  # noqa: BLE001 - replay logging must never break generation
-            logger.warning("replay: failed to persist generation event", exc_info=True)
+        except Exception:  # noqa: BLE001 - generation logging must never break generation
+            logger.warning("generation log: failed to persist generation event", exc_info=True)
 
 
-class GenerationReplayRecorder(BaseCallback, GenerationLog):
-    """Records each DSPy LM call, with its token usage; ``replay_context`` tags the rows."""
+class GenerationLogRecorder(BaseCallback, GenerationLog):
+    """Records each DSPy LM call, with its token usage; ``log_context`` tags the rows."""
 
     def __init__(self) -> None:
         self._calls: dict[str, _Call] = {}

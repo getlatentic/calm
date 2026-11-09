@@ -373,7 +373,7 @@ type = "forbidden"
 allow_indirect_imports = true
 source_modules = [
     "app.domains.curriculum", "app.domains.events", "app.domains.expert_content",
-    "app.domains.learner_state", "app.domains.replay",
+    "app.domains.learner_state", "app.domains.generation_log",
 ]
 forbidden_modules = [
     "app.domains.artefacts", "app.domains.artefact_revision", "app.domains.assessments",
@@ -398,7 +398,7 @@ source_modules = [
     "app.domains.assessments.api", "app.domains.curriculum.api",
     "app.domains.evaluation.api", "app.domains.events.api",
     "app.domains.experiments.api", "app.domains.expert_content.api",
-    "app.domains.learners.api", "app.domains.content.api", "app.domains.replay.api",
+    "app.domains.learners.api", "app.domains.content.api", "app.domains.generation_log.api",
     "app.domains.school.api", "app.domains.teaching.api",
     "app.domains.tutor.api", "app.domains.users.api",
 ]
@@ -425,7 +425,7 @@ forbidden_modules = [
     "app.domains.artefact_revision", "app.domains.assessments",
     "app.domains.curriculum", "app.domains.evaluation", "app.domains.events",
     "app.domains.experiments", "app.domains.expert_content", "app.domains.learner_state",
-    "app.domains.learners", "app.domains.replay", "app.domains.school", "app.domains.teaching",
+    "app.domains.learners", "app.domains.generation_log", "app.domains.school", "app.domains.teaching",
     "app.domains.tutor", "app.domains.users",
 ]
 
@@ -502,7 +502,7 @@ source_modules = [
     "app.domains.learner_state.application",
     "app.domains.learners.application",
     "app.domains.ops.application",
-    "app.domains.replay.application",
+    "app.domains.generation_log.application",
     "app.domains.school.application",
     "app.domains.teaching.application",
     "app.domains.tutor.application",
@@ -667,7 +667,7 @@ source_modules = [
     "app.domains.learner_state.application",
     "app.domains.learners.application",
     "app.domains.ops.application",
-    "app.domains.replay.application",
+    "app.domains.generation_log.application",
     "app.domains.school.application",
     "app.domains.teaching.application",
     "app.domains.tutor.application",
@@ -688,7 +688,7 @@ forbidden_modules = [
     "app.domains.expert_content.api",
     "app.domains.learners.api",
     "app.domains.ops.api",
-    "app.domains.replay.api",
+    "app.domains.generation_log.api",
     "app.domains.school.api",
     "app.domains.teaching.api",
     "app.domains.tutor.api",
@@ -708,5 +708,5 @@ ignore_imports = [
     # APP-002H gives the remaining read-side services their own application records.
     "app.domains.artefacts.types.lesson_plan.application.service -> app.domains.artefacts.types.lesson_plan.api.schemas",
     "app.domains.expert_content.application.textbook_record_service -> app.domains.expert_content.api.schemas",
-    "app.domains.replay.application.service -> app.domains.replay.api.schemas",
+    "app.domains.generation_log.application.service -> app.domains.generation_log.api.schemas",
 ]

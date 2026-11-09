@@ -38,7 +38,7 @@ from app.domains.content_engine.infrastructure.harness.opencode_server import Mo
 from app.domains.content_engine.infrastructure.harness.relay import relayed
 from app.domains.content_engine.infrastructure.tools import WRITER_TOOLS, Source, mounted
 from app.domains.content_engine.mcp.caller import as_the_app
-from app.domains.replay.application.recorder import GenerationLog
+from app.domains.generation_log.application.recorder import GenerationLog
 from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over, writer_client
 from tests.external_server import external_server
 from tests.harness_script import (

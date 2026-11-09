@@ -138,7 +138,7 @@ class SessionContextPayloadBuilder:
 
     @staticmethod
     def _session_scope(session_context: SessionContext) -> SessionScope:
-        """Lesson-identity fields the generator + replay log need."""
+        """Lesson-identity fields the generator + generation log need."""
         return SessionScope(
             session_id=session_context.session_id,
             subject=session_context.subject,

@@ -14,7 +14,7 @@ from app.shared.session_plan_view import SessionPlanView
 
 @dataclass(frozen=True)
 class ExperimentRun:
-    """Identity of one execution — what saved runs and replay traces correlate against."""
+    """Identity of one execution — what saved runs and generation-log rows correlate against."""
 
     execution_db_id: uuid.UUID
     execution_id: str

@@ -40,7 +40,7 @@ from app.domains.content_engine.infrastructure.harness.dsh_agent import DshModel
 from app.domains.content_engine.infrastructure.harness.workspace import SkillError
 from app.domains.content_engine.infrastructure.tools import Source, mounted
 from app.domains.content_engine.mcp.caller import as_the_app
-from app.domains.replay.application.recorder import GenerationLog
+from app.domains.generation_log.application.recorder import GenerationLog
 from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over
 from tests.external_server import external_server
 from tests.harness_script import SUMMARY, calls_first, engine_script, skill_first, tool_replies

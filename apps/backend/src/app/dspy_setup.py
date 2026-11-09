@@ -13,7 +13,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import
 from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.status import (
     DspyStatusMessageProvider,
 )
-from app.domains.replay.application import GenerationReplayRecorder
+from app.domains.generation_log.application import GenerationLogRecorder
 from app.infra.dspy_lm import build_dspy_lm
 
 _STATUS_LOGGER = "app.domains.artefacts.types.lesson_plan.drafting.application.runtime.status"
@@ -31,8 +31,8 @@ def configure_dspy() -> None:
                 logger=logging.getLogger(_STATUS_LOGGER), provider=DspyStatusMessageProvider()
             )
         )
-    if CONFIG.log_model_calls and not _has(callbacks, GenerationReplayRecorder):
-        callbacks.append(GenerationReplayRecorder())
+    if CONFIG.log_model_calls and not _has(callbacks, GenerationLogRecorder):
+        callbacks.append(GenerationLogRecorder())
     dspy.configure(lm=build_dspy_lm(), callbacks=callbacks)
     if CONFIG.lesson_plan.rlm_verbose:
         logging.getLogger("dspy.predict.rlm").setLevel(logging.INFO)

@@ -13,7 +13,7 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.sche
 from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
     ReviewPackSection,
 )
-from app.domains.replay.application.recorder import replay_context
+from app.domains.generation_log.application.recorder import log_context
 
 from .contracts.revise_review_pack import ApplyReviewPackFeedback
 from .prompt_projection import prompt_lesson
@@ -80,7 +80,7 @@ class ReviseReviewPack(dspy.Module):
         correlation_id: str,
         thread_id: str,
     ) -> ReviewPackRevisionResult:
-        with replay_context(
+        with log_context(
             kind="study_pack_revision",
             correlation_id=correlation_id,
             thread_id=thread_id,

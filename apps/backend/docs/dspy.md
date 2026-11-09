@@ -86,8 +86,8 @@ Process setup:
 
 | Process | Setup | Callbacks |
 | --- | --- | --- |
-| API | `configure_dspy()` in `src/app/dspy_setup.py` | `DspyStatusLogger`, `GenerationReplayRecorder`, each behind its `CONFIG` flag |
-| Job | `_prepare_process()` in `src/app/infra/jobs/process.py` | `GenerationReplayRecorder` when `CONFIG.log_model_calls` is true (default false) |
+| API | `configure_dspy()` in `src/app/dspy_setup.py` | `DspyStatusLogger`, `GenerationLogRecorder`, each behind its `CONFIG` flag |
+| Job | `_prepare_process()` in `src/app/infra/jobs/process.py` | `GenerationLogRecorder` when `CONFIG.log_model_calls` is true (default false) |
 
 Adapter:
 

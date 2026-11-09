@@ -71,8 +71,8 @@ from app.domains.expert_content.models import (
     TextbookSeedRun,
 )
 from app.domains.figures.infrastructure.models import Figure
+from app.domains.generation_log.models import GenerationEvent
 from app.domains.learners.models import LearnerProfile
-from app.domains.replay.models import GenerationEvent
 from app.domains.school.models import (
     AcademicYear,
     Class,

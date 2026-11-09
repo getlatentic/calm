@@ -43,7 +43,7 @@ from app.domains.artefacts.specifications.seed import seed_specification
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.shared.session_plan_view import SessionPlanView
-from tests.replay_tags import active_replay_tags
+from tests.log_tags import active_log_tags
 
 TEACHERS_NOTE = "Her own words: BODMAS means brackets first."
 SESSION_PLAN = {
@@ -92,7 +92,7 @@ class _Writer:
         self, *, brief: ArtefactSpec, lesson: NoteLesson, step: NoteStepInput, draw: int = 0
     ) -> NoteStepDraft:
         self.calls.append((brief, step))
-        self.tags.append(active_replay_tags())
+        self.tags.append(active_log_tags())
         return _part(step.title)
 
 
@@ -109,7 +109,7 @@ class _Reviser:
         highlighted_section: str,
         instruction: str,
     ) -> tuple[list[NoteSection], str]:
-        self.tags.append(active_replay_tags())
+        self.tags.append(active_log_tags())
         revised = list(current_sections)
         revised[0] = revised[0].model_copy(update={"body": f"{revised[0].body}\n\n{instruction}"})
         return (revised[::-1] if self.reorder else revised), "Added the instruction to step 1."

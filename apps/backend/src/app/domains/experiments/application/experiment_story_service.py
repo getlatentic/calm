@@ -3,13 +3,13 @@
 The story is the dashboard's "what happened, in what order, with what
 provenance?" view: lesson plan -> exit diagnostic -> learner band -> class
 base pack -> personalised pack -> expert ratings. Each LLM-backed stage is
-tagged with the matching generation-log correlation ids so the UI can replay
-exactly how it was produced; non-LLM stages carry an explanatory note.
+tagged with the matching generation-log correlation ids so the UI can show
+how it was produced; non-LLM stages carry an explanatory note.
 
 Distinct from CRUD/lifecycle (main service), execution (job queueing + H2
 run), context assembly, packet export, results summary, and C4 governance —
-this is a presentation concern over the replay log. Depends on its experiment
-identity and context roles plus the replay service (for generation-log events).
+this is a presentation concern over the generation log. Depends on its experiment
+identity and context roles plus the generation log service (for generation-log events).
 """
 
 from __future__ import annotations
@@ -36,14 +36,14 @@ class ExperimentStoryReader(Protocol):
 
 @dataclass(frozen=True)
 class _StageTrace:
-    """Correlation ids + event count from the replay log for one story stage."""
+    """Correlation ids + event count from the generation log for one story stage."""
 
     correlation_ids: list[str]
     event_count: int
 
 
 class ExperimentStoryApplicationService:
-    """Own the story-DTO assembly for one experiment (read-only, replay-sourced)."""
+    """Own the story-DTO assembly for one experiment (read-only, from the generation log)."""
 
     def __init__(
         self,
@@ -59,8 +59,8 @@ class ExperimentStoryApplicationService:
         db: AsyncSession,
         experiment_id: str,
     ) -> dict[str, object]:
-        """Assemble the 6-stage story for the dashboard, tagged with replay traces."""
-        from app.domains.replay.application.service import ReplayApplicationService
+        """Assemble the 6-stage story for the dashboard, tagged with generation-log traces."""
+        from app.domains.generation_log.application.service import GenerationLogService
 
         experiment = await self.experiments.get_experiment(experiment_id)
         if experiment is None:
@@ -81,8 +81,8 @@ class ExperimentStoryApplicationService:
             "subtopic": session_plan.subtopic,
         }
 
-        replay = ReplayApplicationService(db)
-        events = await replay.list_for_experiment(
+        generation_log = GenerationLogService(db)
+        events = await generation_log.list_for_experiment(
             experiment_id=experiment_id,
             plan_version_id=experiment.plan_version_id,
             session_id=getattr(context.lesson_plan, "session_id", None),
@@ -132,7 +132,7 @@ class ExperimentStoryApplicationService:
 
     @staticmethod
     def _trace_for(events: list, kinds: set[str]) -> _StageTrace:
-        """Collect correlation ids + event count for the given replay-event kinds."""
+        """Collect correlation ids + event count for the given generation-event kinds."""
         correlation_ids: list[str] = []
         count = 0
         for event in events:

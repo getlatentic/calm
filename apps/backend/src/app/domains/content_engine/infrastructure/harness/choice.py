@@ -34,7 +34,7 @@ from app.domains.content_engine.infrastructure.harness.opencode_session import M
 from app.domains.content_engine.infrastructure.harness.pi import PiChecker, PiWriter
 from app.domains.content_engine.infrastructure.harness.pi_agent import PiModel
 from app.domains.content_engine.infrastructure.writer import EngineWriter
-from app.domains.replay.application.recorder import GenerationLog
+from app.domains.generation_log.application.recorder import GenerationLog
 from app.infra.dspy_lm import build_dspy_lm, sampling_settings
 
 

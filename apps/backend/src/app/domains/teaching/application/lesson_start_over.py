@@ -14,8 +14,7 @@ from app.domains.teaching.infrastructure.study_results_repository import StudyRe
 class LessonStartOver:
     """The lesson stays in its class's scheme of work; what was made for it goes.
 
-    A lesson the study ran on is never cleared, and neither is one that holds the runs a replay
-    plays back, so a teacher cannot remove them by mistake.
+    A lesson the study ran on is never cleared, so a teacher cannot remove it by mistake.
     """
 
     def __init__(self, repository: StudyResultsRepository | None = None) -> None:

@@ -1,4 +1,4 @@
-"""Pydantic contracts for the replay log API."""
+"""Pydantic contracts for the generation log API."""
 
 from __future__ import annotations
 
@@ -9,11 +9,11 @@ from pydantic import BaseModel
 from app.shared.schema_base import UtcDatetime
 
 if TYPE_CHECKING:
-    from app.domains.replay.models.generation_event import GenerationEvent
+    from app.domains.generation_log.models.generation_event import GenerationEvent
 
 
-class ReplayEvent(BaseModel):
-    """One recorded LM call, with the request/response captured for replay."""
+class LoggedEvent(BaseModel):
+    """One recorded LM call, with the request/response captured."""
 
     id: str
     seq: int
@@ -28,7 +28,7 @@ class ReplayEvent(BaseModel):
     created_at: UtcDatetime
 
     @classmethod
-    def from_model(cls, event: GenerationEvent) -> ReplayEvent:
+    def from_model(cls, event: GenerationEvent) -> LoggedEvent:
         """Build the API contract from a persisted GenerationEvent row."""
         return cls(
             id=str(event.id),

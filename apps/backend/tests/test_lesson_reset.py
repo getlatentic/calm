@@ -16,8 +16,8 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 )
 from app.domains.content_engine.infrastructure.models import ContentDraftRecord
 from app.domains.experiments.infrastructure.models import Experiment
+from app.domains.generation_log.models.generation_event import GenerationEvent
 from app.domains.ops.application.lesson_reset import plan_reset, reset_lesson
-from app.domains.replay.models.generation_event import GenerationEvent
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork
 
 pytestmark = pytest.mark.asyncio

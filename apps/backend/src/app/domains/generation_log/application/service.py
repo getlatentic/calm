@@ -5,11 +5,11 @@ from __future__ import annotations
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.replay.api.schemas import ReplayEvent
-from app.domains.replay.models.generation_event import GenerationEvent
+from app.domains.generation_log.api.schemas import LoggedEvent
+from app.domains.generation_log.models.generation_event import GenerationEvent
 
 
-class ReplayApplicationService:
+class GenerationLogService:
     """Queries the generation log for the experiment story."""
 
     def __init__(self, db: AsyncSession) -> None:
@@ -21,7 +21,7 @@ class ReplayApplicationService:
         experiment_id: str,
         plan_version_id: str | None = None,
         session_id: str | None = None,
-    ) -> list[ReplayEvent]:
+    ) -> list[LoggedEvent]:
         """All recorded events in an experiment's universe (seq ascending).
 
         An experiment's own condition generations are tagged with ``experiment_id``;
@@ -38,4 +38,4 @@ class ReplayApplicationService:
             match.append(GenerationEvent.correlation_id == session_id)
         stmt = select(GenerationEvent).where(or_(*match)).order_by(GenerationEvent.seq.asc())
         rows = (await self._db.execute(stmt)).scalars().all()
-        return [ReplayEvent.from_model(row) for row in rows]
+        return [LoggedEvent.from_model(row) for row in rows]

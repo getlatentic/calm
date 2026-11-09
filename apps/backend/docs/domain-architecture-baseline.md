@@ -81,7 +81,7 @@ job kind and its handler. The API process's runner claims each job and runs it i
 | `application does not import infrastructure directly` | a listed `application/` package importing a listed `infrastructure/` package; each exemption names its exit story |
 | `application does not import api transport` | a listed `application/` package importing a listed `api/` package; each exemption names its exit story |
 | `api transport does not directly import peer-domain code` | a listed `api/` package importing `curriculum.domain` |
-| `leaf/reference domains import no peer domain` | `curriculum`, `events`, `expert_content`, `learner_state` and `replay` importing another domain |
+| `leaf/reference domains import no peer domain` | `curriculum`, `events`, `expert_content`, `learner_state` and `generation_log` importing another domain |
 | `artefacts core domain imports no peer domain and no content type` | `artefacts.core.domain` importing another domain or a content type |
 | `post-class review-pack does not import experiments` | the review-pack product knowing that the study exists |
 | `generation reads condition profiles, never condition labels` | review-pack DSPy code importing `experiments.domain` |
@@ -114,7 +114,7 @@ job kind and its handler. The API process's runner claims each job and runs it i
 | `experiments` | lesson-scoped studies: executions, condition runs, focal cases, packet export |
 | `evaluation` | raters, blinded packets, assignments, ratings, source audit, statistics |
 | `events` | event telemetry |
-| `replay` | a log of every LLM generation |
+| `generation_log` | a log of every LLM generation |
 | `tutor` | the runtime tutor |
 | `jobs` | who may follow a background job, and what they see |
 | `ops` | admin view and control of the job queue and executions |

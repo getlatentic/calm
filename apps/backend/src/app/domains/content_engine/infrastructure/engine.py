@@ -27,7 +27,7 @@ from app.domains.content_engine.infrastructure.tools import (
 )
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError, text_of
 from app.domains.content_engine.mcp.caller import as_the_app
-from app.domains.replay.application.recorder import replay_context
+from app.domains.generation_log.application.recorder import log_context
 from app.shared.json_types import JsonObject, JsonValue
 
 #: How many times a writer that stops with work left is run again on its draft: enough to
@@ -282,7 +282,7 @@ class Engine:
         lesson = await resource_json(client, str(draft["lesson_uri"]))
         if draft.get("learner_uri"):
             lesson = {**lesson, "learner": await resource_json(client, str(draft["learner_uri"]))}
-        with replay_context(
+        with log_context(
             kind="engine_content",
             correlation_id=draft["draft_id"],
             plan_version_id=request.plan_version_id,
@@ -415,7 +415,7 @@ class Conversation:
             message = f"{message}\n\n{await self._where(draft, pointed)}"
         request = replace(self._request, feedback=message)
         lesson = await resource_json(self._client, str(draft["lesson_uri"]))
-        with replay_context(
+        with log_context(
             kind="engine_content",
             correlation_id=draft["draft_id"],
             plan_version_id=request.plan_version_id,

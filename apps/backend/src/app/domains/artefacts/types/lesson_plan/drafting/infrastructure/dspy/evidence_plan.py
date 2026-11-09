@@ -8,7 +8,7 @@ Three concerns:
   selected id is known + within the KC's support + has the right record_type
   for its group + matches the KC's evidence policy.
 - ``summarize_evidence_bundle`` renders an evidence bundle as a small DTO for
-  downstream logging / replay.
+  downstream logging.
 
 Imports from ``textbook_support`` for the support inventory + constants;
 imports from the model_io helpers transitively (for the record-object dict).

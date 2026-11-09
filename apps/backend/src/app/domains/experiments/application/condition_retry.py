@@ -34,7 +34,7 @@ from app.domains.experiments.review_pack_study.conditions.study_design import (
     PILOT_ONE_LESSON_CONFIG,
 )
 from app.domains.experiments.review_pack_study.h1.execution import H1ExperimentInput
-from app.domains.replay.application.recorder import replay_context
+from app.domains.generation_log.application.recorder import log_context
 
 logger = logging.getLogger(__name__)
 
@@ -103,7 +103,7 @@ async def regenerate_failed_condition(
         return not await condition_runs.has_failures(execution_db_id=run.execution_db_id)
 
     generated_by = profile_for(Hypothesis.H1, condition_code).generated_by
-    with replay_context(
+    with log_context(
         kind="experiment_condition",
         correlation_id=run.execution_id,
         experiment_id=run.experiment_id,
