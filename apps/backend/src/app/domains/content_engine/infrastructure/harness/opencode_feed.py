@@ -16,7 +16,7 @@ from app.domains.content_engine.infrastructure.tap import Tap
 from app.shared.json_types import JsonObject
 
 #: The tools of the engine's own server arrive named ``engine_<tool>``.
-_PREFIX = "engine_"
+TOOL_PREFIX = "engine_"
 #: What of a tool's input a chat shows: where in the content it worked, not the part it wrote.
 _SHOWN = ("unit_id", "draft_id", "content_id")
 
@@ -42,7 +42,7 @@ def _object(value: object) -> JsonObject:
 def _called(part: JsonObject) -> tuple[str, JsonObject, JsonObject]:
     """A tool part's name, its state, and what of its input a chat shows."""
     state = _object(part.get("state"))
-    name = str(part.get("tool")).removeprefix(_PREFIX)
+    name = str(part.get("tool")).removeprefix(TOOL_PREFIX)
     given = _object(state.get("input"))
     shown = {key: given[key] for key in _SHOWN if isinstance(given.get(key), str)}
     return name, state, shown | _detail(name, given)

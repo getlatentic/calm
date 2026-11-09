@@ -8,12 +8,14 @@ skills pinned in the brief included.
 from __future__ import annotations
 
 import json
+import re
 
 import dspy
 from pydantic import BaseModel, Field, ValidationError
 from pydantic.fields import FieldInfo
 
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError, CheckPart
+from app.domains.content_engine.infrastructure.tools import WRITER_TOOLS
 from app.domains.content_engine.infrastructure.writer import WriteContent
 from app.shared.json_types import JsonObject
 
@@ -34,6 +36,15 @@ def _described(signature: type[dspy.Signature]) -> str:
         f"- {name}: {_desc(field)}" for name, field in signature.input_fields.items()
     )
     return f"{signature.instructions}\n\nThe message gives these inputs:\n{fields}"
+
+
+def as_named_by(text: str, prefix: str) -> str:
+    """`text` with each writer tool named as a harness exposes it, such as `engine_revise_part`.
+
+    A harness puts its server's name before each tool, and a model asked to call `revise_part`
+    sometimes calls exactly that, which the harness does not have.
+    """
+    return re.sub(rf"\b({'|'.join(WRITER_TOOLS)})\b", rf"{prefix}\1", text)
 
 
 def _message(values: dict[str, object]) -> str:

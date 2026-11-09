@@ -22,6 +22,7 @@ from app.domains.content_engine.infrastructure.harness.brief import (
     WRITER_PROMPT,
     Verdict,
     answer_again,
+    as_named_by,
     checker_message,
     entry_skill,
     follow_up_message,
@@ -31,6 +32,7 @@ from app.domains.content_engine.infrastructure.harness.brief import (
     writer_message,
     written_answer,
 )
+from app.domains.content_engine.infrastructure.harness.opencode_feed import TOOL_PREFIX
 from app.domains.content_engine.infrastructure.harness.opencode_home import home_of
 from app.domains.content_engine.infrastructure.harness.opencode_server import Agent, served
 from app.domains.content_engine.infrastructure.harness.opencode_session import (
@@ -148,7 +150,9 @@ class OpenCodeWriter(_Recorded):
 
     async def _prepare(self, client: Client, draft: JsonObject) -> _Prepared:
         skills = await pinned_skills(client, draft) if self._native_skills else []
-        prompt = NATIVE_SKILLS_WRITER_PROMPT if self._native_skills else WRITER_PROMPT
+        prompt = as_named_by(
+            NATIVE_SKILLS_WRITER_PROMPT if self._native_skills else WRITER_PROMPT, TOOL_PREFIX
+        )
         entry = entry_skill(draft) if self._native_skills else None
         allowed = ("engine_*",)
         if self._native_skills:
@@ -159,7 +163,7 @@ class OpenCodeWriter(_Recorded):
         self, draft: JsonObject, lesson: JsonObject, feedback: str, entry: str | None
     ) -> str:
         given = without_skills(draft) if self._native_skills else draft
-        return writer_message(given, lesson, feedback, entry=entry)
+        return as_named_by(writer_message(given, lesson, feedback, entry=entry), TOOL_PREFIX)
 
     @asynccontextmanager
     async def _served(
@@ -224,7 +228,7 @@ class _KeptWriter:
         self, client: Client, draft: JsonObject, lesson: JsonObject, *, feedback: str
     ) -> str:
         text = (
-            follow_up_message(draft, feedback)
+            as_named_by(follow_up_message(draft, feedback), TOOL_PREFIX)
             if self.briefed
             else self._owner._opening(draft, lesson, feedback, self._prepared.entry)
         )
