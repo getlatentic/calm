@@ -279,7 +279,6 @@ async def generate_content(
         pipeline=body.pipeline,
         sources=body.sources.value if body.sources else None,
         instructions=body.instructions,
-        replay=await preferences.replays(db, actor.auth_id),
     )
     try:
         await build_content_service().check_generation(
@@ -299,7 +298,6 @@ async def generate_content(
         choices.pipeline,
         choices.sources,
         choices.instructions,
-        choices.replay,
         subject=generation_subject(body.plan_version_id, body.type, body.level),
         requested_by=actor.auth_id,
     )

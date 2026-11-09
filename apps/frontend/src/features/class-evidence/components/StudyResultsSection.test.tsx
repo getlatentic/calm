@@ -51,7 +51,7 @@ it("imports the chosen evaluation lesson", () => {
 
   expect(state.mutate).toHaveBeenCalledWith("V-2");
   expect(screen.getByText("Decimals · 1 learner")).toBeTruthy();
-  expect((screen.getByRole("option", { name: /Geometry/ }) as HTMLOptionElement).disabled).toBe(true);
+  expect(screen.queryByRole("option", { name: /Geometry/ })).toBeNull();
 });
 
 it("offers nothing until the plan is approved", () => {

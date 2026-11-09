@@ -290,14 +290,25 @@ async def test_a_lesson_the_marks_were_only_copied_onto_is_not_a_source(db: Asyn
     assert [s.plan_version_id for s in sources] == [STUDY]
 
 
-async def test_a_source_whose_objectives_the_plan_lacks_is_marked_as_not_fitting(
+async def test_a_source_that_fits_neither_for_its_marks_nor_for_its_note_is_not_offered(
     db: AsyncSession,
 ) -> None:
     _, target_period, _ = await _seed(db, target_objectives=("lo1",))
 
     sources = await StudyResultsService().sources(db, target_period)
 
-    assert [(s.plan_version_id, s.fits) for s in sources] == [(STUDY, False)]
+    assert sources == []
+
+
+async def test_a_source_whose_note_fits_is_offered_though_its_marks_do_not(
+    db: AsyncSession,
+) -> None:
+    _, target_period, _ = await _seed(db, target_objectives=("lo1",))
+    await _with_note(db, plan_steps=["s1"], note_steps=["s1"])
+
+    sources = await StudyResultsService().sources(db, target_period)
+
+    assert [(s.plan_version_id, s.fits, s.note_fits) for s in sources] == [(STUDY, False, True)]
 
 
 async def test_a_source_whose_objectives_the_plan_has_is_marked_as_fitting(

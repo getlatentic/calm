@@ -104,26 +104,6 @@ class ContentCatalogue:
             )
         raise NoGeneratorError(422, f"no_generator:{definition.slug}:{level.value}")
 
-    async def engine_generator(
-        self, db: AsyncSession, definition: ContentTypeDefinition, level: Level
-    ) -> GeneratorBinding:
-        """The type's engine generator: the default when it is one, else the first available.
-
-        Only an engine's run can be recorded and played back, so a replay writes with one.
-        """
-        registered = await self._generators.of(db, definition.slug, level)
-        engines = [
-            b
-            for b in registered
-            if b.harness is GeneratorKind.ENGINE and b.status is not GeneratorStatus.RETIRED
-        ]
-        engines.sort(key=lambda b: b.status is not GeneratorStatus.DEFAULT)
-        if engines:
-            return engines[0]
-        if definition.engine is Engine.MCP:
-            return await self.generator(db, definition, level)
-        raise ContentError(422, f"replay_needs_an_engine_generator:{definition.slug}")
-
     async def add_generator(
         self,
         db: AsyncSession,

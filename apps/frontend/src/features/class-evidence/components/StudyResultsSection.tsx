@@ -48,8 +48,8 @@ function ImportPanel({
   const sources = useStudySources(lessonPeriodId, true);
   const importResults = useImportStudyResults(lessonPeriodId);
   const [chosen, setChosen] = useState("");
-  const list: StudySource[] = sources.data ?? [];
-  const selected = chosen || list.find((source) => source.fits)?.plan_version_id || "";
+  const list: StudySource[] = (sources.data ?? []).filter((source) => source.fits);
+  const selected = chosen || list[0]?.plan_version_id || "";
 
   return (
     <div className="flex flex-col gap-3 border border-(--line) bg-(--surface) p-4">
@@ -63,7 +63,7 @@ function ImportPanel({
       <p className="text-sm text-(--ink)">
         Bring in the marks from the evaluation&apos;s classwork. Each learner is
         placed from how they did on this lesson&apos;s objectives. Only a lesson
-        whose objectives this plan has can be chosen.
+        whose objectives this plan has is offered.
       </p>
       {sources.isError ? (
         <p className="text-sm text-(--danger)">
@@ -82,13 +82,8 @@ function ImportPanel({
             className="max-w-full min-w-0 border border-(--line-2) bg-(--surface) px-2 py-1.5 text-sm text-(--ink)"
           >
             {list.map((source) => (
-              <option
-                key={source.plan_version_id}
-                value={source.plan_version_id}
-                disabled={!source.fits}
-              >
+              <option key={source.plan_version_id} value={source.plan_version_id}>
                 {source.lesson_title} · {learnerCount(source.learners)}
-                {source.fits ? "" : " · not this lesson's objectives"}
               </option>
             ))}
           </select>
@@ -103,14 +98,10 @@ function ImportPanel({
         </div>
       ) : sources.isLoading ? null : (
         <p className="text-sm text-(--ink-2)">
-          The evaluation has no marked classwork to bring in.
+          No lesson of the evaluation has the objectives of this lesson&apos;s plan. Reuse the plan
+          of one of them first.
         </p>
       )}
-      {list.length > 0 && !list.some((source) => source.fits) ? (
-        <p className="text-sm text-(--ink-2)">
-          None of these lessons has the objectives of this lesson&apos;s plan. Reuse the plan of one of them first.
-        </p>
-      ) : null}
       {importResults.isError ? (
         <p role="alert" className="text-sm text-(--danger)">
           {importErrorText(importResults.error.message)}

@@ -75,7 +75,6 @@ export function SettingsPage() {
     isLoading,
     isError,
     switchMaterial,
-    switchReplay,
     addPlugin,
     adding,
     addFailed,
@@ -171,26 +170,6 @@ export function SettingsPage() {
                 The plugin could not be added.
               </p>
             ) : null}
-          </section>
-
-          <section aria-label="Demonstration" className="flex flex-col gap-3">
-            <Heading>Demonstration</Heading>
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <Card
-                title="Play back recorded runs"
-                detail="Making a material plays back an earlier run of the agent, steps and all. Nothing is generated."
-              >
-                <span className="text-xs text-(--ink-2)">
-                  {preferences.replay_runs ? "On" : "Off"}
-                </span>
-                <Toggle
-                  label="Play back recorded runs"
-                  checked={preferences.replay_runs}
-                  disabled={isSaving}
-                  onChange={switchReplay}
-                />
-              </Card>
-            </ul>
           </section>
         </>
       ) : null}

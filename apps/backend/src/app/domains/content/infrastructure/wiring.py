@@ -41,7 +41,6 @@ from app.domains.content.infrastructure.generators import (
 from app.domains.content.infrastructure.learner_notes import LearnerNotes
 from app.domains.content.infrastructure.lesson_plans import PlanVersionFreezer
 from app.domains.content.infrastructure.records import ClassTestItems, SqlAlchemyContentRecords
-from app.domains.content.infrastructure.replay_recordings import RunRecordings
 from app.domains.content.infrastructure.review import (
     AssessmentRelease,
     LifecycleApprover,
@@ -60,7 +59,6 @@ from app.domains.content_engine.infrastructure.learner_context import LessonLear
 from app.domains.content_engine.infrastructure.learner_generator import EngineLearnerGenerator
 from app.domains.content_engine.infrastructure.live import LiveConversations
 from app.domains.content_engine.infrastructure.plan_generator import PlanGenerator
-from app.domains.content_engine.infrastructure.replay_writer import ReplayWriter
 from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
 from app.domains.content_engine.infrastructure.tool_calls import tool_caller
 from app.domains.content_engine.infrastructure.tools import Source, mounted
@@ -144,13 +142,7 @@ async def external_servers(type_slug: str) -> AsyncIterator[list[Source]]:
 def build_content_engine() -> Engine:
     """The engine over the MCP server in memory. The writer's model opens only when it writes."""
     loop = loop_for()
-    return Engine(
-        build_content_mcp_server,
-        loop.writer,
-        loop.checker,
-        external_servers,
-        replayer=lambda: ReplayWriter(RunRecordings(AsyncSessionLocal)),
-    )
+    return Engine(build_content_mcp_server, loop.writer, loop.checker, external_servers)
 
 
 def build_engine_learner_generator() -> EngineLearnerGenerator:

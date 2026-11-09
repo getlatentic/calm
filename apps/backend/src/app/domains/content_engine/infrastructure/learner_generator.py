@@ -32,13 +32,11 @@ class EngineLearnerGenerator:
         plan_version_id: str,
         student_id: str,
         binding: GeneratorBinding,
-        replay: bool = False,
     ) -> str:
         """The id of the learner's pending note.
 
         When the learner has too little marked work to adapt any objective, the note is the class
-        note as it stands and no agent runs. With `replay`, the learner's recorded run is played
-        back instead of calling a model.
+        note as it stands and no agent runs.
         """
         try:
             adapted = await self._learners.adapted(db, plan_version_id, student_id)
@@ -57,7 +55,6 @@ class EngineLearnerGenerator:
             plan_version_id=plan_version_id,
             student_id=student_id,
             generator=binding.ref,
-            replay=replay,
         )
         with tapping(HeldTap()):
             built = await self._engine.build_kept(request, key=f"learner-{uuid.uuid4().hex}")

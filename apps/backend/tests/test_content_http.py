@@ -537,7 +537,6 @@ async def test_a_teacher_switches_an_optional_material_off_and_on_for_themselves
         "class-test": True,
         "exam-questions": True,
     }
-    assert shown.json()["replay_runs"] is False
 
     off = await http.put("/content/preferences/materials/class-test", json={"enabled": False})
     assert {m["type"]: m["enabled"] for m in off.json()["materials"]}["class-test"] is False
@@ -555,16 +554,13 @@ async def test_a_teacher_switches_an_optional_material_off_and_on_for_themselves
 
 
 @pytest.mark.asyncio
-async def test_a_core_material_cannot_be_switched_off_and_replay_is_a_switch_of_its_own(
+async def test_a_core_material_cannot_be_switched_off(
     client,
 ) -> None:  # type: ignore[no-untyped-def]
     http, _ = client
 
     core = await http.put("/content/preferences/materials/lesson-note", json={"enabled": False})
     assert (core.status_code, core.json()["detail"]) == (422, "material_is_always_on")
-
-    replay = await http.put("/content/preferences/replay", json={"enabled": True})
-    assert replay.json()["replay_runs"] is True
 
 
 @pytest.mark.asyncio
