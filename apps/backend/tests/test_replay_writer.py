@@ -79,7 +79,7 @@ async def test_a_request_that_does_not_ask_to_replay_uses_the_live_writer(db: As
         replayer=lambda: ReplayWriter(_Recordings(RECORDED), pace=0),
     )
 
-    with pytest.raises(ExceptionGroup) as raised:
+    with pytest.raises(Exception) as raised:
         await engine.build(Request(type=TYPE, plan_version_id=PLAN))
 
     assert "a model was called" in "".join(_texts(raised.value))
