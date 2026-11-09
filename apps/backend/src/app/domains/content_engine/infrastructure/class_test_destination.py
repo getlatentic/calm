@@ -78,9 +78,9 @@ class ClassTestDestination:
             record = await self._materials.ensure(
                 db, plan_version_id=plan_version_id, source="generated"
             )
-            record.artefact_refs = {**(record.artefact_refs or {}), **refs}  # type: ignore[attr-defined]
+            record.artefact_refs = {**(record.artefact_refs or {}), **refs}
             await db.commit()
-            return str(record.artefact_id)  # type: ignore[attr-defined]
+            return str(record.artefact_id)
 
         return await run_with_deadlock_retry(db, persist)
 

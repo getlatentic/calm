@@ -47,7 +47,7 @@ class LessonLearners:
         work = await self._work(db, plan_version_id, student_id)
         least = PERSONALISED_REVIEW_PACK_POLICY.personalisation.min_marked_questions
         signals = work.learner.signals
-        objectives: list[JsonObject] = []
+        objectives: list[JsonValue] = []
         for base in work.base_sections:
             objective = base.lesson_objective_id
             state = work.learner.states.get(objective)

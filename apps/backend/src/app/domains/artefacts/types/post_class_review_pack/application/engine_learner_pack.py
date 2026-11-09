@@ -219,10 +219,10 @@ class EngineLearnerPack:
         work: LearnerWork,
         request: PersonalisedReviewPackRequest,
         written: Mapping[str, JsonObject],
-    ) -> tuple[list[ReviewPackSection], list[JsonObject]]:
+    ) -> tuple[list[ReviewPackSection], list[JsonValue]]:
         units = SectionUnitIndex.of(request.units)
         sections: list[ReviewPackSection] = []
-        outcomes: list[JsonObject] = []
+        outcomes: list[JsonValue] = []
         for base in work.base_sections:
             part = written.get(base.lesson_objective_id)
             if part is None:

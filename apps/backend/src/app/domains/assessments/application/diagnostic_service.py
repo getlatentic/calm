@@ -31,6 +31,7 @@ from app.domains.assessments.domain.item_checks import is_sound, says_what_it_as
 from app.domains.assessments.domain.item_level import reaches_scale
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.replay.application.recorder import replay_context
+from app.shared.json_types import JsonObject
 from app.shared.readers import reader_for
 from app.shared.session_plan_view import LessonPlanObjectiveView, SessionPlanView
 
@@ -51,10 +52,19 @@ SUBTOPIC_SQL = text(
 )
 
 
+class ClassTestMaterialRecord(Protocol):
+    """The part of a class test's material record the generator writes to."""
+
+    artefact_id: str
+    artefact_refs: JsonObject | None
+
+
 class ClassTestMaterialRecords(Protocol):
     """Keeps the class test's material record in step with its questions."""
 
-    async def ensure(self, db: AsyncSession, *, plan_version_id: str, source: str) -> object: ...
+    async def ensure(
+        self, db: AsyncSession, *, plan_version_id: str, source: str
+    ) -> ClassTestMaterialRecord: ...
 
 
 class ApprovedLessonNotes(Protocol):

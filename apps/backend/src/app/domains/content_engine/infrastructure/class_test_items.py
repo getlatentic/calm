@@ -26,10 +26,12 @@ def item_of(question: JsonObject) -> DiagnosticMCQItem:
     for entry in distractors if isinstance(distractors, list) else []:
         if isinstance(entry, dict):
             codes[str(entry.get("option"))] = str(entry.get("misconception_code", "")).strip()
-    return DiagnosticMCQItem(
-        stem=str(question.get("stem", "")).strip(),
-        options=options,
-        correct_option=str(question.get("correct_option", "")).strip(),
-        distractor_misconceptions=codes,
-        difficulty=question.get("difficulty"),  # type: ignore[arg-type]
+    return DiagnosticMCQItem.model_validate(
+        {
+            "stem": str(question.get("stem", "")).strip(),
+            "options": options,
+            "correct_option": str(question.get("correct_option", "")).strip(),
+            "distractor_misconceptions": codes,
+            "difficulty": question.get("difficulty"),
+        }
     )
