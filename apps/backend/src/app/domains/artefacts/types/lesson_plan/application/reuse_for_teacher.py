@@ -7,7 +7,6 @@ import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.application.errors import (
-    PlanLookupNotFoundError,
     PlanNotOwnedByTeacherError,
     SessionNotFoundError,
 )
@@ -18,7 +17,6 @@ from app.domains.artefacts.types.lesson_plan.application.plan_reuse import Reuse
 from app.domains.artefacts.types.lesson_plan.application.service import (
     LessonPlanApplicationService,
 )
-from app.domains.artefacts.types.lesson_plan.infrastructure.repository import get_plan_row
 from app.shared.auth import ROLE_TEACHER, Actor
 from app.shared.json_types import JsonObject
 
@@ -54,13 +52,10 @@ async def reuse_plan_for_lesson(
         raise PlanNotOwnedByTeacherError
     source, imported_from = session_plan or {}, None
     if source_plan_version_id is not None:
-        row = await get_plan_row(db, plan_or_version_id=source_plan_version_id)
-        if row is None:
-            raise PlanLookupNotFoundError(source_plan_version_id)
-        version, plan = row
-        if not await _owns(db, actor, plan.lesson_period_id):
+        found = await service.reusable_source(source_plan_version_id)
+        if not await _owns(db, actor, found.lesson_period_id):
             raise PlanNotOwnedByTeacherError
-        source, imported_from = version.session_plan or {}, version.version_id
+        source, imported_from = found.session_plan, found.version_id
     teacher_id = str(actor.teacher_id) if actor.teacher_id else None
     return await service.reuse_plan(
         session_id=session_id,

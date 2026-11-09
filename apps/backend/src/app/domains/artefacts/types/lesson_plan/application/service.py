@@ -32,6 +32,7 @@ from app.domains.artefacts.types.lesson_plan.application.payload_builder import 
 )
 from app.domains.artefacts.types.lesson_plan.application.plan_reuse import (
     ReusedPlan,
+    ReuseSource,
     canonical_content,
     map_curriculum,
 )
@@ -455,6 +456,14 @@ class LessonPlanApplicationService:
             raise PlanValidationError("; ".join(messages) or "invalid plan") from None
 
         return await self.get_plan(plan_id=plan_version.version_id)
+
+    async def reusable_source(self, plan_or_version_id: str) -> ReuseSource:
+        """A saved plan version, with the lesson it belongs to, for another lesson to reuse."""
+        row = await get_plan_row(self._db, plan_or_version_id=plan_or_version_id)
+        if row is None:
+            raise PlanLookupNotFoundError(plan_or_version_id)
+        version, plan = row
+        return ReuseSource(version.session_plan or {}, version.version_id, plan.lesson_period_id)
 
     async def reuse_plan(
         self,

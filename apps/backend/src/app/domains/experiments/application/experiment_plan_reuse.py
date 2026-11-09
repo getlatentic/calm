@@ -7,12 +7,14 @@ from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.types.lesson_plan.application.errors import PlanValidationError
+from app.domains.artefacts.types.lesson_plan.application.errors import (
+    PlanLookupNotFoundError,
+    PlanValidationError,
+)
 from app.domains.artefacts.types.lesson_plan.application.ownership import (
     teacher_owns_lesson_period,
 )
 from app.domains.artefacts.types.lesson_plan.deps import lesson_plan_service
-from app.domains.artefacts.types.lesson_plan.infrastructure.repository import get_plan_row
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.experiment_authoring import (
     bind_experiment_plan_version,
@@ -22,7 +24,6 @@ from app.domains.experiments.application.experiment_authoring_store import (
 )
 from app.domains.experiments.application.lesson_ownership import assert_actor_owns_lesson
 from app.domains.experiments.application.service import ExperimentApplicationQueries
-from app.domains.experiments.infrastructure.models import Experiment
 from app.shared.auth import ROLE_TEACHER, Actor
 from app.shared.json_types import JsonObject
 
@@ -40,8 +41,8 @@ class PlanReuseRequest:
 
 @dataclass(frozen=True)
 class PlanReuseOutcome:
-    #: The experiment with the reused plan bound; ``None`` while objectives need a choice.
-    experiment: Experiment | None
+    #: The experiment the reused plan is bound to; ``None`` while objectives need a choice.
+    experiment_id: str | None
     #: The lesson objectives that need a curriculum objective chosen.
     unmapped: list[JsonObject]
     #: The curriculum objectives of the lesson, to choose from.
@@ -89,27 +90,23 @@ class ExperimentPlanReuse:
             experiment_id=request.experiment_id,
             plan_version_id=reused.plan.version_id,
         )
-        return PlanReuseOutcome(await self._bound(request.experiment_id), [], [])
+        return PlanReuseOutcome(request.experiment_id, [], [])
 
     async def _source(self, request: PlanReuseRequest) -> tuple[JsonObject, str | None]:
         """The content to reuse, and the plan version it came from when it came from one."""
         if request.session_plan is not None:
             return request.session_plan, None
-        row = await get_plan_row(self._db, plan_or_version_id=request.source_plan_version_id or "")
-        if row is None:
-            raise ExperimentApplicationError(404, "source_plan_not_found")
-        version, plan = row
+        try:
+            found = await lesson_plan_service(self._db).reusable_source(
+                request.source_plan_version_id or ""
+            )
+        except PlanLookupNotFoundError:
+            raise ExperimentApplicationError(404, "source_plan_not_found") from None
         actor = request.actor
         if actor.role == ROLE_TEACHER and actor.teacher_id is not None:
             owns = await teacher_owns_lesson_period(
-                self._db, teacher_id=actor.teacher_id, lesson_period_id=plan.lesson_period_id
+                self._db, teacher_id=actor.teacher_id, lesson_period_id=found.lesson_period_id
             )
             if not owns:
                 raise ExperimentApplicationError(403, "not_your_lesson")
-        return version.session_plan or {}, version.version_id
-
-    async def _bound(self, experiment_id: str) -> Experiment:
-        experiment = await self._queries.get_experiment(experiment_id)
-        if experiment is None:
-            raise ExperimentApplicationError(404, "experiment_not_found")
-        return experiment
+        return found.session_plan, found.version_id

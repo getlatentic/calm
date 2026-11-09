@@ -13,6 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.domains.artefacts.types.lesson_plan.application import plan_reuse as reuse_logic
+from app.domains.artefacts.types.lesson_plan.application.errors import PlanLookupNotFoundError
 from app.domains.experiments.application import experiment_plan_reuse as module
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.experiment_plan_reuse import (
@@ -38,10 +39,23 @@ class Queries:
         return self.experiment
 
 
+#: The saved plan version being reused: its content (`None` when there is none) and its lesson.
+SOURCE: dict[str, object] = {}
+
+
 @dataclass
 class PlanService:
     outcome: reuse_logic.ReusedPlan
     calls: list[dict[str, object]] = field(default_factory=list)
+
+    async def reusable_source(self, plan_or_version_id: str) -> reuse_logic.ReuseSource:
+        if SOURCE["content"] is None:
+            raise PlanLookupNotFoundError(plan_or_version_id)
+        return reuse_logic.ReuseSource(
+            SOURCE["content"],  # type: ignore[arg-type]
+            plan_or_version_id,
+            SOURCE["lesson"],  # type: ignore[arg-type]
+        )
 
     async def reuse_plan(self, **call: object) -> reuse_logic.ReusedPlan:
         self.calls.append(call)
@@ -77,15 +91,7 @@ def _plans(monkeypatch: pytest.MonkeyPatch, service: PlanService) -> None:
 
 
 def _source(monkeypatch: pytest.MonkeyPatch, content: JsonObject | None, lesson: uuid.UUID) -> None:
-    async def get_plan_row(db: object, *, plan_or_version_id: str) -> object | None:
-        if content is None:
-            return None
-        return (
-            SimpleNamespace(version_id=plan_or_version_id, session_plan=content),
-            SimpleNamespace(lesson_period_id=lesson),
-        )
-
-    monkeypatch.setattr(module, "get_plan_row", get_plan_row)
+    SOURCE.update(content=content, lesson=lesson)
 
 
 def _use_case(queries: Queries | None = None) -> ExperimentPlanReuse:
@@ -103,7 +109,7 @@ async def test_a_reused_plan_is_bound_and_names_the_version_it_came_from(
 
     outcome = await _use_case()(_request(curriculum_choices={"lop01": "cur01"}))
 
-    assert outcome.experiment is EXPERIMENT  # type: ignore[comparison-overlap]
+    assert outcome.experiment_id == "EXP-1"
     assert bound == ["LPV-NEW"]
     assert service.calls == [
         {
@@ -140,12 +146,13 @@ async def test_objectives_that_need_a_choice_are_returned_and_nothing_is_bound(
 
     outcome = await _use_case()(_request())
 
-    assert outcome.experiment is None
+    assert outcome.experiment_id is None
     assert (outcome.unmapped, outcome.choices) == (unmapped, choices)
     assert bound == []
 
 
 async def test_a_plan_that_does_not_exist_is_not_found(monkeypatch: pytest.MonkeyPatch) -> None:
+    _plans(monkeypatch, PlanService(reuse_logic.ReusedPlan(None, [], [])))
     _source(monkeypatch, None, uuid.uuid4())
 
     with pytest.raises(ExperimentApplicationError) as refused:
@@ -167,6 +174,7 @@ async def test_a_teacher_cannot_reuse_the_plan_of_a_lesson_they_do_not_teach(
     ) -> None:
         return None
 
+    _plans(monkeypatch, PlanService(reuse_logic.ReusedPlan(None, [], [])))
     _source(monkeypatch, {"steps": []}, uuid.uuid4())
     monkeypatch.setattr(module, "teacher_owns_lesson_period", owns_experiment_lesson_only)
     monkeypatch.setattr(module, "assert_actor_owns_lesson", owns_the_experiment_lesson)

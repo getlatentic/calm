@@ -296,6 +296,7 @@ async def reuse_experiment_plan(
     experiment_id: str,
     payload: ExperimentPlanReuseRequest,
     reuse: ExperimentPlanReuse = Depends(experiment_plan_reuse),
+    queries: ExperimentApplicationQueries = Depends(experiment_application_queries),
     view_query: ExperimentViewQuery = Depends(experiment_view_query),
     actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
 ) -> ExperimentPlanReuseResponse:
@@ -317,7 +318,7 @@ async def reuse_experiment_plan(
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    if outcome.experiment is None:
+    if outcome.experiment_id is None:
         return ExperimentPlanReuseResponse(
             status="needs_curriculum_choice",
             unmapped=[
@@ -335,7 +336,10 @@ async def reuse_experiment_plan(
                 for found in outcome.choices
             ],
         )
-    view = await view_query.build_view(experiment=outcome.experiment)
+    experiment = await queries.get_experiment(outcome.experiment_id)
+    if experiment is None:
+        raise HTTPException(status_code=404, detail="experiment_not_found")
+    view = await view_query.build_view(experiment=experiment)
     return ExperimentPlanReuseResponse(status="reused", experiment=view.response)
 
 

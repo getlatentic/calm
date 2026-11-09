@@ -8,9 +8,10 @@ the lesson it now sits in, which this module maps.
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import Protocol
 
 from pydantic import ValidationError
 
@@ -24,14 +25,27 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
 )
 from app.shared.json_types import JsonObject, JsonValue
 
-if TYPE_CHECKING:
-    from app.domains.artefacts.types.lesson_plan.api.schemas import PlanGenerateResponse
+
+class SavedPlan(Protocol):
+    """A plan that was saved: the response the API sends carries these and more."""
+
+    plan_id: str
+    version_id: str
+
+
+@dataclass(frozen=True)
+class ReuseSource:
+    """A saved plan version, as another lesson can reuse it."""
+
+    session_plan: JsonObject
+    version_id: str
+    lesson_period_id: uuid.UUID
 
 
 @dataclass(frozen=True)
 class ReusedPlan:
     #: The saved plan; ``None`` while a lesson objective still has no curriculum objective.
-    plan: PlanGenerateResponse | None
+    plan: SavedPlan | None
     #: The lesson objectives that still need one.
     unmapped: list[JsonObject]
     #: The curriculum objectives of the lesson, to choose from.

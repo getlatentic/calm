@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { useRouter } from "@/shared/router";
 
 import { ContentConversation } from "@/features/content-chat/ContentChat";
+import { useLearnerName } from "@/features/learners/hooks/useLearnerName";
 import { LessonPlanComparePanel } from "@/features/pack-review/components/LessonPlanComparePanel";
 import { MissingPackPanel } from "@/features/pack-review/components/MissingPackPanel";
 import { useReviewLessonPlan } from "@/features/pack-review/hooks/useReviewLessonPlan";
@@ -78,6 +79,7 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
   const query = useContent(contentId);
   const item = query.data;
   const types = useContentTypes();
+  const learnerName = useLearnerName(item?.student_id ?? null);
 
   if (query.isLoading) {
     return <p className="px-8 py-6 text-sm text-(--ink-2)">Loading…</p>;
@@ -129,7 +131,7 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
             </button>
             <h1 className="text-2xl font-semibold text-(--ink)">
               {label}
-              {item.level === "learner" ? " · for one learner" : ""}
+              {item.level === "learner" ? ` · for ${learnerName ?? "one learner"}` : ""}
             </h1>
             {item.version > 1 ? (
               <p className="text-xs text-(--ink-2)">Version {item.version}</p>
