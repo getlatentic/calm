@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import AsyncSessionLocal
 from app.domains.artefact_revision.application.chat_feed import ChatFeed
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
+from app.domains.artefacts.lesson_note.infrastructure.repository import SqlAlchemyLessonNotes
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring import (
     build_engine_learner_pack,
 )
@@ -21,6 +22,7 @@ from app.domains.content.application.kinds import (
     LessonPlanContent,
     RevisionNoteContent,
 )
+from app.domains.content.application.note_reuse import NoteReuse
 from app.domains.content.application.records import ContentRecords
 from app.domains.content.application.service import ContentService
 from app.domains.content.domain.types import BuiltIn
@@ -207,6 +209,11 @@ async def _open_creation_chat(db: AsyncSession, content_id: str, key: str) -> st
 def build_plan_generator() -> PlanGenerator:
     """Drafts a lesson plan with the engine. Its model opens only when it writes."""
     return PlanGenerator(build_content_engine(), CHAT_FEED, _open_creation_chat)
+
+
+def build_note_reuse() -> NoteReuse:
+    """Copies a lesson note onto another plan with the same steps."""
+    return NoteReuse(SqlAlchemyLessonNotes(), SqlAlchemyContentRecords())
 
 
 def build_content_service() -> ContentService:

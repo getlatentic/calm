@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.domains.artefacts.core.domain.types import ArtefactType
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import SessionPlan
@@ -69,6 +69,36 @@ class PlanManualCreateRequest(StrictRequest):
     session_id: str = Field(..., min_length=1)
     teacher_id: str | None = Field(default=None)
     session_plan: dict
+
+
+class PlanReuseRequest(StrictRequest):
+    """An existing plan to use as a lesson's plan, without writing it again.
+
+    Give the saved plan version to reuse, or the plan's content. Where the lesson has more than
+    one curriculum objective, ``curriculum_choices`` says which each lesson objective points at.
+    """
+
+    session_id: str = Field(..., min_length=1)
+    source_plan_version_id: str | None = Field(default=None, min_length=1)
+    session_plan: dict | None = None
+    curriculum_choices: dict[str, str] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _exactly_one_source(self) -> PlanReuseRequest:
+        if (self.source_plan_version_id is None) == (self.session_plan is None):
+            raise ValueError("give a plan version or the plan's content, not both or neither")
+        return self
+
+
+class PlanReuseResponse(BaseModel):
+    """The saved draft, or the choices still to make."""
+
+    status: Literal["reused", "needs_curriculum_choice"]
+    plan: PlanGenerateResponse | None = None
+    #: The lesson objectives that still need a curriculum objective chosen.
+    unmapped: list[dict] = Field(default_factory=list)
+    #: The curriculum objectives of the lesson, to choose from.
+    choices: list[dict] = Field(default_factory=list)
 
 
 class ManualCurriculumObjective(BaseModel):
