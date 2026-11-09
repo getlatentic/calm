@@ -9,11 +9,12 @@ import {
   type NeedsItem,
 } from "@/shared/components/workspace/RightPanel";
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
+import { CreationsInProgress } from "@/features/lesson-home/components/CreationsInProgress";
+import { LessonConversations } from "@/features/lesson-home/components/LessonConversations";
 import { Link, useRouter } from "@/shared/router";
 
 import { LessonPlanManualEditor } from "../components/LessonPlanManualEditor";
 import { MakeMaterials } from "../components/MakeMaterials";
-import { MaterialsAtWork } from "../components/MaterialsAtWork";
 import { PlanDocument } from "../components/PlanDocument";
 import { PlanHistory } from "../components/PlanHistory";
 import { PlanMenu, type PlanMenuItem } from "../components/PlanMenu";
@@ -211,7 +212,7 @@ export function PlanPage({ planId }: { planId: string }) {
       agent={
         <div className="flex flex-col gap-4">
           {approved ? (
-            <MaterialsAtWork planVersionId={planData.version_id} />
+            <CreationsInProgress planVersionId={planData.version_id} />
           ) : null}
           <ContentConversation
             contentId={planData.plan_id}
@@ -219,6 +220,9 @@ export function PlanPage({ planId }: { planId: string }) {
             highlight={selection}
             onSent={clear}
           />
+          {sessionId ? (
+            <LessonConversations lessonPeriodId={sessionId} />
+          ) : null}
         </div>
       }
     />

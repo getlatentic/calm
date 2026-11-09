@@ -38,8 +38,11 @@ vi.mock("../components/PlanDocument", () => ({
 vi.mock("../components/MakeMaterials", () => ({
   MakeMaterials: () => <p>Make the class materials</p>,
 }));
-vi.mock("../components/MaterialsAtWork", () => ({
-  MaterialsAtWork: () => <p>The agent at work</p>,
+vi.mock("@/features/lesson-home/components/CreationsInProgress", () => ({
+  CreationsInProgress: () => <p>The agent at work</p>,
+}));
+vi.mock("@/features/lesson-home/components/LessonConversations", () => ({
+  LessonConversations: () => <p>The lesson&apos;s conversations</p>,
 }));
 vi.mock("../components/WithdrawApproval", () => ({
   WithdrawApproval: ({

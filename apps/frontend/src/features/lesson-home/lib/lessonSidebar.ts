@@ -15,6 +15,7 @@ export function lessonSidebarGroups(
   lessonHome: string,
   rows: { plan: HomeRow; materials: HomeRow[]; learners: HomeRow[] },
   pathname: string,
+  working: ReadonlySet<string> = new Set(),
 ): SidebarGroup[] {
   const item = (row: HomeRow, opensPlan = false): SidebarItem => {
     if (row.status === "locked") return { label: row.title, disabled: true };
@@ -26,6 +27,7 @@ export function lessonSidebarGroups(
       label: row.title,
       href,
       active: pathOf(href) !== lessonHome && here,
+      working: working.has(row.key),
     };
   };
   return [

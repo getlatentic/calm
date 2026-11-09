@@ -3,6 +3,7 @@ import { formatClassLabel } from "@/features/teaching-workspace/lib/labels";
 import { SidebarNav } from "@/shared/components/workspace/SidebarNav";
 import { Link, usePathname } from "@/shared/router";
 
+import { useCreationsInProgress } from "../hooks/useCreationsInProgress";
 import { useLessonHome } from "../hooks/useLessonHome";
 import { lessonSidebarGroups } from "../lib/lessonSidebar";
 
@@ -12,6 +13,11 @@ export function LessonSidebar({ lessonPeriodId }: { lessonPeriodId: string }) {
   const { currentWorkspace } = useTeachingWorkspace();
   const home = useLessonHome(lessonPeriodId);
   const lessonHome = `/research/teacher/lessons/${lessonPeriodId}`;
+  const working = new Set(
+    useCreationsInProgress(home.planVersionId)
+      .filter((creation) => creation.running)
+      .map((creation) => creation.info.type),
+  );
 
   return (
     <div className="flex flex-col gap-3">
@@ -38,7 +44,7 @@ export function LessonSidebar({ lessonPeriodId }: { lessonPeriodId: string }) {
       {home.isLoading ? null : (
         <SidebarNav
           label="Lesson"
-          groups={lessonSidebarGroups(lessonHome, home.rows, pathname)}
+          groups={lessonSidebarGroups(lessonHome, home.rows, pathname, working)}
         />
       )}
     </div>

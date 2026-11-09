@@ -12,6 +12,8 @@ export type SidebarItem = {
   count?: number;
   /** Marks that something waits for the teacher behind this row. */
   waiting?: boolean;
+  /** Marks that the agent is writing what this row opens. */
+  working?: boolean;
 };
 
 export type SidebarGroup = { heading?: string; items: SidebarItem[] };
@@ -26,7 +28,7 @@ function Row({ item }: { item: SidebarItem }) {
       ? "border-transparent text-(--faint)"
       : "border-transparent text-(--ink-2) hover:text-(--ink)";
   const trailing =
-    item.count || item.waiting ? (
+    item.count || item.waiting || item.working ? (
       <span className="flex items-center gap-2 text-xs text-(--faint)">
         {item.waiting ? (
           <span
