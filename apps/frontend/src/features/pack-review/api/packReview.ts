@@ -43,9 +43,11 @@ export const listGenerationStatuses = (
 /** List per-student packs awaiting teacher approval (optionally scoped to a lesson). */
 export const listPendingPacks = (
   planVersionId?: string,
+  status: "pending" | "approved" = "pending",
 ): Promise<PackArtefact[]> => {
   const params = new URLSearchParams();
   if (planVersionId) params.set("plan_version_id", planVersionId);
+  if (status !== "pending") params.set("status", status);
   const query = params.toString();
   return apiFetch<PackArtefact[]>(
     `${REVIEW_PACK}/pending${query ? `?${query}` : ""}`,

@@ -3,6 +3,7 @@ export type LessonRoute =
   | { kind: "lesson"; lessonPeriodId: string }
   | { kind: "plan"; planId: string }
   | { kind: "content"; contentId: string }
+  | { kind: "pack"; artefactId: string }
   | { kind: "diagnostic"; planVersionId: string };
 
 const ROUTES: [RegExp, (id: string) => LessonRoute][] = [
@@ -10,6 +11,7 @@ const ROUTES: [RegExp, (id: string) => LessonRoute][] = [
   // "new" and "manual" are the generator and the manual entry, which have no lesson yet.
   [/^\/research\/teacher\/lesson-plan\/(?!new$|manual)([^/]+)$/, (planId) => ({ kind: "plan", planId })],
   [/^\/research\/teacher\/content\/([^/]+)/, (contentId) => ({ kind: "content", contentId })],
+  [/^\/research\/teacher\/pack-reviews\/([^/]+)/, (artefactId) => ({ kind: "pack", artefactId })],
   [/^\/research\/teacher\/diagnostics\/([^/]+)/, (planVersionId) => ({ kind: "diagnostic", planVersionId })],
 ];
 

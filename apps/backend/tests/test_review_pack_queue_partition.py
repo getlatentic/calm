@@ -17,7 +17,10 @@ from typing import Any
 
 import pytest
 
-from app.domains.artefacts.core.domain.types import DEFAULT_ARTEFACT_TYPE
+from app.domains.artefacts.core.domain.types import (
+    DEFAULT_ARTEFACT_TYPE,
+    ArtefactReviewStatus,
+)
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 
 
@@ -56,3 +59,16 @@ async def test_pending_learner_queue_excludes_experiment_packs() -> None:
     # Sanity: it's still the pending learner-level query.
     assert "review_status" in sql
     assert "scope" in sql
+
+
+@pytest.mark.asyncio
+async def test_the_learner_queue_can_list_approved_packs() -> None:
+    db = _CapturingDB()
+    await ArtefactRepository().list_pending_learner_artefacts(
+        db,  # type: ignore[arg-type]
+        artefact_type=DEFAULT_ARTEFACT_TYPE,
+        plan_version_id=None,
+        limit=100,
+        review_status=ArtefactReviewStatus.APPROVED,
+    )
+    assert db.stmt.compile().params["review_status_1"] == "approved"

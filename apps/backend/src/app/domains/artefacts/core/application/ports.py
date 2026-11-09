@@ -14,7 +14,11 @@ from typing import TYPE_CHECKING, Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
+from app.domains.artefacts.core.domain.types import (
+    ArtefactReviewStatus,
+    ArtefactScope,
+    ArtefactType,
+)
 
 if TYPE_CHECKING:
     from app.domains.artefacts.core.infrastructure.models import Artefact
@@ -57,6 +61,7 @@ class ArtefactReadPort(Protocol):
         plan_version_id: str | None,
         limit: int,
         owned_plan_version_ids: Sequence[str] | None = None,
+        review_status: ArtefactReviewStatus = ArtefactReviewStatus.PENDING,
     ) -> list[Artefact]: ...
 
 
