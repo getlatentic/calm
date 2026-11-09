@@ -1,4 +1,7 @@
-import type { SidebarGroup, SidebarItem } from "@/shared/components/workspace/SidebarNav";
+import type {
+  SidebarGroup,
+  SidebarItem,
+} from "@/shared/components/workspace/SidebarNav";
 
 import type { HomeRow } from "./lessonHome";
 
@@ -12,15 +15,32 @@ export function lessonSidebarGroups(
   lessonHome: string,
   rows: { plan: HomeRow; materials: HomeRow[]; learners: HomeRow[] },
   pathname: string,
+  working: ReadonlySet<string> = new Set(),
 ): SidebarGroup[] {
   const item = (row: HomeRow, opensPlan = false): SidebarItem => {
     if (row.status === "locked") return { label: row.title, disabled: true };
     const href = row.href ?? row.action?.href ?? lessonHome;
-    const here = pathOf(href) === pathname || (opensPlan && pathname.startsWith("/research/teacher/lesson-plan/"));
-    return { label: row.title, href, active: pathOf(href) !== lessonHome && here };
+    const here =
+      pathOf(href) === pathname ||
+      (opensPlan && pathname.startsWith("/research/teacher/lesson-plan/"));
+    return {
+      label: row.title,
+      href,
+      active: pathOf(href) !== lessonHome && here,
+      working: working.has(row.key),
+    };
   };
   return [
-    { items: [item(rows.plan, true)] },
+    {
+      items: [
+        {
+          label: "Overview",
+          href: lessonHome,
+          active: pathname === lessonHome,
+        },
+        item(rows.plan, true),
+      ],
+    },
     { heading: "Materials", items: rows.materials.map((row) => item(row)) },
     { items: rows.learners.map((row) => item(row)) },
   ];

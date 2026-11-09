@@ -24,9 +24,18 @@ const navItems: { href: string; label: string; owns: string[] }[] = [
   {
     href: "/research/experiments",
     label: "Experiments",
-    owns: ["/research/experiments", "/research/h1", "/research/h2", "/research/story"],
+    owns: [
+      "/research/experiments",
+      "/research/h1",
+      "/research/h2",
+      "/research/story",
+    ],
   },
-  { href: "/research/setup", label: "Setup", owns: ["/research/setup", "/research/learners"] },
+  {
+    href: "/research/setup",
+    label: "Setup",
+    owns: ["/research/setup", "/research/learners"],
+  },
   { href: "/research/plugins", label: "Plugins", owns: ["/research/plugins"] },
   { href: "/research/ops", label: "Ops", owns: ["/research/ops"] },
 ];
@@ -51,16 +60,25 @@ export function ResearchShell({ children }: ResearchShellProps) {
   // doesn't win on every sub-route via a bare prefix.
   const matchLength = (item: (typeof navItems)[number]): number => {
     const prefixes = item.owns.length > 0 ? item.owns : [item.href];
-    const hit = prefixes.filter((p) => pathname === p || pathname.startsWith(`${p}/`));
-    const ownMatch = hit.length > 0 ? Math.max(...hit.map((p) => p.length)) : -1;
+    const hit = prefixes.filter(
+      (p) => pathname === p || pathname.startsWith(`${p}/`),
+    );
+    const ownMatch =
+      hit.length > 0 ? Math.max(...hit.map((p) => p.length)) : -1;
     if (item.href === "/research") {
       return pathname === "/research" ? item.href.length : ownMatch;
     }
     return ownMatch;
   };
   const activeHref = navItems.reduce(
-    (best, item) => (matchLength(item) > matchLength(best.item) ? { href: item.href, item } : best),
-    { href: "", item: { href: "", label: "", owns: [] } as (typeof navItems)[number] }
+    (best, item) =>
+      matchLength(item) > matchLength(best.item)
+        ? { href: item.href, item }
+        : best,
+    {
+      href: "",
+      item: { href: "", label: "", owns: [] } as (typeof navItems)[number],
+    },
   ).href;
 
   // Sign-out must LEAVE the current page: staying put parks the sign-in panel
@@ -96,7 +114,16 @@ export function ResearchShell({ children }: ResearchShellProps) {
       <TeacherShell
         signedIn={isAuthenticated}
         fillsFrame={hasPanel(pathname)}
-        userMenu={isAuthenticated && actor ? <UserMenu actor={actor} onSignOut={signOut} /> : null}
+        userMenu={
+          isAuthenticated && actor ? (
+            <UserMenu
+              actor={actor}
+              onSignOut={signOut}
+              variant="row"
+              settingsHref="/research/teacher/settings"
+            />
+          ) : null
+        }
       >
         <ResearchManagerGate>
           <ResearchRoleGuard>{children}</ResearchRoleGuard>

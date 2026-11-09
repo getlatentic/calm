@@ -1,8 +1,13 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
+import {
+  PANEL_COLUMN_CLASS,
+  PanelSlotContext,
+} from "@/shared/components/workspace/WorkspacePage";
 import { WorkspaceShell } from "@/shared/components/workspace/WorkspaceShell";
 import { Link } from "@/shared/router";
 
+import { TeacherCrumbs } from "./TeacherCrumbs";
 import { TeacherSidebar } from "./TeacherSidebar";
 
 /** The teacher's frame. The sidebar appears once someone is signed in. */
@@ -18,6 +23,7 @@ export function TeacherShell({
   userMenu: ReactNode;
   children: ReactNode;
 }) {
+  const [panelColumn, setPanelColumn] = useState<HTMLElement | null>(null);
   return (
     <WorkspaceShell
       top={
@@ -28,12 +34,30 @@ export function TeacherShell({
           >
             Plan-to-Tutor
           </Link>
-          {userMenu}
+          {signedIn ? <TeacherCrumbs /> : null}
         </>
       }
       sidebar={signedIn ? <TeacherSidebar /> : null}
+      sidebarFooter={userMenu}
     >
-      {fillsFrame ? children : <div className="mx-auto w-full max-w-[1200px] px-6 py-5">{children}</div>}
+      {fillsFrame ? (
+        <PanelSlotContext.Provider value={panelColumn}>
+          <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+              {children}
+            </div>
+            <aside
+              ref={setPanelColumn}
+              aria-label="Needs you and agent"
+              className={PANEL_COLUMN_CLASS}
+            />
+          </div>
+        </PanelSlotContext.Provider>
+      ) : (
+        <div className="mx-auto w-full max-w-[1200px] px-6 py-5">
+          {children}
+        </div>
+      )}
     </WorkspaceShell>
   );
 }

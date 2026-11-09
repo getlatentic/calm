@@ -1,6 +1,5 @@
 import { useState } from "react";
 
-import { TeacherAttentionPreview } from "@/features/experiments/components/TeacherAttentionPreview";
 import { useSchemeOfWork } from "@/features/curriculum/hooks/useSchemeOfWork";
 import { usePendingPacks } from "@/features/pack-review/hooks/usePendingPacks";
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
@@ -124,7 +123,7 @@ function Week({
 
 /** The class the teacher last used: its weeks and lessons, and what waits for them. */
 export function ClassLandingPage() {
-  const { workspaces, currentWorkspace, setWorkspace } = useTeachingWorkspace();
+  const { workspaces, currentWorkspace, setWorkspace, isLoading } = useTeachingWorkspace();
   const scheme = useSchemeOfWork(currentWorkspace?.term_class_subject_id);
   const lessons = useWorkspaceLessons(currentWorkspace?.id ?? null);
   const { reviews } = useLessonReviews(currentWorkspace?.id ?? null);
@@ -133,6 +132,7 @@ export function ClassLandingPage() {
     undefined,
   );
 
+  if (isLoading) return null;
   if (!currentWorkspace) {
     return (
       <p className="px-8 py-6 text-sm text-(--ink-2)">
@@ -287,8 +287,6 @@ export function ClassLandingPage() {
             </Link>
           </section>
         ) : null}
-
-        <TeacherAttentionPreview />
 
         {scheme.isError ? (
           <p className="text-sm text-(--danger)">

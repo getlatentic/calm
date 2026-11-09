@@ -267,13 +267,41 @@ def normalize_step_content(
     return step
 
 
+_RETIRED_STEP_KEYS = ("teacher_activities", "student_activities", "mode")
+
+
+def _with_activities_in_order(step: JsonObject) -> JsonObject:
+    """A step stored before activities were one ordered list: the teacher's, then the students'.
+
+    The two lists never recorded how they interleaved, so the order they were written in is all
+    there is to keep. `mode` no longer exists and is dropped.
+    """
+    if "activities" not in step:
+        step["activities"] = [
+            {"who": who, "what": what}
+            for who, key in (("teacher", "teacher_activities"), ("student", "student_activities"))
+            for what in _texts(step.get(key))
+        ]
+    for key in _RETIRED_STEP_KEYS:
+        step.pop(key, None)
+    return step
+
+
+def _texts(value: JsonValue) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    return [item.strip() for item in value if isinstance(item, str) and item.strip()]
+
+
 def normalize_session_plan_payload(session_plan: JsonObject) -> JsonObject:
     normalized = deepcopy(session_plan)
 
     steps = normalized.get("steps")
     if isinstance(steps, list):
         normalized["steps"] = [
-            normalize_step_content(step, grounded_images=None) if isinstance(step, dict) else step
+            normalize_step_content(_with_activities_in_order(step), grounded_images=None)
+            if isinstance(step, dict)
+            else step
             for step in steps
         ]
 

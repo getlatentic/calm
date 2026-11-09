@@ -67,8 +67,7 @@ export function SlideDeckView({ manifest }: { manifest: EngineManifest }) {
     );
   }
   return (
-    <div className="flex min-h-0 flex-1 gap-4">
-      <SlideThumbnails slides={slides} current={shown} onSelect={setShown} />
+    <>
       <Pager
         index={shown}
         onIndexChange={setShown}
@@ -81,6 +80,11 @@ export function SlideDeckView({ manifest }: { manifest: EngineManifest }) {
           const slide = slides[index];
           return (
             <div className="flex min-h-0 flex-1 flex-col gap-3">
+              <SlideThumbnails
+                slides={slides}
+                current={index}
+                onSelect={setShown}
+              />
               {slide.cover ? (
                 <CoverSlide slide={slide} />
               ) : (
@@ -103,6 +107,6 @@ export function SlideDeckView({ manifest }: { manifest: EngineManifest }) {
           );
         }}
       </Pager>
-    </div>
+    </>
   );
 }

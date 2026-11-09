@@ -48,7 +48,7 @@ export function LessonPlanManualEditor({
   error?: string | null;
 }) {
   const [draft, setDraft] = useState<EditableSessionPlan>(() =>
-    structuredClone(sessionPlan)
+    structuredClone(sessionPlan),
   );
 
   const objectives = (draft.lesson_plan_objectives ?? []) as Objective[];
@@ -59,14 +59,18 @@ export function LessonPlanManualEditor({
 
   const setObjectiveText = (index: number, text: string) => {
     const updated = objectives.map((objective, i) =>
-      i === index ? { ...objective, objective_text: text } : objective
+      i === index ? { ...objective, objective_text: text } : objective,
     );
     patch({ lesson_plan_objectives: updated } as Partial<EditableSessionPlan>);
   };
 
-  const setStepField = (index: number, key: "title" | "content", value: string) => {
+  const setStepField = (
+    index: number,
+    key: "title" | "content",
+    value: string,
+  ) => {
     const updated = steps.map((step, i) =>
-      i === index ? { ...step, [key]: value } : step
+      i === index ? { ...step, [key]: value } : step,
     );
     patch({ steps: updated } as unknown as Partial<EditableSessionPlan>);
   };
@@ -110,18 +114,25 @@ export function LessonPlanManualEditor({
         <p className={labelClass}>Steps</p>
         <div className="space-y-4">
           {steps.map((step, index) => (
-            <div key={step.step_id} className="space-y-2 border border-(--line-2) p-3">
+            <div
+              key={step.step_id}
+              className="space-y-2 border border-(--line-2) p-3"
+            >
               <input
                 className={fieldClass}
                 value={step.title}
-                onChange={(event) => setStepField(index, "title", event.target.value)}
+                onChange={(event) =>
+                  setStepField(index, "title", event.target.value)
+                }
                 placeholder="Step title"
               />
               <textarea
                 rows={3}
                 className={fieldClass}
                 value={step.content}
-                onChange={(event) => setStepField(index, "content", event.target.value)}
+                onChange={(event) =>
+                  setStepField(index, "content", event.target.value)
+                }
                 placeholder="Step summary"
               />
             </div>
@@ -167,7 +178,11 @@ function StringListEditor({
             className={fieldClass}
             value={item}
             onChange={(event) =>
-              onChange(items.map((value, i) => (i === index ? event.target.value : value)))
+              onChange(
+                items.map((value, i) =>
+                  i === index ? event.target.value : value,
+                ),
+              )
             }
           />
           <button

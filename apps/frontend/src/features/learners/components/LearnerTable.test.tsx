@@ -21,7 +21,13 @@ const ADAEZE: ClassLearner = {
   notes_to_review: 1,
   notes_approved: 0,
 };
-const KELECHI: ClassLearner = { student_id: "ST-2", full_name: "Kelechi N.", last_test: null, notes_to_review: 0, notes_approved: 0 };
+const KELECHI: ClassLearner = {
+  student_id: "ST-2",
+  full_name: "Kelechi N.",
+  last_test: null,
+  notes_to_review: 0,
+  notes_approved: 0,
+};
 
 function renderTable(learners: ClassLearner[], isLoading = false) {
   return render(
@@ -34,16 +40,18 @@ function renderTable(learners: ClassLearner[], isLoading = false) {
 it("opens a learner from the name, with no button on the row", () => {
   renderTable([ADAEZE]);
 
-  expect(screen.getByRole("link", { name: "Adaeze O." }).getAttribute("href")).toBe(
-    "/research/teacher/learners/ST-1",
-  );
+  expect(
+    screen.getByRole("link", { name: "Adaeze O." }).getAttribute("href"),
+  ).toBe("/research/teacher/learners/ST-1");
   expect(screen.queryByRole("button")).toBeNull();
 });
 
 it("names each column once", () => {
   renderTable([ADAEZE]);
 
-  const headings = screen.getAllByRole("columnheader").map((heading) => heading.textContent);
+  const headings = screen
+    .getAllByRole("columnheader")
+    .map((heading) => heading.textContent);
 
   expect(new Set(headings).size).toBe(headings.length);
 });
@@ -71,7 +79,13 @@ it("says a learner has not answered rather than leaving the cells empty", () => 
 it("says where a learner's notes stand", () => {
   renderTable([
     ADAEZE,
-    { ...ADAEZE, student_id: "ST-3", full_name: "Ibrahim S.", notes_to_review: 0, notes_approved: 2 },
+    {
+      ...ADAEZE,
+      student_id: "ST-3",
+      full_name: "Ibrahim S.",
+      notes_to_review: 0,
+      notes_approved: 2,
+    },
     KELECHI,
   ]);
 

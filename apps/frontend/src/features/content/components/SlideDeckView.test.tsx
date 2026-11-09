@@ -155,3 +155,12 @@ it("draws the maths in a slide's title instead of showing its dollar signs", () 
   expect(heading?.querySelector(".katex")).not.toBeNull();
   expect(heading?.textContent).not.toContain("$");
 });
+
+it("shows a window of thumbnails that keeps the slide being read in view", async () => {
+  const { windowOf } = await import("./SlideThumbnails");
+
+  expect(windowOf(20, 0)).toEqual({ from: 0, to: 7 });
+  expect(windowOf(20, 11)).toEqual({ from: 8, to: 15 });
+  expect(windowOf(20, 19)).toEqual({ from: 13, to: 20 });
+  expect(windowOf(3, 1)).toEqual({ from: 0, to: 3 });
+});

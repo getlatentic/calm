@@ -12,6 +12,9 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 )
 from app.domains.school.models.subject_offerings import TermClassSubject
 from app.domains.teaching.application import TeachingWorkspaceApplicationService
+from app.domains.teaching.infrastructure.learner_lessons_repository import (
+    LearnerLessonsRepository,
+)
 from app.domains.teaching.infrastructure.review_queue_repository import (
     LearnerNotes,
     ReviewQueueRepository,
@@ -51,6 +54,14 @@ async def _seed(db) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:  # type: ignore[n
                 plan_id="P-BUSY",
                 lesson_period_id=busy,
                 title="Busy",
+                subject="Mathematics",
+                track="General",
+                grade="JSS1",
+            ),
+            LessonPlan(
+                plan_id="P-BUSY-2",
+                lesson_period_id=busy,
+                title="Busy again",
                 subject="Mathematics",
                 track="General",
                 grade="JSS1",
@@ -117,3 +128,16 @@ async def test_each_learner_counts_their_notes_to_review_and_approved(db) -> Non
     notes = await ReviewQueueRepository().notes_by_learner(db, workspace)
 
     assert notes == {"S-1": LearnerNotes(2, 1), "S-2": LearnerNotes(0, 1)}
+
+
+@pytest.mark.asyncio
+async def test_a_learners_lessons_say_where_their_revision_note_stands(db) -> None:  # type: ignore[no-untyped-def]
+    workspace, busy, quiet = await _seed(db)
+
+    lessons = await LearnerLessonsRepository().lessons_of(db, workspace, "S-2")
+
+    by_lesson = {lesson.lesson_period_id: lesson for lesson in lessons}
+    assert [lesson.title for lesson in lessons] == ["Busy", "Quiet"]
+    assert by_lesson[busy].note is not None
+    assert by_lesson[busy].note.status == ArtefactReviewStatus.APPROVED
+    assert by_lesson[quiet].note is None

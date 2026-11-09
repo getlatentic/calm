@@ -16,7 +16,8 @@ function resolveAnchor(node: Node | null): Partial<ChatHighlight> {
     const objective = element.getAttribute("data-objective-id");
     if (!anchor.block_id && block) anchor.block_id = block;
     if (!anchor.step_id && step) anchor.step_id = step;
-    if (!anchor.lesson_objective_id && objective) anchor.lesson_objective_id = objective;
+    if (!anchor.lesson_objective_id && objective)
+      anchor.lesson_objective_id = objective;
     element = element.parentElement;
   }
   return anchor;

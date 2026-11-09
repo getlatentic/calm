@@ -8,7 +8,9 @@ import { PlanHistory } from "./PlanHistory";
 
 const state = vi.hoisted(() => ({ summaries: [] as unknown[] }));
 
-vi.mock("../hooks/useSessionPlans", () => ({ useSessionPlans: () => ({ data: state.summaries }) }));
+vi.mock("../hooks/useSessionPlans", () => ({
+  useSessionPlans: () => ({ data: state.summaries }),
+}));
 vi.mock("../hooks/usePlanVersion", () => ({
   usePlanVersion: (id: string) => ({
     data: {
@@ -18,7 +20,12 @@ vi.mock("../hooks/usePlanVersion", () => ({
             step_id: "s1",
             type: "explain",
             title: "Convert",
-            activities: [{ who: "teacher", what: id === "V1" ? "Use the textbook." : "Use the chart." }],
+            activities: [
+              {
+                who: "teacher",
+                what: id === "V1" ? "Use the textbook." : "Use the chart.",
+              },
+            ],
           },
         ],
       },
@@ -28,9 +35,24 @@ vi.mock("../hooks/usePlanVersion", () => ({
 
 afterEach(cleanup);
 
-const version = (version_id: string, created_at: string, source_type: string, status = "approved") =>
-  ({ plan_id: "P1", version_id, created_at, source_type, status }) as unknown as PlanVersionSummary;
-const plan = { plan_id: "P1", version_id: "V2", session_id: "S1" } as PlanGenerationResponse;
+const version = (
+  version_id: string,
+  created_at: string,
+  source_type: string,
+  status = "approved",
+) =>
+  ({
+    plan_id: "P1",
+    version_id,
+    created_at,
+    source_type,
+    status,
+  }) as unknown as PlanVersionSummary;
+const plan = {
+  plan_id: "P1",
+  version_id: "V2",
+  session_id: "S1",
+} as PlanGenerationResponse;
 
 it("shows nothing for a plan with one version", () => {
   state.summaries = [version("V1", "2026-11-01T00:00:00Z", "generated")];
@@ -40,7 +62,10 @@ it("shows nothing for a plan with one version", () => {
 });
 
 it("lists the versions newest first, saying how each came to be", () => {
-  state.summaries = [version("V1", "2026-11-01T00:00:00Z", "generated"), version("V2", "2026-11-02T00:00:00Z", "revised", "draft")];
+  state.summaries = [
+    version("V1", "2026-11-01T00:00:00Z", "generated"),
+    version("V2", "2026-11-02T00:00:00Z", "revised", "draft"),
+  ];
   render(<PlanHistory plan={plan} />);
 
   const rows = screen.getAllByRole("listitem").map((row) => row.textContent);
@@ -51,7 +76,10 @@ it("lists the versions newest first, saying how each came to be", () => {
 });
 
 it("shows what a version changed against the one before it", () => {
-  state.summaries = [version("V1", "2026-11-01T00:00:00Z", "generated"), version("V2", "2026-11-02T00:00:00Z", "revised")];
+  state.summaries = [
+    version("V1", "2026-11-01T00:00:00Z", "generated"),
+    version("V2", "2026-11-02T00:00:00Z", "revised"),
+  ];
   render(<PlanHistory plan={plan} />);
 
   fireEvent.click(screen.getByRole("button", { name: "What changed" }));

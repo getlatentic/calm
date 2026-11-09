@@ -12,17 +12,27 @@ export type NeedsItem = {
 
 type TabName = "needs" | "agent";
 
-function NeedsCard({ item, openAgent }: { item: NeedsItem; openAgent: () => void }) {
+function NeedsCard({
+  item,
+  openAgent,
+}: {
+  item: NeedsItem;
+  openAgent: () => void;
+}) {
   return (
     <section className="flex flex-col gap-3 border border-(--line) bg-(--surface) p-4">
       <div className="flex flex-col gap-0.5">
         <h3 className="text-sm font-semibold text-(--ink)">{item.title}</h3>
-        {item.detail ? <p className="text-xs text-(--ink-2)">{item.detail}</p> : null}
+        {item.detail ? (
+          <p className="text-xs text-(--ink-2)">{item.detail}</p>
+        ) : null}
       </div>
       {item.body}
       {item.actions ? (
         <div className="flex flex-wrap gap-2">
-          {typeof item.actions === "function" ? item.actions({ openAgent }) : item.actions}
+          {typeof item.actions === "function"
+            ? item.actions({ openAgent })
+            : item.actions}
         </div>
       ) : null}
     </section>
@@ -30,8 +40,8 @@ function NeedsCard({ item, openAgent }: { item: NeedsItem; openAgent: () => void
 }
 
 /**
- * The right panel. The same two tabs on every page, in this order: "Needs you"
- * (decisions waiting here) and "Agent" (a chat about the page). It opens on
+ * The right panel. The same two tabs on every page, in this order: "Agent" (a chat about
+ * the page) and "Needs you" (decisions waiting here). It opens on
  * "Needs you" only when the page itself is a decision.
  */
 export function RightPanel({
@@ -46,13 +56,20 @@ export function RightPanel({
   const [tab, setTab] = useState<TabName>(defaultTab);
   const id = useId();
   const tabs: { name: TabName; label: string }[] = [
-    { name: "needs", label: needs.length > 0 ? `Needs you · ${needs.length}` : "Needs you" },
     { name: "agent", label: "Agent" },
+    {
+      name: "needs",
+      label: needs.length > 0 ? `Needs you · ${needs.length}` : "Needs you",
+    },
   ];
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div role="tablist" aria-label="Panel" className="flex gap-6 border-b border-(--line) px-6">
+      <div
+        role="tablist"
+        aria-label="Panel"
+        className="flex gap-6 border-b border-(--line) px-6"
+      >
         {tabs.map(({ name, label }) => (
           <button
             key={name}
@@ -81,9 +98,17 @@ export function RightPanel({
         {tab === "agent" ? (
           agent
         ) : needs.length === 0 ? (
-          <p className="text-xs text-(--faint)">Nothing is waiting for you here.</p>
+          <p className="text-xs text-(--faint)">
+            Nothing is waiting for you here.
+          </p>
         ) : (
-          needs.map((item) => <NeedsCard key={item.id} item={item} openAgent={() => setTab("agent")} />)
+          needs.map((item) => (
+            <NeedsCard
+              key={item.id}
+              item={item}
+              openAgent={() => setTab("agent")}
+            />
+          ))
         )}
       </div>
     </div>

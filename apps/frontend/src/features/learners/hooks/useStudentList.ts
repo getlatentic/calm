@@ -2,9 +2,8 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
-import { apiFetch } from "@/shared/api/client";
 import { arrangeLearners, type LearnerOrder } from "../lib/arrangeLearners";
-import { ClassLearnersResponse } from "../types";
+import { classLearnersQuery } from "../lib/classLearnersQuery";
 
 /** The learners of the class the teacher has open, each with their latest class test. */
 export function useLearnerList() {
@@ -13,11 +12,7 @@ export function useLearnerList() {
   const [order, setOrder] = useState<LearnerOrder>("attention");
   const workspaceId = currentWorkspace?.id ?? "";
 
-  const learnersQuery = useQuery({
-    queryKey: ["learners", "class", workspaceId],
-    queryFn: () => apiFetch<ClassLearnersResponse>(`/teaching/workspaces/${workspaceId}/learners`),
-    enabled: Boolean(workspaceId),
-  });
+  const learnersQuery = useQuery(classLearnersQuery(workspaceId));
 
   const everyone = learnersQuery.data?.learners;
   const learners = useMemo(() => arrangeLearners(everyone ?? [], search, order), [everyone, search, order]);

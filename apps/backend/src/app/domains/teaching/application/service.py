@@ -8,7 +8,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.teaching.application.sequence_service import TeachingSequenceApplicationError
 from app.domains.teaching.domain import canonical_term_sort_key
 from app.domains.teaching.domain.class_test_outcome import objective_outcomes, outcome_of
+from app.domains.teaching.domain.learner_lessons import (
+    ClassTestTaken,
+    in_display_order,
+    note_status,
+)
 from app.domains.teaching.infrastructure.class_test_repository import ClassTestRepository
+from app.domains.teaching.infrastructure.learner_lessons_repository import (
+    LearnerLessonsRepository,
+)
 from app.domains.teaching.infrastructure.repository import TeachingRepository
 from app.domains.teaching.infrastructure.review_queue_repository import (
     LearnerNotes,
@@ -18,6 +26,7 @@ from app.domains.teaching.schemas import (
     ClassLearnerResponse,
     ClassLearnersResponse,
     LastClassTestResponse,
+    LearnerLessonResponse,
     LearnerObjectiveResponse,
     LearnerResultsResponse,
     LearnerTestResponse,
@@ -38,11 +47,13 @@ class TeachingWorkspaceApplicationService:
         repository: TeachingRepository | None = None,
         class_tests: ClassTestRepository | None = None,
         review_queue: ReviewQueueRepository | None = None,
+        learner_lessons: LearnerLessonsRepository | None = None,
     ) -> None:
         self.users = users or UserApplicationService()
         self.repository = repository or TeachingRepository()
         self.class_tests = class_tests or ClassTestRepository()
         self.review_queue = review_queue or ReviewQueueRepository()
+        self.learner_lessons = learner_lessons or LearnerLessonsRepository()
 
     async def list_workspaces(
         self,
@@ -217,8 +228,37 @@ class TeachingWorkspaceApplicationService:
                 )
         objectives.sort(key=lambda objective: _WEAKEST_FIRST.index(objective.band))
         return LearnerResultsResponse(
-            student_id=student_id, full_name=found.full_name, tests=tests, objectives=objectives
+            student_id=student_id,
+            full_name=found.full_name,
+            tests=tests,
+            objectives=objectives,
+            lessons=await self._learner_lessons(db, workspace_id, student_id, tests),
         )
+
+    async def _learner_lessons(
+        self,
+        db: AsyncSession,
+        workspace_id: uuid.UUID,
+        student_id: str,
+        tests: list[LearnerTestResponse],
+    ) -> list[LearnerLessonResponse]:
+        planned = await self.learner_lessons.lessons_of(db, workspace_id, student_id)
+        by_lesson = {test.lesson_period_id: test for test in tests}
+        ordered = in_display_order(
+            planned, [ClassTestTaken(test.lesson_period_id, test.taken_at) for test in tests]
+        )
+        return [
+            LearnerLessonResponse(
+                lesson_period_id=lesson.lesson_period_id,
+                lesson_title=lesson.title,
+                correct=test.correct if (test := by_lesson.get(lesson.lesson_period_id)) else None,
+                out_of=test.out_of if test else None,
+                band=test.band if test else None,
+                revision_note=note_status(lesson.note, test is not None),
+                revision_note_id=lesson.note.artefact_id if lesson.note else None,
+            )
+            for lesson in ordered
+        ]
 
 
 def _settings_json(value: object) -> JsonObject | None:

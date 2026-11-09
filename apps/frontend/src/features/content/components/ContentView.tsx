@@ -13,6 +13,7 @@ import { McpAppView } from "@/features/mcp-app/McpAppView";
 import { useSpec } from "../hooks/useContent";
 import { ContentItem, EngineManifest, LessonNoteManifest } from "../types";
 import { EngineContentView } from "./EngineContentView";
+import { ExamQuestionsView } from "./ExamQuestionsView";
 import { LessonNoteView } from "./LessonNoteView";
 import { SlideDeckView } from "./SlideDeckView";
 
@@ -84,6 +85,8 @@ export function ContentView({
       );
     case "lesson-note":
       return <LessonNoteContent item={item} />;
+    case "exam-questions":
+      return <ExamQuestionsView manifest={item.content as unknown as EngineManifest} />;
     case "slide-deck":
       return (
         <SlideDeckView manifest={item.content as unknown as EngineManifest} />

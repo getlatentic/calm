@@ -1,58 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { LessonStepStructured } from "@/shared/types/lesson-schema";
 import { SourceReferences } from "@/shared/components/references/SourceReferences";
 
+import { useTypesetMath } from "../hooks/useTypesetMath";
+
 import { PlanStepCard } from "./PlanStepCard";
-
-declare global {
-  interface Window {
-    MathJax?: {
-      typesetPromise?: (elements?: Element[]) => Promise<unknown>;
-      startup?: { promise?: Promise<unknown> };
-    };
-  }
-}
-
-const MATHJAX_SRC = "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js";
-const MATHJAX_SCRIPT_ID = "mathjax-script";
-
-/**
- * Load MathJax once per document (was `next/script` under Next). The config
- * object must exist on `window` BEFORE the library script executes, and a
- * second mount must not inject a second script tag — it just waits on the
- * existing one.
- */
-function loadMathJax(onReady: () => void): () => void {
-  if (window.MathJax?.typesetPromise) {
-    onReady();
-    return () => {};
-  }
-  if (!document.getElementById(MATHJAX_SCRIPT_ID)) {
-    window.MathJax = {
-      // MathJax reads this plain config object at startup, then replaces it
-      // with the live API. Cast through the global type for the handoff.
-      tex: {
-        inlineMath: [
-          ["\\(", "\\)"],
-          ["$", "$"],
-        ],
-        displayMath: [
-          ["\\[", "\\]"],
-          ["$$", "$$"],
-        ],
-      },
-      svg: { fontCache: "global" },
-    } as unknown as Window["MathJax"];
-    const script = document.createElement("script");
-    script.id = MATHJAX_SCRIPT_ID;
-    script.src = MATHJAX_SRC;
-    script.async = true;
-    document.head.appendChild(script);
-  }
-  const existing = document.getElementById(MATHJAX_SCRIPT_ID);
-  existing?.addEventListener("load", onReady);
-  return () => existing?.removeEventListener("load", onReady);
-}
 
 /** Metadata fields displayed in the session plan header. */
 interface SessionPlanMetadata {
@@ -106,30 +58,9 @@ export function SessionPlanView({
   metadata?: SessionPlanMetadata;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [mathJaxReady, setMathJaxReady] = useState(false);
   const steps = sessionPlan.steps;
 
-  useEffect(() => loadMathJax(() => setMathJaxReady(true)), []);
-
-  useEffect(() => {
-    if (
-      !mathJaxReady ||
-      !containerRef.current ||
-      !window.MathJax?.typesetPromise
-    ) {
-      return;
-    }
-    const container = containerRef.current;
-    const run = async () => {
-      try {
-        await window.MathJax?.startup?.promise;
-        await window.MathJax?.typesetPromise?.([container]);
-      } catch (error) {
-        console.error("MathJax typesetting failed", error);
-      }
-    };
-    void run();
-  }, [mathJaxReady, sessionPlan]);
+  useTypesetMath(containerRef, sessionPlan);
 
   return (
     <div
@@ -182,7 +113,8 @@ export function SessionPlanView({
 
       <section aria-label="Steps" className="space-y-3">
         <h3 className="text-base font-semibold text-(--ink)">
-          Steps <span className="font-normal text-(--faint)">· {steps.length}</span>
+          Steps{" "}
+          <span className="font-normal text-(--faint)">· {steps.length}</span>
         </h3>
         {steps.map((step, index) => (
           <PlanStepCard key={step.step_id} step={step} index={index} />
@@ -214,7 +146,9 @@ function ListSection({
             className="text-sm text-(--ink-2) flex gap-2"
           >
             <span className="text-(--faint) shrink-0">&#8226;</span>
-            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{item}</span>
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+              {item}
+            </span>
           </li>
         ))}
       </ul>
@@ -253,11 +187,18 @@ function PlanContext({ sessionPlan }: { sessionPlan: SessionPlanData }) {
   const references = sessionPlan.references ?? [];
   if (!entry.length && !materials.length && !references.length) return null;
   return (
-    <section aria-label="Basis for the plan" className="rounded-xl border border-(--line) bg-white p-4">
+    <section
+      aria-label="Basis for the plan"
+      className="rounded-xl border border-(--line) bg-white p-4"
+    >
       <div className="space-y-4">
         <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-          {entry.length ? <ListSection label="Students already know" items={entry} /> : null}
-          {materials.length ? <ListSection label="Materials" items={materials} /> : null}
+          {entry.length ? (
+            <ListSection label="Students already know" items={entry} />
+          ) : null}
+          {materials.length ? (
+            <ListSection label="Materials" items={materials} />
+          ) : null}
         </div>
         {references.length ? (
           <div>

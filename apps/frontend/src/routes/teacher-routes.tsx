@@ -10,6 +10,7 @@ import { useExperimentSummary } from "@/features/experiments/hooks/useExperiment
 import { TeacherLessonPrepPage } from "@/features/experiments/pages/TeacherLessonPrepPage";
 import { NewLearnerPage } from "@/features/learners/pages/NewStudentPage";
 import { LearnerDetailPage } from "@/features/learners/pages/StudentDetailPage";
+import { SettingsPage } from "@/features/settings/SettingsPage";
 import { LearnerListPage } from "@/features/learners/pages/StudentListPage";
 import { ClassLandingPage } from "@/features/class-landing/pages/ClassLandingPage";
 import { LessonEvidencePage } from "@/features/class-evidence/pages/LessonEvidencePage";
@@ -139,8 +140,14 @@ function ContentReplayRoute() {
 /** `/research/teacher/*` children (spliced into the research route table). */
 export const teacherRoutes: RouteObject[] = [
   { path: "teacher/to-do", element: <TeacherTodoPage /> },
-  { path: "teacher/experiment-plans", element: <TeacherExperimentPlansPage view="to-prepare" /> },
-  { path: "teacher/experiment-plans/all", element: <TeacherExperimentPlansPage view="all" /> },
+  {
+    path: "teacher/experiment-plans",
+    element: <TeacherExperimentPlansPage view="to-prepare" />,
+  },
+  {
+    path: "teacher/experiment-plans/all",
+    element: <TeacherExperimentPlansPage view="all" />,
+  },
   {
     path: "teacher/experiment-plans/:experimentId",
     element: <ExperimentPlanRoute />,
@@ -165,12 +172,16 @@ export const teacherRoutes: RouteObject[] = [
     path: "teacher/experiment-plans/:experimentId/responses",
     element: <ExperimentOnBehalfResponsesRoute />,
   },
+  { path: "teacher/settings", element: <SettingsPage /> },
   { path: "teacher/learners", element: <LearnerListPage /> },
   { path: "teacher/learners/new", element: <NewLearnerPage /> },
   { path: "teacher/learners/:learnerId", element: <LearnerDetailRoute /> },
   { path: "teacher/lessons", element: <ClassLandingPage /> },
   { path: "teacher/lessons/:lessonPeriodId", element: <LessonHomeRoute /> },
-  { path: "teacher/lessons/:lessonPeriodId/evidence", element: <LessonEvidenceRoute /> },
+  {
+    path: "teacher/lessons/:lessonPeriodId/evidence",
+    element: <LessonEvidenceRoute />,
+  },
   { path: "teacher/lesson-plan", element: <LessonPlanGeneratorPage /> },
   { path: "teacher/lesson-plan/new", element: <LessonPlanGeneratorPage /> },
   { path: "teacher/lesson-plan/manual", element: <ManualPlanEntryPage /> },
@@ -201,6 +212,9 @@ export const teacherRoutes: RouteObject[] = [
     element: <DiagnosticReviewRoute />,
   },
   { path: "teacher/content/:contentId", element: <ContentReviewRoute /> },
-  { path: "teacher/content/:contentId/replay", element: <ContentReplayRoute /> },
+  {
+    path: "teacher/content/:contentId/replay",
+    element: <ContentReplayRoute />,
+  },
   { path: "teacher/syllabus", element: <TeacherSyllabusRoute /> },
 ];

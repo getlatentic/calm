@@ -40,7 +40,7 @@ export function planRow(plans: PlanVersionSummary[], sessionId: string): HomeRow
       action: { label: "Create plan", href: `${PLAN_PATH}/new?session_id=${sessionId}`, primary: true },
     };
   }
-  const planHref = `${PLAN_PATH}/${latest.plan_id}?session_id=${sessionId}`;
+  const planHref = `${PLAN_PATH}/${latest.plan_id}`;
   if (latest.status !== "approved") {
     return {
       key: "plan",
@@ -112,6 +112,14 @@ function materialRow(
 /** The engine variants of a type exist to compare harnesses; a lesson shows them only once made. */
 const isVariant = (info: ContentTypeInfo): boolean => info.type.endsWith("-engine");
 
+/** The order a teacher meets the materials in; any other type follows. */
+const TEACHING_ORDER = ["lesson-note", "slide-deck", "revision-note", "class-test", "exam-questions"];
+
+const placeOf = (info: ContentTypeInfo): number => {
+  const place = TEACHING_ORDER.indexOf(info.type);
+  return place === -1 ? TEACHING_ORDER.length : place;
+};
+
 /**
  * The class materials, from the server's types. A material not made yet is locked until a plan is
  * approved; one already made stays whatever happens to the plan.
@@ -124,8 +132,15 @@ export function materialRows(
   return types
     .filter((info) => info.made_from_a_plan_version)
     .filter((info) => (!info.retired && !isVariant(info)) || currentContent(content, info.type))
+    .sort((a, b) => placeOf(a) - placeOf(b))
     .map((info) => materialRow(info, currentContent(content, info.type), approvedVersionId));
 }
+
+/** The materials a teacher can ask for once a plan is approved, in the order they are met. */
+export const materialsToMake = (types: ContentTypeInfo[]): ContentTypeInfo[] =>
+  types
+    .filter((info) => info.made_from_a_plan_version && !info.retired && !isVariant(info))
+    .sort((a, b) => placeOf(a) - placeOf(b));
 
 /** What the teacher has waiting on this lesson, for the panel. */
 export const waitingOn = (rows: HomeRow[]): HomeRow[] => rows.filter((row) => row.status === "needsYou");

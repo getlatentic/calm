@@ -27,11 +27,13 @@ from app.domains.content_engine.infrastructure.harness.brief import (
     CHECKER_PROMPT,
     NATIVE_SKILLS_WRITER_PROMPT,
     WRITER_PROMPT,
+    as_named_by,
 )
 from app.domains.content_engine.infrastructure.harness.opencode import (
     OpenCodeChecker,
     OpenCodeWriter,
 )
+from app.domains.content_engine.infrastructure.harness.opencode_feed import TOOL_PREFIX
 from app.domains.content_engine.infrastructure.harness.opencode_server import Model
 from app.domains.content_engine.infrastructure.harness.relay import relayed
 from app.domains.content_engine.infrastructure.tools import WRITER_TOOLS, Source, mounted
@@ -50,6 +52,10 @@ from tests.harness_script import (
 from tests.openai_stub import answer, stub_model, tool_call
 
 pytestmark = pytest.mark.asyncio
+
+#: What OpenCode's writer is told: the tools named as OpenCode names them.
+OPENCODE_WRITER_PROMPT = as_named_by(WRITER_PROMPT, TOOL_PREFIX)
+OPENCODE_NATIVE_SKILLS_PROMPT = as_named_by(NATIVE_SKILLS_WRITER_PROMPT, TOOL_PREFIX)
 
 
 class CapturingLog(GenerationLog):
@@ -81,7 +87,7 @@ async def test_opencode_writes_and_checks_a_draft_through_the_engine(db: AsyncSe
     record = await SqlAlchemyContentRecords().get(db, built.saved_as)
     assert record is not None
     assert [s["part"]["title"] for s in record.manifest["sections"]] == ["A", "B"]
-    writes = [body for body in stub.requests if _system(body) == WRITER_PROMPT]
+    writes = [body for body in stub.requests if _system(body) == OPENCODE_WRITER_PROMPT]
     checks = [body for body in stub.requests if _system(body) == CHECKER_PROMPT]
     assert (len(writes), len(checks), len(stub.requests)) == (4, 2, 6)
     assert sorted(t["function"]["name"] for t in writes[0]["tools"]) == [
@@ -170,10 +176,10 @@ async def test_native_skills_are_files_opencode_offers_and_loads_not_text_in_the
 
     assert built.summary == SUMMARY
     writes = [
-        body for body in stub.requests if _system(body).startswith(NATIVE_SKILLS_WRITER_PROMPT)
+        body for body in stub.requests if _system(body).startswith(OPENCODE_NATIVE_SKILLS_PROMPT)
     ]
     assert writes
-    listed = _system(writes[0])[len(NATIVE_SKILLS_WRITER_PROMPT) :]
+    listed = _system(writes[0])[len(OPENCODE_NATIVE_SKILLS_PROMPT) :]
     assert "<name>show-the-working</name>" in listed
     assert "customize-opencode" not in listed
     assert "skill" in [tool["function"]["name"] for tool in writes[0]["tools"]]

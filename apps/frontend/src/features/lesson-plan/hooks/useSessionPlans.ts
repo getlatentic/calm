@@ -28,7 +28,7 @@ export const useSessionPlans = (sessionId?: string) => {
       if (!sessionId) return [];
       // List versions filtered strictly by session_id
       return apiFetch<PlanVersionSummary[]>(
-        `/artefacts/lesson-plans?session_id=${sessionId}&limit=50`
+        `/artefacts/lesson-plans?session_id=${sessionId}&limit=50`,
       );
     },
     enabled: !!sessionId,

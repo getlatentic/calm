@@ -7,7 +7,10 @@ import { useSchemeOfWork } from "@/features/curriculum/hooks/useSchemeOfWork";
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 
 import { GeneratorForm } from "../components/GeneratorForm";
-import { GeneratorStatus, parseGenerateError } from "../components/GeneratorStatus";
+import {
+  GeneratorStatus,
+  parseGenerateError,
+} from "../components/GeneratorStatus";
 import { useDraftingProgress } from "../hooks/useDraftingProgress";
 import { SessionHistoryCard } from "../components/SessionHistoryCard";
 import { SelectedLessonBar } from "../components/SelectedLessonBar";
@@ -34,13 +37,18 @@ export default function LessonPlanGeneratorPage() {
     topic: string;
     subtopic_title: string;
   } | null>(null);
-  const progress = useDraftingProgress(selectedSession?.session_id, isGenerating);
+  const progress = useDraftingProgress(
+    selectedSession?.session_id,
+    isGenerating,
+  );
 
   // Helper to resolve session details from scheme if we only have ID
   // (e.g. from URL params when starting fresh)
   const { currentWorkspace } = useTeachingWorkspace();
   const tcsId = currentWorkspace?.term_class_subject_id;
-  const previousWorkspaceId = useRef<string | null>(currentWorkspace?.id || null);
+  const previousWorkspaceId = useRef<string | null>(
+    currentWorkspace?.id || null,
+  );
   const [forceNew, setForceNew] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -88,11 +96,7 @@ export default function LessonPlanGeneratorPage() {
     }
 
     previousWorkspaceId.current = nextWorkspaceId;
-  }, [
-    currentWorkspace?.id,
-    router,
-    urlSessionId,
-  ]);
+  }, [currentWorkspace?.id, router, urlSessionId]);
 
   const { data: sessionPlans } = useSessionPlans(selectedSession?.session_id);
   const latestPlan = sessionPlans?.[0];
@@ -109,7 +113,9 @@ export default function LessonPlanGeneratorPage() {
     const sid = selectedSession?.session_id;
     if (sid) {
       setForceNew(true);
-      router.push(`/research/teacher/lesson-plan/new?session_id=${sid}&regenerate=1`);
+      router.push(
+        `/research/teacher/lesson-plan/new?session_id=${sid}&regenerate=1`,
+      );
     }
   };
 
@@ -119,12 +125,12 @@ export default function LessonPlanGeneratorPage() {
   }) => {
     // If the selected session has an existing plan, navigate to that plan
     if (session.existingPlanId) {
-      router.push(
-        `/research/teacher/lesson-plan/${session.existingPlanId}?session_id=${session.session_id}`
-      );
+      router.push(`/research/teacher/lesson-plan/${session.existingPlanId}`);
     } else {
       // No plan exists for this session, navigate to /new to create one
-      router.push(`/research/teacher/lesson-plan/new?session_id=${session.session_id}`);
+      router.push(
+        `/research/teacher/lesson-plan/new?session_id=${session.session_id}`,
+      );
     }
   };
 
@@ -138,13 +144,18 @@ export default function LessonPlanGeneratorPage() {
           Lesson Plan Generator
         </h1>
         <p className="text-(--ink-2)">
-          Pick a lesson, configure its inputs, then generate, revise and approve the plan.
+          Pick a lesson, configure its inputs, then generate, revise and approve
+          the plan.
         </p>
       </header>
 
       <SelectedLessonBar
         session={selectedSession}
-        homeHref={selectedSession ? `/research/teacher/lessons/${selectedSession.session_id}` : undefined}
+        homeHref={
+          selectedSession
+            ? `/research/teacher/lessons/${selectedSession.session_id}`
+            : undefined
+        }
         onChange={() => setDrawerOpen(true)}
       />
 
@@ -165,48 +176,52 @@ export default function LessonPlanGeneratorPage() {
       </Drawer>
 
       <div className="space-y-6">
-            {showSessionHistory ? (
-              <SessionHistoryCard
-                versions={sessionPlans || []}
-                onResume={(versionId) =>
-                  router.push(`/research/teacher/lesson-plan/${versionId}`)
-                }
-                onPreview={(packId) =>
-                  router.push(`/research/teacher/lesson-preview/${packId}`)
-                }
-                onNewVersion={() => setForceNew(true)}
-              />
-            ) : (
-              <GeneratorForm
-                onGenerate={(values) => {
-                  if (!currentWorkspace?.teacher_id) {
-                    console.error("No teacher ID found");
-                    return;
-                  }
-                  generate(
-                    {
-                      ...values,
-                      teacher_id: currentWorkspace.teacher_id,
-                    },
-                    {
-                      onSuccess: (data) => {
-                        router.replace(`/research/teacher/lesson-plan/${data.plan_id}`);
-                      },
-                    }
-                  );
-                }}
-                isGenerating={isGenerating}
-                selectedSession={selectedSession}
-              />
-            )}
+        {showSessionHistory ? (
+          <SessionHistoryCard
+            versions={sessionPlans || []}
+            onResume={(versionId) =>
+              router.push(`/research/teacher/lesson-plan/${versionId}`)
+            }
+            onPreview={(packId) =>
+              router.push(`/research/teacher/lesson-preview/${packId}`)
+            }
+            onNewVersion={() => setForceNew(true)}
+          />
+        ) : (
+          <GeneratorForm
+            onGenerate={(values) => {
+              if (!currentWorkspace?.teacher_id) {
+                console.error("No teacher ID found");
+                return;
+              }
+              generate(
+                {
+                  ...values,
+                  teacher_id: currentWorkspace.teacher_id,
+                },
+                {
+                  onSuccess: (data) => {
+                    router.replace(
+                      `/research/teacher/lesson-plan/${data.plan_id}`,
+                    );
+                  },
+                },
+              );
+            }}
+            isGenerating={isGenerating}
+            selectedSession={selectedSession}
+          />
+        )}
 
-            <GeneratorStatus
-              state={isGenerating ? "loading" : generateError ? "error" : "idle"}
-              errorMessage={generateError ? parseGenerateError(generateError) : undefined}
-              onRetry={generateError ? handleRegenerate : undefined}
-              progress={progress}
-            />
-          </div>
+        <GeneratorStatus
+          state={isGenerating ? "loading" : generateError ? "error" : "idle"}
+          errorMessage={
+            generateError ? parseGenerateError(generateError) : undefined
+          }
+          onRetry={generateError ? handleRegenerate : undefined}
+          progress={progress}
+        />
+      </div>
     </div>
   );
 }
