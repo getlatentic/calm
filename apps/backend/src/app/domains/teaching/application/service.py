@@ -10,6 +10,10 @@ from app.domains.teaching.domain import canonical_term_sort_key
 from app.domains.teaching.domain.class_test_outcome import objective_outcomes, outcome_of
 from app.domains.teaching.infrastructure.class_test_repository import ClassTestRepository
 from app.domains.teaching.infrastructure.repository import TeachingRepository
+from app.domains.teaching.infrastructure.review_queue_repository import (
+    LearnerNotes,
+    ReviewQueueRepository,
+)
 from app.domains.teaching.schemas import (
     ClassLearnerResponse,
     ClassLearnersResponse,
@@ -17,6 +21,8 @@ from app.domains.teaching.schemas import (
     LearnerObjectiveResponse,
     LearnerResultsResponse,
     LearnerTestResponse,
+    LessonReviewResponse,
+    LessonReviewsResponse,
     TeachingWorkspaceResponse,
 )
 from app.domains.users.application import UserApplicationService
@@ -31,10 +37,12 @@ class TeachingWorkspaceApplicationService:
         users: UserApplicationService | None = None,
         repository: TeachingRepository | None = None,
         class_tests: ClassTestRepository | None = None,
+        review_queue: ReviewQueueRepository | None = None,
     ) -> None:
         self.users = users or UserApplicationService()
         self.repository = repository or TeachingRepository()
         self.class_tests = class_tests or ClassTestRepository()
+        self.review_queue = review_queue or ReviewQueueRepository()
 
     async def list_workspaces(
         self,
@@ -123,6 +131,7 @@ class TeachingWorkspaceApplicationService:
         rows = await self.class_tests.learners_with_latest_test(db, workspace_id, lesson_period_id)
         if rows is None:
             raise TeachingSequenceApplicationError(404, "workspace_or_lesson_not_found")
+        notes = await self.review_queue.notes_by_learner(db, workspace_id)
         learners: list[ClassLearnerResponse] = []
         for row in rows:
             outcome = (
@@ -141,10 +150,33 @@ class TeachingWorkspaceApplicationService:
             )
             learners.append(
                 ClassLearnerResponse(
-                    student_id=row.student_id, full_name=row.full_name, last_test=last_test
+                    student_id=row.student_id,
+                    full_name=row.full_name,
+                    last_test=last_test,
+                    notes_to_review=notes.get(row.student_id, LearnerNotes()).to_review,
+                    notes_approved=notes.get(row.student_id, LearnerNotes()).approved,
                 )
             )
         return ClassLearnersResponse(learners=learners)
+
+    async def lesson_reviews(
+        self, *, db: AsyncSession, workspace_id: uuid.UUID
+    ) -> LessonReviewsResponse:
+        """What waits for the teacher in each lesson of the workspace's subject."""
+        counts = await self.review_queue.counts_by_lesson(db, workspace_id)
+        return LessonReviewsResponse(
+            lessons=[
+                LessonReviewResponse(
+                    lesson_period_id=lesson,
+                    plans_to_approve=found.plans_to_approve,
+                    materials_to_review=found.materials_to_review,
+                    notes_to_review=found.notes_to_review,
+                    oldest_kind=found.oldest_kind,
+                    waiting_since=found.oldest_since,
+                )
+                for lesson, found in counts.items()
+            ]
+        )
 
     async def learner_results(
         self, *, db: AsyncSession, workspace_id: uuid.UUID, student_id: str

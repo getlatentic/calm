@@ -9,6 +9,8 @@ const learner = (full_name: string, band?: ClassBand): ClassLearner => ({
   last_test: band
     ? { lesson_title: "Fractions", band, correct: 2, out_of: 5, taken_at: "2026-11-04T00:00:00Z" }
     : null,
+  notes_to_review: 0,
+  notes_approved: 0,
 });
 const names = (learners: ClassLearner[]) => learners.map((l) => l.full_name);
 
@@ -39,4 +41,14 @@ it("keeps the learners whose name holds the search, ignoring case and spaces aro
   const arranged = arrangeLearners([learner("Adaeze O."), learner("Chinedu E.")], "  CHIN ");
 
   expect(names(arranged)).toEqual(["Chinedu E."]);
+});
+
+it("orders by name when asked", () => {
+  const arranged = arrangeLearners(
+    [learner("Kelechi N."), learner("Chinedu E.", "extend"), learner("Adaeze O.", "remediate")],
+    "",
+    "name",
+  );
+
+  expect(names(arranged)).toEqual(["Adaeze O.", "Chinedu E.", "Kelechi N."]);
 });

@@ -23,6 +23,7 @@ vi.mock("../hooks/usePlanGenerator", () => ({
 vi.mock("@/features/content-chat/ContentChat", () => ({
   ContentConversation: () => <p>The agent's chat</p>,
 }));
+vi.mock("../components/PlanHistory", () => ({ PlanHistory: () => null }));
 vi.mock("../components/SessionPlanView", () => ({ SessionPlanView: () => <section data-testid="plan" /> }));
 
 afterEach(() => {

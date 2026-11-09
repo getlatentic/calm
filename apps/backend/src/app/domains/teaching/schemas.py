@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import date
 
 from pydantic import BaseModel, Field
 
@@ -41,6 +42,7 @@ class SchemeOfWorkResponse(BaseModel):
     id: uuid.UUID
     term_class_subject_id: uuid.UUID
     week_number: int
+    starts_on: date | None = None
     title: str
     objectives: JsonObject | None
     lesson_periods: list[LessonPeriodResponse] = Field(default_factory=list)
@@ -52,6 +54,7 @@ class TermClassSubjectResponse(BaseModel):
     term: str
     year: str
     weeks: list[SchemeOfWorkResponse] = Field(default_factory=list)
+    current_week_number: int | None = None
     created_at: UtcDatetime | None
 
 
@@ -82,6 +85,8 @@ class ClassLearnerResponse(BaseModel):
     student_id: str
     full_name: str
     last_test: LastClassTestResponse | None
+    notes_to_review: int = 0
+    notes_approved: int = 0
 
 
 class ClassLearnersResponse(BaseModel):
@@ -113,3 +118,19 @@ class LearnerResultsResponse(BaseModel):
     """Newest first."""
     objectives: list[LearnerObjectiveResponse]
     """Weakest first."""
+
+
+class LessonReviewResponse(BaseModel):
+    lesson_period_id: uuid.UUID
+    plans_to_approve: int
+    materials_to_review: int
+    notes_to_review: int
+    oldest_kind: str
+    """`plan`, or the type of the material that has waited longest."""
+    waiting_since: UtcDatetime
+
+
+class LessonReviewsResponse(BaseModel):
+    """The lessons with something waiting for the teacher; the others are left out."""
+
+    lessons: list[LessonReviewResponse]

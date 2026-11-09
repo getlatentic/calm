@@ -6,6 +6,7 @@ import { RightPanel, type NeedsItem } from "@/shared/components/workspace/RightP
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
 import { Link, useRouter } from "@/shared/router";
 
+import { PlanHistory } from "../components/PlanHistory";
 import { SessionPlanView } from "../components/SessionPlanView";
 import { usePlanGenerator, type PlanGenerationResponse } from "../hooks/usePlanGenerator";
 import { useTextSelection } from "../hooks/useTextSelection";
@@ -144,6 +145,8 @@ export function PlanPage({ planId }: { planId: string }) {
         {approveError ? <p className="text-sm text-(--danger)">{approveError.message}</p> : null}
 
         <SessionPlanView sessionPlan={planData.session_plan} />
+
+        <PlanHistory plan={planData} />
 
         {approved ? (
           <ReasonAction

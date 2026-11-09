@@ -5,10 +5,22 @@ import { BAND_ORDER } from "./bands";
 const rankOf = (learner: ClassLearner): number =>
   learner.last_test ? BAND_ORDER.indexOf(learner.last_test.band) : BAND_ORDER.length;
 
-/** A class's learners whose name holds the search, those who need the most help first. */
-export function arrangeLearners(learners: ClassLearner[], search: string): ClassLearner[] {
+export type LearnerOrder = "attention" | "name";
+
+export const ORDER_LABEL: Record<LearnerOrder, string> = {
+  attention: "Needs attention first",
+  name: "Name",
+};
+
+/** A class's learners whose name holds the search, in the order asked for. */
+export function arrangeLearners(
+  learners: ClassLearner[],
+  search: string,
+  order: LearnerOrder = "attention",
+): ClassLearner[] {
   const wanted = search.trim().toLowerCase();
+  const byName = (a: ClassLearner, b: ClassLearner) => a.full_name.localeCompare(b.full_name);
   return learners
     .filter((learner) => learner.full_name.toLowerCase().includes(wanted))
-    .sort((a, b) => rankOf(a) - rankOf(b) || a.full_name.localeCompare(b.full_name));
+    .sort(order === "name" ? byName : (a, b) => rankOf(a) - rankOf(b) || byName(a, b));
 }

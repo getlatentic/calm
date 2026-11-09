@@ -278,6 +278,7 @@ class LessonPlanApplicationService:
                     topic=topic_val,
                     subtopic=subtopic_val,
                     status=plan_version.status,
+                    source_type=plan_version.source_type,
                     approved_at=plan_version.approved_at,
                     approved_by=plan_version.approved_by,
                     created_at=plan_version.created_at,

@@ -16,6 +16,7 @@ from app.domains.teaching.application import (
 from app.domains.teaching.schemas import (
     ClassLearnersResponse,
     LearnerResultsResponse,
+    LessonReviewsResponse,
     TeachingWorkspaceResponse,
 )
 from app.shared.auth import Actor, get_actor
@@ -48,6 +49,19 @@ async def class_learners(
         )
     except TeachingSequenceApplicationError as error:
         raise HTTPException(status_code=error.status_code, detail=error.detail) from error
+
+
+@router.get("/workspaces/{workspace_id}/lesson-reviews", response_model=LessonReviewsResponse)
+async def lesson_reviews(
+    workspace_id: uuid.UUID,
+    actor: Actor = Depends(get_actor),
+    db: AsyncSession = Depends(get_db),
+) -> LessonReviewsResponse:
+    """What waits for the teacher in each lesson: plans, class materials and learners' notes."""
+    await enforce(actor, obj="learner:*", act="read", db=db, dom=f"workspace|{workspace_id}")
+    return await TeachingWorkspaceApplicationService().lesson_reviews(
+        db=db, workspace_id=workspace_id
+    )
 
 
 @router.get(

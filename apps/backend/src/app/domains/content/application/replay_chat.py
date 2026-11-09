@@ -10,31 +10,31 @@ from collections.abc import Mapping, Sequence
 
 from app.domains.content.application.replay_timeline import ReplayStep
 from app.domains.content_engine.infrastructure.harness.opencode_replay import chat_events
-from app.domains.content_engine.infrastructure.tap import ChatEvent
+from app.domains.content_engine.infrastructure.tap import AgentChatEvent
 from app.shared.json_types import JsonObject
 
 _UNLOGGED = "This was made before its model calls were logged, so its steps cannot be shown."
 
 
-def _run_events(step: ReplayStep, parts: Mapping[str, Sequence[object]]) -> list[ChatEvent]:
+def _run_events(step: ReplayStep, parts: Mapping[str, Sequence[object]]) -> list[AgentChatEvent]:
     logged = parts.get(step.run.correlation_id, []) if step.run else []
     events = [event for call in logged for event in chat_events(call)]
     if not events:
-        return [ChatEvent("turn_done", {"summary": _UNLOGGED, "changed": True})]
+        return [AgentChatEvent("turn_done", {"summary": _UNLOGGED, "changed": True})]
     done: JsonObject = {"changed": True}
     if step.detail:
         done["summary"] = step.detail
-    return [ChatEvent("status", {"working": True}), *events, ChatEvent("turn_done", done)]
+    return [AgentChatEvent("status", {"working": True}), *events, AgentChatEvent("turn_done", done)]
 
 
 def replay_chat(
     steps: Sequence[ReplayStep], parts: Mapping[str, Sequence[object]]
-) -> list[ChatEvent]:
+) -> list[AgentChatEvent]:
     """The chat events of every writing, revision and piece of feedback, oldest first."""
-    events: list[ChatEvent] = []
+    events: list[AgentChatEvent] = []
     for step in steps:
         if step.kind == "feedback":
-            events.append(ChatEvent("user_message", {"text": step.detail}))
+            events.append(AgentChatEvent("user_message", {"text": step.detail}))
         elif step.kind in ("written", "revised"):
             events += _run_events(step, parts)
     return events

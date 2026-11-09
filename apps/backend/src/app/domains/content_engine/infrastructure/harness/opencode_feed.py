@@ -97,7 +97,7 @@ class Feed:
                 await self._flush()
 
     async def _send(self, kind: str, data: JsonObject) -> None:
-        await self.tap.emit(taps.ChatEvent(kind, data))
+        await self.tap.emit(taps.AgentChatEvent(kind, data))
 
     async def _part(self, part: JsonObject) -> None:
         part_id, message_id = str(part.get("id")), str(part.get("messageID"))

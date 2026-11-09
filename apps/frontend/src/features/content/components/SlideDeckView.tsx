@@ -1,9 +1,12 @@
+import { useState } from "react";
+
 import { Pager } from "@/shared/components/renderer/Pager";
 import { RichText } from "@/shared/components/renderer/RichText";
 import { TikzFigure } from "@/shared/components/renderer/TikzFigure";
 
 import { Slide, slidesOf } from "../slideDeck";
 import { EngineManifest } from "../types";
+import { SlideThumbnails } from "./SlideThumbnails";
 
 /** The title slide: the lesson's title, its subject line and what the class will learn. */
 function CoverSlide({ slide }: { slide: Slide }) {
@@ -57,43 +60,49 @@ function ContentSlide({ slide }: { slide: Slide }) {
 /** A deck for the teacher's review: one slide at a time as the class sees it, notes beneath. */
 export function SlideDeckView({ manifest }: { manifest: EngineManifest }) {
   const slides = slidesOf(manifest);
+  const [shown, setShown] = useState(0);
   if (slides.length === 0) {
     return (
       <p className="text-sm text-(--muted)">This deck has no slides yet.</p>
     );
   }
   return (
-    <Pager
-      count={slides.length}
-      heading={(index) =>
-        `Slide ${index + 1} of ${slides.length} · ${slides[index].step}`
-      }
-    >
-      {(index) => {
-        const slide = slides[index];
-        return (
-          <div className="flex min-h-0 flex-1 flex-col gap-3">
-            {slide.cover ? (
-              <CoverSlide slide={slide} />
-            ) : (
-              <ContentSlide slide={slide} />
-            )}
-            {slide.notes ? (
-              <section
-                aria-label="Speaker notes"
-                className="max-h-36 shrink-0 overflow-y-auto overscroll-contain rounded-2xl border border-(--line) bg-(--surface) p-4"
-              >
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--muted)">
-                  Speaker notes
-                </p>
-                <div className="prose prose-sm mt-1 max-w-none text-(--ink-2)">
-                  <RichText text={slide.notes} />
-                </div>
-              </section>
-            ) : null}
-          </div>
-        );
-      }}
-    </Pager>
+    <div className="flex min-h-0 flex-1 gap-4">
+      <SlideThumbnails slides={slides} current={shown} onSelect={setShown} />
+      <Pager
+        index={shown}
+        onIndexChange={setShown}
+        count={slides.length}
+        heading={(index) =>
+          `Slide ${index + 1} of ${slides.length} · ${slides[index].step}`
+        }
+      >
+        {(index) => {
+          const slide = slides[index];
+          return (
+            <div className="flex min-h-0 flex-1 flex-col gap-3">
+              {slide.cover ? (
+                <CoverSlide slide={slide} />
+              ) : (
+                <ContentSlide slide={slide} />
+              )}
+              {slide.notes ? (
+                <section
+                  aria-label="Speaker notes"
+                  className="max-h-36 shrink-0 overflow-y-auto overscroll-contain rounded-2xl border border-(--line) bg-(--surface) p-4"
+                >
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--muted)">
+                    Speaker notes
+                  </p>
+                  <div className="prose prose-sm mt-1 max-w-none text-(--ink-2)">
+                    <RichText text={slide.notes} />
+                  </div>
+                </section>
+              ) : null}
+            </div>
+          );
+        }}
+      </Pager>
+    </div>
   );
 }
