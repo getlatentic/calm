@@ -162,10 +162,14 @@ function evidenceRow(
   const key = "evidence";
   const title = "Class evidence";
   const href = `/research/teacher/lessons/${lessonPeriodId}/evidence`;
-  if (testSent) return { key, title, status: "inProgress", detail: "How the class answered", href };
   if (study.importedLearners > 0) {
-    return { key, title, status: "complete", detail: `Imported from the evaluation · ${study.importedLearners} learners`, href };
+    const imported = `${study.importedLearners} ${study.importedLearners === 1 ? "learner" : "learners"}`;
+    const detail = testSent
+      ? `Class test sent · results imported from the evaluation (${imported})`
+      : `Imported from the evaluation · ${imported}`;
+    return { key, title, status: "complete", detail, href };
   }
+  if (testSent) return { key, title, status: "inProgress", detail: "How the class answered", href };
   if (study.planApproved) {
     return {
       key,
@@ -207,7 +211,15 @@ export function learnerRows(
             detail: `${notes.made} approved`,
             href: "/research/teacher/pack-reviews",
           }
-        : { key: "notes", title: "Personalised notes", status: "locked", detail: "Opens after learners answer" };
+        : study.importedLearners > 0
+          ? {
+              key: "notes",
+              title: "Personalised notes",
+              status: "notStarted",
+              detail: "Give learners the imported marks to make their notes",
+              action: { label: "Make their notes", href: `/research/teacher/lessons/${lessonPeriodId}/evidence` },
+            }
+          : { key: "notes", title: "Personalised notes", status: "locked", detail: "Opens after learners answer" };
   return [evidence, personalised];
 }
 

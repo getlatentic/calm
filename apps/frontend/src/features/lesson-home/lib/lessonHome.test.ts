@@ -196,3 +196,24 @@ it("lets an approved plan import the evaluation's results before any class test,
   expect(done.status).toBe("complete");
   expect(done.detail).toBe("Imported from the evaluation · 12 learners");
 });
+
+it("reads class evidence as done once the evaluation's results are imported, even after the class test is sent", () => {
+  const sent = [item("class-test", "approved")];
+  const row = learnerRows(sent, "P-1", { made: 0, awaiting: 0 }, { planApproved: true, importedLearners: 8 })[0];
+
+  expect(row.status).toBe("complete");
+  expect(row.detail).toBe("Class test sent · results imported from the evaluation (8 learners)");
+});
+
+it("points the teacher at Make their notes once results are imported and no learner has a note", () => {
+  const row = learnerRows([], "P-1", { made: 0, awaiting: 0 }, { planApproved: true, importedLearners: 8 })[1];
+
+  expect(row).toMatchObject({
+    status: "notStarted",
+    action: { label: "Make their notes", href: "/research/teacher/lessons/P-1/evidence" },
+  });
+});
+
+it("keeps personalised notes locked while there are no results at all", () => {
+  expect(learnerRows([], "P-1", { made: 0, awaiting: 0 })[1].status).toBe("locked");
+});
