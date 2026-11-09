@@ -1,29 +1,23 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { useRouter } from "@/shared/router";
 
-import { RevisionSummary } from "@/shared/components/renderer/RevisionSummary";
-import { Badge } from "@/shared/components/ui/Badge";
-import { Button } from "@/shared/components/ui/Button";
-
-import { ContentChat } from "@/features/content-chat/ContentChat";
+import { ContentConversation } from "@/features/content-chat/ContentChat";
 import { LessonPlanComparePanel } from "@/features/pack-review/components/LessonPlanComparePanel";
 import { MissingPackPanel } from "@/features/pack-review/components/MissingPackPanel";
 import { useReviewLessonPlan } from "@/features/pack-review/hooks/useReviewLessonPlan";
+import { Button } from "@/shared/components/ui/Button";
+import { Status } from "@/shared/components/ui/StatusMark";
+import { RightPanel } from "@/shared/components/workspace/RightPanel";
+import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
 
+import { Rejection, decisionOf } from "../components/ContentDecision";
+import { ContentHistory } from "../components/ContentHistory";
 import { ContentView } from "../components/ContentView";
-import { DownloadSlidesButton } from "../components/DownloadSlidesButton";
+import { DownloadFileButton } from "../components/DownloadFileButton";
 import { ReviewEvidence } from "../components/ReviewEvidence";
-import {
-  useApproveContent,
-  useContent,
-  useContentApprovals,
-  useContentRevisions,
-  useContentTypes,
-  useRejectContent,
-  useReviseContent,
-} from "../hooks/useContent";
-import { contentStatus, groundingLine } from "../status";
+import { useContent, useContentTypes } from "../hooks/useContent";
+import { groundingLine } from "../status";
 import { ContentItem, Origin } from "../types";
 
 const ORIGINS: Record<Origin, string> = {
@@ -32,207 +26,13 @@ const ORIGINS: Record<Origin, string> = {
   generated: "Drafted by the app",
 };
 
-/** Reject a pending version, or withdraw an approved one, with the reason the teacher gives. */
-function Rejection({ item }: { item: ContentItem }) {
-  const reject = useRejectContent(item.id);
-  const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState("");
-  const withdrawing = item.review_status === "approved";
-  const verb = withdrawing ? "Withdraw approval" : "Reject";
-
-  if (!open) {
-    return (
-      <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>
-        {verb}
-      </Button>
-    );
-  }
-  return (
-    <div className="space-y-2">
-      <label
-        htmlFor="content-reason"
-        className="text-sm font-semibold text-(--ink)"
-      >
-        Why? Your reason is kept with it.
-      </label>
-      <textarea
-        id="content-reason"
-        rows={2}
-        value={reason}
-        onChange={(event) => setReason(event.target.value)}
-        className="w-full rounded-lg border border-(--line) p-2 text-sm outline-none focus:border-accent-deep"
-      />
-      {withdrawing &&
-      item.type === "revision-note" &&
-      item.level === "class" ? (
-        <p className="text-xs text-(--muted)">
-          The learners' notes made from this one are withdrawn with it.
-        </p>
-      ) : null}
-      {reject.isError ? (
-        <p className="text-xs text-(--danger-ink)">
-          It changed since you opened it. Review the current version, then try
-          again.
-        </p>
-      ) : null}
-      <div className="flex gap-2">
-        <Button
-          size="sm"
-          isLoading={reject.isPending}
-          disabled={reason.trim().length < 3}
-          onClick={() =>
-            reject.mutate({
-              expectedVersion: item.version,
-              reason: reason.trim(),
-            })
-          }
-        >
-          {verb}
-        </Button>
-        <Button size="sm" variant="secondary" onClick={() => setOpen(false)}>
-          Cancel
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-function Decision({ item }: { item: ContentItem }) {
-  const approve = useApproveContent(item.id);
-  const revise = useReviseContent(item.id);
-  const [feedback, setFeedback] = useState("");
-  const approved = item.review_status === "approved";
-  const rejected = item.review_status === "rejected";
-  const isClassTest = item.type === "class-test";
-  const withdrawable = !(isClassTest && approved) && !rejected;
-
-  return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold text-(--ink)">Your decision</h2>
-        <Badge variant={contentStatus(item).variant}>
-          {contentStatus(item).label}
-        </Badge>
-      </div>
-      {approve.isError ? (
-        <p className="text-xs text-(--danger-ink)">
-          It changed since you opened it. Review the current version, then
-          approve again.
-        </p>
-      ) : null}
-      <div className="flex flex-wrap items-start gap-2">
-        <Button
-          isLoading={approve.isPending}
-          disabled={approved || rejected}
-          onClick={() => approve.mutate(item.version)}
-        >
-          {isClassTest ? "Approve and send to students" : "Approve"}
-        </Button>
-        {withdrawable ? <Rejection item={item} /> : null}
-      </div>
-      {rejected ? (
-        <p className="text-xs text-(--muted)">
-          Rejected
-          {item.review_reason
-            ? `: ${item.review_reason.replace(/[.\s]+$/, "")}`
-            : ""}
-          . Revise it to review it again.
-        </p>
-      ) : null}
-
-      {isClassTest && approved ? (
-        <p className="text-xs text-(--muted)">
-          Sent to students; it can no longer be revised.
-        </p>
-      ) : (
-        <details className="text-sm">
-          <summary className="cursor-pointer font-semibold text-(--ink)">
-            Revise with feedback
-          </summary>
-          <div className="mt-2 space-y-2">
-            <textarea
-              id="content-feedback"
-              rows={2}
-              value={feedback}
-              onChange={(event) => setFeedback(event.target.value)}
-              placeholder="Say what to change; everything else is kept as it is."
-              className="w-full rounded-lg border border-(--line) p-2 text-sm outline-none focus:border-accent-deep"
-            />
-            {revise.isError ? (
-              <p className="text-xs text-(--danger-ink)">
-                The revision failed — please try again.
-              </p>
-            ) : null}
-            <Button
-              size="sm"
-              variant="secondary"
-              isLoading={revise.isPending}
-              disabled={!feedback.trim()}
-              onClick={() =>
-                revise.mutate(feedback.trim(), {
-                  onSuccess: () => setFeedback(""),
-                })
-              }
-            >
-              Send revision
-            </Button>
-          </div>
-        </details>
-      )}
-    </section>
-  );
-}
-
-function History({ contentId }: { contentId: string }) {
-  const revisions = useContentRevisions(contentId);
-  const approvals = useContentApprovals(contentId);
-  return (
-    <details className="text-sm">
-      <summary className="cursor-pointer text-base font-semibold text-(--ink)">
-        History{" "}
-        <span className="text-sm font-normal text-(--muted)">
-          · {(revisions.data ?? []).length + (approvals.data ?? []).length}
-        </span>
-      </summary>
-      <ul className="mt-2 space-y-2">
-        {(revisions.data ?? []).map((revision) => (
-          <li key={`r${revision.turn_number}`}>
-            <span className="font-semibold">
-              Revision {revision.turn_number}:
-            </span>{" "}
-            {revision.feedback}
-            {revision.summary ? (
-              <RevisionSummary
-                text={revision.summary}
-                className="text-xs text-(--muted)"
-              />
-            ) : null}
-          </li>
-        ))}
-        {(approvals.data ?? []).map((approval) => (
-          <li key={approval.id}>
-            <span className="font-semibold">Approved</span> version{" "}
-            {approval.approved_version}
-            {approval.approved_by ? ` by ${approval.approved_by}` : ""}
-          </li>
-        ))}
-      </ul>
-      {(revisions.data ?? []).length + (approvals.data ?? []).length === 0 ? (
-        <p className="mt-2 text-xs text-(--muted)">
-          No revisions or approvals yet.
-        </p>
-      ) : null}
-    </details>
-  );
-}
-
 /** The lesson plan the note is built from, beside the note, so the teacher can judge its fidelity. */
 function PlanBeside({ planVersionId }: { planVersionId: string }) {
   const plan = useReviewLessonPlan(planVersionId, true);
   return (
-    <div className="relative max-h-[70dvh] overflow-y-auto overscroll-contain rounded-2xl border border-(--line) bg-white p-4 md:max-h-none md:min-h-0">
+    <div className="relative max-h-[70dvh] overflow-y-auto overscroll-contain border border-(--line) bg-white p-4 md:max-h-none md:min-h-0">
       {plan.isLoading ? (
-        <p className="text-sm text-(--muted)">Loading lesson plan…</p>
+        <p className="text-sm text-(--ink-2)">Loading lesson plan…</p>
       ) : plan.data ? (
         <LessonPlanComparePanel plan={plan.data} />
       ) : (
@@ -244,7 +44,33 @@ function PlanBeside({ planVersionId }: { planVersionId: string }) {
   );
 }
 
-/** Any content, read and decided on in one place: approve it, or revise it with feedback. */
+/** The chat with the agent, unless the material can no longer change. */
+function AgentNote({
+  item,
+  children,
+}: {
+  item: ContentItem;
+  children: ReactNode;
+}) {
+  if (item.read_only) {
+    return (
+      <p className="text-xs text-(--faint)">
+        This belongs to a concluded study. It can be read, and it will not
+        change.
+      </p>
+    );
+  }
+  if (item.type === "class-test" && item.review_status === "approved") {
+    return (
+      <p className="text-xs text-(--faint)">
+        Sent to students; it can no longer be revised.
+      </p>
+    );
+  }
+  return <>{children}</>;
+}
+
+/** Any content, read in one place, with the decision and the agent beside it. */
 export function ContentReviewPage({ contentId }: { contentId: string }) {
   const router = useRouter();
   const [section, setSection] = useState(0);
@@ -252,120 +78,126 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
   const query = useContent(contentId);
   const item = query.data;
   const types = useContentTypes();
-  const labels = new Map(types.data?.map((type) => [type.type, type.label]));
 
   if (query.isLoading) {
-    return (
-      <main className="mx-auto max-w-3xl p-8 text-sm text-(--muted)">
-        Loading…
-      </main>
-    );
+    return <p className="px-8 py-6 text-sm text-(--ink-2)">Loading…</p>;
   }
   if (query.isError || !item) {
     return (
-      <main className="mx-auto max-w-3xl p-8 text-center">
-        <h1 className="text-xl font-semibold text-(--ink)">Not found</h1>
-      </main>
+      <p className="px-8 py-6 text-sm text-(--ink-2)">
+        This material was not found.
+      </p>
     );
   }
+
+  const label =
+    types.data?.find((type) => type.type === item.type)?.label ?? item.type;
   const spec = item.provenance.specification;
   const grounding = groundingLine(item.provenance);
+  const approved = item.review_status === "approved";
+  const decision = decisionOf(item, label.toLowerCase(), grounding);
+  const canWithdraw = approved && !item.read_only && item.type !== "class-test";
+  const panel = (
+    <RightPanel
+      key={item.review_status}
+      defaultTab={decision ? "needs" : "agent"}
+      needs={decision ? [decision] : []}
+      agent={
+        <AgentNote item={item}>
+          <ContentConversation
+            contentId={item.id}
+            open
+            highlight={null}
+            onSent={() => undefined}
+          />
+        </AgentNote>
+      }
+    />
+  );
+
   return (
-    <main className="mx-auto grid w-full max-w-[96rem] gap-4 p-4 md:h-[88dvh] md:grid-cols-[minmax(0,1fr)_20rem] md:grid-rows-[minmax(0,1fr)] md:p-5">
-      <div className="flex min-h-0 min-w-0 flex-col gap-3">
-        <header className="flex shrink-0 flex-wrap items-start justify-between gap-x-4 gap-y-1">
-          <div className="min-w-0 space-y-0.5">
-            <div className="flex items-baseline gap-3">
-              <button
-                type="button"
-                onClick={router.back}
-                className="text-sm text-(--accent-deep) hover:underline"
-              >
-                ← Back
-              </button>
-              <p className="text-xs uppercase tracking-wide text-(--accent-deep)">
-                {labels.get(item.type) ?? item.type}
-                {item.level === "learner" ? " · for one learner" : ""}
-              </p>
-            </div>
-            <p className="text-xs text-(--muted)">
-              {item.provenance.origin
-                ? `${ORIGINS[item.provenance.origin]} · `
-                : ""}
-              Version {item.version}
-              {spec ? ` · spec revision ${spec.revision}` : ""}
-              {item.provenance.pipeline
-                ? ` · pipeline ${item.provenance.pipeline}`
-                : ""}
-              {item.provenance.generator &&
-              item.provenance.generator.ref !== "builtin"
-                ? ` · generator ${item.provenance.generator.ref}`
-                : ""}
-              {grounding ? ` · ${grounding}` : ""}
-            </p>
+    <WorkspacePage panel={panel}>
+      <div className="flex flex-col gap-5">
+        <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+          <div className="min-w-0 space-y-1">
+            <button
+              type="button"
+              onClick={router.back}
+              className="text-sm text-(--accent-deep) hover:underline"
+            >
+              ← Back
+            </button>
+            <h1 className="text-2xl font-semibold text-(--ink)">
+              {label}
+              {item.level === "learner" ? " · for one learner" : ""}
+            </h1>
+            {item.version > 1 ? (
+              <p className="text-xs text-(--ink-2)">Version {item.version}</p>
+            ) : null}
           </div>
           <div className="flex items-center gap-2">
             {item.type === "revision-note" ? (
               <Button
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 onClick={() => setComparing((value) => !value)}
               >
                 {comparing ? "Hide lesson plan" : "Compare with lesson plan"}
               </Button>
             ) : null}
-            {item.type === "slide-deck" ? (
-              <DownloadSlidesButton contentId={item.id} />
-            ) : null}
-            {item.read_only ? null : <ContentChat contentId={item.id} />}
+            {item.has_file ? <DownloadFileButton contentId={item.id} /> : null}
           </div>
         </header>
-        {comparing ? (
-          <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-2">
-            <PlanBeside planVersionId={item.plan_version_id} />
-            <div className="flex min-h-0 min-w-0 flex-col">
-              <ContentView
-                item={item}
-                section={section}
-                onSectionChange={setSection}
-              />
+
+        <div className="flex min-h-0 flex-col md:h-[70dvh]">
+          {comparing ? (
+            <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-2">
+              <PlanBeside planVersionId={item.plan_version_id} />
+              <div className="flex min-h-0 min-w-0 flex-col">
+                <ContentView
+                  item={item}
+                  section={section}
+                  onSectionChange={setSection}
+                />
+              </div>
             </div>
-          </div>
-        ) : (
-          <ContentView
-            item={item}
-            section={section}
-            onSectionChange={setSection}
-          />
-        )}
-      </div>
-      <aside className="relative divide-y divide-(--line) rounded-2xl border border-(--line) bg-(--surface) md:min-h-0 md:overflow-y-auto md:overscroll-contain">
-        <div className="p-4">
-          {item.read_only ? (
-            <p className="text-sm text-(--ink-2)">
-              This belongs to a concluded study. It can be read, and it will not
-              change.
-            </p>
           ) : (
-            <Decision item={item} />
+            <ContentView
+              item={item}
+              section={section}
+              onSectionChange={setSection}
+            />
           )}
         </div>
-        {item.type === "revision-note" &&
-        item.level === "class" &&
-        item.review_status === "approved" ? (
-          <div className="p-4">
-            <MissingPackPanel planVersionId={item.plan_version_id} />
-          </div>
+
+        {approved ? <Status kind="complete">Approved</Status> : null}
+        <details className="text-xs text-(--ink-2)">
+          <summary className="cursor-pointer font-semibold hover:text-(--ink)">
+            How it was made
+          </summary>
+          <p className="mt-2">
+            {item.provenance.origin
+              ? `${ORIGINS[item.provenance.origin]} · `
+              : ""}
+            Version {item.version}
+            {spec ? ` · spec revision ${spec.revision}` : ""}
+            {item.provenance.pipeline
+              ? ` · pipeline ${item.provenance.pipeline}`
+              : ""}
+            {item.provenance.generator &&
+            item.provenance.generator.ref !== "builtin"
+              ? ` · generator ${item.provenance.generator.ref}`
+              : ""}
+            {grounding ? ` · ${grounding}` : ""}
+          </p>
+        </details>
+        {item.type === "revision-note" && item.level === "class" && approved ? (
+          <MissingPackPanel planVersionId={item.plan_version_id} />
         ) : null}
-        {item.review ? (
-          <div className="p-4">
-            <ReviewEvidence item={item} section={section} />
-          </div>
-        ) : null}
-        <div className="p-4">
-          <History contentId={item.id} />
-        </div>
-      </aside>
-    </main>
+        {item.review ? <ReviewEvidence item={item} section={section} /> : null}
+        {canWithdraw ? <Rejection item={item} /> : null}
+        <ContentHistory contentId={item.id} />
+      </div>
+    </WorkspacePage>
   );
 }

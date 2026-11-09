@@ -19,20 +19,17 @@ export function GeneratorsPanel() {
   const choose = useSetDefaultGenerator();
   const [problems, setProblems] = useState<string[]>([]);
   const choices = (types.data ?? []).filter(
-    (type) => type.generators.length > 0,
+    (type) => !type.retired && type.generators.length > 0,
   );
 
   if (choices.length === 0) return null;
   return (
     <section className="flex flex-col gap-3">
-      <div className="space-y-1">
-        <h2 className="text-lg font-semibold text-(--ink)">Generators</h2>
-        <p className="max-w-2xl text-sm text-(--muted)">
-          Each kind of content can have more than one generator. New content is
-          made with the default; content already made keeps the generator it
-          records.
-        </p>
-      </div>
+      <p className="max-w-2xl text-sm text-(--muted)">
+        Each kind of content can have more than one generator. New content is
+        made with the default; content already made keeps the generator it
+        records.
+      </p>
       {problems.length > 0 ? (
         <div
           role="alert"

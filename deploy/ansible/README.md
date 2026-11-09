@@ -37,7 +37,7 @@ Each instance is a host in the inventory, and both hosts point at the same serve
 | `.env` | `/opt/lpcg/apps/backend/.env` | `/opt/lpcg-staging/apps/backend/.env` |
 | Logs | `journalctl -u ptt-api` | `journalctl -u ptt-api-staging` |
 | Vault | `greencloud.vault.yml` | `greencloud-staging.vault.yml` |
-| Frontend | `https://lpcg.pages.dev` | `https://main.lpcg.pages.dev` |
+| Frontend | `https://lpcg.tosinamuda.com` | `https://lpcg-staging.tosinamuda.com` |
 
 [`host_vars/greencloud.yml`](host_vars/greencloud.yml) and [`host_vars/greencloud-staging.yml`](host_vars/greencloud-staging.yml) set these names.
 The defaults in [`group_vars/all.yml`](group_vars/all.yml) are the production names.
@@ -70,6 +70,8 @@ The play loads the file for the host, and stops if the file is missing.
 | --- | --- |
 | `db_password` | The password of the instance database user. Use a different password for each instance. |
 | `bedrock_mantle_api_key` | The generator key. Copy `BEDROCK_MANTLE_API_KEY` from `apps/backend/.env`. The API does not start without it. |
+| `deepseek_api_key` | The engine key. Copy `DEEPSEEK_API_KEY` from `apps/backend/.env`. Every plugin writer runs on DeepSeek, so none works without it. |
+| `download_link_secret` | Any long random string, such as `openssl rand -hex 32`. It signs the download links for slide decks; a link made on one machine is not valid on another. |
 | `hf_token` | A Hugging Face read token with access to the gated `tosinamuda/ng-jss1-math-*` datasets |
 | `cors_allowed_origins` | The frontend origins of the instance (see [CORS](#cors)) |
 | `db_backup_deploy_key` | Only with `db_backup_git_repo` (see [Database backups](#database-backups)) |
@@ -152,7 +154,7 @@ On the first run, add `-e run_seeds=true`.
 
 ### Release to production
 
-1. Deploy `main` to staging, and test it on `https://main.lpcg.pages.dev`.
+1. Deploy `main` to staging, and test it on `https://lpcg-staging.tosinamuda.com`.
 2. Tag the commit and push the tag:
 
    ```bash
@@ -285,26 +287,31 @@ The frontend calls the API from a different origin.
 | Instance | `cors_allowed_origins` |
 | --- | --- |
 | Production | `https://lpcg.pages.dev` |
-| Staging | `https://*.lpcg.pages.dev` (the `main` branch and every preview deploy) |
+| Staging | `https://lpcg-staging.tosinamuda.com, https://lpcg-staging.pages.dev, https://*.lpcg.pages.dev` |
 
 ## Frontend
 
-Cloudflare Pages builds `apps/frontend` from git.
-Pages cannot build a tag, so production builds the `release` branch, and the release step moves `release` to the tag.
-Every other branch builds as a preview against the staging API.
+Cloudflare Pages builds `apps/frontend` from git, in one Pages project for each instance.
+A custom domain on a Pages project serves that project's production branch, so staging needs its own project.
 
-Set these in the Pages project `lpcg`:
+| Project | Production branch | Custom domain | `VITE_API_BASE_URL` |
+| --- | --- | --- | --- |
+| `lpcg` | `release` | `lpcg.tosinamuda.com` | `https://lpcg-api.tosinamuda.com/api` |
+| `lpcg-staging` | `main` | `lpcg-staging.tosinamuda.com` | `https://lpcg-staging-api.tosinamuda.com/api` |
+
+Pages cannot build a tag, so production builds the `release` branch, and the release step moves `release` to the tag.
+Staging builds every merge to `main`.
+
+Both projects use the same build settings:
 
 | Setting | Where | Value |
 | --- | --- | --- |
-| Production branch | Settings > Builds > Branch control | `release` |
-| Preview branches | Settings > Builds > Branch control | All non-production branches |
-| `VITE_API_BASE_URL`, Production | Settings > Variables and Secrets | `https://lpcg-api.tosinamuda.com/api` |
-| `VITE_API_BASE_URL`, Preview | Settings > Variables and Secrets | `https://lpcg-staging-api.tosinamuda.com/api` |
-| `NODE_VERSION`, both | Settings > Variables and Secrets | `22` |
+| Build command | Settings > Builds | `npm run build` |
+| Build output | Settings > Builds | `dist` |
+| Root directory | Settings > Builds | `apps/frontend` |
+| `VITE_API_BASE_URL` | Settings > Variables and Secrets | The API in the table above |
 
 Vite puts `VITE_API_BASE_URL` into the build, so a change applies at the next build.
-The `main` branch deploys to `https://main.lpcg.pages.dev`.
 
 To build by hand:
 

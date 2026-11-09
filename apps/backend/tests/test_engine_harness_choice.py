@@ -7,9 +7,9 @@ from pathlib import Path
 import yaml
 
 from app.domains.content_engine.infrastructure.harness.choice import (
-    ENGINE_HARNESS,
+    ENGINE_LOOP,
     ENGINE_SKILLS,
-    Harness,
+    EngineLoop,
     SkillsMode,
     loop_for,
 )
@@ -25,14 +25,14 @@ REPO = Path(__file__).resolve().parents[3]
 def test_the_app_writes_and_checks_on_opencode_with_native_skills() -> None:
     loop = loop_for()
 
-    assert (ENGINE_HARNESS, ENGINE_SKILLS) == (Harness.OPENCODE, SkillsMode.NATIVE)
+    assert (ENGINE_LOOP, ENGINE_SKILLS) == (EngineLoop.OPENCODE, SkillsMode.NATIVE)
     assert isinstance(loop.writer(), OpenCodeWriter)
     assert isinstance(loop.checker(), OpenCodeChecker)
 
 
 def test_another_loop_keeps_its_skills_in_the_brief_unless_asked_otherwise() -> None:
-    loop_for(Harness.DEEP_AGENTS)
-    loop_for(Harness.PI, skills=SkillsMode.NATIVE)
+    loop_for(EngineLoop.DEEP_AGENTS)
+    loop_for(EngineLoop.PI, skills=SkillsMode.NATIVE)
 
 
 def test_the_playbook_installs_the_release_the_adapter_was_traced_on() -> None:

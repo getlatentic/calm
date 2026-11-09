@@ -8,6 +8,12 @@
   ],
   "additionalProperties": false,
   "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 64,
+      "description": "What the plugin calls this artefact when it makes more than one. The installed row and a generator's binding carry it. A plugin with one artefact may leave it out: the plugin's own name is used."
+    },
     "type": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
@@ -132,6 +138,45 @@
         "uniqueItems": true
       },
       "description": "The tools of each server in mcp.json the writer may use."
+    },
+    "checks": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "minItems": 1,
+        "uniqueItems": true
+      },
+      "description": "The tools of each server in mcp.json the app calls with a draft's ID to find its faults."
+    },
+    "adds": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "minItems": 1,
+        "uniqueItems": true
+      },
+      "description": "The tools of each server in mcp.json the app calls with a draft's ID when it saves the draft; each answers fields that are added to the saved content."
+    },
+    "files": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "minItems": 1,
+        "uniqueItems": true
+      },
+      "description": "The tools of each server in mcp.json the app calls with the ID of saved content to make a file of it."
     },
     "implements": {
       "type": "string",

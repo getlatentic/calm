@@ -14,26 +14,27 @@ from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.application.kinds import ArtefactContent
 from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.application.service import ContentService
-from app.domains.content.domain.generators import Harness
+from app.domains.content.domain.generators import GeneratorKind
 from app.domains.content.domain.types import BuiltIn, Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.review import LifecycleApprover
 from app.domains.content.infrastructure.wiring import content_kinds
-from app.domains.content.plugins.reader import folder_digest, read_plugin
+from app.domains.content.plugins.reader import folder_digest
 from app.domains.content_engine.infrastructure.engine import EngineIncompleteError, Request
 from app.domains.content_engine.infrastructure.wiring import build_drafting_service
 from tests.content_engine_support import PLAN, ScriptedWriter, engine_over, seed_lesson
+from tests.plugin_folder import read_plugin
 from tests.test_content_api import _Generator, _Revisions
 
-WRITER = Path(__file__).parents[3] / "plugins" / "lesson-note-writer"
+WRITER = Path(__file__).parents[3] / "plugins" / "lesson-note"
 NOTE = BuiltIn.LESSON_NOTE.value
 
 
 async def _installed(db: AsyncSession) -> None:
     await seed_lesson(db)
-    plugin, problems = read_plugin(WRITER)
+    plugin, problems = read_plugin(WRITER, "lesson-note-writer")
     assert plugin is not None, problems
     await PluginInstaller(build_content_catalogue(), SqlAlchemyPlugins()).install(
         db, plugin, folder_digest(WRITER), "Researcher"
@@ -48,9 +49,11 @@ async def test_the_shipped_plugin_implements_the_lesson_note_beside_the_pipeline
     catalogue = build_content_catalogue()
     definition = await catalogue.type(db, NOTE)
 
-    assert (await catalogue.generator(db, definition, Level.CLASS)).harness is Harness.DSPY_PIPELINE
+    assert (
+        await catalogue.generator(db, definition, Level.CLASS)
+    ).harness is GeneratorKind.DSPY_PIPELINE
     mine = await catalogue.generator(db, definition, Level.CLASS, "lesson-note-writer")
-    assert (mine.harness, mine.spec_revision) == (Harness.ENGINE, 2)
+    assert (mine.harness, mine.spec_revision) == (GeneratorKind.ENGINE, 2)
     assert (await catalogue.current(db, NOTE)).revision == 1
 
 
@@ -74,7 +77,14 @@ async def test_a_drafted_note_is_stored_as_a_lesson_note_with_a_markdown_section
         ],
         "on_the_board": "Same denominator: add the numerators, keep the denominator.",
     }
-    writer = ScriptedWriter({"s1": [step], "s2": [step]})
+    second = {
+        **step,
+        "questions_for_the_class": [
+            {"question": "What is 3/8 + 2/8?", "expected_answer": "5/8"},
+            {"question": "What is 2/5 + 1/5?", "expected_answer": "3/5"},
+        ],
+    }
+    writer = ScriptedWriter({"s1": [step], "s2": [second]})
 
     built = await engine_over(db, writer).build(Request(type=NOTE, plan_version_id=PLAN))
 
@@ -98,6 +108,8 @@ async def test_a_drafted_note_is_stored_as_a_lesson_note_with_a_markdown_section
         ("no_second_thoughts", True),
         ("size_rule_correct", True),
         ("rounding_correct", True),
+        ("distinct_questions", True),
+        ("rounding_taught", True),
     ]
 
 
@@ -139,7 +151,7 @@ async def test_generation_goes_to_the_engine_when_a_plugin_is_the_default(
 
 
 def test_a_part_is_set_down_as_headed_markdown_in_the_specs_order() -> None:
-    plugin, _ = read_plugin(WRITER)
+    plugin, _ = read_plugin(WRITER, "lesson-note-writer")
     assert plugin is not None and plugin.spec.parts is not None
     part = {
         "worked_examples": [

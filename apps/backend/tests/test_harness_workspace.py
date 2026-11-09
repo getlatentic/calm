@@ -10,7 +10,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.domain.skills import Skill, SkillFile
 from app.domains.content.domain.skills import SkillError as DomainSkillError
-from app.domains.content_engine.infrastructure.harness.choice import Harness, SkillsMode, loop_for
+from app.domains.content_engine.infrastructure.harness.choice import (
+    EngineLoop,
+    SkillsMode,
+    loop_for,
+)
 from app.domains.content_engine.infrastructure.harness.workspace import (
     SkillError,
     WorkspaceSkill,
@@ -78,14 +82,14 @@ def test_the_manifest_changes_with_any_skills_text_and_not_with_their_order() ->
     assert manifest([SKILL, other]) != manifest([SKILL])
 
 
-@pytest.mark.parametrize("harness", [Harness.DSPY, Harness.DEEP_AGENTS])
-def test_a_loop_that_reads_no_workspace_is_refused_native_skills(harness: Harness) -> None:
+@pytest.mark.parametrize("harness", [EngineLoop.DSPY, EngineLoop.DEEP_AGENTS])
+def test_a_loop_that_reads_no_workspace_is_refused_native_skills(harness: EngineLoop) -> None:
     with pytest.raises(ValueError, match="does not load skills from a workspace"):
         loop_for(harness, skills=SkillsMode.NATIVE)
 
 
-@pytest.mark.parametrize("harness", [Harness.OPENCODE, Harness.DEEPSEEK, Harness.PI])
-def test_opencode_dsh_and_pi_take_native_skills(harness: Harness) -> None:
+@pytest.mark.parametrize("harness", [EngineLoop.OPENCODE, EngineLoop.DEEPSEEK, EngineLoop.PI])
+def test_opencode_dsh_and_pi_take_native_skills(harness: EngineLoop) -> None:
     loop_for(harness, skills=SkillsMode.NATIVE)
 
 

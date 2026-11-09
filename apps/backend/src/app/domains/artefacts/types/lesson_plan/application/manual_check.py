@@ -8,7 +8,6 @@ to the lesson-plan spec's requirements, which a teacher's own plan is not.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Protocol
 
 from pydantic import ValidationError
 from pydantic_core import ErrorDetails
@@ -24,18 +23,11 @@ from app.domains.artefacts.types.lesson_plan.domain.lesson_document import as_do
 from app.domains.artefacts.types.lesson_plan.domain.plan_requirements import unmet
 from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import SessionPlan
-from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_service import (
-    SessionPlanValidationResult,
+from app.domains.artefacts.types.lesson_plan.drafting.validation.service import (
+    validate_session_plan,
+    validate_session_plan_context,
 )
 from app.shared.json_types import JsonObject, JsonValue
-
-
-class PlanValidator(Protocol):
-    """Checks a plan against its schema, the drafting rules and the lesson's context."""
-
-    def validate(
-        self, session_plan: JsonObject, session_context: JsonObject
-    ) -> SessionPlanValidationResult: ...
 
 
 @dataclass(frozen=True)
@@ -53,7 +45,6 @@ class ManualPlanCheck:
 def check_manual_plan(
     session_context: SessionContext,
     content: JsonObject,
-    validator: PlanValidator,
     *,
     strict: bool = False,
 ) -> ManualPlanCheck:
@@ -70,20 +61,20 @@ def check_manual_plan(
         issues["curriculum_mapping"] = "this lesson has no curriculum objectives to map to"
     elif mapping := curriculum_mapping_issues(session_plan, curriculum):
         issues["curriculum_mapping"] = [*mapping]
-    result = validator.validate(session_plan, payloads.validation_scope.model_dump(mode="json"))
-    if result.schema_errors:
+    if schema_errors := validate_session_plan(session_plan):
         issues["errors"] = [
-            {"path": [*issue["path"]], "message": issue["message"]}
-            for issue in result.schema_errors
+            {"path": [*issue["path"]], "message": issue["message"]} for issue in schema_errors
         ]
-    if result.context_errors:
+    if context_errors := validate_session_plan_context(
+        session_plan, payloads.validation_scope.model_dump(mode="json")
+    ):
         issues["context_errors"] = [
             {
                 "field": found["field"],
                 "expected": _scalar(found["expected"]),
                 "actual": _scalar(found["actual"]),
             }
-            for found in result.context_errors
+            for found in context_errors
         ]
     if model_issues := _model_issues(session_plan):
         issues["plan"] = [*model_issues]

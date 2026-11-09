@@ -8,10 +8,22 @@ from app.shared.json_types import JsonObject
 
 
 class PlanVersionStatus(str, Enum):
-    """Lifecycle of a ``PlanVersion`` row — draft until a teacher approves it."""
+    """Lifecycle of a ``PlanVersion`` row: draft until a teacher approves it.
+
+    A draft the teacher discards is ``rejected``; an approved version taken back is
+    ``withdrawn``. Both stay in the plan's history with their reason, and neither is a version
+    that content is made from.
+    """
 
     DRAFT = "draft"
     APPROVED = "approved"
+    REJECTED = "rejected"
+    WITHDRAWN = "withdrawn"
+
+    @property
+    def is_live(self) -> bool:
+        """A draft being worked on, or the approved version content is made from."""
+        return self in (PlanVersionStatus.DRAFT, PlanVersionStatus.APPROVED)
 
 
 @dataclass
@@ -47,6 +59,8 @@ class SessionContext:
     # this None; ``persist_plan_version`` requires it to be non-None — the P5.7
     # canonical lesson chain attaches every lesson_plan to a real lesson_period.
     lesson_period_id: uuid.UUID | None = None
+    #: The subtopic the lesson teaches, whose performance objectives are the lesson's curriculum.
+    subtopic_id: str = ""
 
 
 @dataclass

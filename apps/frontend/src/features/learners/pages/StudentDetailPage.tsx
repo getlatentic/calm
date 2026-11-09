@@ -1,6 +1,12 @@
 import { useState, useEffect } from "react";
 import { StudentForm } from "../components/StudentForm";
 import { StudentDetailView } from "../components/StudentDetailView";
+import { useQuery } from "@tanstack/react-query";
+
+import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
+import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
+import { LearnersPanel } from "../components/LearnersPanel";
+import { classLearnersQuery } from "../lib/classLearnersQuery";
 import { useLearnerDetail } from "../hooks/useStudentDetail";
 
 type StudentDetailPageProps = {
@@ -9,6 +15,13 @@ type StudentDetailPageProps = {
 
 export function LearnerDetailPage({ learnerId }: StudentDetailPageProps) {
   const [isEditing, setIsEditing] = useState(false);
+  const { currentWorkspace } = useTeachingWorkspace();
+  const classLearners = useQuery(
+    classLearnersQuery(currentWorkspace?.id ?? ""),
+  );
+  const inClass = classLearners.data?.learners.find(
+    (learner) => learner.student_id === learnerId,
+  );
 
   const {
     form,
@@ -50,60 +63,83 @@ export function LearnerDetailPage({ learnerId }: StudentDetailPageProps) {
 
   if (learnerQuery.isLoading) {
     return (
-      <div className="p-8 text-center text-muted-foreground">
-        Loading learner details...
-      </div>
+      <WorkspacePage
+        panel={
+          <LearnersPanel
+            notesToReview={inClass?.notes_to_review ?? 0}
+            whose={inClass?.full_name ?? ""}
+          />
+        }
+      >
+        <p className="text-sm text-(--ink-2)">Loading learner details...</p>
+      </WorkspacePage>
     );
   }
 
   if (learnerQuery.isError || !learnerQuery.data) {
     return (
-      <div className="p-8 text-center text-muted-foreground error">
-        Failed to load learner.
-      </div>
+      <WorkspacePage
+        panel={
+          <LearnersPanel
+            notesToReview={inClass?.notes_to_review ?? 0}
+            whose={inClass?.full_name ?? ""}
+          />
+        }
+      >
+        <p className="text-sm text-(--danger)">Failed to load learner.</p>
+      </WorkspacePage>
     );
   }
 
   return (
-    <div className="page student-detail p-6 max-w-4xl mx-auto w-full h-full">
-      {isEditing ? (
-        <div className="flex flex-col h-full animate-fade-in">
-          <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-bold">Edit Learner</h2>
-            <button
-              className="btn btn--ghost"
-              onClick={() => {
-                setIsEditing(false);
-                form.reset(); // Revert changes
-              }}
-            >
-              Cancel
-            </button>
-          </div>
-          <StudentForm
-            form={form}
-            onSubmit={handleSubmit}
-            isBusy={isBusy}
-            selectedLearnerId={learnerId}
-            formError={formError}
-            classOptions={classOptions}
-            fieldOptions={fieldOptions}
-            tradeSubjects={catalogQuery.data?.trade_subjects ?? []}
-            fieldsOfStudy={Object.keys(
-              catalogQuery.data?.fields_of_study ?? {}
-            )}
-            toggleCoreSubject={toggleCoreSubject}
-            selectedCoreSubjects={selectedCoreSubjects}
-            subjectSummary={subjectSummary}
-            onFieldOfStudyChange={handleFieldOfStudyChange}
-          />
-        </div>
-      ) : (
-        <StudentDetailView
-          student={learnerQuery.data}
-          onEdit={() => setIsEditing(true)}
+    <WorkspacePage
+      panel={
+        <LearnersPanel
+          notesToReview={inClass?.notes_to_review ?? 0}
+          whose={inClass?.full_name ?? ""}
         />
-      )}
-    </div>
+      }
+    >
+      <div className="flex flex-col gap-6">
+        {isEditing ? (
+          <div className="flex flex-col h-full animate-fade-in">
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-bold">Edit Learner</h2>
+              <button
+                className="btn btn--ghost"
+                onClick={() => {
+                  setIsEditing(false);
+                  form.reset(); // Revert changes
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+            <StudentForm
+              form={form}
+              onSubmit={handleSubmit}
+              isBusy={isBusy}
+              selectedLearnerId={learnerId}
+              formError={formError}
+              classOptions={classOptions}
+              fieldOptions={fieldOptions}
+              tradeSubjects={catalogQuery.data?.trade_subjects ?? []}
+              fieldsOfStudy={Object.keys(
+                catalogQuery.data?.fields_of_study ?? {},
+              )}
+              toggleCoreSubject={toggleCoreSubject}
+              selectedCoreSubjects={selectedCoreSubjects}
+              subjectSummary={subjectSummary}
+              onFieldOfStudyChange={handleFieldOfStudyChange}
+            />
+          </div>
+        ) : (
+          <StudentDetailView
+            student={learnerQuery.data}
+            onEdit={() => setIsEditing(true)}
+          />
+        )}
+      </div>
+    </WorkspacePage>
   );
 }

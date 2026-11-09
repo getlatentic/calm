@@ -41,6 +41,7 @@ CENSUS: dict[str, str] = {
     "author_experiment_plan": "ExperimentApplicationService.check_plan_authoring",
     "draft_experiment_plan": "ExperimentApplicationService.draft_experiment_plan",
     "author_experiment_plan_manual": "ExperimentApplicationService.author_experiment_plan_manual",
+    "reuse_experiment_plan": "ExperimentPlanReuse",
     "freeze_experiment_plan": "ExperimentApplicationService.freeze_experiment_plan",
     "create_experiment_review_note": "ExperimentApplicationService.create_review_note",
     "author_experiment_classwork_manual": (

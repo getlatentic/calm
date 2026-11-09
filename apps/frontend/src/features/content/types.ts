@@ -144,6 +144,8 @@ export type ReviewRecord = {
 export type ContentItem = ContentSummary & {
   content: Record<string, unknown>;
   review: ReviewRecord | null;
+  /** Its type's plugin makes it into a file, which can be downloaded. */
+  has_file: boolean;
 };
 
 export type Revision = {
@@ -159,6 +161,9 @@ export type Approval = {
   approved_by: string | null;
   approved_at: string;
 };
+
+/** One thing the chat showed while content was made: a message, the agent's text, or a tool call. */
+export type ReplayEvent = { kind: string; data: Record<string, unknown> };
 
 /** Where a piece of content came from. */
 export type Origin = "teacher" | "study_record" | "generated";
@@ -181,6 +186,8 @@ export type EngineManifest = {
   plan_version_id: string;
   unit: Unit;
   sections: EngineSection[];
+  /** A slide deck's cover, set by the app when it saved the deck; older decks have none. */
+  cover?: { title: string; subtitle: string; objectives: string[] };
 };
 
 export type EngineSection = {

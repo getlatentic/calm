@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import dspy
+from dspy.utils.exceptions import AdapterParseError
 
 from app.domains.artefacts.core.domain.specification import ArtefactSpec
 from app.domains.artefacts.lesson_note.application.draft import NoteLesson, NoteStepInput
+from app.domains.artefacts.lesson_note.application.errors import UnreadableReplyError
 from app.domains.artefacts.lesson_note.domain.note import NoteSection, NoteStepDraft
 
 
@@ -59,6 +61,10 @@ class DSPyNoteStepWriter:
         return part
 
 
+#: A reply that cannot be read is asked for once more, as a new draw, before the revision fails.
+REVISION_REPLY_ATTEMPTS = 2
+
+
 class DSPyLessonNoteReviser:
     """One chain-of-thought call over the whole note."""
 
@@ -74,11 +80,22 @@ class DSPyLessonNoteReviser:
         highlighted_section: str,
         instruction: str,
     ) -> tuple[list[NoteSection], str]:
-        with dspy.settings.context(lm=self._lm):
-            result = await self._revise.acall(
-                artefact_spec=brief,
-                current_sections=current_sections,
-                highlighted_section=highlighted_section,
-                instruction=instruction,
-            )
-        return list(result.revised_sections), str(result.change_summary)
+        unreadable: AdapterParseError | None = None
+        for attempt in range(REVISION_REPLY_ATTEMPTS):
+            config = {"rollout_id": attempt} if attempt else {}
+            try:
+                with dspy.settings.context(lm=self._lm):
+                    result = await self._revise.acall(
+                        artefact_spec=brief,
+                        current_sections=current_sections,
+                        highlighted_section=highlighted_section,
+                        instruction=instruction,
+                        config=config,
+                    )
+            except AdapterParseError as error:
+                unreadable = error
+                continue
+            return list(result.revised_sections), str(result.change_summary)
+        raise UnreadableReplyError(
+            f"the reply was not readable after {REVISION_REPLY_ATTEMPTS} attempts"
+        ) from unreadable

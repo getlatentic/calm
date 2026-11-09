@@ -17,6 +17,10 @@ from mcp.types import TextContent, Tool
 from app.infra.dspy_agent_loop import COMPLETED, run_agent_loop, termination_of
 from app.shared.json_types import JsonObject
 
+#: Tool calls the writer may make: a unit takes a write and, when a check sends it back, two
+#: revisions; the rest is for reading the lesson and submitting.
+_ITERATIONS_PER_UNIT, _ITERATIONS_BESIDES = 4, 8
+
 
 class WriteContent(dspy.Signature):
     """Write every part of the draft with the tools: one part for each unit.
@@ -130,7 +134,7 @@ class EngineWriter:
                 "source": draft.get("source", ""),
                 "feedback": feedback,
             },
-            max_iters=2 * len(units) + 6,
+            max_iters=_ITERATIONS_PER_UNIT * len(units) + _ITERATIONS_BESIDES,
             loop=self._loop,
         )
         return str(getattr(result, "summary", "") or "")

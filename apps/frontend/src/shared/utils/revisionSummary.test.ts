@@ -26,7 +26,28 @@ describe("withoutInternalIds", () => {
   });
 
   it("leaves a summary without ids as it is", () => {
-    const summary = "Reduced step 2 to 18 minutes, keeping the 45-minute lesson.";
+    const summary =
+      "Reduced step 2 to 18 minutes, keeping the 45-minute lesson.";
     expect(withoutInternalIds(summary)).toBe(summary);
+  });
+
+  it("leaves no empty bold behind when the id was a list item's label", () => {
+    expect(
+      withoutInternalIds(
+        "- **intro01** — opens with the note's Example 1.\n- **step01** — the note's four steps.",
+      ),
+    ).toBe("- opens with the note's Example 1.\n- the note's four steps.");
+  });
+
+  it("keeps the bold of a label that is not an id", () => {
+    expect(withoutInternalIds("- **step-evaluation** — the two rules.")).toBe(
+      "- **step-evaluation** — the two rules.",
+    );
+  });
+
+  it("keeps the line breaks that markdown needs for headings and lists", () => {
+    expect(withoutInternalIds("Done.\n\n## What changed\n\n- one\n- two")).toBe(
+      "Done.\n\n## What changed\n\n- one\n- two",
+    );
   });
 });

@@ -7,7 +7,13 @@ from collections.abc import Mapping
 
 
 def _said(text: str) -> str:
-    return re.sub(r"\s+", " ", text).strip().casefold()
+    """The option as it reads.
+
+    A capital that opens it is how it is printed. A capital inside it changes what it says, as
+    in a question about capital letters.
+    """
+    spaced = re.sub(r"\s+", " ", text).strip()
+    return spaced[:1].lower() + spaced[1:]
 
 
 def is_sound(options: Mapping[str, str], correct_option: str) -> bool:

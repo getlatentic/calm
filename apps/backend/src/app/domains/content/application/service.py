@@ -14,7 +14,7 @@ from app.domains.content.application.generation import ContentGenerator, Generat
 from app.domains.content.application.kinds import ContentKind
 from app.domains.content.application.records import ContentItem, ContentRecord, ContentRecords
 from app.domains.content.application.review import Revisions
-from app.domains.content.domain.generators import GeneratorBinding, Harness
+from app.domains.content.domain.generators import GeneratorBinding, GeneratorKind
 from app.domains.content.domain.types import BuiltIn, ContentTypeDefinition, Engine, Level
 from app.shared.concluded import ConcludedLessonError
 from app.shared.json_types import JsonObject
@@ -53,13 +53,20 @@ class ContentService:
         self, definition: ContentTypeDefinition, binding: GeneratorBinding
     ) -> ContentGenerator | None:
         """The engine builds what its generator is, and any engine type; else the type's own."""
-        if definition.engine is Engine.MCP or binding.harness is Harness.ENGINE:
+        if definition.engine is Engine.MCP or binding.harness is GeneratorKind.ENGINE:
             return self._engine_generator
         return self._generators.get(definition.slug)
 
     async def _refuse_if_concluded(self, db: AsyncSession, plan_version_id: str) -> None:
         if await self._records.concluded(db, plan_version_id):
             raise ContentError(409, ConcludedLessonError.detail)
+
+    async def _refuse_a_plan_that_is_not_current(
+        self, db: AsyncSession, plan_version_id: str
+    ) -> None:
+        refusal = await self._records.plan_refusal(db, plan_version_id)
+        if refusal is not None:
+            raise ContentError(409, refusal)
 
     async def _refuse_a_second_class_pack(
         self, db: AsyncSession, plan_version_id: str, type: ContentTypeDefinition, level: Level
@@ -81,7 +88,7 @@ class ContentService:
         if (
             type.is_(BuiltIn.REVISION_NOTE)
             and level is Level.CLASS
-            and binding.harness is Harness.ENGINE
+            and binding.harness is GeneratorKind.ENGINE
             and await self._records.has_class_revision_note(db, plan_version_id)
         ):
             raise ContentError(409, "lesson_already_has_a_class_revision_note")
@@ -95,8 +102,12 @@ class ContentService:
         ):
             raise ContentError(409, "class_test_has_student_answers")
 
+    async def find_record(self, db: AsyncSession, content_id: str) -> ContentRecord | None:
+        """The content's record, or none where the id is not content, such as a lesson plan."""
+        return await self._records.get(db, content_id)
+
     async def record(self, db: AsyncSession, content_id: str) -> ContentRecord:
-        found = await self._records.get(db, content_id)
+        found = await self.find_record(db, content_id)
         if found is None:
             raise ContentError(404, "content_not_found")
         return found
@@ -178,9 +189,9 @@ class ContentService:
         except NoGeneratorError:
             self._refuse_what_the_type_never_makes(definition, level, choices)
             raise
-        if choices.instructions and binding.harness is not Harness.ENGINE:
+        if choices.instructions and binding.harness is not GeneratorKind.ENGINE:
             raise ContentError(422, "instructions_apply_to_engine_types_only")
-        if choices.sources and binding.harness is Harness.ENGINE:
+        if choices.sources and binding.harness is GeneratorKind.ENGINE:
             raise ContentError(422, "sources_apply_to_the_pipeline_only")
         await self._refuse_a_second_class_note_from_the_engine(
             db, plan_version_id, definition, level, binding
@@ -188,6 +199,7 @@ class ContentService:
         generator = self._generator(definition, binding)
         if generator is None or not definition.made_from_a_plan_version:
             raise ContentError(422, f"{definition.slug}_is_not_generated_from_a_plan_version")
+        await self._refuse_a_plan_that_is_not_current(db, plan_version_id)
         generator.check(level, choices)
         return generator, binding
 

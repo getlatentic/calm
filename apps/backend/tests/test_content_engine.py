@@ -310,6 +310,28 @@ async def test_the_content_service_generates_an_engine_type_at_class_level_only(
         generator.check(Level.LEARNER, GenerationChoices())
 
 
+async def test_the_agent_making_content_reports_what_it_does_on_the_contents_channel(  # type: ignore[no-untyped-def]
+    db, monkeypatch
+) -> None:
+    from app.domains.content.progress import generation_channel
+    from app.infra import progress
+
+    published: list[tuple[str, dict[str, object]]] = []
+    monkeypatch.setattr(
+        progress, "publish", lambda channel, event: published.append((channel, event))
+    )
+    await seed_lesson(db)
+    generator = EngineGenerator(
+        engine_over(db, ScriptedWriter({"s1": [part("A")], "s2": [part("B")]}))
+    )
+
+    await generator.generate(
+        db, plan_version_id=PLAN, type=TYPE, level=Level.CLASS, choices=GenerationChoices()
+    )
+
+    assert published[0] == (generation_channel(PLAN, TYPE), {"kind": "start", "data": {}})
+
+
 async def test_an_outside_client_without_an_access_code_is_refused(db) -> None:  # type: ignore[no-untyped-def]
     await seed_lesson(db)
 

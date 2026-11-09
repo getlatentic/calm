@@ -107,7 +107,7 @@ async def _seed(db) -> None:  # type: ignore[no-untyped-def]
                 plan_id="P-M1",
                 source_type="experiment_manual",
                 session_plan={"lesson_plan_objectives": []},
-                status=PlanVersionStatus.DRAFT,
+                status=PlanVersionStatus.APPROVED,
             ),
             _artefact("AT-pack", "post_class_review_pack"),
             _artefact(
@@ -531,12 +531,115 @@ async def test_a_lesson_plan_is_revised_as_a_plan_and_not_generated_from_a_versi
 
 
 @pytest.mark.asyncio
-async def test_a_lesson_plan_is_revised_and_never_rejected(db) -> None:
+async def test_rejecting_a_draft_plan_discards_it_and_keeps_why(db) -> None:
     await _plan_versions(db, PlanVersionStatus.DRAFT)
+    service = _service()
 
-    with pytest.raises(ContentError) as plan:
-        await _service().reject(
-            db, content_id="P-LP", expected_version=1, rejected_by="T", reason="Oops."
+    rejected = await service.reject(
+        db, content_id="P-LP", expected_version=1, rejected_by="T", reason="Too much lecturing."
+    )
+
+    assert (rejected.record.review_status, rejected.record.review_reason) == (
+        "rejected",
+        "Too much lecturing.",
+    )
+    with pytest.raises(ContentError) as approve:
+        await service.approve(db, content_id="P-LP", expected_version=1, approved_by="T")
+    assert approve.value.detail == "a_closed_lesson_plan_cannot_be_approved"
+
+
+@pytest.mark.asyncio
+async def test_rejecting_a_revision_returns_the_plan_to_its_approved_version(db) -> None:
+    await _plan_versions(db, PlanVersionStatus.APPROVED, PlanVersionStatus.DRAFT)
+    service = _service()
+
+    await service.reject(db, content_id="P-LP", expected_version=2, rejected_by="T", reason="No.")
+
+    plan = await service.get(db, "P-LP")
+    assert (plan.record.review_status, plan.record.plan_version_id) == ("approved", "LPV-LP1")
+
+
+@pytest.mark.asyncio
+async def test_withdrawing_an_approved_plan_takes_it_back_and_stops_new_content(db) -> None:
+    await _plan_versions(db, PlanVersionStatus.APPROVED)
+    service = _service()
+
+    withdrawn = await service.reject(
+        db, content_id="P-LP", expected_version=1, rejected_by="T", reason="Wrong objective."
+    )
+
+    assert withdrawn.record.review_status == "rejected"
+    assert await service.approvals(db, "P-LP") == []
+    with pytest.raises(ContentError) as refused:
+        await service.generate(
+            db,
+            plan_version_id="LPV-LP1",
+            type=BuiltIn.LESSON_NOTE.value,
+            level=Level.CLASS,
+            choices=GenerationChoices(),
+        )
+    assert refused.value.detail == "lesson_plan_not_approved"
+
+
+@pytest.mark.asyncio
+async def test_a_closed_plan_cannot_be_closed_again(db) -> None:
+    await _plan_versions(db, PlanVersionStatus.DRAFT)
+    service = _service()
+    await service.reject(db, content_id="P-LP", expected_version=1, rejected_by="T", reason="No.")
+
+    with pytest.raises(ContentError) as again:
+        await service.reject(
+            db, content_id="P-LP", expected_version=1, rejected_by="T", reason="Again."
         )
 
-    assert plan.value.detail == "a_lesson_plan_is_revised_not_rejected"
+    assert again.value.detail == "lesson_plan_is_already_closed"
+
+
+@pytest.mark.asyncio
+async def test_a_plan_a_running_study_froze_cannot_be_withdrawn(db) -> None:
+    await _plan_versions(db, PlanVersionStatus.APPROVED)
+    db.add(
+        Experiment(
+            id=uuid.uuid4(),
+            experiment_id="EXP-FROZEN",
+            experiment_code="FROZEN",
+            investigation_db_id=uuid.uuid4(),
+            teacher_workspace_id=uuid.uuid4(),
+            plan_version_id="LPV-LP1",
+            lifecycle_status=ExperimentLifecycleStatus.ACTIVE,
+        )
+    )
+    await db.flush()
+
+    with pytest.raises(ContentError) as refused:
+        await _service().reject(
+            db, content_id="P-LP", expected_version=1, rejected_by="T", reason="Changed my mind."
+        )
+
+    assert refused.value.detail == "lesson_plan_is_frozen_into_a_running_study"
+
+
+@pytest.mark.asyncio
+async def test_content_is_made_only_from_the_newest_approved_version_of_a_plan(db) -> None:
+    await _plan_versions(db, PlanVersionStatus.APPROVED, PlanVersionStatus.APPROVED)
+    db.add(_artefact("AT-pack", "lesson_note"))
+    await db.flush()
+    service = _service()
+
+    with pytest.raises(ContentError) as old:
+        await service.generate(
+            db,
+            plan_version_id="LPV-LP1",
+            type=BuiltIn.LESSON_NOTE.value,
+            level=Level.CLASS,
+            choices=GenerationChoices(),
+        )
+
+    assert old.value.detail == "a_newer_plan_version_is_approved"
+    await service.generate(
+        db,
+        plan_version_id="LPV-LP2",
+        type=BuiltIn.LESSON_NOTE.value,
+        level=Level.CLASS,
+        choices=GenerationChoices(),
+    )

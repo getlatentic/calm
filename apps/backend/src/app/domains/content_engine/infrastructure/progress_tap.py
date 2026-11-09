@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 
-from app.domains.content_engine.infrastructure.tap import ChatEvent
+from app.domains.content_engine.infrastructure.tap import AgentChatEvent
 from app.infra import progress
 from app.shared.json_types import JsonObject
 
@@ -22,7 +22,7 @@ SHOWN = frozenset({"agent_text", "thinking", "tool"})
 class ProgressTap:
     channel: str
 
-    async def emit(self, event: ChatEvent) -> None:
+    async def emit(self, event: AgentChatEvent) -> None:
         if event.kind in SHOWN:
             await self._publish({"kind": event.kind, "data": event.data})
 

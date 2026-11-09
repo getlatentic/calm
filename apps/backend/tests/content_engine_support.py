@@ -18,10 +18,13 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 from app.domains.content.domain.skills import Skill
 from app.domains.content.domain.types import Audience
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
-from app.domains.content.infrastructure.wiring import build_content_service
+from app.domains.content.infrastructure.wiring import build_content_files, build_content_service
 from app.domains.content_engine.infrastructure.engine import Engine, Externals
 from app.domains.content_engine.infrastructure.tools import WRITER_TOOLS, Source, tools_server
-from app.domains.content_engine.infrastructure.wiring import build_drafting_service
+from app.domains.content_engine.infrastructure.wiring import (
+    build_draft_tools,
+    build_drafting_service,
+)
 from app.domains.content_engine.mcp.server import build_content_mcp
 from app.shared.json_types import JsonObject, JsonValue
 from migrations.data.content_registry_seed import seed_content_registry
@@ -152,10 +155,12 @@ def server_over(db: AsyncSession) -> MCPServer:
         yield db
 
     return build_content_mcp(
-        drafting=build_drafting_service,
+        drafting=lambda: build_drafting_service(lambda: server_over(db)),
         content=build_content_service,
         catalogue=build_content_catalogue,
         sessions=same_session,
+        tools=build_draft_tools(),
+        content_files=build_content_files(),
     )
 
 

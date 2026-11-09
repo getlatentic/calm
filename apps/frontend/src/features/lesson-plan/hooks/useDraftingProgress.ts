@@ -1,29 +1,5 @@
-import { useEffect, useState } from "react";
-
-import { apiFetch } from "@/shared/api/client";
-
-/** One thing the agent drafting a plan said or did, as the chat keeps it. */
-export type ProgressLine = { id: number; kind: string; data: Record<string, unknown> };
-
-type DraftingProgress = { lines: ProgressLine[]; next: number };
-
-const POLL_MS = 2000;
-const KEPT = 300;
-
-/**
- * The lines already read with the fresh ones after them, newest last, none twice. A run that
- * starts is not a continuation of the one before, so what came before its start is dropped.
- */
-export function appendLines(
-  kept: ProgressLine[],
-  fresh: ProgressLine[],
-): ProgressLine[] {
-  const seen = new Set(kept.map((line) => line.id));
-  const added = fresh.filter((line) => !seen.has(line.id));
-  const starts = added.map((line) => line.kind).lastIndexOf("start");
-  const lines = starts < 0 ? [...kept, ...added] : added.slice(starts);
-  return lines.slice(-KEPT);
-}
+import { useProgressLines } from "@/features/content-chat/useProgressLines";
+import type { ProgressLine } from "@/features/content-chat/useProgressLines";
 
 /**
  * What the agent drafting a lesson's plan is doing, read now and then while `running`. Empty
@@ -33,37 +9,9 @@ export function useDraftingProgress(
   sessionId: string | null | undefined,
   running: boolean,
 ): ProgressLine[] {
-  const [lines, setLines] = useState<ProgressLine[]>([]);
-
-  useEffect(() => {
-    if (!running || !sessionId) return;
-    const controller = new AbortController();
-    let kept: ProgressLine[] = [];
-    let after = 0;
-    const read = async () => {
-      try {
-        const query = new URLSearchParams({
-          session_id: sessionId,
-          after: String(after),
-        });
-        const progress = await apiFetch<DraftingProgress>(
-          `/artefacts/lesson-plans/drafting-progress?${query.toString()}`,
-          { signal: controller.signal },
-        );
-        after = progress.next;
-        kept = appendLines(kept, progress.lines);
-        setLines(kept);
-      } catch {
-        // The next read tries again; the page already shows that the plan is being drafted.
-      }
-    };
-    void read();
-    const timer = setInterval(() => void read(), POLL_MS);
-    return () => {
-      controller.abort();
-      clearInterval(timer);
-    };
-  }, [sessionId, running]);
-
-  return running ? lines : [];
+  return useProgressLines(
+    sessionId ? "/artefacts/lesson-plans/drafting-progress" : null,
+    { session_id: sessionId ?? "" },
+    running,
+  );
 }

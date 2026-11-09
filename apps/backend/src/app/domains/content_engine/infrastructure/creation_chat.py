@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.artefact_revision.application.chat_feed import ChatFeed
 from app.domains.content_engine.infrastructure.chat import HeldTap
 from app.domains.content_engine.infrastructure.engine import Built
-from app.domains.content_engine.infrastructure.tap import ChatEvent
+from app.domains.content_engine.infrastructure.tap import AgentChatEvent
 from app.shared.json_types import JsonObject
 
 #: Opens the content's own chat, for the agent kept under a key, and says what the chat is.
@@ -37,10 +37,10 @@ async def keep_creation_chat(
     """Make what the agent did the content's first chat, which the teacher's comments continue."""
     chat = await open_chat(db, content_id, key)
     events = [
-        *([ChatEvent("user_message", {"text": instructions})] if instructions else []),
+        *([AgentChatEvent("user_message", {"text": instructions})] if instructions else []),
         *held.held,
-        ChatEvent("turn_done", _done(built)),
-        ChatEvent("view", {"tool": "show_content", "input": {"content_id": content_id}}),
+        AgentChatEvent("turn_done", _done(built)),
+        AgentChatEvent("view", {"tool": "show_content", "input": {"content_id": content_id}}),
     ]
     for event in events:
         await feed.record(chat, event.kind, event.data)

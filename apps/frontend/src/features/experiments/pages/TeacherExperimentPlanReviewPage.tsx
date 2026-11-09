@@ -17,7 +17,7 @@ import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
 
 import { useExperimentSummary, useFreezeExperimentPlan } from "../hooks/useExperiments";
-import { experimentTitle } from "../lib/experiments";
+import { lessonHeading } from "../lib/lessonHeading";
 
 /**
  * Teacher's review-and-accept step for one lesson plan draft. Closes the
@@ -80,18 +80,16 @@ export function TeacherExperimentPlanReviewPage({
     );
   }
 
+  const heading = lessonHeading(experiment);
+
   return (
     <Shell>
       <header className="space-y-1">
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent)">
           Teacher · review &amp; refine
         </p>
-        <h1 className="text-2xl font-semibold text-(--ink)">
-          {experimentTitle(experiment)}
-        </h1>
-        <p className="text-xs text-(--muted)">
-          {[experiment.subject_name, experiment.grade_level].filter(Boolean).join(" · ")}
-        </p>
+        <h1 className="text-2xl font-semibold text-(--ink)">{heading.name}</h1>
+        <p className="text-xs text-(--muted)">{heading.where}</p>
         <p className="text-sm text-(--muted)">
           Read the draft below. Edit it directly, or ask the assistant to revise it
           — then accept it when you&apos;re satisfied and study packs begin preparing

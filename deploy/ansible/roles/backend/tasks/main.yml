@@ -133,7 +133,7 @@
   register: casbin_policies
   changed_when: "casbin_policies.stdout is search('(capabilities|grants)_added\\s+= [1-9]')"
 
-# Each engine type is a plugin folder in the checkout. sync installs it the first time and
+# Each plugin is a folder in the checkout. sync installs it the first time and
 # updates it after, and an unchanged folder updates to nothing. Idempotent.
 - name: Content plugins (every deploy)
   ansible.builtin.command:
@@ -145,6 +145,19 @@
   loop: "{{ content_plugins }}"
   register: plugin_sync
   changed_when: "plugin_sync.stdout is search('revision 1,') or plugin_sync.stdout is search('revision [2-9]')"
+
+# A plugin that left plugins/ stops offering its type; content already made stays readable.
+# remove --if-installed does nothing where it was never installed or is already removed.
+- name: Retired content plugins (every deploy)
+  ansible.builtin.command:
+    cmd: "/usr/local/bin/uv run python -m app.domains.content.plugins remove --if-installed {{ item }}"
+    chdir: "{{ app_root }}/apps/backend"
+  become_user: "{{ app_user }}"
+  environment:
+    PYTHONPATH: "."
+  loop: "{{ retired_plugins }}"
+  register: plugin_retire
+  changed_when: "plugin_retire.stdout is search('removed')"
 
 # A QUEUED or RUNNING generation always has the job that runs it; one queued before jobs
 # existed, or left by a run the deploy cut short, is given its job here. Idempotent.

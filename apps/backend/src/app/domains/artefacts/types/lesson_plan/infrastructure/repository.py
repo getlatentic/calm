@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from typing import cast as typing_cast
 
 import sqlalchemy as sa
-from sqlalchemy import or_, select
+from sqlalchemy import case, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -18,6 +18,9 @@ from app.domains.artefacts.types.lesson_plan.domain.types import (
 )
 from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import GeneratedLessonPlan
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import SessionPlan
+from app.domains.artefacts.types.lesson_plan.infrastructure.curriculum_objectives import (
+    ensure_curriculum_objectives,
+)
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
     LessonPlan,
     PlanVersion,
@@ -335,6 +338,7 @@ async def _session_context_from_class_session(
 
     return SessionContext(
         session_id=session_row.session_id,
+        subtopic_id=session_row.subtopic_id,
         subject=session_row.subject,
         track=session_row.track,
         grade=session_row.grade,
@@ -479,6 +483,7 @@ async def _session_context_from_lesson_period(
     return SessionContext(
         session_id=str(day_row.id),
         lesson_period_id=day_row.id,
+        subtopic_id=day_row.subtopic_id or "",
         subject=subject_row.name,
         track="General",
         grade=grade_row.name,
@@ -636,6 +641,7 @@ async def persist_plan_version(
     # previously left a committed version with zero objective rows if the process died
     # between them, silently drifting the derived table from the canonical JSON.
     await db.flush()
+    await ensure_curriculum_objectives(db, session_context)
     await _sync_plan_version_objectives(
         db, plan_version_id=version_id, session_plan=strict_session_plan
     )
@@ -702,6 +708,31 @@ async def approve_plan_version(
     plan_version.status = PlanVersionStatus.APPROVED
     plan_version.approved_at = datetime.now(timezone.utc)
     plan_version.approved_by = approved_by
+    await db.commit()
+    await db.refresh(plan_version)
+    return plan_version
+
+
+async def close_plan_version(
+    db: AsyncSession,
+    *,
+    version_id: str,
+    status: PlanVersionStatus,
+    closed_by: str,
+    reason: str,
+) -> PlanVersion | None:
+    """Discard a draft (``rejected``) or take an approval back (``withdrawn``), and keep why."""
+    plan_version = (
+        (await db.execute(select(PlanVersion).filter(PlanVersion.version_id == version_id)))
+        .scalars()
+        .first()
+    )
+    if plan_version is None:
+        return None
+    plan_version.status = status
+    plan_version.closed_at = datetime.now(timezone.utc)
+    plan_version.closed_by = closed_by
+    plan_version.closed_reason = reason[:512]
     await db.commit()
     await db.refresh(plan_version)
     return plan_version
@@ -811,7 +842,15 @@ async def get_plan_row(
                 PlanVersion.plan_id == plan_or_version_id,
             )
         )
-        .order_by(PlanVersion.created_at.desc())
+        # A plan is read as its newest version that is still live; only a plan whose every
+        # version was closed is read as its newest closed one.
+        .order_by(
+            case(
+                (PlanVersion.status.in_([PlanVersionStatus.DRAFT, PlanVersionStatus.APPROVED]), 0),
+                else_=1,
+            ),
+            PlanVersion.created_at.desc(),
+        )
     )
     result = await db.execute(stmt)
     row = result.first()

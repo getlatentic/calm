@@ -7,6 +7,7 @@ lookup and the plan's saving are in memory, as in the plan import tests.
 from __future__ import annotations
 
 import copy
+import json
 from pathlib import Path
 
 import pytest
@@ -23,14 +24,10 @@ from app.domains.artefacts.types.lesson_plan.domain.plan_sections import (
     carry_figures,
     split_plan,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_service import (
-    SessionPlanValidatorService,
-)
 from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.domain.types import Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
-from app.domains.content.plugins.reader import read_plugin
 from app.domains.content_engine.infrastructure.engine import (
     Engine,
     EngineIncompleteError,
@@ -51,10 +48,11 @@ from tests.plan_import_support import (
     seed_types,
 )
 from tests.plugin_folder import implementing_plan as _implementing
+from tests.plugin_folder import read_plugin
 
 pytestmark = pytest.mark.asyncio
 PLAN_SLUG = "lesson-plan"
-WRITER = Path(__file__).parents[3] / "plugins" / "lesson-plan-writer"
+WRITER = Path(__file__).parents[3] / "plugins" / "lesson-plan"
 OBJECTIVE = "cur_obj01"
 OBJECTIVE_TEXT = "add fractions with a common denominator"
 
@@ -128,6 +126,30 @@ async def test_a_reference_to_a_source_the_lesson_lacks_stops_a_plan_the_app_wri
         await _engine(db, InMemoryPlanning(), writer).build(Request(PLAN_TYPE, session_id=LESSON))
 
 
+def _stating(rounding: str) -> dict[str, JsonObject]:
+    """The fraction plan with a rounding in the core step's own words."""
+    return json.loads(json.dumps(SECTIONS).replace('"Add the numerators."', f'"{rounding}"'))
+
+
+async def test_a_wrong_rounding_stops_a_plan_the_app_writes(db: AsyncSession) -> None:
+    await seed_types(db)
+    writer = _Writer(_stating("Round 7,500 to 7,000 for a quick estimate."))
+
+    with pytest.raises(EngineIncompleteError, match="7,500 rounds to 8,000"):
+        await _engine(db, InMemoryPlanning(), writer).build(Request(PLAN_TYPE, session_id=LESSON))
+
+
+async def test_a_teachers_own_document_keeps_a_rounding_it_states(db: AsyncSession) -> None:
+    await seed_types(db)
+    planning = InMemoryPlanning()
+
+    await _engine(db, planning, _Writer(_stating("Round 7,500 to 7,000."))).build(
+        Request(PLAN_TYPE, session_id=LESSON, source=DOCUMENT)
+    )
+
+    assert len(planning.saved) == 1
+
+
 async def test_a_teachers_own_document_keeps_the_references_it_names(db: AsyncSession) -> None:
     await seed_types(db)
     planning = InMemoryPlanning()
@@ -147,7 +169,7 @@ async def test_only_a_students_activity_says_whether_it_sets_work() -> None:
         parts["lesson"], [ObjectiveSection(OBJECTIVE, OBJECTIVE_TEXT, parts[OBJECTIVE])]
     ).content
 
-    assert check_manual_plan(CONTEXT, plan, SessionPlanValidatorService(), strict=True).passes
+    assert check_manual_plan(CONTEXT, plan, strict=True).passes
     steps = plan["steps"]
     assert isinstance(steps, list) and isinstance(steps[0], dict)
     assert steps[0]["activities"] == [{"who": "teacher", "what": "Ask what 1/4 means."}]
@@ -330,7 +352,7 @@ async def test_the_shipped_plugin_writes_the_plan_to_the_apps_own_spec(db: Async
     await seed_types(db)
     catalogue = build_content_catalogue()
     own = await catalogue.current(db, PLAN_SLUG)
-    plugin, problems = read_plugin(WRITER)
+    plugin, problems = read_plugin(WRITER, "lesson-plan-writer")
     assert plugin is not None, problems
     installed = await PluginInstaller(catalogue, SqlAlchemyPlugins()).install(
         db, plugin, "digest", "Researcher"

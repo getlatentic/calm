@@ -21,6 +21,7 @@ const item = (content: Record<string, unknown>): ContentItem => ({
   read_only: false,
   provenance: {},
   review: null,
+  has_file: false,
   content,
 });
 

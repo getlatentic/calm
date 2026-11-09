@@ -19,7 +19,6 @@ from app.domains.artefacts.types.lesson_plan.domain.plan_sections import (
     carry_figures,
     split_plan,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.deps import get_session_plan_validator
 from app.domains.artefacts.types.lesson_plan.drafting.domain.normalizers import (
     normalize_session_plan_payload,
 )
@@ -79,9 +78,7 @@ class LessonPlanning:
         context = await build_session_context(db, session_id)
         if context is None:
             return {"lesson": f"there is no lesson {session_id}"}
-        return check_manual_plan(
-            context, content, get_session_plan_validator(), strict=strict
-        ).issues
+        return check_manual_plan(context, content, strict=strict).issues
 
     async def save(
         self,
@@ -126,9 +123,7 @@ class LessonPlanning:
             raise PlanRefusedError({"plan": f"there is no plan {plan_id}"})
         version = row[0]
         saved = normalize_session_plan_payload(version.session_plan or {})
-        checked = check_manual_plan(
-            context, carry_figures(saved, content), get_session_plan_validator(), strict=True
-        )
+        checked = check_manual_plan(context, carry_figures(saved, content), strict=True)
         if checked.issues:
             raise PlanRefusedError(checked.issues)
         if split_plan(saved) == split_plan(checked.session_plan):

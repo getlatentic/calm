@@ -10,6 +10,7 @@ from app.domains.content.plugins.problems import Problem
 
 _KEYS = frozenset(
     {
+        "name",
         "type",
         "implements",
         "label",
@@ -18,12 +19,18 @@ _KEYS = frozenset(
         "spec",
         "skills",
         "servers",
+        "checks",
+        "adds",
+        "files",
     }
 )
 
 
 @dataclass(frozen=True)
 class ArtefactFile:
+    #: What the plugin calls this artefact when it makes more than one; the plugin's own name
+    #: otherwise.
+    name: str | None
     #: The slug of the type the plugin adds; none when it implements a type instead.
     type: str | None
     #: The slug of the existing type the plugin adds a generator to.
@@ -37,6 +44,12 @@ class ArtefactFile:
     skills: tuple[str, ...]
     #: The tools of each server in ``mcp.json`` the writer may use.
     servers: dict[str, list[str]]
+    #: The tools of each server in ``mcp.json`` the app calls to check a draft.
+    checks: dict[str, list[str]]
+    #: The tools of each server in ``mcp.json`` the app calls when it saves a draft.
+    adds: dict[str, list[str]]
+    #: The tools of each server in ``mcp.json`` the app calls to make a file of saved content.
+    files: dict[str, list[str]]
 
 
 def _text(value: object) -> str | None:
@@ -102,19 +115,39 @@ def _artefact(file: str, record: dict[str, object]) -> tuple[ArtefactFile | None
     problems = [Problem(file, f"{key} is not a field here") for key in sorted(set(record) - _KEYS)]
     problems += _what_it_adds(file, record)
     text = {
-        field: _text(record.get(field)) for field in ("type", "implements", "label", "audience")
+        field: _text(record.get(field))
+        for field in ("name", "type", "implements", "label", "audience")
     }
+    if "name" in record and text["name"] is None:
+        problems.append(Problem(file, "name is a non-empty string"))
     skills, servers = _strings(record.get("skills", [])), _tools(record.get("servers", {}))
+    checks, adds = _tools(record.get("checks", {})), _tools(record.get("adds", {}))
+    files = _tools(record.get("files", {}))
     spec = _object(record.get("spec"))
     if skills is None:
         problems.append(Problem(file, "skills lists the names of the plugin's skills"))
     if servers is None:
         problems.append(Problem(file, "servers maps each server to the list of its tools"))
+    if checks is None:
+        problems.append(Problem(file, "checks maps each server to the list of its check tools"))
+    if adds is None:
+        problems.append(Problem(file, "adds maps each server to the list of its adding tools"))
+    if files is None:
+        problems.append(Problem(file, "files maps each server to the list of its file tools"))
     if spec is None:
         problems.append(Problem(file, "spec is an object holding the type's spec"))
-    if problems or skills is None or servers is None or spec is None:
+    if (
+        problems
+        or skills is None
+        or servers is None
+        or checks is None
+        or adds is None
+        or files is None
+        or spec is None
+    ):
         return None, problems
     return ArtefactFile(
+        name=text["name"],
         type=text["type"],
         implements=text["implements"],
         label=text["label"] or "",
@@ -123,4 +156,7 @@ def _artefact(file: str, record: dict[str, object]) -> tuple[ArtefactFile | None
         spec=spec,
         skills=tuple(skills),
         servers=servers,
+        checks=checks,
+        adds=adds,
+        files=files,
     ), []

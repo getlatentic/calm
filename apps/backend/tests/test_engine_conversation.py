@@ -389,12 +389,12 @@ async def test_a_held_event_keeps_the_time_it_happened_when_it_is_written_into_a
     import time
 
     from app.domains.content_engine.infrastructure.chat import HeldTap
-    from app.domains.content_engine.infrastructure.tap import ChatEvent
+    from app.domains.content_engine.infrastructure.tap import AgentChatEvent
 
     held = HeldTap()
     before = time.time()
-    await held.emit(ChatEvent("tool", {"tool": "add_part", "status": "completed"}))
-    await held.emit(ChatEvent("working_on", {"unit_id": "s1"}))
+    await held.emit(AgentChatEvent("tool", {"tool": "add_part", "status": "completed"}))
+    await held.emit(AgentChatEvent("working_on", {"unit_id": "s1"}))
 
     assert [event.kind for event in held.held] == ["tool"]
     stamped = held.held[0].data

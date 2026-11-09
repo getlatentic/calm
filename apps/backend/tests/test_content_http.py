@@ -17,7 +17,7 @@ import pytest
 import pytest_asyncio
 from casbin.persist.adapters.string_adapter import StringAdapter
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, update
 
 from app.db.deps import get_db
 from app.domains.artefact_revision.application.lesson_note_executor import (
@@ -51,7 +51,6 @@ from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.infrastructure import generators
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
-from app.domains.content.plugins.reader import read_plugin
 from app.domains.teaching.models.syllabus import LessonPeriod
 from app.infra.jobs.models import Job
 from app.main import app
@@ -59,7 +58,7 @@ from app.shared import authz
 from app.shared.auth import Actor, get_actor
 from migrations.data.casbin_policy_seed import _CAPABILITY_POLICIES
 from migrations.data.content_registry_seed import seed_content_registry
-from tests.plugin_folder import implementing_plan
+from tests.plugin_folder import implementing_plan, read_plugin
 from tests.queued_jobs import run_queued_job
 
 PLAN = "LPV-HTTP-1"
@@ -202,7 +201,7 @@ async def client(db, monkeypatch) -> AsyncIterator[tuple[AsyncClient, _Caller]]:
                 plan_id="P-HTTP-1",
                 source_type="experiment_manual",
                 session_plan=SESSION_PLAN,
-                status=PlanVersionStatus.DRAFT,
+                status=PlanVersionStatus.APPROVED,
             ),
         ]
     )
@@ -250,7 +249,7 @@ async def test_a_teacher_generates_revises_and_approves_content_over_http(
         "class-test": 1,
         "exam-questions": 2,
         "lesson-note": 1,
-        "lesson-plan": 6,
+        "lesson-plan": 7,
         "revision-note": 1,
     }
 
@@ -389,8 +388,15 @@ async def test_a_teacher_rejects_a_note_with_a_reason_and_no_other_teacher_can(
 
 
 @pytest.mark.asyncio
-async def test_a_teacher_approves_their_lesson_plan_as_content_and_no_one_else_can(client) -> None:  # type: ignore[no-untyped-def]
+async def test_a_teacher_approves_their_lesson_plan_as_content_and_no_one_else_can(
+    client, db
+) -> None:  # type: ignore[no-untyped-def]
     http, caller = client
+    await db.execute(
+        update(PlanVersion)
+        .where(PlanVersion.version_id == PLAN)
+        .values(status=PlanVersionStatus.DRAFT)
+    )
     [plan] = (
         await http.get("/content", params={"plan_version_id": PLAN, "type": "lesson-plan"})
     ).json()
@@ -509,3 +515,86 @@ async def test_only_a_researcher_changes_the_default_generator_and_never_a_nativ
         "/content/types/lesson-plan/default-generator", json={"generator": "nobody"}
     )
     assert missing.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_a_teacher_switches_an_optional_material_off_and_on_for_themselves(  # type: ignore[no-untyped-def]
+    client, monkeypatch
+) -> None:
+    from app.domains.content.api import preference_routes
+    from app.domains.content.domain import preferences
+
+    core = frozenset({"lesson-plan", "lesson-note", "revision-note"})
+    monkeypatch.setattr(preferences, "CORE_TYPES", core)
+    monkeypatch.setattr(preference_routes, "CORE_TYPES", core)
+    http, caller = client
+
+    shown = await http.get("/content/preferences")
+    by_type = {m["type"]: m for m in shown.json()["materials"]}
+    assert by_type["lesson-note"]["core"] is True
+    assert by_type["lesson-note"]["description"]
+    assert {t: m["enabled"] for t, m in by_type.items() if not m["core"]} == {
+        "class-test": True,
+        "exam-questions": True,
+    }
+    assert shown.json()["replay_runs"] is False
+
+    off = await http.put("/content/preferences/materials/class-test", json={"enabled": False})
+    assert {m["type"]: m["enabled"] for m in off.json()["materials"]}["class-test"] is False
+    assert "class-test" not in {t["type"] for t in (await http.get("/content/types")).json()}
+    refused = await http.post("/content", json={"plan_version_id": PLAN, "type": "class-test"})
+    assert (refused.status_code, refused.json()["detail"]) == (409, "material_is_switched_off")
+
+    caller.actor = _actor(OTHER_TEACHER, "teacher")
+    assert "class-test" in {t["type"] for t in (await http.get("/content/types")).json()}
+
+    caller.actor = _actor(TEACHER, "teacher")
+    on = await http.put("/content/preferences/materials/class-test", json={"enabled": True})
+    assert {m["type"]: m["enabled"] for m in on.json()["materials"]}["class-test"] is True
+    assert "class-test" in {t["type"] for t in (await http.get("/content/types")).json()}
+
+
+@pytest.mark.asyncio
+async def test_a_core_material_cannot_be_switched_off_and_replay_is_a_switch_of_its_own(
+    client,
+) -> None:  # type: ignore[no-untyped-def]
+    http, _ = client
+
+    core = await http.put("/content/preferences/materials/lesson-note", json={"enabled": False})
+    assert (core.status_code, core.json()["detail"]) == (422, "material_is_always_on")
+
+    replay = await http.put("/content/preferences/replay", json={"enabled": True})
+    assert replay.json()["replay_runs"] is True
+
+
+@pytest.mark.asyncio
+async def test_a_teacher_adds_a_plugin_from_the_library_and_it_becomes_a_material_they_can_turn_off(  # type: ignore[no-untyped-def]
+    client,
+) -> None:
+    http, _ = client
+
+    before = {
+        p["folder"]: p["installed"] for p in (await http.get("/content/plugins/library")).json()
+    }
+    assert before["flashcards"] is False
+    assert "flashcards" not in {t["type"] for t in (await http.get("/content/types")).json()}
+
+    added = await http.post("/content/plugins/library/flashcards")
+    assert added.status_code == 201, added.text
+    assert [p["type"] for p in added.json()] == ["flashcards"]
+
+    after = {
+        p["folder"]: p["installed"] for p in (await http.get("/content/plugins/library")).json()
+    }
+    assert after["flashcards"] is True
+    assert "flashcards" in {t["type"] for t in (await http.get("/content/types")).json()}
+    shown = {
+        m["type"]: m["enabled"]
+        for m in (await http.get("/content/preferences")).json()["materials"]
+    }
+    assert shown["flashcards"] is True
+
+    missing = await http.post("/content/plugins/library/nothing-here")
+    assert (missing.status_code, missing.json()["detail"]) == (404, "plugin_not_in_the_library")
+    outside = await http.post("/content/plugins/library/..%2Fplugins%2Fclass-test")
+    assert outside.status_code in (404, 422)

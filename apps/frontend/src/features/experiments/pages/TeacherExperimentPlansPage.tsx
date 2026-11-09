@@ -1,21 +1,29 @@
 import { Link } from "@/shared/router";
 
 import { Card } from "@/shared/components/ui/Card";
+import { TabBar } from "@/shared/components/ui/TabBar";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 
 import { useLessonsToPrepare } from "../hooks/useLessonsToPrepare";
-import { experimentTitle } from "../lib/experiments";
+import { lessonHeading } from "../lib/lessonHeading";
+
+const TABS = [
+  { href: "/research/teacher/experiment-plans", label: "To prepare", view: "to-prepare" },
+  { href: "/research/teacher/experiment-plans/all", label: "All lessons", view: "all" },
+] as const;
 
 /**
- * The teacher's queue of lessons to prepare. Each lesson links to its prep hub
+ * The teacher's lessons. **To prepare** is the queue: each lesson links to its prep hub
  * (plan → revision note → assessment → per-student notes), showing the current
- * step at a glance. The research conditions run in the background and never
- * surface here. A lesson stays until every step is done.
+ * step at a glance, and stays until every step is done. **All lessons** also lists the
+ * finished ones, so a lesson can be reopened. The research conditions run in the
+ * background and never surface here.
  */
-export function TeacherExperimentPlansPage() {
+export function TeacherExperimentPlansPage({ view }: { view: (typeof TABS)[number]["view"] }) {
   const me = useAuthMe();
   const teacherId = me.data?.teacher_id ?? undefined;
-  const { pending, isLoading } = useLessonsToPrepare(teacherId);
+  const { pending, all, isLoading } = useLessonsToPrepare(teacherId);
+  const shown = view === "all" ? all : pending;
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-6 py-8">
@@ -23,7 +31,9 @@ export function TeacherExperimentPlansPage() {
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
           Teacher
         </p>
-        <h1 className="text-2xl font-semibold text-(--ink)">Lessons to prepare</h1>
+        <h1 className="text-2xl font-semibold text-(--ink)">
+          {view === "all" ? "All lessons" : "Lessons to prepare"}
+        </h1>
         <p className="text-sm text-(--muted)">
           Each lesson goes through a few steps: author and accept its plan, review and
           accept the class revision note built from it, then accept each student&apos;s
@@ -33,6 +43,11 @@ export function TeacherExperimentPlansPage() {
           ← Back to workspace
         </Link>
       </header>
+
+      <TabBar
+        label="Lessons"
+        tabs={TABS.map((tab) => ({ ...tab, active: tab.view === view }))}
+      />
 
       {me.data && !teacherId ? (
         <Card padding="lg">
@@ -44,17 +59,20 @@ export function TeacherExperimentPlansPage() {
         <Card padding="lg">
           <p className="text-sm text-(--muted)">Loading your lessons…</p>
         </Card>
-      ) : pending.length === 0 ? (
+      ) : shown.length === 0 ? (
         <Card padding="lg">
-          <h3 className="font-semibold text-(--ink)">You&apos;re all caught up</h3>
+          <h3 className="font-semibold text-(--ink)">
+            {view === "all" ? "No lessons yet" : "You're all caught up"}
+          </h3>
           <p className="mt-1 text-sm text-(--muted)">
-            No lessons need preparing right now. When a new lesson is queued for you it
-            lands here.
+            {view === "all"
+              ? "When a lesson is queued for you it lands here."
+              : "No lessons need preparing right now. When a new lesson is queued for you it lands here."}
           </p>
         </Card>
       ) : (
         <div className="space-y-3">
-          {pending.map(({ experiment, doneCount, total, current }) => (
+          {shown.map(({ experiment, doneCount, total, current }) => (
             <Link
               key={experiment.experiment_id}
               href={`/research/teacher/experiment-plans/${experiment.experiment_id}`}
@@ -67,13 +85,9 @@ export function TeacherExperimentPlansPage() {
                 <div className="min-w-0">
                   {/* A teacher sees their lesson, not the study's internal identifiers. */}
                   <h3 className="truncate font-semibold text-(--ink)">
-                    {experimentTitle(experiment)}
+                    {lessonHeading(experiment).name}
                   </h3>
-                  <p className="text-xs text-(--muted)">
-                    {[experiment.subject_name, experiment.grade_level]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
+                  <p className="text-xs text-(--muted)">{lessonHeading(experiment).where}</p>
                   <p className="mt-1 text-xs">
                     <span className="font-semibold text-(--accent-deep)">
                       {current ? `Next: ${current.title}` : "Ready"}

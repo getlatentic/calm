@@ -53,7 +53,7 @@ def test_the_seed_holds_every_kind_at_its_current_revision() -> None:
         ArtefactType.POST_CLASS_REVIEW_PACK: 1,
         ArtefactType.DIAGNOSTIC: 1,
         ArtefactType.LESSON_NOTE: 1,
-        ArtefactType.LESSON_PLAN: 6,
+        ArtefactType.LESSON_PLAN: 7,
         "exam_questions": 2,
     }
 
@@ -173,6 +173,41 @@ async def test_seeding_is_idempotent_and_the_store_serves_the_seed(db) -> None:
     for kind in seed_specifications().kinds():
         assert await store.current(db, kind) == seed_specification(kind)
     assert [s.kind for s in await store.all_current(db)] == sorted(seed_specifications().kinds())
+
+
+@pytest.mark.asyncio
+async def test_a_seed_revision_whose_number_a_plugin_holds_is_stored_as_the_next_one(db) -> None:
+    from sqlalchemy import select
+
+    from app.domains.artefacts.core.infrastructure.models import ContentSpecificationRecord
+    from app.domains.artefacts.core.infrastructure.specifications import (
+        SqlAlchemyContentSpecifications,
+    )
+
+    kind = ArtefactType.DIAGNOSTIC.value
+    seed = seed_specification(kind)
+    db.add(
+        ContentSpecificationRecord(
+            **{**seed.to_record(), "revision": seed.revision, "generator": "a-plugin"}
+        )
+    )
+    await db.flush()
+
+    assert await _seed(db) == 5
+    assert await _seed(db) == 0
+    revisions = (
+        await db.execute(
+            select(ContentSpecificationRecord.revision, ContentSpecificationRecord.generator)
+            .where(ContentSpecificationRecord.kind == kind)
+            .order_by(ContentSpecificationRecord.revision)
+        )
+    ).all()
+    assert [(r.revision, r.generator) for r in revisions] == [
+        (seed.revision, "a-plugin"),
+        (seed.revision + 1, None),
+    ]
+    current = await SqlAlchemyContentSpecifications().current(db, kind)
+    assert current.revision == seed.revision + 1
 
 
 @pytest.mark.asyncio

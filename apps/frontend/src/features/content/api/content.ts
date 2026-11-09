@@ -3,6 +3,7 @@ import type { JobAccepted } from "@/shared/api/jobs";
 
 import {
   Approval,
+  ReplayEvent,
   Level,
   ContentItem,
   ContentSummary,
@@ -128,6 +129,9 @@ export const rejectContent = (
     body: JSON.stringify({ expected_version: expectedVersion, reason }),
   });
 
+export const listReplayEvents = (contentId: string): Promise<ReplayEvent[]> =>
+  apiFetch<ReplayEvent[]>(`${id(contentId)}/replay`);
+
 export const listApprovals = (contentId: string): Promise<Approval[]> =>
   apiFetch<Approval[]>(`${id(contentId)}/approvals`);
 
@@ -145,13 +149,26 @@ export const approveLessonPlan = async (
   return approveContent(plan.id, plan.version);
 };
 
-/** A slide deck as a PowerPoint file, with the name the server gave it. */
-export const downloadSlideDeck = async (
+/**
+ * Discard the lesson plan's draft, or take back its approval, and say why. A plan is content, so
+ * this is the same rejection a material has; the server decides which it is.
+ */
+export const closeLessonPlan = async (
+  planVersionId: string,
+  reason: string,
+): Promise<ContentItem> => {
+  const [plan] = await findContent(planVersionId, "lesson-plan");
+  if (!plan) throw new Error("This lesson plan was not found.");
+  return rejectContent(plan.id, plan.version, reason);
+};
+
+/** The file made of saved content, with the name the server gave it. */
+export const downloadContentFile = async (
   contentId: string,
 ): Promise<{ blob: Blob; filename: string }> => {
-  const { blob, response } = await apiFetchBlob(`${id(contentId)}/slides.pptx`);
+  const { blob, response } = await apiFetchBlob(`${id(contentId)}/file`);
   const named = /filename="?([^"]+)"?/.exec(
     response.headers.get("content-disposition") ?? "",
   );
-  return { blob, filename: named?.[1] ?? `${contentId}.pptx` };
+  return { blob, filename: named?.[1] ?? contentId };
 };

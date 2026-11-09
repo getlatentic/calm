@@ -1,8 +1,10 @@
-"""A second reader for a finished draft: it works each part through and lists real errors.
+"""A second reader for a finished draft: it checks each part against the brief it was written to.
 
 A writer that wrote a wrong step reads its own step as right; a reader that must work every
-calculation and construction again catches what the writer did not. What it finds goes back
-to the writer to correct, like any issue.
+calculation and construction again, and read the part against each requirement and skill rule
+of the brief, catches what the writer did not. The brief is the type's own, so the rules the
+reader enforces belong to the plugin, not to the engine. What it finds goes back to the writer
+to correct, like any issue.
 """
 
 from __future__ import annotations
@@ -23,17 +25,20 @@ class CheckerStoppedError(RuntimeError):
 
 
 class CheckPart(dspy.Signature):
-    """Check one part of a draft for errors a teacher would have to correct.
+    """Check one part of a draft against the brief, as the teacher who reads it would.
 
-    Work every calculation, every answer and every construction step through yourself, and
-    read every drawing's TikZ against its caption. List only real errors: a false statement,
-    a wrong line of working or answer, a construction step that cannot work as written, a
-    drawing that does not show what its caption says, or a reference to a diagram, figure or
-    picture ("as shown") that the part does not draw. List also each place the part does not
-    follow a skill the brief gives, where the skill applies: name the skill and say what to
-    change, such as content the skill puts in a particular field written somewhere else. Say
-    where each one is and what is right instead. Do not list matters of style, wording or
-    layout. Return an empty list when the part has no errors.
+    The brief holds the requirements the part must meet and the skills it is written with.
+    First, work every calculation, every answer and every construction step through yourself,
+    and read every drawing's TikZ against its caption. List each real error: a false
+    statement, a wrong line of working or answer, a construction step that cannot work as
+    written, a drawing that does not show what its caption says, or a reference to a diagram,
+    figure or picture ("as shown") that the part does not draw.
+    Then read the part once for each requirement of the brief and each rule of a skill the
+    brief gives, where it applies, wording and layout rules included, and list each place the
+    part breaks one: quote the requirement or rule, say where in the part it is broken and
+    what is right instead. Judge a part only by the brief's own requirements and rules, and
+    never by a preference of your own. Return an empty list when the part has no errors and
+    breaks no requirement or rule.
     """
 
     brief: dict[str, object] = dspy.InputField(
@@ -43,7 +48,9 @@ class CheckPart(dspy.Signature):
         desc="The unit the part covers, as the lesson has it."
     )
     part: dict[str, object] = dspy.InputField(desc="The part to check.")
-    errors: list[str] = dspy.OutputField(desc="Each real error, where it is, and the correction.")
+    errors: list[str] = dspy.OutputField(
+        desc="Each real error or broken requirement or rule, where it is, and the correction."
+    )
 
 
 def unit_context(

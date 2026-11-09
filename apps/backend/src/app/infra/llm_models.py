@@ -15,7 +15,9 @@ to the spelling of its name.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+
+from app.shared.json_types import JsonObject
 
 
 @dataclass(frozen=True)
@@ -85,6 +87,15 @@ class Model:
 
     Declared, not assumed: measured against the live API, ``/responses`` returned a
     conformant nested section schema and ``function_call {name: read_draft, args: {}}``.
+    """
+
+    opencode_options: JsonObject = field(default_factory=dict)
+    """Request options OpenCode adds to every call of this model, as its provider sees them.
+
+    DeepSeek's thinking mode answers 400 "Thinking mode does not support this tool_choice"
+    to the forced tool choice that OpenCode's structured output sends, so the checker of a
+    run on it could never answer. Measured against api.deepseek.com on 2026-11-03: the
+    same request is a 200 with ``thinking`` disabled.
     """
 
 
@@ -231,6 +242,15 @@ MODELS: dict[str, Model] = {
         drops_response_format=True,  # chat completions only; see speaks_responses_api
         speaks_responses_api=True,
         supports_native_tools=True,
+        opencode_options={"thinking": {"type": "disabled"}},
+    ),
+    # Gemma 4 on Bedrock is served by mantle under ``/openai/v1`` only: ``/v1`` answers
+    # "model isn't supported on this route". Tool calls are native, one per turn. The id was
+    # read from that host's /v1/models and verified with a tool call on 2026-11-03.
+    "gemma-4-31b": Model(
+        call_as="openai/google.gemma-4-31b",
+        host="api.aws/openai",
+        ids=frozenset({"openai/google.gemma-4-31b"}),
     ),
 }
 
@@ -285,6 +305,11 @@ HOSTS: dict[str, Host] = {
     # SigV4 through boto3's credential chain: no URL to call and no bearer token to hold.
     "bedrock-runtime": Host(""),
     "deepseek": Host("https://api.deepseek.com", ("DEEPSEEK_API_KEY",)),
+    # The same mantle host and key, under the ``/openai`` root that Gemma 4 is served from.
+    "api.aws/openai": Host(
+        "https://bedrock-mantle.us-east-1.api.aws/openai",
+        ("BEDROCK_MANTLE_API_KEY", "GENERATOR_API_KEY", "LLM_API_KEY", "AWS_BEARER_TOKEN_BEDROCK"),
+    ),
 }
 
 
@@ -302,8 +327,14 @@ HOSTS: dict[str, Host] = {
 #: the model's own record — ``deepseek-v4-flash`` moves the generator to
 #: api.deepseek.com/v1 on DEEPSEEK_API_KEY with response_format dropped, without touching
 #: anything else. ``test_every_role_is_callable_as_declared`` guards that.
+#:
+#: ``generator`` is the study's frozen generator and the DSPy pipelines'. ``engine`` is the
+#: writer of the plugin types, run by the harness: a different decision with its own model,
+#: so choosing it never changes what a study run used. A machine that cannot reach
+#: DeepSeek, such as a developer's laptop, sets ``ENGINE_MODEL=openai/openai.gpt-oss-120b``.
 ROLES: dict[str, str] = {
     "generator": "gpt-oss-120b",
+    "engine": "deepseek-v4-flash",
     "judge": "claude-sonnet-4.6",
 }
 

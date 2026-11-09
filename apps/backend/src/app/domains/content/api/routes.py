@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from typing import NoReturn
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
@@ -24,8 +24,11 @@ from app.domains.content.api.schemas import (
     ContentTypeResponse,
     DefaultGeneratorRequest,
     GenerateContentRequest,
+    GenerationProgress,
+    GenerationProgressLine,
     RegisterTypeRequest,
     RejectionRequest,
+    ReplayEventResponse,
     RevisionRequest,
     RevisionResponse,
     SpecBody,
@@ -34,11 +37,19 @@ from app.domains.content.api.schemas import (
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.application.records import ContentItem, ContentRecord
+from app.domains.content.application.replay_chat import replay_chat
+from app.domains.content.application.replay_timeline import replay_steps
 from app.domains.content.domain.types import Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
+from app.domains.content.infrastructure.content_file import offers_file
+from app.domains.content.infrastructure.teacher_preferences import TeacherPreferences
 from app.domains.content.infrastructure.wiring import build_content_service
 from app.domains.content.jobs import generation_subject
+from app.domains.content.progress import generation_channel
+from app.domains.content_engine.infrastructure.draft_runs import draft_runs, run_parts
+from app.domains.content_engine.infrastructure.progress_lines import data_of, lines_after
 from app.domains.jobs.api.schemas import JobAccepted
+from app.infra import progress
 from app.infra.jobs.kinds import GENERATE_CONTENT
 from app.infra.jobs.queue import JobQueue
 from app.shared.auth import ROLE_TEACHER, Actor
@@ -80,9 +91,12 @@ def _summary(record: ContentRecord) -> ContentSummary:
     )
 
 
-def _item(item: ContentItem) -> ContentResponse:
+async def _item(db: AsyncSession, item: ContentItem) -> ContentResponse:
     return ContentResponse(
-        **_summary(item.record).model_dump(), content=item.content, review=item.record.review
+        **_summary(item.record).model_dump(),
+        content=item.content,
+        review=item.record.review,
+        has_file=await offers_file(build_content_catalogue(), db, item.record),
     )
 
 
@@ -112,11 +126,12 @@ def _approval(approval: Approval) -> ApprovalResponse:
 
 @router.get("/types", response_model=list[ContentTypeResponse])
 async def list_content_types(
-    _actor: Actor = Depends(requires(obj="content:*", act="read")),
+    actor: Actor = Depends(requires(obj="content:*", act="read")),
     db: AsyncSession = Depends(get_db),
 ) -> list[ContentTypeResponse]:
-    """Every content type with its current spec."""
+    """Every content type with its current spec, but those this teacher has switched off."""
     catalogue = build_content_catalogue()
+    hidden = await TeacherPreferences().hidden(db, actor.auth_id)
     return [
         ContentTypeResponse.of(
             definition,
@@ -125,6 +140,7 @@ async def list_content_types(
             generators=await catalogue.generators_of(db, definition),
         )
         for definition, spec in await catalogue.types(db)
+        if definition.slug not in hidden
     ]
 
 
@@ -253,10 +269,14 @@ async def generate_content(
     stays pending until approved.
     """
     await _assert_owns(actor, db, body.plan_version_id)
+    preferences = TeacherPreferences()
+    if body.type in await preferences.hidden(db, actor.auth_id):
+        raise HTTPException(status_code=409, detail="material_is_switched_off")
     choices = GenerationChoices(
         pipeline=body.pipeline,
         sources=body.sources.value if body.sources else None,
         instructions=body.instructions,
+        replay=await preferences.replays(db, actor.auth_id),
     )
     try:
         await build_content_service().check_generation(
@@ -276,10 +296,32 @@ async def generate_content(
         choices.pipeline,
         choices.sources,
         choices.instructions,
+        choices.replay,
         subject=generation_subject(body.plan_version_id, body.type, body.level),
         requested_by=actor.auth_id,
     )
     return JobAccepted(job_id=job_id)
+
+
+@router.get("/generation-progress", response_model=GenerationProgress)
+async def generation_progress(
+    plan_version_id: str,
+    type: str,
+    after: int = Query(0, ge=0),
+    actor: Actor = Depends(requires(obj="content:*", act="read")),
+    db: AsyncSession = Depends(get_db),
+) -> GenerationProgress:
+    """What the agent making this content is doing, from the latest run's start on."""
+    await _assert_owns(actor, db, plan_version_id)
+    channel = generation_channel(plan_version_id, type)
+    fresh = lines_after(await progress.after(db, channel, 0), after)
+    return GenerationProgress(
+        lines=[
+            GenerationProgressLine(id=event_id, kind=str(event.get("kind")), data=data_of(event))
+            for event_id, event in fresh
+        ],
+        next=fresh[-1][0] if fresh else after,
+    )
 
 
 @router.get("", response_model=list[ContentSummary])
@@ -319,7 +361,7 @@ async def get_content(
     db: AsyncSession = Depends(get_db),
 ) -> ContentResponse:
     await owned_record(actor, db, content_id)
-    return _item(await build_content_service().get(db, content_id))
+    return await _item(db, await build_content_service().get(db, content_id))
 
 
 @router.post("/{content_id}/revisions", response_model=RevisionResponse, status_code=201)
@@ -354,6 +396,25 @@ async def list_revisions(
     return [_revision(r) for r in await build_content_service().revisions(db, content_id)]
 
 
+@router.get("/{content_id}/replay", response_model=list[ReplayEventResponse])
+async def replay_content(
+    content_id: str,
+    actor: Actor = Depends(requires(obj="content:*", act="read")),
+    db: AsyncSession = Depends(get_db),
+) -> list[ReplayEventResponse]:
+    """The chat that made it, from the log of its model calls: each writing and each feedback."""
+    await owned_record(actor, db, content_id)
+    service = build_content_service()
+    runs = await draft_runs(db, content_id)
+    steps = replay_steps(
+        runs,
+        await service.revisions(db, content_id),
+        await service.approvals(db, content_id),
+    )
+    parts = await run_parts(db, [run.correlation_id for run in runs])
+    return [ReplayEventResponse(kind=e.kind, data=e.data) for e in replay_chat(steps, parts)]
+
+
 @router.post("/{content_id}/approvals", response_model=ContentResponse, status_code=201)
 async def approve_content(
     content_id: str,
@@ -372,7 +433,7 @@ async def approve_content(
         )
     except ContentError as error:
         _raise(error)
-    return _item(item)
+    return await _item(db, item)
 
 
 @router.post("/{content_id}/rejections", response_model=ContentResponse, status_code=201)
@@ -394,7 +455,7 @@ async def reject_content(
         )
     except ContentError as error:
         _raise(error)
-    return _item(item)
+    return await _item(db, item)
 
 
 @router.get("/{content_id}/approvals", response_model=list[ApprovalResponse])

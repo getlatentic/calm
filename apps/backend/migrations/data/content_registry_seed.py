@@ -45,6 +45,7 @@ _SPECIFICATIONS = sa.table(
     sa.column("lesson_parts", sa.JSON),
     sa.column("skills", sa.JSON),
     sa.column("mcp", sa.JSON),
+    sa.column("generator"),
     sa.column("created_by"),
 )
 
@@ -122,21 +123,45 @@ def seed_content_types(conn: sa.Connection) -> int:
     return added
 
 
+def _seeded(rows: list[sa.Row], record: dict[str, object]) -> bool:
+    """Whether a seed row holds ``record``: by its revision number, or by its content.
+
+    A plugin's revision takes the next number of its kind, so a seed revision may find its number
+    taken. The content then says whether the seed was stored under a later number.
+    """
+    same = {key: value for key, value in record.items() if key != "revision"}
+    return any(
+        row.generator is None
+        and (
+            row.revision == record["revision"]
+            or all(getattr(row, key) == value for key, value in same.items())
+        )
+        for row in rows
+    )
+
+
 def seed_content_specifications(conn: sa.Connection) -> int:
-    """Insert every seed revision not already stored. Returns how many were added."""
-    stored = {
-        (kind, revision)
-        for kind, revision in conn.execute(
-            sa.select(_SPECIFICATIONS.c.kind, _SPECIFICATIONS.c.revision)
-        ).all()
-    }
+    """Insert every seed revision not already stored. Returns how many were added.
+
+    A seed revision whose number a plugin's revision holds is stored as the kind's next revision.
+    """
+    stored: dict[str, list[sa.Row]] = {}
+    for row in conn.execute(sa.select(_SPECIFICATIONS)).all():
+        stored.setdefault(row.kind, []).append(row)
     registry = seed_specifications()
     added = 0
     for kind in registry.kinds():
         record = registry.specification(kind).to_record()
-        if (record["kind"], record["revision"]) in stored:
+        rows = stored.get(kind, [])
+        if _seeded(rows, record):
             continue
-        conn.execute(_SPECIFICATIONS.insert().values(id=uuid.uuid4(), created_by="seed", **record))
+        taken = {row.revision for row in rows}
+        number = record["revision"] if record["revision"] not in taken else max(taken) + 1
+        conn.execute(
+            _SPECIFICATIONS.insert().values(
+                id=uuid.uuid4(), created_by="seed", **{**record, "revision": number}
+            )
+        )
         added += 1
     return added
 

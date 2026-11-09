@@ -2,11 +2,16 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
+from datetime import date
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.school.models.subject_offerings import TermClassSubject
-from app.domains.teaching.infrastructure.sequence_repository import TeachingSequenceRepository
+from app.domains.teaching.domain.term_weeks import current_week_number, week_starts_on
+from app.domains.teaching.infrastructure.sequence_repository import (
+    TeachingSequenceRepository,
+    TermDates,
+)
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork
 from app.domains.teaching.schemas import (
     LessonPeriodCreateRequest,
@@ -35,9 +40,12 @@ def _lesson_period_response(lesson_period: LessonPeriod) -> LessonPeriodResponse
     )
 
 
-def _scheme_of_work_response(week: SchemeOfWork) -> SchemeOfWorkResponse:
+def _scheme_of_work_response(
+    week: SchemeOfWork, term: TermDates | None = None
+) -> SchemeOfWorkResponse:
     return SchemeOfWorkResponse(
         id=week.id,
+        starts_on=week_starts_on(term.starts_on, week.week_number) if term else None,
         term_class_subject_id=week.term_class_subject_id,
         week_number=week.week_number,
         title=week.title,
@@ -46,14 +54,19 @@ def _scheme_of_work_response(week: SchemeOfWork) -> SchemeOfWorkResponse:
     )
 
 
-def _term_class_subject_response(tcs: TermClassSubject) -> TermClassSubjectResponse:
+def _term_class_subject_response(
+    tcs: TermClassSubject, term: TermDates | None, today: date
+) -> TermClassSubjectResponse:
     return TermClassSubjectResponse(
         id=tcs.id,
         course_id=tcs.course_id,
         term=tcs.term,
         year=tcs.year,
         created_at=tcs.created_at,
-        weeks=[_scheme_of_work_response(week) for week in tcs.weeks],
+        weeks=[_scheme_of_work_response(week, term) for week in tcs.weeks],
+        current_week_number=(
+            current_week_number(term.starts_on, term.ends_on, today) if term else None
+        ),
     )
 
 
@@ -70,7 +83,10 @@ class TeachingSequenceApplicationService:
         term_class_subject = await self.repository.get_term_class_subject(db, term_class_subject_id)
         if term_class_subject is None:
             raise TeachingSequenceApplicationError(404, "term_class_subject_not_found")
-        return _term_class_subject_response(term_class_subject)
+        dates = await self.repository.term_dates(
+            db, term_class_subject.term, term_class_subject.year
+        )
+        return _term_class_subject_response(term_class_subject, dates, date.today())
 
     async def get_term_class_subject_for_course(
         self,
@@ -86,7 +102,10 @@ class TeachingSequenceApplicationService:
         )
         if term_class_subject is None:
             raise TeachingSequenceApplicationError(404, "term_class_subject_not_found")
-        return _term_class_subject_response(term_class_subject)
+        dates = await self.repository.term_dates(
+            db, term_class_subject.term, term_class_subject.year
+        )
+        return _term_class_subject_response(term_class_subject, dates, date.today())
 
     async def get_scheme_of_work_week(
         self,

@@ -14,7 +14,11 @@ from app.domains.content.plugins.manifest import PluginManifest
 
 @dataclass(frozen=True)
 class Plugin:
+    """One artefact of a plugin folder: the type it adds, or the generator it adds to a type."""
+
     manifest: PluginManifest
+    #: What the installed row and a generator's binding are called: the artefact's name.
+    name: str
     #: The type the plugin adds; none when it implements a type that exists.
     definition: ContentTypeDefinition | None
     #: The slug of the type the plugin adds a generator to.
@@ -24,7 +28,7 @@ class Plugin:
     spec: ContentSpecification
     skills: tuple[Skill, ...]
     servers: tuple[McpServerRef, ...]
-    #: Every file of the folder by its path, as text, so a run can copy them.
+    #: The folder's files by path, as text, so a run can copy them: those the artefact uses.
     files: Mapping[str, str]
 
     @property

@@ -14,7 +14,7 @@ export const READABLE_DOCUMENTS = ".txt,.md,.docx,.pdf";
 export function importPlanFromDocument(
   sessionId: string,
   document: { text?: string; file?: File },
-  experimentId?: string
+  experimentId?: string,
 ): Promise<JobAccepted> {
   const form = new FormData();
   form.append("session_id", sessionId);

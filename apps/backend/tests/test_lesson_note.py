@@ -8,6 +8,7 @@ import dspy
 import pytest
 from sqlalchemy import text
 
+from app.domains.artefact_revision.application.errors import ArtefactRevisionError
 from app.domains.artefact_revision.application.lesson_note_executor import (
     LessonNoteRevisionExecutor,
 )
@@ -26,6 +27,7 @@ from app.domains.artefacts.lesson_note.application.draft import (
     NoteStepInput,
     note_inputs,
 )
+from app.domains.artefacts.lesson_note.application.errors import UnreadableReplyError
 from app.domains.artefacts.lesson_note.application.service import LessonNoteService
 from app.domains.artefacts.lesson_note.domain.note import (
     ClassQuestion,
@@ -286,6 +288,35 @@ async def test_a_revision_that_moves_the_notes_sections_is_refused(db) -> None:
             highlight=None,
             conversation_summary="",
         )
+
+
+class _UnreadableReviser:
+    async def revise(self, **_: object) -> tuple[list[NoteSection], str]:
+        raise UnreadableReplyError("the reply was not readable")
+
+
+@pytest.mark.asyncio
+async def test_a_reply_the_model_gets_wrong_twice_is_a_502_not_a_crash(db) -> None:
+    await _seed_plan(db, "LPV-N6")
+    notes = SqlAlchemyLessonNotes()
+    created = await LessonNoteService(notes, DraftLessonNote(_Writer())).draft(
+        db=db, plan_version_id="LPV-N6"
+    )
+
+    with pytest.raises(ArtefactRevisionError) as refused:
+        await LessonNoteRevisionExecutor(notes, _UnreadableReviser()).revise(
+            db=db,
+            subject_id=created.artefact_id,
+            thread_id="T-4",
+            instruction="Add an example.",
+            highlight=None,
+            conversation_summary="",
+        )
+
+    assert (refused.value.status_code, refused.value.detail) == (
+        502,
+        "the_model_reply_could_not_be_read",
+    )
 
 
 @pytest.mark.asyncio

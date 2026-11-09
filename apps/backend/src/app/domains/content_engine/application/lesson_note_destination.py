@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import json
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.domain.part_markdown import part_as_markdown
@@ -18,18 +16,16 @@ from app.domains.content_engine.application.held_checks import held_checks_recor
 from app.domains.content_engine.domain.draft import Draft, DraftError
 from app.shared.json_types import JsonObject
 from app.shared.llm_markup import reader_ready
-from app.shared.note_text import (
-    FALSE_SIZE_RULE_FIX,
-    corrects_itself,
-    states_false_size_rule,
-    text_chars,
-    without_record_ids,
-)
-from app.shared.rounding_text import wrong_roundings
+from app.shared.note_text import without_record_ids
 
-#: The least text a step's note holds. The shortest steps of the pipeline's own notes run to 400.
-MIN_NOTE_CHARS = 300
-HELD_CHECKS = ("note_substance", "no_second_thoughts", "size_rule_correct", "rounding_correct")
+HELD_CHECKS = (
+    "note_substance",
+    "no_second_thoughts",
+    "size_rule_correct",
+    "rounding_correct",
+    "distinct_questions",
+    "rounding_taught",
+)
 
 
 def _sections(draft: Draft, schema: PartSchema) -> list[NoteSection]:
@@ -45,26 +41,6 @@ def _sections(draft: Draft, schema: PartSchema) -> list[NoteSection]:
     return sections
 
 
-def _faults(part: JsonObject) -> list[str]:
-    """What a step's note lacks to teach from: it is not a few headings, and it is right."""
-    faults: list[str] = []
-    if (chars := text_chars(part)) < MIN_NOTE_CHARS:
-        faults.append(
-            f"the note holds {chars} characters of text; add substance, such as more teaching "
-            "points, a worked example or questions, until a teacher can teach from it"
-        )
-    text = json.dumps(part, ensure_ascii=False)
-    if corrects_itself(text):
-        faults.append(
-            "the note leaves a second thought in its text ('Wait', 'Actually, we made a "
-            "mistake'): work it out first and write only the corrected version"
-        )
-    if states_false_size_rule(text):
-        faults.append(FALSE_SIZE_RULE_FIX)
-    faults.extend(wrong_roundings(text))
-    return faults
-
-
 class LessonNoteDestination:
     """The note is stored as every lesson note is, so what reads notes reads this one."""
 
@@ -72,9 +48,8 @@ class LessonNoteDestination:
         self._notes = notes
 
     async def issues(self, db: AsyncSession, draft: Draft) -> list[str]:
-        return [
-            f"{unit.unit_id}: {fault}" for unit, part in draft.written() for fault in _faults(part)
-        ]
+        """The note's faults are found by the plugin's own scripts."""
+        return []
 
     def preview(self, draft: Draft) -> JsonObject:
         return {"content_type": draft.type, "sections": draft.sections()}

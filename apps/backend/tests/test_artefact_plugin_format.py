@@ -11,8 +11,13 @@ import pytest
 
 from app.domains.content.plugins.__main__ import main
 from app.domains.content.plugins.problems import Severity, errors_in
-from app.domains.content.plugins.reader import read_plugin
-from tests.plugin_folder import artefact_record, rewrite, rewrite_artefact, write_plugin
+from tests.plugin_folder import (
+    artefact_record,
+    read_plugin,
+    rewrite,
+    rewrite_artefact,
+    write_plugin,
+)
 
 SCHEMA = json.loads(
     Path("src/app/domains/content/plugins/artefact.schema.json").read_text(encoding="utf-8")
@@ -63,16 +68,16 @@ def _no_extension(folder: Path) -> None:
 
 def _artefact_path_that_climbs(folder: Path) -> None:
     def change(record: dict) -> None:
-        record["extensions"]["com.tosinamuda.lpcg"]["artefact"] = "./../outside.json"
+        record["extensions"]["com.tosinamuda.lpcg"]["artefacts"] = ["./../outside.json"]
 
     rewrite(folder / "plugin.json", change)
 
 
 def _artefact_path_without_dot_slash(folder: Path) -> None:
     def change(record: dict) -> None:
-        record["extensions"]["com.tosinamuda.lpcg"]["artefact"] = (
+        record["extensions"]["com.tosinamuda.lpcg"]["artefacts"] = [
             "com.tosinamuda.lpcg/artefact.json"
-        )
+        ]
 
     rewrite(folder / "plugin.json", change)
 
@@ -176,9 +181,9 @@ def _learner_level_spec(folder: Path) -> None:
         (_unknown_manifest_field, "plugin.json", "Additional properties are not allowed"),
         (_bad_name, "plugin.json", "name: "),
         (_no_artefact, "com.tosinamuda.lpcg/artefact.json", "add the file"),
-        (_no_extension, "plugin.json", "names the artefact file"),
+        (_no_extension, "plugin.json", "lists the artefact files"),
         (_artefact_path_that_climbs, "plugin.json", "stays inside the plugin"),
-        (_artefact_path_without_dot_slash, "plugin.json", "names the artefact file"),
+        (_artefact_path_without_dot_slash, "plugin.json", "lists the artefact files"),
         (_unknown_artefact_key, "com.tosinamuda.lpcg/artefact.json", "not a field"),
         (_missing_skill_file, "skills/checking-worked-answers/SKILL.md", "add SKILL.md"),
         (_skill_without_front_matter, "skills/checking-worked-answers/SKILL.md", "front matter"),
@@ -215,8 +220,8 @@ def _learner_level_spec(folder: Path) -> None:
         (_plain_http_server, "mcp.json", "https"),
         (
             _tools_not_listed,
-            "com.tosinamuda.lpcg/artefact.json",
-            "servers lists the tools of maths",
+            "mcp.json",
+            "no artefact file lists the tools of maths",
         ),
         (_server_not_in_mcp_json, "com.tosinamuda.lpcg/artefact.json", "other"),
         (_spec_without_parts, "com.tosinamuda.lpcg/artefact.json", "spec:"),

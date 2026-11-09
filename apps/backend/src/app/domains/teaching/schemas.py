@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import uuid
+from datetime import date
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.domains.learner_state.domain.models import ObjectiveBand
 from app.shared.json_types import JsonObject
 from app.shared.schema_base import UtcDatetime
 
@@ -40,6 +43,7 @@ class SchemeOfWorkResponse(BaseModel):
     id: uuid.UUID
     term_class_subject_id: uuid.UUID
     week_number: int
+    starts_on: date | None = None
     title: str
     objectives: JsonObject | None
     lesson_periods: list[LessonPeriodResponse] = Field(default_factory=list)
@@ -51,6 +55,7 @@ class TermClassSubjectResponse(BaseModel):
     term: str
     year: str
     weeks: list[SchemeOfWorkResponse] = Field(default_factory=list)
+    current_week_number: int | None = None
     created_at: UtcDatetime | None
 
 
@@ -67,3 +72,79 @@ class LessonPeriodCreateRequest(BaseModel):
 class LessonPeriodUpdateRequest(BaseModel):
     subtopic_id: str | None = Field(default=None, min_length=1)
     period_number: int | None = Field(default=None, ge=1)
+
+
+class LastClassTestResponse(BaseModel):
+    lesson_title: str
+    band: ObjectiveBand
+    correct: int | None
+    out_of: int | None
+    taken_at: UtcDatetime
+
+
+class ClassLearnerResponse(BaseModel):
+    student_id: str
+    full_name: str
+    last_test: LastClassTestResponse | None
+    notes_to_review: int = 0
+    notes_approved: int = 0
+
+
+class ClassLearnersResponse(BaseModel):
+    learners: list[ClassLearnerResponse]
+
+
+class LearnerTestResponse(BaseModel):
+    lesson_period_id: uuid.UUID
+    lesson_title: str
+    band: ObjectiveBand
+    correct: int | None
+    out_of: int | None
+    taken_at: UtcDatetime
+
+
+class LearnerObjectiveResponse(BaseModel):
+    objective_text: str
+    lesson_period_id: uuid.UUID
+    lesson_title: str
+    band: ObjectiveBand
+    correct: int | None
+    out_of: int | None
+
+
+class LearnerLessonResponse(BaseModel):
+    lesson_period_id: uuid.UUID
+    lesson_title: str
+    correct: int | None = None
+    out_of: int | None = None
+    band: ObjectiveBand | None = None
+    revision_note: Literal["to_review", "approved", "waiting_for_test", "not_made"]
+    """`waiting_for_test` while the learner has not sat the lesson's class test."""
+    revision_note_id: str | None = None
+
+
+class LearnerResultsResponse(BaseModel):
+    student_id: str
+    full_name: str
+    tests: list[LearnerTestResponse]
+    """Newest first."""
+    objectives: list[LearnerObjectiveResponse]
+    """Weakest first."""
+    lessons: list[LearnerLessonResponse] = Field(default_factory=list)
+    """Every lesson with a plan: those with a test, newest first, then the rest as taught."""
+
+
+class LessonReviewResponse(BaseModel):
+    lesson_period_id: uuid.UUID
+    plans_to_approve: int
+    materials_to_review: int
+    notes_to_review: int
+    oldest_kind: str
+    """`plan`, or the type of the material that has waited longest."""
+    waiting_since: UtcDatetime
+
+
+class LessonReviewsResponse(BaseModel):
+    """The lessons with something waiting for the teacher; the others are left out."""
+
+    lessons: list[LessonReviewResponse]

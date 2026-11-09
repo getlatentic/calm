@@ -15,6 +15,8 @@ from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
 
 LESSON_UNIT_ID = "lesson"
+#: The subjects whose working lines are calculations, by the name they are taught under.
+FORMULA_SUBJECTS = frozenset({"mathematics", "further mathematics"})
 
 
 class LessonUnitsError(ValueError):
@@ -39,6 +41,16 @@ class LessonFrame:
     #: The lesson's curriculum objectives: ``curriculum_objective_id`` and ``objective_text``.
     curriculum_objectives: Sequence[Mapping[str, object]]
     plan: SessionPlanView | None = None
+    subject: str = ""
+
+    @property
+    def formulas(self) -> bool:
+        """Whether the lesson's working is calculation, so each working line is a formula.
+
+        A lesson that names no subject is taken as mathematics, which is what the app was built
+        for.
+        """
+        return not self.subject or self.subject.casefold() in FORMULA_SUBJECTS
 
     @classmethod
     def of_plan(cls, plan: SessionPlanView) -> LessonFrame:
@@ -47,6 +59,7 @@ class LessonFrame:
             grade=plan.grade or "",
             curriculum_objectives=plan.curriculum_objectives,
             plan=plan,
+            subject=plan.subject or "",
         )
 
 

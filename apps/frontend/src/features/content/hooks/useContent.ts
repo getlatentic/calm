@@ -7,15 +7,16 @@ import {
   GENERATE_CONTENT,
   approveContent,
   rejectContent,
+  reviseContent,
   contentGenerationSubject,
   findContent,
   generateContent,
   getContent,
   getSpec,
   listApprovals,
+  listReplayEvents,
   listContentTypes,
   listRevisions,
-  reviseContent,
   setDefaultGenerator,
 } from "../api/content";
 import { ContentTypeSlug, ExpertSources, Level } from "../types";
@@ -31,6 +32,7 @@ const keys = {
     ["content", "revisions", contentId] as const,
   approvals: (contentId: string) =>
     ["content", "approvals", contentId] as const,
+  replay: (contentId: string) => ["content", "replay", contentId] as const,
 };
 
 export function useContentTypes() {
@@ -83,6 +85,13 @@ export function useContentRevisions(contentId: string) {
   });
 }
 
+export function useContentReplay(contentId: string) {
+  return useQuery({
+    queryKey: keys.replay(contentId),
+    queryFn: () => listReplayEvents(contentId),
+  });
+}
+
 export function useContentApprovals(contentId: string) {
   return useQuery({
     queryKey: keys.approvals(contentId),
@@ -131,12 +140,16 @@ export function useGenerateContent(
       }),
     onSuccess: refresh,
   });
+  const job = followed.job;
+  const stopped = job?.state === "failed" || job?.state === "cancelled";
   return {
     create: mutation.mutate,
     createAsync: mutation.mutateAsync,
     isPending: mutation.isPending || followed.running,
     isError: mutation.isError,
     error: mutation.error,
+    /** Why the latest attempt stopped, when it did; it stays until the next attempt. */
+    failure: stopped ? (job.error ?? `job_${job.state}`) : null,
   };
 }
 

@@ -29,6 +29,7 @@ from app.domains.experiments.application.experiment_authoring_store import (
 from app.domains.experiments.application.experiment_context_service import (
     ExperimentWorkspaceCatalogueReader,
 )
+from app.domains.experiments.application.experiment_plan_reuse import ExperimentPlanReuse
 from app.domains.experiments.application.experiment_story_service import (
     ExperimentStoryApplicationService,
 )
@@ -174,6 +175,15 @@ def experiment_authoring_store(
 ) -> ExperimentAuthoringStore:
     """Bind one experiment plan-binding command to its request session."""
     return SqlAlchemyExperimentStore(db)
+
+
+def experiment_plan_reuse(
+    db: AsyncSession = Depends(get_db),
+    queries: ExperimentApplicationQueries = Depends(experiment_application_queries),
+    store: ExperimentAuthoringStore = Depends(experiment_authoring_store),
+) -> ExperimentPlanReuse:
+    """Reuse an existing plan as an experiment's plan, in the request's transaction."""
+    return ExperimentPlanReuse(db, queries, store)
 
 
 def statistics_query(

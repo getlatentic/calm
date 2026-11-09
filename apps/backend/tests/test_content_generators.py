@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import CURRENT_PIPELINE
 from app.domains.content.application.errors import ContentError
-from app.domains.content.domain.generators import GeneratorStatus, Harness, SchemaSource
+from app.domains.content.domain.generators import GeneratorKind, GeneratorStatus, SchemaSource
 from app.domains.content.domain.types import BuiltIn, Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.models import ContentTypeGeneratorRecord
@@ -49,7 +49,7 @@ async def test_a_request_resolves_to_the_default_unless_it_pins_an_available_gen
     assert (await catalogue.generator(db, note, Level.CLASS)).ref == CURRENT_PIPELINE.value
     pinned = await catalogue.generator(db, note, Level.CLASS, "2026-08-25")
     assert (pinned.harness, pinned.schema, pinned.ref) == (
-        Harness.DSPY_PIPELINE,
+        GeneratorKind.DSPY_PIPELINE,
         SchemaSource.CODE,
         "2026-08-25",
     )
@@ -69,7 +69,7 @@ async def test_an_engine_type_without_a_row_resolves_to_the_engine_at_its_curren
     binding = await catalogue.generator(db, exam, Level.CLASS)
 
     assert (binding.harness, binding.schema, binding.ref) == (
-        Harness.ENGINE,
+        GeneratorKind.ENGINE,
         SchemaSource.SPEC,
         "exam-questions",
     )
@@ -88,7 +88,7 @@ async def test_a_type_and_level_hold_one_default(db: AsyncSession) -> None:
     second = ContentTypeGeneratorRecord(
         type_slug=BuiltIn.REVISION_NOTE.value,
         level=Level.CLASS.value,
-        harness=Harness.ENGINE.value,
+        harness=GeneratorKind.ENGINE.value,
         schema_source=SchemaSource.SPEC.value,
         ref="plugin",
         status=GeneratorStatus.DEFAULT.value,

@@ -20,24 +20,25 @@ from app.domains.artefacts.types.lesson_plan.application.payload_builder import 
 )
 from app.domains.artefacts.types.lesson_plan.domain.plan_sections import split_plan
 from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
-from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_service import (
-    SessionPlanValidatorService,
-)
 from app.domains.content.domain.types import BuiltIn
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
-from app.domains.content.infrastructure.wiring import build_content_service
+from app.domains.content.infrastructure.wiring import build_content_files, build_content_service
 from app.domains.content_engine.application.content_destination import ContentDestination
+from app.domains.content_engine.application.draft_tools import DraftTools
 from app.domains.content_engine.application.drafting import DraftingService
 from app.domains.content_engine.application.plan_destination import PlanDestination
+from app.domains.content_engine.application.plan_review import PLAN_CHECK_TOOL, PlanReview
 from app.domains.content_engine.application.planning_ports import (
     PlanLesson,
     PlanRecord,
     PlanRefusedError,
 )
+from app.domains.content_engine.application.plugin_tools import plugin_tool_check
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.drafts import SqlAlchemyDrafts
 from app.domains.content_engine.infrastructure.drawings import TexDrawings
 from app.domains.content_engine.infrastructure.lessons import SqlAlchemyLessons
+from app.domains.content_engine.infrastructure.tool_calls import tool_caller
 from app.domains.content_engine.mcp.server import build_content_mcp
 from app.shared.json_types import JsonObject
 from migrations.data.content_registry_seed import seed_content_registry
@@ -125,9 +126,7 @@ class InMemoryPlanning:
     async def issues(
         self, db: AsyncSession, session_id: str, content: JsonObject, *, strict: bool = False
     ) -> JsonObject:
-        return check_manual_plan(
-            CONTEXT, content, SessionPlanValidatorService(), strict=strict
-        ).issues
+        return check_manual_plan(CONTEXT, content, strict=strict).issues
 
     async def save(
         self,
@@ -153,10 +152,10 @@ async def seed_types(db: AsyncSession) -> None:
     await (await db.connection()).run_sync(seed_content_registry)
 
 
-def drafting_over(planning: InMemoryPlanning) -> DraftingService:
-    content = SqlAlchemyEngineContent()
+def drafting_over(db: AsyncSession, planning: InMemoryPlanning) -> DraftingService:
+    content, catalogue = SqlAlchemyEngineContent(), build_content_catalogue()
     return DraftingService(
-        catalogue=build_content_catalogue(),
+        catalogue=catalogue,
         drafts=SqlAlchemyDrafts(),
         lessons=SqlAlchemyLessons(),
         planning=planning,
@@ -164,6 +163,7 @@ def drafting_over(planning: InMemoryPlanning) -> DraftingService:
         destinations={PLAN_TYPE: PlanDestination(planning)},
         engine_destination=ContentDestination(content),
         drawings=TexDrawings(),
+        scripted_check=plugin_tool_check(catalogue, tool_caller(lambda: plan_server(db, planning))),
     )
 
 
@@ -175,8 +175,16 @@ def plan_server(db: AsyncSession, planning: InMemoryPlanning) -> MCPServer:
         yield db
 
     return build_content_mcp(
-        drafting=lambda: drafting_over(planning),
+        drafting=lambda: drafting_over(db, planning),
         content=build_content_service,
         catalogue=build_content_catalogue,
         sessions=same_session,
+        tools=DraftTools(
+            SqlAlchemyDrafts(),
+            SqlAlchemyLessons(),
+            {},
+            {},
+            {PLAN_CHECK_TOOL: PlanReview(planning).faults},
+        ),
+        content_files=build_content_files(),
     )

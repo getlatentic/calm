@@ -86,6 +86,11 @@ db_port: 3306
 # The models themselves are set in code. Vault it.
 bedrock_mantle_api_key: CHANGE_ME
 
+# The engine's key on DeepSeek's own platform (HOSTS in src/app/infra/llm_models.py). The plugin
+# writers run on DeepSeek V4 Flash. Vault it.
+deepseek_api_key: CHANGE_ME
+download_link_secret: CHANGE_ME
+
 # ── Hugging Face (the seed chain fetches the gated MSc study datasets) ──────
 # A read token from an account granted access to tosinamuda/ng-jss1-math-*. Vault it.
 hf_token: CHANGE_ME
@@ -101,14 +106,16 @@ run_seeds: false
 # OPENCODE_VERSION; a test fails when the two differ.
 opencode_version: "1.18.32"
 content_plugins: # the folders under plugins/ that every deploy installs or updates
-  - lesson-note-engine
-  - lesson-note-writer
-  - lesson-plan-writer
-  - class-test-engine
-  - class-test-writer
-  - revision-note-engine
-  - revision-note-writer
-  - revision-note-learner-writer
-  - lesson-plan-engine
+  - lesson-plan
+  - lesson-note
+  - class-test
+  - revision-note
   - slide-deck
+# Plugin names that left plugins/. Each deploy removes them where installed: their types are
+# retired and no longer offered; content already made stays readable.
+retired_plugins:
+  - lesson-plan-engine
+  - lesson-note-engine
+  - class-test-engine
+  - revision-note-engine
 opencode_prefix: /opt/ptt-tools

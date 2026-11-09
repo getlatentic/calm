@@ -1,44 +1,43 @@
-import { Link } from "@/shared/router";
-
-import { Button } from "@/shared/components/ui/Button";
+import { RightPanel } from "@/shared/components/workspace/RightPanel";
+import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
 
 import { PendingPackList } from "../components/PendingPackList";
 import { usePendingPacks } from "../hooks/usePendingPacks";
 
 /**
- * Teacher review queue: lists per-student packs awaiting approval. A pack lands
- * here automatically when its student submits the exit assessment; the teacher
- * opens one to review, optionally revise, and approve.
+ * The teacher's queue of personalised notes awaiting approval. A note lands here when its learner
+ * answers the class test; the teacher opens one to read it, revise it and approve it.
  */
 export default function PackReviewQueuePage() {
   const { packs, isLoading, isError } = usePendingPacks();
 
+  const panel = (
+    <RightPanel
+      needs={[]}
+      agent={
+        <p className="text-xs text-(--faint)">
+          Each note has its own chat with the agent. Open a note to talk to it.
+        </p>
+      }
+    />
+  );
+
   return (
-    <main className="mx-auto w-full max-w-[60rem] p-6 md:p-8">
-      <header className="mb-6 flex items-start justify-between gap-4">
-        <div>
-          <p className="text-sm uppercase tracking-wide text-(--accent-deep)">
-            Review
+    <WorkspacePage panel={panel}>
+      <div className="flex flex-col gap-5">
+        <header className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold text-(--ink)">Personalised notes</h1>
+          <p className="text-xs text-(--ink-2)">
+            {isLoading ? "" : `${packs.length} to review. A learner sees their note once you approve it.`}
           </p>
-          <h1 className="text-2xl font-semibold text-(--ink)">
-            Student study packs
-          </h1>
-          <p className="text-(--muted)">
-            Approve each personalised pack before the student can see it.
-          </p>
-        </div>
-        <Link href="/research">
-          <Button variant="ghost">Back to workspace</Button>
-        </Link>
-      </header>
+        </header>
 
-      {isError ? (
-        <div className="mb-4 rounded-2xl border border-(--danger-tint) bg-(--danger-tint) px-5 py-4 text-sm text-(--danger-ink)">
-          We couldn&apos;t load the review queue. Please refresh in a moment.
-        </div>
-      ) : null}
+        {isError ? (
+          <p className="text-sm text-(--danger)">We couldn&apos;t load the notes. Please refresh in a moment.</p>
+        ) : null}
 
-      <PendingPackList packs={packs} isLoading={isLoading} />
-    </main>
+        <PendingPackList packs={packs} isLoading={isLoading} />
+      </div>
+    </WorkspacePage>
   );
 }

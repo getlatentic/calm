@@ -6,7 +6,9 @@
   "license": "UNLICENSED",
   "extensions": {
     "com.tosinamuda.lpcg": {
-      "artefact": "./com.tosinamuda.lpcg/artefact.json"
+      "artefacts": [
+        "./com.tosinamuda.lpcg/slide-deck.json"
+      ]
     }
   }
 }

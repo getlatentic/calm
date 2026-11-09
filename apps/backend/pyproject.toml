@@ -83,6 +83,9 @@ build-backend = "hatchling.build"
 packages = ["src/app"]
 
 [tool.pytest.ini_options]
+pythonpath = [
+  ".",
+]
 markers = [
     # The structural guards. `uv run pytest -m architecture` is the whole set, so a new
     # guard joins it by carrying the mark rather than by being remembered.
@@ -188,6 +191,10 @@ plugins = ["returns.contrib.mypy.returns_plugin"]
 # yet clean. `scripts` needs its `__init__.py`: without it mypy sees one file under two
 # module names (`prompt_snapshots.arms` and `scripts.prompt_snapshots.arms`) and refuses.
 files = ["src/app", "experiments/h1_condition_eval", "scripts"]
+# `app` lives in `src/`: without this a test file checked on its own cannot find `app`, and
+# every name it imports from `app` is `Any`. Tests are not in `files`; this is for checking one.
+mypy_path = "src:."
+explicit_package_bases = true
 ignore_missing_imports = true
 check_untyped_defs = true
 warn_redundant_casts = true

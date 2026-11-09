@@ -24,7 +24,7 @@ from app.domains.content.domain.types import BuiltIn, Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
-from app.domains.content.plugins.reader import folder_digest, read_plugin
+from app.domains.content.plugins.reader import folder_digest
 from app.domains.content_engine.infrastructure.engine import (
     EngineIncompleteError,
     EngineRefusedError,
@@ -38,8 +38,9 @@ from tests.content_engine_support import (
     engine_over,
     seed_lesson,
 )
+from tests.plugin_folder import read_plugin
 
-WRITER = Path(__file__).parents[3] / "plugins" / "revision-note-writer"
+WRITER = Path(__file__).parents[3] / "plugins" / "revision-note"
 NOTE = BuiltIn.REVISION_NOTE.value
 
 
@@ -112,7 +113,7 @@ async def _installed(db: AsyncSession) -> None:
         ]
     )
     await db.flush()
-    plugin, problems = read_plugin(WRITER)
+    plugin, problems = read_plugin(WRITER, "revision-note-writer")
     assert plugin is not None, problems
     catalogue = build_content_catalogue()
     await PluginInstaller(catalogue, SqlAlchemyPlugins()).install(

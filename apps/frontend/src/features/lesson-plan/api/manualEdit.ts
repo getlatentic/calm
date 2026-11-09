@@ -9,12 +9,12 @@ export type EditableSessionPlan = PlanGenerationResponse["session_plan"];
  *  ``planOrVersionId`` may be the plan_id or any version_id of the plan. */
 export const manualEditPlan = (
   planOrVersionId: string,
-  sessionPlan: EditableSessionPlan
+  sessionPlan: EditableSessionPlan,
 ): Promise<PlanGenerationResponse> =>
   apiFetch<PlanGenerationResponse>(
     `/artefacts/lesson-plans/${encodeURIComponent(planOrVersionId)}/manual-edit`,
     {
       method: "POST",
       body: JSON.stringify({ session_plan: sessionPlan }),
-    }
+    },
   );

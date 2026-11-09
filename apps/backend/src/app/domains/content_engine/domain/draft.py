@@ -52,7 +52,13 @@ class Draft:
     student_id: str | None = None
 
     def put(
-        self, unit_id: str, part: object, spec: ContentSpecification, *, replace: bool
+        self,
+        unit_id: str,
+        part: object,
+        spec: ContentSpecification,
+        *,
+        replace: bool,
+        formulas: bool = True,
     ) -> JsonObject:
         """Store the unit's part, checked against its schema. Returns the part as stored."""
         self._refuse_if_submitted()
@@ -66,7 +72,7 @@ class Draft:
         except ValueError as error:
             raise DraftError(str(error)) from error
         try:
-            stored = schema.validate(part)
+            stored = schema.validate(part, formulas=formulas)
         except PartInvalidError as error:
             raise DraftError(f"the part does not match its schema: {error}") from error
         self.parts[unit_id] = stored

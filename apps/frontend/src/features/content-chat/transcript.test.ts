@@ -19,6 +19,20 @@ const live = (kind: string, data: Record<string, unknown>): ServerEvent => ({
 });
 
 describe("transcript", () => {
+  it("leaves out the agent's structured-answer tool, which is not something a person reads", () => {
+    const state = transcriptOf([
+      kept(1, "working_on", { tool: "StructuredOutput" }),
+      kept(2, "tool", { tool: "StructuredOutput", status: "completed" }),
+      kept(3, "tool", { tool: "read_draft", status: "completed" }),
+    ]);
+
+    expect(state.workingOn).toBeNull();
+    expect(
+      state.lines.map((line) => line.from === "tool" && line.tool),
+    ).toEqual(["read_draft"]);
+    expect(state.lastSeq).toBe(3);
+  });
+
   it("draws a turn as the message, what the agent did, what it said, and what was saved", () => {
     const state = transcriptOf([
       kept(1, "user_message", {

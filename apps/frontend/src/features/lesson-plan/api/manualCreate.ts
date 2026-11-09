@@ -15,9 +15,11 @@ export type ManualPlanContext = {
   curriculum_objectives: CurriculumObjectiveOption[];
 };
 
-export const fetchManualPlanContext = (sessionId: string): Promise<ManualPlanContext> =>
+export const fetchManualPlanContext = (
+  sessionId: string,
+): Promise<ManualPlanContext> =>
   apiFetch<ManualPlanContext>(
-    `/artefacts/lesson-plans/manual/context?session_id=${encodeURIComponent(sessionId)}`
+    `/artefacts/lesson-plans/manual/context?session_id=${encodeURIComponent(sessionId)}`,
   );
 
 /** Persist a hand-entered plan as a new draft version. The server forces lesson
@@ -25,7 +27,7 @@ export const fetchManualPlanContext = (sessionId: string): Promise<ManualPlanCon
 export const createManualPlan = (
   sessionId: string,
   sessionPlan: Record<string, unknown>,
-  teacherId?: string
+  teacherId?: string,
 ): Promise<PlanGenerationResponse> =>
   apiFetch<PlanGenerationResponse>("/artefacts/lesson-plans/manual", {
     method: "POST",
@@ -42,7 +44,7 @@ export const createManualPlan = (
 export const createManualExperimentPlan = (
   experimentId: string,
   sessionPlan: Record<string, unknown>,
-  originalDocumentAttachmentId?: string | null
+  originalDocumentAttachmentId?: string | null,
 ): Promise<{ experiment_id: string; plan_version_id: string | null }> =>
   apiFetch(`/experiments/${encodeURIComponent(experimentId)}/plan/manual`, {
     method: "POST",
@@ -51,4 +53,3 @@ export const createManualExperimentPlan = (
       original_document_attachment_id: originalDocumentAttachmentId ?? null,
     }),
   });
-

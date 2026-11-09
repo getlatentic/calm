@@ -19,11 +19,15 @@ class UnsupportedGeneratorError(RuntimeError):
     """The generator is not served on an OpenAI-compatible chat endpoint."""
 
 
+#: The role the harness's writers and checkers run as: ``llm_models.ROLES``.
+ENGINE_ROLE = "engine"
+
+
 def generator_route() -> tuple[str, str, str]:
-    """The generator's model ID, base URL and key, on its OpenAI-compatible endpoint."""
-    model = active_model_name()
-    endpoint = custom_endpoint("generator", model)
-    if wire_format("generator", model) != "openai" or "api_base" not in endpoint:
+    """The engine's model ID, base URL and key, on its OpenAI-compatible endpoint."""
+    model = active_model_name(ENGINE_ROLE)
+    endpoint = custom_endpoint(ENGINE_ROLE, model)
+    if wire_format(ENGINE_ROLE, model) != "openai" or "api_base" not in endpoint:
         raise UnsupportedGeneratorError(f"{model} is not on an OpenAI-compatible endpoint")
     return model.partition("/")[2], endpoint["api_base"], endpoint["api_key"]
 

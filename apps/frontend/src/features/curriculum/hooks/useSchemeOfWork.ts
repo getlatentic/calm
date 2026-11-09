@@ -14,6 +14,8 @@ export type SchemeOfWork = {
   id: string;
   term_class_subject_id: string;
   week_number: number;
+  /** ISO date the week starts, when the school has set the term's dates. */
+  starts_on?: string | null;
   title: string;
   objectives: Record<string, unknown> | null;
   lesson_periods: LessonPeriod[];
@@ -25,6 +27,7 @@ export type TermClassSubject = {
   term: string;
   year: string;
   weeks: SchemeOfWork[];
+  current_week_number?: number | null;
 };
 
 /**

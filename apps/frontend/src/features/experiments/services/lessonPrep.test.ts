@@ -55,6 +55,32 @@ describe("buildLessonPrepSteps", () => {
     expect(statusOf(steps, "Create the class revision note")?.status).toBe("current");
   });
 
+  describe("students taking the assessment", () => {
+    const TAKE = "Students take the assessment";
+    const sent = { ready: true, sent: true };
+
+    it("waits until the assessment is sent", () => {
+      expect(statusOf(buildLessonPrepSteps(lesson({})), TAKE)?.status).toBe("upcoming");
+    });
+
+    it("is current once it is sent, and while only some students have answered", () => {
+      const justSent = buildLessonPrepSteps(lesson({}), { made: 0, awaiting: 0 }, sent);
+      const someAnswered = buildLessonPrepSteps(lesson({ learner_evidence_ready: true }));
+
+      expect(statusOf(justSent, TAKE)?.status).toBe("current");
+      expect(statusOf(someAnswered, TAKE)?.status).toBe("current");
+    });
+
+    it("is done once students' notes exist, whether or not they are accepted yet", () => {
+      const submitted = lesson({ learner_evidence_ready: true });
+      const made = buildLessonPrepSteps(submitted, { made: 3, awaiting: 0 });
+      const awaiting = buildLessonPrepSteps(submitted, { made: 0, awaiting: 2 });
+
+      expect(statusOf(made, TAKE)?.status).toBe("done");
+      expect(statusOf(awaiting, TAKE)?.status).toBe("done");
+    });
+  });
+
   describe("reviewing each student's note", () => {
     const REVIEW = "Review, revise & accept each student's note";
     const submitted = lesson({ learner_evidence_ready: true });

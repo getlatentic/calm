@@ -9,8 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.domain.generators import (
     GeneratorBinding,
+    GeneratorKind,
     GeneratorStatus,
-    Harness,
     SchemaSource,
 )
 from app.domains.content.domain.types import Level
@@ -21,7 +21,7 @@ def _binding(row: ContentTypeGeneratorRecord) -> GeneratorBinding:
     return GeneratorBinding(
         type_slug=row.type_slug,
         level=Level(row.level),
-        harness=Harness(row.harness),
+        harness=GeneratorKind(row.harness),
         schema=SchemaSource(row.schema_source),
         ref=row.ref,
         status=GeneratorStatus(row.status),

@@ -206,6 +206,8 @@ Two generation flows:
 
 Each entity has a UUID `id` and a unique business key. Foreign keys, payloads, URLs and seeds use the business key. Keys and examples: [data-model.md §4](data-model.md#4-dual-key-identifier-pattern).
 
+A record the app creates at run time has a business key of the form `<PREFIX>-<32 hex digits>`, made by `new_public_id` with a prefix from `PublicIdPrefix` (`apps/backend/src/app/shared/ids.py`). The prefix names the kind of record: `EXP` an experiment, `LPV` a lesson-plan version, `LP` a lesson plan, `AT` an artefact, `INV` an investigation. An experiment and an investigation also have a readable code (`EXP-PTRS-JSS1-MATH-T1-003`, `msc-study-2026-09`) for people to read. Routes take the id, not the code.
+
 ---
 
 ## N. Naming divergences (current code vs canonical term)
@@ -219,3 +221,33 @@ Each entity has a UUID `id` and a unique business key. Foreign keys, payloads, U
 | Researcher | DB role `research_manager`, Casbin role `researcher` |
 | Artefact kind | ORM attribute `artefact_type`, column `artefact_kind` |
 | Artefact reference on an event | ORM attribute `Event.artefact_id`, column `events.pack_id` |
+
+---
+
+## O. Words that name more than one thing
+
+### Prototype and study; everyday use and research flow
+
+| Term | Meaning |
+| --- | --- |
+| **Prototype** / **everyday use** | The app that teachers and learners use. A teacher plans, writes, approves and teaches with it, and learners read what is approved. Its flow is the **teacher flow** ([L](#l-roles--generation-flows)). |
+| **Study** / **research flow** | What a researcher runs on top of the prototype: experiments, the conditions C0–C4 and P0–P1, blinded packets and raters. Its flow is the **experiment flow** ([L](#l-roles--generation-flows)). Code: `experiments/`, `app/domains/experiments`, `scripts/`. |
+
+Everyday use and the research flow are the same split as prototype and study, named by who is using it. The two share code on purpose: everyday lesson plans are held to the lesson spec the study used, and the study and the app serve the same prompts.
+
+### Plugin plus an existing harness, or a custom DSPy harness
+
+"Harness" and "DSPy" each mean more than one thing.
+
+| Word | What it is | Code |
+| --- | --- | --- |
+| **Experiment harness** | The code that runs a study. | `experiments/` |
+| **Engine loop** | The agent loop the content engine writes with: OpenCode (the default, and what staging uses), DeepAgents, dsh, pi, or a loop of ours built on DSPy. All five read the same plugin. | `EngineLoop` in `content_engine/infrastructure/harness/choice.py`. A run records it as `harness`. |
+| **Generator kind** | What made a piece of content: `engine` (a plugin run by an engine loop) or `dspy-pipeline` (an older fixed program). | `GeneratorKind` in `content/domain/generators.py`. It is stored and sent as `harness`, in the column `content_type_generators.harness` and in a content record's provenance. |
+
+The names `harness` in storage and in the API are older than the two enums. The enums are named for what they are, and the stored name stays so that content already made still reads.
+
+"DSPy" also means two things:
+
+- A **`dspy-pipeline` generator** is an older fixed program, such as the review-pack versions `2026-08-25` and `2026-09-02` and the GEPA plan programs. It carries its prompts in code and reads no plugin. The study used its prompts, so it stays runnable and can be pinned.
+- The **DSPy engine loop** is one of the five engine loops. It reads a plugin like the others and is not used for everyday writing.

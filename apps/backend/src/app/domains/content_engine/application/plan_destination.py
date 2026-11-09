@@ -20,11 +20,10 @@ from app.domains.artefacts.types.lesson_plan.domain.plan_sections import (
 )
 from app.domains.content_engine.application.planning_ports import Planning, PlanRefusedError
 from app.domains.content_engine.domain.draft import Draft, DraftError
-from app.domains.content_engine.domain.lesson import LESSON_UNIT_ID
 from app.shared.json_types import JsonObject
 
 
-def _assembled(draft: Draft) -> AssembledPlan:
+def assembled(draft: Draft) -> AssembledPlan:
     lesson = next((part for unit, part in draft.written() if unit.unit is Unit.LESSON), None)
     sections = [
         ObjectiveSection(unit.unit_id, unit.label, part)
@@ -39,7 +38,7 @@ DOCUMENT_IMPORT = "document_import"
 GENERATED = "generated"
 
 
-def _session(draft: Draft) -> str:
+def session_of(draft: Draft) -> str:
     if draft.session_id is None:
         raise DraftError("a lesson plan is written for a lesson period")
     return draft.session_id
@@ -50,39 +49,24 @@ class PlanDestination:
         self._planning = planning
 
     async def issues(self, db: AsyncSession, draft: Draft) -> list[str]:
-        if await self._unchanged(db, draft):
-            return []
-        plan = _assembled(draft)
-        found = await self._planning.issues(
-            db, _session(draft), plan.content, strict=not draft.source
-        )
-        return issue_lines(found, plan.places)
-
-    async def _unchanged(self, db: AsyncSession, draft: Draft) -> bool:
-        """Whether a draft that revises a plan holds the plan as it stands, part for part."""
-        if draft.saved_as is None:
-            return False
-        record = await self._planning.current(db, draft.saved_as)
-        return record is not None and draft.parts == {
-            LESSON_UNIT_ID: record.lesson,
-            **record.sections,
-        }
+        """Nothing: the plugin's check tool, ``check_lesson_plan``, reads the plan."""
+        return []
 
     def preview(self, draft: Draft) -> JsonObject:
-        return _assembled(draft).content
+        return assembled(draft).content
 
     async def save(
         self, db: AsyncSession, draft: Draft, spec: ContentSpecification, generator: JsonObject
     ) -> str:
-        plan = _assembled(draft)
+        plan = assembled(draft)
         try:
             if draft.saved_as is not None:
                 return await self._planning.revise(
-                    db, draft.saved_as, _session(draft), plan.content, generator=generator
+                    db, draft.saved_as, session_of(draft), plan.content, generator=generator
                 )
             return await self._planning.save(
                 db,
-                _session(draft),
+                session_of(draft),
                 plan.content,
                 draft.author,
                 source_type=DOCUMENT_IMPORT if draft.source else GENERATED,

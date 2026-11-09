@@ -36,7 +36,7 @@ async def _written_by_the_engine(
 ) -> str | None:
     """The learner's note when the revision note's learner generator is an engine one."""
     from app.domains.content.application.errors import ContentError
-    from app.domains.content.domain.generators import Harness
+    from app.domains.content.domain.generators import GeneratorKind
     from app.domains.content.domain.types import BuiltIn, Level
     from app.domains.content.infrastructure.catalogue import build_content_catalogue
     from app.domains.content.infrastructure.wiring import build_engine_learner_generator
@@ -48,7 +48,7 @@ async def _written_by_the_engine(
         )
     except ContentError:
         return None
-    if binding.harness is not Harness.ENGINE:
+    if binding.harness is not GeneratorKind.ENGINE:
         return None
     return await build_engine_learner_generator().generate(
         db, plan_version_id=plan_version_id, student_id=student_id, binding=binding

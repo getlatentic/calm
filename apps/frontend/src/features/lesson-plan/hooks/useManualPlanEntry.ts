@@ -37,7 +37,7 @@ export function useCreateExperimentManualPlan() {
       createManualExperimentPlan(
         input.experimentId,
         input.sessionPlan,
-        input.originalDocumentAttachmentId
+        input.originalDocumentAttachmentId,
       ),
   });
 }
@@ -45,6 +45,7 @@ export function useCreateExperimentManualPlan() {
 /** Freeze the plan the teacher just entered; they add their own classwork, so no class test. */
 export function useApprovePlan() {
   return useMutation({
-    mutationFn: (input: { versionId: string }) => approveLessonPlan(input.versionId),
+    mutationFn: (input: { versionId: string }) =>
+      approveLessonPlan(input.versionId),
   });
 }

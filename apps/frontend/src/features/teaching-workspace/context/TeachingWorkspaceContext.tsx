@@ -13,6 +13,7 @@ import {
   TEACHER_AUTH_CHANGED_EVENT,
 } from "@/shared/lib/auth";
 import type { TeachingWorkspace } from "@/features/teaching-workspace/types";
+import { readLastWorkspace, rememberWorkspace } from "../lib/lastClass";
 
 interface TeachingWorkspaceContextType {
   workspaces: TeachingWorkspace[];
@@ -55,8 +56,9 @@ export function TeachingWorkspaceProvider({ children }: { children: ReactNode })
     };
   }, []);
 
+  // Open into the class this teacher last used; the primary class when there is none.
   useEffect(() => {
-    setSelectedWorkspaceId(null);
+    setSelectedWorkspaceId(readLastWorkspace(teacherCode));
   }, [teacherCode]);
 
   const { data: workspaces = [], isLoading } = useQuery({
@@ -78,6 +80,7 @@ export function TeachingWorkspaceProvider({ children }: { children: ReactNode })
 
   const setWorkspace = (workspace: TeachingWorkspace) => {
     setSelectedWorkspaceId(workspace.id);
+    rememberWorkspace(teacherCode, workspace.id);
   };
 
   return (

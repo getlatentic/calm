@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 
 from sqlalchemy import func, select
@@ -9,6 +10,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.domain.plugins import PluginFiles, PluginRevision, PluginStatus
 from app.domains.content.infrastructure.models import ContentPluginRecord
+
+
+def _plugin_of(row: ContentPluginRecord) -> str:
+    """The manifest name in the files the row was installed with; the row's own name without."""
+    try:
+        manifest = json.loads((row.files or {}).get("plugin.json", ""))
+        name = manifest.get("name") if isinstance(manifest, dict) else None
+    except ValueError:
+        name = None
+    return name if isinstance(name, str) else row.name
 
 
 def _revision(row: ContentPluginRecord) -> PluginRevision:
@@ -22,6 +33,7 @@ def _revision(row: ContentPluginRecord) -> PluginRevision:
         status=PluginStatus(row.status),
         installed_by=row.installed_by,
         implements=row.implements,
+        plugin=_plugin_of(row),
     )
 
 

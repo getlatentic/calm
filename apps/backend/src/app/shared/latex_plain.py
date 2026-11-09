@@ -5,6 +5,11 @@ from __future__ import annotations
 import re
 
 _MATHS = re.compile(r"(?<!\\)\$\$(.+?)(?<!\\)\$\$|(?<!\\)\$(.+?)(?<!\\)\$", re.DOTALL)
+#: A character that a writer escapes outside maths, as in ``about \_\_\_ m`` or ``50\%``.
+_ESCAPED = re.compile(r"\\([$_%&#{}])")
+#: A blank to fill in, as in ``\underline{\hspace{1cm}}``, and the spacing commands beside it.
+_BLANK = re.compile(r"\\underline\s*\{\s*\\hspace\*?\s*\{[^{}]*\}\s*\}")
+_SPACE = re.compile(r"\\[hv]space\*?\s*\{[^{}]*\}")
 _DEGREE = re.compile(r"\^\s*(?:\\circ|\{\\circ\})")
 _SYMBOLS = {
     r"\times": " × ",
@@ -45,20 +50,37 @@ _POWER = re.compile(r"\^\s*(?:\{([^{}]*)\}|(\w))")
 _INDEX = re.compile(r"_\s*(?:\{([^{}]*)\}|(\w))")
 #: Longest first, so \le does not take the front of \leq.
 _COMMANDS: list[str] = sorted(_SYMBOLS, key=lambda name: -len(name))
-_SYMBOL = re.compile("|".join(re.escape(name) + r"(?![A-Za-z])" for name in _COMMANDS))
+#: A named command ends where its letters end; a symbol command such as ``\ `` ends at once.
+_SYMBOL = re.compile(
+    "|".join(
+        re.escape(name) + (r"(?![A-Za-z])" if name[-1].isalpha() else "") for name in _COMMANDS
+    )
+)
 _LEFTOVER_COMMAND = re.compile(r"\\([A-Za-z]+)")
+#: Characters that many slide fonts lack, written as the plain ones beside them.
+_PLAIN_SPACING = str.maketrans({"\u2010": "-", "\u2011": "-", "\u202f": " ", "\u00a0": " "})
+_RELATION = re.compile(r"\s*([=<>])\s*")
+#: Spacing commands: a thin space reads as a space, and a negative one is nothing.
+_THIN_SPACE = re.compile(r"\\[,;:]")
 
 
 def _maths(expression: str) -> str:
-    text = _DEGREE.sub("°", _WORDS.sub(r"\1", expression))
-    text = _FRACTION.sub(r"(\1)/(\2)", text)
+    text = _SPACE.sub("", _BLANK.sub("\x00", expression))
+    text = _DEGREE.sub("°", _WORDS.sub(r"\1", text))
+    text = _FRACTION.sub(lambda found: f"{_term(found[1])}/{_term(found[2])}", text)
     text = _ROOT.sub(r"√(\1)", text)
     text = _SYMBOL.sub(lambda found: _SYMBOLS[found.group(0)], text)
     text = _POWER.sub(lambda found: _raised(found.group(1) or found.group(2)), text)
     text = _INDEX.sub(lambda found: _lowered(found.group(1) or found.group(2)), text)
     text = text.replace("{,}", ",").replace("{", "").replace("}", "")
     text = _LEFTOVER_COMMAND.sub(r"\1", text)
-    return re.sub(r"[ \t]{2,}", " ", text).strip()
+    text = _RELATION.sub(r" \1 ", text)
+    return re.sub(r"[ \t]{2,}", " ", text).strip().replace("\x00", "____")
+
+
+def _term(written: str) -> str:
+    """A fraction's numerator or denominator, in brackets only when it is more than one word."""
+    return written if re.fullmatch(r"[\w.,]+", written.strip()) else f"({written})"
 
 
 def _raised(written: str) -> str:
@@ -73,5 +95,6 @@ def _lowered(written: str) -> str:
 
 def plain_maths(text: str) -> str:
     """The text with each $…$ span written in symbols and plain letters."""
-    typeset = _MATHS.sub(lambda found: _maths(found.group(1) or found.group(2)), text)
-    return typeset.replace("\\$", "$")
+    spaced = _THIN_SPACE.sub(" ", text).replace("\\!", "")
+    typeset = _MATHS.sub(lambda found: _maths(found.group(1) or found.group(2)), spaced)
+    return _ESCAPED.sub(r"\1", typeset).translate(_PLAIN_SPACING)

@@ -205,7 +205,7 @@ class EngineLearnerPack:
                 **grounding.refs(),
                 "review": review_record(checked, request, held_to=_HELD_TO if written else ()),
                 MADE_FROM: made_from(work.class_pack.artefact_id, work.class_pack.version),
-                "personalisation": outcomes,
+                "personalisation": list[JsonValue](outcomes),
                 "origin": "generated",
                 "generator": generator,
             },

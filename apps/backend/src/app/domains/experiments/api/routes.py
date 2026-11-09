@@ -22,6 +22,7 @@ from app.domains.experiments.api.deps import (
     experiment_execution_view_query,
     experiment_execution_view_reader,
     experiment_list_query,
+    experiment_plan_reuse,
     experiment_story_query,
     experiment_view_query,
     experiment_workflow_query,
@@ -32,6 +33,7 @@ from app.domains.experiments.api.deps import (
 )
 from app.domains.experiments.api.progress_stream import stream_channel_to_websocket
 from app.domains.experiments.api.schemas import (
+    CurriculumChoiceResponse,
     EvaluationPacketExportResponse,
     ExperimentApprovedVersionResponse,
     ExperimentCreateRequest,
@@ -44,10 +46,13 @@ from app.domains.experiments.api.schemas import (
     ExperimentLessonOptionResponse,
     ExperimentManualPlanRequest,
     ExperimentPlanFreezeRequest,
+    ExperimentPlanReuseRequest,
+    ExperimentPlanReuseResponse,
     ExperimentResponse,
     ExperimentSandboxRequest,
     ExperimentStoryResponse,
     ExperimentWorkspaceOptionResponse,
+    UnmappedObjectiveResponse,
 )
 from app.domains.experiments.api.workflow_schemas import WorkflowSnapshotResponse
 from app.domains.experiments.application.authorization import (
@@ -77,6 +82,10 @@ from app.domains.experiments.application.experiment_authoring_store import (
 )
 from app.domains.experiments.application.experiment_context_service import (
     ExperimentWorkspaceCatalogueReader,
+)
+from app.domains.experiments.application.experiment_plan_reuse import (
+    ExperimentPlanReuse,
+    PlanReuseRequest,
 )
 from app.domains.experiments.application.experiment_story_service import (
     ExperimentStoryApplicationService,
@@ -280,6 +289,54 @@ async def author_experiment_plan_manual(
         _raise_http_error(error)
     view = await view_query.build_view(experiment=experiment)
     return view.response
+
+
+@router.post("/{experiment_id}/plan/reuse", response_model=ExperimentPlanReuseResponse)
+async def reuse_experiment_plan(
+    experiment_id: str,
+    payload: ExperimentPlanReuseRequest,
+    reuse: ExperimentPlanReuse = Depends(experiment_plan_reuse),
+    view_query: ExperimentViewQuery = Depends(experiment_view_query),
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
+) -> ExperimentPlanReuseResponse:
+    """Reuse a plan that already exists as the experiment's plan.
+
+    The plan is a saved version or content sent with the request. It keeps its content and is
+    saved as a draft for the teacher to accept. While a lesson objective has no curriculum
+    objective to point at, nothing is saved and the response lists the choices to make.
+    """
+    try:
+        outcome = await reuse(
+            PlanReuseRequest(
+                experiment_id=experiment_id,
+                actor=actor,
+                source_plan_version_id=payload.source_plan_version_id,
+                session_plan=payload.session_plan,
+                curriculum_choices=payload.curriculum_choices,
+            )
+        )
+    except ExperimentApplicationError as error:
+        _raise_http_error(error)
+    if outcome.experiment is None:
+        return ExperimentPlanReuseResponse(
+            status="needs_curriculum_choice",
+            unmapped=[
+                UnmappedObjectiveResponse(
+                    lesson_objective_id=str(found["lesson_objective_id"]),
+                    objective_text=str(found.get("objective_text") or ""),
+                )
+                for found in outcome.unmapped
+            ],
+            choices=[
+                CurriculumChoiceResponse(
+                    curriculum_objective_id=str(found["curriculum_objective_id"]),
+                    objective_text=str(found.get("objective_text") or ""),
+                )
+                for found in outcome.choices
+            ],
+        )
+    view = await view_query.build_view(experiment=outcome.experiment)
+    return ExperimentPlanReuseResponse(status="reused", experiment=view.response)
 
 
 @router.post("/{experiment_id}/plan/freeze", response_model=ExperimentResponse)

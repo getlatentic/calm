@@ -5,6 +5,7 @@ import { Link } from "@/shared/router";
 import { Card } from "@/shared/components/ui/Card";
 
 import type { OnBehalfRequest } from "../api/onBehalf";
+import type { WorkedQuestion } from "../lib/markedWork";
 import { ResponseEntryForm } from "../components/ResponseEntryForm";
 import {
   useClassRoster,
@@ -37,6 +38,7 @@ export default function OnBehalfEntryPage({
   const [submittedLocal, setSubmittedLocal] = useState<Set<string>>(new Set());
   const [selectedStudentId, setSelectedStudentId] = useState("");
   const [savedFor, setSavedFor] = useState<string | null>(null);
+  const [questions, setQuestions] = useState<WorkedQuestion[]>([]);
 
   const submitted = useMemo(
     () => new Set([...(context.data?.submitted_student_ids ?? []), ...submittedLocal]),
@@ -124,6 +126,8 @@ export default function OnBehalfEntryPage({
                 studentName={selected.full_name}
                 items={context.data.items}
                 objectives={context.data.objectives}
+                questions={questions}
+                onQuestionsChange={setQuestions}
                 busy={enter.isPending}
                 onSubmit={submit}
               />

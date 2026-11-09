@@ -38,6 +38,9 @@ class PlanGenerateResponse(BaseModel):
     session_plan: SessionPlan
     session_id: str | None = None
     version_status: str = "draft"
+    #: Why the teacher discarded this draft or took its approval back, when they did.
+    closed_reason: str | None = None
+    closed_at: UtcDatetime | None = None
     status: str = "ok"
     compiled_artefact_id: str | None = None
     #: Where the plan breaks the lesson document or leaves the lesson-plan spec unmet.
@@ -113,6 +116,8 @@ class PlanVersionSummary(BaseModel):
     topic: str | None = None
     subtopic: str | None = None
     status: str
+    #: How the version came to be: `generated`, `manual`, `revised`, `document_import`, a study's.
+    source_type: str | None = None
     approved_at: UtcDatetime | None = None
     approved_by: str | None = None
     created_at: UtcDatetime | None = None

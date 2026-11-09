@@ -69,9 +69,9 @@ class PartSchema:
         """What a writer is shown, from the same fields ``validate`` checks."""
         return object_schema(self.fields)
 
-    def validate(self, part: object) -> JsonObject:
+    def validate(self, part: object, *, formulas: bool = True) -> JsonObject:
         """The part as stored, with text stripped and unset optional fields dropped."""
-        return checked_part(part, self.fields)
+        return checked_part(part, self.fields, formulas=formulas)
 
     def drawings(self, part: JsonObject) -> list[tuple[str, str]]:
         """Every drawing in a stored part, with the path to it."""

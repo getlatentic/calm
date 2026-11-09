@@ -13,10 +13,10 @@ from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.domain.plugins import PluginRevision, PluginStatus
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
-from app.domains.content.plugins.reader import folder_digest, read_plugin
+from app.domains.content.plugins.reader import folder_digest
 from app.domains.content_engine.mcp.caller import as_the_app
 from tests.content_engine_support import PLAN, seed_lesson, server_over
-from tests.plugin_folder import rewrite, rewrite_artefact, write_plugin
+from tests.plugin_folder import read_plugin, rewrite, rewrite_artefact, write_plugin
 
 pytestmark = pytest.mark.asyncio
 
@@ -191,8 +191,12 @@ async def test_remove_stops_new_drafts_and_leaves_the_type_readable(
     with as_the_app():
         async with Client(server_over(db)) as client:
             opened = await client.call_tool("start_draft", {"type": TYPE, "plan_version_id": PLAN})
+            listed = await client.call_tool("list_content_types", {})
     assert opened.is_error
     assert "has been removed" in str(opened.content)
+    assert listed.structured_content is not None
+    offered = {t["type"]: t["draftable"] for t in listed.structured_content["types"]}
+    assert offered[TYPE] is False
 
 
 async def test_a_removed_plugin_can_be_updated_to_install_again(

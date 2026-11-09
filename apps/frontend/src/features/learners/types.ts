@@ -82,3 +82,66 @@ export type LearnerFormState = {
   pace_preference: string;
   time_budget_minutes: string;
 };
+
+/** How a teacher's class test places a learner: by their weakest objective. */
+export type ClassBand = "remediate" | "reinforce" | "extend";
+
+export type ClassLearner = {
+  student_id: string;
+  full_name: string;
+  last_test: {
+    lesson_title: string;
+    band: ClassBand;
+    /** Null when the test was recorded without counts. */
+    correct: number | null;
+    out_of: number | null;
+    taken_at: string;
+  } | null;
+  /** The learner's personalised notes waiting for the teacher, and those already approved. */
+  notes_to_review: number;
+  notes_approved: number;
+};
+
+export type ClassLearnersResponse = { learners: ClassLearner[] };
+
+export type LearnerTest = {
+  lesson_period_id: string;
+  lesson_title: string;
+  band: ClassBand;
+  correct: number | null;
+  out_of: number | null;
+  taken_at: string;
+};
+
+export type LearnerObjectiveResult = {
+  objective_text: string;
+  lesson_period_id: string;
+  lesson_title: string;
+  band: ClassBand;
+  correct: number | null;
+  out_of: number | null;
+};
+
+/** One learner's class tests for a class's subject, and how they did on each objective. */
+export type LearnerResults = {
+  student_id: string;
+  full_name: string;
+  /** Newest first. */
+  tests: LearnerTest[];
+  /** Weakest first. */
+  objectives: LearnerObjectiveResult[];
+  /** Every lesson with a plan: those with a test newest first, then the rest as taught. */
+  lessons: LearnerLesson[];
+};
+
+export type RevisionNoteStatus = "to_review" | "approved" | "waiting_for_test" | "not_made";
+
+export type LearnerLesson = {
+  lesson_period_id: string;
+  lesson_title: string;
+  correct: number | null;
+  out_of: number | null;
+  band: ClassBand | null;
+  revision_note: RevisionNoteStatus;
+  revision_note_id: string | null;
+};

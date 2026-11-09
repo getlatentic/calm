@@ -198,6 +198,8 @@ class ContentResponse(ContentSummary):
     content: JsonObject
     #: The checks it passed and the passages it cites, as recorded when it was written.
     review: JsonObject | None = None
+    #: Its type's plugin lists a tool that makes it into a file, which can be downloaded.
+    has_file: bool = False
 
 
 class RevisionRequest(StrictRequest):
@@ -212,6 +214,28 @@ class RevisionResponse(BaseModel):
     summary: str | None
     created_at: UtcDatetime
     highlight: RevisionHighlight | None = None
+
+
+class GenerationProgressLine(BaseModel):
+    """One thing the agent making content said or did, as the chat keeps it."""
+
+    id: int
+    kind: str
+    data: JsonObject
+
+
+class GenerationProgress(BaseModel):
+    """What the agent has done since the caller last read, and where to read on from."""
+
+    lines: list[GenerationProgressLine]
+    next: int
+
+
+class ReplayEventResponse(BaseModel):
+    """One thing the chat showed while the content was made: a message, text, or a tool call."""
+
+    kind: str
+    data: JsonObject
 
 
 class ApprovalRequest(StrictRequest):

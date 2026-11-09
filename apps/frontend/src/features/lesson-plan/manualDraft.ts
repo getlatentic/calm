@@ -22,7 +22,11 @@ export type ObjectiveDraft = {
   kcFocus: string;
   explanation: string;
   /** Captured only when kcType !== "concept". */
-  workedExample: { problem: string; steps: WorkedExampleStepDraft[]; finalAnswer: string };
+  workedExample: {
+    problem: string;
+    steps: WorkedExampleStepDraft[];
+    finalAnswer: string;
+  };
   /** One check-for-understanding item, used in the evaluation step (and the core
    *  step for procedure/representation objectives). */
   practice: { question: string; answer: string };
@@ -51,7 +55,11 @@ export function emptyObjectiveDraft(): ObjectiveDraft {
     kcType: "concept",
     kcFocus: "",
     explanation: "",
-    workedExample: { problem: "", steps: [{ label: "Step 1", content: "" }], finalAnswer: "" },
+    workedExample: {
+      problem: "",
+      steps: [{ label: "Step 1", content: "" }],
+      finalAnswer: "",
+    },
     practice: { question: "", answer: "" },
   };
 }
@@ -72,7 +80,11 @@ type Block = Record<string, unknown>;
 
 function coreBlocks(objective: ObjectiveDraft, index: number): Block[] {
   const blocks: Block[] = [
-    { id: `blk-exp-${index}`, type: "explanation", content: objective.explanation },
+    {
+      id: `blk-exp-${index}`,
+      type: "explanation",
+      content: objective.explanation,
+    },
   ];
   if (objective.kcType !== "concept") {
     blocks.push({
@@ -107,7 +119,7 @@ function coreInstructionalType(kcType: KcType): string {
 /** Assemble the draft into the SessionPlan-content payload the backend validates. */
 export function buildManualSessionPlanContent(
   draft: ManualPlanDraft,
-  curriculumById: Map<string, CurriculumObjectiveOption>
+  curriculumById: Map<string, CurriculumObjectiveOption>,
 ): Record<string, unknown> {
   const lessonObjectives = draft.objectives.map((objective, position) => {
     const order = position + 1;
@@ -117,7 +129,8 @@ export function buildManualSessionPlanContent(
       objective_text: objective.objectiveText,
       objective_order: order,
       curriculum_objective_id: objective.curriculumObjectiveId,
-      curriculum_objective_text: curriculum?.objective_text ?? objective.objectiveText,
+      curriculum_objective_text:
+        curriculum?.objective_text ?? objective.objectiveText,
       kc_type: objective.kcType,
       kc_focus: objective.kcFocus,
     };
@@ -132,7 +145,10 @@ export function buildManualSessionPlanContent(
       instructional_type: coreInstructionalType(objective.kcType),
       lesson_objective_id: lessonObjectiveId(order),
       title: objective.objectiveText || `Objective ${order}`,
-      content: objective.explanation || objective.objectiveText || `Objective ${order}`,
+      content:
+        objective.explanation ||
+        objective.objectiveText ||
+        `Objective ${order}`,
       estimated_minutes: 10,
       blocks: coreBlocks(objective, order),
       activities: [],
@@ -191,16 +207,28 @@ export function manualDraftIssues(draft: ManualPlanDraft): string[] {
   draft.objectives.forEach((objective, position) => {
     const order = position + 1;
     const label = `Objective ${order}`;
-    if (!objective.curriculumObjectiveId) issues.push(`${label}: map it to a curriculum objective.`);
-    if (!objective.objectiveText.trim()) issues.push(`${label}: enter the objective text.`);
-    if (!objective.kcFocus.trim()) issues.push(`${label}: enter what it focuses on.`);
-    if (!objective.explanation.trim()) issues.push(`${label}: enter an explanation.`);
-    if (!objective.practice.question.trim() || !objective.practice.answer.trim()) {
+    if (!objective.curriculumObjectiveId)
+      issues.push(`${label}: map it to a curriculum objective.`);
+    if (!objective.objectiveText.trim())
+      issues.push(`${label}: enter the objective text.`);
+    if (!objective.kcFocus.trim())
+      issues.push(`${label}: enter what it focuses on.`);
+    if (!objective.explanation.trim())
+      issues.push(`${label}: enter an explanation.`);
+    if (
+      !objective.practice.question.trim() ||
+      !objective.practice.answer.trim()
+    ) {
       issues.push(`${label}: enter a practice question and answer.`);
     }
     if (objective.kcType !== "concept") {
-      if (!objective.workedExample.problem.trim() || !objective.workedExample.finalAnswer.trim()) {
-        issues.push(`${label}: a ${objective.kcType} objective needs a worked example.`);
+      if (
+        !objective.workedExample.problem.trim() ||
+        !objective.workedExample.finalAnswer.trim()
+      ) {
+        issues.push(
+          `${label}: a ${objective.kcType} objective needs a worked example.`,
+        );
       }
     }
   });

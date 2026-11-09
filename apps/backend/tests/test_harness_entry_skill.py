@@ -16,23 +16,25 @@ _DRAFT: JsonObject = {
     "part_schemas": {},
     "units": [],
     "pinned_skills": [
-        {"skill": "create-lesson-note", "revision": 1},
+        {"skill": "writing-lesson-notes", "revision": 1},
         {"skill": "other-skill", "revision": 2},
     ],
 }
 
 
 def test_the_entry_skill_is_the_first_pinned_and_none_when_nothing_is_pinned() -> None:
-    assert entry_skill(_DRAFT) == "create-lesson-note"
+    assert entry_skill(_DRAFT) == "writing-lesson-notes"
     assert entry_skill({**_DRAFT, "pinned_skills": []}) is None
     assert entry_skill({k: v for k, v in _DRAFT.items() if k != "pinned_skills"}) is None
 
 
 def test_the_message_names_the_entry_skill_only_when_given_one() -> None:
-    named = writer_message(_DRAFT, {}, "", entry="create-lesson-note")
+    named = writer_message(_DRAFT, {}, "", entry="writing-lesson-notes")
     plain = writer_message(_DRAFT, {}, "")
 
-    assert named.startswith("## draft_id\nCDR-1\n\n## entry_skill\ncreate-lesson-note\n\n## brief")
+    assert named.startswith(
+        "## draft_id\nCDR-1\n\n## entry_skill\nwriting-lesson-notes\n\n## brief"
+    )
     assert "entry_skill" not in plain
 
 

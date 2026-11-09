@@ -35,6 +35,7 @@ OPEN_ON_PURPOSE: dict[tuple[str, str], str] = {
     ("GET", "/teaching/term-class-subjects/{course_id}"): "syllabus",
     ("GET", "/assessments/exit-assessment/status"): "created and released flags only",
     ("GET", "/content/{content_id}/chats/{chat_id}/events"): "checked inside the handler",
+    ("GET", "/content/files/{content_id}"): "a signed link that ends in minutes",
 }
 
 

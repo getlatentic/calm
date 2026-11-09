@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from app.domains.content_engine.infrastructure.harness.opencode_feed import Feed
-from app.domains.content_engine.infrastructure.tap import ChatEvent
+from app.domains.content_engine.infrastructure.tap import AgentChatEvent
 from app.shared.json_types import JsonObject
 
 pytestmark = pytest.mark.asyncio
@@ -15,9 +15,9 @@ SESSION = "ses_1"
 
 class _Heard:
     def __init__(self) -> None:
-        self.events: list[ChatEvent] = []
+        self.events: list[AgentChatEvent] = []
 
-    async def emit(self, event: ChatEvent) -> None:
+    async def emit(self, event: AgentChatEvent) -> None:
         self.events.append(event)
 
     def kinds(self) -> list[str]:

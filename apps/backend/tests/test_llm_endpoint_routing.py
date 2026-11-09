@@ -187,3 +187,59 @@ def test_every_role_is_callable_as_declared(monkeypatch: pytest.MonkeyPatch) -> 
         connection = custom_endpoint("generator")
         assert connection, f"{family} resolves to no endpoint at all"
         assert "api_key" in connection or "aws_region_name" in connection, family
+
+
+def test_gemma_4_is_called_under_the_openai_root_of_the_mantle_host(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("BEDROCK_MANTLE_API_KEY", "k")
+
+    connection = custom_endpoint("generator", "openai/google.gemma-4-31b")
+
+    assert connection["api_base"] == f"{MANTLE}/openai/v1"
+    assert custom_endpoint("generator", "openai/openai.gpt-oss-120b")["api_base"] == f"{MANTLE}/v1"
+
+
+def test_opencode_turns_deepseeks_thinking_off_and_leaves_other_models_alone() -> None:
+    from app.domains.content_engine.infrastructure.harness.opencode_session import Model
+
+    def models(model_id: str) -> dict[str, object]:
+        provider = Model(model_id, "https://example.test/v1", "k").provider()
+        listed = provider["models"]
+        assert isinstance(listed, dict)
+        return listed
+
+    assert models("deepseek-v4-flash")["deepseek-v4-flash"] == {
+        "name": "deepseek-v4-flash",
+        "tool_call": True,
+        "options": {"thinking": {"type": "disabled"}},
+    }
+    assert "options" not in models("openai.gpt-oss-120b")["openai.gpt-oss-120b"]
+
+
+def test_the_engine_runs_deepseek_and_the_studys_generator_stays_on_gpt_oss(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.domains.content_engine.infrastructure.harness.models import generator_route
+
+    monkeypatch.delenv("ENGINE_MODEL", raising=False)
+    monkeypatch.delenv("GENERATOR_MODEL", raising=False)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-key")
+
+    assert generator_route() == (
+        "deepseek-v4-flash",
+        "https://api.deepseek.com/v1",
+        "deepseek-key",
+    )
+    assert configured_model("generator") == "openai/openai.gpt-oss-120b"
+
+
+def test_a_machine_without_deepseek_points_the_engine_at_bedrock_by_its_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.domains.content_engine.infrastructure.harness.models import generator_route
+
+    monkeypatch.setenv("ENGINE_MODEL", "openai/openai.gpt-oss-120b")
+    monkeypatch.setenv("BEDROCK_MANTLE_API_KEY", "mantle-key")
+
+    assert generator_route() == ("openai.gpt-oss-120b", f"{MANTLE}/v1", "mantle-key")

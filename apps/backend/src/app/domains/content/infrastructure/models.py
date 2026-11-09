@@ -105,3 +105,23 @@ class ContentTypeGeneratorRecord(Base):
     changed_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
     )
+
+
+class TeacherPreferenceRecord(Base):
+    """What one teacher has switched: the optional materials they hide, and whether runs replay."""
+
+    __tablename__ = "teacher_preferences"
+    __table_args__ = (UniqueConstraint("auth_id", name="uq_teacher_preferences_auth_id"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    auth_id: Mapped[str] = mapped_column(String(128))
+    #: Slugs of the optional content types this teacher does not use, in no order.
+    hidden_types: Mapped[list] = mapped_column(JSON, default=list)
+    #: Whether this teacher's requests play back a recorded run, not call a model.
+    replay_runs: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        server_default=text("now()"),
+    )

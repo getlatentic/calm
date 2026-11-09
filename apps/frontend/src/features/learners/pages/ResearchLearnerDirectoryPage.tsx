@@ -41,8 +41,9 @@ export function ResearchLearnerDirectoryPage() {
           Study roster and learner evidence context
         </h1>
         <p className="text-base leading-relaxed text-[color:var(--muted)]">
-          This view is for research only. Students still see their own work, and teachers still
-          manage the editable class roster inside the teacher workspace.
+          This view is for research only. Students still see their own work, and
+          teachers still manage the editable class roster inside the teacher
+          workspace.
         </p>
       </header>
 
@@ -70,7 +71,11 @@ export function ResearchLearnerDirectoryPage() {
           </h2>
         </div>
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
-          <select className={fieldClass} value={schoolId} onChange={(e) => setSchoolId(e.target.value)}>
+          <select
+            className={fieldClass}
+            value={schoolId}
+            onChange={(e) => setSchoolId(e.target.value)}
+          >
             <option value="">All schools</option>
             {(schoolsQuery.data ?? []).map((school) => (
               <option key={school.id} value={school.id}>
@@ -85,12 +90,19 @@ export function ResearchLearnerDirectoryPage() {
           >
             <option value="">All workspaces</option>
             {workspaces.map((workspace) => (
-              <option key={workspace.teacher_workspace_id} value={workspace.teacher_workspace_id}>
+              <option
+                key={workspace.teacher_workspace_id}
+                value={workspace.teacher_workspace_id}
+              >
                 {workspace.workspace_name}
               </option>
             ))}
           </select>
-          <select className={fieldClass} value={classId} onChange={(e) => setClassId(e.target.value)}>
+          <select
+            className={fieldClass}
+            value={classId}
+            onChange={(e) => setClassId(e.target.value)}
+          >
             <option value="">All classes</option>
             {classes.map((item) => (
               <option key={item.id} value={item.id}>
@@ -119,7 +131,9 @@ export function ResearchLearnerDirectoryPage() {
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
               Learner list
             </p>
-            <h2 className="text-lg font-semibold text-[color:var(--ink)]">Current study cohort</h2>
+            <h2 className="text-lg font-semibold text-[color:var(--ink)]">
+              Current study cohort
+            </h2>
           </div>
           <span className="text-sm text-[color:var(--muted)]">
             {learnersQuery.data?.total ?? 0} learners
@@ -135,9 +149,12 @@ export function ResearchLearnerDirectoryPage() {
                 key={learner.student_id}
                 className="rounded-3xl border border-[color:var(--line)] bg-(--surface) p-4"
               >
-                <p className="font-semibold text-[color:var(--ink)]">{learner.full_name}</p>
+                <p className="font-semibold text-[color:var(--ink)]">
+                  {learner.full_name}
+                </p>
                 <p className="mt-1 text-sm text-[color:var(--muted)]">
-                  {learner.code ?? learner.student_id} · {learner.class_name ?? "No class"}
+                  {learner.code ?? learner.student_id} ·{" "}
+                  {learner.class_name ?? "No class"}
                 </p>
                 <p className="mt-1 text-sm text-[color:var(--muted)]">
                   {learner.grade} · {learner.track}

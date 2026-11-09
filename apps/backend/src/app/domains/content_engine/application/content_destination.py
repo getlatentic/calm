@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Awaitable, Callable
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,22 +14,23 @@ from app.domains.content_engine.application.drafting_ports import ContentStore
 from app.domains.content_engine.domain.draft import Draft, DraftError
 from app.shared.json_types import JsonObject
 
+#: What a finished draft must satisfy to be saved, as the lines it still needs to fix.
+Check = Callable[[AsyncSession, Draft], Awaitable[list[str]]]
+#: The fields a type's plugin adds to its saved content, such as a deck's cover.
+Additions = Callable[[Draft, ContentSpecification], Awaitable[JsonObject]]
+
 
 class ContentDestination:
     """Engine types: the draft's sections are the content, stored as they were written."""
 
-    def __init__(
-        self,
-        content: ContentStore,
-        checks: Mapping[str, Callable[[Draft], list[str]]] | None = None,
-    ) -> None:
-        """``checks`` names, by type slug, what a draft of that type must satisfy to be saved."""
+    def __init__(self, content: ContentStore, additions: Additions | None = None) -> None:
+        """``additions`` are the fields the draft's plugin adds when the content is saved."""
         self._content = content
-        self._checks = checks or {}
+        self._additions = additions
 
     async def issues(self, db: AsyncSession, draft: Draft) -> list[str]:
-        check = self._checks.get(draft.type)
-        return check(draft) if check is not None else []
+        """An engine type is checked by its plugin's scripts alone."""
+        return []
 
     def preview(self, draft: Draft) -> JsonObject:
         return {"content_type": draft.type, "sections": draft.sections()}
@@ -45,6 +46,8 @@ class ContentDestination:
             "unit": draft.unit.value,
             "sections": draft.sections(),
         }
+        if self._additions is not None:
+            manifest = {**manifest, **await self._additions(draft, spec)}
         if draft.saved_as is not None:
             await self._content.replace(db, draft.saved_as, manifest)
             return draft.saved_as

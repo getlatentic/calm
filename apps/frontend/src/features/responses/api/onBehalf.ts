@@ -30,10 +30,24 @@ export type ManualObjectiveScore = {
 
 export type OnBehalfAnswer = { item_id: string; selected_option: string };
 
+export type Mark = "correct" | "incorrect" | "unmarked";
+
+/** One question of classwork that is not multiple choice, and how a student's work was marked. */
+export type MarkedWork = {
+  lesson_objective_id: string;
+  question: string;
+  model_answer: string;
+  mark: Mark;
+  working: string;
+  misconception_code: string | null;
+  misconception_why: string | null;
+};
+
 export type OnBehalfRequest = {
   student_id: string;
   answers?: OnBehalfAnswer[];
   objective_scores?: ManualObjectiveScore[];
+  marked_work?: MarkedWork[];
   provenance_attachment_id?: string | null;
 };
 

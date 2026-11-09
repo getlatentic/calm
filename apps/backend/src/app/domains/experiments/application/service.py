@@ -26,6 +26,7 @@ from app.domains.experiments.application.experiment_authoring_store import (
     ExperimentAuthoringStore,
 )
 from app.domains.experiments.application.filters import ExperimentListFilters
+from app.domains.experiments.application.lesson_ownership import assert_actor_owns_lesson
 from app.domains.experiments.domain import Hypothesis
 from app.domains.experiments.infrastructure.models import (
     Experiment,
@@ -150,7 +151,7 @@ class ExperimentApplicationService:
             raise ExperimentApplicationError(404, "experiment_not_found")
         if experiment.lesson_period_id is None:
             raise ExperimentApplicationError(409, "experiment_lesson_missing")
-        await self._assert_actor_owns_lesson(
+        await assert_actor_owns_lesson(
             db, actor=actor, lesson_period_id=experiment.lesson_period_id
         )
 
@@ -213,7 +214,7 @@ class ExperimentApplicationService:
             raise ExperimentApplicationError(404, "experiment_not_found")
         if experiment.lesson_period_id is None:
             raise ExperimentApplicationError(409, "experiment_lesson_missing")
-        await self._assert_actor_owns_lesson(
+        await assert_actor_owns_lesson(
             db, actor=actor, lesson_period_id=experiment.lesson_period_id
         )
 
@@ -266,7 +267,7 @@ class ExperimentApplicationService:
             raise ExperimentApplicationError(409, "experiment_lesson_missing")
         if experiment.plan_version_id is None:
             raise ExperimentApplicationError(409, "experiment_plan_not_authored")
-        await self._assert_actor_owns_lesson(
+        await assert_actor_owns_lesson(
             db, actor=actor, lesson_period_id=experiment.lesson_period_id
         )
 
@@ -375,24 +376,6 @@ class ExperimentApplicationService:
             target_not_found_detail="accepted_version_not_found",
         )
         return await self.get_experiment(experiment_id=experiment.experiment_id)
-
-    async def _assert_actor_owns_lesson(
-        self, db: AsyncSession, *, actor: Actor, lesson_period_id: UUID
-    ) -> None:
-        """A teacher may only author for a class they teach; a manager bypasses."""
-        if actor.role != ROLE_TEACHER or actor.teacher_id is None:
-            return
-        from app.domains.artefacts.types.lesson_plan.application.ownership import (
-            teacher_owns_lesson_period,
-        )
-
-        owns = await teacher_owns_lesson_period(
-            db, teacher_id=actor.teacher_id, lesson_period_id=lesson_period_id
-        )
-        if not owns:
-            raise ExperimentApplicationError(
-                403, "You can only author a plan for a class + subject you teach."
-            )
 
     def _ensure_lesson_matches_workspace(
         self, *, workspace: TeacherWorkspace, lesson_period: LessonPeriod

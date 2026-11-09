@@ -16,7 +16,7 @@ from app.domains.content_engine.infrastructure.tap import Tap
 from app.shared.json_types import JsonObject
 
 #: The tools of the engine's own server arrive named ``engine_<tool>``.
-_PREFIX = "engine_"
+TOOL_PREFIX = "engine_"
 #: What of a tool's input a chat shows: where in the content it worked, not the part it wrote.
 _SHOWN = ("unit_id", "draft_id", "content_id")
 
@@ -37,6 +37,31 @@ def _detail(name: str, given: JsonObject) -> JsonObject:
 
 def _object(value: object) -> JsonObject:
     return {str(key): item for key, item in value.items()} if isinstance(value, dict) else {}
+
+
+def _called(part: JsonObject) -> tuple[str, JsonObject, JsonObject]:
+    """A tool part's name, its state, and what of its input a chat shows."""
+    state = _object(part.get("state"))
+    name = str(part.get("tool")).removeprefix(TOOL_PREFIX)
+    given = _object(state.get("input"))
+    shown = {key: given[key] for key in _SHOWN if isinstance(given.get(key), str)}
+    return name, state, shown | _detail(name, given)
+
+
+def working_on(part: JsonObject) -> JsonObject:
+    """What a chat shows of a tool that has started."""
+    name, _, shown = _called(part)
+    return {"tool": name, **shown}
+
+
+def finished_tool(part: JsonObject) -> JsonObject | None:
+    """What a chat shows of a tool that has completed or failed; none while it is still running."""
+    name, state, shown = _called(part)
+    status = str(state.get("status"))
+    if status not in ("completed", "error"):
+        return None
+    found = observation(name, state)
+    return {"tool": name, "status": status, **shown, **({"observed": found} if found else {})}
 
 
 @dataclass
@@ -72,7 +97,7 @@ class Feed:
                 await self._flush()
 
     async def _send(self, kind: str, data: JsonObject) -> None:
-        await self.tap.emit(taps.ChatEvent(kind, data))
+        await self.tap.emit(taps.AgentChatEvent(kind, data))
 
     async def _part(self, part: JsonObject) -> None:
         part_id, message_id = str(part.get("id")), str(part.get("messageID"))
@@ -116,20 +141,13 @@ class Feed:
         await self._send("partial", {"part_id": part_id, "text": text})
 
     async def _tool(self, part: JsonObject, part_id: str) -> None:
-        state = _object(part.get("state"))
-        status = str(state.get("status"))
-        name = str(part.get("tool"))
-        name = name.removeprefix(_PREFIX)
-        given = _object(state.get("input"))
-        shown = {key: given[key] for key in _SHOWN if isinstance(given.get(key), str)}
-        shown |= _detail(name, given)
-        if status in ("completed", "error") and part_id not in self._tools:
+        if str(_object(part.get("state")).get("status")) in ("pending", "running"):
+            await self._send("working_on", working_on(part))
+            return
+        data = finished_tool(part)
+        if data is not None and part_id not in self._tools:
             self._tools.add(part_id)
-            found = observation(name, state)
-            observed = {"observed": found} if found else {}
-            await self._send("tool", {"tool": name, "status": status, **shown, **observed})
-        elif status in ("pending", "running"):
-            await self._send("working_on", {"tool": name, **shown})
+            await self._send("tool", data)
 
     async def _say(self, part_id: str) -> None:
         text = self._texts.get(part_id, "").strip()

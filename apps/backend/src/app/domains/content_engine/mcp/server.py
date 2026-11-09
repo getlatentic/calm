@@ -23,11 +23,20 @@ from app.domains.content.application.errors import ContentError
 from app.domains.content.application.records import ContentItem
 from app.domains.content.application.service import ContentService
 from app.domains.content_engine.application.comments import CommentDesk
+from app.domains.content_engine.application.draft_tools import DraftTools
 from app.domains.content_engine.application.draft_view import DraftView
 from app.domains.content_engine.application.drafting import DraftingService, LessonRef
+from app.domains.content_engine.files import BUILDERS
 from app.domains.content_engine.mcp.caller import Caller, caller, permit, permit_planning
 from app.domains.content_engine.mcp.comment_tools import add_comment_tools
+from app.domains.content_engine.mcp.content_file import (
+    ContentFiles,
+    add_content_file,
+    download_of,
+)
 from app.domains.content_engine.mcp.discovery_tools import add_discovery_tools
+from app.domains.content_engine.mcp.draft_tools import add_draft_tools
+from app.domains.content_engine.mcp.file_tools import add_file_tools
 from app.domains.content_engine.mcp.refusals import Sessions, a_part, refusing
 from app.domains.content_engine.mcp.skill_resources import add_skill_resources
 from app.domains.content_engine.mcp.viewer import content_viewer
@@ -47,6 +56,9 @@ Write content of a registered type for one lesson, one part per unit.
    issues that stop the draft being saved.
 4. submit_draft saves it for the teacher to review. A teacher approves it in the app.
 5. show_draft(draft_id) and show_content(content_id) show it; hosts with MCP Apps draw a page.
+6. Saved content whose type has a file, such as a slide deck, comes back from submit_draft with
+   its download. Read the resource content://{content_id}/file, or call
+   get_content_file_link(content_id) for a link the teacher opens to download it.
 
 A type's spec pins the skills its content is written with, and a draft's brief carries them.
 Read skills:// for every skill (skills://?search=working to narrow it), and skill://{slug} for one.
@@ -65,10 +77,14 @@ def build_content_mcp(
     catalogue: Callable[[], ContentCatalogue],
     sessions: Sessions,
     comments: CommentDesk | None = None,
+    content_files: ContentFiles | None = None,
+    tools: DraftTools | None = None,
 ) -> MCPServer:
     """The server, over services built per call so each call opens only what it uses.
 
     With ``comments``, a client can comment on content and read the conversation about it.
+    With ``content_files``, a client can take content whose type has a file as that file.
+    With ``tools``, a plugin can have its type's drafts checked and finished by the tools it lists.
     """
     viewer = content_viewer(
         lambda content_id, ctx: _read_content(
@@ -77,7 +93,7 @@ def build_content_mcp(
         lambda draft_id, ctx: _read_draft(drafting, sessions, draft_id, ctx),
     )
     server = MCPServer("plan-to-tutor-content", instructions=INSTRUCTIONS, extensions=[viewer])
-    _add_tools(server, drafting, sessions)
+    _add_tools(server, drafting, content, sessions, content_files)
     _add_resources(
         server, drafting=drafting, content=content, catalogue=catalogue, sessions=sessions
     )
@@ -85,6 +101,11 @@ def build_content_mcp(
     add_discovery_tools(server, drafting, catalogue, sessions)
     if comments is not None:
         add_comment_tools(server, content, comments, sessions)
+    if content_files is not None:
+        add_content_file(server, content, sessions, content_files)
+    add_file_tools(server, content, sessions, BUILDERS)
+    if tools is not None:
+        add_draft_tools(server, tools, sessions)
     return server
 
 
@@ -116,7 +137,11 @@ def _lesson_of(view: DraftView) -> LessonRef:
 
 
 def _add_tools(
-    server: MCPServer, drafting: Callable[[], DraftingService], sessions: Sessions
+    server: MCPServer,
+    drafting: Callable[[], DraftingService],
+    content: Callable[[], ContentService],
+    sessions: Sessions,
+    content_files: ContentFiles | None,
 ) -> None:
     @server.tool()
     async def start_draft(
@@ -245,14 +270,25 @@ def _add_tools(
 
     @server.tool()
     async def submit_draft(draft_id: str, ctx: Context) -> Payload:
-        """Save the finished draft for the teacher to review and approve in the app."""
+        """Save the finished draft for the teacher to review and approve in the app.
+
+        Saved content that has a file comes back with its download: the resource and a link.
+        """
         async with sessions() as db:
             signed_in = await _signed_in(db, ctx)
             service = drafting()
             view = await refusing(service.read(db, draft_id=draft_id, by=signed_in.by))
             await _permit_lesson(db, signed_in, _lesson_of(view))
             saved_as = await refusing(service.submit(db, draft_id=draft_id, by=signed_in.by))
-            return {"type": view.draft.type, "saved_as": saved_as, "review_status": "pending"}
+            saved: Payload = {
+                "type": view.draft.type,
+                "saved_as": saved_as,
+                "review_status": "pending",
+            }
+            made = await content().find_record(db, saved_as)
+            if content_files is not None and made and await content_files.offers(db, made):
+                saved["download"] = download_of(ctx.headers, saved_as, content_files)
+            return saved
 
 
 def _add_resources(

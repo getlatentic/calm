@@ -20,3 +20,26 @@ describe("RevisionSummary", () => {
     expect(html).not.toContain("intro01");
   });
 });
+
+describe("RevisionSummary with blocks", () => {
+  const message = [
+    "The draft is now clean.",
+    "",
+    "## What was done this round",
+    "",
+    "- Slide 2 was restored to the note's wording.",
+    "- Slide 5 was restored to the note's wording.",
+  ].join("\n");
+  const html = renderToStaticMarkup(
+    createElement(RevisionSummary, { text: message, blocks: true }),
+  );
+
+  it("draws a heading as a heading, not as hash signs in the sentence", () => {
+    expect(html).toContain("<h2>");
+    expect(html).not.toContain("##");
+  });
+
+  it("keeps a list as a list", () => {
+    expect(html).toContain("<li>");
+  });
+});

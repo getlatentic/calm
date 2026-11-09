@@ -22,6 +22,7 @@ from app.domains.content_engine.infrastructure.harness.opencode_home import (
     remembered_session,
 )
 from app.domains.content_engine.infrastructure.tap import current_tap
+from app.infra.llm_models import recorded
 from app.shared.json_types import JsonObject
 
 _LOG = logging.getLogger(__name__)
@@ -42,11 +43,15 @@ class Model:
 
     def provider(self) -> JsonObject:
         options: JsonObject = {"baseURL": self.base_url, "apiKey": "{env:ENGINE_MODEL_KEY}"}
+        known = recorded(f"openai/{self.id}")
+        model: JsonObject = {"name": self.id, "tool_call": True}
+        if known and known.opencode_options:
+            model["options"] = known.opencode_options
         return {
             "npm": "@ai-sdk/openai-compatible",
             "name": "Engine generator",
             "options": options,
-            "models": {self.id: {"name": self.id, "tool_call": True}},
+            "models": {self.id: model},
         }
 
 

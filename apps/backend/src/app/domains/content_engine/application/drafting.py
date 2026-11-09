@@ -16,8 +16,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.errors import ContentError
-from app.domains.content.domain.generators import Harness
+from app.domains.content.domain.generators import GeneratorKind
 from app.domains.content.domain.types import ContentTypeDefinition, Engine, Level
+from app.domains.content_engine.application.content_destination import Check
 from app.domains.content_engine.application.draft_view import DraftView
 from app.domains.content_engine.application.drafting_ports import (
     ContentStore,
@@ -88,11 +89,13 @@ class DraftingService:
         drawings: Drawings,
         learners: Learners | None = None,
         learner_destinations: Mapping[str, Destination] | None = None,
+        scripted_check: Check | None = None,
     ) -> None:
         """``destinations`` saves the built-in types drafted by slug; engine types use the other.
 
         ``learner_destinations`` saves the types drafted for one learner, and ``learners`` says
-        what the writer may read about that learner.
+        what the writer may read about that learner. ``scripted_check`` finds the faults that
+        the draft's plugin has its own scripts for, whatever the type.
         """
         self._catalogue = catalogue
         self._drafts = drafts
@@ -104,6 +107,7 @@ class DraftingService:
         self._drawings = drawings
         self._learners = learners
         self._learner_destinations = learner_destinations or {}
+        self._scripted_check = scripted_check
 
     async def start(
         self,
@@ -178,7 +182,8 @@ class DraftingService:
         """Add a unit's part, or replace it. Returns it as stored, with what is left to do."""
         draft = await self._own_draft(db, draft_id, by, for_update=True)
         spec = await self._draft_spec(db, draft)
-        stored = draft.put(unit_id, part, spec, replace=replace)
+        frame = await self._frame(db, _ref(draft))
+        stored = draft.put(unit_id, part, spec, replace=replace, formulas=frame.formulas)
         await self._drafts.save(db, draft)
         await db.commit()
         return {
@@ -262,11 +267,18 @@ class DraftingService:
         }
 
     async def _issues(self, db: AsyncSession, draft: Draft) -> list[str]:
-        """What stops a finished draft being saved: drawings that will not draw, then the rest."""
+        """What stops a finished draft being saved: drawings that will not draw, then the rest.
+
+        The plugin's own scripts are cheap and exact, so the destination's review, which may
+        call a model, reads a draft only when the scripts find nothing.
+        """
         if draft.missing():
             return []
         spec = await self._draft_spec(db, draft)
         drawings = await self._drawing_issues(draft, spec)
+        scripted = await self._scripted_check(db, draft) if self._scripted_check else []
+        if scripted:
+            return [*drawings, *scripted]
         return [*drawings, *await (await self._destination_of(db, draft)).issues(db, draft)]
 
     async def _drawing_issues(self, draft: Draft, spec: ContentSpecification) -> list[str]:
@@ -300,14 +312,17 @@ class DraftingService:
         """Whether a new draft of the type can be started with these tools now.
 
         The type needs a destination, and its default generator must be the engine's: a native
-        pipeline default makes the type's content itself.
+        pipeline default makes the type's content itself. A type whose plugin was removed is not
+        offered.
         """
+        if await self._catalogue.retired(db, definition.slug):
+            return False
         try:
             self._destination(definition)
             binding = await self._catalogue.generator(db, definition, Level.CLASS)
         except (DraftError, ContentError):
             return False
-        return binding.harness is Harness.ENGINE
+        return binding.harness is GeneratorKind.ENGINE
 
     def _destination(self, definition: ContentTypeDefinition) -> Destination:
         if definition.engine is Engine.MCP:
@@ -407,7 +422,12 @@ class DraftingService:
             raise DraftError(f"there is no lesson {lesson.session_id!r}")
         facts = period.facts
         title = str(facts.get("subtopic") or facts.get("topic") or "The lesson")
-        return LessonFrame(title, str(facts.get("grade") or ""), period.curriculum_objectives)
+        return LessonFrame(
+            title,
+            str(facts.get("grade") or ""),
+            period.curriculum_objectives,
+            subject=str(facts.get("subject") or ""),
+        )
 
     async def _open_frame(self, db: AsyncSession, lesson: LessonRef) -> LessonFrame:
         frame = await self._frame(db, lesson)

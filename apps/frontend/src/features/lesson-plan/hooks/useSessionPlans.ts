@@ -13,6 +13,8 @@ export interface PlanVersionSummary {
   topic?: string;
   subtopic?: string;
   status: string;
+  /** How the version came to be: `generated`, `manual`, `revised`, `document_import`. */
+  source_type?: string | null;
   approved_at?: string;
   approved_by?: string;
   created_at: string;
@@ -26,7 +28,7 @@ export const useSessionPlans = (sessionId?: string) => {
       if (!sessionId) return [];
       // List versions filtered strictly by session_id
       return apiFetch<PlanVersionSummary[]>(
-        `/artefacts/lesson-plans?session_id=${sessionId}&limit=50`
+        `/artefacts/lesson-plans?session_id=${sessionId}&limit=50`,
       );
     },
     enabled: !!sessionId,

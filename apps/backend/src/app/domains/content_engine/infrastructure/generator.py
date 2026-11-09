@@ -10,6 +10,7 @@ from app.domains.artefact_revision.application.chat_feed import ChatFeed
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.domain.types import Level
+from app.domains.content.progress import generation_channel
 from app.domains.content_engine.infrastructure.chat import HeldTap
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
 from app.domains.content_engine.infrastructure.creation_chat import OpenChat, keep_creation_chat
@@ -19,7 +20,8 @@ from app.domains.content_engine.infrastructure.engine import (
     EngineRefusedError,
     Request,
 )
-from app.domains.content_engine.infrastructure.tap import tapping
+from app.domains.content_engine.infrastructure.progress_tap import ProgressTap
+from app.domains.content_engine.infrastructure.tap import TapGroup, tapping
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError
 
 
@@ -52,9 +54,12 @@ class EngineGenerator:
             plan_version_id=plan_version_id,
             feedback=choices.instructions or "",
             generator=choices.pipeline,
+            replay=choices.replay,
         )
+        watched = ProgressTap(generation_channel(plan_version_id, type))
+        await watched.start()
         try:
-            with tapping(held):
+            with tapping(TapGroup((held, watched))):
                 built = await self._engine.build_kept(request, key=kept)
         except EngineRefusedError as error:
             raise ContentError(422, str(error)) from error

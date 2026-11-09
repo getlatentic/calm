@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import uuid
+from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.domains.experiments.application.result_schemas import ExperimentResultSummary
 from app.domains.experiments.domain.types import (
@@ -131,6 +132,44 @@ class ExperimentManualPlanRequest(StrictRequest):
     session_plan: dict
     # Optional photo of the teacher's original paper plan (provenance).
     original_document_attachment_id: str | None = None
+
+
+class ExperimentPlanReuseRequest(StrictRequest):
+    """An existing plan to reuse as an experiment's plan, without writing it again.
+
+    Give the saved plan version to reuse, or the plan's content. Where the lesson has more
+    than one curriculum objective, ``curriculum_choices`` names the one for each lesson
+    objective, by lesson objective id.
+    """
+
+    source_plan_version_id: str | None = Field(default=None, min_length=1)
+    session_plan: dict | None = None
+    curriculum_choices: dict[str, str] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _exactly_one_source(self) -> ExperimentPlanReuseRequest:
+        if (self.source_plan_version_id is None) == (self.session_plan is None):
+            raise ValueError("give exactly one of source_plan_version_id or session_plan")
+        return self
+
+
+class UnmappedObjectiveResponse(BaseModel):
+    lesson_objective_id: str
+    objective_text: str
+
+
+class CurriculumChoiceResponse(BaseModel):
+    curriculum_objective_id: str
+    objective_text: str = ""
+
+
+class ExperimentPlanReuseResponse(BaseModel):
+    """The experiment once the plan is reused, or the choices still to make."""
+
+    status: Literal["reused", "needs_curriculum_choice"]
+    experiment: ExperimentResponse | None = None
+    unmapped: list[UnmappedObjectiveResponse] = Field(default_factory=list)
+    choices: list[CurriculumChoiceResponse] = Field(default_factory=list)
 
 
 class ExperimentWorkspaceOptionResponse(BaseModel):

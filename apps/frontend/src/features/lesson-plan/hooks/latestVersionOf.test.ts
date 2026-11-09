@@ -18,8 +18,12 @@ it("shows a plan opened by its own id as it is", async () => {
 });
 
 it("shows the plan's latest version when opened by an older version's id", async () => {
-  vi.mocked(apiFetch).mockResolvedValueOnce(plan("LPV-1")).mockResolvedValueOnce(plan("LPV-2"));
+  vi.mocked(apiFetch)
+    .mockResolvedValueOnce(plan("LPV-1"))
+    .mockResolvedValueOnce(plan("LPV-2"));
 
   expect(await latestVersionOf("LPV-1")).toEqual(plan("LPV-2"));
-  expect(vi.mocked(apiFetch).mock.calls[1]?.[0]).toBe("/artefacts/lesson-plans/LP-1");
+  expect(vi.mocked(apiFetch).mock.calls[1]?.[0]).toBe(
+    "/artefacts/lesson-plans/LP-1",
+  );
 });

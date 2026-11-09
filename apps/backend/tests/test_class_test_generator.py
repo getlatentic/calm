@@ -24,7 +24,7 @@ from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.wiring import build_content_service
-from app.domains.content.plugins.reader import folder_digest, read_plugin
+from app.domains.content.plugins.reader import folder_digest
 from app.domains.content_engine.infrastructure import class_test_reading, wiring
 from app.domains.content_engine.infrastructure.engine import (
     EngineIncompleteError,
@@ -39,9 +39,9 @@ from tests.content_engine_support import (
     engine_over,
     seed_lesson,
 )
-from tests.plugin_folder import rewrite_artefact
+from tests.plugin_folder import read_plugin, rewrite_artefact
 
-WRITER = Path(__file__).parents[3] / "plugins" / "class-test-writer"
+WRITER = Path(__file__).parents[3] / "plugins" / "class-test"
 TEST = BuiltIn.CLASS_TEST.value
 
 
@@ -93,7 +93,7 @@ async def _installed(db: AsyncSession, monkeypatch: pytest.MonkeyPatch, reader: 
         ]
     )
     await db.flush()
-    plugin, problems = read_plugin(WRITER)
+    plugin, problems = read_plugin(WRITER, "class-test-writer")
     assert plugin is not None, problems
     catalogue = build_content_catalogue()
     await PluginInstaller(catalogue, SqlAlchemyPlugins()).install(
@@ -224,6 +224,36 @@ async def test_a_question_the_agent_leaves_doubtful_stops_the_run_with_the_reaso
 
 
 @pytest.mark.asyncio
+async def test_a_plugin_that_lists_no_second_reading_is_not_read_and_does_not_claim_it(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    folder = tmp_path / "class-test"
+    shutil.copytree(WRITER, folder)
+    rewrite_artefact(
+        folder,
+        lambda a: a["checks"]["lpcg"].remove("class_test_second_reading"),
+        "class-test-writer",
+    )
+    monkeypatch.setitem(_installed.__globals__, "WRITER", folder)
+    reader = _Reader({"A", "B"})
+    await _installed(db, monkeypatch, reader)
+    writer = ScriptedWriter(
+        {
+            "lop01": [
+                {"questions": [_question("What is 1/4 + 2/4?"), _question("What is 1/8 + 2/8?")]}
+            ]
+        }
+    )
+
+    built = await engine_over(db, writer).build(Request(type=TEST, plan_version_id=PLAN))
+
+    record = await SqlAlchemyContentRecords().get(db, built.saved_as)
+    assert reader.seen == []
+    assert record is not None and record.review is not None
+    assert "second_reading" not in [c["check"] for c in record.review["checks"]]
+
+
+@pytest.mark.asyncio
 async def test_a_question_without_a_code_for_each_wrong_option_is_sent_back(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -243,10 +273,12 @@ async def test_a_generator_may_not_change_the_question_fields(
     await seed_lesson(db)
     folder = tmp_path / "other"
     shutil.copytree(WRITER, folder)
-    rewrite_artefact(folder, lambda a: a["spec"]["parts"][0]["fields"].pop())
-    manifest = folder / "plugin.json"
-    manifest.write_text(manifest.read_text().replace("class-test-writer", "other-writer"))
-    plugin, problems = read_plugin(folder)
+    rewrite_artefact(
+        folder,
+        lambda a: (a["spec"]["parts"][0]["fields"].pop(), a.update(name="other-writer")),
+        "class-test-writer",
+    )
+    plugin, problems = read_plugin(folder, "other-writer")
     assert plugin is not None, problems
 
     with pytest.raises(ContentError) as changed:

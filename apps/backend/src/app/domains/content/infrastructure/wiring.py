@@ -25,6 +25,12 @@ from app.domains.content.application.records import ContentRecords
 from app.domains.content.application.service import ContentService
 from app.domains.content.domain.types import BuiltIn
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
+from app.domains.content.infrastructure.content_file import content_file, offers_file
+from app.domains.content.infrastructure.download_links import (
+    LIFETIME_SECONDS,
+    issue,
+    secret_from_environment,
+)
 from app.domains.content.infrastructure.generators import (
     ClassTestGenerator,
     LessonNoteGenerator,
@@ -33,12 +39,14 @@ from app.domains.content.infrastructure.generators import (
 from app.domains.content.infrastructure.learner_notes import LearnerNotes
 from app.domains.content.infrastructure.lesson_plans import PlanVersionFreezer
 from app.domains.content.infrastructure.records import ClassTestItems, SqlAlchemyContentRecords
+from app.domains.content.infrastructure.replay_recordings import RunRecordings
 from app.domains.content.infrastructure.review import (
     AssessmentRelease,
     LifecycleApprover,
     RevisionConversation,
 )
 from app.domains.content_engine.application.comments import CommentDesk
+from app.domains.content_engine.application.plugin_tools import StoredFile
 from app.domains.content_engine.infrastructure.content import (
     SqlAlchemyEngineContent,
     SqlAlchemyPlanContent,
@@ -50,9 +58,15 @@ from app.domains.content_engine.infrastructure.learner_context import LessonLear
 from app.domains.content_engine.infrastructure.learner_generator import EngineLearnerGenerator
 from app.domains.content_engine.infrastructure.live import LiveConversations
 from app.domains.content_engine.infrastructure.plan_generator import PlanGenerator
+from app.domains.content_engine.infrastructure.replay_writer import ReplayWriter
 from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
+from app.domains.content_engine.infrastructure.tool_calls import tool_caller
 from app.domains.content_engine.infrastructure.tools import Source, mounted
-from app.domains.content_engine.infrastructure.wiring import build_drafting_service
+from app.domains.content_engine.infrastructure.wiring import (
+    build_draft_tools,
+    build_drafting_service,
+)
+from app.domains.content_engine.mcp.content_file import ContentFiles
 from app.domains.content_engine.mcp.server import build_content_mcp
 
 
@@ -79,6 +93,31 @@ def content_kinds(records: ContentRecords) -> dict[str, ContentKind]:
 COMMENT_DESK = CommentDesk(lambda: build_content_service(), AsyncSessionLocal)
 
 
+def _issue_link(content_id: str, now: float) -> tuple[int, str] | None:
+    secret = secret_from_environment()
+    return issue(secret, content_id, now) if secret else None
+
+
+async def made_file(db: AsyncSession, content_id: str) -> StoredFile:
+    """The file the content's plugin makes of it, by the tool of the app's own server."""
+    return await content_file(
+        build_content_service(),
+        build_content_catalogue(),
+        tool_caller(build_content_mcp_server),
+        db,
+        content_id,
+    )
+
+
+def build_content_files() -> ContentFiles:
+    return ContentFiles(
+        build=made_file,
+        offers=lambda db, record: offers_file(build_content_catalogue(), db, record),
+        issue=_issue_link,
+        lifetime_minutes=LIFETIME_SECONDS // 60,
+    )
+
+
 def build_content_mcp_server() -> MCPServer:
     return build_content_mcp(
         drafting=build_drafting_service,
@@ -86,6 +125,8 @@ def build_content_mcp_server() -> MCPServer:
         catalogue=build_content_catalogue,
         sessions=AsyncSessionLocal,
         comments=COMMENT_DESK,
+        tools=build_draft_tools(),
+        content_files=build_content_files(),
     )
 
 
@@ -101,7 +142,13 @@ async def external_servers(type_slug: str) -> AsyncIterator[list[Source]]:
 def build_content_engine() -> Engine:
     """The engine over the MCP server in memory. The writer's model opens only when it writes."""
     loop = loop_for()
-    return Engine(build_content_mcp_server, loop.writer, loop.checker, external_servers)
+    return Engine(
+        build_content_mcp_server,
+        loop.writer,
+        loop.checker,
+        external_servers,
+        replayer=lambda: ReplayWriter(RunRecordings(AsyncSessionLocal)),
+    )
 
 
 def build_engine_learner_generator() -> EngineLearnerGenerator:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import dataclass
 from pathlib import Path
 
 from app.domains.artefacts.core.domain.mcp_refs import McpServerRef, McpServerRefError
@@ -37,31 +38,58 @@ def _secret(name: str, headers: object) -> tuple[str | None, list[Problem]]:
     return found, problems
 
 
+@dataclass(frozen=True)
+class ListedTools:
+    """The tools the artefact file lists for each server of ``mcp.json``, by what they are for."""
+
+    #: The tools the writer may use.
+    writer: dict[str, list[str]]
+    #: The tools the app calls to check a draft.
+    checks: dict[str, list[str]]
+    #: The tools the app calls when it saves a draft.
+    adds: dict[str, list[str]]
+    #: The tools the app calls to make a file of saved content.
+    files: dict[str, list[str]]
+
+    def servers(self) -> set[str]:
+        return {*self.writer, *self.checks, *self.adds, *self.files}
+
+
 def _entry(
-    name: str, entry: object, tools: dict[str, list[str]], artefact_file: str
+    name: str, entry: object, listed: ListedTools
 ) -> tuple[McpServerRef | None, list[Problem]]:
+    """The server the artefact lists tools for; none, without a problem, for one it does not."""
     fields = {str(key): value for key, value in entry.items()} if isinstance(entry, dict) else {}
     if fields.get("type") != "streamable-http":
-        listed = name in tools
+        is_listed = name in listed.servers()
         skipped = Problem(
             MCP_FILE,
             f"{name}: skipped, the app connects to streamable-http servers only",
-            Severity.ERROR if listed else Severity.WARNING,
+            Severity.ERROR if is_listed else Severity.WARNING,
         )
         return None, [skipped]
+    if name not in listed.servers():
+        return None, []
     secret, problems = _secret(name, fields.get("headers"))
-    if name not in tools:
-        problems.append(Problem(artefact_file, f"servers lists the tools of {name}"))
     if problems:
         return None, problems
     try:
-        return McpServerRef(name, str(fields.get("url")), tuple(tools[name]), secret), []
+        ref = McpServerRef(
+            name,
+            str(fields.get("url")),
+            tuple(listed.writer.get(name, ())),
+            secret,
+            tuple(listed.checks.get(name, ())),
+            tuple(listed.adds.get(name, ())),
+            tuple(listed.files.get(name, ())),
+        )
+        return ref, []
     except McpServerRefError as error:
         return None, [Problem(MCP_FILE, str(error))]
 
 
 def read_servers(
-    folder: Path, tools: dict[str, list[str]], artefact_file: str
+    folder: Path, listed_tools: ListedTools, artefact_file: str
 ) -> tuple[tuple[McpServerRef, ...], list[Problem]]:
     """The servers in ``folder``'s ``mcp.json``, each with the tools the artefact file lists."""
     path = folder / MCP_FILE
@@ -71,7 +99,7 @@ def read_servers(
                 artefact_file,
                 f"servers lists {name}, which has no {MCP_FILE}",
             )
-            for name in tools
+            for name in sorted(listed_tools.servers())
         ]
         return (), unused
     try:
@@ -84,7 +112,7 @@ def read_servers(
     servers: list[McpServerRef] = []
     problems: list[Problem] = []
     for name, entry in listed.items():
-        ref, found = _entry(str(name), entry, tools, artefact_file)
+        ref, found = _entry(str(name), entry, listed_tools)
         problems += found
         if ref is not None:
             servers.append(ref)
@@ -93,6 +121,24 @@ def read_servers(
             artefact_file,
             f"servers lists {name}, which {MCP_FILE} does not have",
         )
-        for name in sorted(set(tools) - set(map(str, listed)))
+        for name in sorted(listed_tools.servers() - set(map(str, listed)))
     ]
     return tuple(servers), problems
+
+
+def unused_servers(folder: Path, linked: set[str]) -> list[Problem]:
+    """A problem for each server of ``mcp.json`` that no artefact of the plugin lists tools for."""
+    path = folder / MCP_FILE
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+        names = {
+            str(name)
+            for name, entry in record["mcpServers"].items()
+            if isinstance(entry, dict) and entry.get("type") == "streamable-http"
+        }
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+    return [
+        Problem(MCP_FILE, f"{name}: no artefact file lists the tools of {name}")
+        for name in sorted(names - linked)
+    ]

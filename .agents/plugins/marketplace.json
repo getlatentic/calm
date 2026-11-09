@@ -6,32 +6,74 @@
   "plugins": [
     {
       "name": "lpcg",
-      "source": { "source": "local", "path": "./integrations/codex/lpcg" },
-      "policy": { "installation": "AVAILABLE", "authentication": "ON_USE" },
+      "source": {
+        "source": "local",
+        "path": "./integrations/codex/lpcg"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
       "category": "Productivity"
     },
     {
-      "name": "lesson-plan-engine",
-      "source": { "source": "local", "path": "./plugins/lesson-plan-engine" },
-      "policy": { "installation": "AVAILABLE", "authentication": "ON_USE" },
+      "name": "lesson-plan",
+      "source": {
+        "source": "local",
+        "path": "./plugins/lesson-plan"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
       "category": "Productivity"
     },
     {
-      "name": "lesson-note-engine",
-      "source": { "source": "local", "path": "./plugins/lesson-note-engine" },
-      "policy": { "installation": "AVAILABLE", "authentication": "ON_USE" },
+      "name": "lesson-note",
+      "source": {
+        "source": "local",
+        "path": "./plugins/lesson-note"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
       "category": "Productivity"
     },
     {
-      "name": "class-test-engine",
-      "source": { "source": "local", "path": "./plugins/class-test-engine" },
-      "policy": { "installation": "AVAILABLE", "authentication": "ON_USE" },
+      "name": "class-test",
+      "source": {
+        "source": "local",
+        "path": "./plugins/class-test"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
       "category": "Productivity"
     },
     {
-      "name": "revision-note-engine",
-      "source": { "source": "local", "path": "./plugins/revision-note-engine" },
-      "policy": { "installation": "AVAILABLE", "authentication": "ON_USE" },
+      "name": "revision-note",
+      "source": {
+        "source": "local",
+        "path": "./plugins/revision-note"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "slide-deck",
+      "source": {
+        "source": "local",
+        "path": "./plugins/slide-deck"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
       "category": "Productivity"
     }
   ]

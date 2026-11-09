@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from time import perf_counter
 
@@ -23,11 +23,12 @@ from app.db.concluded_record import is_concluded
 from app.db.session import engine as db_engine
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.content.application.plugins import PluginInstaller
-from app.domains.content.domain.types import Audience
+from app.domains.content.domain.types import Audience, ContentTypeDefinition
+from app.domains.content.domain.types import Engine as TypeEngine
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.wiring import build_content_service
-from app.domains.content.plugins.reader import folder_digest, read_plugin
+from app.domains.content.plugins.reader import folder_digest, read_plugins
 from app.domains.content_engine.application.content_destination import ContentDestination
 from app.domains.content_engine.application.drafting import DraftingService
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
@@ -40,7 +41,11 @@ from app.domains.content_engine.infrastructure.engine import (
     Request,
     Writer,
 )
-from app.domains.content_engine.infrastructure.harness.choice import Harness, SkillsMode, loop_for
+from app.domains.content_engine.infrastructure.harness.choice import (
+    EngineLoop,
+    SkillsMode,
+    loop_for,
+)
 from app.domains.content_engine.infrastructure.lessons import SqlAlchemyLessons
 from app.domains.content_engine.infrastructure.planning import LessonPlanning
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError
@@ -51,8 +56,12 @@ from app.shared.json_types import JsonObject, JsonValue
 from app.shared.llm_markup import reader_ready
 from app.shared.session_plan_view import SessionPlanView
 
-#: The plugin the engine writes lesson notes with when a run names no other.
-PLUGIN = Path(__file__).resolve().parents[4] / "plugins" / "lesson-note-engine"
+#: The plugin the engine writes lesson notes with when a run names no other, and the generator
+#: of it a run uses. A plugin folder may hold several, so a run names which.
+PLUGIN = Path(__file__).resolve().parents[4] / "plugins" / "lesson-note"
+GENERATOR = "lesson-note-writer"
+#: The type the generator is installed under for a run: it is rolled back with the run.
+RUN_TYPE = "lesson-note-comparison"
 
 
 def without_blocks(plan: SessionPlanView) -> SessionPlanView:
@@ -170,7 +179,7 @@ class EngineRun:
 
 
 def _measures(
-    harness: Harness, skills: SkillsMode, rounds: _Rounds, spend: Spend, seconds: float
+    harness: EngineLoop, skills: SkillsMode, rounds: _Rounds, spend: Spend, seconds: float
 ) -> JsonObject:
     return {
         "harness": harness.value,
@@ -195,14 +204,27 @@ async def _register(db: AsyncSession, chosen: JsonObject) -> None:
     )
 
 
-async def _install(db: AsyncSession, folder: Path) -> str:
-    """Install the plugin in ``folder``; the slug of the type it adds."""
-    plugin, problems = read_plugin(folder)
-    if plugin is None:
-        raise SystemExit("\n".join(str(problem) for problem in problems))
+async def _install(db: AsyncSession, folder: Path, generator: str) -> str:
+    """Install the folder's named generator as a type of this run's own; its slug."""
+    plugins, problems = read_plugins(folder)
+    writer = next((plugin for plugin in plugins if plugin.name == generator), None)
+    if writer is None:
+        raise SystemExit(
+            "\n".join(str(problem) for problem in problems) or f"no {generator} in {folder}"
+        )
+    definition = ContentTypeDefinition(
+        slug=RUN_TYPE,
+        kind=ContentTypeDefinition.kind_for(RUN_TYPE),
+        label="Lesson note (comparison)",
+        audience=Audience.TEACHER,
+        engine=TypeEngine.MCP,
+        made_from_a_plan_version=True,
+        position=0,
+    )
+    as_type = replace(writer, name=RUN_TYPE, definition=definition, implements=None)
     installer = PluginInstaller(build_content_catalogue(), SqlAlchemyPlugins())
-    await installer.install(db, plugin, folder_digest(folder), "lesson-note-comparison")
-    return plugin.definition.slug
+    await installer.install(db, as_type, folder_digest(folder), "lesson-note-comparison")
+    return RUN_TYPE
 
 
 async def engine_notes(
@@ -212,8 +234,9 @@ async def engine_notes(
     *,
     candidate: JsonObject | None = None,
     plugin: Path = PLUGIN,
+    generator: str = GENERATOR,
     blocks: bool = True,
-    harness: Harness = Harness.DSPY,
+    harness: EngineLoop = EngineLoop.DSPY,
     skills: SkillsMode = SkillsMode.PINNED,
     prepare: Callable[[AsyncSession], Awaitable[None]] | None = None,
 ) -> EngineRun:
@@ -233,7 +256,7 @@ async def engine_notes(
             await _register(db, candidate)
             slug = str(candidate["type"])
         else:
-            slug = await _install(db, plugin)
+            slug = await _install(db, plugin, generator)
         with (
             replay_context(
                 kind="lesson_note_comparison",

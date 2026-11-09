@@ -10,10 +10,11 @@ from app.domains.assessments.api import routes as assessments
 from app.domains.assessments.api import study_classwork
 from app.domains.attachments.api import routes as attachments
 from app.domains.content.api import chat_routes as content_chats
+from app.domains.content.api import file_routes as content_files
 from app.domains.content.api import plugin_routes as content_plugins
+from app.domains.content.api import preference_routes as content_preferences
 from app.domains.content.api import routes as content
 from app.domains.content.api import skill_routes as content_skills
-from app.domains.content.api import slide_deck_routes as content_slides
 from app.domains.content_engine.api import routes as plan_imports
 from app.domains.curriculum.api import routes as curriculum
 from app.domains.evaluation.api import routes as evaluation
@@ -45,8 +46,9 @@ _DOMAIN_ROUTERS: tuple[APIRouter, ...] = (
     # Before content: its /content/{content_id} would otherwise take /content/skills and /plugins.
     content_skills.router,
     content_plugins.router,
+    content_preferences.router,
     content_chats.router,
-    content_slides.router,
+    content_files.router,
     content.router,
     plan_imports.router,
     curriculum.router,

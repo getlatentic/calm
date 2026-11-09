@@ -11,20 +11,19 @@ from app.domains.artefacts.types.post_class_review_pack.application.engine_base_
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring import (
     build_engine_base_pack,
 )
-from app.domains.content_engine.application.revision_note_checks import revision_note_issues
 from app.domains.content_engine.domain.draft import Draft, DraftError
 from app.shared.json_types import JsonObject
 
 
 class RevisionNoteDestination:
-    """The class note is stored and checked as the pipeline's is.
+    """The class note is stored as the pipeline's is, and its plugin's scripts check it.
 
     A learner's note is made from it and the teacher reviews it exactly as they would the
     pipeline's.
     """
 
     async def issues(self, db: AsyncSession, draft: Draft) -> list[str]:
-        return revision_note_issues(draft)
+        return []
 
     def preview(self, draft: Draft) -> JsonObject:
         return {"content_type": draft.type, "sections": draft.sections()}

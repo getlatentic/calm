@@ -125,7 +125,7 @@ async def test_an_event_kept_by_another_process_is_found_by_reading(db: AsyncSes
     assert any("From afar." in f for f in frames)
 
 
-def test_a_frame_has_an_id_only_when_the_event_was_kept() -> None:
+async def test_a_frame_has_an_id_only_when_the_event_was_kept() -> None:
     assert frame(StoredEvent(7, "turn_done", {"a": 1})) == (
         'id: 7\nevent: turn_done\ndata: {"a": 1}\n\n'
     )

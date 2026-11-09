@@ -84,7 +84,7 @@
     },
     {
       "kind": "lesson_plan",
-      "revision": 6,
+      "revision": 7,
       "material": "the lesson plan for one lesson: the objectives it teaches and the steps that teach them",
       "audience": "the teacher who will teach this lesson to the class",
       "levels": [
@@ -469,6 +469,16 @@
         {
           "skill": "writing-lesson-plans",
           "revision": 3
+        }
+      ],
+      "mcp": [
+        {
+          "server": "lpcg",
+          "url": "/mcp",
+          "tools": [],
+          "checks": [
+            "check_lesson_plan"
+          ]
         }
       ]
     },
