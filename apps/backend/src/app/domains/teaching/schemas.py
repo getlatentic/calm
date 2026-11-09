@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from app.domains.learner_state.domain.models import ObjectiveBand
 from app.shared.json_types import JsonObject
-from app.shared.schema_base import UtcDatetime
+from app.shared.schema_base import StrictRequest, UtcDatetime
 
 
 class TeachingWorkspaceResponse(BaseModel):
@@ -148,3 +148,42 @@ class LessonReviewsResponse(BaseModel):
     """The lessons with something waiting for the teacher; the others are left out."""
 
     lessons: list[LessonReviewResponse]
+
+
+class StudySourceResponse(BaseModel):
+    """A lesson of the evaluation whose marked classwork can be brought into another lesson."""
+
+    plan_version_id: str
+    lesson_title: str
+    learners: int
+
+
+class StudyObjectiveResultResponse(BaseModel):
+    lesson_objective_id: str
+    objective_text: str
+    band: ObjectiveBand
+    correct: int
+    out_of: int
+    misconceptions: list[str]
+
+
+class StudyLearnerResultResponse(BaseModel):
+    student_id: str
+    full_name: str
+    #: The total the teacher wrote on the script, such as `1/4`.
+    teacher_total: str
+    band: ObjectiveBand
+    correct: int
+    out_of: int
+    objectives: list[StudyObjectiveResultResponse]
+
+
+class StudyResultsRequest(StrictRequest):
+    from_plan_version_id: str = Field(..., min_length=1)
+
+
+class StudyResultsResponse(BaseModel):
+    """The evaluation's class results on a lesson; empty until they are imported."""
+
+    imported: bool
+    learners: list[StudyLearnerResultResponse]

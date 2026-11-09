@@ -13,14 +13,18 @@ from app.domains.teaching.application import (
     TeachingSequenceApplicationError,
     TeachingWorkspaceApplicationService,
 )
+from app.domains.teaching.application.study_results_service import StudyResultsService
 from app.domains.teaching.schemas import (
     ClassLearnersResponse,
     LearnerResultsResponse,
     LessonReviewsResponse,
+    StudyResultsRequest,
+    StudyResultsResponse,
+    StudySourceResponse,
     TeachingWorkspaceResponse,
 )
 from app.shared.auth import Actor, get_actor
-from app.shared.authz import enforce
+from app.shared.authz import enforce, requires
 
 router = APIRouter(prefix="/teaching", tags=["teaching"])
 router.include_router(sequence_router)
@@ -62,6 +66,55 @@ async def lesson_reviews(
     return await TeachingWorkspaceApplicationService().lesson_reviews(
         db=db, workspace_id=workspace_id
     )
+
+
+@router.get("/study-results/sources", response_model=list[StudySourceResponse])
+async def study_result_sources(
+    _actor: Actor = Depends(requires(obj="content:*", act="read")),
+    db: AsyncSession = Depends(get_db),
+) -> list[StudySourceResponse]:
+    """The evaluation's lessons whose marked classwork can be imported onto a lesson."""
+    return await StudyResultsService().sources(db)
+
+
+@router.get(
+    "/workspaces/{workspace_id}/lessons/{lesson_period_id}/study-results",
+    response_model=StudyResultsResponse,
+)
+async def lesson_study_results(
+    workspace_id: uuid.UUID,
+    lesson_period_id: uuid.UUID,
+    actor: Actor = Depends(get_actor),
+    db: AsyncSession = Depends(get_db),
+) -> StudyResultsResponse:
+    """The evaluation's class results imported onto the lesson, each learner banded."""
+    await enforce(actor, obj="learner:*", act="read", db=db, dom=f"workspace|{workspace_id}")
+    try:
+        return await StudyResultsService().results(db, workspace_id, lesson_period_id)
+    except TeachingSequenceApplicationError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.detail) from error
+
+
+@router.post(
+    "/workspaces/{workspace_id}/lessons/{lesson_period_id}/study-results",
+    response_model=StudyResultsResponse,
+    status_code=201,
+)
+async def import_study_results(
+    workspace_id: uuid.UUID,
+    lesson_period_id: uuid.UUID,
+    body: StudyResultsRequest,
+    actor: Actor = Depends(get_actor),
+    db: AsyncSession = Depends(get_db),
+) -> StudyResultsResponse:
+    """Import a study lesson's marked classwork onto the lesson's approved plan."""
+    await enforce(actor, obj="learner:*", act="read", db=db, dom=f"workspace|{workspace_id}")
+    try:
+        return await StudyResultsService().import_results(
+            db, workspace_id, lesson_period_id, body.from_plan_version_id
+        )
+    except TeachingSequenceApplicationError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.detail) from error
 
 
 @router.get(

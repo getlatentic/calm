@@ -5,6 +5,7 @@ import { useContentTypes } from "@/features/content/hooks/useContent";
 import { useSchemeOfWork } from "@/features/curriculum/hooks/useSchemeOfWork";
 import { usePendingStudentNotes } from "@/features/experiments/hooks/usePendingStudentNotes";
 import { useStudentNotesMade } from "@/features/experiments/hooks/useStudentNotesMade";
+import { useStudyResults } from "@/features/class-evidence/hooks/useStudyResults";
 import { useSessionPlans } from "@/features/lesson-plan/hooks/useSessionPlans";
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 
@@ -33,6 +34,7 @@ export function useLessonHome(lessonPeriodId: string) {
       queryFn: () => findContent(versionId),
     })),
   });
+  const studyResults = useStudyResults(lessonPeriodId);
   const pending = usePendingStudentNotes(true);
   const made = useStudentNotesMade(true);
 
@@ -42,10 +44,18 @@ export function useLessonHome(lessonPeriodId: string) {
   const rows = {
     plan: planRow(plans.data ?? [], lessonPeriodId),
     materials: materialRows(types.data ?? [], loaded, planVersionId, lessonPeriodId),
-    learners: learnerRows(loaded, lessonPeriodId, {
-      made: planVersionId ? (made.data?.get(planVersionId) ?? 0) : 0,
-      awaiting: (pending.data ?? []).filter((note) => note.plan_version_id === planVersionId).length,
-    }),
+    learners: learnerRows(
+      loaded,
+      lessonPeriodId,
+      {
+        made: planVersionId ? (made.data?.get(planVersionId) ?? 0) : 0,
+        awaiting: (pending.data ?? []).filter((note) => note.plan_version_id === planVersionId).length,
+      },
+      {
+        planApproved: planVersionId !== null,
+        importedLearners: studyResults.data?.imported ? studyResults.data.learners.length : 0,
+      },
+    ),
   };
 
   return {

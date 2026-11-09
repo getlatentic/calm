@@ -9,6 +9,7 @@ import { RightPanel, type NeedsItem } from "@/shared/components/workspace/RightP
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
 import { Link } from "@/shared/router";
 
+import { StudyResultsSection } from "../components/StudyResultsSection";
 import { useLessonEvidence } from "../hooks/useLessonEvidence";
 import { FILTERS, evidenceCounts, filterEvidence, type EvidenceFilter } from "../lib/evidence";
 
@@ -52,6 +53,8 @@ export function LessonEvidencePage({ lessonPeriodId }: { lessonPeriodId: string 
           <h1 className="text-2xl font-semibold text-(--ink)">Class test evidence</h1>
           <p className="text-xs text-(--ink-2)">{home.lesson?.title ?? ""}</p>
         </header>
+
+        <StudyResultsSection lessonPeriodId={lessonPeriodId} planApproved={Boolean(home.planVersionId)} />
 
         <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
           {FILTERS.map(({ key, label }) => (

@@ -1,0 +1,246 @@
+"""The evaluation's marked classwork, read for a lesson, and copied onto another plan."""
+
+from __future__ import annotations
+
+import uuid
+from dataclasses import dataclass
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
+    LessonPlan,
+    PlanVersion,
+    PlanVersionObjective,
+)
+from app.domains.assessments.models import (
+    StudyClassworkAnswer,
+    StudyClassworkQuestion,
+    StudyClassworkScript,
+)
+from app.domains.learners.models.learner import LearnerProfile
+from app.domains.teaching.domain.study_results import MarkedAnswer, MarkedScript
+from app.domains.teaching.models import LessonPeriod, SchemeOfWork, TeacherWorkspace
+
+
+@dataclass(frozen=True)
+class StudySource:
+    plan_version_id: str
+    lesson_title: str
+    learners: int
+
+
+class StudyResultsRepository:
+    async def sources(self, db: AsyncSession) -> list[StudySource]:
+        """Every lesson of the evaluation that has marked scripts, with how many learners."""
+        rows = (
+            await db.execute(
+                select(
+                    StudyClassworkScript.plan_version_id,
+                    LessonPlan.title,
+                    func.count(StudyClassworkScript.student_id.distinct()),
+                )
+                .join(PlanVersion, PlanVersion.version_id == StudyClassworkScript.plan_version_id)
+                .join(LessonPlan, LessonPlan.plan_id == PlanVersion.plan_id)
+                .group_by(StudyClassworkScript.plan_version_id, LessonPlan.title)
+                .order_by(StudyClassworkScript.plan_version_id)
+            )
+        ).all()
+        return [StudySource(version, title, learners) for version, title, learners in rows]
+
+    async def lesson_in_workspace(
+        self, db: AsyncSession, workspace_id: uuid.UUID, lesson_period_id: uuid.UUID
+    ) -> bool:
+        found = await db.execute(
+            select(LessonPeriod.id)
+            .join(SchemeOfWork, SchemeOfWork.id == LessonPeriod.scheme_of_work_id)
+            .join(
+                TeacherWorkspace,
+                TeacherWorkspace.term_class_subject_id == SchemeOfWork.term_class_subject_id,
+            )
+            .where(TeacherWorkspace.id == workspace_id, LessonPeriod.id == lesson_period_id)
+        )
+        return found.scalar_one_or_none() is not None
+
+    async def approved_version_of(
+        self, db: AsyncSession, lesson_period_id: uuid.UUID
+    ) -> str | None:
+        """The newest approved plan version of the lesson."""
+        return (
+            await db.execute(
+                select(PlanVersion.version_id)
+                .join(LessonPlan, LessonPlan.plan_id == PlanVersion.plan_id)
+                .where(
+                    LessonPlan.lesson_period_id == lesson_period_id,
+                    PlanVersion.status == PlanVersionStatus.APPROVED,
+                )
+                .order_by(PlanVersion.created_at.desc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+
+    async def version_with_results(
+        self, db: AsyncSession, lesson_period_id: uuid.UUID
+    ) -> str | None:
+        """The plan version of the lesson that has marked scripts, if any."""
+        return (
+            await db.execute(
+                select(StudyClassworkScript.plan_version_id)
+                .join(PlanVersion, PlanVersion.version_id == StudyClassworkScript.plan_version_id)
+                .join(LessonPlan, LessonPlan.plan_id == PlanVersion.plan_id)
+                .where(LessonPlan.lesson_period_id == lesson_period_id)
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+
+    async def has_scripts(self, db: AsyncSession, plan_version_id: str) -> bool:
+        found = await db.execute(
+            select(StudyClassworkScript.id)
+            .where(StudyClassworkScript.plan_version_id == plan_version_id)
+            .limit(1)
+        )
+        return found.scalar_one_or_none() is not None
+
+    async def scripts(self, db: AsyncSession, plan_version_id: str) -> list[MarkedScript]:
+        """Each learner's marked script for the plan version, with the objective of each answer."""
+        objective_of = {
+            n: objective
+            for n, objective in (
+                await db.execute(
+                    select(
+                        StudyClassworkQuestion.question_n,
+                        StudyClassworkQuestion.lesson_objective_id,
+                    ).where(StudyClassworkQuestion.plan_version_id == plan_version_id)
+                )
+            ).all()
+        }
+        rows = (
+            await db.execute(
+                select(
+                    StudyClassworkScript.id,
+                    StudyClassworkScript.student_id,
+                    LearnerProfile.full_name,
+                    StudyClassworkScript.teacher_total,
+                )
+                .join(LearnerProfile, LearnerProfile.student_id == StudyClassworkScript.student_id)
+                .where(StudyClassworkScript.plan_version_id == plan_version_id)
+            )
+        ).all()
+        answers = (
+            await db.execute(
+                select(
+                    StudyClassworkAnswer.script_id,
+                    StudyClassworkAnswer.question_n,
+                    StudyClassworkAnswer.mark,
+                    StudyClassworkAnswer.misconception_code,
+                ).where(StudyClassworkAnswer.plan_version_id == plan_version_id)
+            )
+        ).all()
+        by_script: dict[uuid.UUID, list[MarkedAnswer]] = {}
+        for script_id, n, mark, code in answers:
+            if n in objective_of:
+                by_script.setdefault(script_id, []).append(
+                    MarkedAnswer(objective_of[n], mark, code)
+                )
+        return [
+            MarkedScript(student_id, name, total, by_script.get(script_id, []))
+            for script_id, student_id, name, total in rows
+        ]
+
+    async def objective_ids(self, db: AsyncSession, plan_version_id: str) -> set[str]:
+        return set(
+            (
+                await db.execute(
+                    select(PlanVersionObjective.lesson_objective_id).where(
+                        PlanVersionObjective.plan_version_id == plan_version_id
+                    )
+                )
+            ).scalars()
+        )
+
+    async def question_objectives(self, db: AsyncSession, plan_version_id: str) -> set[str]:
+        return set(
+            (
+                await db.execute(
+                    select(StudyClassworkQuestion.lesson_objective_id)
+                    .where(StudyClassworkQuestion.plan_version_id == plan_version_id)
+                    .distinct()
+                )
+            ).scalars()
+        )
+
+    async def objective_texts(self, db: AsyncSession, plan_version_id: str) -> dict[str, str]:
+        rows = (
+            await db.execute(
+                select(
+                    PlanVersionObjective.lesson_objective_id, PlanVersionObjective.objective_text
+                ).where(PlanVersionObjective.plan_version_id == plan_version_id)
+            )
+        ).all()
+        return {objective: text for objective, text in rows}
+
+    async def copy(self, db: AsyncSession, from_version: str, to_version: str) -> int:
+        """Copy the marked classwork of one plan version onto another; the number of scripts."""
+        questions = (
+            await db.execute(
+                select(StudyClassworkQuestion).where(
+                    StudyClassworkQuestion.plan_version_id == from_version
+                )
+            )
+        ).scalars()
+        for question in questions:
+            db.add(
+                StudyClassworkQuestion(
+                    plan_version_id=to_version,
+                    assessed_set=question.assessed_set,
+                    question_n=question.question_n,
+                    lesson_objective_id=question.lesson_objective_id,
+                    text=question.text,
+                    answer=question.answer,
+                    answer_source=question.answer_source,
+                )
+            )
+        scripts = list(
+            (
+                await db.execute(
+                    select(StudyClassworkScript).where(
+                        StudyClassworkScript.plan_version_id == from_version
+                    )
+                )
+            ).scalars()
+        )
+        copies: dict[uuid.UUID, StudyClassworkScript] = {}
+        for script in scripts:
+            copy = StudyClassworkScript(
+                id=uuid.uuid4(),
+                plan_version_id=to_version,
+                student_id=script.student_id,
+                teacher_total=script.teacher_total,
+                capture_complete=script.capture_complete,
+            )
+            copies[script.id] = copy
+            db.add(copy)
+        await db.flush()
+        answers = (
+            await db.execute(
+                select(StudyClassworkAnswer).where(
+                    StudyClassworkAnswer.plan_version_id == from_version
+                )
+            )
+        ).scalars()
+        for answer in answers:
+            db.add(
+                StudyClassworkAnswer(
+                    script_id=copies[answer.script_id].id,
+                    plan_version_id=to_version,
+                    question_n=answer.question_n,
+                    mark=answer.mark,
+                    uncertain=answer.uncertain,
+                    working=answer.working,
+                    misconception_code=answer.misconception_code,
+                    misconception_why=answer.misconception_why,
+                )
+            )
+        await db.flush()
+        return len(copies)

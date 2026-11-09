@@ -154,23 +154,39 @@ export const materialsToMake = (types: ContentTypeInfo[]): ContentTypeInfo[] =>
 /** What the teacher has waiting on this lesson, for the panel. */
 export const waitingOn = (rows: HomeRow[]): HomeRow[] => rows.filter((row) => row.status === "needsYou");
 
+function evidenceRow(
+  lessonPeriodId: string,
+  testSent: boolean,
+  study: { planApproved: boolean; importedLearners: number },
+): HomeRow {
+  const key = "evidence";
+  const title = "Class evidence";
+  const href = `/research/teacher/lessons/${lessonPeriodId}/evidence`;
+  if (testSent) return { key, title, status: "inProgress", detail: "How the class answered", href };
+  if (study.importedLearners > 0) {
+    return { key, title, status: "complete", detail: `Imported from the evaluation · ${study.importedLearners} learners`, href };
+  }
+  if (study.planApproved) {
+    return {
+      key,
+      title,
+      status: "notStarted",
+      detail: "Opens after the class test is sent, or import the evaluation's results",
+      action: { label: "Import class results", href },
+    };
+  }
+  return { key, title, status: "locked", detail: "Opens after the class test is sent" };
+}
+
 /** The rows for the class's learners: evidence once the class test is sent, then their notes. */
 export function learnerRows(
   content: ContentSummary[],
   lessonPeriodId: string,
   notes: { made: number; awaiting: number },
+  study: { planApproved: boolean; importedLearners: number } = { planApproved: false, importedLearners: 0 },
 ): HomeRow[] {
   const testSent = currentContent(content, CLASS_TEST)?.review_status === "approved";
-  const evidence: HomeRow =
-    testSent
-      ? {
-          key: "evidence",
-          title: "Class evidence",
-          status: "inProgress",
-          detail: "How the class answered",
-          href: `/research/teacher/lessons/${lessonPeriodId}/evidence`,
-        }
-      : { key: "evidence", title: "Class evidence", status: "locked", detail: "Opens after the class test is sent" };
+  const evidence = evidenceRow(lessonPeriodId, testSent, study);
   const personalised: HomeRow =
     notes.awaiting > 0
       ? {

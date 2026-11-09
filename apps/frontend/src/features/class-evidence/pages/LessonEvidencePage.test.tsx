@@ -21,6 +21,7 @@ const learners: ClassLearner[] = [
 vi.mock("../hooks/useLessonEvidence", () => ({
   useLessonEvidence: () => ({ learners, isLoading: false, isError: false }),
 }));
+vi.mock("../components/StudyResultsSection", () => ({ StudyResultsSection: () => null }));
 vi.mock("@/features/lesson-home/hooks/useLessonHome", () => ({
   useLessonHome: () => ({ lesson: { title: "Mixed fractions", week: 2 }, rows: { plan: {}, materials: [], learners: [] } }),
 }));

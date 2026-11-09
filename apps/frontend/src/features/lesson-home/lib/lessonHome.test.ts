@@ -186,3 +186,13 @@ it("offers no existing note while the plan is not approved, or once a note exist
     materialRows([type("lesson-note", "Lesson note")], [item("lesson-note", "pending")], "LPV-1", "S-1")[0].alternative,
   ).toBeUndefined();
 });
+
+it("lets an approved plan import the evaluation's results before any class test, then shows them", () => {
+  const notes = { made: 0, awaiting: 0 };
+  const asked = learnerRows([], "P-1", notes, { planApproved: true, importedLearners: 0 })[0];
+  const done = learnerRows([], "P-1", notes, { planApproved: true, importedLearners: 12 })[0];
+
+  expect(asked.action?.label).toBe("Import class results");
+  expect(done.status).toBe("complete");
+  expect(done.detail).toBe("Imported from the evaluation · 12 learners");
+});
