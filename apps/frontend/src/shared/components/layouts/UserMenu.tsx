@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { AuthMe } from "@/shared/api/auth";
+import { Link } from "@/shared/router";
 
 type UserMenuProps = {
   actor: AuthMe;
   onSignOut: () => void;
   /** `avatar` is the initials alone, opening downward. `row` is a sidebar row of avatar and name, opening upward. */
   variant?: "avatar" | "row";
+  /** Where the settings gear beside a row goes; no gear without it. */
+  settingsHref?: string;
 };
 
 /** First letter of each word in the source name, max two, uppercased. */
@@ -31,6 +34,7 @@ export function UserMenu({
   actor,
   onSignOut,
   variant = "avatar",
+  settingsHref,
 }: UserMenuProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -59,7 +63,10 @@ export function UserMenu({
 
   const asRow = variant === "row";
   return (
-    <div ref={ref} className={asRow ? "relative w-full" : "relative"}>
+    <div
+      ref={ref}
+      className={asRow ? "relative flex w-full items-center" : "relative"}
+    >
       <button
         type="button"
         aria-haspopup="menu"
@@ -68,7 +75,7 @@ export function UserMenu({
         onClick={() => setOpen((value) => !value)}
         className={
           asRow
-            ? "flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold text-(--ink) hover:bg-(--line)"
+            ? "flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left text-sm font-semibold text-(--ink) hover:bg-(--line)"
             : `flex h-9 w-9 items-center justify-center border bg-(--surface) text-xs font-semibold uppercase tracking-[0.06em] transition ${
                 open
                   ? "border-(--accent) text-(--accent)"
@@ -82,14 +89,36 @@ export function UserMenu({
               {initials}
             </span>
             <span className="flex-1 truncate">{displayName}</span>
-            <span aria-hidden="true" className="text-(--ink-2)">
-              ···
-            </span>
+            {settingsHref ? null : (
+              <span aria-hidden="true" className="text-(--ink-2)">
+                ···
+              </span>
+            )}
           </>
         ) : (
           initials
         )}
       </button>
+      {asRow && settingsHref ? (
+        <Link
+          href={settingsHref}
+          aria-label="Settings"
+          className="flex shrink-0 items-center px-4 py-3 text-(--ink-2) hover:bg-(--line) hover:text-(--ink)"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+          >
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+          </svg>
+        </Link>
+      ) : null}
       {open ? (
         <div
           role="menu"

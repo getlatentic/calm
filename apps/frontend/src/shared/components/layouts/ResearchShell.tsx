@@ -116,7 +116,12 @@ export function ResearchShell({ children }: ResearchShellProps) {
         fillsFrame={hasPanel(pathname)}
         userMenu={
           isAuthenticated && actor ? (
-            <UserMenu actor={actor} onSignOut={signOut} variant="row" />
+            <UserMenu
+              actor={actor}
+              onSignOut={signOut}
+              variant="row"
+              settingsHref="/research/teacher/settings"
+            />
           ) : null
         }
       >
