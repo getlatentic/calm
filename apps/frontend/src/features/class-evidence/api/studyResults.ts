@@ -74,3 +74,27 @@ export const standInStudents = (
     method: "POST",
     body: JSON.stringify({ pairs }),
   });
+
+export type LearnerAnswer = {
+  objective_text: string;
+  question: string;
+  student_answer: string;
+  correct_answer: string;
+  correct: boolean;
+  misconception: string | null;
+};
+
+/** `missed_only` means only the questions the learner got wrong were kept. */
+export type LearnerAnswers = {
+  source: "answers" | "marked_work" | "missed_only" | "none";
+  answers: LearnerAnswer[];
+};
+
+export const getLearnerAnswers = (
+  workspaceId: string,
+  lessonPeriodId: string,
+  studentId: string,
+): Promise<LearnerAnswers> =>
+  apiFetch<LearnerAnswers>(
+    `/teaching/workspaces/${workspaceId}/lessons/${lessonPeriodId}/learners/${studentId}/answers`,
+  );

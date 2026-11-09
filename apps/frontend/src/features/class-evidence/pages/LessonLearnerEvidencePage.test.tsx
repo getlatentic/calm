@@ -14,6 +14,10 @@ vi.mock("@/features/learners/hooks/useLearnerResults", () => ({
   useLearnerResults: () => ({ data: state.results, isLoading: false, isError: false }),
 }));
 
+vi.mock("../hooks/useStudyResults", () => ({
+  useLearnerAnswers: () => ({ data: { source: "none", answers: [] }, isLoading: false, isError: false }),
+}));
+
 afterEach(cleanup);
 
 const open = () =>

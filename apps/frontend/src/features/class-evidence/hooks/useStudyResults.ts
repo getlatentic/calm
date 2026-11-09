@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 
 import {
+  getLearnerAnswers,
   getStudyResults,
   getStudySources,
   importStudyResults,
@@ -64,5 +65,16 @@ export function useStandIns(lessonPeriodId: string) {
       void queryClient.invalidateQueries({ queryKey: ["lesson-evidence", workspaceId, lessonPeriodId] });
       void queryClient.invalidateQueries({ queryKey: ["pendingStudentNotes"] });
     },
+  });
+}
+
+/** What one learner answered on one lesson, question by question. */
+export function useLearnerAnswers(lessonPeriodId: string, studentId: string) {
+  const { currentWorkspace } = useTeachingWorkspace();
+  const workspaceId = currentWorkspace?.id ?? "";
+  return useQuery({
+    queryKey: ["learner-answers", workspaceId, lessonPeriodId, studentId],
+    queryFn: () => getLearnerAnswers(workspaceId, lessonPeriodId, studentId),
+    enabled: Boolean(workspaceId && lessonPeriodId && studentId),
   });
 }

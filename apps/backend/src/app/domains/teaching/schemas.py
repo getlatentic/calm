@@ -219,3 +219,24 @@ class StartOverResponse(BaseModel):
 
     counts: dict[str, int]
     blocked: list[str] = Field(default_factory=list)
+
+
+class LearnerAnswerResponse(BaseModel):
+    objective_text: str
+    question: str
+    #: What the learner chose or wrote.
+    student_answer: str
+    #: The right option or the model answer, when there is one.
+    correct_answer: str
+    correct: bool
+    #: The mistake the answer shows, when it was wrong and one was named.
+    misconception: str | None = None
+
+
+class LearnerAnswersResponse(BaseModel):
+    """A learner's answers on one lesson, and how much of them is kept."""
+
+    #: `answers` (every class test answer), `marked_work` (every marked question), `missed_only`
+    #: (only the questions they got wrong were kept) or `none`.
+    source: Literal["answers", "marked_work", "missed_only", "none"]
+    answers: list[LearnerAnswerResponse] = Field(default_factory=list)
