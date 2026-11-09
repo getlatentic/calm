@@ -22,11 +22,13 @@ export function useLessonScope(): { lessonPeriodId: string | null; resolving: bo
     queryKey: ["plan", planId],
     queryFn: () => latestVersionOf(planId),
     enabled: Boolean(planId),
+    retry: false,
   });
   const version = useQuery({
     queryKey: ["planVersion", versionId],
     queryFn: () => apiFetch<PlanGenerationResponse>(`/artefacts/lesson-plans/${encodeURIComponent(versionId)}`),
     enabled: Boolean(versionId),
+    retry: false,
   });
 
   if (route?.kind === "lesson") return { lessonPeriodId: route.lessonPeriodId, resolving: false };

@@ -12,6 +12,12 @@ it("fills the frame for an opened plan, not for the generator or manual entry", 
   expect(hasPanel("/research/teacher/lesson-plan/manual")).toBe(false);
 });
 
+it("fills the frame for a material, not for its replay", () => {
+  expect(hasPanel("/research/teacher/content/C-1")).toBe(true);
+  expect(hasPanel("/research/teacher/pack-reviews/A-1")).toBe(true);
+  expect(hasPanel("/research/teacher/content/C-1/replay")).toBe(false);
+});
+
 it("pads the pages that have no panel yet", () => {
   expect(hasPanel("/research/teacher/learners")).toBe(false);
   expect(hasPanel("/research/teacher/lesson-plan")).toBe(false);

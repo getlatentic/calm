@@ -16,7 +16,6 @@ import {
   listReplayEvents,
   listContentTypes,
   listRevisions,
-  reviseContent,
   setDefaultGenerator,
 } from "../api/content";
 import { ContentTypeSlug, ExpertSources, Level } from "../types";
@@ -151,14 +150,6 @@ export function useGenerateContent(
     /** Why the latest attempt stopped, when it did; it stays until the next attempt. */
     failure: stopped ? (job.error ?? `job_${job.state}`) : null,
   };
-}
-
-export function useReviseContent(contentId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (feedback: string) => reviseContent(contentId, feedback),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["content"] }),
-  });
 }
 
 export function useRejectContent(contentId: string) {
