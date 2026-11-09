@@ -23,6 +23,8 @@ class GenerationChoices:
     sources: str | None = None
     #: What the teacher asked for in their own words, for an engine type's first draft.
     instructions: str | None = None
+    #: Play back a recorded run instead of calling a model, as a demonstration.
+    replay: bool = False
 
 
 class ContentGenerator(Protocol):

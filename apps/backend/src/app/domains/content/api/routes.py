@@ -42,6 +42,7 @@ from app.domains.content.application.replay_timeline import replay_steps
 from app.domains.content.domain.types import Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.content_file import offers_file
+from app.domains.content.infrastructure.teacher_preferences import TeacherPreferences
 from app.domains.content.infrastructure.wiring import build_content_service
 from app.domains.content.jobs import generation_subject
 from app.domains.content.progress import generation_channel
@@ -125,11 +126,12 @@ def _approval(approval: Approval) -> ApprovalResponse:
 
 @router.get("/types", response_model=list[ContentTypeResponse])
 async def list_content_types(
-    _actor: Actor = Depends(requires(obj="content:*", act="read")),
+    actor: Actor = Depends(requires(obj="content:*", act="read")),
     db: AsyncSession = Depends(get_db),
 ) -> list[ContentTypeResponse]:
-    """Every content type with its current spec."""
+    """Every content type with its current spec, but those this teacher has switched off."""
     catalogue = build_content_catalogue()
+    hidden = await TeacherPreferences().hidden(db, actor.auth_id)
     return [
         ContentTypeResponse.of(
             definition,
@@ -138,6 +140,7 @@ async def list_content_types(
             generators=await catalogue.generators_of(db, definition),
         )
         for definition, spec in await catalogue.types(db)
+        if definition.slug not in hidden
     ]
 
 
@@ -266,10 +269,14 @@ async def generate_content(
     stays pending until approved.
     """
     await _assert_owns(actor, db, body.plan_version_id)
+    preferences = TeacherPreferences()
+    if body.type in await preferences.hidden(db, actor.auth_id):
+        raise HTTPException(status_code=409, detail="material_is_switched_off")
     choices = GenerationChoices(
         pipeline=body.pipeline,
         sources=body.sources.value if body.sources else None,
         instructions=body.instructions,
+        replay=await preferences.replays(db, actor.auth_id),
     )
     try:
         await build_content_service().check_generation(
@@ -289,6 +296,7 @@ async def generate_content(
         choices.pipeline,
         choices.sources,
         choices.instructions,
+        choices.replay,
         subject=generation_subject(body.plan_version_id, body.type, body.level),
         requested_by=actor.auth_id,
     )

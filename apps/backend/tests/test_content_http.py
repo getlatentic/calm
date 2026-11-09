@@ -515,3 +515,46 @@ async def test_only_a_researcher_changes_the_default_generator_and_never_a_nativ
         "/content/types/lesson-plan/default-generator", json={"generator": "nobody"}
     )
     assert missing.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_a_teacher_switches_an_optional_material_off_and_on_for_themselves(  # type: ignore[no-untyped-def]
+    client, monkeypatch
+) -> None:
+    from app.domains.content.api import preference_routes
+
+    monkeypatch.setattr(preference_routes, "OPTIONAL_TYPES", frozenset({"class-test"}))
+    http, caller = client
+
+    shown = await http.get("/content/preferences")
+    assert shown.json() == {
+        "materials": [{"type": "class-test", "label": "Class test", "enabled": True}],
+        "replay_runs": False,
+    }
+
+    off = await http.put("/content/preferences/materials/class-test", json={"enabled": False})
+    assert off.json()["materials"][0]["enabled"] is False
+    assert "class-test" not in {t["type"] for t in (await http.get("/content/types")).json()}
+    refused = await http.post("/content", json={"plan_version_id": PLAN, "type": "class-test"})
+    assert (refused.status_code, refused.json()["detail"]) == (409, "material_is_switched_off")
+
+    caller.actor = _actor(OTHER_TEACHER, "teacher")
+    assert "class-test" in {t["type"] for t in (await http.get("/content/types")).json()}
+
+    caller.actor = _actor(TEACHER, "teacher")
+    on = await http.put("/content/preferences/materials/class-test", json={"enabled": True})
+    assert on.json()["materials"][0]["enabled"] is True
+    assert "class-test" in {t["type"] for t in (await http.get("/content/types")).json()}
+
+
+@pytest.mark.asyncio
+async def test_a_core_material_cannot_be_switched_off_and_replay_is_a_switch_of_its_own(
+    client,
+) -> None:  # type: ignore[no-untyped-def]
+    http, _ = client
+
+    core = await http.put("/content/preferences/materials/lesson-note", json={"enabled": False})
+    assert (core.status_code, core.json()["detail"]) == (422, "material_is_always_on")
+
+    replay = await http.put("/content/preferences/replay", json={"enabled": True})
+    assert replay.json()["replay_runs"] is True
