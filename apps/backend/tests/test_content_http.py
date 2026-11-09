@@ -521,19 +521,22 @@ async def test_only_a_researcher_changes_the_default_generator_and_never_a_nativ
 async def test_a_teacher_switches_an_optional_material_off_and_on_for_themselves(  # type: ignore[no-untyped-def]
     client, monkeypatch
 ) -> None:
-    from app.domains.content.api import preference_routes
+    from app.domains.content.domain import preferences
 
-    monkeypatch.setattr(preference_routes, "OPTIONAL_TYPES", frozenset({"class-test"}))
+    monkeypatch.setattr(
+        preferences, "CORE_TYPES", frozenset({"lesson-plan", "lesson-note", "revision-note"})
+    )
     http, caller = client
 
     shown = await http.get("/content/preferences")
-    assert shown.json() == {
-        "materials": [{"type": "class-test", "label": "Class test", "enabled": True}],
-        "replay_runs": False,
+    assert {m["type"]: m["enabled"] for m in shown.json()["materials"]} == {
+        "class-test": True,
+        "exam-questions": True,
     }
+    assert shown.json()["replay_runs"] is False
 
     off = await http.put("/content/preferences/materials/class-test", json={"enabled": False})
-    assert off.json()["materials"][0]["enabled"] is False
+    assert {m["type"]: m["enabled"] for m in off.json()["materials"]}["class-test"] is False
     assert "class-test" not in {t["type"] for t in (await http.get("/content/types")).json()}
     refused = await http.post("/content", json={"plan_version_id": PLAN, "type": "class-test"})
     assert (refused.status_code, refused.json()["detail"]) == (409, "material_is_switched_off")
@@ -543,7 +546,7 @@ async def test_a_teacher_switches_an_optional_material_off_and_on_for_themselves
 
     caller.actor = _actor(TEACHER, "teacher")
     on = await http.put("/content/preferences/materials/class-test", json={"enabled": True})
-    assert on.json()["materials"][0]["enabled"] is True
+    assert {m["type"]: m["enabled"] for m in on.json()["materials"]}["class-test"] is True
     assert "class-test" in {t["type"] for t in (await http.get("/content/types")).json()}
 
 
@@ -558,3 +561,36 @@ async def test_a_core_material_cannot_be_switched_off_and_replay_is_a_switch_of_
 
     replay = await http.put("/content/preferences/replay", json={"enabled": True})
     assert replay.json()["replay_runs"] is True
+
+
+@pytest.mark.asyncio
+async def test_a_teacher_adds_a_plugin_from_the_library_and_it_becomes_a_material_they_can_turn_off(  # type: ignore[no-untyped-def]
+    client,
+) -> None:
+    http, _ = client
+
+    before = {
+        p["folder"]: p["installed"] for p in (await http.get("/content/plugins/library")).json()
+    }
+    assert before["flashcards"] is False
+    assert "flashcards" not in {t["type"] for t in (await http.get("/content/types")).json()}
+
+    added = await http.post("/content/plugins/library/flashcards")
+    assert added.status_code == 201, added.text
+    assert [p["type"] for p in added.json()] == ["flashcards"]
+
+    after = {
+        p["folder"]: p["installed"] for p in (await http.get("/content/plugins/library")).json()
+    }
+    assert after["flashcards"] is True
+    assert "flashcards" in {t["type"] for t in (await http.get("/content/types")).json()}
+    shown = {
+        m["type"]: m["enabled"]
+        for m in (await http.get("/content/preferences")).json()["materials"]
+    }
+    assert shown["flashcards"] is True
+
+    missing = await http.post("/content/plugins/library/nothing-here")
+    assert (missing.status_code, missing.json()["detail"]) == (404, "plugin_not_in_the_library")
+    outside = await http.post("/content/plugins/library/..%2Fplugins%2Fclass-test")
+    assert outside.status_code in (404, 422)

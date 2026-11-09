@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
-from app.domains.content.domain.preferences import OPTIONAL_TYPES
+from app.domains.content.domain.preferences import is_optional
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.teacher_preferences import TeacherPreferences
 from app.shared.auth import Actor
@@ -34,14 +34,18 @@ class Switch(StrictRequest):
 
 async def _read(db: AsyncSession, actor: Actor) -> PreferencesResponse:
     hidden = await TeacherPreferences().hidden(db, actor.auth_id)
-    types = await build_content_catalogue().types(db)
+    catalogue = build_content_catalogue()
+    optional = [
+        definition
+        for definition, _ in await catalogue.types(db)
+        if is_optional(definition, retired=await catalogue.retired(db, definition.slug))
+    ]
     return PreferencesResponse(
         materials=[
             OptionalMaterial(
                 type=definition.slug, label=definition.label, enabled=definition.slug not in hidden
             )
-            for definition, _ in types
-            if definition.slug in OPTIONAL_TYPES
+            for definition in optional
         ],
         replay_runs=await TeacherPreferences().replays(db, actor.auth_id),
     )
@@ -64,7 +68,7 @@ async def switch_material(
     db: AsyncSession = Depends(get_db),
 ) -> PreferencesResponse:
     """Turn an optional material on or off for this teacher. The core materials stay on."""
-    if type not in OPTIONAL_TYPES:
+    if type not in {material.type for material in (await _read(db, actor)).materials}:
         raise HTTPException(status_code=422, detail="material_is_always_on")
     await TeacherPreferences().set_material(db, actor.auth_id, type, body.enabled)
     await db.commit()

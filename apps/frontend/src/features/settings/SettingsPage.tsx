@@ -1,39 +1,8 @@
-import { usePreferences } from "./usePreferences";
+import type { ReactNode } from "react";
 
-function Switch({
-  label,
-  checked,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  disabled: boolean;
-  onChange: (next: boolean) => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={`relative h-6 w-11 shrink-0 border transition-colors disabled:opacity-60 ${
-        checked
-          ? "border-(--ink) bg-(--ink)"
-          : "border-(--line-2) bg-(--sunken)"
-      }`}
-    >
-      <span
-        aria-hidden="true"
-        className={`absolute top-0.5 size-4.5 bg-white shadow-sm transition-all ${
-          checked ? "left-5.5" : "left-0.5 bg-(--ink-2)"
-        }`}
-      />
-    </button>
-  );
-}
+import { Button } from "@/shared/components/ui/Button";
+
+import { usePreferences } from "./usePreferences";
 
 function Row({
   title,
@@ -42,7 +11,7 @@ function Row({
 }: {
   title: string;
   detail: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <li className="flex items-center gap-4 border-t border-(--line) px-4 py-3 first:border-t-0">
@@ -55,16 +24,27 @@ function Row({
   );
 }
 
-/** What the signed-in teacher has switched: the optional materials, and the demonstration setting. */
+const Heading = ({ children }: { children: ReactNode }) => (
+  <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-(--faint)">
+    {children}
+  </h2>
+);
+
+/** What the signed-in teacher has switched, and the plugins they can add. */
 export function SettingsPage() {
   const {
     preferences,
+    library,
     isLoading,
     isError,
     switchMaterial,
     switchReplay,
+    addPlugin,
+    adding,
+    addFailed,
     isSaving,
   } = usePreferences();
+  const toAdd = library.filter((plugin) => !plugin.installed);
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-8 py-6">
@@ -83,12 +63,10 @@ export function SettingsPage() {
       {preferences ? (
         <>
           <section aria-label="Plugins" className="flex flex-col gap-2">
-            <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-(--faint)">
-              Plugins
-            </h2>
+            <Heading>Plugins</Heading>
             <p className="text-sm text-(--ink-2)">
               Each plugin adds a material to your lessons. The lesson plan,
-              lesson note, revision note and class test are always on.
+              lesson note, revision note and class test are always there.
             </p>
             <ul className="border border-(--line) bg-(--surface)">
               {preferences.materials.map((material) => (
@@ -97,38 +75,86 @@ export function SettingsPage() {
                   title={material.label}
                   detail={
                     material.enabled
-                      ? "On. It is offered on your lessons."
-                      : "Off. It is not offered on your lessons."
+                      ? "On: offered on your lessons"
+                      : "Off: not offered on your lessons"
                   }
                 >
-                  <Switch
-                    label={material.label}
-                    checked={material.enabled}
+                  <Button
+                    size="sm"
+                    variant="secondary"
                     disabled={isSaving}
-                    onChange={(enabled) =>
-                      switchMaterial({ type: material.type, enabled })
+                    aria-label={`${material.enabled ? "Turn off" : "Turn on"} ${material.label}`}
+                    onClick={() =>
+                      switchMaterial({
+                        type: material.type,
+                        enabled: !material.enabled,
+                      })
                     }
-                  />
+                  >
+                    {material.enabled ? "Turn off" : "Turn on"}
+                  </Button>
                 </Row>
               ))}
             </ul>
           </section>
 
+          <section
+            aria-label="Available to add"
+            className="flex flex-col gap-2"
+          >
+            <Heading>Available to add</Heading>
+            {toAdd.length === 0 ? (
+              <p className="text-sm text-(--ink-2)">
+                Every plugin on hand is added.
+              </p>
+            ) : (
+              <ul className="border border-(--line) bg-(--surface)">
+                {toAdd.map((plugin) => (
+                  <Row
+                    key={plugin.folder}
+                    title={plugin.adds.join(", ") || plugin.folder}
+                    detail={plugin.description || `Version ${plugin.version}`}
+                  >
+                    <Button
+                      size="sm"
+                      isLoading={adding === plugin.folder}
+                      disabled={adding !== null}
+                      aria-label={`Add ${plugin.adds.join(", ") || plugin.folder}`}
+                      onClick={() => addPlugin(plugin.folder)}
+                    >
+                      Add
+                    </Button>
+                  </Row>
+                ))}
+              </ul>
+            )}
+            {addFailed ? (
+              <p className="text-sm text-(--danger)">
+                The plugin could not be added.
+              </p>
+            ) : null}
+          </section>
+
           <section aria-label="Demonstration" className="flex flex-col gap-2">
-            <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-(--faint)">
-              Demonstration
-            </h2>
+            <Heading>Demonstration</Heading>
             <ul className="border border-(--line) bg-(--surface)">
               <Row
                 title="Play back recorded runs"
-                detail="Making a material plays back an earlier run of the agent, steps and all, instead of writing it new. Nothing is generated."
+                detail={
+                  preferences.replay_runs
+                    ? "On: making a material plays back an earlier run of the agent, steps and all. Nothing is generated."
+                    : "Off: making a material has the agent write it new."
+                }
               >
-                <Switch
-                  label="Play back recorded runs"
-                  checked={preferences.replay_runs}
+                <Button
+                  size="sm"
+                  variant="secondary"
                   disabled={isSaving}
-                  onChange={switchReplay}
-                />
+                  aria-label={`${preferences.replay_runs ? "Turn off" : "Turn on"} playing back recorded runs`}
+                  onClick={() => switchReplay(!preferences.replay_runs)}
+                >
+                  {preferences.replay_runs ? "Turn off" : "Turn on"}
+                </Button>
               </Row>
             </ul>
           </section>
