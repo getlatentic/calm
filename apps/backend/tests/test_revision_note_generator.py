@@ -19,11 +19,14 @@ from app.domains.artefacts.types.post_class_review_pack.application.manifest_ada
     review_pack_manifest_to_sections,
 )
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
+from app.domains.content.application.errors import ContentError
+from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.domain.types import BuiltIn, Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
+from app.domains.content.infrastructure.wiring import build_content_service
 from app.domains.content.plugins.reader import folder_digest
 from app.domains.content_engine.infrastructure.engine import (
     EngineIncompleteError,
@@ -228,3 +231,26 @@ async def test_a_lesson_whose_class_note_was_rejected_takes_a_new_one(db: AsyncS
     )
 
     assert second.saved_as != first.saved_as
+
+
+@pytest.mark.asyncio
+async def test_the_app_can_ask_for_a_revision_note_grounded_in_the_lesson_note_from_the_engine(
+    db: AsyncSession,
+) -> None:
+    await _installed(db)
+    service = build_content_service()
+
+    async def ask(sources: str | None) -> None:
+        await service.check_generation(
+            db,
+            plan_version_id=PLAN,
+            type=NOTE,
+            level=Level.CLASS,
+            choices=GenerationChoices(sources=sources),
+        )
+
+    await ask(None)
+    await ask("lesson-note")
+    with pytest.raises(ContentError) as refused:
+        await ask("textbook")
+    assert refused.value.detail == "sources_apply_to_the_pipeline_only"
