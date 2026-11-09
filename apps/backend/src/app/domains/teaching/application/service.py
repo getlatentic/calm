@@ -1,14 +1,28 @@
 from __future__ import annotations
 
+import uuid
 from typing import cast
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.teaching.application.sequence_service import TeachingSequenceApplicationError
 from app.domains.teaching.domain import canonical_term_sort_key
+from app.domains.teaching.domain.class_test_outcome import objective_outcomes, outcome_of
+from app.domains.teaching.infrastructure.class_test_repository import ClassTestRepository
 from app.domains.teaching.infrastructure.repository import TeachingRepository
-from app.domains.teaching.schemas import TeachingWorkspaceResponse
+from app.domains.teaching.schemas import (
+    ClassLearnerResponse,
+    ClassLearnersResponse,
+    LastClassTestResponse,
+    LearnerObjectiveResponse,
+    LearnerResultsResponse,
+    LearnerTestResponse,
+    TeachingWorkspaceResponse,
+)
 from app.domains.users.application import UserApplicationService
 from app.shared.json_types import JsonObject
+
+_WEAKEST_FIRST = ("remediate", "reinforce", "extend")
 
 
 class TeachingWorkspaceApplicationService:
@@ -16,9 +30,11 @@ class TeachingWorkspaceApplicationService:
         self,
         users: UserApplicationService | None = None,
         repository: TeachingRepository | None = None,
+        class_tests: ClassTestRepository | None = None,
     ) -> None:
         self.users = users or UserApplicationService()
         self.repository = repository or TeachingRepository()
+        self.class_tests = class_tests or ClassTestRepository()
 
     async def list_workspaces(
         self,
@@ -91,6 +107,78 @@ class TeachingWorkspaceApplicationService:
                 canonical_term_sort_key(workspace.term),
                 workspace.name,
             ),
+        )
+
+    async def class_learners(
+        self, *, db: AsyncSession, workspace_id: uuid.UUID
+    ) -> ClassLearnersResponse:
+        """Each learner of the workspace's class with how they did on their latest class test."""
+        rows = await self.class_tests.learners_with_latest_test(db, workspace_id)
+        if rows is None:
+            raise TeachingSequenceApplicationError(404, "workspace_not_found")
+        learners: list[ClassLearnerResponse] = []
+        for row in rows:
+            outcome = (
+                outcome_of(row.student_id, row.latest_test.results) if row.latest_test else None
+            )
+            last_test = (
+                LastClassTestResponse(
+                    lesson_title=row.latest_test.lesson_title,
+                    band=outcome.band,
+                    correct=outcome.correct,
+                    out_of=outcome.out_of,
+                    taken_at=row.latest_test.taken_at,
+                )
+                if row.latest_test and outcome
+                else None
+            )
+            learners.append(
+                ClassLearnerResponse(
+                    student_id=row.student_id, full_name=row.full_name, last_test=last_test
+                )
+            )
+        return ClassLearnersResponse(learners=learners)
+
+    async def learner_results(
+        self, *, db: AsyncSession, workspace_id: uuid.UUID, student_id: str
+    ) -> LearnerResultsResponse:
+        """One learner's class tests for the workspace's subject, and how they did per objective."""
+        found = await self.class_tests.results_for_learner(db, workspace_id, student_id)
+        if found is None:
+            raise TeachingSequenceApplicationError(404, "learner_not_in_workspace_class")
+        tests: list[LearnerTestResponse] = []
+        objectives: list[LearnerObjectiveResponse] = []
+        for test in found.tests:
+            outcome = outcome_of(student_id, test.results)
+            if outcome is None:
+                continue
+            tests.append(
+                LearnerTestResponse(
+                    lesson_period_id=test.lesson_period_id,
+                    lesson_title=test.lesson_title,
+                    band=outcome.band,
+                    correct=outcome.correct,
+                    out_of=outcome.out_of,
+                    taken_at=test.taken_at,
+                )
+            )
+            for objective in objective_outcomes(student_id, test.results):
+                text = found.objective_texts.get(
+                    (test.plan_version_id, objective.lesson_objective_id)
+                )
+                objectives.append(
+                    LearnerObjectiveResponse(
+                        objective_text=text or objective.lesson_objective_id,
+                        lesson_period_id=test.lesson_period_id,
+                        lesson_title=test.lesson_title,
+                        band=objective.band,
+                        correct=objective.correct,
+                        out_of=objective.out_of,
+                    )
+                )
+        objectives.sort(key=lambda objective: _WEAKEST_FIRST.index(objective.band))
+        return LearnerResultsResponse(
+            student_id=student_id, full_name=found.full_name, tests=tests, objectives=objectives
         )
 
 
