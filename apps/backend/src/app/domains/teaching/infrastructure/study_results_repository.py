@@ -19,6 +19,8 @@ from app.domains.assessments.models import (
     StudyClassworkQuestion,
     StudyClassworkScript,
 )
+from app.domains.assessments.onbehalf_schemas import MarkedWork
+from app.domains.experiments.infrastructure.models import Experiment
 from app.domains.learners.models.learner import LearnerProfile
 from app.domains.teaching.domain.study_results import MarkedAnswer, MarkedScript
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork, TeacherWorkspace
@@ -33,7 +35,11 @@ class StudySource:
 
 class StudyResultsRepository:
     async def sources(self, db: AsyncSession) -> list[StudySource]:
-        """Every lesson of the evaluation that has marked scripts, with how many learners."""
+        """The evaluation's own lessons with marked scripts, with how many learners.
+
+        A lesson is the evaluation's when one of its experiments was run on that plan version, so
+        a lesson the marks were only copied onto is not listed.
+        """
         rows = (
             await db.execute(
                 select(
@@ -43,6 +49,7 @@ class StudyResultsRepository:
                 )
                 .join(PlanVersion, PlanVersion.version_id == StudyClassworkScript.plan_version_id)
                 .join(LessonPlan, LessonPlan.plan_id == PlanVersion.plan_id)
+                .where(StudyClassworkScript.plan_version_id.in_(select(Experiment.plan_version_id)))
                 .group_by(StudyClassworkScript.plan_version_id, LessonPlan.title)
                 .order_by(StudyClassworkScript.plan_version_id)
             )
@@ -146,6 +153,56 @@ class StudyResultsRepository:
         return [
             MarkedScript(student_id, name, total, by_script.get(script_id, []))
             for script_id, student_id, name, total in rows
+        ]
+
+    async def marked_work(
+        self, db: AsyncSession, plan_version_id: str, student_id: str
+    ) -> list[MarkedWork]:
+        """One learner's marked classwork for the plan version, question by question."""
+        questions = {
+            n: (objective, text, answer)
+            for n, objective, text, answer in (
+                await db.execute(
+                    select(
+                        StudyClassworkQuestion.question_n,
+                        StudyClassworkQuestion.lesson_objective_id,
+                        StudyClassworkQuestion.text,
+                        StudyClassworkQuestion.answer,
+                    ).where(StudyClassworkQuestion.plan_version_id == plan_version_id)
+                )
+            ).all()
+        }
+        rows = (
+            await db.execute(
+                select(
+                    StudyClassworkAnswer.question_n,
+                    StudyClassworkAnswer.mark,
+                    StudyClassworkAnswer.working,
+                    StudyClassworkAnswer.misconception_code,
+                    StudyClassworkAnswer.misconception_why,
+                )
+                .join(
+                    StudyClassworkScript, StudyClassworkScript.id == StudyClassworkAnswer.script_id
+                )
+                .where(
+                    StudyClassworkScript.plan_version_id == plan_version_id,
+                    StudyClassworkScript.student_id == student_id,
+                )
+                .order_by(StudyClassworkAnswer.question_n)
+            )
+        ).all()
+        return [
+            MarkedWork(
+                lesson_objective_id=questions[n][0],
+                question=questions[n][1],
+                model_answer=questions[n][2] or "",
+                mark=mark,
+                working=working or "",
+                misconception_code=code,
+                misconception_why=why,
+            )
+            for n, mark, working, code, why in rows
+            if n in questions
         ]
 
     async def objective_ids(self, db: AsyncSession, plan_version_id: str) -> set[str]:

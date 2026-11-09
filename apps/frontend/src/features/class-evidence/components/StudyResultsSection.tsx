@@ -10,6 +10,7 @@ import {
   useStudySources,
 } from "../hooks/useStudyResults";
 import { importErrorText } from "../lib/importErrors";
+import { StandInsPanel } from "./StandInsPanel";
 
 const learnerCount = (n: number): string =>
   `${n} ${n === 1 ? "learner" : "learners"}`;
@@ -38,10 +39,10 @@ function ResultRow({ learner }: { learner: StudyLearnerResult }) {
 }
 
 function ImportPanel({ lessonPeriodId }: { lessonPeriodId: string }) {
-  const sources = useStudySources(true);
+  const sources = useStudySources(lessonPeriodId, true);
   const importResults = useImportStudyResults(lessonPeriodId);
   const [chosen, setChosen] = useState("");
-  const list: StudySource[] = sources.data ?? [];
+  const list: StudySource[] = (sources.data ?? []).filter((source) => source.fits);
   const selected = chosen || list[0]?.plan_version_id || "";
 
   return (
@@ -86,7 +87,7 @@ function ImportPanel({ lessonPeriodId }: { lessonPeriodId: string }) {
         </div>
       ) : sources.isLoading ? null : (
         <p className="text-sm text-(--ink-2)">
-          The evaluation has no marked classwork to bring in.
+          None of the evaluation's lessons has the objectives of this lesson's plan. Reuse the plan of one of them first.
         </p>
       )}
       {importResults.isError ? (
@@ -102,9 +103,11 @@ function ImportPanel({ lessonPeriodId }: { lessonPeriodId: string }) {
 export function StudyResultsSection({
   lessonPeriodId,
   planApproved,
+  classLearners,
 }: {
   lessonPeriodId: string;
   planApproved: boolean;
+  classLearners: { student_id: string; full_name: string; answered: boolean }[];
 }) {
   const results = useStudyResults(lessonPeriodId);
   const imported = results.data?.imported ?? false;
@@ -121,11 +124,18 @@ export function StudyResultsSection({
         Class results from the evaluation
       </h2>
       {imported ? (
-        <ul className="border border-(--line) bg-(--surface)">
-          {results.data?.learners.map((learner) => (
-            <ResultRow key={learner.student_id} learner={learner} />
-          ))}
-        </ul>
+        <>
+          <ul className="border border-(--line) bg-(--surface)">
+            {results.data?.learners.map((learner) => (
+              <ResultRow key={learner.student_id} learner={learner} />
+            ))}
+          </ul>
+          <StandInsPanel
+            lessonPeriodId={lessonPeriodId}
+            classLearners={classLearners}
+            studyLearners={results.data?.learners ?? []}
+          />
+        </>
       ) : (
         <ImportPanel lessonPeriodId={lessonPeriodId} />
       )}

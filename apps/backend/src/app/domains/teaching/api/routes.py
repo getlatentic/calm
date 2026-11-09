@@ -18,6 +18,8 @@ from app.domains.teaching.schemas import (
     ClassLearnersResponse,
     LearnerResultsResponse,
     LessonReviewsResponse,
+    StandInRequest,
+    StandInResponse,
     StudyResultsRequest,
     StudyResultsResponse,
     StudySourceResponse,
@@ -70,11 +72,15 @@ async def lesson_reviews(
 
 @router.get("/study-results/sources", response_model=list[StudySourceResponse])
 async def study_result_sources(
+    lesson_period_id: uuid.UUID | None = None,
     _actor: Actor = Depends(requires(obj="content:*", act="read")),
     db: AsyncSession = Depends(get_db),
 ) -> list[StudySourceResponse]:
-    """The evaluation's lessons whose marked classwork can be imported onto a lesson."""
-    return await StudyResultsService().sources(db)
+    """The evaluation's lessons whose marked classwork can be imported onto a lesson.
+
+    With a lesson, those whose objectives its approved plan has come first and say so.
+    """
+    return await StudyResultsService().sources(db, lesson_period_id)
 
 
 @router.get(
@@ -112,6 +118,30 @@ async def import_study_results(
     try:
         return await StudyResultsService().import_results(
             db, workspace_id, lesson_period_id, body.from_plan_version_id
+        )
+    except TeachingSequenceApplicationError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.detail) from error
+
+
+@router.post(
+    "/workspaces/{workspace_id}/lessons/{lesson_period_id}/study-results/stand-ins",
+    response_model=StandInResponse,
+    status_code=201,
+)
+async def stand_in_for_learners(
+    workspace_id: uuid.UUID,
+    lesson_period_id: uuid.UUID,
+    body: StandInRequest,
+    actor: Actor = Depends(get_actor),
+    db: AsyncSession = Depends(get_db),
+) -> StandInResponse:
+    """Make class learners' results from study learners' marks, so their notes are made."""
+    await enforce(
+        actor, obj="submission:*", act="enter_on_behalf", db=db, dom=f"workspace|{workspace_id}"
+    )
+    try:
+        return await StudyResultsService().stand_in(
+            db, workspace_id, lesson_period_id, body.pairs, actor.display_name
         )
     except TeachingSequenceApplicationError as error:
         raise HTTPException(status_code=error.status_code, detail=error.detail) from error

@@ -6,10 +6,15 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.assessments.application.onbehalf_service import OnBehalfResponseService
+from app.domains.assessments.application.service import AssessmentApplicationError
+from app.domains.assessments.onbehalf_schemas import OnBehalfResponseRequest
 from app.domains.teaching.application.sequence_service import TeachingSequenceApplicationError
 from app.domains.teaching.domain.study_results import learner_results
 from app.domains.teaching.infrastructure.study_results_repository import StudyResultsRepository
 from app.domains.teaching.schemas import (
+    StandInPairRequest,
+    StandInResponse,
     StudyLearnerResultResponse,
     StudyObjectiveResultResponse,
     StudyResultsResponse,
@@ -21,15 +26,28 @@ class StudyResultsService:
     def __init__(self, repository: StudyResultsRepository | None = None) -> None:
         self._repository = repository or StudyResultsRepository()
 
-    async def sources(self, db: AsyncSession) -> list[StudySourceResponse]:
-        return [
-            StudySourceResponse(
-                plan_version_id=source.plan_version_id,
-                lesson_title=source.lesson_title,
-                learners=source.learners,
+    async def sources(
+        self, db: AsyncSession, lesson_period_id: uuid.UUID | None = None
+    ) -> list[StudySourceResponse]:
+        """The evaluation's lessons, those that fit the lesson's approved plan first."""
+        target = (
+            await self._repository.approved_version_of(db, lesson_period_id)
+            if lesson_period_id is not None
+            else None
+        )
+        have = await self._repository.objective_ids(db, target) if target else None
+        found = []
+        for source in await self._repository.sources(db):
+            marked = await self._repository.question_objectives(db, source.plan_version_id)
+            found.append(
+                StudySourceResponse(
+                    plan_version_id=source.plan_version_id,
+                    lesson_title=source.lesson_title,
+                    learners=source.learners,
+                    fits=have is None or marked <= have,
+                )
             )
-            for source in await self._repository.sources(db)
-        ]
+        return sorted(found, key=lambda source: not source.fits)
 
     async def results(
         self, db: AsyncSession, workspace_id: uuid.UUID, lesson_period_id: uuid.UUID
@@ -96,6 +114,45 @@ class StudyResultsService:
         await self._repository.copy(db, from_plan_version_id, target)
         await db.commit()
         return await self.results(db, workspace_id, lesson_period_id)
+
+    async def stand_in(
+        self,
+        db: AsyncSession,
+        workspace_id: uuid.UUID,
+        lesson_period_id: uuid.UUID,
+        pairs: list[StandInPairRequest],
+        entered_by: str | None,
+    ) -> StandInResponse:
+        """Give each class learner the marks of a study learner as their own results.
+
+        The marks are entered for the learner as a teacher enters a learner's classwork, so the
+        learner's note is queued and made as any other. The results must be imported first.
+        """
+        await self._in_workspace(db, workspace_id, lesson_period_id)
+        target = await self._repository.approved_version_of(db, lesson_period_id)
+        if target is None:
+            raise TeachingSequenceApplicationError(409, "approve_the_plan_first")
+        if not await self._repository.has_scripts(db, target):
+            raise TeachingSequenceApplicationError(409, "import_the_class_results_first")
+        entries = []
+        for pair in pairs:
+            work = await self._repository.marked_work(db, target, pair.study_student_id)
+            if all(entry.mark == "unmarked" for entry in work):
+                raise TeachingSequenceApplicationError(
+                    422, f"nothing_marked:{pair.study_student_id}"
+                )
+            entries.append((pair, work))
+        for pair, work in entries:
+            try:
+                await OnBehalfResponseService().enter(
+                    db=db,
+                    plan_version_id=target,
+                    request=OnBehalfResponseRequest(student_id=pair.student_id, marked_work=work),
+                    entered_by=entered_by,
+                )
+            except AssessmentApplicationError as error:
+                raise TeachingSequenceApplicationError(error.status_code, error.detail) from error
+        return StandInResponse(made=pairs)
 
     async def _in_workspace(
         self, db: AsyncSession, workspace_id: uuid.UUID, lesson_period_id: uuid.UUID

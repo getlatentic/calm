@@ -156,6 +156,8 @@ class StudySourceResponse(BaseModel):
     plan_version_id: str
     lesson_title: str
     learners: int
+    #: Whether the lesson's approved plan has every objective the marks were written against.
+    fits: bool = True
 
 
 class StudyObjectiveResultResponse(BaseModel):
@@ -187,3 +189,20 @@ class StudyResultsResponse(BaseModel):
 
     imported: bool
     learners: list[StudyLearnerResultResponse]
+
+
+class StandInPairRequest(StrictRequest):
+    """A class learner who takes the marks of one learner of the study."""
+
+    student_id: str = Field(..., min_length=1)
+    study_student_id: str = Field(..., min_length=1)
+
+
+class StandInRequest(StrictRequest):
+    pairs: list[StandInPairRequest] = Field(..., min_length=1, max_length=12)
+
+
+class StandInResponse(BaseModel):
+    """The class learners whose results were made from study marks, so their notes are queued."""
+
+    made: list[StandInPairRequest]
