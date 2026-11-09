@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.lesson_note.infrastructure.repository import SqlAlchemyLessonNotes
@@ -124,3 +125,25 @@ async def _id_of(db: AsyncSession, version_id: str):  # type: ignore[no-untyped-
     return (
         await db.execute(select(PlanVersion.id).where(PlanVersion.version_id == version_id))
     ).scalar_one()
+
+
+async def test_a_note_may_leave_out_the_plans_evaluation_step(db: AsyncSession) -> None:
+    await _lesson_with_a_second_plan(db, covers_every_step=False)
+    plan = await db.get(PlanVersion, await _plan_row(db, NEW_PLAN))
+    assert plan is not None
+    steps = [dict(step) for step in plan.session_plan["steps"]]
+    steps[1]["step_kind"] = "evaluation"
+    plan.session_plan = {**plan.session_plan, "steps": steps}
+    await db.flush()
+
+    copied = await _reuse()(db, source_id=SOURCE, plan_version_id=NEW_PLAN)
+
+    stored = await SqlAlchemyLessonNotes().get(db, copied)
+    assert stored is not None
+    assert [s["step_id"] for s in stored.manifest["sections"]] == ["s1"]
+
+
+async def _plan_row(db: AsyncSession, version_id: str):  # type: ignore[no-untyped-def]
+    row = await db.scalar(select(PlanVersion.id).where(PlanVersion.version_id == version_id))
+    assert row is not None
+    return row

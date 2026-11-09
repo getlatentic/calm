@@ -36,15 +36,19 @@ class StudyResultsService:
             else None
         )
         have = await self._repository.objective_ids(db, target) if target else None
+        steps = await self._repository.plan_step_ids(db, target) if target else set()
         found = []
         for source in await self._repository.sources(db):
             marked = await self._repository.question_objectives(db, source.plan_version_id)
+            note = await self._repository.approved_note(db, source.plan_version_id)
             found.append(
                 StudySourceResponse(
                     plan_version_id=source.plan_version_id,
                     lesson_title=source.lesson_title,
                     learners=source.learners,
                     fits=have is None or marked <= have,
+                    lesson_note_id=note[0] if note else None,
+                    note_fits=bool(note and steps and steps <= note[1]),
                 )
             )
         return sorted(found, key=lambda source: not source.fits)
@@ -153,6 +157,10 @@ class StudyResultsService:
             except AssessmentApplicationError as error:
                 raise TeachingSequenceApplicationError(error.status_code, error.detail) from error
         return StandInResponse(made=pairs)
+
+    async def is_evaluation_lesson(self, db: AsyncSession, plan_version_id: str) -> bool:
+        """Whether the plan version is one of the evaluation's own lessons."""
+        return await self._repository.is_evaluation_version(db, plan_version_id)
 
     async def _in_workspace(
         self, db: AsyncSession, workspace_id: uuid.UUID, lesson_period_id: uuid.UUID

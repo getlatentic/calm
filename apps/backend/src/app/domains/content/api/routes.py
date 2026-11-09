@@ -50,6 +50,7 @@ from app.domains.content.progress import generation_channel
 from app.domains.content_engine.infrastructure.draft_runs import draft_runs, run_parts
 from app.domains.content_engine.infrastructure.progress_lines import data_of, lines_after
 from app.domains.jobs.api.schemas import JobAccepted
+from app.domains.teaching.application.study_results_service import StudyResultsService
 from app.infra import progress
 from app.infra.jobs.kinds import GENERATE_CONTENT
 from app.infra.jobs.queue import JobQueue
@@ -316,6 +317,17 @@ class ReusedNote(BaseModel):
     content_id: str
 
 
+async def _assert_can_copy_note_from(actor: Actor, db: AsyncSession, content_id: str) -> None:
+    """A note is copied from a class the teacher teaches or from an evaluation lesson."""
+    try:
+        record = await build_content_service().record(db, content_id)
+    except ContentError as error:
+        _raise(error)
+    if await StudyResultsService().is_evaluation_lesson(db, record.plan_version_id):
+        return
+    await _assert_owns(actor, db, record.plan_version_id)
+
+
 @router.post("/reuse-note", response_model=ReusedNote, status_code=201)
 async def reuse_lesson_note(
     body: ReuseNoteRequest,
@@ -324,7 +336,7 @@ async def reuse_lesson_note(
 ) -> ReusedNote:
     """Copy a lesson note onto a plan with the same steps. It waits for the teacher's review."""
     await _assert_owns(actor, db, body.plan_version_id)
-    await owned_record(actor, db, body.source_content_id)
+    await _assert_can_copy_note_from(actor, db, body.source_content_id)
     try:
         content_id = await build_note_reuse()(
             db, source_id=body.source_content_id, plan_version_id=body.plan_version_id

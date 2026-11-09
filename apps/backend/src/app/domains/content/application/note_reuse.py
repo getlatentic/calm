@@ -2,7 +2,8 @@
 
 The note is copied, section by section, in the order of this plan's steps. It is a new pending
 note, so the teacher reads it through and approves it as any note. It can be copied only where the
-plan has the same steps as the note, which is where the plan itself was reused.
+plan has the same steps as the note, which is where the plan itself was reused. The note may
+leave out the plan's evaluation step, which has nothing to teach.
 """
 
 from __future__ import annotations
@@ -15,6 +16,9 @@ from app.domains.content.application.errors import ContentError
 from app.domains.content.application.records import ContentRecords
 from app.shared.concluded import ConcludedLessonError
 from app.shared.json_types import JsonObject
+
+#: The kind of a plan step that has no teaching content, so a note may have no section for it.
+EVALUATION = "evaluation"
 
 #: What a copy keeps of the source's record of how it was made: its specification, which says
 #: what the note is, and nothing about the run that wrote it.
@@ -36,12 +40,20 @@ class NoteReuse:
             raise ContentError(404, "plan_version_not_found")
         await self._refuse(db, plan_version_id)
         sections = _sections_of(source.manifest)
-        missing = [step.step_id for step in plan.steps if step.step_id not in sections]
+        missing = [
+            step.step_id
+            for step in plan.steps
+            if step.step_id not in sections and step.step_kind != EVALUATION
+        ]
         if missing:
             raise ContentError(422, f"the_note_has_no_section_for:{','.join(missing)}")
         copy = LessonNote(
             plan_version_id=plan_version_id,
-            sections=[NoteSection(step_id=s.step_id, body=sections[s.step_id]) for s in plan.steps],
+            sections=[
+                NoteSection(step_id=s.step_id, body=sections[s.step_id])
+                for s in plan.steps
+                if s.step_id in sections
+            ],
         )
         refs: JsonObject = {
             key: value for key, value in (source.artefact_refs or {}).items() if key in _KEPT

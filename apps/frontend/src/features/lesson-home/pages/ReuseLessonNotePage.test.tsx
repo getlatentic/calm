@@ -28,6 +28,16 @@ vi.mock("../hooks/useLessonHome", () => ({
 vi.mock("@/features/content/hooks/useContent", () => ({
   useLessonContent: () => ({ data: state.notes }),
 }));
+vi.mock("@/features/class-evidence/hooks/useStudyResults", () => ({
+  useStudySources: () => ({
+    isLoading: false,
+    data: [
+      { plan_version_id: "V-1", lesson_title: "Algebra", lesson_note_id: "AT-STUDY", note_fits: true },
+      { plan_version_id: "V-2", lesson_title: "Shapes", lesson_note_id: "AT-SHAPES", note_fits: false },
+      { plan_version_id: "V-3", lesson_title: "Statistics", lesson_note_id: null, note_fits: false },
+    ],
+  }),
+}));
 vi.mock("@/features/content/api/reuseNote", () => ({
   reuseLessonNote: (...args: unknown[]) => state.reuse(...args),
 }));
@@ -100,4 +110,20 @@ it("says when the chosen lesson has no note", () => {
   fireEvent.click(screen.getByRole("button", { name: "Pick a lesson" }));
 
   expect(screen.getByText("That lesson has no lesson note yet.")).toBeTruthy();
+});
+
+it("copies the evaluation's lesson note, offering only the lessons that have one", async () => {
+  state.reuse.mockResolvedValue({ content_id: "AT-COPY" });
+  open();
+
+  fireEvent.click(screen.getByRole("button", { name: /The evaluation's lesson note/ }));
+
+  expect(screen.getByText("Algebra")).toBeTruthy();
+  expect(screen.queryByText("Statistics")).toBeNull();
+  expect((screen.getByRole("radio", { name: /Shapes/ }) as HTMLInputElement).disabled).toBe(true);
+
+  fireEvent.click(screen.getByRole("radio", { name: /Algebra/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Use this note" }));
+
+  await waitFor(() => expect(state.reuse).toHaveBeenCalledWith("AT-STUDY", "LPV-NEW"));
 });

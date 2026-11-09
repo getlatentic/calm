@@ -13,6 +13,7 @@ from app.domains.teaching.application import (
     TeachingSequenceApplicationError,
     TeachingWorkspaceApplicationService,
 )
+from app.domains.teaching.application.lesson_start_over import LessonStartOver
 from app.domains.teaching.application.study_results_service import StudyResultsService
 from app.domains.teaching.schemas import (
     ClassLearnersResponse,
@@ -20,6 +21,7 @@ from app.domains.teaching.schemas import (
     LessonReviewsResponse,
     StandInRequest,
     StandInResponse,
+    StartOverResponse,
     StudyResultsRequest,
     StudyResultsResponse,
     StudySourceResponse,
@@ -145,6 +147,48 @@ async def stand_in_for_learners(
         )
     except TeachingSequenceApplicationError as error:
         raise HTTPException(status_code=error.status_code, detail=error.detail) from error
+
+
+@router.get(
+    "/workspaces/{workspace_id}/lessons/{lesson_period_id}/start-over",
+    response_model=StartOverResponse,
+)
+async def preview_start_over(
+    workspace_id: uuid.UUID,
+    lesson_period_id: uuid.UUID,
+    actor: Actor = Depends(get_actor),
+    db: AsyncSession = Depends(get_db),
+) -> StartOverResponse:
+    """What clearing the lesson would remove, and whether it may be cleared at all."""
+    await enforce(
+        actor, obj="lesson_plan:*", act="author_plan", db=db, dom=f"workspace|{workspace_id}"
+    )
+    try:
+        plan = await LessonStartOver().preview(db, workspace_id, lesson_period_id)
+    except TeachingSequenceApplicationError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.detail) from error
+    return StartOverResponse(counts=plan.counts, blocked=plan.blocked)
+
+
+@router.delete(
+    "/workspaces/{workspace_id}/lessons/{lesson_period_id}/start-over",
+    response_model=StartOverResponse,
+)
+async def start_over(
+    workspace_id: uuid.UUID,
+    lesson_period_id: uuid.UUID,
+    actor: Actor = Depends(get_actor),
+    db: AsyncSession = Depends(get_db),
+) -> StartOverResponse:
+    """Clear what was made for the lesson. The lesson, its class and the learners stay."""
+    await enforce(
+        actor, obj="lesson_plan:*", act="author_plan", db=db, dom=f"workspace|{workspace_id}"
+    )
+    try:
+        removed = await LessonStartOver().clear(db, workspace_id, lesson_period_id)
+    except TeachingSequenceApplicationError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.detail) from error
+    return StartOverResponse(counts=removed)
 
 
 @router.get(

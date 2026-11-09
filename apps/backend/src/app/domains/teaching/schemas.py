@@ -158,6 +158,10 @@ class StudySourceResponse(BaseModel):
     learners: int
     #: Whether the lesson's approved plan has every objective the marks were written against.
     fits: bool = True
+    #: The evaluation lesson's approved lesson note, when it has one.
+    lesson_note_id: str | None = None
+    #: Whether that note has a section for every step of the lesson's approved plan.
+    note_fits: bool = False
 
 
 class StudyObjectiveResultResponse(BaseModel):
@@ -206,3 +210,10 @@ class StandInResponse(BaseModel):
     """The class learners whose results were made from study marks, so their notes are queued."""
 
     made: list[StandInPairRequest]
+
+
+class StartOverResponse(BaseModel):
+    """What clearing a lesson would remove, or did; the rows by table, and why it may not be."""
+
+    counts: dict[str, int]
+    blocked: list[str] = Field(default_factory=list)

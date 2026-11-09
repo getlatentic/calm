@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
     LessonPlan,
@@ -204,6 +205,55 @@ class StudyResultsRepository:
             for n, mark, working, code, why in rows
             if n in questions
         ]
+
+    async def is_evaluation_version(self, db: AsyncSession, plan_version_id: str) -> bool:
+        """Whether the plan version is one the evaluation ran an experiment on."""
+        found = await db.execute(
+            select(Experiment.id).where(Experiment.plan_version_id == plan_version_id).limit(1)
+        )
+        return found.scalar_one_or_none() is not None
+
+    async def approved_note(
+        self, db: AsyncSession, plan_version_id: str
+    ) -> tuple[str, set[str]] | None:
+        """The plan version's approved lesson note: its id and the steps it has a section for."""
+        row = (
+            await db.execute(
+                select(Artefact.artefact_id, Artefact.manifest)
+                .where(
+                    Artefact.plan_version_id == plan_version_id,
+                    Artefact.artefact_type == "lesson_note",
+                    Artefact.review_status == "approved",
+                )
+                .order_by(Artefact.version.desc())
+                .limit(1)
+            )
+        ).first()
+        if row is None:
+            return None
+        sections = row.manifest.get("sections") if isinstance(row.manifest, dict) else None
+        steps = {
+            str(section["step_id"])
+            for section in (sections if isinstance(sections, list) else [])
+            if isinstance(section, dict) and section.get("step_id") and section.get("body")
+        }
+        return row.artefact_id, steps
+
+    async def plan_step_ids(self, db: AsyncSession, plan_version_id: str) -> set[str]:
+        """The plan's steps that have something to teach, so a note needs a section for each."""
+        plan = (
+            await db.execute(
+                select(PlanVersion.session_plan).where(PlanVersion.version_id == plan_version_id)
+            )
+        ).scalar_one_or_none()
+        steps = plan.get("steps") if isinstance(plan, dict) else None
+        return {
+            str(step["step_id"])
+            for step in (steps if isinstance(steps, list) else [])
+            if isinstance(step, dict)
+            and step.get("step_id")
+            and step.get("step_kind") != "evaluation"
+        }
 
     async def objective_ids(self, db: AsyncSession, plan_version_id: str) -> set[str]:
         return set(

@@ -9,6 +9,7 @@ import { useTeachingWorkspace } from "@/features/teaching-workspace/context/Teac
 import { formatClassLabel } from "@/features/teaching-workspace/lib/labels";
 
 import { HomeRowView } from "../components/HomeRowView";
+import { StartOver } from "../components/StartOver";
 import { CreationsInProgress } from "../components/CreationsInProgress";
 import { LessonConversations } from "../components/LessonConversations";
 import { useLessonHome } from "../hooks/useLessonHome";
@@ -117,6 +118,7 @@ export function LessonHomePage({ lessonPeriodId }: { lessonPeriodId: string }) {
               rows={home.rows.learners}
               planVersionId={home.planVersionId}
             />
+            <StartOver lessonPeriodId={lessonPeriodId} />
           </>
         ) : null}
       </div>
