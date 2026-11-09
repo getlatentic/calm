@@ -38,18 +38,32 @@ function ResultRow({ learner }: { learner: StudyLearnerResult }) {
   );
 }
 
-function ImportPanel({ lessonPeriodId }: { lessonPeriodId: string }) {
+function ImportPanel({
+  lessonPeriodId,
+  lesson,
+}: {
+  lessonPeriodId: string;
+  lesson: { title: string; week: number } | null;
+}) {
   const sources = useStudySources(lessonPeriodId, true);
   const importResults = useImportStudyResults(lessonPeriodId);
   const [chosen, setChosen] = useState("");
-  const list: StudySource[] = (sources.data ?? []).filter((source) => source.fits);
-  const selected = chosen || list[0]?.plan_version_id || "";
+  const list: StudySource[] = sources.data ?? [];
+  const selected = chosen || list.find((source) => source.fits)?.plan_version_id || "";
 
   return (
     <div className="flex flex-col gap-3 border border-(--line) bg-(--surface) p-4">
+      {lesson ? (
+        <p className="text-sm text-(--ink)">
+          <span className="text-(--ink-2)">Importing onto this lesson: </span>
+          <span className="font-semibold">{lesson.title}</span>
+          <span className="text-(--ink-2)"> · week {lesson.week}</span>
+        </p>
+      ) : null}
       <p className="text-sm text-(--ink)">
         Bring in the marks from the evaluation&apos;s classwork. Each learner is
-        placed from how they did on this lesson&apos;s objectives.
+        placed from how they did on this lesson&apos;s objectives. Only a lesson
+        whose objectives this plan has can be chosen.
       </p>
       {sources.isError ? (
         <p className="text-sm text-(--danger)">
@@ -59,7 +73,7 @@ function ImportPanel({ lessonPeriodId }: { lessonPeriodId: string }) {
       {list.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2">
           <label className="sr-only" htmlFor="study-source">
-            Evaluation lesson
+            Take the marks from
           </label>
           <select
             id="study-source"
@@ -71,8 +85,10 @@ function ImportPanel({ lessonPeriodId }: { lessonPeriodId: string }) {
               <option
                 key={source.plan_version_id}
                 value={source.plan_version_id}
+                disabled={!source.fits}
               >
                 {source.lesson_title} · {learnerCount(source.learners)}
+                {source.fits ? "" : " · not this lesson's objectives"}
               </option>
             ))}
           </select>
@@ -87,9 +103,14 @@ function ImportPanel({ lessonPeriodId }: { lessonPeriodId: string }) {
         </div>
       ) : sources.isLoading ? null : (
         <p className="text-sm text-(--ink-2)">
-          None of the evaluation's lessons has the objectives of this lesson's plan. Reuse the plan of one of them first.
+          The evaluation has no marked classwork to bring in.
         </p>
       )}
+      {list.length > 0 && !list.some((source) => source.fits) ? (
+        <p className="text-sm text-(--ink-2)">
+          None of these lessons has the objectives of this lesson&apos;s plan. Reuse the plan of one of them first.
+        </p>
+      ) : null}
       {importResults.isError ? (
         <p role="alert" className="text-sm text-(--danger)">
           {importErrorText(importResults.error.message)}
@@ -104,9 +125,12 @@ export function StudyResultsSection({
   lessonPeriodId,
   planApproved,
   classLearners,
+  lesson = null,
 }: {
   lessonPeriodId: string;
   planApproved: boolean;
+  /** The lesson the marks are imported onto, named so the right evaluation lesson can be chosen. */
+  lesson?: { title: string; week: number } | null;
   classLearners: { student_id: string; full_name: string; answered: boolean }[];
 }) {
   const results = useStudyResults(lessonPeriodId);
@@ -137,7 +161,7 @@ export function StudyResultsSection({
           />
         </>
       ) : (
-        <ImportPanel lessonPeriodId={lessonPeriodId} />
+        <ImportPanel lessonPeriodId={lessonPeriodId} lesson={lesson} />
       )}
     </section>
   );

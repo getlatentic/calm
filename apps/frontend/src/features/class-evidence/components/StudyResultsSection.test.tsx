@@ -41,16 +41,17 @@ afterEach(() => {
 });
 
 it("imports the chosen evaluation lesson", () => {
-  render(<StudyResultsSection lessonPeriodId="P-1" planApproved classLearners={[]} />);
+  render(<StudyResultsSection lessonPeriodId="P-1" planApproved classLearners={[]} lesson={{ title: "Algebra", week: 9 }} />);
 
-  fireEvent.change(screen.getByLabelText("Evaluation lesson"), {
+  expect(screen.getByText("Algebra")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Take the marks from"), {
     target: { value: "V-2" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Import class results" }));
 
   expect(state.mutate).toHaveBeenCalledWith("V-2");
   expect(screen.getByText("Decimals · 1 learner")).toBeTruthy();
-  expect(screen.queryByText(/Geometry/)).toBeNull();
+  expect((screen.getByRole("option", { name: /Geometry/ }) as HTMLOptionElement).disabled).toBe(true);
 });
 
 it("offers nothing until the plan is approved", () => {

@@ -57,6 +57,7 @@ export function LessonEvidencePage({ lessonPeriodId }: { lessonPeriodId: string 
         <StudyResultsSection
           lessonPeriodId={lessonPeriodId}
           planApproved={Boolean(home.planVersionId)}
+          lesson={home.lesson}
           classLearners={evidence.learners.map((learner) => ({
             student_id: learner.student_id,
             full_name: learner.full_name,
