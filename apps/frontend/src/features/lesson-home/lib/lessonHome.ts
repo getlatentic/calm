@@ -178,7 +178,10 @@ function evidenceRow(
   return { key, title, status: "locked", detail: "Opens after the class test is sent" };
 }
 
-/** The rows for the class's learners: evidence once the class test is sent, then their notes. */
+/**
+ * The rows for the class's learners: evidence once the class test is sent, then their notes.
+ * `notes.made` counts every learner who has a note, the ones awaiting review among them.
+ */
 export function learnerRows(
   content: ContentSummary[],
   lessonPeriodId: string,
@@ -193,7 +196,7 @@ export function learnerRows(
           key: "notes",
           title: "Personalised notes",
           status: "needsYou",
-          detail: `${notes.made} approved · ${notes.awaiting} to review`,
+          detail: `${Math.max(notes.made - notes.awaiting, 0)} approved · ${notes.awaiting} to review`,
           action: { label: "Review", href: "/research/teacher/pack-reviews" },
         }
       : notes.made > 0
