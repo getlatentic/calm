@@ -305,7 +305,9 @@ async def reuse_lesson_plan(
         return PlanReuseResponse(
             status="needs_curriculum_choice", unmapped=reused.unmapped, choices=reused.choices
         )
-    return PlanReuseResponse(status="reused", plan=reused.plan)
+    return PlanReuseResponse(
+        status="reused", plan=PlanGenerateResponse.model_validate(reused.plan, from_attributes=True)
+    )
 
 
 @router.get("/{plan_id}", response_model=PlanGenerateResponse)

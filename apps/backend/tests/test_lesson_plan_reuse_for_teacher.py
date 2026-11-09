@@ -26,10 +26,19 @@ TEACHER = Actor(role=ROLE_TEACHER, auth_id="code|teacher-1", teacher_id=uuid.uui
 MANAGER = Actor(role=ROLE_RESEARCH_MANAGER, auth_id="code|researcher")
 
 
+#: The lesson the plan version being reused belongs to; `_world` sets it for each test.
+SOURCE_LESSON: list[uuid.UUID] = []
+
+
 @dataclass
 class PlanService:
     outcome: reuse_logic.ReusedPlan
     calls: list[dict[str, object]] = field(default_factory=list)
+
+    async def reusable_source(self, plan_or_version_id: str) -> reuse_logic.ReuseSource:
+        if plan_or_version_id == "LPV-MISSING":
+            raise PlanLookupNotFoundError(plan_or_version_id)
+        return reuse_logic.ReuseSource({"steps": []}, plan_or_version_id, SOURCE_LESSON[-1])
 
     async def reuse_plan(self, **call: object) -> reuse_logic.ReusedPlan:
         self.calls.append(call)
@@ -46,16 +55,8 @@ def _world(
     async def owns(db: object, *, teacher_id: uuid.UUID, lesson_period_id: uuid.UUID) -> bool:
         return lesson_period_id in owned
 
-    async def get_plan_row(db: object, *, plan_or_version_id: str) -> object | None:
-        if plan_or_version_id == "LPV-MISSING":
-            return None
-        return (
-            SimpleNamespace(version_id=plan_or_version_id, session_plan={"steps": []}),
-            SimpleNamespace(lesson_period_id=source_lesson),
-        )
-
     monkeypatch.setattr(module, "teacher_owns_lesson_period", owns)
-    monkeypatch.setattr(module, "get_plan_row", get_plan_row)
+    SOURCE_LESSON.append(source_lesson)
 
 
 async def _reuse(actor: Actor, service: PlanService, **over: object) -> reuse_logic.ReusedPlan:
