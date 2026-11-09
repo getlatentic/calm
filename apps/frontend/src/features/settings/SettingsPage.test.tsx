@@ -26,8 +26,27 @@ const state = vi.hoisted(() => ({
   ],
   preferences: {
     materials: [
-      { type: "slide-deck", label: "Slides", enabled: false },
-      { type: "exam-questions", label: "Exam questions", enabled: true },
+      {
+        type: "lesson-note",
+        label: "Lesson note",
+        description: "A lesson note.",
+        core: true,
+        enabled: true,
+      },
+      {
+        type: "slide-deck",
+        label: "Slides",
+        description: "Slides.",
+        core: false,
+        enabled: false,
+      },
+      {
+        type: "exam-questions",
+        label: "Exam questions",
+        description: "Exam questions.",
+        core: false,
+        enabled: true,
+      },
     ],
     replay_runs: false,
   },
@@ -55,20 +74,26 @@ afterEach(() => {
   state.addPlugin.mockClear();
 });
 
-it("lists each optional material, on or off", () => {
+it("shows the built-in materials without a switch, and the others with one", () => {
   render(<SettingsPage />);
 
-  expect(screen.getByRole("button", { name: "Turn on Slides" })).toBeTruthy();
+  expect(screen.getByText("Lesson note")).toBeTruthy();
+  expect(screen.getByText("Built in")).toBeTruthy();
+  expect(screen.queryByRole("switch", { name: "Lesson note" })).toBeNull();
   expect(
-    screen.getByRole("button", { name: "Turn off Exam questions" }),
-  ).toBeTruthy();
-  expect(screen.getByText("Off: not offered on your lessons")).toBeTruthy();
+    screen.getByRole("switch", { name: "Slides" }).getAttribute("aria-checked"),
+  ).toBe("false");
+  expect(
+    screen
+      .getByRole("switch", { name: "Exam questions" })
+      .getAttribute("aria-checked"),
+  ).toBe("true");
 });
 
 it("turns a material on", () => {
   render(<SettingsPage />);
 
-  fireEvent.click(screen.getByRole("button", { name: "Turn on Slides" }));
+  fireEvent.click(screen.getByRole("switch", { name: "Slides" }));
 
   expect(state.switchMaterial).toHaveBeenCalledWith({
     type: "slide-deck",
@@ -80,7 +105,7 @@ it("turns the playback of recorded runs on", () => {
   render(<SettingsPage />);
 
   fireEvent.click(
-    screen.getByRole("button", { name: "Turn on playing back recorded runs" }),
+    screen.getByRole("switch", { name: "Play back recorded runs" }),
   );
 
   expect(state.switchReplay).toHaveBeenCalledWith(true);

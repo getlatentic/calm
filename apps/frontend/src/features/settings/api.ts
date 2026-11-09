@@ -1,14 +1,19 @@
 import { apiFetch } from "@/shared/api/client";
 
-/** An optional material, on or off for the signed-in teacher. */
-export type OptionalMaterial = {
+/** A material the app has, and whether it is on for the signed-in teacher. */
+export type Material = {
   type: string;
   label: string;
+  /** What it makes, in a few words. */
+  description: string;
+  /** Built in: always on. */
+  core: boolean;
   enabled: boolean;
 };
 
 export type Preferences = {
-  materials: OptionalMaterial[];
+  /** The core materials first. */
+  materials: Material[];
   /** Whether this teacher's requests play back a recorded run instead of calling a model. */
   replay_runs: boolean;
 };

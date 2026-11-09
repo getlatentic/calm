@@ -2,9 +2,16 @@ import type { ReactNode } from "react";
 
 import { Button } from "@/shared/components/ui/Button";
 
+import type { Material } from "./api";
 import { usePreferences } from "./usePreferences";
 
-function Row({
+const Heading = ({ children }: { children: ReactNode }) => (
+  <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-(--faint)">
+    {children}
+  </h2>
+);
+
+function Card({
   title,
   detail,
   children,
@@ -14,21 +21,51 @@ function Row({
   children: ReactNode;
 }) {
   return (
-    <li className="flex items-center gap-4 border-t border-(--line) px-4 py-3 first:border-t-0">
-      <div className="flex flex-1 flex-col gap-0.5">
+    <li className="flex flex-col justify-between gap-4 border border-(--line) bg-(--surface) p-4">
+      <div className="flex flex-col gap-1">
         <span className="text-sm font-semibold text-(--ink)">{title}</span>
         <span className="text-xs text-(--ink-2)">{detail}</span>
       </div>
-      {children}
+      <div className="flex items-center justify-between gap-3">{children}</div>
     </li>
   );
 }
 
-const Heading = ({ children }: { children: ReactNode }) => (
-  <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-(--faint)">
-    {children}
-  </h2>
-);
+/** A small switch: a thin track and a round knob. */
+function Toggle({
+  label,
+  checked,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={`relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-60 ${
+        checked ? "bg-(--ink)" : "bg-(--line-2)"
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className={`absolute top-0.5 size-4 rounded-full bg-white transition-all ${
+          checked ? "left-[18px]" : "left-0.5"
+        }`}
+      />
+    </button>
+  );
+}
+
+const state = (material: Material): string => (material.enabled ? "On" : "Off");
 
 /** What the signed-in teacher has switched, and the plugins they can add. */
 export function SettingsPage() {
@@ -47,7 +84,7 @@ export function SettingsPage() {
   const toAdd = library.filter((plugin) => !plugin.installed);
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-8 py-6">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-8 py-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold text-(--ink)">Settings</h1>
         <p className="text-xs text-(--ink-2)">These apply to you alone.</p>
@@ -62,45 +99,43 @@ export function SettingsPage() {
 
       {preferences ? (
         <>
-          <section aria-label="Plugins" className="flex flex-col gap-2">
+          <section aria-label="Plugins" className="flex flex-col gap-3">
             <Heading>Plugins</Heading>
             <p className="text-sm text-(--ink-2)">
-              Each plugin adds a material to your lessons. The lesson plan,
-              lesson note, revision note and class test are always there.
+              Each plugin adds a material to your lessons.
             </p>
-            <ul className="border border-(--line) bg-(--surface)">
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {preferences.materials.map((material) => (
-                <Row
+                <Card
                   key={material.type}
                   title={material.label}
-                  detail={
-                    material.enabled
-                      ? "On: offered on your lessons"
-                      : "Off: not offered on your lessons"
-                  }
+                  detail={material.description}
                 >
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={isSaving}
-                    aria-label={`${material.enabled ? "Turn off" : "Turn on"} ${material.label}`}
-                    onClick={() =>
-                      switchMaterial({
-                        type: material.type,
-                        enabled: !material.enabled,
-                      })
-                    }
-                  >
-                    {material.enabled ? "Turn off" : "Turn on"}
-                  </Button>
-                </Row>
+                  {material.core ? (
+                    <span className="text-xs text-(--ink-2)">Built in</span>
+                  ) : (
+                    <>
+                      <span className="text-xs text-(--ink-2)">
+                        {state(material)}
+                      </span>
+                      <Toggle
+                        label={material.label}
+                        checked={material.enabled}
+                        disabled={isSaving}
+                        onChange={(enabled) =>
+                          switchMaterial({ type: material.type, enabled })
+                        }
+                      />
+                    </>
+                  )}
+                </Card>
               ))}
             </ul>
           </section>
 
           <section
             aria-label="Available to add"
-            className="flex flex-col gap-2"
+            className="flex flex-col gap-3"
           >
             <Heading>Available to add</Heading>
             {toAdd.length === 0 ? (
@@ -108,13 +143,16 @@ export function SettingsPage() {
                 Every plugin on hand is added.
               </p>
             ) : (
-              <ul className="border border-(--line) bg-(--surface)">
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {toAdd.map((plugin) => (
-                  <Row
+                  <Card
                     key={plugin.folder}
                     title={plugin.adds.join(", ") || plugin.folder}
                     detail={plugin.description || `Version ${plugin.version}`}
                   >
+                    <span className="text-xs text-(--ink-2)">
+                      Version {plugin.version}
+                    </span>
                     <Button
                       size="sm"
                       isLoading={adding === plugin.folder}
@@ -124,7 +162,7 @@ export function SettingsPage() {
                     >
                       Add
                     </Button>
-                  </Row>
+                  </Card>
                 ))}
               </ul>
             )}
@@ -135,27 +173,23 @@ export function SettingsPage() {
             ) : null}
           </section>
 
-          <section aria-label="Demonstration" className="flex flex-col gap-2">
+          <section aria-label="Demonstration" className="flex flex-col gap-3">
             <Heading>Demonstration</Heading>
-            <ul className="border border-(--line) bg-(--surface)">
-              <Row
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <Card
                 title="Play back recorded runs"
-                detail={
-                  preferences.replay_runs
-                    ? "On: making a material plays back an earlier run of the agent, steps and all. Nothing is generated."
-                    : "Off: making a material has the agent write it new."
-                }
+                detail="Making a material plays back an earlier run of the agent, steps and all. Nothing is generated."
               >
-                <Button
-                  size="sm"
-                  variant="secondary"
+                <span className="text-xs text-(--ink-2)">
+                  {preferences.replay_runs ? "On" : "Off"}
+                </span>
+                <Toggle
+                  label="Play back recorded runs"
+                  checked={preferences.replay_runs}
                   disabled={isSaving}
-                  aria-label={`${preferences.replay_runs ? "Turn off" : "Turn on"} playing back recorded runs`}
-                  onClick={() => switchReplay(!preferences.replay_runs)}
-                >
-                  {preferences.replay_runs ? "Turn off" : "Turn on"}
-                </Button>
-              </Row>
+                  onChange={switchReplay}
+                />
+              </Card>
             </ul>
           </section>
         </>

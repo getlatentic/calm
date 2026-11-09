@@ -521,15 +521,19 @@ async def test_only_a_researcher_changes_the_default_generator_and_never_a_nativ
 async def test_a_teacher_switches_an_optional_material_off_and_on_for_themselves(  # type: ignore[no-untyped-def]
     client, monkeypatch
 ) -> None:
+    from app.domains.content.api import preference_routes
     from app.domains.content.domain import preferences
 
-    monkeypatch.setattr(
-        preferences, "CORE_TYPES", frozenset({"lesson-plan", "lesson-note", "revision-note"})
-    )
+    core = frozenset({"lesson-plan", "lesson-note", "revision-note"})
+    monkeypatch.setattr(preferences, "CORE_TYPES", core)
+    monkeypatch.setattr(preference_routes, "CORE_TYPES", core)
     http, caller = client
 
     shown = await http.get("/content/preferences")
-    assert {m["type"]: m["enabled"] for m in shown.json()["materials"]} == {
+    by_type = {m["type"]: m for m in shown.json()["materials"]}
+    assert by_type["lesson-note"]["core"] is True
+    assert by_type["lesson-note"]["description"]
+    assert {t: m["enabled"] for t, m in by_type.items() if not m["core"]} == {
         "class-test": True,
         "exam-questions": True,
     }
