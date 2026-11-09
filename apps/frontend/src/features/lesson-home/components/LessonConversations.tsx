@@ -5,7 +5,7 @@ import type { HomeRow } from "../lib/lessonHome";
 
 /** Where a made thing opens: its page, or the page its review button goes to. Nothing for one not made. */
 const pageOf = (row: HomeRow): string | undefined =>
-  row.status === "locked" || row.create
+  row.status === "locked" || row.status === "notStarted" || row.create
     ? undefined
     : (row.href ?? row.action?.href);
 

@@ -37,6 +37,11 @@ function CreateRow({ row, planVersionId }: { row: HomeRow; planVersionId: string
         title={row.title}
         detail={generate.isPending ? "The agent is writing it" : stopped ? "Could not finish. Nothing was saved." : undefined}
       />
+      {row.alternative && !generate.isPending ? (
+        <Link href={row.alternative.href} className="text-xs text-(--ink-2) underline hover:text-(--ink)">
+          {row.alternative.label}
+        </Link>
+      ) : null}
       <button
         type="button"
         disabled={generate.isPending}
@@ -63,6 +68,11 @@ export function HomeRowView({ row, planVersionId }: { row: HomeRow; planVersionI
     return (
       <li className={ROW}>
         {body}
+        {row.alternative ? (
+          <Link href={row.alternative.href} className="text-xs text-(--ink-2) underline hover:text-(--ink)">
+            {row.alternative.label}
+          </Link>
+        ) : null}
         <Link
           href={row.action.href}
           className={buttonClass({ variant: row.action.primary ? "primary" : "secondary", size: "sm" })}

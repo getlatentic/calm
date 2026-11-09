@@ -47,3 +47,32 @@ export const reuseExperimentPlan = (
       }),
     },
   );
+
+/** What reusing a plan on a lesson answers: the saved draft, or the choices still to make. */
+export type LessonPlanReuseResult =
+  | { status: "reused"; plan: { plan_id: string; version_id: string } }
+  | {
+      status: "needs_curriculum_choice";
+      unmapped: UnmappedObjective[];
+      choices: CurriculumChoice[];
+    };
+
+/**
+ * Use an existing plan as this lesson's plan. It is saved as a draft, naming where it came from,
+ * for the teacher to read through and accept.
+ */
+export const reuseLessonPlan = (
+  lessonPeriodId: string,
+  source: PlanSource,
+  curriculumChoices: Record<string, string>,
+): Promise<LessonPlanReuseResult> =>
+  apiFetch<LessonPlanReuseResult>("/artefacts/lesson-plans/reuse", {
+    method: "POST",
+    body: JSON.stringify({
+      session_id: lessonPeriodId,
+      ...(source.kind === "version"
+        ? { source_plan_version_id: source.planVersionId }
+        : { session_plan: source.sessionPlan }),
+      curriculum_choices: curriculumChoices,
+    }),
+  });

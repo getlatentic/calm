@@ -164,3 +164,25 @@ it("reads materials from every version that was ever approved", () => {
 
   expect(versionsWithMaterials(plans)).toEqual(["LPV-2", "LPV-1"]);
 });
+
+it("offers to use an existing plan on a lesson with none, and an existing note once the plan is approved", () => {
+  expect(planRow([], "S-1").alternative).toEqual({
+    label: "Use an existing plan",
+    href: "/research/teacher/lessons/S-1/reuse-plan",
+  });
+
+  const rows = materialRows([type("lesson-note", "Lesson note"), type("class-test", "Class test")], [], "LPV-1", "S-1");
+
+  expect(rows[0].alternative).toEqual({
+    label: "Use an existing note",
+    href: "/research/teacher/lessons/S-1/reuse-note",
+  });
+  expect(rows[1].alternative).toBeUndefined();
+});
+
+it("offers no existing note while the plan is not approved, or once a note exists", () => {
+  expect(materialRows([type("lesson-note", "Lesson note")], [], null, "S-1")[0].alternative).toBeUndefined();
+  expect(
+    materialRows([type("lesson-note", "Lesson note")], [item("lesson-note", "pending")], "LPV-1", "S-1")[0].alternative,
+  ).toBeUndefined();
+});

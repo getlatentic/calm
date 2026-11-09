@@ -7,6 +7,12 @@ it("fills the frame for the class landing and a lesson's home", () => {
   expect(hasPanel("/research/teacher/lessons/abc")).toBe(true);
 });
 
+it("pads the forms that reuse a plan or a note", () => {
+  expect(hasPanel("/research/teacher/lessons/abc/evidence")).toBe(true);
+  expect(hasPanel("/research/teacher/lessons/abc/reuse-plan")).toBe(false);
+  expect(hasPanel("/research/teacher/lessons/abc/reuse-note")).toBe(false);
+});
+
 it("fills the frame for an opened plan, not for the generator or manual entry", () => {
   expect(hasPanel("/research/teacher/lesson-plan/LP-1")).toBe(true);
   expect(hasPanel("/research/teacher/lesson-plan/new")).toBe(false);

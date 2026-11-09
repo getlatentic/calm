@@ -1,7 +1,8 @@
 /** Teacher pages built on `WorkspacePage`: they fill the frame and carry their own padding. */
 const PAGES_WITH_PANEL = [
-  // The class landing, and the lessons under it.
-  /^\/research\/teacher\/lessons(?:\/|$)/,
+  // The class landing, a lesson's home and its class evidence; the pages that reuse a plan or a
+  // note are forms, which the frame pads.
+  /^\/research\/teacher\/lessons(?:\/[^/]+(?:\/evidence)?)?$/,
   // An opened plan; "new" and "manual" are the generator and the manual entry.
   /^\/research\/teacher\/lesson-plan\/(?!new$|manual)[^/]+$/,
   // A material, by its content id or its artefact id; the replay below it is a different page.

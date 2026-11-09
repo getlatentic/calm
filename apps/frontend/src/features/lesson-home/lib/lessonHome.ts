@@ -16,9 +16,12 @@ export type HomeRow = {
   action?: { label: string; href: string; primary?: boolean };
   /** A material to make: the row carries the button that makes it. */
   create?: { type: string; label?: string };
+  /** A second way to do what the row's button does, as a quiet link: reuse what exists. */
+  alternative?: { label: string; href: string };
 };
 
 const PLAN_PATH = "/research/teacher/lesson-plan";
+const LESSONS_PATH = "/research/teacher/lessons";
 const CLASS_TEST = "class-test";
 
 const isLive = (plan: PlanVersionSummary): boolean => plan.status === "draft" || plan.status === "approved";
@@ -38,6 +41,7 @@ export function planRow(plans: PlanVersionSummary[], sessionId: string): HomeRow
       status: "notStarted",
       detail: plans[0] ? CLOSED_DETAIL[plans[0].status] : undefined,
       action: { label: "Create plan", href: `${PLAN_PATH}/new?session_id=${sessionId}`, primary: true },
+      alternative: { label: "Use an existing plan", href: `${LESSONS_PATH}/${sessionId}/reuse-plan` },
     };
   }
   const planHref = `${PLAN_PATH}/${latest.plan_id}`;
@@ -71,12 +75,16 @@ function materialRow(
   info: ContentTypeInfo,
   item: ContentSummary | undefined,
   approvedVersionId: string | null,
+  lessonPeriodId: string | undefined,
 ): HomeRow {
   const base = { key: info.type, title: info.label };
   if (!item) {
-    return approvedVersionId
-      ? { ...base, status: "notStarted", create: { type: info.type } }
-      : { ...base, status: "locked" };
+    if (!approvedVersionId) return { ...base, status: "locked" };
+    const reuse =
+      info.type === "lesson-note" && lessonPeriodId
+        ? { alternative: { label: "Use an existing note", href: `${LESSONS_PATH}/${lessonPeriodId}/reuse-note` } }
+        : {};
+    return { ...base, status: "notStarted", create: { type: info.type }, ...reuse };
   }
 
   const href = `/research/teacher/content/${item.id}`;
@@ -128,12 +136,13 @@ export function materialRows(
   types: ContentTypeInfo[],
   content: ContentSummary[],
   approvedVersionId: string | null,
+  lessonPeriodId?: string,
 ): HomeRow[] {
   return types
     .filter((info) => info.made_from_a_plan_version)
     .filter((info) => (!info.retired && !isVariant(info)) || currentContent(content, info.type))
     .sort((a, b) => placeOf(a) - placeOf(b))
-    .map((info) => materialRow(info, currentContent(content, info.type), approvedVersionId));
+    .map((info) => materialRow(info, currentContent(content, info.type), approvedVersionId, lessonPeriodId));
 }
 
 /** The materials a teacher can ask for once a plan is approved, in the order they are met. */

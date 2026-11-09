@@ -41,7 +41,7 @@ export function useLessonHome(lessonPeriodId: string) {
     .sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""));
   const rows = {
     plan: planRow(plans.data ?? [], lessonPeriodId),
-    materials: materialRows(types.data ?? [], loaded, planVersionId),
+    materials: materialRows(types.data ?? [], loaded, planVersionId, lessonPeriodId),
     learners: learnerRows(loaded, lessonPeriodId, {
       made: planVersionId ? (made.data?.get(planVersionId) ?? 0) : 0,
       awaiting: (pending.data ?? []).filter((note) => note.plan_version_id === planVersionId).length,
