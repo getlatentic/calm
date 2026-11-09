@@ -2,6 +2,7 @@ import { Link } from "@/shared/router";
 import { usePathname, useRouter } from "@/shared/router";
 import type { ReactNode } from "react";
 
+import { TeacherShell } from "@/features/teaching-workspace/components/TeacherShell";
 import { ResearchManagerGate } from "@/shared/components/layouts/ResearchManagerGate";
 import { ResearchRoleGuard } from "@/shared/components/layouts/ResearchRoleGuard";
 import { UserMenu } from "@/shared/components/layouts/UserMenu";
@@ -85,6 +86,20 @@ export function ResearchShell({ children }: ResearchShellProps) {
           <ResearchRoleGuard>{children}</ResearchRoleGuard>
         </ResearchManagerGate>
       </div>
+    );
+  }
+
+  // The teacher workspace has its own frame: sidebar, page and right panel.
+  if (/^\/research\/teacher(?:\/|$)/.test(pathname)) {
+    return (
+      <TeacherShell
+        signedIn={isAuthenticated}
+        userMenu={isAuthenticated && actor ? <UserMenu actor={actor} onSignOut={signOut} /> : null}
+      >
+        <ResearchManagerGate>
+          <ResearchRoleGuard>{children}</ResearchRoleGuard>
+        </ResearchManagerGate>
+      </TeacherShell>
     );
   }
 
