@@ -1,77 +1,19 @@
-"""Read side of the replay log: list recorded sessions and replay their events."""
+"""Read side of the generation log: the events of one experiment."""
 
 from __future__ import annotations
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.replay.api.schemas import (
-    ReplayEvent,
-    ReplaySession,
-)
+from app.domains.replay.api.schemas import ReplayEvent
 from app.domains.replay.models.generation_event import GenerationEvent
 
 
 class ReplayApplicationService:
-    """Queries the replay log for the presentation replay UI and research export."""
+    """Queries the generation log for the experiment story."""
 
     def __init__(self, db: AsyncSession) -> None:
         self._db = db
-
-    async def list_sessions(self, *, limit: int = 100) -> list[ReplaySession]:
-        """Group recorded events by correlation_id into replayable sessions."""
-        stmt = (
-            select(
-                GenerationEvent.correlation_id,
-                func.count(GenerationEvent.id),
-                func.min(GenerationEvent.created_at),
-                func.max(GenerationEvent.created_at),
-                func.coalesce(func.sum(GenerationEvent.duration_ms), 0.0),
-            )
-            .group_by(GenerationEvent.correlation_id)
-            .order_by(func.max(GenerationEvent.created_at).desc())
-            .limit(limit)
-        )
-        rows = (await self._db.execute(stmt)).all()
-        # Distinct kinds per session, fetched separately rather than aggregated
-        # in SQL. ``kind`` is a small fixed enum, so the distinct
-        # (correlation_id, kind) set is tiny.
-        kinds_by_correlation: dict[str | None, set[str]] = {}
-        kind_rows = (
-            await self._db.execute(
-                select(GenerationEvent.correlation_id, GenerationEvent.kind).distinct()
-            )
-        ).all()
-        for cid, kind in kind_rows:
-            if kind:
-                kinds_by_correlation.setdefault(cid, set()).add(kind)
-        return [
-            ReplaySession(
-                correlation_id=correlation_id,
-                event_count=event_count,
-                kinds=sorted(kinds_by_correlation.get(correlation_id, set())),
-                started_at=started_at,
-                ended_at=ended_at,
-                total_duration_ms=round(float(total_duration_ms), 1),
-            )
-            for correlation_id, event_count, started_at, ended_at, total_duration_ms in rows
-        ]
-
-    async def list_events(
-        self,
-        *,
-        correlation_id: str | None = None,
-        kind: str | None = None,
-        limit: int = 500,
-    ) -> list[ReplayEvent]:
-        """Return recorded events in replay order (seq ascending)."""
-        stmt = select(GenerationEvent).order_by(GenerationEvent.seq.asc()).limit(limit)
-        if correlation_id is not None:
-            stmt = stmt.where(GenerationEvent.correlation_id == correlation_id)
-        if kind is not None:
-            stmt = stmt.where(GenerationEvent.kind == kind)
-        rows = (await self._db.execute(stmt)).scalars().all()
-        return [ReplayEvent.from_model(row) for row in rows]
 
     async def list_for_experiment(
         self,

@@ -14,7 +14,6 @@ import { LearnerStateTable } from "../components/LearnerStateTable";
 import { SectionCompare } from "../components/SectionCompare";
 import { StoryLessonPlan } from "../components/StoryLessonPlan";
 import { StoryRatings } from "../components/StoryRatings";
-import { StoryStepTrace } from "../components/StoryStepTrace";
 import { useDiagnosticQuestions } from "../hooks/useDiagnosticQuestions";
 import { useExperiment } from "../hooks/useExperiments";
 import { useExperimentComparison } from "../hooks/useExperimentComparison";
@@ -33,8 +32,7 @@ const BAND_LABEL: Record<string, string> = {
  * The Experiment Story: one learner's way through the experiment, a step at a time —
  * scheme of work, lesson plan, the learner's evidence (their marked class work, or the
  * exit diagnostic), how they stood on each objective, the class note beside their
- * personalised note, and the ratings — each rendered from the real artefacts. A step the
- * app generated can replay the generation log behind it.
+ * personalised note, and the ratings — each rendered from the real artefacts.
  */
 export default function ExperimentStoryPage({ experimentId }: { experimentId: string }) {
   const experimentQuery = useExperiment(experimentId);
@@ -64,19 +62,6 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
     .find((item) => item.learner_id === band?.learner_id);
   const hasClasswork = (classwork?.questions.length ?? 0) > 0;
 
-  const stageByKey = Object.fromEntries(
-    (story.data?.stages ?? []).map((stage) => [stage.key, stage] as const)
-  );
-  const traceFor = (key: string) => {
-    const correlationIds = stageByKey[key]?.correlation_ids ?? [];
-    return correlationIds.length > 0 ? (
-      <StoryStepTrace
-        correlationId={correlationIds[correlationIds.length - 1]}
-        runCount={correlationIds.length}
-      />
-    ) : undefined;
-  };
-
   const curriculum = story.data?.curriculum;
   const place = [
     curriculum?.subject,
@@ -102,7 +87,6 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
     {
       title: "Lesson plan",
       subtitle: "Authored by the teacher",
-      trace: traceFor("lesson_plan"),
       body: <StoryLessonPlan plan={story.data?.lesson_plan} />,
     },
     hasClasswork && classwork
@@ -114,7 +98,6 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
       : {
           title: "Exit assessment",
           subtitle: "What the learner answered",
-          trace: traceFor("diagnostic"),
           body: <JourneyDiagnostic objectives={diagnostic.data?.objectives ?? []} />,
         },
     {
@@ -122,7 +105,6 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
       subtitle: hasClasswork
         ? "Each objective's band, from the class work"
         : "Each objective's band, from the diagnostic",
-      trace: traceFor("learner_state"),
       body: band ? (
         <LearnerStateTable
           states={objectiveStates(focalCase?.learner_state_snapshot)}
@@ -136,12 +118,6 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
       ? {
           title: "Class and personalised notes",
           subtitle: `P0 beside P1 for ${band.learner_id} · ${bandLabel}`,
-          trace: (
-            <>
-              {traceFor("base")}
-              {traceFor("personalised")}
-            </>
-          ),
           body: (
             <SectionCompare
               leftLabel="P0 · class note"
@@ -156,13 +132,11 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
       : {
           title: "Class note",
           subtitle: "The class revision note every learner starts from",
-          trace: traceFor("base"),
           body: <JourneyPack manifest={band?.base ?? null} />,
         },
     {
       title: "Ratings",
       subtitle: "From the blinded evaluation",
-      trace: traceFor("ratings"),
       body: studyTally ? (
         <div className="space-y-8">
           <StudyLessonResults experimentId={experimentId} />

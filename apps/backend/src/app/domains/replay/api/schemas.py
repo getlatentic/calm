@@ -12,17 +12,6 @@ if TYPE_CHECKING:
     from app.domains.replay.models.generation_event import GenerationEvent
 
 
-class ReplaySession(BaseModel):
-    """A group of recorded LM calls that can be replayed together."""
-
-    correlation_id: str | None
-    event_count: int
-    kinds: list[str]
-    started_at: UtcDatetime | None
-    ended_at: UtcDatetime | None
-    total_duration_ms: float
-
-
 class ReplayEvent(BaseModel):
     """One recorded LM call, with the request/response captured for replay."""
 

@@ -2,7 +2,6 @@ import type { RouteObject } from "react-router";
 import { Navigate, Outlet } from "react-router";
 
 import HomePage from "@/features/home/pages/HomePage";
-import ReplayPage from "@/features/replay/pages/ReplayPage";
 import { ResearchShell } from "@/shared/components/layouts/ResearchShell";
 
 import {
@@ -38,7 +37,6 @@ export const routes: RouteObject[] = [
         element: <NavigateWithSearch to="/research/teacher/lesson-plan/new" />,
       },
       { path: "/lesson-plan/:planId", element: <LegacyLessonPlanRedirect /> },
-      { path: "/replay", element: <ReplayPage /> },
       // Legacy URL space — server `redirect()` pages under Next.
       { path: "/experiments", element: <Navigate to="/research" replace /> },
       { path: "/experiments/new", element: <Navigate to="/research/experiments/new" replace /> },

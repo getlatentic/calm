@@ -231,13 +231,6 @@ class GenerationProgress(BaseModel):
     next: int
 
 
-class ReplayEventResponse(BaseModel):
-    """One thing the chat showed while the content was made: a message, text, or a tool call."""
-
-    kind: str
-    data: JsonObject
-
-
 class ApprovalRequest(StrictRequest):
     #: The version the teacher reviewed; an approval of an older version is refused (409).
     expected_version: int

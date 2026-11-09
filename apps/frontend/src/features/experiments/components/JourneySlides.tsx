@@ -10,7 +10,6 @@ export type JourneySlide = {
   chapter?: string;
   body: ReactNode;
   /** Optional per-step drill-down (e.g. "how this was generated") shown below the body. */
-  trace?: ReactNode;
 };
 
 function StepList({
@@ -128,7 +127,6 @@ export function JourneySlides({
         </header>
         <div className="space-y-4 px-6 py-5">
           {slide.body}
-          {slide.trace ? <div key={`trace-${current}`}>{slide.trace}</div> : null}
         </div>
         <footer className="flex items-center justify-between gap-3 border-t border-(--line) px-6 py-3 text-sm">
           <button
