@@ -35,9 +35,6 @@ vi.mock("../components/PlanHistory", () => ({ PlanHistory: () => null }));
 vi.mock("../components/PlanDocument", () => ({
   PlanDocument: () => <section data-testid="plan" />,
 }));
-vi.mock("../components/MakeMaterials", () => ({
-  MakeMaterials: () => <p>Make the class materials</p>,
-}));
 vi.mock("@/features/lesson-home/components/CreationsInProgress", () => ({
   CreationsInProgress: () => <p>The agent at work</p>,
 }));

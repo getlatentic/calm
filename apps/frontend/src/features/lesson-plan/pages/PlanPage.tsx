@@ -14,7 +14,6 @@ import { LessonConversations } from "@/features/lesson-home/components/LessonCon
 import { Link, useRouter } from "@/shared/router";
 
 import { LessonPlanManualEditor } from "../components/LessonPlanManualEditor";
-import { MakeMaterials } from "../components/MakeMaterials";
 import { PlanDocument } from "../components/PlanDocument";
 import { PlanHistory } from "../components/PlanHistory";
 import { PlanMenu, type PlanMenuItem } from "../components/PlanMenu";
@@ -238,6 +237,14 @@ export function PlanPage({ planId }: { planId: string }) {
               Approved{dayOf(planData.approved_at)}. The class materials are
               unlocked.
             </span>
+            {sessionId ? (
+              <Link
+                href={lessonHomeHref(sessionId)}
+                className={buttonClass({ variant: "secondary", size: "sm" })}
+              >
+                Make the class materials
+              </Link>
+            ) : null}
           </div>
         ) : null}
 
@@ -263,10 +270,6 @@ export function PlanPage({ planId }: { planId: string }) {
               </Link>
             ) : null}
           </div>
-        ) : null}
-
-        {approved ? (
-          <MakeMaterials planVersionId={planData.version_id} />
         ) : null}
 
         <header className="flex items-start justify-between gap-4">
