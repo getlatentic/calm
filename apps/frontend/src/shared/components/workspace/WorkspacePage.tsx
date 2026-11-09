@@ -12,7 +12,7 @@ export const PanelSlotContext = createContext<HTMLElement | null | undefined>(
 );
 
 export const PANEL_COLUMN_CLASS =
-  "w-full shrink-0 border-t border-(--line) bg-(--surface) lg:w-[360px] lg:overflow-y-auto lg:border-l lg:border-t-0";
+  "relative w-full shrink-0 border-t border-(--line) bg-(--surface) lg:w-[360px] lg:overflow-y-auto lg:border-l lg:border-t-0";
 
 /** A page inside the teacher shell: the page on the left, the right panel beside it. */
 export function WorkspacePage({
@@ -24,7 +24,7 @@ export function WorkspacePage({
 }) {
   const slot = useContext(PanelSlotContext);
   const page = (
-    <main className="min-w-0 flex-1 overflow-y-auto px-8 py-6">{children}</main>
+    <main className="relative min-w-0 flex-1 overflow-y-auto px-8 py-6">{children}</main>
   );
 
   if (slot === undefined) {
