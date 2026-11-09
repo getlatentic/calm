@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { classLearnersQuery } from "@/features/learners/lib/classLearnersQuery";
@@ -37,6 +38,11 @@ export function TeacherSidebar() {
   const { workspaces, currentWorkspace, setWorkspace, isLoading } =
     useTeachingWorkspace();
   const { lessonPeriodId, resolving } = useLessonScope();
+  // Opening a plan or a material, the page's lesson is found a moment later. The sidebar of the
+  // lesson the teacher was in stays meanwhile, so it does not vanish and come back.
+  const [lastLesson, setLastLesson] = useState<string | null>(null);
+  if (lessonPeriodId && lessonPeriodId !== lastLesson)
+    setLastLesson(lessonPeriodId);
   const learners = useQuery(classLearnersQuery(currentWorkspace?.id ?? ""));
   // Other terms of this class and subject are chosen on the class page, not listed as classes.
   const others = workspaces.filter(
@@ -46,7 +52,9 @@ export function TeacherSidebar() {
   );
   const waiting = useWaitingByClass(others.map((workspace) => workspace.id));
 
-  if (isLoading || !currentWorkspace || resolving) return null;
+  if (isLoading || !currentWorkspace) return null;
+  if (resolving)
+    return lastLesson ? <LessonSidebar lessonPeriodId={lastLesson} /> : null;
   if (lessonPeriodId) return <LessonSidebar lessonPeriodId={lessonPeriodId} />;
 
   const groups: SidebarGroup[] = [
