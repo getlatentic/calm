@@ -111,6 +111,8 @@ export type LearnerTest = {
   correct: number | null;
   out_of: number | null;
   taken_at: string;
+  /** Who entered the results when the learner did not answer themselves. */
+  entered_by?: string | null;
 };
 
 export type LearnerObjectiveResult = {

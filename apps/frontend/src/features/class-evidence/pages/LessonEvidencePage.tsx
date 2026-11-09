@@ -88,7 +88,7 @@ export function LessonEvidencePage({ lessonPeriodId }: { lessonPeriodId: string 
             {shown.map((learner) => (
               <li key={learner.student_id}>
                 <Link
-                  href={`/research/teacher/learners/${learner.student_id}`}
+                  href={`/research/teacher/lessons/${lessonPeriodId}/evidence/${learner.student_id}`}
                   className="flex items-center gap-4 border-t border-(--line) px-4 py-3 first:border-t-0 hover:bg-(--sunken)"
                 >
                   <span className="flex min-w-0 flex-1 flex-col">

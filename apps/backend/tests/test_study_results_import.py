@@ -241,7 +241,7 @@ async def test_a_class_learner_takes_a_study_learners_marks_as_their_own_results
         "lo1": 2,
         "lo2": 2,
     }
-    assert submission.entered_by == "Teacher"
+    assert submission.entered_by == "Teacher · marks of Ada"
 
 
 async def test_stand_ins_wait_for_the_class_results_to_be_imported(db: AsyncSession) -> None:

@@ -43,6 +43,8 @@ class LearnerTest:
     lesson_title: str
     results: JsonObject
     taken_at: datetime
+    #: Who entered the results for the learner, when the learner did not answer themselves.
+    entered_by: str | None = None
 
 
 @dataclass(frozen=True)
@@ -83,6 +85,7 @@ class ClassTestRepository:
                     ExitTicketSubmission.created_at,
                     LessonPlan.title,
                     LessonPeriod.id,
+                    ExitTicketSubmission.entered_by,
                 )
                 .join(PlanVersion, PlanVersion.version_id == ExitTicketSubmission.plan_version_id)
                 .join(LessonPlan, LessonPlan.plan_id == PlanVersion.plan_id)
@@ -96,8 +99,8 @@ class ClassTestRepository:
             )
         ).all()
         tests = [
-            LearnerTest(version, period, title, results, taken)
-            for version, results, taken, title, period in rows
+            LearnerTest(version, period, title, results, taken, entered_by)
+            for version, results, taken, title, period, entered_by in rows
         ]
         texts = await self._objective_texts(db, [test.plan_version_id for test in tests])
         return LearnerResults(learner, tests, texts)
