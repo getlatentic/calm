@@ -123,4 +123,4 @@ def test_a_call_is_billed_the_same_however_its_usage_is_reported(usage: dict[str
 def test_model_calls_are_not_logged_unless_asked():
     from app.config import AppConfig
 
-    assert AppConfig().replay_logging is False
+    assert AppConfig().log_model_calls is False

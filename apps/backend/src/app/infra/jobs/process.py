@@ -77,7 +77,7 @@ def _prepare_process() -> None:
     from app.domains.replay.application import GenerationReplayRecorder
     from app.infra.dspy_lm import build_dspy_lm
 
-    callbacks = [GenerationReplayRecorder()] if CONFIG.replay_logging else []
+    callbacks = [GenerationReplayRecorder()] if CONFIG.log_model_calls else []
     dspy.configure(lm=build_dspy_lm(), callbacks=callbacks)
 
 

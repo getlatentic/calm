@@ -31,7 +31,7 @@ def configure_dspy() -> None:
                 logger=logging.getLogger(_STATUS_LOGGER), provider=DspyStatusMessageProvider()
             )
         )
-    if CONFIG.replay_logging and not _has(callbacks, GenerationReplayRecorder):
+    if CONFIG.log_model_calls and not _has(callbacks, GenerationReplayRecorder):
         callbacks.append(GenerationReplayRecorder())
     dspy.configure(lm=build_dspy_lm(), callbacks=callbacks)
     if CONFIG.lesson_plan.rlm_verbose:

@@ -170,7 +170,7 @@ class AppConfig(_NoEnvSettings):
     # Persist every LLM call, prompt and reply in full, to the generation_events table.
     # Off by default because the table grows with every call and nothing reads it
     # day to day; set true to capture calls for a research run.
-    replay_logging: bool = False
+    log_model_calls: bool = False
 
 
 CONFIG = AppConfig()
