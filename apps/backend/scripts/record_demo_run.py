@@ -6,8 +6,11 @@ the class test, the lesson note, the revision note and the slides, then gives th
 learners the study's marks so their notes are written too. It calls a model, and takes about
 half an hour. Run it once per instance.
 
-    uv run python scripts/record_demo_run.py --api https://... --teacher-code CODE \
-        --researcher-code CODE --workspace-id UUID --lesson-period-id UUID
+    DEMO_TEACHER_CODE=... DEMO_RESEARCHER_CODE=... uv run python scripts/record_demo_run.py \
+        --api https://... --workspace-id UUID --lesson-period-id UUID
+
+The codes are read from the environment, so they are not in the command line. A step that is
+already done is skipped, so a run that stopped can be started again.
 
 The demo lesson must have the same plan, so reuse the plan of this lesson there. Keep this lesson
 and its materials: they are the recordings.
@@ -17,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 import urllib.error
 import urllib.request
@@ -74,9 +78,18 @@ def wait_for(api: Api, code: str, job_id: str, label: str) -> bool:
         time.sleep(POLL_SECONDS)
 
 
+def class_level(api: Api, code: str, version: str, kind: str) -> list[dict[str, object]]:
+    found = items(api.call("GET", f"/content?plan_version_id={version}&type={kind}", code))
+    return [item for item in found if not item.get("student_id")]
+
+
 def generate(
     api: Api, code: str, version: str, kind: str, writer: str | None, tries: int = 1
 ) -> None:
+    """Make the material with the engine, unless the lesson already has it."""
+    if class_level(api, code, version, kind):
+        print(f"{kind}: already made, skipped")
+        return
     body: dict[str, object] = {"plan_version_id": version, "type": kind, "level": "class"}
     if writer:
         body["pipeline"] = writer
@@ -99,7 +112,17 @@ def approve(api: Api, code: str, version: str, kind: str) -> None:
         print(f"{kind}: approved")
 
 
+def approved_plan(api: Api, code: str, lesson: str) -> str | None:
+    """The version of the lesson's approved plan, when it already has one."""
+    plans = items(api.call("GET", f"/artefacts/lesson-plans?session_id={lesson}&limit=20", code))
+    return next((str(p["version_id"]) for p in plans if p.get("status") == "approved"), None)
+
+
 def reuse_plan(api: Api, code: str, lesson: str) -> str:
+    existing = approved_plan(api, code, lesson)
+    if existing:
+        print("lesson-plan: already approved, skipped")
+        return existing
     plan = json.loads(PLAN_FILE.read_text())
     body: dict[str, object] = {"session_id": lesson, "session_plan": plan}
     reused = obj(api.call("POST", "/artefacts/lesson-plans/reuse", code, body))
@@ -165,15 +188,41 @@ def learner_default(api: Api, code: str) -> str:
     )
 
 
+def learner_notes(api: Api, code: str, version: str) -> int:
+    found = items(api.call("GET", f"/content?plan_version_id={version}&type=revision-note", code))
+    return len([item for item in found if item.get("student_id")])
+
+
+def record_learners(
+    api: Api, teacher: str, researcher: str, workspace: str, lesson: str, version: str
+) -> None:
+    """Import the study's marks and have three class learners take them, so notes are written."""
+    path = f"/teaching/workspaces/{workspace}/lessons/{lesson}/study-results"
+    results = obj(api.call("GET", path, teacher))
+    if not results["imported"]:
+        api.call("POST", path, teacher, {"from_plan_version_id": STUDY_PLAN_VERSION})
+    if learner_notes(api, teacher, version) >= LEARNER_PAIRS:
+        print("learner notes: already made, skipped")
+        return
+    pairs = suggested_pairs(api, teacher, workspace, lesson)
+    before = learner_default(api, researcher)
+    set_learner_default(api, researcher, "revision-note-learner-writer")
+    try:
+        api.call("POST", f"{path}/stand-ins", teacher, {"pairs": pairs})
+        while learner_notes(api, teacher, version) < len(pairs):
+            time.sleep(POLL_SECONDS)
+    finally:
+        set_learner_default(api, researcher, before)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--api", default="http://localhost:8000")
-    parser.add_argument("--teacher-code", required=True)
-    parser.add_argument("--researcher-code", required=True)
     parser.add_argument("--workspace-id", required=True)
     parser.add_argument("--lesson-period-id", required=True)
     args = parser.parse_args()
-    api, teacher = Api(args.api), args.teacher_code
+    teacher, researcher = os.environ["DEMO_TEACHER_CODE"], os.environ["DEMO_RESEARCHER_CODE"]
+    api = Api(args.api)
 
     version = reuse_plan(api, teacher, args.lesson_period_id)
     generate(api, teacher, version, "class-test", "class-test-writer")
@@ -183,28 +232,7 @@ def main() -> None:
     generate(api, teacher, version, "revision-note", "revision-note-writer", REVISION_NOTE_ATTEMPTS)
     approve(api, teacher, version, "revision-note")
     generate(api, teacher, version, "slide-deck", None)
-
-    path = f"/teaching/workspaces/{args.workspace_id}/lessons/{args.lesson_period_id}/study-results"
-    api.call("POST", path, teacher, {"from_plan_version_id": STUDY_PLAN_VERSION})
-    pairs = suggested_pairs(api, teacher, args.workspace_id, args.lesson_period_id)
-    before = learner_default(api, args.researcher_code)
-    set_learner_default(api, args.researcher_code, "revision-note-learner-writer")
-    try:
-        api.call("POST", f"{path}/stand-ins", teacher, {"pairs": pairs})
-        while len(
-            [
-                i
-                for i in items(
-                    api.call(
-                        "GET", f"/content?plan_version_id={version}&type=revision-note", teacher
-                    )
-                )
-                if i.get("student_id")
-            ]
-        ) < len(pairs):
-            time.sleep(POLL_SECONDS)
-    finally:
-        set_learner_default(api, args.researcher_code, before)
+    record_learners(api, teacher, researcher, args.workspace_id, args.lesson_period_id, version)
     print(f"Recorded on plan version {version}. Keep this lesson.")
 
 
