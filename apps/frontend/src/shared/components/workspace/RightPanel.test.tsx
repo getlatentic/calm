@@ -43,8 +43,8 @@ it("keeps both tabs, in the same order, when nothing is waiting", () => {
   render(<RightPanel needs={[]} agent={<p>Chat</p>} defaultTab="needs" />);
 
   expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
-    "Needs you",
     "Agent",
+    "Needs you",
   ]);
   expect(screen.getByText("Nothing is waiting for you here.")).toBeTruthy();
 });

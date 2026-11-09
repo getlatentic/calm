@@ -40,8 +40,8 @@ function NeedsCard({
 }
 
 /**
- * The right panel. The same two tabs on every page, in this order: "Needs you"
- * (decisions waiting here) and "Agent" (a chat about the page). It opens on
+ * The right panel. The same two tabs on every page, in this order: "Agent" (a chat about
+ * the page) and "Needs you" (decisions waiting here). It opens on
  * "Needs you" only when the page itself is a decision.
  */
 export function RightPanel({
@@ -56,11 +56,11 @@ export function RightPanel({
   const [tab, setTab] = useState<TabName>(defaultTab);
   const id = useId();
   const tabs: { name: TabName; label: string }[] = [
+    { name: "agent", label: "Agent" },
     {
       name: "needs",
       label: needs.length > 0 ? `Needs you · ${needs.length}` : "Needs you",
     },
-    { name: "agent", label: "Agent" },
   ];
 
   return (
