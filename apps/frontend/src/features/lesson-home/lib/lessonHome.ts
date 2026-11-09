@@ -178,7 +178,10 @@ function evidenceRow(
   return { key, title, status: "locked", detail: "Opens after the class test is sent" };
 }
 
-/** The rows for the class's learners: evidence once the class test is sent, then their notes. */
+/**
+ * The rows for the class's learners: evidence once the class test is sent, then their notes.
+ * `notes.made` counts every learner who has a note, the ones awaiting review among them.
+ */
 export function learnerRows(
   content: ContentSummary[],
   lessonPeriodId: string,
@@ -193,7 +196,7 @@ export function learnerRows(
           key: "notes",
           title: "Personalised notes",
           status: "needsYou",
-          detail: `${notes.made} approved · ${notes.awaiting} to review`,
+          detail: `${Math.max(notes.made - notes.awaiting, 0)} approved · ${notes.awaiting} to review`,
           action: { label: "Review", href: "/research/teacher/pack-reviews" },
         }
       : notes.made > 0
@@ -209,12 +212,15 @@ export function learnerRows(
 }
 
 /** The lesson's title and week, found in the class's scheme of work. */
+/** A lesson id as an address spells it or as the API does: the two differ only in hyphens. */
+const bare = (id: string): string => id.replaceAll("-", "");
+
 export function lessonOf(
   scheme: TermClassSubject | undefined,
   lessonPeriodId: string,
 ): { title: string; week: number } | null {
   for (const week of scheme?.weeks ?? []) {
-    const period = week.lesson_periods.find((candidate) => candidate.id === lessonPeriodId);
+    const period = week.lesson_periods.find((candidate) => bare(candidate.id) === bare(lessonPeriodId));
     if (period) return { title: period.subtopic_title ?? period.title ?? week.title, week: week.week_number };
   }
   return null;

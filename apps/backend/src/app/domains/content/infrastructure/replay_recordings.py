@@ -25,12 +25,20 @@ class RunRecordings:
     def __init__(self, sessions: Callable[[], AsyncSession]) -> None:
         self._sessions = sessions
 
-    async def find(self, type_slug: str, unit_ids: list[str]) -> Recording | None:
+    async def find(
+        self, type_slug: str, unit_ids: list[str], student_id: str | None
+    ) -> Recording | None:
+        learner = (
+            ContentDraftRecord.student_id == student_id
+            if student_id
+            else ContentDraftRecord.student_id.is_(None)
+        )
         async with self._sessions() as db:
             drafts = (
                 await db.execute(
                     select(ContentDraftRecord)
                     .where(ContentDraftRecord.type == type_slug)
+                    .where(learner)
                     .where(ContentDraftRecord.status == DraftStatus.SUBMITTED.value)
                     .where(ContentDraftRecord.saved_as.is_not(None))
                     .order_by(ContentDraftRecord.created_at.desc())

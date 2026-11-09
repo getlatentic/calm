@@ -5,6 +5,7 @@ import { reuseLessonNote } from "@/features/content/api/reuseNote";
 import { useLessonContent } from "@/features/content/hooks/useContent";
 import type { ContentSummary } from "@/features/content/types";
 import { PlanSourcePicker } from "@/features/lesson-plan/components/PlanSourcePicker";
+import { ThisLesson } from "@/features/lesson-plan/components/ThisLesson";
 import type { PlanSource } from "@/features/lesson-plan/api/reusePlan";
 import { Button } from "@/shared/components/ui/Button";
 import { Link, useRouter } from "@/shared/router";
@@ -113,8 +114,10 @@ export function ReuseLessonNotePage({
         </p>
       ) : (
         <>
+          <ThisLesson lessonPeriodId={lessonPeriodId} />
           <PlanSourcePicker
             allowFile={false}
+            exceptLessonId={lessonPeriodId}
             onChange={(next) => {
               setSource(next);
               setChosen(null);

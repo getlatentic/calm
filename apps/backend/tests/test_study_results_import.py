@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
@@ -15,15 +15,18 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
     PlanVersionObjective,
 )
 from app.domains.assessments.models import (
+    ExitTicketSubmission,
     StudyClassworkAnswer,
     StudyClassworkQuestion,
     StudyClassworkScript,
 )
+from app.domains.experiments.infrastructure.models import Experiment
 from app.domains.learners.models.learner import LearnerProfile
 from app.domains.school.models.subject_offerings import TermClassSubject
 from app.domains.teaching.application.sequence_service import TeachingSequenceApplicationError
 from app.domains.teaching.application.study_results_service import StudyResultsService
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork, TeacherWorkspace
+from app.domains.teaching.schemas import StandInPairRequest
 
 pytestmark = pytest.mark.asyncio
 
@@ -80,6 +83,13 @@ async def _seed(db: AsyncSession, *, target_objectives: tuple[str, ...] = ("lo1"
             *_lesson("Study lesson", "P-STUDY", STUDY, study_period),
             *_objectives(TARGET, *target_objectives),
             *_objectives(STUDY, "lo1", "lo2"),
+            Experiment(
+                experiment_id="E-STUDY",
+                experiment_code="E-STUDY",
+                investigation_db_id=uuid.uuid4(),
+                teacher_workspace_id=workspace,
+                plan_version_id=STUDY,
+            ),
             LearnerProfile(student_id="S-1", full_name="Ada", grade="JSS1", track="General"),
             LearnerProfile(student_id="S-2", full_name="Bola", grade="JSS1", track="General"),
         ]
@@ -201,3 +211,97 @@ async def test_a_source_without_results_and_a_lesson_outside_the_class_are_refus
 
     assert no_source.value.detail == "study_results_not_found"
     assert outside.value.detail == "workspace_or_lesson_not_found"
+
+
+async def test_a_class_learner_takes_a_study_learners_marks_as_their_own_results(
+    db: AsyncSession,
+) -> None:
+    workspace, target_period, _ = await _seed(db)
+    service = StudyResultsService()
+    await service.import_results(db, workspace, target_period, STUDY)
+
+    made = await service.stand_in(
+        db,
+        workspace,
+        target_period,
+        [StandInPairRequest(student_id="S-2", study_student_id="S-1")],
+        "Teacher",
+    )
+
+    assert [(m.student_id, m.study_student_id) for m in made.made] == [("S-2", "S-1")]
+    submission = await db.scalar(
+        select(ExitTicketSubmission).where(
+            ExitTicketSubmission.student_id == "S-2", ExitTicketSubmission.plan_version_id == TARGET
+        )
+    )
+    assert submission is not None
+    assert {o["lesson_objective_id"]: o["score"] for o in submission.results["objectives"]} == {
+        "lo1": 2,
+        "lo2": 2,
+    }
+    assert submission.entered_by == "Teacher"
+
+
+async def test_stand_ins_wait_for_the_class_results_to_be_imported(db: AsyncSession) -> None:
+    workspace, target_period, _ = await _seed(db)
+
+    with pytest.raises(TeachingSequenceApplicationError) as refused:
+        await StudyResultsService().stand_in(
+            db,
+            workspace,
+            target_period,
+            [StandInPairRequest(student_id="S-2", study_student_id="S-1")],
+            None,
+        )
+
+    assert (refused.value.status_code, refused.value.detail) == (
+        409,
+        "import_the_class_results_first",
+    )
+
+
+async def test_a_study_learner_with_nothing_marked_cannot_stand_in(db: AsyncSession) -> None:
+    workspace, target_period, _ = await _seed(db)
+    service = StudyResultsService()
+    await service.import_results(db, workspace, target_period, STUDY)
+
+    with pytest.raises(TeachingSequenceApplicationError) as refused:
+        await service.stand_in(
+            db,
+            workspace,
+            target_period,
+            [StandInPairRequest(student_id="S-2", study_student_id="S-NONE")],
+            None,
+        )
+
+    assert (refused.value.status_code, refused.value.detail) == (422, "nothing_marked:S-NONE")
+
+
+async def test_a_lesson_the_marks_were_only_copied_onto_is_not_a_source(db: AsyncSession) -> None:
+    workspace, target_period, _ = await _seed(db)
+    service = StudyResultsService()
+    await service.import_results(db, workspace, target_period, STUDY)
+
+    sources = await service.sources(db)
+
+    assert [s.plan_version_id for s in sources] == [STUDY]
+
+
+async def test_a_source_whose_objectives_the_plan_lacks_is_marked_as_not_fitting(
+    db: AsyncSession,
+) -> None:
+    _, target_period, _ = await _seed(db, target_objectives=("lo1",))
+
+    sources = await StudyResultsService().sources(db, target_period)
+
+    assert [(s.plan_version_id, s.fits) for s in sources] == [(STUDY, False)]
+
+
+async def test_a_source_whose_objectives_the_plan_has_is_marked_as_fitting(
+    db: AsyncSession,
+) -> None:
+    _, target_period, _ = await _seed(db)
+
+    sources = await StudyResultsService().sources(db, target_period)
+
+    assert [(s.plan_version_id, s.fits) for s in sources] == [(STUDY, True)]

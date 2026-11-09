@@ -11,6 +11,9 @@ const state = vi.hoisted(() => ({
   push: vi.fn(),
 }));
 
+vi.mock("../components/ThisLesson", () => ({
+  ThisLesson: () => <p>For this lesson: Mixed fractions</p>,
+}));
 vi.mock("../hooks/useReuseLessonPlan", () => ({
   useReuseLessonPlan: () => ({
     mutate: state.mutate,
@@ -74,4 +77,10 @@ it("uses the chosen plan on this lesson, and opens the saved draft", () => {
     plan: { plan_id: "LP-9", version_id: "LPV-9" },
   });
   expect(state.push).toHaveBeenCalledWith("/research/teacher/lesson-plan/LP-9");
+});
+
+it("names the lesson the plan is for", () => {
+  open();
+
+  expect(screen.getByText("For this lesson: Mixed fractions")).toBeTruthy();
 });

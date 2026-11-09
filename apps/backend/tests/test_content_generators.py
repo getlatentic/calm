@@ -97,3 +97,18 @@ async def test_a_type_and_level_hold_one_default(db: AsyncSession) -> None:
     db.add(second)
     with pytest.raises(IntegrityError):
         await db.flush()
+
+
+@pytest.mark.asyncio
+async def test_a_replay_never_resolves_to_a_pipeline(db: AsyncSession) -> None:
+    await _seeded(db)
+    catalogue = build_content_catalogue()
+    note = await catalogue.type(db, BuiltIn.REVISION_NOTE.value)
+    exam = await catalogue.type(db, "exam-questions")
+
+    engine_type = await catalogue.engine_generator(db, exam, Level.CLASS)
+
+    assert (engine_type.harness, engine_type.ref) == (GeneratorKind.ENGINE, "exam-questions")
+    with pytest.raises(ContentError) as refused:
+        await catalogue.engine_generator(db, note, Level.CLASS)
+    assert refused.value.detail == "replay_needs_an_engine_generator:revision-note"

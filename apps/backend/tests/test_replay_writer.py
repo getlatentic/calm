@@ -17,10 +17,12 @@ pytestmark = pytest.mark.asyncio
 class _Recordings:
     def __init__(self, recording: Recording | None) -> None:
         self._recording = recording
-        self.asked: list[tuple[str, list[str]]] = []
+        self.asked: list[tuple[str, list[str], str | None]] = []
 
-    async def find(self, type_slug: str, unit_ids: list[str]) -> Recording | None:
-        self.asked.append((type_slug, unit_ids))
+    async def find(
+        self, type_slug: str, unit_ids: list[str], student_id: str | None
+    ) -> Recording | None:
+        self.asked.append((type_slug, unit_ids, student_id))
         return self._recording
 
 
@@ -63,7 +65,7 @@ async def test_a_replayed_request_saves_the_recorded_parts_and_tells_the_chat(
     with tapping(TapGroup((hears,))):
         built = await engine.build(Request(type=TYPE, plan_version_id=PLAN, replay=True))
 
-    assert recordings.asked == [(TYPE, ["s1", "s2"])]
+    assert recordings.asked == [(TYPE, ["s1", "s2"], None)]
     record = await SqlAlchemyContentRecords().get(db, built.saved_as)
     assert record is not None
     assert [s["part"]["title"] for s in record.manifest["sections"]] == ["A", "B"]

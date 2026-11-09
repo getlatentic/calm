@@ -228,7 +228,7 @@ async def test_the_job_uses_the_engine_only_when_the_learner_default_is_an_engin
     from app.domains.content.infrastructure import wiring
 
     class _Generator:
-        async def generate(self, db, *, plan_version_id, student_id, binding):  # type: ignore[no-untyped-def]
+        async def generate(self, db, *, plan_version_id, student_id, binding, replay):  # type: ignore[no-untyped-def]
             return f"AT-by-{binding.ref}"
 
     monkeypatch.setattr(wiring, "build_engine_learner_generator", _Generator)
@@ -238,6 +238,34 @@ async def test_the_job_uses_the_engine_only_when_the_learner_default_is_an_engin
     await _with_the_learner_writer_as_default(db)
 
     assert await _written_by_the_engine(db, STUDENT, PLAN) == "AT-by-revision-note-learner-writer"
+
+
+@pytest.mark.asyncio
+async def test_a_replaying_teacher_has_the_learner_note_played_back_by_the_engine_writer(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.domains.assessments import jobs
+    from app.domains.content.infrastructure import wiring
+
+    asked: list[bool] = []
+
+    class _Generator:
+        async def generate(self, db, *, plan_version_id, student_id, binding, replay):  # type: ignore[no-untyped-def]
+            asked.append(replay)
+            return f"AT-by-{binding.ref}"
+
+    async def _replays(db, plan_version_id):  # type: ignore[no-untyped-def]
+        return True
+
+    monkeypatch.setattr(wiring, "build_engine_learner_generator", _Generator)
+    monkeypatch.setattr(jobs, "_lesson_owner_replays", _replays)
+    await _installed(db)
+    await _with_the_learner_writer_installed(db)
+
+    written = await jobs._written_by_the_engine(db, STUDENT, PLAN)
+
+    assert written == "AT-by-revision-note-learner-writer"
+    assert asked == [True]
 
 
 @pytest.mark.asyncio

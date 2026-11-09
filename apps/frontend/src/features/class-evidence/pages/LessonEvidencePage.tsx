@@ -54,7 +54,16 @@ export function LessonEvidencePage({ lessonPeriodId }: { lessonPeriodId: string 
           <p className="text-xs text-(--ink-2)">{home.lesson?.title ?? ""}</p>
         </header>
 
-        <StudyResultsSection lessonPeriodId={lessonPeriodId} planApproved={Boolean(home.planVersionId)} />
+        <StudyResultsSection
+          lessonPeriodId={lessonPeriodId}
+          planApproved={Boolean(home.planVersionId)}
+          lesson={home.lesson}
+          classLearners={evidence.learners.map((learner) => ({
+            student_id: learner.student_id,
+            full_name: learner.full_name,
+            answered: learner.last_test !== null,
+          }))}
+        />
 
         <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
           {FILTERS.map(({ key, label }) => (

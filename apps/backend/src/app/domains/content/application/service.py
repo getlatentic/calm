@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,7 +15,11 @@ from app.domains.content.application.generation import ContentGenerator, Generat
 from app.domains.content.application.kinds import ContentKind
 from app.domains.content.application.records import ContentItem, ContentRecord, ContentRecords
 from app.domains.content.application.review import Revisions
-from app.domains.content.domain.generators import GeneratorBinding, GeneratorKind
+from app.domains.content.domain.generators import (
+    GeneratorBinding,
+    GeneratorKind,
+    GeneratorStatus,
+)
 from app.domains.content.domain.types import BuiltIn, ContentTypeDefinition, Engine, Level
 from app.shared.concluded import ConcludedLessonError
 from app.shared.json_types import JsonObject
@@ -142,7 +147,11 @@ class ContentService:
             db, plan_version_id=plan_version_id, type=type, level=level, choices=choices
         )
         content_id = await generator.generate(
-            db, plan_version_id=plan_version_id, type=type, level=level, choices=choices
+            db,
+            plan_version_id=plan_version_id,
+            type=type,
+            level=level,
+            choices=_written_as_replayed(choices, binding),
         )
         await self._records.record_generator(db, content_id, binding.provenance())
         return await self.get(db, content_id)
@@ -185,13 +194,17 @@ class ContentService:
         await self._refuse_a_second_class_pack(db, plan_version_id, definition, level)
         await self._refuse_a_class_test_students_have_answered(db, plan_version_id, definition)
         try:
-            binding = await self._catalogue.generator(db, definition, level, choices.pipeline)
+            binding = await (
+                self._catalogue.engine_generator(db, definition, level)
+                if choices.replay and choices.pipeline is None
+                else self._catalogue.generator(db, definition, level, choices.pipeline)
+            )
         except NoGeneratorError:
             self._refuse_what_the_type_never_makes(definition, level, choices)
             raise
         if choices.instructions and binding.harness is not GeneratorKind.ENGINE:
             raise ContentError(422, "instructions_apply_to_engine_types_only")
-        if choices.sources and binding.harness is GeneratorKind.ENGINE:
+        if choices.sources and binding.harness is GeneratorKind.ENGINE and not choices.replay:
             raise ContentError(422, "sources_apply_to_the_pipeline_only")
         await self._refuse_a_second_class_note_from_the_engine(
             db, plan_version_id, definition, level, binding
@@ -306,3 +319,18 @@ class ContentService:
             stored_type=record.kind,
             subject_id=self._kind(record).revision_subject(record),
         )
+
+
+def _written_as_replayed(
+    choices: GenerationChoices, binding: GeneratorBinding
+) -> GenerationChoices:
+    """A replay is played from an engine's run, so it names the engine generator it chose.
+
+    The pipeline's sources do not apply to it.
+    """
+    if not choices.replay:
+        return choices
+    pinned = choices.pipeline
+    if pinned is None and binding.status is not GeneratorStatus.DEFAULT:
+        pinned = binding.ref
+    return replace(choices, pipeline=pinned, sources=None)

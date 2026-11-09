@@ -113,7 +113,7 @@ it("opens class evidence only once the class test is sent", () => {
 });
 
 it("asks for a review when personalised notes wait, and counts the approved ones", () => {
-  const waiting = learnerRows([], "P-1", { made: 2, awaiting: 1 })[1];
+  const waiting = learnerRows([], "P-1", { made: 3, awaiting: 1 })[1];
 
   expect(waiting).toMatchObject({ status: "needsYou", detail: "2 approved · 1 to review" });
 });

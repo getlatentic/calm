@@ -10,6 +10,7 @@ import {
   useStudySources,
 } from "../hooks/useStudyResults";
 import { importErrorText } from "../lib/importErrors";
+import { StandInsPanel } from "./StandInsPanel";
 
 const learnerCount = (n: number): string =>
   `${n} ${n === 1 ? "learner" : "learners"}`;
@@ -37,18 +38,32 @@ function ResultRow({ learner }: { learner: StudyLearnerResult }) {
   );
 }
 
-function ImportPanel({ lessonPeriodId }: { lessonPeriodId: string }) {
-  const sources = useStudySources(true);
+function ImportPanel({
+  lessonPeriodId,
+  lesson,
+}: {
+  lessonPeriodId: string;
+  lesson: { title: string; week: number } | null;
+}) {
+  const sources = useStudySources(lessonPeriodId, true);
   const importResults = useImportStudyResults(lessonPeriodId);
   const [chosen, setChosen] = useState("");
   const list: StudySource[] = sources.data ?? [];
-  const selected = chosen || list[0]?.plan_version_id || "";
+  const selected = chosen || list.find((source) => source.fits)?.plan_version_id || "";
 
   return (
     <div className="flex flex-col gap-3 border border-(--line) bg-(--surface) p-4">
+      {lesson ? (
+        <p className="text-sm text-(--ink)">
+          <span className="text-(--ink-2)">Importing onto this lesson: </span>
+          <span className="font-semibold">{lesson.title}</span>
+          <span className="text-(--ink-2)"> · week {lesson.week}</span>
+        </p>
+      ) : null}
       <p className="text-sm text-(--ink)">
         Bring in the marks from the evaluation&apos;s classwork. Each learner is
-        placed from how they did on this lesson&apos;s objectives.
+        placed from how they did on this lesson&apos;s objectives. Only a lesson
+        whose objectives this plan has can be chosen.
       </p>
       {sources.isError ? (
         <p className="text-sm text-(--danger)">
@@ -58,7 +73,7 @@ function ImportPanel({ lessonPeriodId }: { lessonPeriodId: string }) {
       {list.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2">
           <label className="sr-only" htmlFor="study-source">
-            Evaluation lesson
+            Take the marks from
           </label>
           <select
             id="study-source"
@@ -70,8 +85,10 @@ function ImportPanel({ lessonPeriodId }: { lessonPeriodId: string }) {
               <option
                 key={source.plan_version_id}
                 value={source.plan_version_id}
+                disabled={!source.fits}
               >
                 {source.lesson_title} · {learnerCount(source.learners)}
+                {source.fits ? "" : " · not this lesson's objectives"}
               </option>
             ))}
           </select>
@@ -89,6 +106,11 @@ function ImportPanel({ lessonPeriodId }: { lessonPeriodId: string }) {
           The evaluation has no marked classwork to bring in.
         </p>
       )}
+      {list.length > 0 && !list.some((source) => source.fits) ? (
+        <p className="text-sm text-(--ink-2)">
+          None of these lessons has the objectives of this lesson&apos;s plan. Reuse the plan of one of them first.
+        </p>
+      ) : null}
       {importResults.isError ? (
         <p role="alert" className="text-sm text-(--danger)">
           {importErrorText(importResults.error.message)}
@@ -102,9 +124,14 @@ function ImportPanel({ lessonPeriodId }: { lessonPeriodId: string }) {
 export function StudyResultsSection({
   lessonPeriodId,
   planApproved,
+  classLearners,
+  lesson = null,
 }: {
   lessonPeriodId: string;
   planApproved: boolean;
+  /** The lesson the marks are imported onto, named so the right evaluation lesson can be chosen. */
+  lesson?: { title: string; week: number } | null;
+  classLearners: { student_id: string; full_name: string; answered: boolean }[];
 }) {
   const results = useStudyResults(lessonPeriodId);
   const imported = results.data?.imported ?? false;
@@ -121,13 +148,20 @@ export function StudyResultsSection({
         Class results from the evaluation
       </h2>
       {imported ? (
-        <ul className="border border-(--line) bg-(--surface)">
-          {results.data?.learners.map((learner) => (
-            <ResultRow key={learner.student_id} learner={learner} />
-          ))}
-        </ul>
+        <>
+          <ul className="border border-(--line) bg-(--surface)">
+            {results.data?.learners.map((learner) => (
+              <ResultRow key={learner.student_id} learner={learner} />
+            ))}
+          </ul>
+          <StandInsPanel
+            lessonPeriodId={lessonPeriodId}
+            classLearners={classLearners}
+            studyLearners={results.data?.learners ?? []}
+          />
+        </>
       ) : (
-        <ImportPanel lessonPeriodId={lessonPeriodId} />
+        <ImportPanel lessonPeriodId={lessonPeriodId} lesson={lesson} />
       )}
     </section>
   );

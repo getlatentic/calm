@@ -59,7 +59,7 @@ the other.
 
 Lay the section out the way a learner working alone needs it: the idea in `explanation`, then
 `misconception_repair` where the state names a misconception, then `worked_examples`, then
-`practice`. The explanation runs to about 500 characters (the app sends back one under 300),
+`practice`. The explanation runs to about 500 characters, and at least 400: the app sends back one shorter than 300,
 there are at least two worked
 examples, and there are at least three practice questions that each ask something different,
 every one with its answer. The app sends back a section that falls short, and one whose practice

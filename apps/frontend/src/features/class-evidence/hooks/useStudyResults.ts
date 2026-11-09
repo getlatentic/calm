@@ -6,6 +6,7 @@ import {
   getStudyResults,
   getStudySources,
   importStudyResults,
+  standInStudents,
 } from "../api/studyResults";
 
 const resultsKey = (workspaceId: string, lessonPeriodId: string) => [
@@ -26,10 +27,10 @@ export function useStudyResults(lessonPeriodId: string) {
 }
 
 /** The evaluation's lessons that have marked classwork to bring in. Read only when asked for. */
-export function useStudySources(enabled: boolean) {
+export function useStudySources(lessonPeriodId: string, enabled: boolean) {
   return useQuery({
-    queryKey: ["study-results", "sources"],
-    queryFn: getStudySources,
+    queryKey: ["study-results", "sources", lessonPeriodId],
+    queryFn: () => getStudySources(lessonPeriodId),
     enabled,
   });
 }
@@ -47,6 +48,21 @@ export function useImportStudyResults(lessonPeriodId: string) {
         resultsKey(workspaceId, lessonPeriodId),
         results,
       );
+    },
+  });
+}
+
+/** Has the chosen class learners' notes made from the marks of the study learners who stand in. */
+export function useStandIns(lessonPeriodId: string) {
+  const { currentWorkspace } = useTeachingWorkspace();
+  const workspaceId = currentWorkspace?.id ?? "";
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (pairs: { student_id: string; study_student_id: string }[]) =>
+      standInStudents(workspaceId, lessonPeriodId, pairs),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["lesson-evidence", workspaceId, lessonPeriodId] });
+      void queryClient.invalidateQueries({ queryKey: ["pendingStudentNotes"] });
     },
   });
 }

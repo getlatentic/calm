@@ -62,17 +62,27 @@ it("puts what the teacher does beside what the students do, step by step", () =>
   expect(screen.getAllByText("5 min").length).toBeGreaterThan(0);
 });
 
-it("marks the step the teacher picks on the timeline", () => {
-  Element.prototype.scrollIntoView = vi.fn();
-  render(<PlanDocument sessionPlan={PLAN} />);
-  const [first, second] = screen.getAllByRole("button", {
-    name: /Activate prior knowledge|Improper to mixed/,
-  });
+it("opens the first step and leaves the others closed", () => {
+  const { container } = render(<PlanDocument sessionPlan={PLAN} />);
+  const steps = [...container.querySelectorAll<HTMLDetailsElement>("details[data-step-id]")];
 
-  expect(first.getAttribute("aria-current")).toBe("step");
+  expect(steps.map((step) => step.open)).toEqual([true, false]);
+});
 
-  fireEvent.click(second);
+it("opens every step, then closes them, from one control", () => {
+  const { container } = render(<PlanDocument sessionPlan={PLAN} />);
+  const steps = () => [...container.querySelectorAll<HTMLDetailsElement>("details[data-step-id]")];
 
-  expect(second.getAttribute("aria-current")).toBe("step");
-  expect(first.getAttribute("aria-current")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
+  expect(steps().map((step) => step.open)).toEqual([true, true]);
+
+  fireEvent.click(screen.getByRole("button", { name: "Collapse all" }));
+  expect(steps().map((step) => step.open)).toEqual([false, false]);
+});
+
+it("keeps what the plan is based on closed until it is asked for", () => {
+  const { container } = render(<PlanDocument sessionPlan={PLAN} />);
+  const basis = container.querySelector<HTMLDetailsElement>('details[aria-label="Basis for the plan"]');
+
+  expect(basis?.open).toBe(false);
 });

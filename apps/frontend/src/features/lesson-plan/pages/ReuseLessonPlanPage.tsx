@@ -6,6 +6,7 @@ import { Link, useRouter } from "@/shared/router";
 import type { PlanSource } from "../api/reusePlan";
 import { CurriculumChoices } from "../components/CurriculumChoices";
 import { PlanSourcePicker } from "../components/PlanSourcePicker";
+import { ThisLesson } from "../components/ThisLesson";
 import { useReuseLessonPlan } from "../hooks/useReuseLessonPlan";
 
 const errorMessage = (error: unknown): string =>
@@ -64,7 +65,9 @@ export function ReuseLessonPlanPage({
           plan.
         </p>
       </header>
+      <ThisLesson lessonPeriodId={lessonPeriodId} />
       <PlanSourcePicker
+        exceptLessonId={lessonPeriodId}
         onChange={(next) => {
           setSource(next);
           setChosen({});

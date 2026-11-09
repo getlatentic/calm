@@ -4,7 +4,7 @@ import { SourceReferences } from "@/shared/components/references/SourceReference
 
 import { useTypesetMath } from "../hooks/useTypesetMath";
 import { PlanStepRow } from "./PlanStepRow";
-import { PlanTimeline } from "./PlanTimeline";
+import { timelineOf } from "../lib/planSummary";
 import type { SessionPlanData } from "./SessionPlanView";
 
 const OVERLINE =
@@ -32,8 +32,8 @@ export function PlanDocument({
   sessionPlan: SessionPlanData;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [selected, setSelected] = useState<string | null>(
-    sessionPlan.steps[0]?.step_id ?? null,
+  const [open, setOpen] = useState<ReadonlySet<string>>(
+    () => new Set(sessionPlan.steps.slice(0, 1).map((step) => step.step_id)),
   );
   useTypesetMath(containerRef, sessionPlan);
 
@@ -45,12 +45,17 @@ export function PlanDocument({
   const entry = sessionPlan.entry_behaviour ?? [];
   const materials = sessionPlan.instructional_materials ?? [];
   const references = sessionPlan.references ?? [];
-  const goTo = (stepId: string) => {
-    setSelected(stepId);
-    document
-      .getElementById(`step-${stepId}`)
-      ?.scrollIntoView({ block: "start" });
-  };
+  const shares = timelineOf(sessionPlan.steps);
+  const allOpen = sessionPlan.steps.every((step) => open.has(step.step_id));
+  const setStep = (stepId: string, isOpen: boolean) =>
+    setOpen((current) => {
+      const next = new Set(current);
+      if (isOpen) next.add(stepId);
+      else next.delete(stepId);
+      return next;
+    });
+  const setAll = (isOpen: boolean) =>
+    setOpen(isOpen ? new Set(sessionPlan.steps.map((step) => step.step_id)) : new Set());
 
   return (
     <div
@@ -75,12 +80,29 @@ export function PlanDocument({
       ) : null}
 
       {entry.length || materials.length || references.length ? (
-        <section
-          aria-label="Basis for the plan"
-          className="flex flex-col gap-2"
-        >
-          <h2 className={OVERLINE}>Basis for the plan</h2>
-          <dl className="flex flex-col gap-2">
+        <details aria-label="Basis for the plan" className="group border border-(--line) bg-(--surface)">
+          <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+            <span className={OVERLINE}>Basis for the plan</span>
+            <span className="min-w-0 flex-1 truncate text-xs text-(--ink-2)">
+              {[
+                entry.length ? "What students know" : null,
+                materials.length ? "Materials" : null,
+                references.length ? "Sources" : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+            <svg
+              viewBox="0 0 16 16"
+              width="14"
+              height="14"
+              aria-hidden="true"
+              className="shrink-0 text-(--ink-2) transition-transform group-open:rotate-90"
+            >
+              <path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            </svg>
+          </summary>
+          <dl className="flex flex-col gap-2 border-t border-(--line) px-4 py-3">
             {entry.length ? (
               <BasisRow label="Students already know">
                 {entry.join(", ")}
@@ -95,22 +117,32 @@ export function PlanDocument({
               </BasisRow>
             ) : null}
           </dl>
-        </section>
+        </details>
       ) : null}
 
-      <PlanTimeline
-        steps={sessionPlan.steps}
-        selected={selected}
-        onSelect={goTo}
-      />
-
-      <section
-        aria-label="Steps"
-        className="flex flex-col divide-y divide-(--line)"
-      >
-        {sessionPlan.steps.map((step) => (
-          <PlanStepRow key={step.step_id} step={step} />
-        ))}
+      <section aria-label="Steps" className="flex flex-col gap-2">
+        <header className="flex items-baseline justify-between gap-4">
+          <h2 className={OVERLINE}>Steps</h2>
+          <button
+            type="button"
+            onClick={() => setAll(!allOpen)}
+            className="text-xs text-(--ink-2) underline hover:text-(--ink)"
+          >
+            {allOpen ? "Collapse all" : "Expand all"}
+          </button>
+        </header>
+        <div className="border border-(--line) bg-(--surface)">
+          {sessionPlan.steps.map((step, at) => (
+            <PlanStepRow
+              key={step.step_id}
+              step={step}
+              number={at + 1}
+              share={shares[at]?.share ?? 0}
+              open={open.has(step.step_id)}
+              onToggle={(isOpen) => setStep(step.step_id, isOpen)}
+            />
+          ))}
+        </div>
       </section>
     </div>
   );

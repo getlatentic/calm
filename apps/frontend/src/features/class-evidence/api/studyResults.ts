@@ -6,6 +6,8 @@ export type StudySource = {
   plan_version_id: string;
   lesson_title: string;
   learners: number;
+  /** Whether this lesson's approved plan has every objective the marks were written against. */
+  fits: boolean;
 };
 
 export type StudyObjectiveResult = {
@@ -37,8 +39,8 @@ export type StudyResults = {
 const lessonPath = (workspaceId: string, lessonPeriodId: string): string =>
   `/teaching/workspaces/${workspaceId}/lessons/${lessonPeriodId}/study-results`;
 
-export const getStudySources = (): Promise<StudySource[]> =>
-  apiFetch<StudySource[]>("/teaching/study-results/sources");
+export const getStudySources = (lessonPeriodId: string): Promise<StudySource[]> =>
+  apiFetch<StudySource[]>(`/teaching/study-results/sources?lesson_period_id=${lessonPeriodId}`);
 
 export const getStudyResults = (
   workspaceId: string,
@@ -54,4 +56,17 @@ export const importStudyResults = (
   apiFetch<StudyResults>(lessonPath(workspaceId, lessonPeriodId), {
     method: "POST",
     body: JSON.stringify({ from_plan_version_id: fromPlanVersionId }),
+  });
+
+export type StandInResult = { made: { student_id: string; study_student_id: string }[] };
+
+/** Makes each class learner's results from a study learner's marks, so their notes can be made. */
+export const standInStudents = (
+  workspaceId: string,
+  lessonPeriodId: string,
+  pairs: { student_id: string; study_student_id: string }[],
+): Promise<StandInResult> =>
+  apiFetch<StandInResult>(`${lessonPath(workspaceId, lessonPeriodId)}/stand-ins`, {
+    method: "POST",
+    body: JSON.stringify({ pairs }),
   });

@@ -13,6 +13,10 @@ _MATHS = re.compile(r"\$\$.+?\$\$|\$.+?\$", re.DOTALL)
 _ESCAPED_DOLLAR = re.compile(r"\\\$")
 #: A backslash escape a model uses for formatting, which only means something inside maths.
 _STRAY = re.compile(r"(?<!\\)\\([ntr;,!])")
+#: A command such as \times written outside $ signs starts with \t, so it is reported as one.
+_COMMAND_HINT = (
+    "; if it is a command such as \\times or \\text, put the whole formula between $ signs"
+)
 _NAMES = {"n": "\\n", "t": "\\t", "r": "\\r", ";": r"\;", ",": "\\,", "!": "\\!"}
 
 
@@ -27,5 +31,6 @@ def problems(text: str) -> list[str]:
         found.append(
             f"{_NAMES[stray]} outside a formula shows as those characters: "
             "start a new line by starting a new line, and leave out spacing codes"
+            + (_COMMAND_HINT if stray == "t" else "")
         )
     return found

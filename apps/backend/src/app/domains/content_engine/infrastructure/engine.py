@@ -378,7 +378,8 @@ class Engine:
                 errors = await checker.errors(brief, unit_context(lesson, unit, held), part)
                 found.extend(f"the {unit['unit_id']} part: {error}" for error in errors)
         return (
-            f"A second reader found these errors; correct each with revise_part: {found}."
+            f"A second reader found these errors; correct each with revise_part: {found}. "
+            f"{READ_FIRST}"
             if found
             else ""
         )
@@ -513,13 +514,17 @@ async def _resumable(writing: Awaitable[str]) -> str:
         return ""
 
 
+#: Said with each repair, so the writer names the tool that reads the parts as they stand.
+READ_FIRST = 'Read the parts as they stand with read_draft, fields ["parts"], before you revise.'
+
+
 def _still_to_do(state: JsonObject) -> str:
     """What a resumed writer is told is left; empty when nothing is."""
     lines = []
     if state["missing"]:
         lines.append(f"Write the parts still missing, for the units: {state['missing']}.")
     if state["issues"]:
-        lines.append(f"Fix these issues with revise_part: {state['issues']}.")
+        lines.append(f"Fix these issues with revise_part: {state['issues']}. {READ_FIRST}")
     return " ".join(lines)
 
 

@@ -19,12 +19,13 @@ from app.domains.content.domain.types import Audience, BuiltIn, Engine, Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content_engine.domain.draft import DraftError
-from app.domains.content_engine.infrastructure.engine import Engine as ContentEngine
 from app.domains.content_engine.infrastructure.engine import (
+    READ_FIRST,
     EngineIncompleteError,
     EngineRefusedError,
     Request,
 )
+from app.domains.content_engine.infrastructure.engine import Engine as ContentEngine
 from app.domains.content_engine.infrastructure.generator import EngineGenerator
 from app.domains.content_engine.infrastructure.wiring import build_drafting_service
 from app.domains.content_engine.infrastructure.writer import EngineWriter, WriterStoppedError
@@ -218,7 +219,7 @@ async def test_errors_a_second_reader_finds_go_back_to_the_writer(db) -> None:  
 
     assert writer.feedback[1] == (
         "A second reader found these errors; correct each with revise_part: "
-        "['the s2 part: 1/4 + 2/4 is 3/4, not 3/8.']."
+        f"['the s2 part: 1/4 + 2/4 is 3/4, not 3/8.']. {READ_FIRST}"
     )
     assert checker.checked == 4
     record = await SqlAlchemyContentRecords().get(db, built.saved_as)

@@ -210,13 +210,19 @@ class ReviewPackStructuralValidator:
             for section in sections
             if (chars := _explanation_chars(section)) < MIN_EXPLANATION_CHARS
         }
+        by_objective = {
+            section.lesson_objective_id: chars
+            for section in sections
+            if (chars := _explanation_chars(section)) < MIN_EXPLANATION_CHARS
+        }
         return CheckResult(
             check="explanation_present",
             passed=not thin,
             message=(
                 None
                 if not thin
-                else f"explanation under {MIN_EXPLANATION_CHARS} characters: {thin}"
+                else f"explanation shorter than {MIN_EXPLANATION_CHARS} characters "
+                f"(write about 500), by objective: {by_objective}"
             ),
             details={"explanation_characters": thin, "minimum": MIN_EXPLANATION_CHARS},
         )

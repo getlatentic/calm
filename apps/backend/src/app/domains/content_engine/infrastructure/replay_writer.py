@@ -31,8 +31,13 @@ class Recording:
 
 
 class Recordings(Protocol):
-    async def find(self, type_slug: str, unit_ids: list[str]) -> Recording | None:
-        """The newest recording of this type that wrote a part for every one of the units."""
+    async def find(
+        self, type_slug: str, unit_ids: list[str], student_id: str | None
+    ) -> Recording | None:
+        """The newest recording of this type that wrote a part for every one of the units.
+
+        A learner's recording is the learner's own; with no learner it is the class's.
+        """
         ...
 
 
@@ -48,8 +53,11 @@ class ReplayWriter:
         self, client: Client, draft: JsonObject, lesson: JsonObject, *, feedback: str
     ) -> str:
         units = [unit for unit in _units(draft)]
+        student_id = draft.get("student_id")
         recording = await self._recordings.find(
-            str(draft["type"]), [str(unit["unit_id"]) for unit in units]
+            str(draft["type"]),
+            [str(unit["unit_id"]) for unit in units],
+            str(student_id) if student_id else None,
         )
         if recording is None:
             raise EngineRefusedError("there is no recorded run of this material to play back")
