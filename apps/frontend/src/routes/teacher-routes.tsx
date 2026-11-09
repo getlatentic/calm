@@ -11,6 +11,7 @@ import { TeacherLessonPrepPage } from "@/features/experiments/pages/TeacherLesso
 import { NewLearnerPage } from "@/features/learners/pages/NewStudentPage";
 import { LearnerDetailPage } from "@/features/learners/pages/StudentDetailPage";
 import { LearnerListPage } from "@/features/learners/pages/StudentListPage";
+import { ClassLandingPage } from "@/features/class-landing/pages/ClassLandingPage";
 import { LessonEvidencePage } from "@/features/class-evidence/pages/LessonEvidencePage";
 import { LessonHomePage } from "@/features/lesson-home/pages/LessonHomePage";
 import LessonPlanGeneratorPage from "@/features/lesson-plan/pages/LessonPlanGeneratorPage";
@@ -167,6 +168,7 @@ export const teacherRoutes: RouteObject[] = [
   { path: "teacher/learners", element: <LearnerListPage /> },
   { path: "teacher/learners/new", element: <NewLearnerPage /> },
   { path: "teacher/learners/:learnerId", element: <LearnerDetailRoute /> },
+  { path: "teacher/lessons", element: <ClassLandingPage /> },
   { path: "teacher/lessons/:lessonPeriodId", element: <LessonHomeRoute /> },
   { path: "teacher/lessons/:lessonPeriodId/evidence", element: <LessonEvidenceRoute /> },
   { path: "teacher/lesson-plan", element: <LessonPlanGeneratorPage /> },

@@ -7,13 +7,15 @@ import { useTeachingWorkspace } from "../context/TeachingWorkspaceContext";
 import { formatClassLabel } from "../lib/labels";
 
 const PAGES = [
-  { href: "/research/teacher/lesson-plan", label: "Lessons" },
-  { href: "/research/teacher/lesson-preview", label: "Lesson preview" },
-  { href: "/research/teacher/learners", label: "Learners" },
+  // The lesson-plan page is where a lesson is planned, so it belongs under Lessons.
+  { href: "/research/teacher/lessons", label: "Lessons", under: ["/research/teacher/lesson-plan"] },
+  { href: "/research/teacher/experiment-plans", label: "Lessons to prepare", under: [] },
+  { href: "/research/teacher/lesson-preview", label: "Lesson preview", under: [] },
+  { href: "/research/teacher/learners", label: "Learners", under: [] },
 ];
 
 /** Switching class keeps a teacher on the list page they were reading, now for the new class. */
-const LISTS_THAT_FOLLOW_THE_CLASS = PAGES.slice(0, 2).map((page) => page.href);
+const LISTS_THAT_FOLLOW_THE_CLASS = ["/research/teacher/lessons", "/research/teacher/lesson-plan", "/research/teacher/lesson-preview"];
 
 /** The teacher's sidebar: inside a lesson, the lesson; otherwise this class's pages, then the other classes. */
 export function TeacherSidebar() {
@@ -29,8 +31,9 @@ export function TeacherSidebar() {
     {
       heading: formatClassLabel(currentWorkspace),
       items: PAGES.map((page) => ({
-        ...page,
-        active: pathname === page.href || pathname.startsWith(`${page.href}/`),
+        label: page.label,
+        href: page.href,
+        active: [page.href, ...page.under].some((path) => pathname === path || pathname.startsWith(`${path}/`)),
       })),
     },
   ];
@@ -42,7 +45,7 @@ export function TeacherSidebar() {
         label: formatClassLabel(workspace),
         onSelect: () => {
           setWorkspace(workspace);
-          const list = LISTS_THAT_FOLLOW_THE_CLASS.find((href) => pathname.startsWith(href));
+          const list = LISTS_THAT_FOLLOW_THE_CLASS.find((href) => pathname === href || pathname.startsWith(`${href}/`));
           if (list) router.replace(list);
         },
       })),

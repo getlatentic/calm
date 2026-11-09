@@ -1,5 +1,6 @@
+import { Navigate } from "react-router";
+
 import { ResearchLandingPage } from "@/features/experiments/pages/ResearchLandingPage";
-import { TeacherAttentionPreview } from "@/features/experiments/components/TeacherAttentionPreview";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 
 import { LandingCard, RoleLanding } from "../components/RoleLanding";
@@ -30,15 +31,8 @@ export function ResearchHome() {
     );
   }
   if (role === "teacher") {
-    return (
-      <RoleLanding
-        eyebrow="Teacher"
-        title={`Welcome back, ${greeting}`}
-        lede="Your classes' lesson plans, the revision notes your students need, and exit-ticket reviews — all in one place."
-        cards={TEACHER_CARDS}
-        topContent={<TeacherAttentionPreview />}
-      />
-    );
+    // A teacher opens into the class they last used.
+    return <Navigate to="/research/teacher/lessons" replace />;
   }
   if (role === "rater") {
     return <RaterHome greeting={greeting} />;
@@ -76,29 +70,6 @@ const ADMIN_CARDS: LandingCard[] = [
     href: "/research/learners",
     label: "Study roster",
     body: "Learner cohorts and evidence context.",
-  },
-];
-
-const TEACHER_CARDS: LandingCard[] = [
-  {
-    href: "/research/teacher/to-do",
-    label: "Lessons to create",
-    body: "Subtopics in your workspace that still need a lesson plan.",
-  },
-  {
-    href: "/research/teacher/experiment-plans",
-    label: "Lesson plans to prepare",
-    body: "Author the plan for each upcoming lesson and accept it when you're satisfied.",
-  },
-  {
-    href: "/research/teacher/pack-reviews",
-    label: "Review student packs",
-    body: "The per-student review queue for the packs you've generated.",
-  },
-  {
-    href: "/research/teacher/learners",
-    label: "Your class roster",
-    body: "Learners in the workspaces you teach.",
   },
 ];
 
