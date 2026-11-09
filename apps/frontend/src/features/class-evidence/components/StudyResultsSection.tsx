@@ -149,11 +149,20 @@ export function StudyResultsSection({
       </h2>
       {imported ? (
         <>
-          <ul className="border border-(--line) bg-(--surface)">
-            {results.data?.learners.map((learner) => (
-              <ResultRow key={learner.student_id} learner={learner} />
-            ))}
-          </ul>
+          <details className="group border border-(--line) bg-(--surface)">
+            <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 text-sm text-(--ink) [&::-webkit-details-marker]:hidden">
+              <span className="flex-1">
+                Imported from the evaluation · {learnerCount(results.data?.learners.length ?? 0)}
+              </span>
+              <span className="text-xs text-(--ink-2) underline group-open:hidden">Show their marks</span>
+              <span className="hidden text-xs text-(--ink-2) underline group-open:inline">Hide</span>
+            </summary>
+            <ul className="border-t border-(--line)">
+              {results.data?.learners.map((learner) => (
+                <ResultRow key={learner.student_id} learner={learner} />
+              ))}
+            </ul>
+          </details>
           <StandInsPanel
             lessonPeriodId={lessonPeriodId}
             classLearners={classLearners}

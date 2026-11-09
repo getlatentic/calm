@@ -43,12 +43,12 @@ it("shows each learner's score and band, and who has not answered", () => {
   expect(screen.getByText("Not answered", { selector: "span.text-sm" })).toBeTruthy();
 });
 
-it("opens a learner from their line", () => {
+it("opens the learner's result on this lesson from their line", () => {
   open();
 
   const link = screen.getByRole("link", { name: /Adaeze O\./ });
 
-  expect(link.getAttribute("href")).toBe("/research/teacher/learners/S-1");
+  expect(link.getAttribute("href")).toBe("/research/teacher/lessons/P-1/evidence/S-1");
 });
 
 it("narrows the list to those who have not answered", () => {

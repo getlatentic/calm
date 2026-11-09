@@ -147,12 +147,13 @@ class StudyResultsService:
                 )
             entries.append((pair, work))
         for pair, work in entries:
+            marks_of = await self._repository.learner_name(db, pair.study_student_id)
             try:
                 await OnBehalfResponseService().enter(
                     db=db,
                     plan_version_id=target,
                     request=OnBehalfResponseRequest(student_id=pair.student_id, marked_work=work),
-                    entered_by=entered_by,
+                    entered_by=f"{entered_by or 'Teacher'} · marks of {marks_of}",
                 )
             except AssessmentApplicationError as error:
                 raise TeachingSequenceApplicationError(error.status_code, error.detail) from error

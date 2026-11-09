@@ -126,3 +126,19 @@ it("offers the learners who have not answered a study learner's marks each", () 
   expect(screen.getByRole("button", { name: "Make their notes" })).toBeTruthy();
   expect((screen.getByLabelText("Study learner 1") as HTMLSelectElement).value).toBe("b");
 });
+
+it("keeps the imported marks collapsed, with how many learners they cover", () => {
+  state.results = {
+    isLoading: false,
+    data: {
+      imported: true,
+      learners: [
+        { student_id: "a", full_name: "student-01", teacher_total: "1/4", band: "remediate", correct: 1, out_of: 4, objectives: [] },
+      ],
+    },
+  };
+  const { container } = render(<StudyResultsSection lessonPeriodId="P-1" planApproved classLearners={[]} />);
+
+  expect((container.querySelector("details") as HTMLDetailsElement).open).toBe(false);
+  expect(screen.getByText("Imported from the evaluation · 1 learner")).toBeTruthy();
+});

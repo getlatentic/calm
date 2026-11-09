@@ -255,6 +255,15 @@ class StudyResultsRepository:
             and step.get("step_kind") != "evaluation"
         }
 
+    async def learner_name(self, db: AsyncSession, student_id: str) -> str:
+        """The name of a learner of the evaluation, as their marks are listed."""
+        name = (
+            await db.execute(
+                select(LearnerProfile.full_name).where(LearnerProfile.student_id == student_id)
+            )
+        ).scalar_one_or_none()
+        return name or student_id
+
     async def objective_ids(self, db: AsyncSession, plan_version_id: str) -> set[str]:
         return set(
             (

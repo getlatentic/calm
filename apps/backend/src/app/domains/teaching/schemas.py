@@ -101,6 +101,8 @@ class LearnerTestResponse(BaseModel):
     correct: int | None
     out_of: int | None
     taken_at: UtcDatetime
+    #: Who entered the results when the learner did not answer themselves.
+    entered_by: str | None = None
 
 
 class LearnerObjectiveResponse(BaseModel):

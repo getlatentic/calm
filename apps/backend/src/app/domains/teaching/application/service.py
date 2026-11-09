@@ -210,6 +210,7 @@ class TeachingWorkspaceApplicationService:
                     correct=outcome.correct,
                     out_of=outcome.out_of,
                     taken_at=test.taken_at,
+                    entered_by=test.entered_by,
                 )
             )
             for objective in objective_outcomes(student_id, test.results):
