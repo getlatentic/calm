@@ -25,6 +25,7 @@ from app.domains.assessments.models import (
 from app.domains.experiments.infrastructure.models import Experiment
 from app.domains.learners.models.learner import LearnerProfile
 from app.domains.school.models.subject_offerings import TermClassSubject
+from app.domains.teaching.application.learner_answers import LearnerAnswers
 from app.domains.teaching.application.sequence_service import TeachingSequenceApplicationError
 from app.domains.teaching.application.study_results_service import StudyResultsService
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork, TeacherWorkspace
@@ -390,3 +391,33 @@ async def test_an_evaluation_step_needs_no_section_in_the_note_for_it_to_fit(
     source = (await StudyResultsService().sources(db, target_period))[0]
 
     assert source.note_fits is True
+
+
+async def test_a_stand_in_learner_shows_every_question_the_study_learner_was_marked_on(
+    db: AsyncSession,
+) -> None:
+    workspace, target_period, _ = await _seed(db)
+    service = StudyResultsService()
+    await service.import_results(db, workspace, target_period, STUDY)
+    await service.stand_in(
+        db,
+        workspace,
+        target_period,
+        [StandInPairRequest(student_id="S-2", study_student_id="S-1")],
+        "Teacher",
+    )
+
+    seen = await LearnerAnswers().of(db, workspace, target_period, "S-2")
+
+    assert seen.source == "marked_work"
+    assert seen.answers
+    assert all(a.question and a.objective_text for a in seen.answers)
+
+
+async def test_a_learner_with_no_submission_has_no_answers(db: AsyncSession) -> None:
+    workspace, target_period, _ = await _seed(db)
+
+    seen = await LearnerAnswers().of(db, workspace, target_period, "S-2")
+
+    assert seen.source == "none"
+    assert seen.answers == []

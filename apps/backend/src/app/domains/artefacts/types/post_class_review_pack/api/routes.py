@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, NoReturn
+from typing import TYPE_CHECKING, Literal, NoReturn
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import FileResponse
@@ -21,7 +21,11 @@ from app.domains.artefacts.core.application.build_jobs import (
     ArtefactLifecycleError,
 )
 from app.domains.artefacts.core.application.service import ArtefactApplicationError
-from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
+from app.domains.artefacts.core.domain.types import (
+    ArtefactReviewStatus,
+    ArtefactScope,
+    ArtefactType,
+)
 
 if TYPE_CHECKING:
     # Type-annotation-only — see ``api ↛ models`` rule.
@@ -105,10 +109,13 @@ def _artefact_response(artefact: Artefact, learner_name: str | None = None) -> A
 async def list_pending_review_packs(
     plan_version_id: str | None = None,
     limit: int = 100,
+    status: Literal["pending", "approved"] = "pending",
     actor: Actor = Depends(requires(obj="pack:*", act="read")),
     db: AsyncSession = Depends(get_db),
 ) -> list[ArtefactResponse]:
-    """Teacher review queue: per-student packs awaiting approval (optionally by lesson).
+    """Teacher review queue: per-student packs awaiting approval, or approved already.
+
+    Optionally scoped to one lesson.
 
     Scoped to the teacher's own classes — a teacher only sees packs for a class +
     subject they teach; a research-manager sees every pending pack.
@@ -124,6 +131,7 @@ async def list_pending_review_packs(
         plan_version_id=plan_version_id,
         limit=limit,
         owned_plan_version_ids=owned_plan_version_ids,
+        review_status=ArtefactReviewStatus(status),
     )
     return await _named_responses(db, artefacts)
 

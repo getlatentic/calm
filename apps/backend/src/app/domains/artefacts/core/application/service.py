@@ -83,6 +83,7 @@ class ArtefactApplicationService:
         limit: int,
         artefact_type: ArtefactType = DEFAULT_ARTEFACT_TYPE,
         owned_plan_version_ids: Sequence[str] | None = None,
+        review_status: ArtefactReviewStatus = ArtefactReviewStatus.PENDING,
     ) -> list[Artefact]:
         return await self.repository.list_pending_learner_artefacts(
             db,
@@ -90,6 +91,7 @@ class ArtefactApplicationService:
             plan_version_id=plan_version_id,
             limit=limit,
             owned_plan_version_ids=owned_plan_version_ids,
+            review_status=review_status,
         )
 
     async def approve_artefact(

@@ -20,7 +20,10 @@ from app.domains.assessments.models import (
     StudyClassworkQuestion,
     StudyClassworkScript,
 )
+from app.domains.assessments.models.exit_ticket import ExitTicketSubmission
+from app.domains.assessments.models.student_item_response import StudentItemResponse
 from app.domains.assessments.onbehalf_schemas import MarkedWork
+from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.experiments.infrastructure.models import Experiment
 from app.domains.learners.models.learner import LearnerProfile
 from app.domains.teaching.domain.study_results import MarkedAnswer, MarkedScript
@@ -254,6 +257,60 @@ class StudyResultsRepository:
             and step.get("step_id")
             and step.get("step_kind") != "evaluation"
         }
+
+    async def submission_results(
+        self, db: AsyncSession, plan_version_id: str, student_id: str
+    ) -> dict[str, object] | None:
+        """The results a learner's submission for the plan version holds."""
+        results = (
+            await db.execute(
+                select(ExitTicketSubmission.results).where(
+                    ExitTicketSubmission.plan_version_id == plan_version_id,
+                    ExitTicketSubmission.student_id == student_id,
+                )
+            )
+        ).scalar_one_or_none()
+        return results if isinstance(results, dict) else None
+
+    async def item_responses(
+        self, db: AsyncSession, plan_version_id: str, student_id: str
+    ) -> list[tuple[str | None, str, dict[str, str], str, str, bool, str | None]]:
+        """A learner's answers to the class test items.
+
+        Each row is objective, stem, options, right option, chosen option, whether it was right,
+        and the mistake the choice shows.
+        """
+        rows = (
+            await db.execute(
+                select(
+                    ExitTicketItem.lesson_objective_id,
+                    ExitTicketItem.stem,
+                    ExitTicketItem.options,
+                    ExitTicketItem.correct_option,
+                    StudentItemResponse.choice,
+                    StudentItemResponse.is_correct,
+                    ExitTicketItem.option_misconceptions,
+                )
+                .join(StudentItemResponse, StudentItemResponse.item_id == ExitTicketItem.id)
+                .where(
+                    ExitTicketItem.plan_version_id == plan_version_id,
+                    StudentItemResponse.student_id == student_id,
+                )
+                .order_by(ExitTicketItem.created_at)
+            )
+        ).all()
+        return [
+            (
+                objective,
+                stem,
+                options if isinstance(options, dict) else {},
+                correct,
+                choice,
+                bool(is_right),
+                (mistakes or {}).get(choice) if isinstance(mistakes, dict) else None,
+            )
+            for objective, stem, options, correct, choice, is_right, mistakes in rows
+        ]
 
     async def learner_name(self, db: AsyncSession, student_id: str) -> str:
         """The name of a learner of the evaluation, as their marks are listed."""

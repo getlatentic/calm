@@ -228,12 +228,13 @@ class ArtefactRepository:
         plan_version_id: str | None,
         limit: int,
         owned_plan_version_ids: Sequence[str] | None = None,
+        review_status: ArtefactReviewStatus = ArtefactReviewStatus.PENDING,
     ) -> list[Artefact]:
         stmt = (
             select(Artefact)
             .filter(Artefact.artefact_type == artefact_type.value)
             .filter(Artefact.scope == ArtefactScope.LEARNER_LEVEL.value)
-            .filter(Artefact.review_status == ArtefactReviewStatus.PENDING)
+            .filter(Artefact.review_status == review_status)
             # Production queue only: an experiment's own plan_version shares the
             # lesson_period (so it resolves as teacher-owned), but artefacts born
             # from an experiment condition run are NOT the teacher's production

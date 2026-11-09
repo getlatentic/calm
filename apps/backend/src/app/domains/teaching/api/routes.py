@@ -13,10 +13,12 @@ from app.domains.teaching.application import (
     TeachingSequenceApplicationError,
     TeachingWorkspaceApplicationService,
 )
+from app.domains.teaching.application.learner_answers import LearnerAnswers
 from app.domains.teaching.application.lesson_start_over import LessonStartOver
 from app.domains.teaching.application.study_results_service import StudyResultsService
 from app.domains.teaching.schemas import (
     ClassLearnersResponse,
+    LearnerAnswersResponse,
     LearnerResultsResponse,
     LessonReviewsResponse,
     StandInRequest,
@@ -99,6 +101,25 @@ async def lesson_study_results(
     await enforce(actor, obj="learner:*", act="read", db=db, dom=f"workspace|{workspace_id}")
     try:
         return await StudyResultsService().results(db, workspace_id, lesson_period_id)
+    except TeachingSequenceApplicationError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.detail) from error
+
+
+@router.get(
+    "/workspaces/{workspace_id}/lessons/{lesson_period_id}/learners/{student_id}/answers",
+    response_model=LearnerAnswersResponse,
+)
+async def lesson_learner_answers(
+    workspace_id: uuid.UUID,
+    lesson_period_id: uuid.UUID,
+    student_id: str,
+    actor: Actor = Depends(get_actor),
+    db: AsyncSession = Depends(get_db),
+) -> LearnerAnswersResponse:
+    """What one learner answered on the lesson, question by question."""
+    await enforce(actor, obj="learner:*", act="read", db=db, dom=f"workspace|{workspace_id}")
+    try:
+        return await LearnerAnswers().of(db, workspace_id, lesson_period_id, student_id)
     except TeachingSequenceApplicationError as error:
         raise HTTPException(status_code=error.status_code, detail=error.detail) from error
 

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.application.service import ArtefactApplicationService
+from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
 from app.domains.artefacts.core.infrastructure.models import Artefact
 
 
@@ -90,12 +91,14 @@ class ArtefactLifecycleManager:
         plan_version_id: str | None,
         limit: int,
         owned_plan_version_ids: Sequence[str] | None = None,
+        review_status: ArtefactReviewStatus = ArtefactReviewStatus.PENDING,
     ) -> list[Artefact]:
         rows = await self.artefact_service.list_pending_learner_artefacts(
             db=db,
             plan_version_id=plan_version_id,
             limit=limit,
             owned_plan_version_ids=owned_plan_version_ids,
+            review_status=review_status,
         )
         # Keep-versions: the teacher reviews the current (latest) pending pack per
         # (student, lesson); older superseded pending versions don't clutter the queue.

@@ -39,6 +39,14 @@ def marked_work_results(
         for entry in work
         if entry.mark != "unmarked"
     ]
-    return score_objective_diagnostic(responses, survey, session_survey).model_dump(
+    results = score_objective_diagnostic(responses, survey, session_survey).model_dump(
         mode="json", exclude_none=True
     )
+    # The scores keep only the missed questions; the marked work keeps every one, so the teacher
+    # can read what the learner wrote on each.
+    results["marked_work"] = [
+        entry.model_dump(mode="json", exclude_none=True)
+        for entry in work
+        if entry.mark != "unmarked"
+    ]
+    return results

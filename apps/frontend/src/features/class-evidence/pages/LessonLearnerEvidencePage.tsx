@@ -7,6 +7,7 @@ import { RightPanel } from "@/shared/components/workspace/RightPanel";
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
 import { Link } from "@/shared/router";
 
+import { LearnerAnswersSection } from "../components/LearnerAnswersSection";
 import { resultsForLesson } from "../lib/lessonLearnerResult";
 
 const NOTE_STATUS: Record<string, string> = {
@@ -86,6 +87,8 @@ export function LessonLearnerEvidencePage({
             ) : null}
           </section>
         ) : null}
+
+        {found?.test ? <LearnerAnswersSection lessonPeriodId={lessonPeriodId} studentId={studentId} /> : null}
 
         {found?.lesson ? (
           <section aria-label="Revision note" className="flex items-center gap-4 border border-(--line) bg-(--surface) px-4 py-3">

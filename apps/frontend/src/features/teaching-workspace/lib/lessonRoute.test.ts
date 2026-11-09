@@ -8,6 +8,8 @@ it("reads a lesson's own page", () => {
 
 it("reads the pages of a lesson's plan, material and evidence", () => {
   expect(lessonRouteOf("/research/teacher/lesson-plan/LP-1")).toEqual({ kind: "plan", planId: "LP-1" });
+  expect(lessonRouteOf("/research/teacher/pack-reviews/A-1")).toEqual({ kind: "pack", artefactId: "A-1" });
+  expect(lessonRouteOf("/research/teacher/pack-reviews")).toBeNull();
   expect(lessonRouteOf("/research/teacher/content/C-1")).toEqual({ kind: "content", contentId: "C-1" });
   expect(lessonRouteOf("/research/teacher/diagnostics/LPV-1")).toEqual({
     kind: "diagnostic",
