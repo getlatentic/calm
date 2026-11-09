@@ -1,7 +1,6 @@
+import { buttonClass } from "@/shared/components/ui/Button";
+import { StatusMark } from "@/shared/components/ui/StatusMark";
 import { Link } from "@/shared/router";
-
-import { Badge } from "@/shared/components/ui/Badge";
-import { Button } from "@/shared/components/ui/Button";
 
 import { PackArtefact } from "../types";
 
@@ -14,46 +13,38 @@ const packTitle = (pack: PackArtefact) =>
   pack.manifest?.subtopic || pack.manifest?.topic || "Personalised study pack";
 
 const packMeta = (pack: PackArtefact) =>
-  [pack.manifest?.subject, pack.manifest?.grade, pack.manifest?.topic]
-    .filter(Boolean)
-    .join(" · ") || "Lesson pack";
+  [packTitle(pack), pack.manifest?.subject, pack.manifest?.grade].filter(Boolean).join(" · ");
 
-/** Teacher review queue: one row per pending per-student pack. */
+/** The notes waiting for the teacher: one line per learner, each with the button that opens it. */
 export function PendingPackList({ packs, isLoading }: PendingPackListProps) {
   if (isLoading) {
-    return <p className="text-sm text-(--muted)">Loading pending packs…</p>;
+    return <p className="text-sm text-(--ink-2)">Loading the notes…</p>;
   }
   if (packs.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-8 text-center">
-        <h3 className="font-semibold text-(--ink)">No packs awaiting review</h3>
-        <p className="mt-1 text-sm text-(--muted)">
-          When a student submits their exit assessment, their personalised pack
-          lands here.
-        </p>
-      </div>
+      <p className="text-sm text-(--ink-2)">
+        No notes are waiting. A learner&apos;s note arrives here once they answer the class test.
+      </p>
     );
   }
 
   return (
-    <ul className="space-y-3">
+    <ul className="border border-(--line) bg-(--surface)">
       {packs.map((pack) => (
         <li
           key={pack.artefact_id}
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-(--line) bg-(--surface) p-4"
+          className="flex items-center gap-4 border-t border-(--line) px-4 py-3 first:border-t-0"
         >
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <h4 className="font-semibold text-(--ink)">{packTitle(pack)}</h4>
-              <Badge variant="warning">Pending</Badge>
-            </div>
-            <p className="text-xs text-(--muted)">{packMeta(pack)}</p>
-            <p className="text-xs text-(--muted)">
-              Student: {pack.learner_name ?? pack.learner_id ?? "—"}
-            </p>
-          </div>
-          <Link href={`/research/teacher/pack-reviews/${pack.artefact_id}`}>
-            <Button size="sm">Review &amp; approve</Button>
+          <StatusMark kind="needsYou" label="Waiting for your review" />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-sm font-semibold text-(--ink)">{pack.learner_name ?? pack.learner_id ?? "A learner"}</span>
+            <span className="text-xs text-(--ink-2)">{packMeta(pack)}</span>
+          </span>
+          <Link
+            href={`/research/teacher/pack-reviews/${pack.artefact_id}`}
+            className={buttonClass({ variant: "secondary", size: "sm" })}
+          >
+            Review
           </Link>
         </li>
       ))}

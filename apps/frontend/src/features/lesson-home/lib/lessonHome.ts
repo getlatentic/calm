@@ -101,18 +101,18 @@ export const waitingOn = (rows: HomeRow[]): HomeRow[] => rows.filter((row) => ro
 /** The rows for the class's learners: evidence once the class test is sent, then their notes. */
 export function learnerRows(
   content: ContentSummary[],
-  planVersionId: string | null,
+  lessonPeriodId: string,
   notes: { made: number; awaiting: number },
 ): HomeRow[] {
   const testSent = currentContent(content, CLASS_TEST)?.review_status === "approved";
   const evidence: HomeRow =
-    testSent && planVersionId
+    testSent
       ? {
           key: "evidence",
           title: "Class evidence",
           status: "inProgress",
           detail: "How the class answered",
-          href: `/research/teacher/diagnostics/${planVersionId}`,
+          href: `/research/teacher/lessons/${lessonPeriodId}/evidence`,
         }
       : { key: "evidence", title: "Class evidence", status: "locked", detail: "Opens after the class test is sent" };
   const personalised: HomeRow =

@@ -16,6 +16,7 @@ it("fills the frame for a material, not for its replay", () => {
   expect(hasPanel("/research/teacher/content/C-1")).toBe(true);
   expect(hasPanel("/research/teacher/pack-reviews/A-1")).toBe(true);
   expect(hasPanel("/research/teacher/content/C-1/replay")).toBe(false);
+  expect(hasPanel("/research/teacher/pack-reviews")).toBe(true);
 });
 
 it("pads the pages that have no panel yet", () => {

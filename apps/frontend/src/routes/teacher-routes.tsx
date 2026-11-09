@@ -11,6 +11,7 @@ import { TeacherLessonPrepPage } from "@/features/experiments/pages/TeacherLesso
 import { NewLearnerPage } from "@/features/learners/pages/NewStudentPage";
 import { LearnerDetailPage } from "@/features/learners/pages/StudentDetailPage";
 import { LearnerListPage } from "@/features/learners/pages/StudentListPage";
+import { LessonEvidencePage } from "@/features/class-evidence/pages/LessonEvidencePage";
 import { LessonHomePage } from "@/features/lesson-home/pages/LessonHomePage";
 import LessonPlanGeneratorPage from "@/features/lesson-plan/pages/LessonPlanGeneratorPage";
 import { PlanPage } from "@/features/lesson-plan/pages/PlanPage";
@@ -43,6 +44,11 @@ function LearnerDetailRoute() {
 function LessonHomeRoute() {
   const { lessonPeriodId = "" } = useParams();
   return <LessonHomePage lessonPeriodId={lessonPeriodId} />;
+}
+
+function LessonEvidenceRoute() {
+  const { lessonPeriodId = "" } = useParams();
+  return <LessonEvidencePage lessonPeriodId={lessonPeriodId} />;
 }
 
 function LessonPlanEditRoute() {
@@ -162,6 +168,7 @@ export const teacherRoutes: RouteObject[] = [
   { path: "teacher/learners/new", element: <NewLearnerPage /> },
   { path: "teacher/learners/:learnerId", element: <LearnerDetailRoute /> },
   { path: "teacher/lessons/:lessonPeriodId", element: <LessonHomeRoute /> },
+  { path: "teacher/lessons/:lessonPeriodId/evidence", element: <LessonEvidenceRoute /> },
   { path: "teacher/lesson-plan", element: <LessonPlanGeneratorPage /> },
   { path: "teacher/lesson-plan/new", element: <LessonPlanGeneratorPage /> },
   { path: "teacher/lesson-plan/manual", element: <ManualPlanEntryPage /> },

@@ -23,7 +23,7 @@ export function useLessonHome(lessonPeriodId: string) {
   const rows = {
     plan: planRow(plans.data ?? [], lessonPeriodId),
     materials: materialRows(types.data ?? [], loaded, approved !== undefined),
-    learners: learnerRows(loaded, planVersionId, {
+    learners: learnerRows(loaded, lessonPeriodId, {
       made: planVersionId ? (made.data?.get(planVersionId) ?? 0) : 0,
       awaiting: (pending.data ?? []).filter((note) => note.plan_version_id === planVersionId).length,
     }),
