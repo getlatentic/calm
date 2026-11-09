@@ -19,22 +19,31 @@ async function readPlanFile(file: File): Promise<Record<string, unknown>> {
   return parsed as Record<string, unknown>;
 }
 
+/** A lesson id as a page's address spells it, without hyphens, so the two spellings compare equal. */
+const bare = (id: string | undefined): string => (id ?? "").replaceAll("-", "");
+
 /** Choose the plan to reuse: an approved plan of any lesson, or a plan file. */
 export function PlanSourcePicker({
   onChange,
   allowFile = true,
+  exceptLessonId,
 }: {
   onChange: (source: PlanSource | null) => void;
+  /** The lesson the plan is for, which is not offered as its own source. */
+  exceptLessonId?: string;
   /** Whether a plan file can be chosen too; a lesson note is copied from a saved plan only. */
   allowFile?: boolean;
 }) {
   const workspaces = useExperimentWorkspaces();
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
+  const [lessonId, setLessonId] = useState("");
   const lessons = useExperimentWorkspaceLessons(workspaceId);
   const [fileError, setFileError] = useState<string | null>(null);
 
   const withPlans = (lessons.data ?? []).filter(
-    (lesson) => lesson.latest_approved_version_id,
+    (lesson) =>
+      lesson.latest_approved_version_id &&
+      bare(lesson.lesson_period_id) !== bare(exceptLessonId),
   );
 
   return (
@@ -56,6 +65,7 @@ export function PlanSourcePicker({
               value={workspaceId ?? ""}
               onChange={(event) => {
                 setWorkspaceId(event.target.value || null);
+                setLessonId("");
                 onChange(null);
               }}
             >
@@ -73,8 +83,9 @@ export function PlanSourcePicker({
               aria-label="Lesson"
               className={FIELD}
               disabled={workspaceId === null}
-              defaultValue=""
+              value={lessonId}
               onChange={(event) => {
+                setLessonId(event.target.value);
                 const version = withPlans.find(
                   (lesson) => lesson.lesson_period_id === event.target.value,
                 )?.latest_approved_version_id;
