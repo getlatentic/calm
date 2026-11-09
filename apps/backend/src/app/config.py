@@ -167,10 +167,10 @@ class AppConfig(_NoEnvSettings):
     # Default lesson context the synthetic harness starts from (a 3rd-term subtopic).
     research_defaults: ResearchDefaultsConfig = Field(default_factory=ResearchDefaultsConfig)
     jobs: JobsConfig = Field(default_factory=JobsConfig)
-    # Persist every LLM call to the generation_events table (replay log). Enables
-    # replaying offline generation during the presentation (cutting live latency)
-    # and serves as additional research data. Replaces mlflow's tracking role.
-    replay_logging: bool = True
+    # Persist every LLM call, prompt and reply in full, to the generation_events table.
+    # Off by default because the table grows with every call and nothing reads it
+    # day to day; set true to capture calls for a research run.
+    replay_logging: bool = False
 
 
 CONFIG = AppConfig()

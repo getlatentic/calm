@@ -118,3 +118,9 @@ async def test_every_writer_and_checker_call_of_a_draft_is_recorded_with_its_tok
 )
 def test_a_call_is_billed_the_same_however_its_usage_is_reported(usage: dict[str, Any]) -> None:
     assert billed(usage) == (120, 30)
+
+
+def test_model_calls_are_not_logged_unless_asked():
+    from app.config import AppConfig
+
+    assert AppConfig().replay_logging is False
