@@ -19,7 +19,8 @@ import {
   useStopChat,
 } from "./useContentChats";
 
-function Conversation({
+/** The chat with the agent that wrote a piece of content, for a page to hold in its own panel. */
+export function ContentConversation({
   contentId,
   open,
   highlight,
@@ -218,7 +219,7 @@ export function ContentChat({
         side="right"
         width="w-[560px] max-w-[94vw]"
       >
-        <Conversation
+        <ContentConversation
           contentId={contentId}
           open={open}
           highlight={highlight}

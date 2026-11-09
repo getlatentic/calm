@@ -6,13 +6,13 @@ export type NeedsItem = {
   detail?: string;
   /** Anything the decision needs the teacher to see first: checks, a before and after. */
   body?: ReactNode;
-  /** The buttons. At most one is primary. */
-  actions?: ReactNode;
+  /** The buttons. At most one is primary. A function gets to send the teacher to the agent. */
+  actions?: ReactNode | ((panel: { openAgent: () => void }) => ReactNode);
 };
 
 type TabName = "needs" | "agent";
 
-function NeedsCard({ item }: { item: NeedsItem }) {
+function NeedsCard({ item, openAgent }: { item: NeedsItem; openAgent: () => void }) {
   return (
     <section className="flex flex-col gap-3 border border-(--line) bg-(--surface) p-4">
       <div className="flex flex-col gap-0.5">
@@ -20,7 +20,11 @@ function NeedsCard({ item }: { item: NeedsItem }) {
         {item.detail ? <p className="text-xs text-(--ink-2)">{item.detail}</p> : null}
       </div>
       {item.body}
-      {item.actions ? <div className="flex flex-wrap gap-2">{item.actions}</div> : null}
+      {item.actions ? (
+        <div className="flex flex-wrap gap-2">
+          {typeof item.actions === "function" ? item.actions({ openAgent }) : item.actions}
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -79,7 +83,7 @@ export function RightPanel({
         ) : needs.length === 0 ? (
           <p className="text-xs text-(--faint)">Nothing is waiting for you here.</p>
         ) : (
-          needs.map((item) => <NeedsCard key={item.id} item={item} />)
+          needs.map((item) => <NeedsCard key={item.id} item={item} openAgent={() => setTab("agent")} />)
         )}
       </div>
     </div>
