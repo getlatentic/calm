@@ -23,7 +23,11 @@ class RevisionNoteDestination:
     """
 
     async def issues(self, db: AsyncSession, draft: Draft) -> list[str]:
-        return []
+        """What the pack's structural checks find in the finished parts, for the writer to mend."""
+        if draft.plan_version_id is None:
+            return []
+        written = {unit.unit_id: part for unit, part in draft.written()}
+        return await build_engine_base_pack().faults(db, draft.plan_version_id, written)
 
     def preview(self, draft: Draft) -> JsonObject:
         return {"content_type": draft.type, "sections": draft.sections()}
