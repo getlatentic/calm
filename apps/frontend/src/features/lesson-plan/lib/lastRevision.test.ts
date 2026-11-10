@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { lastRevision } from "./lastRevision";
+import { lastRevision, savedByHand } from "./lastRevision";
 import type { NumberedVersion } from "./planVersions";
 
 const version = (
@@ -41,5 +41,13 @@ describe("lastRevision", () => {
         version(2, "revised", "approved"),
       ]),
     ).toBeNull();
+  });
+});
+
+describe("savedByHand", () => {
+  it("tells the teacher's own edit from the agent's revision", () => {
+    expect(savedByHand({ source: "manual_edit" })).toBe(true);
+    expect(savedByHand({ revised_by: "engine" })).toBe(false);
+    expect(savedByHand(undefined)).toBe(false);
   });
 });
