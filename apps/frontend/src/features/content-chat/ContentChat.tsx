@@ -161,7 +161,7 @@ export function ContentConversation({
           The message was refused. Try again.
         </p>
       ) : null}
-      <div className="space-y-2">
+      <div className="sticky bottom-0 space-y-2 border-t border-(--line) bg-(--surface) pb-1 pt-3">
         <textarea
           ref={box}
           value={text}
