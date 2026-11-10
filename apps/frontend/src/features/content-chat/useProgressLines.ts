@@ -11,6 +11,9 @@ export type ProgressLine = {
 
 type Progress = { lines: ProgressLine[]; next: number };
 
+/** What a progress read carries besides the lines: whatever the page that reads it asks for. */
+type Extra<E> = Omit<Progress, "lines" | "next"> & E;
+
 const POLL_MS = 2000;
 const KEPT = 300;
 
@@ -40,14 +43,28 @@ export function useProgressLines(
   running: boolean,
   keep = false,
 ): ProgressLine[] {
+  return useProgress(path, params, running, keep).lines;
+}
+
+/** The same read as `useProgressLines`, with the rest of what the server sent besides the lines. */
+export function useProgress<E extends object = object>(
+  path: string | null,
+  params: Record<string, string>,
+  running: boolean,
+  keep = false,
+): { lines: ProgressLine[]; extra: Extra<E> | null } {
   const [lines, setLines] = useState<ProgressLine[]>([]);
+  const [extra, setExtra] = useState<Extra<E> | null>(null);
   const [wasRunning, setWasRunning] = useState(running);
   const key = JSON.stringify(params);
 
   // A run that starts is not a continuation of the one before: its lines begin from nothing.
   if (running !== wasRunning) {
     setWasRunning(running);
-    if (running) setLines([]);
+    if (running) {
+      setLines([]);
+      setExtra(null);
+    }
   }
 
   useEffect(() => {
@@ -61,15 +78,17 @@ export function useProgressLines(
           ...JSON.parse(key),
           after: String(after),
         });
-        const progress = await apiFetch<Progress>(
+        const progress = await apiFetch<Progress & E>(
           `${path}?${query.toString()}`,
           {
             signal: controller.signal,
           },
         );
-        after = progress.next;
-        kept = appendLines(kept, progress.lines);
+        const { lines: fresh, next, ...rest } = progress;
+        after = next;
+        kept = appendLines(kept, fresh);
         setLines(kept);
+        setExtra(rest as unknown as Extra<E>);
       } catch {
         // The next read tries again; the page already shows that the agent is at work.
       }
@@ -82,5 +101,5 @@ export function useProgressLines(
     };
   }, [path, key, running, keep]);
 
-  return running || keep ? lines : [];
+  return running || keep ? { lines, extra } : { lines: [], extra: null };
 }

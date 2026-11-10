@@ -20,7 +20,7 @@ vi.mock("../hooks/usePlanGenerator", () => ({
   }),
 }));
 vi.mock("../hooks/useDraftingProgress", () => ({
-  useDraftingProgress: () => [],
+  useDraftingProgress: () => ({ lines: [], outline: null }),
 }));
 vi.mock("@/features/lesson-home/hooks/useLessonHome", () => ({
   useLessonHome: () => ({ lesson: { title: "Quantitative reasoning" } }),

@@ -70,6 +70,20 @@ class SqlAlchemyDrafts:
         row = await db.scalar(query)
         return _draft(row) if row is not None else None
 
+    async def latest_open(self, db: AsyncSession, type_: str, session_id: str) -> Draft | None:
+        """The newest draft of this type still being written for the lesson, if any."""
+        row = await db.scalar(
+            select(ContentDraftRecord)
+            .where(
+                ContentDraftRecord.type == type_,
+                ContentDraftRecord.session_id == session_id,
+                ContentDraftRecord.status == DraftStatus.OPEN.value,
+            )
+            .order_by(ContentDraftRecord.created_at.desc())
+            .limit(1)
+        )
+        return _draft(row) if row is not None else None
+
     async def save(self, db: AsyncSession, draft: Draft) -> None:
         row = await db.scalar(
             select(ContentDraftRecord).where(ContentDraftRecord.draft_id == draft.draft_id)

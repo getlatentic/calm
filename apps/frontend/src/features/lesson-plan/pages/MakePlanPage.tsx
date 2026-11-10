@@ -22,7 +22,7 @@ export function MakePlanPage({ lessonPeriodId }: { lessonPeriodId: string }) {
   const { currentWorkspace } = useTeachingWorkspace();
   const { lesson } = useLessonHome(lessonPeriodId);
   const { generate, isGenerating, generateError } = usePlanGenerator();
-  const progress = useDraftingProgress(lessonPeriodId, isGenerating);
+  const { lines, outline } = useDraftingProgress(lessonPeriodId, isGenerating);
   const teacherId = currentWorkspace?.teacher_id;
 
   const start = () => {
@@ -34,7 +34,7 @@ export function MakePlanPage({ lessonPeriodId }: { lessonPeriodId: string }) {
   };
 
   const agent = isGenerating ? (
-    <LiveThread events={progress} />
+    <LiveThread events={lines} />
   ) : (
     <LessonConversations lessonPeriodId={lessonPeriodId} />
   );
@@ -42,7 +42,7 @@ export function MakePlanPage({ lessonPeriodId }: { lessonPeriodId: string }) {
   return (
     <WorkspacePage panel={<RightPanel needs={[]} agent={agent} />}>
       {isGenerating ? (
-        <PlanWriting title={lesson?.title ?? "Lesson plan"} />
+        <PlanWriting title={lesson?.title ?? "Lesson plan"} outline={outline} />
       ) : (
         <div className="flex flex-col gap-5">
           <Link
