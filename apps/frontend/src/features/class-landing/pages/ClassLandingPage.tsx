@@ -91,27 +91,24 @@ function Week({
       {open ? (
         <ul className="bg-(--sunken)">
           {week.lessons.map((lesson) => (
-            <li
-              key={lesson.id}
-              className="flex items-center gap-4 border-t border-(--line) py-2.5 pl-20 pr-4"
-            >
-              <span className="flex-1 text-sm text-(--ink)">
-                {lesson.title}
-              </span>
-              {lesson.waiting ? (
-                <span className="flex items-center gap-2 text-xs text-(--ink-2)">
-                  <span
-                    aria-hidden="true"
-                    className="size-2 rounded-full bg-(--accent)"
-                  />
-                  {lesson.waiting}
-                </span>
-              ) : null}
+            <li key={lesson.id} className="border-t border-(--line)">
               <Link
                 href={`/research/teacher/lessons/${lesson.id}`}
-                className={buttonClass({ variant: "secondary", size: "sm" })}
+                className="flex items-center gap-4 py-2.5 pl-20 pr-4 hover:bg-(--line)/40"
               >
-                Open lesson
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-sm text-(--ink)">{lesson.title}</span>
+                  {lesson.waiting ? (
+                    <span className="flex items-center gap-2 text-xs text-(--ink-2)">
+                      <span
+                        aria-hidden="true"
+                        className="size-2 shrink-0 rounded-full bg-(--accent)"
+                      />
+                      {lesson.waiting}
+                    </span>
+                  ) : null}
+                </span>
+                <Chevron open={false} />
               </Link>
             </li>
           ))}
@@ -123,7 +120,8 @@ function Week({
 
 /** The class the teacher last used: its weeks and lessons, and what waits for them. */
 export function ClassLandingPage() {
-  const { workspaces, currentWorkspace, setWorkspace, isLoading } = useTeachingWorkspace();
+  const { workspaces, currentWorkspace, setWorkspace, isLoading } =
+    useTeachingWorkspace();
   const scheme = useSchemeOfWork(currentWorkspace?.term_class_subject_id);
   const lessons = useWorkspaceLessons(currentWorkspace?.id ?? null);
   const { reviews } = useLessonReviews(currentWorkspace?.id ?? null);

@@ -97,28 +97,33 @@ export function RightPanel({
           </button>
         ))}
       </div>
-      <div
-        id={`${id}-${tab}-panel`}
-        role="tabpanel"
-        aria-labelledby={`${id}-${tab}-tab`}
-        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-5"
-      >
-        {tab === "agent" ? (
-          agent
-        ) : needs.length === 0 ? (
-          <p className="text-xs text-(--faint)">
-            Nothing is waiting for you here.
-          </p>
-        ) : (
-          needs.map((item) => (
-            <NeedsCard
-              key={item.id}
-              item={item}
-              openAgent={() => setTab("agent")}
-            />
-          ))
-        )}
-      </div>
+      {tabs.map(({ name }) => (
+        <div
+          key={name}
+          id={`${id}-${name}-panel`}
+          role="tabpanel"
+          aria-labelledby={`${id}-${name}-tab`}
+          hidden={tab !== name}
+          className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-5 data-[hidden]:hidden"
+          data-hidden={tab !== name ? "" : undefined}
+        >
+          {name === "agent" ? (
+            agent
+          ) : needs.length === 0 ? (
+            <p className="text-xs text-(--faint)">
+              Nothing is waiting for you here.
+            </p>
+          ) : (
+            needs.map((item) => (
+              <NeedsCard
+                key={item.id}
+                item={item}
+                openAgent={() => setTab("agent")}
+              />
+            ))
+          )}
+        </div>
+      ))}
     </div>
   );
 }

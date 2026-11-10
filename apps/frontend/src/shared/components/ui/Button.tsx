@@ -11,15 +11,19 @@ type ButtonVariant = NonNullable<ButtonProps["variant"]>;
 type ButtonSize = NonNullable<ButtonProps["size"]>;
 
 const BASE =
-  "inline-flex items-center justify-center rounded-none font-medium transition-colors duration-150 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-(--accent) disabled:opacity-60 disabled:cursor-not-allowed";
+  "inline-flex items-center whitespace-nowrap justify-center rounded-none font-medium transition-colors duration-150 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-(--accent) disabled:opacity-60 disabled:cursor-not-allowed";
 
 // Terracotta marks the one primary action. Every other button is neutral.
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-(--accent) text-white hover:bg-(--accent-bright) border border-transparent",
-  secondary: "bg-(--sunken) text-(--ink) hover:bg-(--line) border border-(--line-2)",
+  primary:
+    "bg-(--accent) text-white hover:bg-(--accent-bright) border border-transparent",
+  secondary:
+    "bg-(--sunken) text-(--ink) hover:bg-(--line) border border-(--line-2)",
   ghost: "bg-transparent text-(--ink-2) hover:text-(--ink)",
-  outline: "bg-(--surface) border border-(--line-2) text-(--ink) hover:bg-(--sunken)",
-  danger: "bg-(--surface) text-(--danger) border border-(--danger-tint) hover:bg-(--danger-tint)",
+  outline:
+    "bg-(--surface) border border-(--line-2) text-(--ink) hover:bg-(--sunken)",
+  danger:
+    "bg-(--surface) text-(--danger) border border-(--danger-tint) hover:bg-(--danger-tint)",
 };
 
 const SIZES: Record<ButtonSize, string> = {
@@ -52,7 +56,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       disabled,
       ...props
     },
-    ref
+    ref,
   ) => {
     return (
       <button
@@ -82,7 +86,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         {children}
       </button>
     );
-  }
+  },
 );
 
 Button.displayName = "Button";

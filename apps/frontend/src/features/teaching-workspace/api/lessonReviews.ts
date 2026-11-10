@@ -12,7 +12,9 @@ export type LessonReview = {
 };
 
 /** The lessons of the workspace's subject that have something waiting; the others are left out. */
-export const listLessonReviews = (workspaceId: string): Promise<LessonReview[]> =>
-  apiFetch<{ lessons: LessonReview[] }>(`/teaching/workspaces/${workspaceId}/lesson-reviews`).then(
-    (response) => response.lessons,
-  );
+export const listLessonReviews = (
+  workspaceId: string,
+): Promise<LessonReview[]> =>
+  apiFetch<{ lessons: LessonReview[] }>(
+    `/teaching/workspaces/${workspaceId}/lesson-reviews`,
+  ).then((response) => response.lessons);

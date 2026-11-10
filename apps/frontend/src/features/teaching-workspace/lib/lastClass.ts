@@ -13,7 +13,10 @@ export function readLastWorkspace(teacherCode: string | null): string | null {
   }
 }
 
-export function rememberWorkspace(teacherCode: string | null, workspaceId: string): void {
+export function rememberWorkspace(
+  teacherCode: string | null,
+  workspaceId: string,
+): void {
   if (!teacherCode) return;
   try {
     window.localStorage.setItem(keyOf(teacherCode), workspaceId);

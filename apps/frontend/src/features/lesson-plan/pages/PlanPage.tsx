@@ -1,6 +1,11 @@
 import { makePlanPath, writePlanPath } from "../lib/planPaths";
 import { useCallback, useState } from "react";
 
+import {
+  COMMENT_EVENT,
+  type ViewComment,
+} from "@/features/mcp-app/viewMessage";
+
 import { ContentConversation } from "@/features/content-chat/ContentChat";
 import { Button, buttonClass } from "@/shared/components/ui/Button";
 import { Status, StatusMark } from "@/shared/components/ui/StatusMark";
@@ -294,14 +299,14 @@ export function PlanPage({ planId }: { planId: string }) {
               {planSubtitle(planData.session_plan)}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {!approved && !closed && !editing ? (
               <Button
                 size="sm"
                 variant="secondary"
                 onClick={() => setEditing(true)}
               >
-                Edit by hand
+                Edit
               </Button>
             ) : null}
             <PlanMenu items={menu} />
@@ -349,9 +354,18 @@ export function PlanPage({ planId }: { planId: string }) {
         {selection && rect && !editing ? (
           <SelectionBubble
             rect={rect}
-            onAsk={() => {
-              hideBubble();
+            onAsk={(request) => {
+              const comment: ViewComment = {
+                contentId: planData.plan_id,
+                text: request,
+                highlight: selection,
+              };
               window.dispatchEvent(new Event(OPEN_AGENT_EVENT));
+              window.dispatchEvent(
+                new CustomEvent(COMMENT_EVENT, { detail: comment }),
+              );
+              setPointedStep(selection.step_id ?? null);
+              clear();
             }}
             onEdit={
               !approved && !closed
