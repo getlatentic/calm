@@ -55,7 +55,11 @@ export function PlanDocument({
       return next;
     });
   const setAll = (isOpen: boolean) =>
-    setOpen(isOpen ? new Set(sessionPlan.steps.map((step) => step.step_id)) : new Set());
+    setOpen(
+      isOpen
+        ? new Set(sessionPlan.steps.map((step) => step.step_id))
+        : new Set(),
+    );
 
   return (
     <div
@@ -80,7 +84,10 @@ export function PlanDocument({
       ) : null}
 
       {entry.length || materials.length || references.length ? (
-        <details aria-label="Basis for the plan" className="group border border-(--line) bg-(--surface)">
+        <details
+          aria-label="Basis for the plan"
+          className="group border border-(--line) bg-(--surface)"
+        >
           <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
             <span className={OVERLINE}>Basis for the plan</span>
             <span className="min-w-0 flex-1 truncate text-xs text-(--ink-2)">
@@ -99,7 +106,12 @@ export function PlanDocument({
               aria-hidden="true"
               className="shrink-0 text-(--ink-2) transition-transform group-open:rotate-90"
             >
-              <path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+              <path
+                d="M6 3.5L10.5 8 6 12.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
             </svg>
           </summary>
           <dl className="flex flex-col gap-2 border-t border-(--line) px-4 py-3">

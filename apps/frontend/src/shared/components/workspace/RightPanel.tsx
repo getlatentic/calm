@@ -1,4 +1,7 @@
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
+
+/** Dispatch on `window` to bring the Agent tab forward, for example to start a message. */
+export const OPEN_AGENT_EVENT = "open-agent-panel";
 
 export type NeedsItem = {
   id: string;
@@ -55,6 +58,11 @@ export function RightPanel({
 }) {
   const [tab, setTab] = useState<TabName>(defaultTab);
   const id = useId();
+  useEffect(() => {
+    const open = () => setTab("agent");
+    window.addEventListener(OPEN_AGENT_EVENT, open);
+    return () => window.removeEventListener(OPEN_AGENT_EVENT, open);
+  }, []);
   const tabs: { name: TabName; label: string }[] = [
     { name: "agent", label: "Agent" },
     {

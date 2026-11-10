@@ -6,7 +6,10 @@ import {
   closeLessonPlan,
   generateContent,
 } from "@/features/content/api/content";
-import { FormValues } from "../schemas";
+import type { FormValues } from "../schemas";
+
+/** What a plan is generated from: the lesson, and the teacher it is for. */
+export type GenerateRequest = Pick<FormValues, "session_id" | "teacher_id">;
 
 import { LessonStepStructured } from "@/shared/types/lesson-schema";
 
@@ -113,7 +116,7 @@ export const usePlanGenerator = (initialPlanId?: string) => {
   // Drafting runs as a job for its minutes; asking again for the same lesson while it runs
   // follows the same job. The plan it made is then read as any saved plan is.
   const generateMutation = useMutation({
-    mutationFn: async (payload: FormValues) => {
+    mutationFn: async (payload: GenerateRequest) => {
       const drafted = await runJob<{ plan_id: string }>(() =>
         apiFetch<JobAccepted>("/artefacts/lesson-plans/generate", {
           method: "POST",

@@ -29,6 +29,7 @@ function resolveAnchor(node: Node | null): Partial<ChatHighlight> {
  */
 export function useTextSelection() {
   const [selection, setSelection] = useState<ChatHighlight | null>(null);
+  const [rect, setRect] = useState<DOMRect | null>(null);
 
   useEffect(() => {
     const handler = () => {
@@ -38,11 +39,17 @@ export function useTextSelection() {
       const container = document.getElementById(PLAN_CONTENT_ID);
       if (!text || !node || !container || !container.contains(node)) return;
       setSelection({ selected_text: text, ...resolveAnchor(node) });
+      setRect(current?.getRangeAt(0).getBoundingClientRect() ?? null);
     };
     document.addEventListener("mouseup", handler);
     return () => document.removeEventListener("mouseup", handler);
   }, []);
 
-  const clear = useCallback(() => setSelection(null), []);
-  return { selection, clear };
+  const clear = useCallback(() => {
+    setSelection(null);
+    setRect(null);
+  }, []);
+  /** Hides the bubble but keeps the selection, which is now the message's Pointing at. */
+  const hideBubble = useCallback(() => setRect(null), []);
+  return { selection, rect, clear, hideBubble };
 }

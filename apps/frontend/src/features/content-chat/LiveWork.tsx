@@ -9,7 +9,7 @@ export const clock = (seconds: number): string =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
 /** How long the agent has been at it, counted from when this is shown. */
-function Elapsed() {
+export function Elapsed() {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const started = Date.now();
@@ -20,6 +20,56 @@ function Elapsed() {
     return () => clearInterval(timer);
   }, []);
   return <span className="tabular-nums">{clock(seconds)}</span>;
+}
+
+/** The transcript of an agent's work from the lines of its progress. A `stopped` agent is idle. */
+function useLiveTranscript(events: readonly ProgressLine[], stopped: boolean) {
+  // The progress channel carries no status: an agent that has not stopped is at work.
+  return useMemo(
+    () => ({
+      ...events.reduce(
+        (state, event) =>
+          reduce(state, { seq: event.id, kind: event.kind, data: event.data }),
+        empty,
+      ),
+      working: !stopped,
+    }),
+    [events, stopped],
+  );
+}
+
+/**
+ * An agent's work as a thread, for a panel: a line saying it is at work, then what it thought,
+ * said and did.
+ */
+export function LiveThread({
+  events,
+  stopped = false,
+}: {
+  events: readonly ProgressLine[];
+  stopped?: boolean;
+}) {
+  const transcript = useLiveTranscript(events, stopped);
+  return (
+    <section aria-label="The agent at work" className="flex flex-col gap-3">
+      <p className="flex items-center gap-2 text-sm font-semibold text-(--ink)">
+        <span
+          aria-hidden
+          className={`h-2 w-2 rounded-full ${stopped ? "bg-(--danger)" : "animate-pulse bg-(--accent)"}`}
+        />
+        {stopped ? (
+          "Stopped"
+        ) : (
+          <>
+            Working · <Elapsed />
+          </>
+        )}
+      </p>
+      {events.length === 0 ? null : (
+        <ChatTranscript transcript={transcript} queued={[]} />
+      )}
+    </section>
+  );
 }
 
 /**
@@ -38,18 +88,7 @@ export function LiveWork({
   footer: string;
   stopped?: boolean;
 }) {
-  // The progress channel carries no status: an agent that has not stopped is at work.
-  const transcript = useMemo(
-    () => ({
-      ...events.reduce(
-        (state, event) =>
-          reduce(state, { seq: event.id, kind: event.kind, data: event.data }),
-        empty,
-      ),
-      working: !stopped,
-    }),
-    [events, stopped],
-  );
+  const transcript = useLiveTranscript(events, stopped);
   return (
     <section
       aria-label="The agent at work"

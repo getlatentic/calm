@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { PlanSourcePicker } from "./PlanSourcePicker";
@@ -36,8 +42,16 @@ afterEach(cleanup);
 it("offers another lesson's plan first and a plan file as the other choice", () => {
   render(<PlanSourcePicker onChange={vi.fn()} />);
 
-  expect(screen.getByRole("button", { name: /Another lesson's plan/ }).getAttribute("aria-pressed")).toBe("true");
-  expect(screen.getByRole("button", { name: /A plan file/ }).getAttribute("aria-pressed")).toBe("false");
+  expect(
+    screen
+      .getByRole("button", { name: /Another lesson's plan/ })
+      .getAttribute("aria-pressed"),
+  ).toBe("true");
+  expect(
+    screen
+      .getByRole("button", { name: /A plan file/ })
+      .getAttribute("aria-pressed"),
+  ).toBe("false");
   expect(screen.getByLabelText("Class")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Choose a file" })).toBeNull();
 });
@@ -59,24 +73,41 @@ it("gives the plan file as the source and names it", async () => {
   render(<PlanSourcePicker onChange={onChange} />);
   fireEvent.click(screen.getByRole("button", { name: /A plan file/ }));
 
-  const file = new File(['{"steps":[]}'], "study-week9-plan.json", { type: "application/json" });
-  fireEvent.change(screen.getByLabelText("Plan file"), { target: { files: [file] } });
+  const file = new File(['{"steps":[]}'], "study-week9-plan.json", {
+    type: "application/json",
+  });
+  fireEvent.change(screen.getByLabelText("Plan file"), {
+    target: { files: [file] },
+  });
 
   await waitFor(() =>
-    expect(onChange).toHaveBeenLastCalledWith({ kind: "file", sessionPlan: { steps: [] }, fileName: "study-week9-plan.json" }),
+    expect(onChange).toHaveBeenLastCalledWith({
+      kind: "file",
+      sessionPlan: { steps: [] },
+      fileName: "study-week9-plan.json",
+    }),
   );
   expect(screen.getByText("study-week9-plan.json")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Choose another file" })).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: "Choose another file" }),
+  ).toBeTruthy();
 });
 
 it("gives the chosen lesson's approved plan version as the source", () => {
   const onChange = vi.fn();
   render(<PlanSourcePicker onChange={onChange} />);
 
-  fireEvent.change(screen.getByLabelText("Class"), { target: { value: "W-1" } });
-  fireEvent.change(screen.getByLabelText("Lesson"), { target: { value: "P-1" } });
+  fireEvent.change(screen.getByLabelText("Class"), {
+    target: { value: "W-1" },
+  });
+  fireEvent.change(screen.getByLabelText("Lesson"), {
+    target: { value: "P-1" },
+  });
 
-  expect(onChange).toHaveBeenLastCalledWith({ kind: "version", planVersionId: "LPV-1" });
+  expect(onChange).toHaveBeenLastCalledWith({
+    kind: "version",
+    planVersionId: "LPV-1",
+  });
 });
 
 it("has no file choice where only a saved plan can be used", () => {

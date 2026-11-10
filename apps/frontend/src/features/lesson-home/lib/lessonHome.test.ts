@@ -34,7 +34,7 @@ it("offers to create the plan when the lesson has none", () => {
   const row = planRow([], "S");
 
   expect(row.status).toBe("notStarted");
-  expect(row.action).toEqual({ label: "Create plan", href: "/research/teacher/lesson-plan/new?session_id=S", primary: true });
+  expect(row.action).toEqual({ label: "Create plan", href: "/research/teacher/lessons/S/plan/new", primary: true });
 });
 
 it("asks for a review while the latest plan is a draft, and opens an approved plan", () => {

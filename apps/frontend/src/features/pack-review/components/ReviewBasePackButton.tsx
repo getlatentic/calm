@@ -3,7 +3,7 @@ import { useRouter } from "@/shared/router";
 import { Button } from "@/shared/components/ui/Button";
 
 import { useGenerateContent } from "@/features/content/hooks/useContent";
-import { parseGenerateError } from "@/features/lesson-plan/components/GeneratorStatus";
+import { parseGenerateError } from "@/features/lesson-plan/lib/generateError";
 
 /** Why a class note could not be made, when the teacher can act on the reason. */
 const REFUSALS: Record<string, string> = {

@@ -3,6 +3,7 @@ import type { ContentSummary, ContentTypeInfo } from "@/features/content/types";
 import type { TermClassSubject } from "@/features/curriculum/hooks/useSchemeOfWork";
 import type { PlanVersionSummary } from "@/features/lesson-plan/hooks/useSessionPlans";
 import type { StatusKind } from "@/shared/components/ui/StatusMark";
+import { makePlanPath, reusePlanPath } from "@/features/lesson-plan/lib/planPaths";
 
 /** One line of a lesson's home: what it is, where it stands and the one thing to do next. */
 export type HomeRow = {
@@ -40,8 +41,8 @@ export function planRow(plans: PlanVersionSummary[], sessionId: string): HomeRow
       title: "Lesson plan",
       status: "notStarted",
       detail: plans[0] ? CLOSED_DETAIL[plans[0].status] : undefined,
-      action: { label: "Create plan", href: `${PLAN_PATH}/new?session_id=${sessionId}`, primary: true },
-      alternative: { label: "Use an existing plan", href: `${LESSONS_PATH}/${sessionId}/reuse-plan` },
+      action: { label: "Create plan", href: makePlanPath(sessionId), primary: true },
+      alternative: { label: "Use an existing plan", href: reusePlanPath(sessionId) },
     };
   }
   const planHref = `${PLAN_PATH}/${latest.plan_id}`;

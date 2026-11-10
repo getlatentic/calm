@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { Button } from "@/shared/components/ui/Button";
 import {
@@ -25,11 +25,13 @@ export function ContentConversation({
   open,
   highlight,
   onSent,
+  onClearHighlight,
 }: {
   contentId: string;
   open: boolean;
   highlight: ChatHighlight | null;
   onSent: () => void;
+  onClearHighlight?: () => void;
 }) {
   const queryClient = useQueryClient();
   const chats = useContentChats(contentId, open);
@@ -38,6 +40,7 @@ export function ContentConversation({
   const stop = useStopChat(contentId);
   const [chosen, setChosen] = useState<string | null>(null);
   const [text, setText] = useState("");
+  const box = useRef<HTMLTextAreaElement>(null);
   const list = chats.data ?? [];
   const chatId =
     chosen && list.some((c) => c.chat_id === chosen)
@@ -49,6 +52,11 @@ export function ContentConversation({
   useEffect(() => {
     if (chatId !== null && chosen === null) setChosen(chatId);
   }, [chatId, chosen]);
+
+  // Pointing at words in the plan starts a message about them.
+  useEffect(() => {
+    if (highlight) box.current?.focus();
+  }, [highlight]);
 
   // A message goes to the chat that is open, or starts one when the content has none.
   const deliver = async (message: string, pointed: ChatHighlight | null) => {
@@ -132,9 +140,20 @@ export function ContentConversation({
       ) : null}
       <ChatTranscript transcript={transcript} queued={queued} />
       {highlight ? (
-        <p className="line-clamp-2 border border-(--line) bg-(--sunken) p-2 text-xs text-(--ink-2)">
-          <span className="font-semibold">Pointing at:</span>{" "}
-          {highlight.selected_text}
+        <p className="flex items-start gap-2 bg-(--accent-soft) px-2 py-1.5 text-xs text-(--ink)">
+          <span className="font-semibold text-(--accent-deep)">
+            Pointing at
+          </span>
+          <span className="line-clamp-2 flex-1">{highlight.selected_text}</span>
+          {onClearHighlight ? (
+            <button
+              type="button"
+              aria-label="Stop pointing"
+              onClick={onClearHighlight}
+            >
+              ✕
+            </button>
+          ) : null}
         </p>
       ) : null}
       {send.isError || start.isError ? (
@@ -142,8 +161,9 @@ export function ContentConversation({
           The message was refused. Try again.
         </p>
       ) : null}
-      <div className="space-y-2">
+      <div className="sticky bottom-0 space-y-2 border-t border-(--line) bg-(--surface) pb-1 pt-3">
         <textarea
+          ref={box}
           value={text}
           rows={3}
           maxLength={4000}

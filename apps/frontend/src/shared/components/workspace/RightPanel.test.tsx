@@ -1,8 +1,14 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 
-import { RightPanel } from "./RightPanel";
+import { OPEN_AGENT_EVENT, RightPanel } from "./RightPanel";
 
 afterEach(cleanup);
 
@@ -74,4 +80,21 @@ it("lets a decision send the teacher to the agent", () => {
   fireEvent.click(screen.getByRole("button", { name: "Ask for changes" }));
 
   expect(screen.getByText("Chat")).toBeTruthy();
+});
+
+it("brings the agent forward when asked from the page", () => {
+  render(
+    <RightPanel
+      needs={ITEMS}
+      agent={<p>Ask me anything</p>}
+      defaultTab="needs"
+    />,
+  );
+  expect(screen.queryByText("Ask me anything")).toBeNull();
+
+  act(() => {
+    window.dispatchEvent(new Event(OPEN_AGENT_EVENT));
+  });
+
+  expect(screen.getByText("Ask me anything")).toBeTruthy();
 });

@@ -10,6 +10,9 @@ it("fills the frame for the class landing and a lesson's home", () => {
 it("pads the forms that reuse a plan or a note", () => {
   expect(hasPanel("/research/teacher/lessons/abc/evidence")).toBe(true);
   expect(hasPanel("/research/teacher/lessons/abc/evidence/S-1")).toBe(true);
+  expect(hasPanel("/research/teacher/lessons/abc/plan/new")).toBe(true);
+  expect(hasPanel("/research/teacher/lessons/abc/plan/import")).toBe(false);
+  expect(hasPanel("/research/teacher/lessons/abc/plan/write")).toBe(false);
   expect(hasPanel("/research/teacher/lessons/abc/reuse-plan")).toBe(false);
   expect(hasPanel("/research/teacher/lessons/abc/reuse-note")).toBe(false);
 });

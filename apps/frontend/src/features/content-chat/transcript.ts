@@ -12,7 +12,7 @@ export type Line =
       detail?: string;
       /** What the call found, in a line. */
       observed?: string;
-      /** What the agent thought or said just before the call: why it made it. */
+      /** What the agent thought just before the call: why it made it. */
       said?: string;
       failed: boolean;
     }
@@ -38,7 +38,7 @@ export type Transcript = {
   working: boolean;
   /** The tool the agent has just started, while it runs. */
   workingOn: string | null;
-  /** The agent has written text since the last message, so the turn's summary adds nothing. */
+  /** The agent has spoken since its last tool call, so the turn's summary adds nothing. */
   wrote: boolean;
   /** The version the content last reached in this chat. */
   version: number | null;
@@ -126,7 +126,7 @@ export function reduce(state: Transcript, event: ServerEvent): Transcript {
         said: said || undefined,
         failed: data.status === "error",
       };
-      return { ...next, lines: [...kept, line], workingOn: null };
+      return { ...next, lines: [...kept, line], workingOn: null, wrote: false };
     }
     case "status":
       return data.working === true
@@ -177,10 +177,11 @@ function finished(
   id: string,
   data: Record<string, unknown>,
 ): Transcript {
-  const lines = mutedBeforeTheLast(state.lines);
+  const spoken = [...state.lines];
   if (!state.wrote && text(data.summary)) {
-    lines.push({ id: `${id}s`, from: "agent", text: text(data.summary) });
+    spoken.push({ id: `${id}s`, from: "agent", text: text(data.summary) });
   }
+  const lines = mutedBeforeTheLast(spoken);
   const version =
     typeof data.version === "number" ? data.version : state.version;
   const note =
@@ -194,16 +195,13 @@ function finished(
 }
 
 /**
- * The lines without the thoughts and text the agent wrote just before a tool call, and what
- * they said: they are why it made the call, and the call's step holds them.
+ * The lines without the thoughts the agent had just before a tool call, and what they said: they
+ * are why it made the call, and the call's step holds them. What the agent said to the teacher
+ * stays where it was written.
  */
 function takeSaid(lines: readonly Line[]): { kept: Line[]; said: string } {
   let start = lines.length;
-  while (
-    start > 0 &&
-    (lines[start - 1].from === "thinking" || lines[start - 1].from === "agent")
-  )
-    start -= 1;
+  while (start > 0 && lines[start - 1].from === "thinking") start -= 1;
   const said = lines
     .slice(start)
     .map((line) => ("text" in line ? line.text : ""))
