@@ -114,23 +114,57 @@ describe("transcript", () => {
     ]);
   });
 
-  it("holds what the agent thought and said before a tool call in that call's step", () => {
+  it("holds what the agent thought before a tool call in that call's step, and leaves what it said on screen", () => {
     const state = transcriptOf([
       kept(1, "thinking", { part_id: "r", text: "Plan the parts." }),
-      kept(2, "agent_text", { part_id: "a", text: "Reading the guidance." }),
+      kept(2, "thinking", { part_id: "s", text: "Read the guidance first." }),
       kept(3, "tool", { tool: "read", status: "completed" }),
-      kept(4, "agent_text", { part_id: "b", text: "All written." }),
     ]);
 
-    expect(state.lines.map((line) => line.from)).toEqual(["tool", "agent"]);
+    expect(state.lines.map((line) => line.from)).toEqual(["tool"]);
     expect(state.lines[0]).toMatchObject({
-      from: "tool",
-      said: "Plan the parts.\n\nReading the guidance.",
+      said: "Plan the parts.\n\nRead the guidance first.",
     });
-    expect(state.lines[1]).toMatchObject({
-      from: "agent",
-      text: "All written.",
+  });
+
+  it("keeps the agent's words on screen when a tool call follows them", () => {
+    const state = transcriptOf([
+      kept(1, "agent_text", {
+        part_id: "a",
+        text: "Steps 1 and 2 are written.",
+      }),
+      kept(2, "tool", { tool: "write", status: "completed" }),
+      kept(3, "agent_text", { part_id: "b", text: "All written." }),
+    ]);
+
+    expect(state.lines.map((line) => line.from)).toEqual([
+      "agent",
+      "tool",
+      "agent",
+    ]);
+    expect(state.lines[0]).toMatchObject({
+      text: "Steps 1 and 2 are written.",
     });
+    expect(state.lines[1]).toMatchObject({ from: "tool", said: undefined });
+  });
+
+  it("adds the summary when the agent's last words came before its last tool call", () => {
+    const state = transcriptOf([
+      kept(1, "user_message", { text: "Go." }),
+      kept(2, "agent_text", { part_id: "a", text: "I'll fix step 3." }),
+      kept(3, "tool", { tool: "revise_part", status: "completed" }),
+      kept(4, "turn_done", {
+        summary: "Step 3 now has the example.",
+        changed: true,
+        version: 2,
+      }),
+    ]);
+
+    const agent = state.lines.filter((line) => line.from === "agent");
+    expect(agent).toHaveLength(2);
+    expect(agent[0]).toMatchObject({ text: "I'll fix step 3.", minor: true });
+    expect(agent[1]).toMatchObject({ text: "Step 3 now has the example." });
+    expect(agent[1]).not.toHaveProperty("minor");
   });
 
   it("keeps a thought that no tool call follows as a line of its own", () => {
