@@ -1,11 +1,7 @@
 import { Button, buttonClass } from "@/shared/components/ui/Button";
 import { Link } from "@/shared/router";
 
-import {
-  importPlanPath,
-  reusePlanPath,
-  writePlanPath,
-} from "../lib/planPaths";
+import { importPlanPath, reusePlanPath, writePlanPath } from "../lib/planPaths";
 
 function Way({
   title,

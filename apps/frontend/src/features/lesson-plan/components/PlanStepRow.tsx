@@ -65,7 +65,9 @@ export function PlanStepRow({
       <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-(--sunken) [&::-webkit-details-marker]:hidden">
         <span className="w-5 shrink-0 text-xs text-(--ink-2)">{number}</span>
         <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <span className="text-sm font-semibold text-(--ink)">{step.title}</span>
+          <span className="text-sm font-semibold text-(--ink)">
+            {step.title}
+          </span>
           <span aria-hidden="true" className="h-0.5 bg-(--line)">
             <span
               className="block h-full bg-(--ink-2)"
@@ -83,7 +85,12 @@ export function PlanStepRow({
           aria-hidden="true"
           className="shrink-0 text-(--ink-2) transition-transform group-open:rotate-90"
         >
-          <path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          <path
+            d="M6 3.5L10.5 8 6 12.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
         </svg>
       </summary>
       <div className="flex flex-col gap-4 px-4 pb-5 pl-12">

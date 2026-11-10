@@ -24,7 +24,9 @@ export function WorkspacePage({
 }) {
   const slot = useContext(PanelSlotContext);
   const page = (
-    <main className="relative min-w-0 flex-1 overflow-y-auto px-8 py-6">{children}</main>
+    <main className="relative min-w-0 flex-1 overflow-y-auto px-8 py-6">
+      {children}
+    </main>
   );
 
   if (slot === undefined) {

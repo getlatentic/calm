@@ -52,8 +52,12 @@ export function MakePlanPage({ lessonPeriodId }: { lessonPeriodId: string }) {
             ‹ Overview
           </Link>
           <header className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold text-(--ink)">Make the lesson plan</h1>
-            <p className="text-xs text-(--ink-2)">You read and approve it before any material is made.</p>
+            <h1 className="text-2xl font-semibold text-(--ink)">
+              Make the lesson plan
+            </h1>
+            <p className="text-xs text-(--ink-2)">
+              You read and approve it before any material is made.
+            </p>
           </header>
           {generateError ? (
             <PlanFailed

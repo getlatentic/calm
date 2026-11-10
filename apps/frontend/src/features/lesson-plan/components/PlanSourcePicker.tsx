@@ -27,8 +27,16 @@ const bare = (id: string | undefined): string => (id ?? "").replaceAll("-", "");
 type Mode = "lesson" | "file";
 
 const MODES: { mode: Mode; label: string; hint: string }[] = [
-  { mode: "lesson", label: "Another lesson's plan", hint: "An approved plan from a lesson of any class" },
-  { mode: "file", label: "A plan file", hint: "A lesson plan saved as a JSON file" },
+  {
+    mode: "lesson",
+    label: "Another lesson's plan",
+    hint: "An approved plan from a lesson of any class",
+  },
+  {
+    mode: "file",
+    label: "A plan file",
+    hint: "A lesson plan saved as a JSON file",
+  },
 ];
 
 /** Choose the plan to reuse: the approved plan of another lesson, or a plan file. One at a time. */
@@ -86,7 +94,11 @@ export function PlanSourcePicker({
   return (
     <div className="space-y-4">
       {allowFile ? (
-        <div role="group" aria-label="Where the plan comes from" className="grid gap-2 sm:grid-cols-2">
+        <div
+          role="group"
+          aria-label="Where the plan comes from"
+          className="grid gap-2 sm:grid-cols-2"
+        >
           {MODES.map(({ mode: option, label, hint }) => (
             <button
               key={option}
@@ -99,7 +111,9 @@ export function PlanSourcePicker({
                   : "border-(--line-2) text-(--ink-2) hover:border-(--ink-2)"
               }`}
             >
-              <span className="text-sm font-semibold text-(--ink)">{label}</span>
+              <span className="text-sm font-semibold text-(--ink)">
+                {label}
+              </span>
               <span className="text-xs text-(--ink-2)">{hint}</span>
             </button>
           ))}
@@ -147,7 +161,9 @@ export function PlanSourcePicker({
                     (lesson) => lesson.lesson_period_id === event.target.value,
                   )?.latest_approved_version_id;
                   onChange(
-                    version ? { kind: "version", planVersionId: version } : null,
+                    version
+                      ? { kind: "version", planVersionId: version }
+                      : null,
                   );
                 }}
               >

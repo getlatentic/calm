@@ -57,7 +57,13 @@ export function LiveThread({
           aria-hidden
           className={`h-2 w-2 rounded-full ${stopped ? "bg-(--danger)" : "animate-pulse bg-(--accent)"}`}
         />
-        {stopped ? "Stopped" : <>Working · <Elapsed /></>}
+        {stopped ? (
+          "Stopped"
+        ) : (
+          <>
+            Working · <Elapsed />
+          </>
+        )}
       </p>
       {events.length === 0 ? null : (
         <ChatTranscript transcript={transcript} queued={[]} />

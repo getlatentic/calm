@@ -12,7 +12,8 @@ import {
   importPlanFromDocument,
 } from "../api/importPlan";
 
-const LABEL = "text-[11px] font-semibold uppercase tracking-[0.12em] text-(--faint)";
+const LABEL =
+  "text-[11px] font-semibold uppercase tracking-[0.12em] text-(--faint)";
 
 /**
  * Write the plan from the teacher's own document instead of entering it by hand. The app
@@ -67,11 +68,17 @@ export function ImportFromDocument({
             disabled={importing.isPending}
             onChange={(event) => setFile(event.target.files?.[0] ?? null)}
           />
-          <span className="text-xs text-(--faint)">{READABLE_DOCUMENTS.replaceAll(",", "  ")}</span>
+          <span className="text-xs text-(--faint)">
+            {READABLE_DOCUMENTS.replaceAll(",", "  ")}
+          </span>
         </label>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <Button isLoading={importing.isPending} disabled={!ready} onClick={() => importing.mutate()}>
+        <Button
+          isLoading={importing.isPending}
+          disabled={!ready}
+          onClick={() => importing.mutate()}
+        >
           {importing.isPending ? "Writing the plan…" : "Import the plan"}
         </Button>
         {cancelHref ? (

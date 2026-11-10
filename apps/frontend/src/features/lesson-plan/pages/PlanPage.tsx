@@ -6,6 +6,7 @@ import { Button, buttonClass } from "@/shared/components/ui/Button";
 import { Status, StatusMark } from "@/shared/components/ui/StatusMark";
 import { ReasonAction } from "@/shared/components/workspace/ReasonAction";
 import {
+  OPEN_AGENT_EVENT,
   RightPanel,
   type NeedsItem,
 } from "@/shared/components/workspace/RightPanel";
@@ -25,6 +26,7 @@ import {
 } from "../hooks/usePlanGenerator";
 import { useManualEdit } from "../hooks/useManualEdit";
 import { useTextSelection } from "../hooks/useTextSelection";
+import { SelectionBubble } from "../components/SelectionBubble";
 import { closingError } from "../lib/closingError";
 import { planChecks } from "../lib/planChecks";
 import { planSubtitle } from "../lib/planSummary";
@@ -109,10 +111,7 @@ function whatNextOf(
         >
           Write it by hand
         </Button>
-        <Button
-          size="sm"
-          onClick={() => go(makePlanPath(sessionId))}
-        >
+        <Button size="sm" onClick={() => go(makePlanPath(sessionId))}>
           Write a new version
         </Button>
       </>
@@ -136,7 +135,7 @@ export function PlanPage({ planId }: { planId: string }) {
     reload,
   } = usePlanGenerator(planId);
   const manualEdit = useManualEdit(planId);
-  const { selection, clear } = useTextSelection();
+  const { selection, rect, clear, hideBubble } = useTextSelection();
   const [editing, setEditing] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
 
@@ -209,6 +208,7 @@ export function PlanPage({ planId }: { planId: string }) {
             open
             highlight={selection}
             onSent={clear}
+            onClearHighlight={clear}
           />
           {sessionId ? (
             <LessonConversations lessonPeriodId={sessionId} />
@@ -237,6 +237,14 @@ export function PlanPage({ planId }: { planId: string }) {
               </Link>
             ) : null}
           </div>
+        ) : null}
+
+        {!approved &&
+        !closed &&
+        planData.run_metadata?.source === "document_import" ? (
+          <p className="bg-(--sunken) px-4 py-3 text-sm text-(--ink)">
+            Imported from your document.
+          </p>
         ) : null}
 
         {closed ? (
@@ -303,6 +311,25 @@ export function PlanPage({ planId }: { planId: string }) {
         ) : (
           <PlanDocument sessionPlan={planData.session_plan} />
         )}
+
+        {selection && rect && !editing ? (
+          <SelectionBubble
+            rect={rect}
+            onAsk={() => {
+              hideBubble();
+              window.dispatchEvent(new Event(OPEN_AGENT_EVENT));
+            }}
+            onEdit={
+              !approved && !closed
+                ? () => {
+                    clear();
+                    setEditing(true);
+                  }
+                : undefined
+            }
+            onDismiss={hideBubble}
+          />
+        ) : null}
 
         <PlanHistory plan={planData} />
         {withdrawing && approved ? (
