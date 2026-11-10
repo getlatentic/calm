@@ -1,3 +1,4 @@
+import { makePlanPath } from "@/features/lesson-plan/lib/planPaths";
 import { Link } from "@/shared/router";
 
 import { Badge } from "@/shared/components/ui/Badge";
@@ -69,7 +70,7 @@ export default function TeacherTodoPage() {
                     </p>
                   </div>
                   <Link
-                    href={`/research/teacher/lesson-plan?session_id=${encodeURIComponent(lesson.lesson_period_id)}`}
+                    href={makePlanPath(lesson.lesson_period_id)}
                   >
                     <Button size="sm" variant="secondary">
                       Create plan

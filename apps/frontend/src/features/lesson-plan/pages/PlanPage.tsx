@@ -1,3 +1,4 @@
+import { makePlanPath, writePlanPath } from "../lib/planPaths";
 import { useState } from "react";
 
 import { ContentConversation } from "@/features/content-chat/ContentChat";
@@ -104,19 +105,13 @@ function whatNextOf(
         <Button
           size="sm"
           variant="secondary"
-          onClick={() =>
-            go(`/research/teacher/lesson-plan/manual?session_id=${sessionId}`)
-          }
+          onClick={() => go(writePlanPath(sessionId))}
         >
           Write it by hand
         </Button>
         <Button
           size="sm"
-          onClick={() =>
-            go(
-              `/research/teacher/lesson-plan/new?session_id=${sessionId}&regenerate=1`,
-            )
-          }
+          onClick={() => go(makePlanPath(sessionId))}
         >
           Write a new version
         </Button>
@@ -176,11 +171,7 @@ export function PlanPage({ planId }: { planId: string }) {
   };
   const sessionId = planData.session_id;
   const { subtopic, topic } = planData.session_plan;
-  const regenerate = () =>
-    sessionId &&
-    router.push(
-      `/research/teacher/lesson-plan/new?session_id=${sessionId}&regenerate=1`,
-    );
+  const regenerate = () => sessionId && router.push(makePlanPath(sessionId));
   const menu: PlanMenuItem[] = [
     ...(approved
       ? [{ label: "Withdraw approval", onSelect: () => setWithdrawing(true) }]

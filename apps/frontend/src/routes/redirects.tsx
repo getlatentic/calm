@@ -1,4 +1,4 @@
-import { Navigate, useLocation, useParams } from "react-router";
+import { Navigate, useLocation, useParams, useSearchParams } from "react-router";
 
 /**
  * Redirect components for legacy paths (pre-/research URL space) and
@@ -59,4 +59,17 @@ export function NotFoundRoute() {
       </p>
     </main>
   );
+}
+
+/** An old plan-making address, which named the lesson in `session_id`, → the page for that lesson. */
+export function LessonPlanEntryRedirect({ to }: { to: (lessonPeriodId: string) => string }) {
+  const [params] = useSearchParams();
+  const lessonPeriodId = params.get("session_id");
+  return <Navigate to={lessonPeriodId ? to(lessonPeriodId) : "/research/teacher/lessons"} replace />;
+}
+
+/** An old address that named the lesson in its path → the page for that lesson. */
+export function LessonPlanPathRedirect({ to }: { to: (lessonPeriodId: string) => string }) {
+  const { sessionId = "" } = useParams();
+  return <Navigate to={to(sessionId)} replace />;
 }

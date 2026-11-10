@@ -16,7 +16,9 @@ import { ClassLandingPage } from "@/features/class-landing/pages/ClassLandingPag
 import { LessonEvidencePage } from "@/features/class-evidence/pages/LessonEvidencePage";
 import { LessonLearnerEvidencePage } from "@/features/class-evidence/pages/LessonLearnerEvidencePage";
 import { LessonHomePage } from "@/features/lesson-home/pages/LessonHomePage";
-import LessonPlanGeneratorPage from "@/features/lesson-plan/pages/LessonPlanGeneratorPage";
+import { ImportPlanPage } from "@/features/lesson-plan/pages/ImportPlanPage";
+import { MakePlanPage } from "@/features/lesson-plan/pages/MakePlanPage";
+import { makePlanPath, writePlanPath } from "@/features/lesson-plan/lib/planPaths";
 import { PlanPage } from "@/features/lesson-plan/pages/PlanPage";
 import ManualPlanEntryPage from "@/features/lesson-plan/pages/ManualPlanEntryPage";
 import { ReuseLessonPlanPage } from "@/features/lesson-plan/pages/ReuseLessonPlanPage";
@@ -27,7 +29,7 @@ import LessonPreviewPage from "@/features/pack-review/pages/LessonPreviewPage";
 import PackReviewQueuePage from "@/features/pack-review/pages/PackReviewQueuePage";
 import TeacherTodoPage from "@/features/teaching-workspace/pages/TeacherTodoPage";
 
-import { NavigateWithSearch } from "./redirects";
+import { LessonPlanEntryRedirect, LessonPlanPathRedirect, NavigateWithSearch } from "./redirects";
 import { TeacherLessonPreviewListRoute } from "./TeacherLessonPreviewListRoute";
 import { TeacherSyllabusRoute } from "./TeacherSyllabusRoute";
 
@@ -75,9 +77,19 @@ function LessonPlanEditRoute() {
   return <PlanPage planId={planId} />;
 }
 
-function ManualPlanEntryRoute() {
-  const { sessionId = "" } = useParams();
-  return <ManualPlanEntryPage initialSessionId={sessionId} />;
+function MakePlanRoute() {
+  const { lessonPeriodId = "" } = useParams();
+  return <MakePlanPage lessonPeriodId={lessonPeriodId} />;
+}
+
+function ImportPlanRoute() {
+  const { lessonPeriodId = "" } = useParams();
+  return <ImportPlanPage lessonPeriodId={lessonPeriodId} />;
+}
+
+function WritePlanRoute() {
+  const { lessonPeriodId = "" } = useParams();
+  return <ManualPlanEntryPage initialSessionId={lessonPeriodId} />;
 }
 
 function ExperimentManualPlanRoute() {
@@ -200,13 +212,13 @@ export const teacherRoutes: RouteObject[] = [
   },
   { path: "teacher/lessons/:lessonPeriodId/reuse-plan", element: <ReuseLessonPlanRoute /> },
   { path: "teacher/lessons/:lessonPeriodId/reuse-note", element: <ReuseLessonNoteRoute /> },
-  { path: "teacher/lesson-plan", element: <LessonPlanGeneratorPage /> },
-  { path: "teacher/lesson-plan/new", element: <LessonPlanGeneratorPage /> },
-  { path: "teacher/lesson-plan/manual", element: <ManualPlanEntryPage /> },
-  {
-    path: "teacher/lesson-plan/manual/:sessionId",
-    element: <ManualPlanEntryRoute />,
-  },
+  { path: "teacher/lessons/:lessonPeriodId/plan/new", element: <MakePlanRoute /> },
+  { path: "teacher/lessons/:lessonPeriodId/plan/import", element: <ImportPlanRoute /> },
+  { path: "teacher/lessons/:lessonPeriodId/plan/write", element: <WritePlanRoute /> },
+  { path: "teacher/lesson-plan", element: <LessonPlanEntryRedirect to={makePlanPath} /> },
+  { path: "teacher/lesson-plan/new", element: <LessonPlanEntryRedirect to={makePlanPath} /> },
+  { path: "teacher/lesson-plan/manual", element: <LessonPlanEntryRedirect to={writePlanPath} /> },
+  { path: "teacher/lesson-plan/manual/:sessionId", element: <LessonPlanPathRedirect to={writePlanPath} /> },
   { path: "teacher/lesson-plan/:planId", element: <LessonPlanEditRoute /> },
   {
     path: "teacher/lesson-preview",

@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 
 import { useRouter } from "@/shared/router";
 
+import { planPath } from "../lib/planPaths";
+
 import { AttachmentField } from "@/shared/components/ui/AttachmentField";
 import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
@@ -102,23 +104,20 @@ export default function ManualPlanEntryPage({
     }
     createPlan.mutate(
       { sessionId, sessionPlan },
-      { onSuccess: (result) => setCreatedVersionId(result.version_id) },
+      { onSuccess: (result) => router.push(planPath(result.version_id)) },
     );
   };
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-8">
       <header className="space-y-1">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
-          Manual lesson plan
-        </p>
         <h1 className="text-2xl font-semibold text-(--ink)">
-          Enter a teacher-authored plan
+          {experimentId
+            ? "Enter a teacher-authored plan"
+            : "Write the plan by hand"}
         </h1>
-        <p className="text-sm text-(--muted)">
-          Transcribe the teacher&apos;s plan. The lesson and its curriculum
-          objectives are fixed by the selected lesson; you enter the objectives
-          and instructional content.
+        <p className="text-xs text-(--muted)">
+          The lesson and its curriculum objective are fixed.
         </p>
       </header>
 
@@ -134,42 +133,49 @@ export default function ManualPlanEntryPage({
         </Card>
       ) : (
         <>
-          <Card variant="glass" padding="lg" className="space-y-1">
-            <p className={labelClass}>Lesson</p>
-            <h2 className="text-lg font-semibold text-(--ink)">
-              {context.data.subtopic}
-            </h2>
-            <p className="text-sm text-(--muted)">
-              {[
-                context.data.subject,
-                context.data.grade,
-                context.data.term,
-                `Week ${context.data.week}`,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-            <p className="text-sm text-(--ink-2)">
-              Topic: {context.data.topic}
-            </p>
-            <p className="text-xs text-(--muted)">
-              {context.data.curriculum_objectives.length} curriculum objective
-              {context.data.curriculum_objectives.length === 1 ? "" : "s"} to
-              map your objectives to.
-            </p>
-          </Card>
+          {experimentId ? (
+            <>
+              <Card variant="glass" padding="lg" className="space-y-1">
+                <p className={labelClass}>Lesson</p>
+                <h2 className="text-lg font-semibold text-(--ink)">
+                  {context.data.subtopic}
+                </h2>
+                <p className="text-sm text-(--muted)">
+                  {[
+                    context.data.subject,
+                    context.data.grade,
+                    context.data.term,
+                    `Week ${context.data.week}`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+                <p className="text-sm text-(--ink-2)">
+                  Topic: {context.data.topic}
+                </p>
+                <p className="text-xs text-(--muted)">
+                  {context.data.curriculum_objectives.length} curriculum
+                  objective
+                  {context.data.curriculum_objectives.length === 1
+                    ? ""
+                    : "s"}{" "}
+                  to map your objectives to.
+                </p>
+              </Card>
 
-          <ImportFromDocument
-            sessionId={context.data.session_id}
-            experimentId={experimentId}
-            onImported={(plan) =>
-              experimentId
-                ? router.push(
-                    `/research/teacher/experiment-plans/${experimentId}`,
-                  )
-                : setCreatedVersionId(plan.plan_version_id)
-            }
-          />
+              <ImportFromDocument
+                sessionId={context.data.session_id}
+                experimentId={experimentId}
+                onImported={(plan) =>
+                  experimentId
+                    ? router.push(
+                        `/research/teacher/experiment-plans/${experimentId}`,
+                      )
+                    : setCreatedVersionId(plan.plan_version_id)
+                }
+              />
+            </>
+          ) : null}
 
           {experimentId ? (
             <Card variant="glass" padding="lg" className="space-y-2">
@@ -257,11 +263,6 @@ export default function ManualPlanEntryPage({
                 items={draft.misconceptions}
                 onChange={(items) => patch({ misconceptions: items })}
               />
-              <p className="text-xs text-(--muted)">
-                These guide instruction for the whole class. The specific
-                misconception each wrong answer reveals is captured later, on
-                the classwork — not here.
-              </p>
             </div>
             <StringListField
               label="Instructional materials"
@@ -280,7 +281,7 @@ export default function ManualPlanEntryPage({
             />
           </Card>
 
-          {issues.length > 0 ? (
+          {experimentId && issues.length > 0 ? (
             <Card
               padding="md"
               className="border border-(--warning-ink)/30 bg-(--warning-tint)/30"
@@ -302,7 +303,7 @@ export default function ManualPlanEntryPage({
             </p>
           ) : null}
 
-          {createdVersionId ? (
+          {experimentId && createdVersionId ? (
             <ConfirmFreeze
               versionId={createdVersionId}
               isFreezing={approvePlan.isPending}
@@ -317,15 +318,29 @@ export default function ManualPlanEntryPage({
               }
             />
           ) : (
-            <Button
-              isLoading={creating}
-              disabled={issues.length > 0}
-              onClick={submit}
-            >
-              {experimentId
-                ? "Create plan & continue to freeze"
-                : "Create draft plan"}
-            </Button>
+            <div className="sticky bottom-0 -mx-1 flex items-center gap-3 border border-(--line-2) bg-(--surface) px-4 py-3">
+              <p className="flex-1 text-sm text-(--ink)">
+                {issues.length > 0 ? (
+                  <>
+                    <span className="font-semibold">
+                      {issues.length} left to fill
+                    </span>
+                    <span className="sr-only">: {issues.join(". ")}</span>
+                  </>
+                ) : (
+                  "Ready to create"
+                )}
+              </p>
+              <Button
+                isLoading={creating}
+                disabled={issues.length > 0}
+                onClick={submit}
+              >
+                {experimentId
+                  ? "Create plan & continue to freeze"
+                  : "Create draft plan"}
+              </Button>
+            </div>
           )}
         </>
       )}
