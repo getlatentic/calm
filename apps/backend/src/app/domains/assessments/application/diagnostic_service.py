@@ -30,7 +30,7 @@ from app.domains.assessments.application.item_reader import (
 from app.domains.assessments.domain.item_checks import is_sound, says_what_it_asks
 from app.domains.assessments.domain.item_level import reaches_scale
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
-from app.domains.replay.application.recorder import replay_context
+from app.domains.generation_log.application.recorder import log_context
 from app.shared.json_types import JsonObject
 from app.shared.readers import reader_for
 from app.shared.session_plan_view import LessonPlanObjectiveView, SessionPlanView
@@ -167,7 +167,7 @@ class DiagnosticGenerationService:
 
         # 1) Generate every item in memory — no write transaction is held, so the
         #    slow LLM calls cannot block (or deadlock against) a concurrent generate.
-        with replay_context(
+        with log_context(
             kind="diagnostic",
             correlation_id=plan_version_id,
             plan_version_id=plan_version_id,
@@ -298,7 +298,7 @@ class DiagnosticGenerationService:
         brief = specification.brief(reader_for(lesson.grade))
         payloads: list[dict[str, object]] = []
         for objective in objectives:
-            with replay_context(lesson_objective_id=objective.lesson_objective_id):
+            with log_context(lesson_objective_id=objective.lesson_objective_id):
                 items = await self._sound_items(
                     brief=brief,
                     objective_text=objective.objective_text or "",

@@ -1,7 +1,7 @@
 """Every route asks who is calling, unless it is listed here as open on purpose.
 
 A route is guarded when it depends on ``requires(...)`` or on the resolved actor. The open
-ones are catalogues and public metadata, health, drawings, replay and client telemetry; none
+ones are catalogues and public metadata, health, drawings and client telemetry; none
 returns a person's work, and none writes except the telemetry event.
 """
 
@@ -16,8 +16,6 @@ OPEN_ON_PURPOSE: dict[tuple[str, str], str] = {
     ("GET", "/"): "service banner",
     ("GET", "/health"): "liveness probe",
     ("GET", "/figures/{figure_id}.svg"): "content-addressed drawings, public by design",
-    ("GET", "/replay/events"): "public replay of recorded sessions",
-    ("GET", "/replay/sessions"): "public replay of recorded sessions",
     ("POST", "/events"): "client telemetry",
     ("GET", "/evaluation/meta"): "study title and institution",
     ("GET", "/experiments/research-defaults"): "default study settings",

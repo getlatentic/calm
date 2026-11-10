@@ -1,4 +1,4 @@
-"""Every LangChain chat-model call a harness makes, written to the replay log with its tokens."""
+"""Every LangChain chat-model call a harness makes, written to the generation log."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from langchain_core.callbacks import AsyncCallbackHandler
 from langchain_core.messages import BaseMessage, messages_to_dict
 from langchain_core.outputs import ChatGeneration, LLMResult
 
-from app.domains.replay.application.recorder import Generation, GenerationLog, current_tags
+from app.domains.generation_log.application.recorder import Generation, GenerationLog, current_tags
 
 
 @dataclass
@@ -36,7 +36,7 @@ def _reply(result: LLMResult) -> tuple[dict[str, Any], dict[str, Any] | None]:
 
 
 class ChatModelLog(AsyncCallbackHandler, GenerationLog):
-    """Records each chat-model call under the replay tags active when it started."""
+    """Records each chat-model call under the log tags active when it started."""
 
     def __init__(self, model: str) -> None:
         self._model = model

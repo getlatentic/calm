@@ -1,4 +1,4 @@
-"""The replay-log table: one row per recorded LLM generation call."""
+"""The generation-log table: one row per recorded LLM generation call."""
 
 import uuid
 from datetime import datetime
@@ -14,17 +14,16 @@ from app.shared.time import utc_now
 class GenerationEvent(Base):
     """A single recorded LLM generation (one DSPy LM call).
 
-    Persisted so offline generation can be replayed during the presentation
-    (cutting live latency) and used as additional research data. Populated
-    cross-cuttingly by ``GenerationReplayRecorder``; app code adds the surrounding
+    Kept as token-usage and research data. Populated
+    cross-cuttingly by ``GenerationLogRecorder``; app code adds the surrounding
     context (which lesson plan / student / objective / experiment condition) via
-    ``replay_context(...)``.
+    ``log_context(...)``.
     """
 
     __tablename__ = "generation_events"
 
-    # Monotonic global ordering AND the primary key, so a replay plays back in
-    # the order it happened. It is the PK because MySQL only AUTO_INCREMENTs a key
+    # Monotonic global ordering AND the primary key, so rows read back in
+    # the order they happened. It is the PK because MySQL only AUTO_INCREMENTs a key
     # column.
     seq: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     # Stable surrogate id set by the recorder; unique, but not the PK.
@@ -34,11 +33,11 @@ class GenerationEvent(Base):
     # lesson_plan | diagnostic | personalise_section | experiment_condition | lm_call.
     kind: Mapped[str] = mapped_column(String(64), default="lm_call", index=True)
     model: Mapped[str] = mapped_column(String(200))
-    # Groups the calls of one replayable run (plan_version_id / artefact_plan_id /
+    # Groups the calls of one run (plan_version_id / artefact_plan_id /
     # experiment condition-run id). Null when no context was set.
     correlation_id: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
     # Free-form tags set by the app (plan_version_id, student_id, lesson_objective_id,
-    # condition_code, ...). Drives grouping/labelling in the replay UI.
+    # condition_code, ...). Groups and labels the calls of a run.
     context: Mapped[dict] = mapped_column(JSON, default=dict)
     # The LM request: {messages: [...], prompt?: str, params?: {...}} (JSON-safe).
     request: Mapped[dict] = mapped_column(JSON, default=dict)

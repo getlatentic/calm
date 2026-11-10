@@ -50,8 +50,8 @@ from app.domains.content_engine.infrastructure.lessons import SqlAlchemyLessons
 from app.domains.content_engine.infrastructure.planning import LessonPlanning
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError
 from app.domains.content_engine.mcp.server import build_content_mcp
-from app.domains.replay.application.recorder import replay_context
-from app.domains.replay.application.spend import Spend, metered
+from app.domains.generation_log.application.recorder import log_context
+from app.domains.generation_log.application.spend import Spend, metered
 from app.shared.json_types import JsonObject, JsonValue
 from app.shared.llm_markup import reader_ready
 from app.shared.session_plan_view import SessionPlanView
@@ -258,7 +258,7 @@ async def engine_notes(
         else:
             slug = await _install(db, plugin, generator)
         with (
-            replay_context(
+            log_context(
                 kind="lesson_note_comparison",
                 arm="engine",
                 harness=harness.value,

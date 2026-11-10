@@ -62,7 +62,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     persist_plan_version,
     persist_revised_plan_version,
 )
-from app.domains.replay.application.recorder import replay_context
+from app.domains.generation_log.application.recorder import log_context
 from app.shared.json_types import JsonObject
 from app.shared.readers import reader_for
 
@@ -167,7 +167,7 @@ class LessonPlanApplicationService:
         specification = await self._specifications.current(self._db, ArtefactType.LESSON_PLAN.value)
 
         try:
-            with replay_context(
+            with log_context(
                 kind="lesson_plan",
                 correlation_id=session_context.session_id,
                 session_id=session_context.session_id,

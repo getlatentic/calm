@@ -14,7 +14,9 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
     PlanVersion,
     PlanVersionObjective,
 )
+from app.domains.content_engine.infrastructure.models import ContentDraftRecord
 from app.domains.experiments.infrastructure.models import Experiment
+from app.domains.generation_log.models.generation_event import GenerationEvent
 from app.domains.ops.application.lesson_reset import plan_reset, reset_lesson
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork
 
@@ -91,3 +93,37 @@ async def test_a_lesson_the_study_ran_on_is_refused(db: AsyncSession) -> None:
     assert plan.blocked == ["the study ran on this lesson (experiments)"]
     with pytest.raises(ValueError, match="study"):
         await _run(db, reset_lesson, study)
+
+
+async def test_clearing_a_lesson_takes_the_logged_model_calls_of_its_drafts_with_it(
+    db: AsyncSession,
+) -> None:
+    mine, other = await _lesson(db, "mine"), await _lesson(db, "other")
+    for name in ("mine", "other"):
+        db.add_all(
+            [
+                ContentDraftRecord(
+                    draft_id=f"DR-{name}",
+                    plan_version_id=f"V-{name}",
+                    type="slide-deck",
+                    kind="slide_deck",
+                    spec_revision=1,
+                    unit="step",
+                    units=[],
+                    parts={},
+                    status="submitted",
+                    created_by="engine",
+                ),
+                GenerationEvent(kind="engine_content", model="m", correlation_id=f"DR-{name}"),
+            ]
+        )
+    await db.flush()
+
+    removed = await _run(db, reset_lesson, mine)
+
+    assert removed["content_drafts"] == 1 and removed["generation_events"] == 1
+    ours = GenerationEvent.correlation_id.in_(["DR-mine", "DR-other"])
+    assert (
+        await db.execute(select(GenerationEvent.correlation_id).where(ours))
+    ).scalars().all() == ["DR-other"]
+    assert (await _run(db, plan_reset, other)).counts["generation_events"] == 1

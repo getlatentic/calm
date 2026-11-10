@@ -11,7 +11,7 @@ from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_
 )
 from app.domains.experiments.application.store import ExperimentStoreFactory
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.replay.application.recorder import replay_context
+from app.domains.generation_log.application.recorder import log_context
 from app.shared.json_types import JsonObject
 
 from ..condition_runs.records import (
@@ -63,7 +63,7 @@ class H1Experiment:
         """One condition's pack, holding any failure so its siblings still count."""
         run, lesson = experiment.run, experiment.lesson
         try:
-            with replay_context(
+            with log_context(
                 kind="experiment_condition",
                 correlation_id=run.execution_id,
                 experiment_id=run.experiment_id,

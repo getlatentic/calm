@@ -3,7 +3,6 @@ import type { JobAccepted } from "@/shared/api/jobs";
 
 import {
   Approval,
-  ReplayEvent,
   Level,
   ContentItem,
   ContentSummary,
@@ -129,8 +128,6 @@ export const rejectContent = (
     body: JSON.stringify({ expected_version: expectedVersion, reason }),
   });
 
-export const listReplayEvents = (contentId: string): Promise<ReplayEvent[]> =>
-  apiFetch<ReplayEvent[]>(`${id(contentId)}/replay`);
 
 export const listApprovals = (contentId: string): Promise<Approval[]> =>
   apiFetch<Approval[]>(`${id(contentId)}/approvals`);

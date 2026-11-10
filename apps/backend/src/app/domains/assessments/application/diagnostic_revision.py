@@ -3,7 +3,7 @@
 Runs ``ReviseDiagnosticSignature`` over the full MCQ item set, then
 deterministically drops malformed items (no answer key in options) and preserves
 objective coverage, so a wording tweak can never silently drop an objective or
-break an item's answer key / distractor tags. Each LM call is tagged for replay.
+break an item's answer key / distractor tags. Each LM call is tagged for the generation log.
 This is the unit the HITL ``DiagnosticRevisionExecutor`` calls; it speaks only in
 ``DiagnosticItemForRevision`` and never touches the DB.
 """
@@ -18,7 +18,7 @@ import dspy
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.domains.assessments.domain.option_order import placed
-from app.domains.replay.application.recorder import replay_context
+from app.domains.generation_log.application.recorder import log_context
 from app.infra.dspy_lm import build_dspy_lm
 
 logger = logging.getLogger(__name__)
@@ -146,7 +146,7 @@ class DiagnosticReviser:
         correlation_id: str,
         thread_id: str,
     ) -> DiagnosticRevisionResult:
-        with replay_context(
+        with log_context(
             kind="diagnostic_revision",
             correlation_id=correlation_id,
             thread_id=thread_id,

@@ -1,10 +1,8 @@
-import { Link } from "@/shared/router";
-
 import { RevisionSummary } from "@/shared/components/renderer/RevisionSummary";
 
 import { useContentApprovals, useContentRevisions } from "../hooks/useContent";
 
-/** Every revision and approval of a piece of content, and the way to replay how it was made. */
+/** Every revision and approval of a piece of content, . */
 export function ContentHistory({ contentId }: { contentId: string }) {
   const revisions = useContentRevisions(contentId);
   const approvals = useContentApprovals(contentId);
@@ -31,12 +29,6 @@ export function ContentHistory({ contentId }: { contentId: string }) {
         ))}
       </ul>
       {count === 0 ? <p className="mt-2 text-xs text-(--ink-2)">No revisions or approvals yet.</p> : null}
-      <Link
-        href={`/research/teacher/content/${contentId}/replay`}
-        className="mt-3 inline-block text-sm font-semibold text-(--accent-deep) hover:underline"
-      >
-        Replay how it was made →
-      </Link>
     </details>
   );
 }

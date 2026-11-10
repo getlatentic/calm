@@ -9,7 +9,6 @@ import { summariseStartOver } from "../lib/startOver";
 
 const BLOCKED: [RegExp, string][] = [
   [/study ran on this lesson/, "This is one of the study's own lessons, so it cannot be cleared."],
-  [/logged model calls/, "This lesson holds the runs that replay plays back, so it cannot be cleared."],
 ];
 
 const blockedText = (reasons: string[]): string =>

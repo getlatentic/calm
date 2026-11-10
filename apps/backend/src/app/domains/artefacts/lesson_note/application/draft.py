@@ -20,7 +20,7 @@ from app.domains.artefacts.lesson_note.domain.note import (
     NoteSection,
     NoteStepDraft,
 )
-from app.domains.replay.application.recorder import replay_context
+from app.domains.generation_log.application.recorder import log_context
 from app.shared.json_types import JsonObject
 from app.shared.note_text import corrects_itself, without_record_ids
 from app.shared.readers import reader_for
@@ -146,7 +146,7 @@ class DraftLessonNote:
         if specification.kind != ArtefactType.LESSON_NOTE.value:
             raise ValueError(f"not_a_lesson_note_specification:{specification.kind}")
         brief = specification.brief(reader_for(lesson.grade))
-        with replay_context(
+        with log_context(
             kind="lesson_note", correlation_id=plan_version_id, plan_version_id=plan_version_id
         ):
             bodies = await asyncio.gather(*(self._body(brief, lesson, step) for step in steps))

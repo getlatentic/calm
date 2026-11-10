@@ -54,7 +54,6 @@ class EngineGenerator:
             plan_version_id=plan_version_id,
             feedback=choices.instructions or "",
             generator=choices.pipeline,
-            replay=choices.replay,
         )
         watched = ProgressTap(generation_channel(plan_version_id, type))
         await watched.start()

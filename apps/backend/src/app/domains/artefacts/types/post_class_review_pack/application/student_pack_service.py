@@ -82,8 +82,8 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pa
 )
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.assessments.models import ExitTicketSubmission
+from app.domains.generation_log.application.recorder import log_context
 from app.domains.learner_state.application.service import LearnerStateService
-from app.domains.replay.application.recorder import replay_context
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
 
@@ -173,7 +173,7 @@ class StudentPackGenerationService:
             db, self.learner_state_service, student_id=student_id, plan_version_id=plan_version_id
         )
         specification = await self._inputs.specification(db)
-        with replay_context(
+        with log_context(
             kind="student_pack",
             correlation_id=f"{plan_version_id}:{student_id}",
             plan_version_id=plan_version_id,
@@ -266,7 +266,7 @@ class StudentPackGenerationService:
             return existing
         grounding = await chosen_grounding(self.lesson_notes, db, plan_version_id, expert)
         session_plan, sources = await self._inputs.lesson_inputs(db, plan_version, grounding)
-        with replay_context(
+        with log_context(
             kind="study_pack_base",
             correlation_id=plan_version_id,
             plan_version_id=plan_version_id,

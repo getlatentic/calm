@@ -33,7 +33,7 @@ app/main.py        uvicorn target: prepares the environment, then calls create_a
 app/server.py      create_app(): DSPy setup, CORS, /static mount, error mapping, router
 app/router.py      every domain router, plus / and /health
 app/lifespan.py    seeds the default school and class, then starts the job runner
-app/dspy_setup.py  the generator model, the status logger, the replay recorder
+app/dspy_setup.py  the generator model, the status logger, the generation log recorder
 app/config.py      tunables in code (the environment holds secrets only)
 ```
 
@@ -72,7 +72,7 @@ Business logic lives in `src/app/domains/<domain>/`. [`domain-architecture-basel
 | `jobs` | The `/jobs` API that callers poll |
 | `ops` | The ops panel: job and execution health, cancel, redispatch |
 | `events` | The activity log |
-| `replay` | One `generation_events` row per LLM call |
+| `generation_log` | One `generation_events` row per LLM call |
 | `tutor` | An in-lesson tutor query endpoint, outside the study |
 
 ## 4. The two generation pipelines
@@ -117,7 +117,7 @@ ExperimentExecution ─< EvaluationPacket (blinded) ─> rater ─> EvaluationRa
 
 - `src/app/infra/dspy_lm.py` builds the one shared LM. The API process and each job process use it.
 - The lesson-plan generator loads the GEPA checkpoint `whole_lesson_gepa_nolinkage.json` from `.../dspy/optimized/`.
-- `GenerationReplayRecorder` writes each call to `generation_events`. `DspyStatusLogger` logs progress. `src/app/config.py` switches each one on.
+- `GenerationLogRecorder` writes each call to `generation_events`. `DspyStatusLogger` logs progress. `src/app/config.py` switches each one on.
 
 ## 7. Background jobs and progress
 

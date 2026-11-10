@@ -29,7 +29,6 @@ from app.domains.content.api.schemas import (
     GenerationProgressLine,
     RegisterTypeRequest,
     RejectionRequest,
-    ReplayEventResponse,
     RevisionRequest,
     RevisionResponse,
     SpecBody,
@@ -38,8 +37,6 @@ from app.domains.content.api.schemas import (
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.application.records import ContentItem, ContentRecord
-from app.domains.content.application.replay_chat import replay_chat
-from app.domains.content.application.replay_timeline import replay_steps
 from app.domains.content.domain.types import Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.content_file import offers_file
@@ -47,7 +44,6 @@ from app.domains.content.infrastructure.teacher_preferences import TeacherPrefer
 from app.domains.content.infrastructure.wiring import build_content_service, build_note_reuse
 from app.domains.content.jobs import generation_subject
 from app.domains.content.progress import generation_channel
-from app.domains.content_engine.infrastructure.draft_runs import draft_runs, run_parts
 from app.domains.content_engine.infrastructure.progress_lines import data_of, lines_after
 from app.domains.jobs.api.schemas import JobAccepted
 from app.domains.teaching.application.study_results_service import StudyResultsService
@@ -279,7 +275,6 @@ async def generate_content(
         pipeline=body.pipeline,
         sources=body.sources.value if body.sources else None,
         instructions=body.instructions,
-        replay=await preferences.replays(db, actor.auth_id),
     )
     try:
         await build_content_service().check_generation(
@@ -299,7 +294,6 @@ async def generate_content(
         choices.pipeline,
         choices.sources,
         choices.instructions,
-        choices.replay,
         subject=generation_subject(body.plan_version_id, body.type, body.level),
         requested_by=actor.auth_id,
     )
@@ -437,25 +431,6 @@ async def list_revisions(
 ) -> list[RevisionResponse]:
     await owned_record(actor, db, content_id)
     return [_revision(r) for r in await build_content_service().revisions(db, content_id)]
-
-
-@router.get("/{content_id}/replay", response_model=list[ReplayEventResponse])
-async def replay_content(
-    content_id: str,
-    actor: Actor = Depends(requires(obj="content:*", act="read")),
-    db: AsyncSession = Depends(get_db),
-) -> list[ReplayEventResponse]:
-    """The chat that made it, from the log of its model calls: each writing and each feedback."""
-    await owned_record(actor, db, content_id)
-    service = build_content_service()
-    runs = await draft_runs(db, content_id)
-    steps = replay_steps(
-        runs,
-        await service.revisions(db, content_id),
-        await service.approvals(db, content_id),
-    )
-    parts = await run_parts(db, [run.correlation_id for run in runs])
-    return [ReplayEventResponse(kind=e.kind, data=e.data) for e in replay_chat(steps, parts)]
 
 
 @router.post("/{content_id}/approvals", response_model=ContentResponse, status_code=201)

@@ -61,7 +61,7 @@ function Notes({
   );
 }
 
-/** The evaluation's lessons that have an approved note, those with a section for each step first. */
+/** The evaluation's lessons whose approved note has a section for every step of this plan. */
 function EvaluationNotes({
   lessonPeriodId,
   chosen,
@@ -72,12 +72,14 @@ function EvaluationNotes({
   onChoose: (id: string) => void;
 }) {
   const sources = useStudySources(lessonPeriodId, true);
-  const withNotes = (sources.data ?? []).filter((source) => source.lesson_note_id);
+  const withNotes = (sources.data ?? []).filter(
+    (source) => source.lesson_note_id && source.note_fits,
+  );
   if (sources.isLoading) return null;
   if (withNotes.length === 0)
     return (
       <p className="text-sm text-(--ink-2)">
-        None of the evaluation&apos;s lessons has a lesson note to copy.
+        None of the evaluation&apos;s lessons has a lesson note that fits this plan&apos;s steps.
       </p>
     );
   return (
@@ -88,21 +90,16 @@ function EvaluationNotes({
       {withNotes.map((source) => (
         <label
           key={source.plan_version_id}
-          className={`flex items-center gap-3 border border-(--line) bg-(--surface) px-3 py-2 text-sm ${
-            source.note_fits ? "" : "opacity-60"
-          }`}
+          className="flex items-center gap-3 border border-(--line) bg-(--surface) px-3 py-2 text-sm"
         >
           <input
             type="radio"
             name="evaluation-note"
-            disabled={!source.note_fits}
             checked={chosen === source.lesson_note_id}
             onChange={() => onChoose(source.lesson_note_id as string)}
           />
           <span className="flex-1 text-(--ink)">{source.lesson_title}</span>
-          <span className="text-xs text-(--ink-2)">
-            {source.note_fits ? "Its note has every step of this plan" : "Not this plan's steps"}
-          </span>
+          <span className="text-xs text-(--ink-2)">Its note has every step of this plan</span>
         </label>
       ))}
     </fieldset>

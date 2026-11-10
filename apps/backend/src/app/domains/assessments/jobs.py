@@ -7,7 +7,6 @@ it; the result is a pending learner-level artefact awaiting teacher review.
 from __future__ import annotations
 
 import logging
-import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -32,49 +31,21 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring im
 logger = logging.getLogger(__name__)
 
 
-async def _lesson_owner_replays(db: AsyncSession, plan_version_id: str) -> bool:
-    """Whether the teacher who made the lesson's plan has switched on playing back recorded runs.
-
-    A learner's note is written by a job with no teacher signed in, so the lesson's own teacher
-    decides.
-    """
-    from app.domains.artefacts.types.lesson_plan.infrastructure.repository import get_plan_row
-    from app.domains.content.infrastructure.teacher_preferences import TeacherPreferences
-    from app.domains.users.models.user import User
-
-    row = await get_plan_row(db, plan_or_version_id=plan_version_id)
-    if row is None or not row[1].created_by:
-        return False
-    owner = await db.get(User, uuid.UUID(str(row[1].created_by)))
-    return owner is not None and await TeacherPreferences().replays(db, owner.auth_id)
-
-
 async def _written_by_the_engine(
     db: AsyncSession, student_id: str, plan_version_id: str
 ) -> str | None:
-    """The learner's note when the revision note's learner generator is an engine one.
-
-    When the lesson's teacher plays back recorded runs, the engine's learner writer is the one
-    that plays back, so no model is called.
-    """
+    """The learner's note when the revision note's learner generator is an engine one."""
     from app.domains.content.application.errors import ContentError
     from app.domains.content.domain.generators import GeneratorKind
     from app.domains.content.domain.types import BuiltIn, Level
     from app.domains.content.infrastructure.catalogue import build_content_catalogue
     from app.domains.content.infrastructure.wiring import build_engine_learner_generator
 
-    replay = await _lesson_owner_replays(db, plan_version_id)
     catalogue = build_content_catalogue()
     definition = await catalogue.type(db, BuiltIn.REVISION_NOTE.value)
     try:
-        binding = await (
-            catalogue.engine_generator(db, definition, Level.LEARNER)
-            if replay
-            else catalogue.generator(db, definition, Level.LEARNER)
-        )
+        binding = await catalogue.generator(db, definition, Level.LEARNER)
     except ContentError:
-        if replay:
-            raise
         return None
     if binding.harness is not GeneratorKind.ENGINE:
         return None
@@ -83,7 +54,6 @@ async def _written_by_the_engine(
         plan_version_id=plan_version_id,
         student_id=student_id,
         binding=binding,
-        replay=replay,
     )
 
 

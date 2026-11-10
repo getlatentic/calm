@@ -13,8 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.content_engine.infrastructure.checker import PartChecker
 from app.domains.content_engine.infrastructure.engine import Engine, Request
 from app.domains.content_engine.infrastructure.writer import EngineWriter
-from app.domains.replay.application.recorder import GenerationReplayRecorder
-from app.domains.replay.application.spend import billed, metered
+from app.domains.generation_log.application.recorder import GenerationLogRecorder
+from app.domains.generation_log.application.spend import billed, metered
 from tests.content_engine_support import PLAN, TYPE, part, seed_lesson, server_over
 
 SPENT = {"prompt_tokens": 120, "completion_tokens": 30, "total_tokens": 150}
@@ -35,7 +35,7 @@ class MeteredLM(DummyLM):
         return response
 
 
-class CapturingRecorder(GenerationReplayRecorder):
+class CapturingRecorder(GenerationLogRecorder):
     """The recorder, with what it would persist kept in memory."""
 
     def __init__(self) -> None:
@@ -118,3 +118,9 @@ async def test_every_writer_and_checker_call_of_a_draft_is_recorded_with_its_tok
 )
 def test_a_call_is_billed_the_same_however_its_usage_is_reported(usage: dict[str, Any]) -> None:
     assert billed(usage) == (120, 30)
+
+
+def test_model_calls_are_not_logged_unless_asked():
+    from app.config import AppConfig
+
+    assert AppConfig().log_model_calls is False

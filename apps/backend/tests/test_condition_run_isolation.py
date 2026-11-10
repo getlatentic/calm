@@ -88,7 +88,7 @@ from tests.condition_leakage_support import (
     fuzz_seeds,
     stand_in_collaborators,
 )
-from tests.replay_tags import active_replay_tags
+from tests.log_tags import active_log_tags
 
 _CREATED_AT = datetime(2026, 8, 10, tzinfo=timezone.utc)
 _MUTATION_MARK = "SCRIBBLED-BY-P1"
@@ -382,7 +382,7 @@ async def test_h2_p1_model_calls_are_tagged_with_the_execution_and_learner() -> 
             return self._real.build_request(**kwargs)
 
         async def personalise(self, **kwargs: Any) -> Any:
-            self.tags.append(active_replay_tags())
+            self.tags.append(active_log_tags())
             return await self._real.personalise(**kwargs)
 
     plan = build_canary_plan(random.Random(83))

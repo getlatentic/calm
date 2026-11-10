@@ -5,7 +5,7 @@ const PAGES_WITH_PANEL = [
   /^\/research\/teacher\/lessons(?:\/[^/]+(?:\/evidence(?:\/[^/]+)?)?)?$/,
   // An opened plan; "new" and "manual" are the generator and the manual entry.
   /^\/research\/teacher\/lesson-plan\/(?!new$|manual)[^/]+$/,
-  // A material, by its content id or its artefact id; the replay below it is a different page.
+  // A material, by its content id or its artefact id.
   /^\/research\/teacher\/(?:content|pack-reviews)\/[^/]+$/,
   // The queue of personalised notes.
   /^\/research\/teacher\/pack-reviews$/,

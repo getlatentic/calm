@@ -6,7 +6,6 @@ import { SettingsPage } from "./SettingsPage";
 
 const state = vi.hoisted(() => ({
   switchMaterial: vi.fn(),
-  switchReplay: vi.fn(),
   addPlugin: vi.fn(),
   library: [
     {
@@ -48,7 +47,6 @@ const state = vi.hoisted(() => ({
         enabled: true,
       },
     ],
-    replay_runs: false,
   },
 }));
 
@@ -63,14 +61,12 @@ vi.mock("./usePreferences", () => ({
     addFailed: false,
     addPlugin: state.addPlugin,
     switchMaterial: state.switchMaterial,
-    switchReplay: state.switchReplay,
   }),
 }));
 
 afterEach(() => {
   cleanup();
   state.switchMaterial.mockClear();
-  state.switchReplay.mockClear();
   state.addPlugin.mockClear();
 });
 
@@ -99,16 +95,6 @@ it("turns a material on", () => {
     type: "slide-deck",
     enabled: true,
   });
-});
-
-it("turns the playback of recorded runs on", () => {
-  render(<SettingsPage />);
-
-  fireEvent.click(
-    screen.getByRole("switch", { name: "Play back recorded runs" }),
-  );
-
-  expect(state.switchReplay).toHaveBeenCalledWith(true);
 });
 
 it("offers the plugins on hand that are not added, and adds one", () => {

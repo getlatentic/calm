@@ -29,7 +29,11 @@ class StudyResultsService:
     async def sources(
         self, db: AsyncSession, lesson_period_id: uuid.UUID | None = None
     ) -> list[StudySourceResponse]:
-        """The evaluation's lessons, those that fit the lesson's approved plan first."""
+        """The evaluation's lessons whose marks or note fit the lesson's approved plan.
+
+        A lesson that fits neither is left out, so the teacher is never offered one that cannot
+        be brought in.
+        """
         target = (
             await self._repository.approved_version_of(db, lesson_period_id)
             if lesson_period_id is not None
@@ -51,7 +55,8 @@ class StudyResultsService:
                     note_fits=bool(note and steps and steps <= note[1]),
                 )
             )
-        return sorted(found, key=lambda source: not source.fits)
+        usable = [source for source in found if source.fits or source.note_fits]
+        return sorted(usable, key=lambda source: not source.fits)
 
     async def results(
         self, db: AsyncSession, workspace_id: uuid.UUID, lesson_period_id: uuid.UUID

@@ -5,7 +5,6 @@ import {
   getLibrary,
   getPreferences,
   switchMaterial,
-  switchReplay,
   type Preferences,
 } from "./api";
 
@@ -28,7 +27,6 @@ export function usePreferences() {
       switchMaterial(type, enabled),
     onSuccess: saved,
   });
-  const replay = useMutation({ mutationFn: switchReplay, onSuccess: saved });
   const add = useMutation({
     mutationFn: addFromLibrary,
     onSuccess: () => {
@@ -44,10 +42,9 @@ export function usePreferences() {
     isLoading: query.isLoading,
     isError: query.isError,
     switchMaterial: material.mutate,
-    switchReplay: replay.mutate,
     addPlugin: add.mutate,
     adding: add.isPending ? add.variables : null,
     addFailed: add.isError,
-    isSaving: material.isPending || replay.isPending,
+    isSaving: material.isPending,
   };
 }

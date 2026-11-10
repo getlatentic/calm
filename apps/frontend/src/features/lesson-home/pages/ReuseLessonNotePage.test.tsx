@@ -120,7 +120,7 @@ it("copies the evaluation's lesson note, offering only the lessons that have one
 
   expect(screen.getByText("Algebra")).toBeTruthy();
   expect(screen.queryByText("Statistics")).toBeNull();
-  expect((screen.getByRole("radio", { name: /Shapes/ }) as HTMLInputElement).disabled).toBe(true);
+  expect(screen.queryByRole("radio", { name: /Shapes/ })).toBeNull();
 
   fireEvent.click(screen.getByRole("radio", { name: /Algebra/ }));
   fireEvent.click(screen.getByRole("button", { name: "Use this note" }));

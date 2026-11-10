@@ -74,10 +74,10 @@ def _prepare_process() -> None:
     import dspy
 
     import app.db.metadata  # noqa: F401  (registers every ORM model; mappers need them all)
-    from app.domains.replay.application import GenerationReplayRecorder
+    from app.domains.generation_log.application import GenerationLogRecorder
     from app.infra.dspy_lm import build_dspy_lm
 
-    callbacks = [GenerationReplayRecorder()] if CONFIG.replay_logging else []
+    callbacks = [GenerationLogRecorder()] if CONFIG.log_model_calls else []
     dspy.configure(lm=build_dspy_lm(), callbacks=callbacks)
 
 

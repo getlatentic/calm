@@ -17,7 +17,7 @@ from app.domains.artefact_revision.application.executor import (
     RevisionExecutor,
 )
 from app.domains.artefact_revision.models.revision import RevisionThread, RevisionTurn
-from app.domains.replay.application.recorder import replay_context
+from app.domains.generation_log.application.recorder import log_context
 from app.shared.concluded import ConcludedLessonError
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
@@ -288,7 +288,7 @@ class ArtefactRevisionService:
             raise ArtefactRevisionError(409, ConcludedLessonError.detail)
         prior_turns = await self._turns(db=db, thread=thread)
         try:
-            with replay_context(
+            with log_context(
                 kind=f"{thread.artefact_type}_revision",
                 correlation_id=thread.revision_thread_id,
                 subject_id=thread.subject_id,

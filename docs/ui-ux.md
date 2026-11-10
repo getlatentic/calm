@@ -55,7 +55,6 @@ plan ─▶ accept plan ─▶ lesson note ─▶ accept note ─▶ class revis
 | Enter students' results for them: per question, as marked work, or as scores | `/research/teacher/experiment-plans/:experimentId/responses` |
 | Draft or edit a lesson plan. The page shows what the agent is doing while it drafts. **Chat with the agent** revises the plan, and selected text on the plan goes with the message. | `/research/teacher/lesson-plan/new`, `/research/teacher/lesson-plan/:planId` |
 | Review any content: approve it, or revise it by instruction | `/research/teacher/content/:contentId` |
-| Replay how a content item was made: the content beside the agent's chat, played from the log | `/research/teacher/content/:contentId/replay` |
 | Review the class test | `/research/teacher/diagnostics/:planVersionId` |
 | Review revision notes that wait for approval | `/research/teacher/pack-reviews`, `/research/teacher/pack-reviews/:artefactId` |
 | Read a lesson's revision note | `/research/teacher/lesson-preview`, `/research/teacher/lesson-preview/:artefactId` |
@@ -137,7 +136,6 @@ Other experiment pages: `/lesson-plan`, `/assessment`, and `/:conditionCode` for
 |---|---|
 | `/`, `/home` | sign-in |
 | `/lesson-plan`, `/lesson-plan/new`, `/lesson-plan/:planId` | the lesson-plan generator |
-| `/replay` | the log of recorded model calls (`GenerationEvent`) |
 
 Older URLs such as `/experiments/*`, `/learners` and `/pack-runner` redirect into `/research`. See `src/routes/redirects.tsx`.
 

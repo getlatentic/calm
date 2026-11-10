@@ -11,7 +11,7 @@ function Crash({ error }: { error: Error }): never {
   throw error;
 }
 
-function renderCrash(error: Error, path = "/research/teacher/content/C-1/replay") {
+function renderCrash(error: Error, path = "/research/teacher/content/C-1/review") {
   const router = createMemoryRouter(
     [{ path: "*", element: <Crash error={error} />, errorElement: <RouteErrorPage /> }],
     { initialEntries: [path] },
@@ -57,7 +57,7 @@ it("shows a plain message, the technical error under Details, and a lesson link"
 });
 
 it("links to the workspace when the failing page is not a lesson", () => {
-  renderCrash(new Error("boom"), "/replay");
+  renderCrash(new Error("boom"), "/somewhere-else");
   expect(screen.getByRole("link", { name: "Back to the lesson page" }).getAttribute("href")).toBe(
     "/research",
   );

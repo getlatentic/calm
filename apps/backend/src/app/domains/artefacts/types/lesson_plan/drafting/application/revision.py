@@ -4,7 +4,7 @@ Runs ``ReviseLessonPlanSignature``, normalises the output, validates it with the
 same ``SessionPlanValidatorService`` the generate path uses, and retries with the
 violations fed back (the established refine pattern). Identity + scope fields are
 forced from the original so a wording tweak can never silently change the lesson's
-subject/grade/objectives coverage. Each LM call is tagged for the replay log.
+subject/grade/objectives coverage. Each LM call is tagged for the generation log.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.signat
 from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_service import (
     SessionPlanValidatorService,
 )
-from app.domains.replay.application.recorder import replay_context
+from app.domains.generation_log.application.recorder import log_context
 from app.infra.dspy_lm import build_dspy_lm
 from app.shared.json_types import JsonObject
 
@@ -105,7 +105,7 @@ class LessonPlanReviser:
 
         for attempt in range(1, attempts + 1):
             try:
-                with replay_context(
+                with log_context(
                     kind="lesson_plan_revision",
                     correlation_id=plan_id,
                     thread_id=thread_id,

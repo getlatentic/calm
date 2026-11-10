@@ -27,7 +27,7 @@ from app.domains.content_engine.infrastructure.tools import (
 )
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError, text_of
 from app.domains.content_engine.mcp.caller import as_the_app
-from app.domains.replay.application.recorder import replay_context
+from app.domains.generation_log.application.recorder import log_context
 from app.shared.json_types import JsonObject, JsonValue
 
 #: How many times a writer that stops with work left is run again on its draft: enough to
@@ -136,8 +136,6 @@ class Request:
     student_id: str | None = None
     #: The generator to write with when it is not the type's default: its spec is the draft's.
     generator: str | None = None
-    #: Play back a recorded run instead of writing with a model.
-    replay: bool = False
 
     def opening(self) -> JsonObject:
         """The arguments that open the draft."""
@@ -208,19 +206,15 @@ class Engine:
         writer: Callable[[], Writer],
         checker: Callable[[], Checker] | None = None,
         externals: Externals | None = None,
-        replayer: Callable[[], Writer] | None = None,
     ) -> None:
         """``checker`` reads each finished part again before it is saved, when given.
 
         ``externals`` connects the external servers a type lists, by its slug, when given.
-        ``replayer`` writes a request that asks to be replayed, with a recorded run, no model, and
-        without the checker, which the recording passed.
         """
         self._server = server
         self._writer = writer
         self._checker = checker
         self._externals = externals
-        self._replayer = replayer
 
     async def build(self, request: Request, *, for_teacher: str | None = None) -> Built:
         """Write the requested content, as the app acting for ``for_teacher``."""
@@ -283,17 +277,12 @@ class Engine:
             async with Client(self._server()) as client, AsyncExitStack() as stack:
                 yield Conversation(self, client, stack, request, key)
 
-    def _writer_for(self, request: Request) -> Writer:
-        if request.replay and self._replayer is not None:
-            return self._replayer()
-        return self._writer()
-
     async def _run(self, client: Client, request: Request) -> Built:
         draft = await tool_json(client, "start_draft", request.opening())
         lesson = await resource_json(client, str(draft["lesson_uri"]))
         if draft.get("learner_uri"):
             lesson = {**lesson, "learner": await resource_json(client, str(draft["learner_uri"]))}
-        with replay_context(
+        with log_context(
             kind="engine_content",
             correlation_id=draft["draft_id"],
             plan_version_id=request.plan_version_id,
@@ -301,9 +290,7 @@ class Engine:
             content_type=request.type,
         ):
             async with self._offered(client, str(draft["type"])) as offered:
-                summary = await self._write(
-                    client, offered, draft, lesson, request, self._writer_for(request)
-                )
+                summary = await self._write(client, offered, draft, lesson, request, self._writer())
         saved_as = await _submit(client, str(draft["draft_id"]))
         if request.plan_version_id is None:
             return Built(saved_as, summary, {})
@@ -362,7 +349,7 @@ class Engine:
         teacher's content, and correcting it is the teacher's call. A revision checks only the
         parts it changed, so a message that asks for nothing changes nothing.
         """
-        if self._checker is None or request.source or request.replay:
+        if self._checker is None or request.source:
             return ""
         checker, parts, brief = self._checker(), state["parts"], state["brief"]
         if not isinstance(parts, dict) or not isinstance(brief, dict):
@@ -428,7 +415,7 @@ class Conversation:
             message = f"{message}\n\n{await self._where(draft, pointed)}"
         request = replace(self._request, feedback=message)
         lesson = await resource_json(self._client, str(draft["lesson_uri"]))
-        with replay_context(
+        with log_context(
             kind="engine_content",
             correlation_id=draft["draft_id"],
             plan_version_id=request.plan_version_id,
@@ -481,7 +468,7 @@ class Conversation:
         return self._offered
 
     async def _writer_for(self, offered: Client, draft: JsonObject, lesson: JsonObject) -> Writer:
-        writer = self._kept or self._engine._writer_for(self._request)
+        writer = self._kept or self._engine._writer()
         if self._kept is None and isinstance(writer, Resident):
             self._kept = await self._stack.enter_async_context(
                 writer.keep(offered, draft, lesson, key=self._key)

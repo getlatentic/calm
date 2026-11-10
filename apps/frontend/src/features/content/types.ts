@@ -163,7 +163,6 @@ export type Approval = {
 };
 
 /** One thing the chat showed while content was made: a message, the agent's text, or a tool call. */
-export type ReplayEvent = { kind: string; data: Record<string, unknown> };
 
 /** Where a piece of content came from. */
 export type Origin = "teacher" | "study_record" | "generated";

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import replace
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,7 +18,6 @@ from app.domains.content.application.review import Revisions
 from app.domains.content.domain.generators import (
     GeneratorBinding,
     GeneratorKind,
-    GeneratorStatus,
 )
 from app.domains.content.domain.types import BuiltIn, ContentTypeDefinition, Engine, Level
 from app.shared.concluded import ConcludedLessonError
@@ -152,7 +150,7 @@ class ContentService:
             plan_version_id=plan_version_id,
             type=type,
             level=level,
-            choices=_written_as_replayed(choices, binding),
+            choices=choices,
         )
         await self._records.record_generator(db, content_id, binding.provenance())
         return await self.get(db, content_id)
@@ -195,11 +193,7 @@ class ContentService:
         await self._refuse_a_second_class_pack(db, plan_version_id, definition, level)
         await self._refuse_a_class_test_students_have_answered(db, plan_version_id, definition)
         try:
-            binding = await (
-                self._catalogue.engine_generator(db, definition, level)
-                if choices.replay and choices.pipeline is None
-                else self._catalogue.generator(db, definition, level, choices.pipeline)
-            )
+            binding = await self._catalogue.generator(db, definition, level, choices.pipeline)
         except NoGeneratorError:
             self._refuse_what_the_type_never_makes(definition, level, choices)
             raise
@@ -208,7 +202,6 @@ class ContentService:
         if (
             choices.sources not in (None, ExpertSources.LESSON_NOTE.value)
             and binding.harness is GeneratorKind.ENGINE
-            and not choices.replay
         ):
             # An engine writer grounds a revision note in the lesson note, which is the default.
             raise ContentError(422, "sources_apply_to_the_pipeline_only")
@@ -325,18 +318,3 @@ class ContentService:
             stored_type=record.kind,
             subject_id=self._kind(record).revision_subject(record),
         )
-
-
-def _written_as_replayed(
-    choices: GenerationChoices, binding: GeneratorBinding
-) -> GenerationChoices:
-    """A replay is played from an engine's run, so it names the engine generator it chose.
-
-    The pipeline's sources do not apply to it.
-    """
-    if not choices.replay:
-        return choices
-    pinned = choices.pipeline
-    if pinned is None and binding.status is not GeneratorStatus.DEFAULT:
-        pinned = binding.ref
-    return replace(choices, pipeline=pinned, sources=None)

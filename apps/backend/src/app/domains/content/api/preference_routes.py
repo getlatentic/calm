@@ -1,4 +1,4 @@
-"""A teacher's own settings: which optional materials they use, and whether runs replay."""
+"""A teacher's own settings: which optional materials they use."""
 
 from __future__ import annotations
 
@@ -31,7 +31,6 @@ class PreferencesResponse(BaseModel):
     """Every material the app has, the core ones first, each on or off for this teacher."""
 
     materials: list[Material]
-    replay_runs: bool
 
 
 class Switch(StrictRequest):
@@ -62,8 +61,7 @@ async def _read(db: AsyncSession, actor: Actor) -> PreferencesResponse:
                 enabled=definition.slug not in hidden,
             )
             for definition, spec in [*core, *optional]
-        ],
-        replay_runs=await TeacherPreferences().replays(db, actor.auth_id),
+        ]
     )
 
 
@@ -72,7 +70,7 @@ async def read_preferences(
     actor: Actor = Depends(requires(obj="content:*", act="read")),
     db: AsyncSession = Depends(get_db),
 ) -> PreferencesResponse:
-    """The optional materials, each on or off for this teacher, and whether their runs replay."""
+    """The optional materials, each on or off for this teacher."""
     return await _read(db, actor)
 
 
@@ -87,17 +85,5 @@ async def switch_material(
     if type not in {m.type for m in (await _read(db, actor)).materials if not m.core}:
         raise HTTPException(status_code=422, detail="material_is_always_on")
     await TeacherPreferences().set_material(db, actor.auth_id, type, body.enabled)
-    await db.commit()
-    return await _read(db, actor)
-
-
-@router.put("/replay", response_model=PreferencesResponse)
-async def switch_replay(
-    body: Switch,
-    actor: Actor = Depends(requires(obj="content:*", act="read")),
-    db: AsyncSession = Depends(get_db),
-) -> PreferencesResponse:
-    """Play back a recorded run for this teacher's requests, instead of calling a model."""
-    await TeacherPreferences().set_replay(db, actor.auth_id, body.enabled)
     await db.commit()
     return await _read(db, actor)
