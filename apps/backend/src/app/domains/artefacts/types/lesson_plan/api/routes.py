@@ -12,10 +12,12 @@ from app.domains.artefacts.core.application.specifications import ContentSpecifi
 from app.domains.artefacts.types.lesson_plan.api.schemas import (
     DraftingProgress,
     ManualPlanContextResponse,
+    OutlineStep,
     PlanGenerateRequest,
     PlanGenerateResponse,
     PlanManualCreateRequest,
     PlanManualEditRequest,
+    PlanOutline,
     PlanReuseRequest,
     PlanReuseResponse,
     PlanVersionSummary,
@@ -46,6 +48,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.deps import (
 )
 from app.domains.artefacts.types.lesson_plan.jobs import drafting_channel, drafting_subject
 from app.domains.assessments.infrastructure.wiring import build_diagnostic_service
+from app.domains.content_engine.infrastructure.plan_progress import drafting_outline
 from app.domains.content_engine.infrastructure.progress_lines import data_of, lines_after
 from app.domains.jobs.api.schemas import JobAccepted
 from app.domains.learners.infrastructure.repository import LearnerRepository
@@ -152,6 +155,18 @@ async def generate_plan(
     return JobAccepted(job_id=job_id)
 
 
+async def _outline(db: AsyncSession, session_id: str) -> PlanOutline | None:
+    written = await drafting_outline(db, session_id)
+    if written is None:
+        return None
+    return PlanOutline(
+        objectives=written.objectives,
+        steps=[OutlineStep(title=s.title, minutes=s.minutes) for s in written.steps],
+        written=written.written,
+        total=written.total,
+    )
+
+
 @router.get("/drafting-progress", response_model=DraftingProgress)
 async def drafting_progress(
     session_id: str,
@@ -169,6 +184,7 @@ async def drafting_progress(
             for event_id, event in fresh
         ],
         next=fresh[-1][0] if fresh else after,
+        outline=await _outline(db, session_id),
     )
 
 

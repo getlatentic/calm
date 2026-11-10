@@ -24,11 +24,27 @@ class ProgressLine(BaseModel):
     data: JsonObject
 
 
+class OutlineStep(BaseModel):
+    title: str
+    minutes: int | None = None
+
+
+class PlanOutline(BaseModel):
+    """What of the plan is written so far."""
+
+    objectives: list[str]
+    steps: list[OutlineStep]
+    written: int
+    total: int
+
+
 class DraftingProgress(BaseModel):
     """What the agent has done since the caller last read, and where to read on from."""
 
     lines: list[ProgressLine]
     next: int
+    #: The plan as written so far; none while no draft is open.
+    outline: PlanOutline | None = None
 
 
 class PlanGenerateResponse(BaseModel):

@@ -49,6 +49,7 @@ export function useChatTranscript(contentId: string, chatId: string | null) {
       if (event.kind === "turn_done" && event.data.changed !== false) {
         void queryClient.invalidateQueries({ queryKey: ["content"] });
         void queryClient.invalidateQueries({ queryKey: ["plan"] });
+        void queryClient.invalidateQueries({ queryKey: ["sessionPlans"] });
       }
       if (["turn_done", "turn_failed", "turn_stopped"].includes(event.kind)) {
         void queryClient.invalidateQueries({

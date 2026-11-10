@@ -26,12 +26,16 @@ export function ContentConversation({
   highlight,
   onSent,
   onClearHighlight,
+  onWorkingChange,
 }: {
   contentId: string;
   open: boolean;
   highlight: ChatHighlight | null;
-  onSent: () => void;
+  /** Called after a message is sent, with what it pointed at. */
+  onSent: (pointed: ChatHighlight | null) => void;
   onClearHighlight?: () => void;
+  /** Called when the agent starts or stops work on a message. */
+  onWorkingChange?: (working: boolean) => void;
 }) {
   const queryClient = useQueryClient();
   const chats = useContentChats(contentId, open);
@@ -89,7 +93,7 @@ export function ContentConversation({
     setText("");
     try {
       await deliver(message, highlight);
-      onSent();
+      onSent(highlight);
     } catch {
       setText(message);
     }
@@ -109,6 +113,10 @@ export function ContentConversation({
   }, [contentId]);
 
   const busy = transcript.working || queued.length > 0;
+  const working = transcript.working;
+  useEffect(() => {
+    onWorkingChange?.(working);
+  }, [working, onWorkingChange]);
   const halt = () => {
     if (chatId === null) return;
     clearQueued();
