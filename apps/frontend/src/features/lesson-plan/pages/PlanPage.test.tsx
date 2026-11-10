@@ -173,11 +173,11 @@ it("withdraws an approval from the menu, with the reason the teacher gives", () 
 
 it("edits a draft by hand, and offers no editing of an approved plan", () => {
   open(plan("draft"));
-  expect(screen.getByRole("button", { name: "Edit by hand" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
 
   cleanup();
   open(plan("approved"));
-  expect(screen.queryByRole("button", { name: "Edit by hand" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
 });
 
 it("shows a closed plan with its reason, and the way on from it", () => {

@@ -294,14 +294,14 @@ export function PlanPage({ planId }: { planId: string }) {
               {planSubtitle(planData.session_plan)}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {!approved && !closed && !editing ? (
               <Button
                 size="sm"
                 variant="secondary"
                 onClick={() => setEditing(true)}
               >
-                Edit by hand
+                Edit
               </Button>
             ) : null}
             <PlanMenu items={menu} />

@@ -7,17 +7,40 @@ import { ClassLandingPage } from "./ClassLandingPage";
 
 const state = vi.hoisted(() => ({
   setWorkspace: vi.fn(),
-  lessons: { lessons: [{}, {}], todo: [{ lesson_period_id: "P1" }, {}] } as { lessons: unknown[]; todo: unknown[] },
+  lessons: { lessons: [{}, {}], todo: [{ lesson_period_id: "P1" }, {}] } as {
+    lessons: unknown[];
+    todo: unknown[];
+  },
   reviews: [] as unknown[],
   dates: {} as { current_week_number?: number; starts_on?: string },
 }));
 
-const FIRST = { id: "W1", term: "First Term", class_id: "C1", subject_code: "MTH", class_name: "JSS1", subject_name: "Mathematics", term_class_subject_id: "T1" };
-const SECOND = { ...FIRST, id: "W2", term: "Second Term", term_class_subject_id: "T2" };
+const FIRST = {
+  id: "W1",
+  term: "First Term",
+  class_id: "C1",
+  subject_code: "MTH",
+  class_name: "JSS1",
+  subject_name: "Mathematics",
+  term_class_subject_id: "T1",
+};
+const SECOND = {
+  ...FIRST,
+  id: "W2",
+  term: "Second Term",
+  term_class_subject_id: "T2",
+};
 
-vi.mock("@/features/teaching-workspace/context/TeachingWorkspaceContext", () => ({
-  useTeachingWorkspace: () => ({ workspaces: [FIRST, SECOND], currentWorkspace: FIRST, setWorkspace: state.setWorkspace }),
-}));
+vi.mock(
+  "@/features/teaching-workspace/context/TeachingWorkspaceContext",
+  () => ({
+    useTeachingWorkspace: () => ({
+      workspaces: [FIRST, SECOND],
+      currentWorkspace: FIRST,
+      setWorkspace: state.setWorkspace,
+    }),
+  }),
+);
 vi.mock("@/features/curriculum/hooks/useSchemeOfWork", () => ({
   useSchemeOfWork: () => ({
     isLoading: false,
@@ -25,15 +48,39 @@ vi.mock("@/features/curriculum/hooks/useSchemeOfWork", () => ({
     data: {
       current_week_number: state.dates.current_week_number,
       weeks: [
-        { id: "K1", week_number: 1, starts_on: state.dates.starts_on, title: "Fractions", lesson_periods: [{ id: "P1", period_number: 1, title: null, subtopic_title: "Meaning of fraction" }] },
-        { id: "K2", week_number: 2, title: "Mixed numbers", lesson_periods: [] },
+        {
+          id: "K1",
+          week_number: 1,
+          starts_on: state.dates.starts_on,
+          title: "Fractions",
+          lesson_periods: [
+            {
+              id: "P1",
+              period_number: 1,
+              title: null,
+              subtopic_title: "Meaning of fraction",
+            },
+          ],
+        },
+        {
+          id: "K2",
+          week_number: 2,
+          title: "Mixed numbers",
+          lesson_periods: [],
+        },
       ],
     },
   }),
 }));
-vi.mock("@/features/teaching-workspace/hooks/useLessonReviews", () => ({ useLessonReviews: () => ({ reviews: state.reviews }) }));
-vi.mock("@/features/teaching-workspace/hooks/useWorkspaceLessons", () => ({ useWorkspaceLessons: () => state.lessons }));
-vi.mock("@/features/pack-review/hooks/usePendingPacks", () => ({ usePendingPacks: () => ({ packs: [] }) }));
+vi.mock("@/features/teaching-workspace/hooks/useLessonReviews", () => ({
+  useLessonReviews: () => ({ reviews: state.reviews }),
+}));
+vi.mock("@/features/teaching-workspace/hooks/useWorkspaceLessons", () => ({
+  useWorkspaceLessons: () => state.lessons,
+}));
+vi.mock("@/features/pack-review/hooks/usePendingPacks", () => ({
+  usePendingPacks: () => ({ packs: [] }),
+}));
 
 afterEach(() => {
   cleanup();
@@ -57,18 +104,24 @@ it("lists the weeks with how many lessons each has", () => {
   expect(screen.getByText("0 lessons")).toBeTruthy();
 });
 
-it("opens a week to its lessons, each with a button to open the lesson", () => {
+it("opens a week to its lessons, each lesson one link to its page", () => {
   open();
 
   fireEvent.click(screen.getByRole("button", { name: /Fractions/ }));
 
-  expect(screen.getByRole("link", { name: "Open lesson" }).getAttribute("href")).toBe("/research/teacher/lessons/P1");
+  expect(
+    screen
+      .getByRole("link", { name: /Meaning of fraction/ })
+      .getAttribute("href"),
+  ).toBe("/research/teacher/lessons/P1");
 });
 
 it("tells a class with nothing planned to open a week and then a lesson", () => {
   open();
 
-  expect(screen.getByText("Open a week, then open a lesson to start planning.")).toBeTruthy();
+  expect(
+    screen.getByText("Open a week, then open a lesson to start planning."),
+  ).toBeTruthy();
 });
 
 it("says nothing of planning once a lesson has a plan", () => {
@@ -93,7 +146,11 @@ it("shows the week the term is in, open, with the day it starts", () => {
 
   expect(screen.getByText("This week")).toBeTruthy();
   expect(screen.getByText("14 Sep")).toBeTruthy();
-  expect(screen.getByRole("button", { name: /Mixed numbers/ }).getAttribute("aria-expanded")).toBe("true");
+  expect(
+    screen
+      .getByRole("button", { name: /Mixed numbers/ })
+      .getAttribute("aria-expanded"),
+  ).toBe("true");
 });
 
 it("opens the current week from the button, whatever was open", () => {
@@ -104,8 +161,16 @@ it("opens the current week from the button, whatever was open", () => {
 
   fireEvent.click(screen.getByRole("button", { name: "Go to this week" }));
 
-  expect(screen.getByRole("button", { name: /Mixed numbers/ }).getAttribute("aria-expanded")).toBe("true");
-  expect(screen.getByRole("button", { name: /Fractions/ }).getAttribute("aria-expanded")).toBe("false");
+  expect(
+    screen
+      .getByRole("button", { name: /Mixed numbers/ })
+      .getAttribute("aria-expanded"),
+  ).toBe("true");
+  expect(
+    screen
+      .getByRole("button", { name: /Fractions/ })
+      .getAttribute("aria-expanded"),
+  ).toBe("false");
 });
 
 it("offers no jump to this week when the term has no dates", () => {
@@ -116,7 +181,16 @@ it("offers no jump to this week when the term has no dates", () => {
 });
 
 it("marks a week with what waits in its lessons and says it on the lesson", () => {
-  state.reviews = [{ lesson_period_id: "P1", plans_to_approve: 0, materials_to_review: 0, notes_to_review: 3, oldest_kind: "lesson-note", waiting_since: new Date().toISOString() }];
+  state.reviews = [
+    {
+      lesson_period_id: "P1",
+      plans_to_approve: 0,
+      materials_to_review: 0,
+      notes_to_review: 3,
+      oldest_kind: "lesson-note",
+      waiting_since: new Date().toISOString(),
+    },
+  ];
   open();
 
   expect(screen.getByRole("img", { name: "3 waiting" })).toBeTruthy();
@@ -129,7 +203,9 @@ it("offers the first lesson with no plan as where to start", () => {
   open();
 
   expect(screen.getByText("Meaning of fraction")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Start planning" }).getAttribute("href")).toBe("/research/teacher/lessons/P1");
+  expect(
+    screen.getByRole("link", { name: "Start planning" }).getAttribute("href"),
+  ).toBe("/research/teacher/lessons/P1");
 });
 
 it("puts what has waited longest on a card, with the button that reviews it", () => {
@@ -145,7 +221,9 @@ it("puts what has waited longest on a card, with the button that reviews it", ()
   ];
   open();
 
-  expect(screen.getByRole("link", { name: "Review slides" }).getAttribute("href")).toBe("/research/teacher/lessons/P1");
+  expect(
+    screen.getByRole("link", { name: "Review slides" }).getAttribute("href"),
+  ).toBe("/research/teacher/lessons/P1");
   expect(screen.queryByRole("link", { name: "Start planning" })).toBeNull();
 });
 
