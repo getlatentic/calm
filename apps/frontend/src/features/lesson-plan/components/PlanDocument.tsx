@@ -28,8 +28,14 @@ function BasisRow({
 /** What the lesson sets out to do, what it draws on, and its steps. */
 export function PlanDocument({
   sessionPlan,
+  changedStepIds,
+  revisingStepId,
 }: {
   sessionPlan: SessionPlanData;
+  /** Steps the agent changed in the latest version. */
+  changedStepIds?: ReadonlySet<string>;
+  /** The step the agent is changing now. */
+  revisingStepId?: string | null;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState<ReadonlySet<string>>(
@@ -152,6 +158,13 @@ export function PlanDocument({
               share={shares[at]?.share ?? 0}
               open={open.has(step.step_id)}
               onToggle={(isOpen) => setStep(step.step_id, isOpen)}
+              mark={
+                step.step_id === revisingStepId
+                  ? "revising"
+                  : changedStepIds?.has(step.step_id)
+                    ? "changed"
+                    : undefined
+              }
             />
           ))}
         </div>

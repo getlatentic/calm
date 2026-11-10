@@ -6,6 +6,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { PlanGenerationResponse } from "../hooks/usePlanGenerator";
 import { PlanPage } from "./PlanPage";
 
+const change = vi.hoisted(() => ({ value: null as unknown, undo: vi.fn() }));
+
 const generator = vi.hoisted(() => ({
   planData: null as unknown,
   loadFailed: false,
@@ -32,6 +34,9 @@ vi.mock("@/features/content-chat/ContentChat", () => ({
   ContentConversation: () => <p>The agent's chat</p>,
 }));
 vi.mock("../components/PlanHistory", () => ({ PlanHistory: () => null }));
+vi.mock("../hooks/useLastChange", () => ({
+  useLastChange: () => change.value,
+}));
 vi.mock("../components/PlanDocument", () => ({
   PlanDocument: () => <section data-testid="plan" />,
 }));
@@ -53,11 +58,17 @@ vi.mock("../components/WithdrawApproval", () => ({
   ),
 }));
 vi.mock("../hooks/useManualEdit", () => ({
-  useManualEdit: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
+  useManualEdit: () => ({
+    mutate: change.undo,
+    isPending: false,
+    isError: false,
+  }),
 }));
 
 afterEach(() => {
   cleanup();
+  change.value = null;
+  change.undo.mockClear();
   generator.approve.mockClear();
   generator.close.mockClear();
   generator.reload.mockClear();
@@ -211,4 +222,39 @@ it("says the plan could not be loaded, rather than not found, when the server fa
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
   expect(generator.reload).toHaveBeenCalled();
+});
+
+it("says what the agent changed in a draft, and goes back to the version before when asked", () => {
+  generator.planData = plan("draft");
+  const previous = { steps: [] };
+  change.value = {
+    number: 2,
+    previous,
+    diff: {
+      overall: [],
+      steps: [{ stepId: "S1", title: "Step", kind: "changed", changes: [] }],
+    },
+  };
+  render(
+    <MemoryRouter>
+      <PlanPage planId="LP-1" />
+    </MemoryRouter>,
+  );
+
+  expect(screen.getByText(/Version 2 · 1 step changed/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+
+  expect(change.undo).toHaveBeenCalledWith(previous);
+});
+
+it("does not offer to undo a change in a plan that is approved", () => {
+  generator.planData = plan("approved");
+  change.value = { number: 2, previous: {}, diff: { overall: [], steps: [] } };
+  render(
+    <MemoryRouter>
+      <PlanPage planId="LP-1" />
+    </MemoryRouter>,
+  );
+
+  expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
 });

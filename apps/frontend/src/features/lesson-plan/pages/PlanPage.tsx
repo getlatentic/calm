@@ -1,5 +1,5 @@
 import { makePlanPath, writePlanPath } from "../lib/planPaths";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { ContentConversation } from "@/features/content-chat/ContentChat";
 import { Button, buttonClass } from "@/shared/components/ui/Button";
@@ -25,7 +25,9 @@ import {
   type PlanGenerationResponse,
 } from "../hooks/usePlanGenerator";
 import { useManualEdit } from "../hooks/useManualEdit";
+import { useLastChange } from "../hooks/useLastChange";
 import { useTextSelection } from "../hooks/useTextSelection";
+import { AgentChangeBanner } from "../components/AgentChangeBanner";
 import { SelectionBubble } from "../components/SelectionBubble";
 import { closingError } from "../lib/closingError";
 import { planChecks } from "../lib/planChecks";
@@ -138,6 +140,14 @@ export function PlanPage({ planId }: { planId: string }) {
   const { selection, rect, clear, hideBubble } = useTextSelection();
   const [editing, setEditing] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
+  // The step the teacher pointed at, while the agent changes it.
+  const [revising, setRevising] = useState(false);
+  const [pointedStep, setPointedStep] = useState<string | null>(null);
+  const lastChange = useLastChange(planData);
+  const agentWorking = useCallback((working: boolean) => {
+    setRevising(working);
+    if (!working) setPointedStep(null);
+  }, []);
 
   if (!planData) {
     if (loadFailed) {
@@ -207,8 +217,12 @@ export function PlanPage({ planId }: { planId: string }) {
             contentId={planData.plan_id}
             open
             highlight={selection}
-            onSent={clear}
+            onSent={(pointed) => {
+              clear();
+              setPointedStep(pointed?.step_id ?? null);
+            }}
             onClearHighlight={clear}
+            onWorkingChange={agentWorking}
           />
           {sessionId ? (
             <LessonConversations lessonPeriodId={sessionId} />
@@ -294,6 +308,18 @@ export function PlanPage({ planId }: { planId: string }) {
           </div>
         </header>
 
+        {lastChange && !editing && !approved && !closed ? (
+          <AgentChangeBanner
+            number={lastChange.number}
+            diff={lastChange.diff}
+            isUndoing={manualEdit.isPending}
+            error={
+              manualEdit.isError ? "Couldn't undo. Nothing was changed." : null
+            }
+            onUndo={() => manualEdit.mutate(lastChange.previous)}
+          />
+        ) : null}
+
         {approveError ? (
           <p className="text-sm text-(--danger)">{approveError.message}</p>
         ) : null}
@@ -309,7 +335,15 @@ export function PlanPage({ planId }: { planId: string }) {
             onCancel={() => setEditing(false)}
           />
         ) : (
-          <PlanDocument sessionPlan={planData.session_plan} />
+          <PlanDocument
+            sessionPlan={planData.session_plan}
+            changedStepIds={
+              lastChange
+                ? new Set(lastChange.diff.steps.map((step) => step.stepId))
+                : undefined
+            }
+            revisingStepId={revising ? pointedStep : null}
+          />
         )}
 
         {selection && rect && !editing ? (

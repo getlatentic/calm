@@ -36,6 +36,7 @@ export function PlanStepRow({
   share,
   open,
   onToggle,
+  mark,
 }: {
   step: LessonStepStructured;
   number: number;
@@ -43,6 +44,8 @@ export function PlanStepRow({
   share: number;
   open: boolean;
   onToggle: (open: boolean) => void;
+  /** The agent changed this step, or is changing it now. */
+  mark?: "changed" | "revising";
 }) {
   const minutes = step.duration_minutes ?? step.estimated_minutes;
   const teacher =
@@ -60,13 +63,27 @@ export function PlanStepRow({
       data-step-id={step.step_id}
       open={open}
       onToggle={(event) => onToggle(event.currentTarget.open)}
-      className="group border-t border-(--line) first:border-t-0"
+      className={`group border-t border-(--line) first:border-t-0 ${
+        mark === "revising"
+          ? "outline outline-2 -outline-offset-2 outline-(--accent)"
+          : ""
+      }`}
     >
       <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-(--sunken) [&::-webkit-details-marker]:hidden">
         <span className="w-5 shrink-0 text-xs text-(--ink-2)">{number}</span>
         <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <span className="text-sm font-semibold text-(--ink)">
+          <span className="flex items-center gap-2 text-sm font-semibold text-(--ink)">
             {step.title}
+            {mark === "changed" ? (
+              <span className="bg-(--info-tint) px-1.5 py-0.5 text-[11px] font-medium text-(--info-ink)">
+                Changed
+              </span>
+            ) : null}
+            {mark === "revising" ? (
+              <span className="text-[11px] font-medium text-(--accent-deep)">
+                The agent is changing this
+              </span>
+            ) : null}
           </span>
           <span aria-hidden="true" className="h-0.5 bg-(--line)">
             <span
