@@ -74,7 +74,12 @@ class Draft:
         try:
             stored = schema.validate(part, formulas=formulas)
         except PartInvalidError as error:
-            raise DraftError(f"the part does not match its schema: {error}") from error
+            what_next = (
+                "The part is unchanged."
+                if replace
+                else "Nothing was stored: correct it and call add_part again."
+            )
+            raise DraftError(f"the part does not match its schema: {error}. {what_next}") from error
         self.parts[unit_id] = stored
         return stored
 

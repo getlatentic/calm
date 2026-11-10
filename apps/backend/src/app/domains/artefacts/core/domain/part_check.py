@@ -127,10 +127,14 @@ class _Check:
         known = {field.name for field in fields}
         self.problems.extend(
             f"{_at(where, name)}: is not a field of this part"
-            for name in given
-            if name not in known
+            for name, value in given.items()
+            # A key the part has no field for says nothing when it is empty, so it is let go.
+            if name not in known and value not in _NOTHING
         )
         return stored
+
+
+_NOTHING: tuple[JsonValue, ...] = ("", [], {}, None)
 
 
 def _named_as_fields(

@@ -113,7 +113,8 @@ async def test_the_app_builds_a_type_through_mcp_and_stores_it_as_pending_conten
     built = await engine_over(db, writer).build(Request(type=TYPE, plan_version_id=PLAN))
 
     assert writer.refusals == [
-        "Error executing tool add_part: the part does not match its schema: examples: is required"
+        "Error executing tool add_part: the part does not match its schema: examples: is required. "
+        "Nothing was stored: correct it and call add_part again."
     ]
     assert [unit["unit_id"] for unit in writer.seen["draft"]["units"]] == ["s1", "s2"]
     assert writer.seen["draft"]["brief"]["audience"].endswith("revising at home")
