@@ -1,6 +1,11 @@
 import { makePlanPath, writePlanPath } from "../lib/planPaths";
 import { useCallback, useState } from "react";
 
+import {
+  COMMENT_EVENT,
+  type ViewComment,
+} from "@/features/mcp-app/viewMessage";
+
 import { ContentConversation } from "@/features/content-chat/ContentChat";
 import { Button, buttonClass } from "@/shared/components/ui/Button";
 import { Status, StatusMark } from "@/shared/components/ui/StatusMark";
@@ -349,9 +354,18 @@ export function PlanPage({ planId }: { planId: string }) {
         {selection && rect && !editing ? (
           <SelectionBubble
             rect={rect}
-            onAsk={() => {
-              hideBubble();
+            onAsk={(request) => {
+              const comment: ViewComment = {
+                contentId: planData.plan_id,
+                text: request,
+                highlight: selection,
+              };
               window.dispatchEvent(new Event(OPEN_AGENT_EVENT));
+              window.dispatchEvent(
+                new CustomEvent(COMMENT_EVENT, { detail: comment }),
+              );
+              setPointedStep(selection.step_id ?? null);
+              clear();
             }}
             onEdit={
               !approved && !closed

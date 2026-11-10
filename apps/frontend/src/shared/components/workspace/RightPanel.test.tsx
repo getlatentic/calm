@@ -12,6 +12,12 @@ import { OPEN_AGENT_EVENT, RightPanel } from "./RightPanel";
 
 afterEach(cleanup);
 
+/** On screen: there, and not in a tab that is hidden. */
+const visible = (text: string): boolean => {
+  const found = screen.queryByText(text);
+  return found !== null && found.closest("[hidden]") === null;
+};
+
 const ITEMS = [
   {
     id: "a",
@@ -24,8 +30,8 @@ const ITEMS = [
 it("opens on the agent unless the page is a decision", () => {
   render(<RightPanel needs={ITEMS} agent={<p>Ask me anything</p>} />);
 
-  expect(screen.getByText("Ask me anything")).toBeTruthy();
-  expect(screen.queryByText("Approve the plan?")).toBeNull();
+  expect(visible("Ask me anything")).toBe(true);
+  expect(visible("Approve the plan?")).toBe(false);
 });
 
 it("opens on needs-you for a decision page and counts what is waiting", () => {
@@ -90,11 +96,23 @@ it("brings the agent forward when asked from the page", () => {
       defaultTab="needs"
     />,
   );
-  expect(screen.queryByText("Ask me anything")).toBeNull();
+  expect(visible("Ask me anything")).toBe(false);
 
   act(() => {
     window.dispatchEvent(new Event(OPEN_AGENT_EVENT));
   });
+
+  expect(visible("Ask me anything")).toBe(true);
+});
+
+it("keeps the agent's tab mounted while it is not shown, so its chat keeps what it has", () => {
+  render(
+    <RightPanel
+      needs={ITEMS}
+      agent={<p>Ask me anything</p>}
+      defaultTab="needs"
+    />,
+  );
 
   expect(screen.getByText("Ask me anything")).toBeTruthy();
 });
