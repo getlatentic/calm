@@ -26,6 +26,8 @@ export function useManualEdit(planId: string) {
               }
             : result,
       );
+      // The edit is a new version of the lesson's plan: its list of versions is read again.
+      void queryClient.invalidateQueries({ queryKey: ["sessionPlans"] });
       // What the edited plan still leaves unmet is worked out on the server.
       void queryClient.invalidateQueries({ queryKey: ["plan", planId] });
       // A manual edit forks the revision history's head; drop the thread cache so

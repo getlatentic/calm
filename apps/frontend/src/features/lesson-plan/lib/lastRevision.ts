@@ -14,3 +14,8 @@ export function lastRevision(
     return null;
   return { latest, before };
 }
+
+/** Whether a version was saved from the teacher's own edit, which includes going back to an earlier one. */
+export const savedByHand = (
+  runMetadata: Record<string, unknown> | undefined,
+): boolean => runMetadata?.source === "manual_edit";
