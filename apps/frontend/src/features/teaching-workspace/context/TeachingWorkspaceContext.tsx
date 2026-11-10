@@ -8,10 +8,7 @@ import {
 } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/shared/api/client";
-import {
-  getAuthCode,
-  TEACHER_AUTH_CHANGED_EVENT,
-} from "@/shared/lib/auth";
+import { getAuthCode, TEACHER_AUTH_CHANGED_EVENT } from "@/shared/lib/auth";
 import type { TeachingWorkspace } from "@/features/teaching-workspace/types";
 import { readLastWorkspace, rememberWorkspace } from "../lib/lastClass";
 
@@ -27,11 +24,15 @@ const TeachingWorkspaceContext = createContext<
   TeachingWorkspaceContextType | undefined
 >(undefined);
 
-export function TeachingWorkspaceProvider({ children }: { children: ReactNode }) {
+export function TeachingWorkspaceProvider({
+  children,
+}: {
+  children: ReactNode;
+}) {
   const [teacherCode, setTeacherCode] = useState<string | null>(null);
   const [isTeacherCodeReady, setIsTeacherCodeReady] = useState(false);
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(
-    null
+    null,
   );
 
   useEffect(() => {
@@ -44,14 +45,14 @@ export function TeachingWorkspaceProvider({ children }: { children: ReactNode })
     window.addEventListener("storage", syncTeacherCode);
     window.addEventListener(
       TEACHER_AUTH_CHANGED_EVENT,
-      syncTeacherCode as EventListener
+      syncTeacherCode as EventListener,
     );
 
     return () => {
       window.removeEventListener("storage", syncTeacherCode);
       window.removeEventListener(
         TEACHER_AUTH_CHANGED_EVENT,
-        syncTeacherCode as EventListener
+        syncTeacherCode as EventListener,
       );
     };
   }, []);
@@ -73,7 +74,7 @@ export function TeachingWorkspaceProvider({ children }: { children: ReactNode })
       workspaces.find((workspace) => workspace.is_primary) ||
       workspaces[0] ||
       null,
-    [selectedWorkspaceId, workspaces]
+    [selectedWorkspaceId, workspaces],
   );
 
   const teacherId = currentWorkspace?.teacher_id || null;
@@ -102,7 +103,7 @@ export function useTeachingWorkspace() {
   const context = useContext(TeachingWorkspaceContext);
   if (context === undefined) {
     throw new Error(
-      "useTeachingWorkspace must be used within a TeachingWorkspaceProvider"
+      "useTeachingWorkspace must be used within a TeachingWorkspaceProvider",
     );
   }
   return context;

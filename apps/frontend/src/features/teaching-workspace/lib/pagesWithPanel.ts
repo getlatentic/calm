@@ -13,4 +13,5 @@ const PAGES_WITH_PANEL = [
   /^\/research\/teacher\/learners(?:\/(?!new$)[^/]+)?$/,
 ];
 
-export const hasPanel = (pathname: string): boolean => PAGES_WITH_PANEL.some((page) => page.test(pathname));
+export const hasPanel = (pathname: string): boolean =>
+  PAGES_WITH_PANEL.some((page) => page.test(pathname));

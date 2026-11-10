@@ -13,5 +13,7 @@ export type WorkspaceLesson = {
 };
 
 /** Lists the lessons (subtopics) for a workspace, with plan + research-study state. */
-export const listWorkspaceLessons = (workspaceId: string): Promise<WorkspaceLesson[]> =>
+export const listWorkspaceLessons = (
+  workspaceId: string,
+): Promise<WorkspaceLesson[]> =>
   apiFetch<WorkspaceLesson[]>(`/experiments/workspaces/${workspaceId}/lessons`);

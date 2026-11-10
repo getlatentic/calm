@@ -4,6 +4,8 @@ import {
   PANEL_COLUMN_CLASS,
   PanelSlotContext,
 } from "@/shared/components/workspace/WorkspacePage";
+import { PanelResizer } from "@/shared/components/workspace/PanelResizer";
+import { usePanelWidth } from "@/shared/components/workspace/panelWidth";
 import { WorkspaceShell } from "@/shared/components/workspace/WorkspaceShell";
 import { Link } from "@/shared/router";
 
@@ -24,6 +26,7 @@ export function TeacherShell({
   children: ReactNode;
 }) {
   const [panelColumn, setPanelColumn] = useState<HTMLElement | null>(null);
+  const [panelWidth, setPanelWidth] = usePanelWidth();
   return (
     <WorkspaceShell
       top={
@@ -50,7 +53,12 @@ export function TeacherShell({
               ref={setPanelColumn}
               aria-label="Needs you and agent"
               className={PANEL_COLUMN_CLASS}
-            />
+              style={
+                { "--panel-width": `${panelWidth}px` } as React.CSSProperties
+              }
+            >
+              <PanelResizer width={panelWidth} onChange={setPanelWidth} />
+            </aside>
           </div>
         </PanelSlotContext.Provider>
       ) : (
