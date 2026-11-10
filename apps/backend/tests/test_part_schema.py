@@ -83,6 +83,19 @@ def test_a_part_that_misses_the_schema_says_every_place_it_misses() -> None:
     ]
 
 
+def test_an_unknown_field_is_dropped_when_empty_and_refused_when_not() -> None:
+    schema = PartSchema.from_record(WORKED_EXAMPLES)
+    part = {"title": "Fractions", "examples": [{"problem": "x", "solution": "y", "note": ""}]}
+
+    assert schema.validate({**part, "extra": "", "more": [], "none": None}) == {
+        "title": "Fractions",
+        "examples": [{"problem": "x", "solution": "y"}],
+    }
+    with pytest.raises(PartInvalidError) as refused:
+        schema.validate({**part, "extra": "something to say"})
+    assert refused.value.problems == ["extra: is not a field of this part"]
+
+
 def test_the_json_schema_a_writer_reads_is_the_one_that_checks() -> None:
     schema = PartSchema.from_record(WORKED_EXAMPLES).json_schema()
 
