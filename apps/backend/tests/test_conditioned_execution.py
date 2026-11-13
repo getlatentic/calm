@@ -3,7 +3,7 @@
 The terminal write is the one write that must not be lost: a row left RUNNING
 looks like work in progress, so nothing retries it and no one is told. These
 drive ``conduct_conditioned_execution`` with its collaborators replaced — the
-seams are module-level today (`docs/refactor-backlog.md` §1).
+seams are module-level today.
 """
 
 from __future__ import annotations

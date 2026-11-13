@@ -30,10 +30,8 @@ VOCABULARY = BACKEND_DIR / "docs" / "code-vocabulary.md"
 PYPROJECT = BACKEND_DIR / "pyproject.toml"
 
 CENSUS_ROW = re.compile(r"^\|\s*`(?P<key>[a-z_]+)`\s*\|\s*(?P<value>\d+)\s*\|")
-# A debt row carries a fourth column naming the story that deletes it.
-DEBT_ROW = re.compile(r"^\|\s*`(?P<key>[a-z_]+)`\s*\|\s*\d+\s*\|[^|]*\|(?P<exit>[^|]*)\|")
-STORY_ID = re.compile(r"\b(?:[A-Z]{3,6}-\d{3}[A-Z]?)\b")
-BACKLOG = BACKEND_DIR.parent.parent / ".internal" / "backlog.yaml"
+# A debt row carries a fourth column naming the change that removes it.
+DEBT_ROW = re.compile(r"^\|\s*`(?P<key>[a-z_]+)`\s*\|\s*\d+\s*\|[^|]*\|(?P<gap>[^|]*)\|")
 
 # Debt still carried, and the ceiling each may not exceed. Lower these; never raise them.
 DEBT_CEILINGS = {
@@ -245,43 +243,19 @@ def census() -> dict[str, int]:
     return dict(_measured())
 
 
-def documented_exit_stories() -> dict[str, list[str]]:
-    """Debt row -> the story IDs its Gap column names.
+def documented_gaps() -> dict[str, str]:
+    """Debt row -> the change its Gap column names.
 
     A measured number with no owner is reported forever, which is how a metric becomes
-    decoration. Every debt row names the story that deletes it, the same rule
+    decoration. Every debt row names the change that removes it, the same rule
     `test_import_contract_ceilings.py` already applies to each import exemption.
     """
-    exits: dict[str, list[str]] = {}
+    gaps: dict[str, str] = {}
     for line in VOCABULARY.read_text(encoding="utf-8").splitlines():
         row = DEBT_ROW.match(line)
         if row is not None and row["key"] in DEBT_CEILINGS:
-            exits[row["key"]] = STORY_ID.findall(row["exit"])
-    return exits
-
-
-def exit_story_must_be_plannable(count: int) -> bool:
-    """Whether a row's exit story still has to exist in the backlog.
-
-    A row still carrying debt names work someone can pick up, so that story must be there. A
-    row at zero names the story that closed it — history, not a plan. Requiring the closed
-    story to stay in the backlog forever would make archiving it fail CI on a table that is
-    more correct than it was the day before.
-    """
-    return count > 0
-
-
-def backlog_story_ids() -> set[str] | None:
-    """Every story ID in the backlog, or None when it is not checked out.
-
-    The backlog is untracked, so a clone without it skips the cross-check rather than failing.
-    """
-    if not BACKLOG.exists():
-        return None
-    import yaml
-
-    document = yaml.safe_load(BACKLOG.read_text(encoding="utf-8"))
-    return {story["id"] for sprint in document["sprints"] for story in sprint.get("stories", [])}
+            gaps[row["key"]] = row["gap"].strip()
+    return gaps
 
 
 def documented_census() -> dict[str, int]:

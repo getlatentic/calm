@@ -132,7 +132,7 @@ job kind and its handler. The API process's runner claims each job and runs it i
   kind there.
 - `types/` sorts packages by what they are, the directory form of a `services/` bucket. The
   census row `artefact_types_under_a_sorting_dir` in [`code-vocabulary.md`](code-vocabulary.md)
-  counts the kinds under it. Story `ART-003` moves them.
+  counts the kinds under it. A planned refactor moves them.
 
 - `artefacts/core/` owns the shared lifecycle vocabulary, the `ContentRegistry`, build jobs,
   rendered artefact persistence, and export and download.

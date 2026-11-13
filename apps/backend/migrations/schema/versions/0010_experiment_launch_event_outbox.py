@@ -3,7 +3,7 @@
 Launch commits a QUEUED execution and then publishes to Celery. A crash between the two
 strands the execution at QUEUED with no message, and there is no reconcile sweep. This table
 gives each launch intent a durable row written in the same transaction as the execution, so
-EXP-005A can relay what was never published.
+a relay can publish what was never published.
 
 ``pending_execution_db_id`` holds the execution id while the event is undelivered and is
 NULLed on delivery. Both MySQL and PostgreSQL allow repeated NULLs in a unique index, so the
