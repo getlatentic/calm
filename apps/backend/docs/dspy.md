@@ -80,7 +80,7 @@ Built-in modules in use:
 LM:
 
 - `build_dspy_lm()` in `src/app/infra/dspy_lm.py` builds every LM, with a 300 s request timeout and 8 rate-limit retries.
-- `src/app/infra/llm_models.py` assigns a model to each role. The environment holds secrets and an optional `<ROLE>_MODEL` override.
+- `src/app/infra/llm_models.py` assigns a model to each role. The environment holds secrets and an optional override. The override is `<ROLE>_MODEL` together with `<ROLE>_PROVIDER`.
 
 Process setup:
 

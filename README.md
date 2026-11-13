@@ -13,7 +13,7 @@ Live: frontend <https://lpcg.pages.dev> · API <https://lpcg-api.tosinamuda.com/
 
 ## Install
 
-You need Node 20 or later, [uv](https://docs.astral.sh/uv/), and MySQL 9.
+You need Node 20.19 or later (or Node 22.12 or later), [uv](https://docs.astral.sh/uv/), and MySQL 9.
 
 ```bash
 mysql -uroot <<'SQL'
@@ -21,7 +21,7 @@ CREATE DATABASE lpcg CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_cs;
 CREATE USER 'lpcg'@'localhost' IDENTIFIED BY 'lpcg';
 GRANT ALL PRIVILEGES ON lpcg.* TO 'lpcg'@'localhost';
 SQL
-cp apps/backend/.env.example apps/backend/.env   # set DATABASE_URL and BEDROCK_MANTLE_API_KEY
+cp apps/backend/.env.example apps/backend/.env   # set BEDROCK_MANTLE_API_KEY and DEEPSEEK_API_KEY. The engine writes on DeepSeek.
 npm install
 export HF_TOKEN=...   # a Hugging Face read token with access to the gated tosinamuda/ng-jss1-math-* datasets
 cd apps/backend && PYTHONPATH=. uv run python scripts/seed_all.py   # the schema, the corpus, then the seed data
@@ -44,6 +44,8 @@ The API also runs the background jobs, so this is the whole system.
 apps/frontend/     the web app (README inside)
 apps/backend/      the API (README inside)
 dataset/processed/ the curriculum, textbook, and linkage data the seed chain loads: fetched from Hugging Face, not committed
+plugins/           the content-type plugins that each deploy installs
+integrations/      the Claude Code and Codex plugins for the MCP server
 deploy/ansible/    the server setup and deploy (README inside)
 docs/              how the system works
 ```

@@ -24,10 +24,13 @@ Generation runs as background jobs. The API writes a row to the MySQL `jobs` tab
 
 | Job kind | What it makes |
 |---|---|
-| `content.generate` | a lesson note, a class test, or a class revision note |
+| `content.generate` | a lesson note, a class test, a class revision note, or content of an `mcp` type |
 | `lesson_plans.generate` | a lesson plan |
+| `content_engine.import_lesson_plan` | a lesson plan from a teacher's document |
 | `assessments.generate_student_pack` | one student's revision note |
 | `experiments.run_conditioned_execution` | the study conditions of one experiment |
+| `experiments.author_plan` | an experiment's own lesson plan |
+| `experiments.retry_condition_run` | one failed study condition, run again |
 
 A student's job starts only when both of these are true:
 
@@ -49,7 +52,7 @@ class ReviewPackSection(BaseModel):
     section_id: str
     title: str
     lesson_objective_id: str
-    blocks: list[ReviewPackBlock]             # block_type: explanation | worked_example | visual
+    blocks: list[ReviewPackBlock]             # block_type: explanation | worked_example | misconception_repair | visual
     practice: list[ReviewPackPracticeItem]    # prompt, answer, worked_solution
     source_refs: list[str]
 ```
@@ -108,7 +111,7 @@ The band rules and the model inputs are in [learner-model.md](learner-model.md).
 | `source_refs_present` | each section cites a source | yes | — |
 | `source_refs_valid` | each citation names evidence the section was given | yes | yes |
 | `practice_is_checkable` | each section has practice, and each item has an answer | yes | — |
-| `explanation_present` | each section's explanation blocks hold at least 300 characters | yes | — |
+| `explanation_present` | each section's explanation blocks hold at least 300 characters | yes | yes |
 | `objective_preservation` | each section keeps its base objective | — | yes |
 | `no_added_objectives` | no section serves an objective the base note lacks | — | yes |
 | `content_grounding` | the critic finds no claim outside the evidence | yes | — |

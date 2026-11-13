@@ -25,12 +25,13 @@ The model is `ObjectiveLearnerState`, held on `LearnerState.objective_states`:
 | `confidence`, `confidence_score` | the post-class survey, per objective |
 | `perceived_difficulty`, `difficulty_score` | the post-class survey, per objective |
 | `evidence` | each missed question: stem, options, correct option, chosen option, misconception code |
+| `evidence_refs` | the IDs of the evidence behind the objective's state |
 
 `LearnerState.session_survey` holds the two session-level answers: `interest` and `affect`.
 
 ## Deriving the state
 
-The state comes from one lesson's class test and survey. It does not track the student across lessons.
+The state comes from one lesson's class test and survey. A teacher can also enter a student's results: answers per question, marked work, or scores per objective. The state does not track the student across lessons.
 
 ### Mastery and band
 

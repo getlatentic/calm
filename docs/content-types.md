@@ -9,7 +9,7 @@ Each type has a spec: what the content is, who reads it, and what it must do.
 | --- | --- | --- |
 | `builtin` | `lesson-note`, `class-test`, `revision-note` | Each type has its own generator. |
 | `builtin` | `lesson-plan` | The content engine drafts it, like an `mcp` type, and saves it as a plan version. |
-| `mcp` | Every type registered through the API | The content engine builds it part by part through MCP tools. |
+| `mcp` | `exam-questions`, every type a plugin adds (such as `slide-deck`), and every type registered through the API | The content engine builds it part by part through MCP tools. |
 
 Every type is stored, listed, revised and approved the same way. A teacher approves content in the app before anyone else sees it. A teacher can also reject a pending version, or withdraw an approved one, with `POST /content/{id}/rejections` (`expected_version` and a `reason` of 3 to 500 characters). The status becomes `rejected` and the reason is kept in `review_reason`. A rejected item is not the lesson's class note, so the lesson can take a new one, and revising it returns it to pending. Withdrawing an approved class revision note withdraws the learners' notes made from it. A class test already sent to students is not withdrawn, and a lesson plan is revised, not rejected.
 
@@ -37,7 +37,7 @@ curl -X POST "$API/content/types" \
   "spec": {
     "material": "worked examples for one step of the lesson",
     "audience": "{reader} revising at home",
-    "levels": ["class"],
+    "levels": ["class_level"],
     "requirements": ["Show every step of the working."],
     "unit": "plan_step",
     "parts": [
@@ -57,7 +57,8 @@ curl -X POST "$API/content/types" \
 | `unit` | What one part covers: `lesson`, `curriculum_objective`, `lesson_objective` or `plan_step`. The content has one part for each unit of the lesson. |
 | `parts` | The fields of one part. |
 | `lesson_parts` | Optional. The fields of one more part, written once for the whole lesson before the other parts. |
-| `levels` | `["class"]`. Content drafted part by part is class level only. |
+| `levels` | `["class_level"]`. Content drafted part by part is class level only. |
+| `adaptable` | Optional. What a learner's copy may change. A spec with `learner_level` must have it. |
 | `structure` | Optional. The app writes it from `parts` and `lesson_parts` when it is left out. |
 | `skills` | Optional. The skills the content is written with, each as `{"skill": slug, "revision": n}`. |
 | `mcp` | Optional. The external MCP servers the content is written with. See [External MCP servers](#external-mcp-servers). |
@@ -137,7 +138,7 @@ The API serves MCP at `/mcp` over streamable HTTP; on a deployed instance the pa
 
 | Tool | Does |
 | --- | --- |
-| `start_draft(type, plan_version_id or session_id, source?, content_id?)` | Opens a draft. A type made from a plan version takes `plan_version_id`. A lesson plan takes the lesson period's `session_id`. `source` is a document to write from. With `content_id`, the draft opens that content to revise it. Returns the brief, the units, the part schema for each kind of unit, and `lesson_uri`. |
+| `start_draft(type, plan_version_id or session_id, source?, content_id?, student_id?, generator?)` | Opens a draft. A type made from a plan version takes `plan_version_id`. A lesson plan takes the lesson period's `session_id`. `source` is a document to write from. With `content_id`, the draft opens that content to revise it. With `student_id`, the draft is for one learner and the result has `learner_uri`. With `generator`, the draft uses a generator that is not the default. Returns the brief, the units, the part schema for each kind of unit, and `lesson_uri`. |
 | `add_part(draft_id, unit_id, part)` | Stores the part for a unit. Returns the units still missing. When no unit is missing, it also returns the issues that stop the draft being saved. |
 | `revise_part(draft_id, unit_id, part)` | Replaces the part for a unit. Returns the same as `add_part`. |
 | `list_content_types()` | Lists the types, what each is made from, and whether it is drafted with these tools. |
@@ -148,6 +149,7 @@ The API serves MCP at `/mcp` over streamable HTTP; on a deployed instance the pa
 | `submit_draft(draft_id)` | Saves the draft for the teacher's review. Returns what it is saved as. |
 | `show_draft(draft_id)` | Returns what the draft saves as so far. A host with MCP Apps shows it as a page. |
 | `show_content(content_id)` | Returns the content. A host with MCP Apps shows it as a page (`ui://content/viewer.html`) drawn for its type: a plan's steps, a class test's questions and key, a note's sections, a revision note's practice with its answers. |
+| `get_content_file_link(content_id)` | Returns a download link for the file of content whose plugin lists a file tool. |
 
 | Resource | Returns |
 | --- | --- |
@@ -156,6 +158,9 @@ The API serves MCP at `/mcp` over streamable HTTP; on a deployed instance the pa
 | `lesson://{plan_version_id}` | What a writer may read about a planned lesson. |
 | `lesson-period://{session_id}` | A lesson period that has no plan yet: its subject, topic and curriculum objectives. |
 | `content://{content_id}` | Content and its review status. |
+| `content://{content_id}/file` | The file of the content, such as a PowerPoint file. |
+| `learner://{draft_id}` | The learner's state for each objective of a learner draft. |
+| `plugin-skills://{type}` | The skill files of the plugin of a type. `?spec_revision=` picks a revision. |
 | `skills://` | Every skill with its name and when to use it. `?search=` narrows the list. |
 | `skill://{slug}` | One skill with its instructions and reference files. `?revision=` picks a revision. |
 
@@ -177,7 +182,7 @@ The frontend code is in `apps/frontend/src/features/mcp-app/`. `cypress/e2e/mcp_
 
 ## Create content by describing it
 
-A lesson's content card shows a box on each engine type: "Tell the agent what you want". The words go with `POST /content` as `instructions`, up to 4000 characters, and the writer reads them with its brief. A built-in type refuses them (`instructions_apply_to_engine_types_only`).
+A lesson's content card shows a box on each engine type: "Tell the agent what you want". The words go with `POST /content` as `instructions`, up to 4000 characters, and the writer reads them with its brief. A request whose generator is not the engine refuses them (`instructions_apply_to_engine_types_only`).
 
 The agent that makes the content keeps its session. When the content exists, what the agent did becomes the content's own chat (slot 0, titled "Creation"), with the agent's key, so the first comment on it goes to the same agent, which continues with what it already did. Content made without instructions gets the same chat.
 
@@ -238,7 +243,7 @@ curl -X POST "$API/plan-imports" -H "x-teacher-code: teacher-1" \
 
 Each request queues a job and returns its `job_id`. The job's result names the new plan. Add `-F experiment_id=<id>` to an import to make the plan the experiment's plan. An experiment's own plan is drafted the same way, from the curriculum.
 
-The job drafts the plan with the tools above: `start_draft("lesson-plan", session_id=..., source=...)`, with no `source` when it writes from the curriculum. The lesson plan's spec (revision 4) gives it two kinds of part, and pins the skill `writing-lesson-plans`. The spec's brief is the one the study's plans were asked:
+The job drafts the plan with the tools above: `start_draft("lesson-plan", session_id=..., source=...)`, with no `source` when it writes from the curriculum. The lesson plan's spec (revision 7) gives it two kinds of part, and pins the skill `writing-lesson-plans`. The spec's brief is the one the study's plans were asked:
 
 | Unit | The part holds |
 | --- | --- |
@@ -282,11 +287,11 @@ Each generated item records the generator in `provenance.generator` (`harness`, 
 
 An artefact file of a plugin has `type` (a new slug) or `implements` (a slug that exists), never both. A plugin with `implements` has no `label`, `audience` or `made_from_a_plan_version`. The lesson plan, the lesson note, the class test and the revision note accept a generator today (`TAKES_GENERATORS`).
 
-Installing stores the plugin's spec under the plugin's name (`content_specifications.generator`), so the type's own current spec does not change. The generator is `available`, never the default. The spec may change the skills and the requirements. It may not change `unit`, `parts` or `lesson_parts`, and it is class level only. `ContentCatalogue.make_default` makes a generator the default, and a new draft is written to the default generator's spec. A lesson plan generator keeps the type's `unit`, `parts` and `lesson_parts`, because the plan is read part by part. A lesson note generator writes one part for each `plan_step` in any fields of its own: when the draft is saved, `part_as_markdown` sets each part down as headed markdown, and the note is stored as every lesson note is (`LessonNoteDestination`), so revision, approval and the revision note read it unchanged. When a lesson note generator is the default, `ContentService` builds the note with the engine; with a native default it uses the pipeline. A lesson note, from either generator, carries no textbook record id from the plan (`without_record_ids`, such as ch01-b044-i01) and no second thought left in the text (`corrects_itself`): the pipeline draws the step again, up to three times, and the agent is told. A naira sign typed as `\u20a6` inside a formula decodes. A step's note must hold at least 300 characters of text (`MIN_NOTE_CHARS`), or the agent is told to add substance. The shipped `lesson-note-writer` writes the teacher's note the way the pipeline's does: teaching points in order, worked examples, questions for the class with expected answers, and what stays on the board. It is available, not the default, and `lesson-note-engine` stays until the default is flipped on evidence.
+Installing stores the plugin's spec under the plugin's name (`content_specifications.generator`), so the type's own current spec does not change. The generator is `available`, never the default. The spec may change the skills and the requirements. What it must keep depends on the type, as the next sentences show. A generator is class level only. The exception is a revision note generator, which can be learner level. `ContentCatalogue.make_default` makes a generator the default, and a new draft is written to the default generator's spec. A lesson plan generator keeps the type's `unit`, `parts` and `lesson_parts`, because the plan is read part by part. A lesson note generator writes one part for each `plan_step` in any fields of its own: when the draft is saved, `part_as_markdown` sets each part down as headed markdown, and the note is stored as every lesson note is (`LessonNoteDestination`), so revision, approval and the revision note read it unchanged. When a lesson note generator is the default, `ContentService` builds the note with the engine; with a native default it uses the pipeline. A lesson note, from either generator, carries no textbook record id from the plan (`without_record_ids`, such as ch01-b044-i01) and no second thought left in the text (`corrects_itself`): the pipeline draws the step again, up to three times, and the agent is told. A naira sign typed as `\u20a6` inside a formula decodes. A step's note must hold at least 300 characters of text (`MIN_NOTE_CHARS`), or the agent is told to add substance. The shipped `lesson-note-writer` writes the teacher's note the way the pipeline's does: teaching points in order, worked examples, questions for the class with expected answers, and what stays on the board. It is available, not the default. The deploy removes `lesson-note-engine` (`retired_plugins`).
 
 A class test generator keeps the question fields grading reads (`class_test_parts.json`): for each lesson objective, questions with a stem, four options, the correct letter, a misconception code on each wrong option and a difficulty. The plugin's check tools check every question (the options differ, the key is one of them, each wrong option has a snake_case code, and the tool `class_test_second_reading` has a second reader find only the key right). `ClassTestDestination` then replaces the lesson's `exit_ticket_items` and the class test's record, so grading and learner state read it unchanged. A question must also print its numbers in the stem (`says_what_it_asks`), an objective that names a size (thousand to trillion) is tested at that size in at least one question (`reaches_scale`: the pipeline redraws, the agent is told), and a label is raised to what the stem allows (`labelled`: mixed sizes or a decimal size is at least medium). The shipped `class-test-writer` is such a generator. It is available, not the default.
 
-A revision note generator writes one section for each lesson objective in the fields of `revision_note_parts.json`: a title, an explanation, drawings, worked examples with their working, and practice with answers. `RevisionNoteDestination` hands the sections to `EngineBasePack.store`, which builds the class pack as the pipeline does: the same units and source evidence, the same section assembly, and the policy's structural checks (objective coverage, source references, checkable practice). A pack that fails them is refused with the reasons and nothing is stored. The critic's prose checks are not run, and a drawing stays in the explanation as TikZ so a later revision keeps it. Only the class level takes a plugin; learner packs stay on the pipeline, the two native pipelines stay locked, and a request that names `sources` uses the pipeline. The shipped `revision-note-writer` is available, not the default.
+A revision note generator writes one section for each lesson objective in the fields of `revision_note_parts.json`: a title, an explanation, drawings, worked examples with their working, and practice with answers. `RevisionNoteDestination` hands the sections to `EngineBasePack.store`, which builds the class pack as the pipeline does: the same units and source evidence, the same section assembly, and the policy's structural checks (objective coverage, source references, checkable practice). A pack that fails them is refused with the reasons and nothing is stored. The critic's prose checks are not run, and a drawing stays in the explanation as TikZ so a later revision keeps it. A revision note generator can also be learner level (see [A generator at learner level](#a-generator-at-learner-level)). The two native pipelines stay locked. An engine generator writes from the lesson note only: a request with any other `sources` value is refused (`sources_apply_to_the_pipeline_only`). The shipped `revision-note-writer` is available, not the default.
 
 A default generator cannot be removed; make another the default first.
 

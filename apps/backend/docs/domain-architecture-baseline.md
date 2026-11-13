@@ -1,6 +1,6 @@
 # Backend domain architecture baseline
 
-The directory layout, layer meanings, domain map and data keys for `apps/backend/app`.
+The directory layout, layer meanings, domain map and data keys for `apps/backend/src/app`.
 
 - The callable boundary and module size: [`application-boundaries.md`](application-boundaries.md)
 - Transactions and data access: [`persistence-boundaries.md`](persistence-boundaries.md)
@@ -28,6 +28,9 @@ app/
   lifespan.py      # what the API does as it starts and stops
   dspy_setup.py    # configure_dspy(): the API process's model client and callbacks
   config.py        # CONFIG: non-secret tunables, in code
+  cors.py          # the CORS origin patterns from CORS_ALLOWED_ORIGINS
+  bootstrap/       # synthetic data setup
+  static/          # local copies of textbook figures, served at /static
   db/              # engine, session, Base, model metadata, status_enum()
   infra/           # the job queue and runner (jobs/), LLM clients, job progress
   shared/          # contracts that two or more domains share
@@ -81,8 +84,8 @@ job kind and its handler. The API process's runner claims each job and runs it i
 | `application does not import infrastructure directly` | a listed `application/` package importing a listed `infrastructure/` package; each exemption names its exit story |
 | `application does not import api transport` | a listed `application/` package importing a listed `api/` package; each exemption names its exit story |
 | `api transport does not directly import peer-domain code` | a listed `api/` package importing `curriculum.domain` |
-| `leaf/reference domains import no peer domain` | `curriculum`, `events`, `expert_content`, `learner_state` and `generation_log` importing another domain |
-| `artefacts core domain imports no peer domain and no content type` | `artefacts.core.domain` importing another domain or a content type |
+| `leaf/reference domains import no peer domain` | `curriculum`, `events`, `expert_content`, `learner_state` and `generation_log` importing one of the ten domains that the contract lists |
+| `artefacts core domain imports no peer domain and no content type` | `artefacts.core.domain` importing a content type or one of the domains that the contract lists |
 | `post-class review-pack does not import experiments` | the review-pack product knowing that the study exists |
 | `generation reads condition profiles, never condition labels` | review-pack DSPy code importing `experiments.domain` |
 | `evaluation transport+persistence do not DIRECTLY import experiments (PR-1 win)` | `evaluation.api` and `evaluation.infrastructure` importing `experiments`, apart from `evaluation/api/deps.py` |
@@ -116,6 +119,7 @@ job kind and its handler. The API process's runner claims each job and runs it i
 | `events` | event telemetry |
 | `generation_log` | a log of every LLM generation |
 | `tutor` | the runtime tutor |
+| `content_engine` | content of any registered type, built part by part through MCP, and lesson-plan imports |
 | `jobs` | who may follow a background job, and what they see |
 | `ops` | admin view and control of the job queue and executions |
 
@@ -147,7 +151,7 @@ job kind and its handler. The API process's runner claims each job and runs it i
 - `experiments` owns lesson-scoped studies keyed by workspace and plan version, H1 and H2
   execution, focal-case selection, learner-state snapshots and blinded packet export.
 - `experiments/review_pack_study/` holds study behavior only: `conditions/`,
-  `condition_runs/`, `h1/`, `h2/`. `tests/test_study_pack_architecture.py` fixes its contents.
+  `condition_runs/`, `h1/`, `h2/`, `progress.py`, `run.py` and `wiring.py`. `tests/test_study_pack_architecture.py` fixes its contents.
 
 - `H1_CONDITION_PROFILES` and `H2_CONDITION_PROFILES` in `conditions/profiles.py` define
   what each condition provides.

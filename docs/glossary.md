@@ -81,7 +81,7 @@ Detail: [curriculum-model.md](curriculum-model.md).
 | **Atomic objective (AO)** | One teachable objective split from a curriculum objective. The unit of the textbook linkage. | `ao_textbook_objective_links.ao_id` |
 | **Lesson-plan objective** | The objective in the plan, keyed `lopNN`, with its `curriculum_objective_id`. The unit of learner state and rating. | `plan_version_objectives.lesson_objective_id` |
 | **Knowledge component (KC)** | One unit of knowledge under a subtopic. | `knowledge_components.kc_code` |
-| **Lesson plan** | The teacher-confirmed specification for one lesson period. The model drafts it or the teacher enters it. The teacher approves it. | `lesson_plans`, `plan_versions`, kind `lesson_plan` |
+| **Lesson plan** | The teacher-confirmed specification for one lesson period. The content engine's agent drafts it from the curriculum or from the teacher's document, or the teacher enters it. The teacher approves it. | `lesson_plans`, `plan_versions`, kind `lesson_plan` |
 | **Session plan** | The validated payload of a lesson plan: objectives, steps, assessments, references, materials. | `PlanVersion.session_plan` |
 | **Lesson note** | The teacher's note for each plan step. The default source evidence for C2, C3 and P1. | kind `lesson_note` |
 | **Class test** | The questions students answer after the lesson. The evidence for learner state. | kind `diagnostic`, `exit_ticket_items` |
@@ -90,6 +90,12 @@ Detail: [curriculum-model.md](curriculum-model.md).
 | **Personal revision note** | One learner's adapted revision note. | `scope="learner_level"` |
 | **Teaching content** / **learning material** | Content for the teacher (lesson plan, lesson note) and content for learners (class test, revision note). | `content.domain.types.Audience` |
 | **Content specification** | The versioned rules for one content kind. | `content_specifications` |
+| **Content engine** | The agent that writes content through the MCP server at `/mcp`. A checker checks each part. | `content_engine/` |
+| **Content type** | One kind of material that the app can make. | `content_types` |
+| **Plugin** | A folder that adds a content type and its generators. | `content_plugins` |
+| **Skill** | Instructions that the agent loads for one task. | `content_skills` |
+| **Draft** | The content the agent is writing, unit by unit, before it is saved. | `content_drafts` |
+| **Chat** | A conversation with the agent about one artefact. The teacher's comments go into it. | `revision_threads`, `chat_events` |
 
 ---
 
@@ -143,9 +149,9 @@ Detail: [revision-note-generation.md](revision-note-generation.md), [architectur
 | **ConditionProfile** | The frozen config that defines a condition. DSPy holds no condition logic. | `experiments/review_pack_study/conditions/policies.py`, `profiles.py` |
 | **Generation policy** | The product half of a profile: context, retrieval, validation, personalisation, execution. | `ReviewPackGenerationPolicy` in `post_class_review_pack/domain/generation_policy.py` |
 | **Request builder** | Turns the lesson plan, the policy and the learner state into the request the DSPy modules read. | `BaseReviewPackRequestBuilder`, `PersonalisedReviewPackRequestBuilder` |
-| **Validator** | The checks after generation, then repair. Structural checks: objective coverage, scope compliance, source references, objective preservation, checkable practice. Prose checks by an LLM critic: content grounding, internal consistency, learner-facing register. | `ReviewPackStructuralValidator`, `SectionCritic`, `ValidationCheck` |
+| **Validator** | The checks after generation, then repair. Structural checks: objective coverage, scope compliance, source references present and valid, objective preservation, checkable practice, explanation present, no added objectives. Prose checks by an LLM critic: content grounding, internal consistency, learner-facing register. | `ReviewPackStructuralValidator`, `SectionCritic`, `ValidationCheck` |
 | **Generation pipeline** | The dated version of the generation code that wrote a note. | `post_class_review_pack/domain/pipeline.py` |
-| **GEPA** | A DSPy prompt optimiser. Its checkpoint drives the lesson-plan generator. It is separate from the C0–C4 ablation. | `lesson_plan/drafting/infrastructure/dspy/optimized/whole_lesson_gepa_nolinkage.json` |
+| **GEPA** | A DSPy prompt optimiser. Its checkpoint drives the DSPy lesson-plan program. The content engine does not read it. It is separate from the C0–C4 ablation. | `lesson_plan/drafting/infrastructure/dspy/optimized/whole_lesson_gepa_nolinkage.json` |
 
 `Policy` has two senses:
 

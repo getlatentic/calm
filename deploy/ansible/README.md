@@ -40,7 +40,7 @@ Each instance is a host in the inventory, and both hosts point at the same serve
 | Frontend | `https://lpcg.tosinamuda.com` | `https://lpcg-staging.tosinamuda.com` |
 
 [`host_vars/greencloud.yml`](host_vars/greencloud.yml) and [`host_vars/greencloud-staging.yml`](host_vars/greencloud-staging.yml) set these names.
-The defaults in [`group_vars/all.yml`](group_vars/all.yml) are the production names.
+The defaults in [`group_vars/all.yml`](group_vars/all.yml) give the production unit, vhost and backup names. `host_vars/greencloud.yml` sets the production `app_root`, `db_name`, `db_user`, `backend_port` and `server_name`.
 
 The play protects each instance:
 
@@ -111,6 +111,10 @@ These variables have defaults that you can change in `host_vars/<host>.yml`:
 | `run_seeds` | `false` | The seed chain after the migrations |
 | `retired_units` | the four Celery units | The units that the deploy stops and deletes. Set `[]` on a second instance. |
 | `manage_app_user`, `manage_default_site` | `true` | Whether the play creates the user and disables the nginx default site |
+| `content_plugins` | the folders in `plugins/` | The plugins that each deploy installs or updates |
+| `retired_plugins` | set in `group_vars/all.yml` | The plugins that each deploy removes |
+| `opencode_version`, `opencode_prefix` | set in `group_vars/all.yml` | The pinned OpenCode release and its install folder |
+| `db_backup_schedule` | `*-*-* 02:30:00` | The systemd `OnCalendar` time of the backup |
 
 ### Git access on the server
 
@@ -221,6 +225,7 @@ The roles in [`site.yml`](site.yml) run in this order:
    uv run python -m scripts.seed_content_specifications          # adds new specification revisions
    uv run python -m scripts.seed_casbin_policies                 # adds new authorisation rows
    uv run python -m app.domains.content.plugins sync ../../plugins/<folder>                # installs or updates each plugin in content_plugins
+   uv run python -m app.domains.content.plugins remove --if-installed <name>               # removes each plugin in retired_plugins
    uv run python -m migrations.data.requeue_unfinished_work      # gives each unfinished generation a job
    ```
 
@@ -265,6 +270,7 @@ The job runner settings are in `JobsConfig` in [`apps/backend/src/app/config.py`
 | Setting | Value | Effect |
 | --- | --- | --- |
 | `slots` | 4 | Jobs that run at the same time, each in its own process |
+| `poll_seconds` | 1.0 | How often the runner looks for work and checks its running jobs |
 | `heartbeat_seconds` | 30 | How often a running job renews its claim |
 | `lease_seconds` | 120 | A job whose claim lapses runs again |
 | `time_limit_seconds` | 7200 | The runner stops a job that runs longer, and queues it again |

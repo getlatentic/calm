@@ -72,7 +72,7 @@ The file holds the type:
 
 ## Check tools
 
-A rule that a program can check belongs to a tool of an MCP server. The plugin names the server in `mcp.json` and lists the tool in `checks`; it holds no code. This holds for every type: the lesson note, the revision note, the class test and the slide deck are each checked by a tool.
+A rule that a program can check belongs to a tool of an MCP server. The plugin names the server in `mcp.json` and lists the tool in `checks`; it holds no code. This holds for every type: the lesson plan, the lesson note, the revision note, the class test and the slide deck are each checked by a tool.
 
 ```json
 {"mcpServers": {"lpcg": {"type": "streamable-http", "url": "/mcp"}}}
@@ -86,7 +86,7 @@ When every part of a draft is written, and again when the writer submits, the ap
 
 The app calls the check tools in the order listed and stops at the first that finds faults. List a tool that costs a model call, such as `class_test_second_reading`, last: it then reads only a draft the others pass.
 
-- A link that is a path, such as `/mcp`, is the app's own MCP server. The app reaches it inside its own process, as itself, and the server lists checks, adds and files only. The app's server reads the draft, the approved note of each plan step, the lesson's objectives and the objective of each plan step from the shared database, and keeps its rules and limits with its code: `apps/backend/src/app/domains/content_engine/rules/`. A rule change is a change to that code.
+- A link that is a path, such as `/mcp`, is the app's own MCP server. The app reaches it inside its own process, as itself, and the server lists checks, adds and files only. The app's server reads the draft, the approved note of each plan step, the lesson's objectives and the objective of each plan step from the shared database, and keeps its rules and limits with its code. `content_engine/rules/` holds the rules of the lesson note, the revision note, the class test and the slide deck. `content_engine/application/plan_review.py` holds `check_lesson_plan`. `content_engine/infrastructure/class_test_reading.py` holds `class_test_second_reading`. A rule change is a change to that code.
 - A link that is an `https` URL is another system. The app reaches it over streamable HTTP, with the token of the environment variable that the server's `Authorization` header names in `mcp.json`. For now that system reads the draft from the same database, so it needs the same data.
 - The app's tools are `check_slide_deck`, `check_lesson_note`, `check_revision_note`, `check_class_test`, `check_lesson_plan` and `class_test_second_reading`. A caller other than the app reads only its own drafts.
 - A rule about wording belongs in `SKILL.md`.
@@ -144,7 +144,11 @@ The `plugins/` folder holds the plugins the app ships. A plugin is one folder fo
 | | `revision-note-learner-writer` | A generator for one learner's revision note: it adapts the approved class note to what the learner's marked work showed. Learner level only. | `lesson_objective` |
 | `slide-deck` | `slide-deck` | The slides for one lesson step, to show the class: a title and at most five short points on each, with the teacher's words in speaker notes. Written from the lesson plan and the approved lesson note, with a picture where it teaches better than words. The app sets the deck's cover, from the lesson's title and objectives. `GET /content/{id}/file` saves the deck as a PowerPoint file, with the points and notes as editable text and each drawing as a picture. | `plan_step` |
 
-The lesson plan, lesson note, class test and revision note are built-in types: the app reads, approves and shows what their generators write. A generator adds no type. The slide deck is the one plugin that adds a type.
+The lesson plan, lesson note, class test and revision note are built-in types: the app reads, approves and shows what their generators write. A generator adds no type. In `plugins/`, the slide deck is the one plugin that adds a type. In `plugin-library/`, `flashcards` adds a type.
+
+## Plugin library
+
+The `plugin-library/` folder holds plugins that the app has but does not install. `flashcards` is one. A deploy does not install them. A teacher adds one from **Settings** (`/teacher/settings`). `GET /content/plugins/library` lists each folder and says if it is installed. `POST /content/plugins/library/{folder}` installs it.
 
 A plugin that leaves `plugins/` is listed in `retired_plugins` in the same file. Each deploy runs `remove --if-installed` for it, which stops new drafts of its type and leaves content already made readable.
 
@@ -181,9 +185,13 @@ A skill folder that no spec pins is a warning. So is a `revision` in front matte
 cd apps/backend
 uv run python -m app.domains.content.plugins install ../../plugins/worked-examples
 uv run python -m app.domains.content.plugins update ../../plugins/worked-examples
+uv run python -m app.domains.content.plugins sync ../../plugins/worked-examples
 uv run python -m app.domains.content.plugins remove worked-examples
+uv run python -m app.domains.content.plugins remove --if-installed worked-examples
 uv run python -m app.domains.content.plugins list
 ```
+
+`sync` installs a plugin that is not installed and updates it otherwise. `remove --if-installed` does nothing for a name that is not installed.
 
 The API has the same operations. A body carries the plugin folder as `files`, a map of each path to its text.
 
@@ -193,6 +201,8 @@ The API has the same operations. A body carries the plugin folder as `files`, a 
 | `POST /content/plugins` | Installs a plugin. |
 | `PUT /content/plugins/{name}` | Updates it. |
 | `DELETE /content/plugins/{name}` | Removes it. |
+| `GET /content/plugins/library` | Lists the plugins in `plugin-library/`. |
+| `POST /content/plugins/library/{folder}` | Installs a plugin from the library. |
 
 - Install and update need the permission to revise content types.
 - Install refuses a plugin name or a type slug that is in use, and writes nothing then.
