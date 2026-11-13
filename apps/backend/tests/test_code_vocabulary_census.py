@@ -16,12 +16,10 @@ from scripts.code_vocabulary_census import (
     DEBT_CEILINGS,
     GRANDFATHERED_PORT_BUCKETS,
     POPULATION_KEYS,
-    backlog_story_ids,
     census,
     documented_census,
-    documented_exit_stories,
+    documented_gaps,
     domain_wide_port_buckets,
-    exit_story_must_be_plannable,
     port_modules,
 )
 
@@ -45,24 +43,11 @@ def test_every_row_is_either_debt_or_population_and_never_both() -> None:
 
 
 @pytest.mark.parametrize("key", sorted(DEBT_CEILINGS))
-def test_every_debt_row_names_an_exit_story(key: str) -> None:
-    stories = documented_exit_stories().get(key)
-    assert stories, (
-        f"{key} states a number with no owner. Name the story that deletes it in the row's "
+def test_every_debt_row_names_the_change_that_removes_it(key: str) -> None:
+    assert documented_gaps().get(key), (
+        f"{key} states a number with no owner. Name the change that removes it in the row's "
         "Gap column, the way each import exemption names its exit."
     )
-
-
-@pytest.mark.parametrize("key", sorted(DEBT_CEILINGS))
-def test_an_open_rows_exit_story_exists_in_the_backlog(key: str) -> None:
-    """Open debt must be plannable. A closed row names history, which may be archived."""
-    known = backlog_story_ids()
-    if known is None:
-        pytest.skip("backlog is untracked and not checked out here")
-    if not exit_story_must_be_plannable(census()[key]):
-        pytest.skip(f"{key} is closed; its story is history rather than a plan")
-    named = documented_exit_stories().get(key, [])
-    assert set(named) <= known, f"{key} names {sorted(set(named) - known)}, absent from the backlog"
 
 
 @pytest.mark.parametrize("key", sorted(DEBT_CEILINGS))

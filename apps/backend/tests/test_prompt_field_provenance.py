@@ -81,7 +81,7 @@ def test_a_shared_helper_does_not_give_a_field_another_fields_source() -> None:
 
 
 def test_the_evidence_step_is_traced_to_the_note_and_its_fallbacks() -> None:
-    """PROMPT-001B pinned the fallback order; this says where each level reads from."""
+    """The fallback order is pinned; this says where each level reads from."""
     excerpt = next(s for s in SOURCES if s.field == "excerpt" and s.builder == "for_step")
 
     assert set(excerpt.reads) == {"step.note", "step.blocks", "step.step_id"}

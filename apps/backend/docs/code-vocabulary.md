@@ -30,7 +30,7 @@ Rules: `domain-architecture-baseline.md`.
 - `artefacts/core/` holds what is true of every artefact. Each artefact kind has its own package.
 - A kind can nest again for a phase, for example `lesson_plan/drafting/`.
 - The target path is `artefacts/<kind>/`, for example `artefacts/lesson_note/`.
-- `lesson_plan` and `post_class_review_pack` are under `artefacts/types/`. Story `ART-003` moves them (census row `artefact_types_under_a_sorting_dir`).
+- `lesson_plan` and `post_class_review_pack` are under `artefacts/types/`. A planned refactor moves them (census row `artefact_types_under_a_sorting_dir`).
 
 **Transport**: the mechanism that carries a request in and a response out, for example HTTP, a
 job or CLI arguments. It parses and authenticates its envelope, calls one use case and renders
@@ -237,7 +237,7 @@ clean-architecture literature.
 
 ## State of the code
 
-The vocabulary above is the target. A story owns each gap between the target and the code.
+The vocabulary above is the target. A planned change owns each gap between the target and the code.
 
 - [`scripts/code_vocabulary_census.py`](../scripts/code_vocabulary_census.py) measures every count below. The first column is the census key.
 - The census includes nested subdomains, because each subdomain has its own layers.
@@ -251,18 +251,17 @@ The vocabulary above is the target. A story owns each gap between the target and
 Rules for the tables:
 
 - Each row is debt or population, never both.
-- A debt row names its exit story in the Gap column. An open row's story must be in the backlog.
+- A debt row names the change that removes it in the Gap column.
 - Lower the ceiling in the change that lowers the count.
 - A row at zero stays as a regression guard, with a ceiling of zero.
 - The script sorts the debt rows by count, largest first, then by name.
 
-The same shape (a measured number, a ceiling and a named owner) applies at three levels:
+The same shape (a measured number, a ceiling and a named owner) applies at two levels:
 
 | Level | Measured by | Owner it must name |
 | --- | --- | --- |
-| One import exemption | `test_import_contract_ceilings.py` | the story that deletes it, in a `pyproject.toml` comment |
-| One debt row | this table | the story that deletes it, in the Gap column |
-| One sprint | `census_rows_closed` in the backlog | the rows it drives to zero |
+| One import exemption | `test_import_contract_ceilings.py` | the change that deletes it, in a `pyproject.toml` comment |
+| One debt row | this table | the change that deletes it, in the Gap column |
 
 Population — how much of each shape exists:
 
@@ -277,24 +276,24 @@ Debt — what the vocabulary has not finished:
 
 | Census key | Count | What it counts | Gap |
 | --- | --- | --- | --- |
-| `application_signatures_returning_orm` | 276 | public application callables naming an ORM type in their return annotation — a floor, not a total | `APP-003E` |
-| `application_to_infrastructure_exemptions` | 111 | `application/` importing `infrastructure/` | `APP-003C` |
-| `port_suffixed_references` | 67 | references to `Port`-suffixed names | `LANG-001` |
-| `port_suffixed_files` | 25 | files holding those references | `LANG-001` |
-| `duplicated_reader_signatures` | 15 | read signatures repeated across 3+ readers in one domain | `APP-003D` |
-| `application_to_transport_exemptions` | 11 | `application/` importing `api/` | `APP-002H` |
-| `port_suffixed_names` | 8 | classes still carrying the `Port` suffix | `LANG-001` |
-| `artefact_types_under_a_sorting_dir` | 2 | artefact kinds filed under `artefacts/types/` rather than named directly | `ART-003` |
-| `domain_wide_port_modules` | 2 | port modules named bare `ports.py` | `LANG-001` |
-| `persistence_suffixed_protocols` | 1 | `UserOnboardingPersistence` | `LANG-001` |
+| `application_signatures_returning_orm` | 276 | public application callables naming an ORM type in their return annotation — a floor, not a total | application callables return application records |
+| `application_to_infrastructure_exemptions` | 111 | `application/` importing `infrastructure/` | bind the remaining leaf-domain services to stores |
+| `port_suffixed_references` | 67 | references to `Port`-suffixed names | drop the `Port` suffix |
+| `port_suffixed_files` | 25 | files holding those references | drop the `Port` suffix |
+| `duplicated_reader_signatures` | 15 | read signatures repeated across 3+ readers in one domain | share the repeated read signatures |
+| `application_to_transport_exemptions` | 11 | `application/` importing `api/` | give the read-side services their own application records |
+| `port_suffixed_names` | 8 | classes still carrying the `Port` suffix | drop the `Port` suffix |
+| `artefact_types_under_a_sorting_dir` | 2 | artefact kinds filed under `artefacts/types/` rather than named directly | name each artefact kind directly |
+| `domain_wide_port_modules` | 2 | port modules named bare `ports.py` | name each port module for its capability |
+| `persistence_suffixed_protocols` | 1 | `UserOnboardingPersistence` | name the protocol for what it does |
 
 Notes on four rows:
 
 | Row | Note |
 | --- | --- |
 | `bare_name_protocols` | Mixes Store capabilities (`Assignments`, `AuditItems`) with caller-owned roles (`AssignmentViewData`, `ConditionRetryContextFactory`). No mechanical rule separates the two groups. |
-| `application_signatures_returning_orm` | The outward ORM crossing. [`tests/test_api_does_not_import_models.py`](../tests/test_api_does_not_import_models.py) stops `api/` from importing model classes, but a route can still read an ORM row that a use case returns. The count reads only return annotations, so it is a floor: a return type that contains `Any` can hide an ORM row. Story `APP-003E` closes this direction and adds its guard. |
-| `application_to_infrastructure_exemptions` | The inward direction. Story `APP-003C` closes it. |
+| `application_signatures_returning_orm` | The outward ORM crossing. [`tests/test_api_does_not_import_models.py`](../tests/test_api_does_not_import_models.py) stops `api/` from importing model classes, but a route can still read an ORM row that a use case returns. The count reads only return annotations, so it is a floor: a return type that contains `Any` can hide an ORM row. Returning application records closes this direction and adds its guard. |
+| `application_to_infrastructure_exemptions` | The inward direction. Binding the leaf-domain services to stores closes it. |
 | `duplicated_reader_signatures` | One method name with one return annotation on three or more Readers in one domain. Every current duplicate is in `experiments`, and each duplicated return type is an ORM row. |
 
 ## What the tests enforce

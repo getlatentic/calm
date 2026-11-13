@@ -52,7 +52,7 @@ MANIPULATION_KEYS = (
     "unit_context.student_tasks",
     "unit_context.assessment_points",
 )
-"""Every key C1 adds over C0. The whole of the H1a manipulation, per PROMPT-001C."""
+"""Every key C1 adds over C0. The whole of the H1a manipulation."""
 
 CONTEXT_FIELDS = ("lesson_context", "unit_context")
 

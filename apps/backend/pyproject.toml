@@ -524,7 +524,7 @@ forbidden_modules = [
     "app.domains.users.infrastructure",
 ]
 ignore_imports = [
-    # EXP-003A and EXP-003B replace these with launch stores returning domain records.
+    # Launch stores returning domain records replace these.
     "app.domains.experiments.application.launch_ports -> app.domains.experiments.infrastructure.models",
     "app.domains.experiments.application.condition_recovery -> app.domains.experiments.infrastructure.models",
     "app.domains.experiments.application.condition_retry -> app.domains.experiments.infrastructure.execution_context",
@@ -538,7 +538,7 @@ ignore_imports = [
     "app.domains.experiments.application.h1_execution -> app.domains.experiments.infrastructure.models",
     "app.domains.experiments.application.h2_execution -> app.domains.experiments.infrastructure.models",
     "app.domains.experiments.application.launch_policy -> app.domains.experiments.infrastructure.models",
-    # APP-002F replaces these with named queries over persistence-neutral records.
+    # Named queries over persistence-neutral records replace these.
     "app.domains.experiments.application.authorization -> app.domains.experiments.infrastructure.models",
     "app.domains.experiments.application.c4_base_pack -> app.domains.experiments.infrastructure.models",
     "app.domains.experiments.application.experiment_context_service -> app.domains.artefacts.types.lesson_plan.infrastructure.models.plans",
@@ -564,9 +564,9 @@ ignore_imports = [
     "app.domains.experiments.application.packet_export_service -> app.domains.experiments.infrastructure.models",
     "app.domains.experiments.application.results_summary_query -> app.domains.evaluation.infrastructure.models",
     "app.domains.experiments.application.results_summary_query -> app.domains.experiments.infrastructure.models",
-    # APP-002B-APP-002E delete service.py and take its ORM reads with it.
+    # Deleting service.py takes its ORM reads with it.
     "app.domains.experiments.application.service -> app.domains.experiments.infrastructure.models",
-    # APP-003A gives evaluation reads and writes persistence-neutral records.
+    # Persistence-neutral records for evaluation reads and writes replace these.
     "app.domains.evaluation.application.assignment_ports -> app.domains.evaluation.infrastructure.models",
     "app.domains.evaluation.application.assignment_presenter -> app.domains.evaluation.infrastructure.models",
     "app.domains.evaluation.application.assignment_scope -> app.domains.evaluation.infrastructure.models",
@@ -606,7 +606,7 @@ ignore_imports = [
     "app.domains.evaluation.application.synthetic_rater -> app.domains.experiments.infrastructure.repository",
     "app.domains.evaluation.application.synthetic_support -> app.domains.experiments.infrastructure.models",
     "app.domains.evaluation.application.synthetic_teacher -> app.domains.experiments.infrastructure.repository",
-    # APP-003B puts a generation port between drafting application code and DSPy.
+    # A generation port between drafting application code and DSPy replaces these.
     "app.domains.artefacts.types.lesson_plan.drafting.application.precompute.cache -> app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.kc_compression",
     "app.domains.artefacts.types.lesson_plan.drafting.application.precompute.curated_planning_adapter -> app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.kc_compression",
     "app.domains.artefacts.types.lesson_plan.drafting.application.precompute.pipeline -> app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.evidence_plan",
@@ -625,7 +625,7 @@ ignore_imports = [
     "app.domains.artefacts.types.lesson_plan.drafting.application.runtime.service -> app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.artifacts",
     "app.domains.artefacts.types.lesson_plan.drafting.application.runtime.service -> app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.generator",
     "app.domains.artefacts.types.lesson_plan.drafting.application.runtime.service -> app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.whole_lesson_generator",
-    # APP-003C binds the remaining leaf-domain services to stores.
+    # Binding the remaining leaf-domain services to stores removes these.
     "app.domains.artefact_revision.application.diagnostic_executor -> app.domains.assessments.infrastructure.repository",
     "app.domains.artefacts.types.lesson_plan.application.ownership -> app.domains.artefacts.types.lesson_plan.infrastructure.models.plans",
     "app.domains.artefacts.types.lesson_plan.application.service -> app.domains.artefacts.types.lesson_plan.infrastructure.repository",
@@ -695,7 +695,7 @@ forbidden_modules = [
     "app.domains.users.api",
 ]
 ignore_imports = [
-    # APP-002F replaces these six with named queries returning application records.
+    # Named queries returning application records replace these six.
     "app.domains.experiments.application.experiment_views.execution -> app.domains.experiments.api.schemas",
     "app.domains.experiments.application.experiment_views.experiment -> app.domains.experiments.api.schemas",
     "app.domains.experiments.application.experiment_views.experiment_response -> app.domains.experiments.api.schemas",
@@ -703,9 +703,9 @@ ignore_imports = [
     "app.domains.experiments.application.experiment_views.readiness -> app.domains.experiments.api.schemas",
     "app.domains.experiments.application.workflow_query -> app.domains.experiments.api.schemas",
     "app.domains.experiments.application.workflow_query -> app.domains.experiments.api.workflow_schemas",
-    # APP-002C moves plan authoring off the lesson-plan HTTP request schema.
+    # Moving plan authoring off the lesson-plan HTTP request schema removes this.
     "app.domains.experiments.application.service -> app.domains.artefacts.types.lesson_plan.api.schemas",
-    # APP-002H gives the remaining read-side services their own application records.
+    # Giving the remaining read-side services their own application records removes these.
     "app.domains.artefacts.types.lesson_plan.application.service -> app.domains.artefacts.types.lesson_plan.api.schemas",
     "app.domains.expert_content.application.textbook_record_service -> app.domains.expert_content.api.schemas",
     "app.domains.generation_log.application.service -> app.domains.generation_log.api.schemas",

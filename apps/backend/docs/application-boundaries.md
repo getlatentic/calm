@@ -135,7 +135,7 @@ async def create_experiment_execution(
 - The use case constructs no SQLAlchemy, DSPy or HTTP object.
 - Bind collaborators once. Per-call data travels in the input value.
 - The import-linter contract `application does not import infrastructure directly` enforces the
-  first rule for the packages it lists. Each exemption names the backlog story that deletes it.
+  first rule for the packages it lists. Each exemption has a comment that names the change that deletes it.
 - `tests/test_import_contract_ceilings.py` fails when an exemption list grows or when a fix
   leaves its entry behind.
 - `tests/test_experiment_entrypoint_boundaries.py` fails an `experiments` transport that
