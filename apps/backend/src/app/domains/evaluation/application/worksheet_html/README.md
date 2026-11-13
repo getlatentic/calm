@@ -5,9 +5,10 @@ renders both packs from Jinja2 HTML templates + a shared print CSS
 (`worksheet.css`) to PDF with **WeasyPrint**, replacing the reportlab path on the
 download route:
 
-| Pack | Entry point | Template | Replaces (kept as fallback) |
-| ---- | ----------- | -------- | --------------------------- |
+| Pack | Entry point | Template | Reportlab version (no route calls it) |
+| ---- | ----------- | -------- | ------------------------------------- |
 | H1 reading-note review worksheet | `render_h1_worksheet_html_pdf` | `worksheet.html.j2` | `../h1_worksheet_pdf.py` |
+| H2 personalised reading-note worksheet | `render_h2_worksheet_html_pdf` | `h2_worksheet.html.j2` | none |
 | Source-grounding audit pack | `render_source_audit_pack_html_pdf` | `audit_pack.html.j2` | `../audit_pack_pdf.py` |
 
 ```python
@@ -20,8 +21,8 @@ pdf_bytes: bytes = render_h1_worksheet_html_pdf(detail)        # same `detail` s
 audit_bytes: bytes = render_source_audit_pack_html_pdf(detail) # same `detail` shape as the reportlab audit pack
 ```
 
-The H1 `detail` is the exact mapping produced by
-`_PacketDetailProjection._build_h1_packet_detail` (see
+The H1 `detail` is the mapping that `get_h1_packet_detail` in
+`packet_detail_queries.py` returns (see
 `tests/test_h1_packet_worksheet_pdf._sample_detail`). The audit `detail` is the
 `{textbook_name, items[]}` mapping built in
 `AuditPresenter.export_source_audit_pack`.
@@ -69,8 +70,8 @@ brew install pango cairo gdk-pixbuf fontconfig harfbuzz
 On macOS the Homebrew dylibs live under `$(brew --prefix)/lib`
 (`/opt/homebrew/lib` on Apple Silicon, `/usr/local/lib` on Intel), which is **not**
 on the default dyld search path. Without help, `import weasyprint` fails with
-`cannot load library 'libgobject-2.0-0'`. `renderer._ensure_native_lib_path()`
-handles this automatically: it prepends those dirs to `DYLD_FALLBACK_LIBRARY_PATH`
+`cannot load library 'libgobject-2.0-0'`. `ensure_native_lib_path()` in `app/shared/native_libs.py`
+handles this automatically. Each renderer calls it before it loads WeasyPrint: it prepends those dirs to `DYLD_FALLBACK_LIBRARY_PATH`
 (only when the var is unset) before WeasyPrint is imported. To set it yourself:
 
 ```bash
@@ -86,7 +87,7 @@ apt-get update && apt-get install -y \
 ```
 
 On Linux these land on the standard loader path, so no `DYLD_*`/`LD_*` tweak is
-needed (`_ensure_native_lib_path()` is a no-op off macOS).
+needed (`ensure_native_lib_path()` is a no-op off macOS).
 
 ### Docker (when the backend is containerized)
 
@@ -112,14 +113,13 @@ fiddlier.
 
 ## Where it's wired in
 
-The active swap lives in `app/domains/evaluation/application/service.py`:
+The download path calls the renderers here: `generate_h1_worksheet` and
+`generate_h2_worksheet` in `worksheet_queries.py`, and
+`AuditPresenter.export_source_audit_pack` in `audit_presenter.py`.
 
-- `generate_h1_worksheet` → `render_h1_worksheet_html_pdf(detail)`
-- `export_audit_pack` → `render_source_audit_pack_html_pdf(detail)`
-
-The reportlab modules (`../h1_worksheet_pdf.py`, `../audit_pack_pdf.py`) are kept
-in place as a fallback. `H1_MAJOR_ISSUE_FLAGS` remains defined in (and imported
-from) `h1_worksheet_pdf.py` — its source of truth. The API routes
+The reportlab modules (`../h1_worksheet_pdf.py`, `../audit_pack_pdf.py`) stay in
+the package. No route calls them. `H1_MAJOR_ISSUE_FLAGS` is defined in
+`h1_worksheet_pdf.py`, and other modules import it from there. The API routes
 (`api/routes.py`) and the frontend need no changes — same bytes, same
 `application/pdf` response.
 

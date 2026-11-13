@@ -18,7 +18,7 @@ uv run pytest                          # the tests (one run at a time: they shar
 | `src/app/router.py` | Every route, gathered from the domains in one list. |
 | `src/app/lifespan.py` | Startup and shutdown: the default school, the job runner, and MCP sessions. |
 | `src/app/dspy_setup.py` | The model client and the callbacks on every model call. |
-| `src/app/config.py` | Every tunable and path, in code. Only secrets come from the environment. |
+| `src/app/config.py` | Every tunable and path, in code. The environment holds the secrets, the database address, the CORS origins and the model overrides. |
 | `src/app/domains/<domain>/` | One folder per domain: `api/` (routes), `application/` (use cases), `domain/` (rules), `infrastructure/` (database, model calls). |
 | `src/app/infra/` | Shared plumbing: the job queue, progress events, model clients. |
 | `src/app/db/` | Engine, sessions and the ORM model registry. |

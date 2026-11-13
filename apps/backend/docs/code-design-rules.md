@@ -104,8 +104,8 @@ transports to this.
 
 - `[tool.ruff.lint.per-file-ignores]` in `pyproject.toml` names five files with known complex
   functions. Add no file to that list.
-- `h1_worksheet_pdf.py` and `audit_pack_pdf.py` in `evaluation/application/` hold the frozen
-  reportlab fallback. Fix bugs there, and add features to the WeasyPrint renderer.
+- `h1_worksheet_pdf.py` and `audit_pack_pdf.py` in `evaluation/application/` hold the reportlab
+  renderers. No route calls them. `h1_worksheet_pdf.py` holds `H1_MAJOR_ISSUE_FLAGS`. Add features to the WeasyPrint renderer.
 
 **Check.** Can you name each layer for a responsibility, not a position? Does each unit stay
 inside the gates?

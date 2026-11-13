@@ -21,7 +21,7 @@ Subject ─< Topic (one week) ─< Subtopic (the content of a lesson) ─< Sessi
 | Performance objective | PERFORMANCE OBJECTIVES | `CurriculumPerformanceObjective` (`curriculum_performance_objectives`) | `curriculum_objective_id` | `…-place-values-po01` |
 | Knowledge component | EVALUATION GUIDE | `KnowledgeComponent` (`knowledge_components`) | `kc_code` | `JSS1-GMATH-ASF-004` |
 
-- A topic carries `subject`, `track`, `grade`, `term` and `week`. Each is a foreign key to a catalogue table (`curriculum_subjects`, `curriculum_tracks`, `curriculum_grades`, `curriculum_terms`).
+- A topic carries `subject`, `track`, `grade`, `term` and `week`. `subject`, `track`, `grade` and `term` are foreign keys to catalogue tables (`curriculum_subjects`, `curriculum_tracks`, `curriculum_grades`, `curriculum_terms`). `week` is a number.
 - A topic can belong to a theme (`CurriculumTheme`, through `theme_id`).
 - A subtopic also stores the NERDC teacher activities, student activities, materials and evaluation guide as JSON.
 - A KC has a `description` (the testable outcome), a `bloom_level`, and a UUID `id` for joins.

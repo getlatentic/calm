@@ -1,6 +1,6 @@
 # Data model
 
-The MySQL schema: 74 tables. `src/app/db/metadata.py` registers the 73 ORM models. The Casbin adapter owns `casbin_rule`. Alembic revision `0025_job_results` builds the schema. Terms: [glossary.md](glossary.md).
+The MySQL schema: 81 tables. `src/app/db/metadata.py` loads the 80 ORM models. The Casbin adapter owns `casbin_rule`. Alembic revision `0040_drop_replay_runs` is the head. Terms: [glossary.md](glossary.md).
 
 ## 1. Conventions
 
@@ -110,20 +110,28 @@ PlanVersion ─< ArtefactPlan ─> LearnerProfile
 PlanVersion ─< Artefact ─> (LearnerProfile, ExperimentConditionRun)
 Artefact ─< ContentApproval
 RevisionThread ─< RevisionTurn
+RevisionThread ─< ChatEvent
 ```
 
 | Table | Model | Key columns |
 |---|---|---|
 | `lesson_plans` | `LessonPlan` | `plan_id`, `lesson_period_id`, `title`, `subject`, `grade` |
-| `plan_versions` | `PlanVersion` | `version_id`, `plan_id`, `parent_version_id`, `session_plan`, `status` (`draft`, `approved`), `approved_at`, `assessment_released_at`, `concluded_at` |
+| `plan_versions` | `PlanVersion` | `version_id`, `plan_id`, `parent_version_id`, `session_plan`, `source_type`, `status` (`draft`, `approved`, `rejected`, `withdrawn`), `approved_at`, `closed_at`, `closed_by`, `closed_reason`, `assessment_released_at`, `concluded_at` |
 | `plan_version_objectives` | `PlanVersionObjective` | `plan_version_id`, `lesson_objective_id`, `objective_order`, `curriculum_objective_id` |
 | `artefact_plans` | `ArtefactPlan` | `artefact_plan_id`, `artefact_kind`, `scope`, `plan_version_id`, `student_id`, `experiment_condition_run_id`, `payload`, `learner_state_snapshot`, `status` |
-| `artefacts` | `Artefact` | `artefact_id`, `artefact_kind`, `scope`, `plan_version_id`, `student_id`, `experiment_condition_run_id`, `parent_artefact_id`, `manifest`, `version`, `review_status` |
+| `artefacts` | `Artefact` | `artefact_id`, `artefact_kind`, `scope`, `plan_version_id`, `student_id`, `experiment_condition_run_id`, `parent_artefact_id`, `manifest`, `version`, `review_status`, `review_reason` |
 | `content_approvals` | `ContentApproval` | `approval_id`, `artefact_id`, `approved_version`, `approved_by` |
-| `content_specifications` | `ContentSpecificationRecord` | `kind`, `revision`, `material`, `audience`, `structure`, `requirements` |
+| `content_specifications` | `ContentSpecificationRecord` | `kind`, `revision`, `material`, `audience`, `levels`, `structure`, `requirements`, `unit`, `parts`, `lesson_parts`, `skills`, `mcp`, `generator` |
+| `content_types` | `ContentTypeRecord` | `slug`, `kind`, `label`, `audience`, `engine`, `made_from_a_plan_version`, `position` |
+| `content_type_generators` | `ContentTypeGeneratorRecord` | `type_slug`, `level`, `harness`, `schema_source`, `ref`, `spec_revision`, `status`, `default_key` |
+| `content_plugins` | `ContentPluginRecord` | `name`, `revision`, `version`, `digest`, `type_slug`, `spec_revision`, `status`, `implements`, `files` |
+| `content_skills` | `ContentSkillRecord` | `slug`, `revision`, `name`, `description`, `instructions`, `files` |
+| `teacher_preferences` | `TeacherPreferenceRecord` | `auth_id`, `hidden_types` |
+| `content_drafts` | `ContentDraftRecord` | `draft_id`, `type`, `kind`, `spec_revision`, `plan_version_id`, `session_id`, `student_id`, `source`, `unit`, `units`, `parts`, `status`, `saved_as`, `author` |
 | `student_pack_generations` | `StudentPackGeneration` | `generation_id`, `student_id`, `plan_version_id`, `attempt_number`, `status`, `produced_artefact_id` |
-| `revision_threads` | `RevisionThread` | `revision_thread_id`, `artefact_type`, `subject_id` |
-| `revision_turns` | `RevisionTurn` | `thread_db_id`, `turn_number`, `instruction`, `base_version_id`, `result_version_id` |
+| `revision_threads` | `RevisionThread` | `revision_thread_id`, `artefact_type`, `subject_id`, `slot` (0 is the artefact's own chat), `title`, `agent_key`. One thread per (`artefact_type`, `subject_id`, `slot`). |
+| `revision_turns` | `RevisionTurn` | `revision_turn_id`, `thread_db_id`, `turn_number`, `instruction`, `highlight` (the text a comment points at), `base_version_id`, `result_version_id`, `summary`, `validation_passed` |
+| `chat_events` | `ChatEvent` | `seq`, `thread_db_id`, `kind` (`user_message`, `agent_text`, `thinking`, `tool`, `view`, `turn_done`, `turn_failed`), `data` |
 | `figures` | `Figure` | `figure_id` (SHA-256 of the TikZ source), `source`, `svg`, `state` |
 
 `artefact_kind` values: `lesson_plan`, `lesson_note`, `post_class_review_pack` (revision note), `diagnostic` (class test). `scope` values: `class_level`, `learner_level`. `review_status` values: `pending`, `approved`, `rejected`.

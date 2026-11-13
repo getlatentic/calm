@@ -6,7 +6,8 @@ How Plan-to-Tutor works now.
 
 | Doc | What it covers |
 |---|---|
-| [architecture.md](architecture.md) | The apps, the backend domains, background jobs, and deployment |
+| [architecture.md](architecture.md) | The apps, the backend domains, the content engine, and the background jobs |
+| [../deploy/ansible/README.md](../deploy/ansible/README.md) | How the app is deployed |
 | [data-model.md](data-model.md) | Every table, its keys, and the identifier patterns |
 | [glossary.md](glossary.md) | The terms and codes, and where each one lives in the code |
 | [ui-ux.md](ui-ux.md) | The pages and flows for each role |
@@ -19,6 +20,7 @@ How Plan-to-Tutor works now.
 | [curriculum-model.md](curriculum-model.md) | Topics, objectives, and knowledge components |
 | [textbook-curriculum-linkage.md](textbook-curriculum-linkage.md) | How objectives link to textbook records |
 | [content-types.md](content-types.md) | The content types, registering a new one, and the MCP content engine |
+| [artefact-plugins.md](artefact-plugins.md) | The plugin folder that adds a material type and its generators |
 | [revision-note-generation.md](revision-note-generation.md) | How the class and student revision notes are made |
 | [learner-model.md](learner-model.md) | The learner state that personalises a revision note |
 
