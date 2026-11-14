@@ -92,7 +92,7 @@ So:
   needs a rater, against the measured judge floor: a re-rate of identical prose moved more
   than half of every arm's scores by about 0.45, so a margin under 0.5 from one judge is
   not a finding.
-- **A change touching every arm** — which both candidates in `CANDIDATE-CHANGES.md` do —
+- **A change touching every arm** — which both candidate prompt changes do —
   needs both, and the deterministic half cannot stand in for the rated half.
 
 ## 5. Write down what happened, including nothing
