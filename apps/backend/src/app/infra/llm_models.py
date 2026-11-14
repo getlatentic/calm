@@ -183,7 +183,7 @@ MODELS: dict[str, Model] = {
     # The judge, on bedrock-runtime. Mantle refuses every Anthropic model on this account
     # whatever its runtime agreement says, and the Claude 5 generation is refused on both
     # endpoints — agreement created, quota requested at the AWS default and auto-denied in
-    # 85 seconds. Everything up to 4.6 answers. See AWS-SUPPORT-SONNET-5.md.
+    # 85 seconds. Everything up to 4.6 answers.
     #
     # ``global.``/``us.`` are cross-region INFERENCE PROFILES, and the bare id is rejected
     # with "on-demand throughput isn't supported" — a ValidationException that reads like
