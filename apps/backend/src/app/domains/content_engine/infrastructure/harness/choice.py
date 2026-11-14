@@ -61,8 +61,7 @@ class SkillsMode(str, Enum):
 
 
 #: The loop the app's engine runs, and where its writer gets the skills a type pins: OpenCode
-#: loading them from its workspace, as compared against DSPy's loop (experiments/lesson_note_engine/
-#: HARNESSES.md).
+#: loading them from its workspace, as compared against DSPy's loop.
 ENGINE_LOOP = EngineLoop.OPENCODE
 ENGINE_SKILLS = SkillsMode.NATIVE
 

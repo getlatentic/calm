@@ -60,5 +60,5 @@ Record A/B/tie + a sentence in the markdown, then de-blind with `key.json`.
 - Dataset frozen from the dev DB focal cases (dress rehearsal + earlier test
   experiments). Session surveys are included only where the learner answered
   one for that lesson — no borrowed signals.
-- Agent-judged precursor (one case, evidence-rich vs distilled-card):
-  `experiments/p1_evidence_prompt/REPORT.md`.
+- Agent-judged precursor (one case, evidence-rich vs distilled-card): the P1
+  prompt-evidence experiment.
