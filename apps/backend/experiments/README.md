@@ -22,6 +22,17 @@ The research harnesses of the Plan-to-Tutor study. Run each one from `apps/backe
 `submissions/` holds two workshop papers.
 [`run_folders.py`](run_folders.py) names the run folders.
 
+## Fetched inputs
+
+The lesson plans, the teacher's notes and the coding inputs are not in git. They are in the `ng-jss1-math-lesson-plans` dataset on the Hugging Face Hub, which is gated. `dataset/experiment-datasets.lock.json` pins its revision. The seed chain does not fetch them.
+
+```bash
+export HF_TOKEN=...   # a read token with access to the dataset
+cd apps/backend && PYTHONPATH=. uv run python scripts/fetch_datasets.py --lock dataset/experiment-datasets.lock.json
+```
+
+The command checks every file against its SHA-256 and writes `h1_condition_eval/lessons/`, `h1_condition_eval/notes-clean/`, `student_work.json`, `note_headings.json` and `selection_set.json`. Git ignores them. The tests that read them skip when they are absent.
+
 ## Runs
 
 - Each run writes its own folder under `<package>/runs/`, named `<label>-<UTC start>`, for example `pre-20260925T183005Z`.

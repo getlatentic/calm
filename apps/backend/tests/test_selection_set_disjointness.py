@@ -21,6 +21,9 @@ from experiments.h1_condition_eval.selection_set import (
     freeze,
     frozen_eval_lessons,
 )
+from tests.fetched_data import skip_module_without_lesson_plans
+
+skip_module_without_lesson_plans()
 
 FROZEN = json.loads(EVAL_SET_PATH.read_text(encoding="utf-8"))["cases"]
 SELECTION = json.loads(SELECTION_SET_PATH.read_text(encoding="utf-8"))["cases"]

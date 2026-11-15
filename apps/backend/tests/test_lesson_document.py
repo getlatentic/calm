@@ -33,6 +33,9 @@ from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.lesson_delivery import conditions_reaching, measure
 from experiments.h1_condition_eval.lesson_document import LessonError, load
 from experiments.h1_condition_eval.lesson_plan_projection import plan
+from tests.fetched_data import skip_module_without_lesson_plans
+
+skip_module_without_lesson_plans()
 
 PILOT = Path(__file__).parent.parent / "experiments/h1_condition_eval/lessons/t3-w05.xml"
 

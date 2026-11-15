@@ -93,18 +93,15 @@ returned documents were scanned for them. In Part 2, which of P0 and P1 appeared
 
 ## What differs from the study's record
 
-$rewritten_count of the $file_count files differ from the study's own record, and
-`PROVENANCE.json` marks each one.
+$rewritten_count of the $file_count files differ from the study's own record;
+`PROVENANCE.json` marks any that do.
 
-- The school is not named. Where the study's plans carried its abbreviation, this release has
-  `sch`.
 - The digests that pin each plan — `plan_sha256` in `inputs/eval_set.json` and in each run record,
-  `plan.<lesson>` in each run's fingerprint, and the superseded plan's file name — are digests of
-  the plans as published, not of the study's originals, which would identify the school.
-  $digests_replaced digests were replaced. A plan published in `ng-jss1-math-lesson-plans` verifies
-  against its digest here, and so does a plan in `inputs/` once its `sets_work` judgements are set
-  aside, since those were added after the digest was taken. Digests of plan versions published
-  nowhere, and run fingerprint ids, are as recorded.
+  `plan.<lesson>` in each run's fingerprint, and the superseded plan's file name — are the
+  study's own. A plan published in `ng-jss1-math-lesson-plans` verifies against its digest here,
+  and so does a plan in `inputs/` once its `sets_work` judgements are set aside, since those were
+  added after the digest was taken. Digests of plan versions published nowhere, and run
+  fingerprint ids, are as recorded.
 
 ## Consent and privacy
 

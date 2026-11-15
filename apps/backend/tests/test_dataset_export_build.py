@@ -56,21 +56,6 @@ def _built(tmp_path: Path, files: dict[str, bytes]) -> Path:
     return root
 
 
-def test_verification_passes_a_recorded_tool_call_id_that_happens_to_spell_the_school(tmp_path):
-    root = _built(tmp_path, {"runs/traces.jsonl": b'{"id": "call_00_zpQGTC4xk7Hq"}\n'})
-    assert verify(root).problems == []
-
-
-def test_verification_refuses_the_school_left_standing_as_a_word(tmp_path):
-    root = _built(tmp_path, {"lessons/t2-w09.xml": b'<lesson session-id="gtc-t2-w09"/>'})
-    assert any("abbreviation" in problem for problem in verify(root).problems)
-
-
-def test_verification_refuses_the_letters_inside_a_short_token(tmp_path):
-    root = _built(tmp_path, {"notes/x.md": b"see xgtc for detail"})
-    assert any("outside an opaque id" in problem for problem in verify(root).problems)
-
-
 def test_verification_notices_a_file_changed_after_it_was_recorded(tmp_path):
     root = _built(tmp_path, {"curriculum/theme.md": b"Whole Numbers"})
     (root / "curriculum/theme.md").write_bytes(b"Whole Numbers, edited")

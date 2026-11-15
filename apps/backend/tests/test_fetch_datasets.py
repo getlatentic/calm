@@ -123,3 +123,26 @@ def test_a_lock_can_place_a_folder_inside_the_dataset_and_take_only_some_of_its_
     assert (tmp_path / "human_rating/delivered/R1/a.docx").read_bytes() == b"doc"
     assert kept.read_bytes() == b"ours"
     assert not (tmp_path / "human_rating/delivered/ratings.csv").exists()
+
+
+def test_a_named_lock_places_its_own_datasets_and_leaves_the_default_lock_unread(tmp_path):
+    named = tmp_path / "dataset" / "experiment-datasets.lock.json"
+    named.parent.mkdir(parents=True)
+    places = {"lessons": "experiments/lessons", "coding": "experiments"}
+    entry = {
+        "repo": REPO,
+        "revision": REVISION,
+        "places": places,
+        "include": ["lessons/*", "coding/*.json"],
+    }
+    named.write_text(json.dumps({"datasets": [entry]}), encoding="utf-8")
+    files = {
+        "lessons/t2-w09.xml": b"<lesson/>",
+        "coding/student_work.json": b"{}",
+        "transcripts/t2-w09/teacher.md": b"plan",
+    }
+    argv = ["--root", str(tmp_path), "--lock", "dataset/experiment-datasets.lock.json"]
+    assert main(argv, snapshot=_hub(files)) == 0
+    assert (tmp_path / "experiments/lessons/t2-w09.xml").read_bytes() == b"<lesson/>"
+    assert (tmp_path / "experiments/student_work.json").read_bytes() == b"{}"
+    assert not (tmp_path / "experiments/transcripts").exists()

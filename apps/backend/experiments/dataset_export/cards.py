@@ -25,9 +25,9 @@ SIZE_CATEGORIES = (
 )
 
 
-def cards(release: Release, replaced: int) -> dict[str, str]:
+def cards(release: Release) -> dict[str, str]:
     """The card's files by published name: its README, and a LICENSE where the README links one."""
-    values = _values(release, replaced)
+    values = _values(release)
     return {
         template.name.removeprefix(f"{release.name}."): Template(
             template.read_text(encoding="utf-8")
@@ -36,8 +36,8 @@ def cards(release: Release, replaced: int) -> dict[str, str]:
     }
 
 
-def write_cards(release: Release, root: Path, replaced: int) -> None:
-    for name, text in cards(release, replaced).items():
+def write_cards(release: Release, root: Path) -> None:
+    for name, text in cards(release).items():
         (root / name).write_text(text, encoding="utf-8")
 
 
@@ -55,7 +55,7 @@ def missing_tables(root: Path) -> list[str]:
     return [path for path in viewer_tables(readme) if not (root / path).is_file()]
 
 
-def _values(release: Release, replaced: int) -> dict[str, str]:
+def _values(release: Release) -> dict[str, str]:
     files = len(release.entries)
     size = sum(len(entry.body) for entry in release.entries)
     return {
@@ -63,5 +63,4 @@ def _values(release: Release, replaced: int) -> dict[str, str]:
         "size": f"{size / 1_000_000:.1f} MB",
         "size_category": next(label for limit, label in SIZE_CATEGORIES if files < limit),
         "rewritten_count": f"{sum(entry.rewritten for entry in release.entries):,}",
-        "digests_replaced": f"{replaced:,}",
     }

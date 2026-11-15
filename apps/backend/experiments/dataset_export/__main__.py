@@ -4,10 +4,9 @@
     uv run python -m experiments.dataset_export verify [--out DIR]
     uv run python -m experiments.dataset_export upload [--out DIR]
 
-The four are always built and verified together: a digest published in one of them can give
-back what another rewrote. A build is always verified, and an upload re-verifies what is on
-disk against the sources first; it sends nothing unless every dataset is clean and carries its
-card, and it creates every repository private.
+The four are always built and verified together. A build is always verified, and an upload
+re-verifies what is on disk against the sources first; it sends nothing unless every dataset is
+clean and carries its card, and it creates every repository private.
 """
 
 from __future__ import annotations
@@ -18,10 +17,9 @@ from pathlib import Path
 from .build import Release, collect, write
 from .cards import missing_tables, write_cards
 from .indexes import indexed
-from .seal import seal
 from .sources import datasets
 from .upload import upload
-from .verify import Report, against, leaks, verify
+from .verify import Report, against, verify
 
 #: Beside the private study record, under the one study-data folder.
 DEFAULT_OUT = Path.home() / "Documents/Unilag/Masters/Thesis/Dataset/public"
@@ -37,14 +35,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     collected = [collect(dataset) for dataset in datasets()]
-    replaced = seal(collected)
     releases = [indexed(release) for release in collected]
     if args.command == "build":
         for release in releases:
             root = write(release, args.out, replace=args.replace)
-            write_cards(release, root, len(replaced))
+            write_cards(release, root)
             print(f"built {release.name} -> {root}")
-    print(f"{len(replaced)} digest(s) of an original replaced with the published form's")
     if _problems(args.out, releases):
         return 1
     if args.command == "upload":
@@ -67,11 +63,7 @@ def _problems(out: Path, releases: list[Release]) -> int:
                 for path in missing_tables(out / release.name)
             )
         _print(report)
-    across = leaks(reports, releases)
-    print(f"  across datasets: {f'{len(across)} problem(s)' if across else 'clean'}")
-    for problem in across[:25]:
-        print(f"    {problem}")
-    return len(across) + sum(len(report.problems) for report in reports)
+    return sum(len(report.problems) for report in reports)
 
 
 def _print(report: Report) -> None:

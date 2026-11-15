@@ -14,23 +14,14 @@ import re
 import shutil
 import subprocess
 import zipfile
-from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
-from . import digests
 from .build import Release, provenance
 from .rewrite import CAPTURES, CLASSWORK_WARNING, TEXT_SUFFIXES
-from .seal import candidates
 from .sources import PHOTOGRAPHS
 
-SCHOOL_WORD = re.compile(r"\bgtc\b", re.IGNORECASE)
-SCHOOL_LETTERS = re.compile(r"gtc", re.IGNORECASE)
 ZIPPED = frozenset({".docx", ".pptx", ".xlsx"})
-
-#: Three letters inside a run of at least this many word characters belong to an opaque id —
-#: a tool-call id, a digest — and are chance rather than the school.
-OPAQUE_ID_LENGTH = 12
 
 #: Files a build adds beside what it copies.
 BUILD_FILES = frozenset({"PROVENANCE.json", "README.md", "LICENSE.md"})
@@ -42,8 +33,6 @@ class Report:
     files: int = 0
     unread: dict[str, int] = field(default_factory=dict)
     problems: list[str] = field(default_factory=list)
-    #: Every hex run read anywhere in the dataset, with the files it was read in.
-    hex_runs: dict[str, set[str]] = field(default_factory=dict)
 
 
 def verify(root: Path) -> Report:
@@ -88,20 +77,6 @@ def against(release: Release, root: Path) -> list[str]:
     return problems
 
 
-def leaks(reports: Iterable[Report], releases: Iterable[Release]) -> list[str]:
-    """Hex runs read anywhere in the release that begin a digest of an original."""
-    places: dict[str, set[str]] = {}
-    for report in reports:
-        for run, names in report.hex_runs.items():
-            places.setdefault(run, set()).update(f"{report.dataset}/{name}" for name in names)
-    entries = [entry for release in releases for entry in release.entries]
-    found = digests.swaps(set(places), candidates(entries))
-    return [
-        f"{run} begins a digest of an original, in {', '.join(sorted(places[run])[:3])}"
-        for run in sorted(found)
-    ]
-
-
 def _check(root: Path, entry: dict[str, object], report: Report) -> None:
     name = str(entry["path"])
     path = root / name
@@ -120,16 +95,10 @@ def _check(root: Path, entry: dict[str, object], report: Report) -> None:
 
 
 def _check_text(name: str, text: str, report: Report) -> None:
-    if SCHOOL_WORD.search(text):
-        report.problems.append(f"{name}: the school's abbreviation is still there")
-    elif any(not _inside_opaque_id(text, match) for match in SCHOOL_LETTERS.finditer(text)):
-        report.problems.append(f"{name}: 'gtc' appears outside an opaque id")
     if CAPTURES in text:
         report.problems.append(f"{name}: names the private captures folder")
     if PurePosixPath(name).name == "classwork.xml" and CLASSWORK_WARNING in text:
         report.problems.append(f"{name}: still carries the never-leave-this-repository warning")
-    for run in digests.hex_runs(text):
-        report.hex_runs.setdefault(run, set()).add(name)
 
 
 def _readable_text(path: Path, body: bytes) -> str | None:
@@ -164,12 +133,3 @@ def _zipped_text(path: Path) -> str:
             if member.endswith(".xml")
         ]
     return re.sub(r"<[^>]+>", "", "\n".join(parts))
-
-
-def _inside_opaque_id(text: str, match: re.Match[str]) -> bool:
-    left, right = match.start(), match.end()
-    while left > 0 and (text[left - 1].isalnum() or text[left - 1] == "_"):
-        left -= 1
-    while right < len(text) and (text[right].isalnum() or text[right] == "_"):
-        right += 1
-    return right - left >= OPAQUE_ID_LENGTH
