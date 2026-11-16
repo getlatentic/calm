@@ -48,11 +48,11 @@ from experiments.study_import.importer import AlreadyImportedError, import_study
 from experiments.study_import.ratings import ObjectiveNames
 from experiments.study_import.runs import INVESTIGATION_ID
 from migrations.data.content_registry_seed import seed_content_types
-from tests.fetched_data import skip_module_without_lesson_plans
+from tests.fetched_data import skip_module_without_fetched_inputs
 from tests.part_1_input import CONDITIONS, RELEASE, part_1_inputs, part_1_request
 from tests.study_release import seed_curriculum, write_release
 
-skip_module_without_lesson_plans()
+skip_module_without_fetched_inputs()
 
 
 @pytest.fixture

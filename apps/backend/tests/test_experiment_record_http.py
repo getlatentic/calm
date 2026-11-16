@@ -22,7 +22,10 @@ from experiments.study_import.dataset import ReleasedStudy
 from experiments.study_import.importer import import_study
 from experiments.study_import.runs import INVESTIGATION_ID
 from migrations.data.casbin_policy_seed import _CAPABILITY_POLICIES
+from tests.fetched_data import skip_module_without_fetched_inputs
 from tests.study_release import seed_curriculum, write_release
+
+skip_module_without_fetched_inputs()
 
 RESEARCHER = uuid.UUID(int=801)
 TEACHER = uuid.UUID(int=802)

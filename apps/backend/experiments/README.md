@@ -24,14 +24,14 @@ The research harnesses of the Plan-to-Tutor study. Run each one from `apps/backe
 
 ## Fetched inputs
 
-The lesson plans, the teacher's notes and the coding inputs are not in git. They are in the `ng-jss1-math-lesson-plans` dataset on the Hugging Face Hub, which is gated. `dataset/experiment-datasets.lock.json` pins its revision. The seed chain does not fetch them.
+The lesson plans, the teacher's notes, the coding inputs and the frozen eval sets are not in git. They are in the `ng-jss1-math-lesson-plans` and `ng-jss1-math-alignment-ratings` datasets on the Hugging Face Hub, which are gated. `dataset/experiment-datasets.lock.json` pins their revisions. The seed chain does not fetch them.
 
 ```bash
 export HF_TOKEN=...   # a read token with access to the dataset
 cd apps/backend && PYTHONPATH=. uv run python scripts/fetch_datasets.py --lock dataset/experiment-datasets.lock.json
 ```
 
-The command checks every file against its SHA-256 and writes `h1_condition_eval/lessons/`, `h1_condition_eval/notes-clean/`, `student_work.json`, `note_headings.json` and `selection_set.json`. Git ignores them. The tests that read them skip when they are absent.
+The command checks every file against its SHA-256 and writes `h1_condition_eval/lessons/`, `notes-clean/`, `frozen/`, `eval_set.json`, `student_work.json`, `note_headings.json`, `selection_set.json`, and `p1_prompt_eval/eval_set.json`. Git ignores them. The tests that read them skip when they are absent.
 
 ## Runs
 

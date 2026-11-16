@@ -38,6 +38,9 @@ from app.domains.experiments.review_pack_study.conditions.profiles import H1_CON
 from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.dump_inputs import _dump_lesson_json
+from tests.fetched_data import skip_module_without_fetched_inputs
+
+skip_module_without_fetched_inputs()
 
 CASES = json.loads(EVAL_SET_PATH.read_text())["cases"]
 RECORD_KEY = re.compile(r"\b(?:lo-|step-|unit:|objective:)[a-z0-9:\-]+", re.IGNORECASE)

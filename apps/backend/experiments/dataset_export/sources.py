@@ -33,6 +33,11 @@ PROCESSED = "dataset/processed"
 H1 = "apps/backend/experiments/h1_condition_eval"
 H2 = "apps/backend/experiments/h2_personalisation_eval"
 RATING = "apps/backend/experiments/human_rating"
+P1 = "apps/backend/experiments/p1_prompt_eval"
+
+#: The commit that archived the plan versions earlier runs were generated against; the study
+#: tag predates all but one of them.
+ARCHIVED_PLANS = "15780f3"
 
 #: The prototype is seeded from this folder's top-level rows; the review audit and triage
 #: that account for each row's status sit beside them and ship with them.
@@ -103,7 +108,8 @@ def datasets() -> tuple[Dataset, ...]:
             "ng-jss1-math-alignment-ratings",
             (
                 code(f"{H1}/eval_set.json", "inputs/eval_set.json"),
-                code(f"{H1}/frozen", "inputs/frozen"),
+                Source(CODE, ARCHIVED_PLANS, f"{H1}/frozen", "inputs/frozen"),
+                code(f"{P1}/eval_set.json", "inputs/p1/eval_set.json"),
                 code(f"{H1}/runs", "runs/h1"),
                 code(f"{H1}/wire", "runs/h1-wire"),
                 code(f"{H2}/runs", "runs/h2"),

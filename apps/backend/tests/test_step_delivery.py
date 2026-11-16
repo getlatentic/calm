@@ -21,6 +21,9 @@ from scripts.prompt_snapshots.cohort_audit import MANIPULATION_KEYS, frozen_less
 from scripts.prompt_snapshots.delivery_pack import _context, _plain, detail
 from scripts.prompt_snapshots.note_tasks import Disposition
 from scripts.prompt_snapshots.step_delivery import _no_events, cohort_delivery
+from tests.fetched_data import skip_module_without_fetched_inputs
+
+skip_module_without_fetched_inputs()
 
 COHORT = cohort_delivery()
 BY_LESSON = {lesson.lesson: lesson for lesson in COHORT}

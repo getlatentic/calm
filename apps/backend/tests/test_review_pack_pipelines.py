@@ -25,6 +25,7 @@ from experiments.h1_condition_eval.fingerprints import material_digests
 from scripts.prompt_snapshots import SERVED_DIR
 from scripts.prompt_snapshots.render import served_snapshot_text, snapshot_name
 from scripts.prompt_snapshots.served import served_arm
+from tests.fetched_data import requires_fetched_inputs
 
 EVALUATED_DIR = Path("tests/snapshots/prompts/evaluated")
 EVALUATED = EVALUATED_DIR / "2026-08-25" / "first-turn-messages.json"
@@ -68,6 +69,7 @@ def test_the_versions_differ_only_where_the_code_changed() -> None:
     assert requirement in first[1]["content"] and requirement in second[1]["content"]
 
 
+@requires_fetched_inputs
 def test_2026_08_25_reproduces_every_prompt_input_part_1_fingerprinted() -> None:
     """Part 1's run recorded a digest of each prompt input; 2026-08-25 must match them all.
 

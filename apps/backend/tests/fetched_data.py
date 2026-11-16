@@ -6,14 +6,25 @@ from pathlib import Path
 
 import pytest
 
-LESSONS = Path(__file__).resolve().parents[1] / "experiments/h1_condition_eval/lessons"
+EXPERIMENTS = Path(__file__).resolve().parents[1] / "experiments"
+FETCHED = (
+    EXPERIMENTS / "h1_condition_eval/lessons/t2-w09.xml",
+    EXPERIMENTS / "h1_condition_eval/eval_set.json",
+    EXPERIMENTS / "p1_prompt_eval/eval_set.json",
+)
 FETCH = (
     "PYTHONPATH=. uv run python scripts/fetch_datasets.py "
     "--lock dataset/experiment-datasets.lock.json"
 )
+REASON = f"the lesson plans and eval sets are not fetched; run {FETCH}"
+
+#: Marks one test that reads fetched data.
+requires_fetched_inputs = pytest.mark.skipif(
+    not all(path.is_file() for path in FETCHED), reason=REASON
+)
 
 
-def skip_module_without_lesson_plans() -> None:
-    """Skip the calling module when the lesson-plans dataset has not been fetched."""
-    if not any(LESSONS.glob("*.xml")):
-        pytest.skip(f"the lesson plans are not fetched; run {FETCH}", allow_module_level=True)
+def skip_module_without_fetched_inputs() -> None:
+    """Skip the calling module when it reads fetched data at import or in every test."""
+    if not all(path.is_file() for path in FETCHED):
+        pytest.skip(REASON, allow_module_level=True)

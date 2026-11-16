@@ -73,6 +73,7 @@ from app.domains.experiments.review_pack_study.conditions.study_design import (
 )
 from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
+from tests.fetched_data import requires_fetched_inputs
 
 SESSION_PLAN_DICT = {
     "subject": "Mathematics",
@@ -727,6 +728,7 @@ def test_a_question_never_carries_drawing_source() -> None:
     ]
 
 
+@requires_fetched_inputs
 def test_a_withheld_field_is_absent_from_the_prompt_not_present_and_empty() -> None:
     """C0 was shown `"entry_behaviour": [], "instructional_materials": []`.
 

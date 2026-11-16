@@ -38,9 +38,9 @@ from experiments.h1_condition_eval.note_editorial import (
     orphans,
     verify,
 )
-from tests.fetched_data import skip_module_without_lesson_plans
+from tests.fetched_data import skip_module_without_fetched_inputs
 
-skip_module_without_lesson_plans()
+skip_module_without_fetched_inputs()
 
 CASES = {c["lesson"]: c for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
 
