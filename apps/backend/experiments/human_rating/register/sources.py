@@ -12,11 +12,12 @@ from typing import Any
 
 import openpyxl
 
-THESIS = Path.home() / "Documents/Unilag/Masters/Thesis"
-DATASET = THESIS / "Dataset"
-WORKBOOK = DATASET / "report/Lesson_Plan_Study_Raw_to_Charts.xlsx"
-RUN_RECORD = DATASET / "public/ng-jss1-math-alignment-ratings/runs/h2/h2-deepseek-clean/run.json"
-AUX = THESIS / "writing/latex/main.aux"
+from experiments.thesis_folder import thesis_folder
+
+#: Each source's place under the thesis folder.
+WORKBOOK = "Dataset/report/Lesson_Plan_Study_Raw_to_Charts.xlsx"
+RUN_RECORD = "Dataset/public/ng-jss1-math-alignment-ratings/runs/h2/h2-deepseek-clean/run.json"
+AUX = "writing/latex/main.aux"
 
 #: Every sheet the workbook builds puts its column names on row 5, under a title and a note.
 HEADER_ROW = 5
@@ -26,9 +27,14 @@ Row = dict[str, Any]
 
 @dataclass(frozen=True)
 class Sources:
-    workbook: Path = WORKBOOK
-    run_record: Path = RUN_RECORD
-    aux: Path = AUX
+    workbook: Path
+    run_record: Path
+    aux: Path
+
+    @classmethod
+    def in_thesis_folder(cls) -> Sources:
+        folder = thesis_folder()
+        return cls(folder / WORKBOOK, folder / RUN_RECORD, folder / AUX)
 
     def sheet(self, name: str) -> list[Row]:
         return _sheet(self.workbook, name)

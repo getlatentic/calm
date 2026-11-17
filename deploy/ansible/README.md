@@ -90,6 +90,7 @@ db_password: "..."            # openssl rand -hex 24
 bedrock_mantle_api_key: "..."
 hf_token: "..."
 cors_allowed_origins: "https://*.lpcg.pages.dev"
+certbot_email: "..."          # the Let's Encrypt account address
 ```
 
 If a plaintext copy of a vault file was ever exposed, rotate its `db_password`.
@@ -107,7 +108,7 @@ These variables have defaults that you can change in `host_vars/<host>.yml`:
 | `backend_port` | `8000` | The localhost port of the API |
 | `server_name` | `$PTT_SERVER_NAME`, else `plan-to-tutor.example.com` | The DNS name or IP address of the instance |
 | `api_public_port` | `8085` | The nginx port |
-| `enable_tls`, `certbot_email` | `false`, `$PTT_CERTBOT_EMAIL` | TLS on `api_public_port` (see [TLS](#tls)) |
+| `enable_tls`, `certbot_email` | `false`, `$PTT_CERTBOT_EMAIL` | TLS on `api_public_port` (see [TLS](#tls)). Put `certbot_email` in the vault. |
 | `run_seeds` | `false` | The seed chain after the migrations |
 | `seed_experiments` | `true` | With `run_seeds`, also fetch the experiment data and import the MSc study |
 | `retired_units` | the four Celery units | The units that the deploy stops and deletes. Set `[]` on a second instance. |

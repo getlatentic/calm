@@ -39,16 +39,24 @@ INDEXED = {
 }
 
 
+def _sources(workbook: Path | None, run_record: Path | None, aux: Path | None) -> Sources:
+    """The files named on the command line, and the thesis folder's for any left out."""
+    if workbook and run_record and aux:
+        return Sources(workbook, run_record, aux)
+    found = Sources.in_thesis_folder()
+    return Sources(workbook or found.workbook, run_record or found.run_record, aux or found.aux)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("--workbook", type=Path, default=WORKBOOK)
-    parser.add_argument("--run-record", type=Path, default=RUN_RECORD)
-    parser.add_argument("--aux", type=Path, default=AUX)
+    parser.add_argument("--workbook", type=Path, help=f"default: <thesis folder>/{WORKBOOK}")
+    parser.add_argument("--run-record", type=Path, help=f"default: <thesis folder>/{RUN_RECORD}")
+    parser.add_argument("--aux", type=Path, help=f"default: <thesis folder>/{AUX}")
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args(argv)
-    sources = Sources(args.workbook, args.run_record, args.aux)
+    sources = _sources(args.workbook, args.run_record, args.aux)
     results = register.results(sources)
     failed = _report(results)
     if args.write:

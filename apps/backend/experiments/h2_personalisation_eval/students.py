@@ -12,10 +12,10 @@ from dataclasses import dataclass
 
 from lxml import etree
 
-from experiments.h1_condition_eval.dataset import THESIS
+from experiments.thesis_folder import thesis_folder
 
-TRANSCRIPTS = THESIS / "Dataset/private/study-record/transcripts"
-GRAMMAR = THESIS / "Dataset/private/study-record/classwork.rng"
+#: Under the thesis folder.
+STUDY_RECORD = "Dataset/private/study-record"
 
 #: The lessons with transcribed, marked scripts. `t3-w05` joined on 2026-08-25 when its nine
 #: scripts were transcribed — they sit in the students' week-4 notebooks and assess volume, so
@@ -63,14 +63,15 @@ class Classwork:
 
 def load(lesson: str) -> Classwork:
     """One lesson's classwork, grammar-validated before anything reads it."""
-    path = TRANSCRIPTS / lesson / "classwork.xml"
+    record = thesis_folder() / STUDY_RECORD
+    path = record / "transcripts" / lesson / "classwork.xml"
     if not path.exists():
         raise SystemExit(
             f"{path} is missing. It lives in the thesis dataset repository, not here — "
             "regenerate it there with build_classwork.py."
         )
     tree = etree.parse(str(path))
-    grammar = etree.RelaxNG(etree.parse(str(GRAMMAR)))
+    grammar = etree.RelaxNG(etree.parse(str(record / "classwork.rng")))
     if not grammar.validate(tree):
         raise SystemExit(f"{path} fails its own grammar: {list(grammar.error_log)[:3]}")
     return parse(tree.getroot(), lesson)

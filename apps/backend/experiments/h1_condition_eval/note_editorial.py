@@ -27,6 +27,7 @@ import re
 from pathlib import Path
 
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
+from experiments.thesis_folder import thesis_folder
 
 CLEAN_DIR = Path(__file__).parent / "notes-clean"
 
@@ -141,7 +142,6 @@ def clean_plan(plan: dict) -> tuple[dict, list[str]]:
 # that split — so anything the split drops was never available to edit. These are the
 # paragraph kinds a note is not expected to carry: structure, the cleaner's own
 # remarks, and classroom choreography addressed to the teacher.
-TRANSCRIPT = Path.home() / "Documents/Unilag/Masters/Thesis"
 # STRUCTURAL — the paragraph says what it is, so this cannot be wrong.
 # A blockquote is the transcription's convention for a remark about the document;
 # a heading is structure; "**Objective:**" is a labelled field.
@@ -171,9 +171,10 @@ def _paragraphs(text: str) -> list[str]:
 
 
 def _cleaned_source(lesson: str) -> Path | None:
+    folder = thesis_folder()
     for candidate in (
-        TRANSCRIPT / f"Dataset/private/study-record/transcripts/{lesson}/teacher-cleaned.md",
-        TRANSCRIPT / f"Supplements/{lesson}/teacher-supplement.md",
+        folder / f"Dataset/private/study-record/transcripts/{lesson}/teacher-cleaned.md",
+        folder / f"Supplements/{lesson}/teacher-supplement.md",
     ):
         if candidate.exists():
             return candidate

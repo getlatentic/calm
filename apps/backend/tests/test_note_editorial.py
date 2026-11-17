@@ -39,6 +39,7 @@ from experiments.h1_condition_eval.note_editorial import (
     verify,
 )
 from tests.fetched_data import skip_module_without_fetched_inputs
+from tests.thesis_data import requires_thesis_folder
 
 skip_module_without_fetched_inputs()
 
@@ -170,6 +171,7 @@ def test_the_model_reads_the_edited_file_minus_only_marked_commentary() -> None:
             assert unit.source_evidence[0].excerpt == expected, f"{lesson}/{step['step_id']}"
 
 
+@requires_thesis_folder
 def test_the_split_carries_every_teaching_paragraph() -> None:
     """The one remaining scripted step must not drop content.
 

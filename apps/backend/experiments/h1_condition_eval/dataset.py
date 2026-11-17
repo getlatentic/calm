@@ -17,25 +17,27 @@ import hashlib
 import json
 from pathlib import Path
 
+from experiments.thesis_folder import thesis_folder
+
 HERE = Path(__file__).parent
 EVAL_SET_PATH = HERE / "eval_set.json"
 
-THESIS = Path.home() / "Documents/Unilag/Masters/Thesis"
 
 # `t3-w04` and `t3-w05` are both here and do not overlap. Her week-4 plan states four
 # objectives and delivers two; the cleaning trims it to the two it delivers, and the two
 # it does not — cylinders/spheres and volume — are `t3-w05`'s, which is where she taught
 # them. Each lesson conditions on the objectives it actually delivered.
-LESSONS: dict[str, Path] = {
-    "t2-w09": THESIS / "Dataset/private/study-record/transcripts/t2-w09/session-plan.json",
-    "t3-w02": THESIS / "Dataset/private/study-record/transcripts/t3-w02/session-plan.json",
-    "t3-w04": THESIS / "Dataset/private/study-record/transcripts/t3-w04/session-plan.json",
+#: Each lesson's session plan, under the thesis folder.
+LESSONS: dict[str, str] = {
+    "t2-w09": "Dataset/private/study-record/transcripts/t2-w09/session-plan.json",
+    "t3-w02": "Dataset/private/study-record/transcripts/t3-w02/session-plan.json",
+    "t3-w04": "Dataset/private/study-record/transcripts/t3-w04/session-plan.json",
     # Her week-5 Presentation and Note pages were captured in 2026-08 and supersede the
     # authored supplement this pointed at, whose Step I was written from Siyavula and
     # which carried no activities on either step.
-    "t3-w05": THESIS / "Dataset/private/study-record/transcripts/t3-w05/session-plan.json",
-    "t3-w06": THESIS / "Dataset/private/study-record/transcripts/t3-w06/session-plan.json",
-    "t3-w09": THESIS / "Dataset/private/study-record/transcripts/t3-w09/session-plan.json",
+    "t3-w05": "Dataset/private/study-record/transcripts/t3-w05/session-plan.json",
+    "t3-w06": "Dataset/private/study-record/transcripts/t3-w06/session-plan.json",
+    "t3-w09": "Dataset/private/study-record/transcripts/t3-w09/session-plan.json",
 }
 
 
@@ -55,7 +57,9 @@ def _case(lesson: str, source: Path, raw: str, plan: dict) -> dict:
 def from_transcripts() -> dict[str, list[dict]]:
     """The plans as ``build_session_plan.py`` wrote them, pinned by content hash."""
     cases = []
-    for lesson, path in LESSONS.items():
+    folder = thesis_folder()
+    for lesson, relative in LESSONS.items():
+        path = folder / relative
         if not path.exists():
             raise SystemExit(f"{lesson}: no session plan at {path}")
         raw = path.read_text(encoding="utf-8")

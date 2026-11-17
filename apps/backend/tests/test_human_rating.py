@@ -35,6 +35,7 @@ from experiments.human_rating import (
 )
 from experiments.human_rating.instructions import general_instructions_markdown
 from tests.fetched_data import requires_fetched_inputs
+from tests.thesis_data import requires_thesis_folder
 
 #: The personalisation runs are in the repository; the learner evidence they are read
 #: against is not, so anything that needs a whole set still skips off this machine.
@@ -264,6 +265,7 @@ def test_a_set_reads_as_pages_a_rater_can_follow(tmp_path: Path):
     not (H2_RUNS / H2_RUN / "run.json").exists(), reason="learner data is machine-local"
 )
 @requires_fetched_inputs
+@requires_thesis_folder
 def test_an_h2_set_rates_only_objectives_with_evidence_and_hides_the_learner():
     from experiments.human_rating import h2_document
 
@@ -331,6 +333,7 @@ def test_a_comparison_sets_the_two_materials_row_for_row():
     not (H2_RUNS / H2_RUN / "run.json").exists(), reason="learner data is machine-local"
 )
 @requires_fetched_inputs
+@requires_thesis_folder
 def test_a_comparative_set_pairs_the_materials_and_turns_the_page_sideways():
     from experiments.human_rating import h2_comparative
 
@@ -412,6 +415,7 @@ def test_a_teachers_mark_is_read_as_a_share_not_a_total():
 @pytest.mark.skipif(
     not (H2_RUNS / H2_RUN / "run.json").exists(), reason="learner data is machine-local"
 )
+@requires_thesis_folder
 def test_the_nine_are_split_into_three_ability_thirds():
     """The sample was drawn from three ability categories; the categories were not kept.
 
