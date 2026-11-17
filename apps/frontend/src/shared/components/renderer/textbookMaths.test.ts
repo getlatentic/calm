@@ -44,12 +44,13 @@ function texts(): { id: string; text: string }[] {
 describe.skipIf(!existsSync(RECORDS))("the textbook's maths", () => {
   let drawn: { id: string; html: string }[] = [];
 
+  // Drawing all 1,500 records takes seconds, more under a parallel run.
   beforeAll(() => {
     drawn = texts().map(({ id, text }) => ({
       id,
       html: renderToStaticMarkup(createElement(RichText, { text, tables: true })),
     }));
-  });
+  }, 60_000);
 
   it("is every record's", () => {
     expect(drawn.length).toBeGreaterThan(1500);
