@@ -59,8 +59,9 @@ experiments/human_rating/.figures/
 # school or teacher, no internal packet id, no condition label. A pupil appears only as
 # transcribed working under an external packet id, and the only personal names in them are
 # characters in the generated maths. The documents are fetched, not committed: the ratings
-# dataset on the Hub carries them and dataset/datasets.lock.json pins the revision, so
-# scripts/fetch_datasets.py puts them back byte for byte. README.md and build.json stay
+# dataset on the Hub carries them and dataset/experiment-datasets.lock.json pins the revision, so
+# scripts/fetch_datasets.py --lock dataset/experiment-datasets.lock.json puts them back byte for byte.
+# The seed chain does not fetch them. README.md and build.json stay
 # committed beside them. _key/key.json is committed with them: it maps external id to
 # condition and learner, the analysis cannot be done without it, and it is the one file
 # that must never reach a rater.

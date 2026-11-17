@@ -3,8 +3,8 @@
     PYTHONPATH=. uv run python scripts/fetch_datasets.py [--root DIR] [--lock FILE]
 
 The curriculum, scheme of work, textbook and objective linkage that the seed chain reads are
-published as two datasets, and ``dataset/datasets.lock.json`` pins each to a Hub commit. The
-raters' delivered documents come from the ratings dataset the same way. Every dataset is fetched
+published as two datasets, and ``dataset/datasets.lock.json`` pins each to a Hub commit. Every
+dataset is fetched
 and checked before anything is written: a file whose bytes differ from the SHA-256 its
 ``PROVENANCE.json`` records, or a file the lock gives no place, refuses the whole fetch. A file
 already in place whose SHA-256 matches the provenance is not downloaded again. A file in place
@@ -13,9 +13,10 @@ that the dataset does not have is reported and left for a person to remove.
 A lock entry names the folders it places by their path in the dataset, and may carry ``include``:
 the patterns of the files it takes. Only those are downloaded, checked and placed.
 
-``--lock`` names another lock file, relative to the root. The lesson plans and the study's
-coding inputs that the experiments read have their own, ``dataset/experiment-datasets.lock.json``,
-so that a deployed server never downloads them.
+``--lock`` names another lock file, relative to the root. The lesson plans, the study's coding
+inputs, the eval sets, the study runs and the raters' documents that the experiments read have
+their own, ``dataset/experiment-datasets.lock.json``, so that a deployed server never downloads
+them.
 """
 
 from __future__ import annotations
