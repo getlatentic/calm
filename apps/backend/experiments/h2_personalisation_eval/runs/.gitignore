@@ -1,5 +1,6 @@
-# Run folders are versioned by DVC: each has its committed <label>.dvc pointer beside it.
-# See experiments/README.md, "Versioning runs".
+# Run folders are versioned by DVC. Each <label>.dvc pointer is kept in the private
+# working-records dataset on the Hub, not in git. See experiments/README.md, "Runs".
+*.dvc
 # The study's Part 2 run comes from the alignment-ratings dataset on the Hub, through
 # scripts/fetch_datasets.py --experiments.
 /*/

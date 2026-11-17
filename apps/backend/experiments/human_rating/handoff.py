@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from app.domains.evaluation.domain.study_instrument import COMPARISON, H2_CRITERIA
+from experiments.working_records import working_input
 
 from . import export, provenance, sources, validation
 
@@ -271,7 +272,9 @@ def build(folder: Path, out: Path, run: str = export.RUN) -> Path:
     repro = out / "reproduction"
     repro.mkdir(parents=True, exist_ok=True)
     (repro / "validation_report.md").write_text(validation.report(out), encoding="utf-8")
-    shutil.copy(REPORTED, repro / "reported_results.csv")
+    shutil.copy(
+        working_input(REPORTED, "ratings/reported_results.csv"), repro / "reported_results.csv"
+    )
     here = Path(__file__).resolve().parent
     scripts = repro / "scripts"
     scripts.mkdir(exist_ok=True)

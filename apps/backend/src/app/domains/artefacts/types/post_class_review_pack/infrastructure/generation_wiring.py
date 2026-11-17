@@ -80,7 +80,7 @@ def section_collaborators(
         # 72 packs, 144 judgments and all four rendering fixes were verified on it, and
         # nothing in the bake-off separates it from GenerateSection on quality. Deploying
         # the other one would leave the whole evidence base describing a system that does
-        # not ship. See experiments/h1_condition_eval/HARNESS-DECISION.md.
+        # not ship.
         generator=ComposeSection(
             lm=lm, contract_mode="leveled", loop=dspy.ReActV2, pipeline=pipeline
         ),

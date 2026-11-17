@@ -60,11 +60,10 @@ experiments/human_rating/.figures/
 # transcribed working under an external packet id, and the only personal names in them are
 # characters in the generated maths. The documents are fetched, not committed: the ratings
 # dataset on the Hub carries them and dataset/datasets.lock.json pins the revision, so
-# scripts/fetch_datasets.py --experiments puts them back byte for byte. README.md and build.json stay
-# committed beside them. _key/key.json is committed with them: it maps external id to
-# condition and learner, the analysis cannot be done without it, and it is the one file
-# that must never reach a rater.
+# scripts/fetch_datasets.py --experiments puts them back byte for byte, with the build.json of
+# Part 2's build. README.md stays committed beside them.
 experiments/human_rating/delivered/**/*.docx
+experiments/human_rating/delivered/build.json
 
 # The lesson plans, the teacher's notes and the study's coding inputs are fetched, not
 # committed: the lesson-plans dataset on the Hub carries them and
@@ -90,3 +89,25 @@ experiments/human_rating/mapping/
 # working-records dataset on the Hub.
 experiments/h1_condition_eval/input-output/
 experiments/h1_condition_eval/delivery-audit/
+
+# Research notes, development harness inputs and outputs, the early ratings snapshot and the
+# workshop submissions. The kept copies are in the private working-records dataset on the Hub;
+# the scripts that write them write here, and experiments/working_records.py names where each
+# harness input is held.
+experiments/h1_condition_eval/*.md
+!experiments/h1_condition_eval/README.md
+# The cohort audit stays committed: tests/test_cohort_input_audit.py pins it to a fresh run.
+!experiments/h1_condition_eval/COHORT-INPUT-AUDIT-*.md
+experiments/h1_condition_eval/HARNESS-*.json
+experiments/h1_condition_eval/experiment-log.xlsx
+experiments/h1_condition_eval/geometry_audit/
+experiments/h2_personalisation_eval/H2-ANALYSIS-*.md
+experiments/sequencing_bakeoff/FINDINGS.md
+experiments/lesson_note_engine/*.json
+experiments/lesson_note_engine/runs/*.json
+experiments/p1_prompt_eval/compare/
+experiments/p1_prompt_eval/judgements/
+experiments/strategy_bakeoff/eval_set.json
+experiments/human_rating/ratings/
+experiments/human_rating/reported_results.csv
+experiments/submissions/

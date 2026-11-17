@@ -115,7 +115,7 @@ def test_live_composition_wires_each_collaborator_once(
     assert condition_packs._generator is built["generator"]
     # The generator is not a free choice: it is the harness the H1 evaluation judged,
     # so that the evidence base describes the system that ships. Changing it means
-    # revisiting HARNESS-DECISION.md, not editing this line.
+    # evaluating the new one the same way, not editing this line.
     assert built["generator"].kwargs == {
         "contract_mode": "leveled",
         "loop": dspy.ReActV2,

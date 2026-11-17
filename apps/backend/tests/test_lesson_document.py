@@ -307,7 +307,6 @@ LESSONS = ("t2-w09", "t3-w02", "t3-w04", "t3-w05", "t3-w06", "t3-w09")
 #: (format changes, corrections, disagreements). A *format* change is one the migration
 #: makes on purpose and states as a rule. A *correction* is a frozen value a reader
 #: established was wrong. A *disagreement* is neither, and every one of these was read.
-#: All three are listed in LESSON-SCHEMA.md with what each turned out to be.
 MIGRATION = {
     "t2-w09": (9, 3, 3),
     "t3-w02": (30, 1, 2),

@@ -38,6 +38,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.assemb
 from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.semantic_validation import (  # noqa: E501
     SemanticPlanValidator,
 )
+from experiments.working_records import working_input
 
 from .backends import build_scored_service
 from .check_split import opt_reward, split_violations
@@ -186,7 +187,8 @@ def main() -> int:
 
     model = _configure_lm(cache=False)
     reflection_model = os.getenv("GEPA_REFLECTION_MODEL") or model
-    eval_set = json.loads(EVAL_SET_PATH.read_text(encoding="utf-8"))
+    held = working_input(EVAL_SET_PATH, "inputs/strategy_bakeoff/eval_set.json")
+    eval_set = json.loads(held.read_text(encoding="utf-8"))
     train_rows, test_rows = _train_test_split(eval_set)
 
     train = asyncio.run(_build_examples(train_rows))

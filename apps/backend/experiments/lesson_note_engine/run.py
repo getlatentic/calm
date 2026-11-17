@@ -28,6 +28,7 @@ from experiments.lesson_note_engine.engine_arm import (
 from experiments.lesson_note_engine.review import blinded
 from experiments.lesson_note_engine.teacher_arm import teacher_notes
 from experiments.run_folders import add_run_arguments, open_run
+from experiments.working_records import working_input
 
 HERE = Path(__file__).parent
 SEED = 20260926
@@ -125,7 +126,8 @@ async def _lesson(plan_version_id: str, folder: Path, condition: Condition) -> J
 
 
 async def main(label: str, resume: str | None, frozen: str, condition: Condition) -> None:
-    plan_version_ids = json.loads((HERE / frozen).read_text())["plan_version_ids"]
+    lesson_set = working_input(HERE / frozen, f"inputs/lesson_note_engine/{frozen}")
+    plan_version_ids = json.loads(lesson_set.read_text())["plan_version_ids"]
     run_label, folder = open_run(HERE / "runs", stem=label, resume=resume)
     lessons = []
     try:
@@ -192,7 +194,12 @@ if __name__ == "__main__":
     condition = Condition(
         earlier=HERE / "runs" / arguments.current_from if arguments.current_from else None,
         candidate=(
-            json.loads((HERE / arguments.candidate).read_text(encoding="utf-8"))
+            json.loads(
+                working_input(
+                    HERE / arguments.candidate,
+                    f"inputs/lesson_note_engine/{arguments.candidate}",
+                ).read_text(encoding="utf-8")
+            )
             if arguments.candidate
             else None
         ),
