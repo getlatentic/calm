@@ -9,7 +9,7 @@ The run folders of `h1_condition_eval`, one for each run, and the reports on the
 - `--resume <folder>` is the only way that a run writes into a folder that exists.
 - The code finds a run at `RUNS_DIR / <folder>` ([`config.py`](../config.py)).
 - `metrics.py` scores every `*/run.json` on disk, and the dataset export took every file that git held here at the study tag.
-- DVC versions each folder, and its `<folder>.dvc` pointer is in the private working-records dataset ([Runs](../../README.md#runs)).
+- Git ignores each folder; the kept ones are in the private working-records dataset ([Runs](../../README.md#runs)).
 - `c0c3-prism-objective`, the study's Part 1 run, and the reports in this folder come from the Hub with the other fetched inputs ([Fetched inputs](../../README.md#fetched-inputs)), because the tests read it.
 
 ## A label is not a draw
@@ -36,7 +36,7 @@ The packets of `c0c3-worksheet` match those of `…T1538`.
     └── RATING-RESULTS.md
 ```
 
-Git and DVC both ignore these paths, so they stay on the local machine:
+Git ignores these paths, and the working records do not keep them, so they stay on the local machine:
 
 | Path | Why |
 | --- | --- |

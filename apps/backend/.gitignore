@@ -32,12 +32,12 @@ var/opencode-cache/
 # mutmut's working copy: a whole mutated tree of app/ and tests/ plus its stats,
 # ~14 MB, rewritten from scratch on every run.
 mutants/
-# H2 personalisation runs are anonymised experiment data and part of the record,
-# versioned by DVC (experiments/README.md). A run.json carries pseudonymous student-NN
-# ids, the derived learner state (band, mastery count, the misconception reading) and the
-# generated packs. It carries no name, no school, and no verbatim pupil working — that
-# stays in the Dataset repo, which has no remote. Check a new run against those five
-# before `dvc add`.
+# H2 personalisation runs are anonymised experiment data and part of the record, kept in
+# the private working-records dataset (experiments/README.md). A run.json carries
+# pseudonymous student-NN ids, the derived learner state (band, mastery count, the
+# misconception reading) and the generated packs. It carries no name, no school, and no
+# verbatim pupil working — that stays in the Dataset repo, which has no remote. Check a new
+# run against those five before keeping it.
 
 # Every build writes its own timestamped folder so a rebuild never overwrites one that
 # has been sent to a rater. They are regenerable from the code and the runs, and the
