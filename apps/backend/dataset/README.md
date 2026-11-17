@@ -29,4 +29,4 @@ The seed corpus is all the app needs. The study import (`scripts/seed_msc_study.
 | --- | --- | --- |
 | The working records: research notes, development runs, bake-offs, submissions | the private `ng-jss1-math-working-records` dataset on the Hub | Copy a file back by hand. A harness that needs one stops and names it ([`working_records.py`](../experiments/working_records.py)). |
 | The export sources: the private study record, transcripts and workbooks that the four datasets are built from | the researcher's thesis folder | Only `experiments/dataset_export` reads them ([`thesis_folder.py`](../experiments/thesis_folder.py)). |
-| The raw source PDFs | `dataset/raw/`, on the researcher's machine | They are copyrighted. Nothing at deploy or in the tests reads them. |
+| The raw source documents that the curriculum and scheme-of-work data were converted from | `raw/` of the private working-records dataset | Copy them to `dataset/raw/` by hand. They are copyrighted. Nothing at deploy or in the tests reads them. |

@@ -1,5 +1,5 @@
 # The datasets are fetched, not committed (dataset/README.md): only the lock and the README
-# are tracked. The raw source PDFs in dataset/raw/ are copyrighted and stay on the machine.
+# are tracked. The raw source documents in dataset/raw/ are copyrighted and kept in the working records.
 dataset/*
 !dataset/datasets.lock.json
 !dataset/README.md
