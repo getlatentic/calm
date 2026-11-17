@@ -13,12 +13,16 @@ FETCHED = (
     EXPERIMENTS / "p1_prompt_eval/eval_set.json",
     EXPERIMENTS / "human_rating/mapping/h1.xlsx",
     EXPERIMENTS / "human_rating/mapping/h2.xlsx",
+    EXPERIMENTS / "h1_condition_eval/runs/c0c3-prism-objective/run.json",
+    EXPERIMENTS / "h2_personalisation_eval/runs/h2-deepseek-clean/run.json",
 )
 FETCH = (
     "PYTHONPATH=. uv run python scripts/fetch_datasets.py "
     "--lock dataset/experiment-datasets.lock.json"
 )
-REASON = f"the lesson plans, eval sets and allocation workbooks are not fetched; run {FETCH}"
+REASON = (
+    f"the lesson plans, eval sets, allocation workbooks and study runs are not fetched; run {FETCH}"
+)
 
 #: Marks one test that reads fetched data.
 requires_fetched_inputs = pytest.mark.skipif(
