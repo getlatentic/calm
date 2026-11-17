@@ -280,7 +280,11 @@ def build(folder: Path, out: Path, run: str = export.RUN) -> Path:
     scripts.mkdir(exist_ok=True)
     for name in ("export.py", "validation.py", "handoff.py"):
         shutil.copy(here / name, scripts / name)
-    shutil.copytree(here / "analysis_as_run", repro / "analysis_as_run", dirs_exist_ok=True)
+    shutil.copytree(
+        working_input(here / "analysis_as_run", "analysis/human_rating/analysis_as_run"),
+        repro / "analysis_as_run",
+        dirs_exist_ok=True,
+    )
     (repro / "requirements.txt").write_text(_versions(), encoding="utf-8")
 
     exports = out / "source_exports"

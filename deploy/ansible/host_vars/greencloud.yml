@@ -7,7 +7,7 @@
 #
 # Production deploys a release tag only: -e release_tag=vYYYY.MM.DD.
 # Secrets (db_password, bedrock_mantle_api_key, hf_token,
-# cors_allowed_origins) are in greencloud.vault.yml (gitignored), which the
+# cors_allowed_origins) and certbot_email are in greencloud.vault.yml (gitignored), which the
 # play loads for this host.
 
 app_user: www-data # run as the web user (limits blast radius), like the other apps
@@ -20,8 +20,7 @@ backend_port: 8010 # :8000 is taken by review-recommender-agent
 
 server_name: lpcg-api.tosinamuda.com
 api_public_port: 443 # clean public URL + survives school firewalls
-enable_tls: true # certbot --webroot; works through the Cloudflare proxy
-certbot_email: 2178492+tosinamuda@users.noreply.github.com
+enable_tls: true # certbot --webroot; works through the Cloudflare proxy; certbot_email is in the vault
 
 db_name: lpcg
 db_user: lpcg

@@ -110,4 +110,5 @@ experiments/p1_prompt_eval/judgements/
 experiments/strategy_bakeoff/eval_set.json
 experiments/human_rating/ratings/
 experiments/human_rating/reported_results.csv
+experiments/human_rating/analysis_as_run/
 experiments/submissions/

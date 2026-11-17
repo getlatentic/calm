@@ -95,10 +95,6 @@ markers = [
 line-length = 100
 src = ["src", "."]
 target-version = "py310"
-# The analyses that produced the reported Part 2 estimates, kept byte-for-byte so a
-# reader can reproduce a retracted number and see why it was retracted. Formatting them
-# would make the record disagree with what was actually run.
-extend-exclude = ["experiments/human_rating/analysis_as_run"]
 
 [tool.ruff.lint]
 select = [

@@ -34,6 +34,7 @@ from experiments.h1_condition_eval.lesson_delivery import conditions_reaching, m
 from experiments.h1_condition_eval.lesson_document import LessonError, load
 from experiments.h1_condition_eval.lesson_plan_projection import plan
 from tests.fetched_data import skip_module_without_fetched_inputs
+from tests.thesis_data import requires_thesis_folder
 
 skip_module_without_fetched_inputs()
 
@@ -486,6 +487,7 @@ def test_freezing_from_the_documents_feeds_every_condition_the_same_request():
     assert regioned > 0
 
 
+@requires_thesis_folder
 def test_freezing_from_the_documents_does_not_disarm_the_additions_guard():
     """The trap this switch sets, and the thing that stops it.
 

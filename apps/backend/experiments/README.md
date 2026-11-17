@@ -32,9 +32,19 @@ cd apps/backend && PYTHONPATH=. uv run python scripts/fetch_datasets.py --experi
 
 The command keeps each dataset in `dataset/hub/<name>/` as the Hub lays it out, and downloads only the files missing there or unlike their recorded SHA-256. The study import (`scripts/seed_msc_study.py`) reads that copy. The command then copies `h1_condition_eval/lessons/`, `notes-clean/`, `frozen/`, `eval_set.json`, `student_work.json`, `note_headings.json`, `selection_set.json`, `p1_prompt_eval/eval_set.json`, `human_rating/delivered/*.docx`, `human_rating/mapping/`, `h1_condition_eval/wire/`, the two study runs and the run reports in `h1_condition_eval/runs/`, except where an identical copy is already there. Git ignores them. The tests that read them skip when they are absent.
 
+## The thesis folder
+
+The dataset export and the tools that read the private originals find them in the researcher's thesis folder: the study record, the transcripts, the report workbook and the dissertation's cross-references. Set its location once per machine, as one line in `~/.config/lpcg/thesis-folder`:
+
+```bash
+mkdir -p ~/.config/lpcg && echo "<path to the thesis folder>" > ~/.config/lpcg/thesis-folder
+```
+
+A tool that needs the folder stops and says so when the setting is missing ([`thesis_folder.py`](thesis_folder.py)). The app, the seed and the fetch do not read it, and the five tests that read the private originals skip without it.
+
 ## Working records
 
-The research notes, the harness bake-offs, the development runs' reports, the P1 prompt comparisons, the early ratings snapshot, the kept run folders and the two workshop submissions are not in git. They are in the private `ng-jss1-math-working-records` dataset on the Hub, which no lock fetches. So are the inputs of three development harnesses: the lesson sets of `lesson_note_engine`, the eval set of `strategy_bakeoff`, and `human_rating/reported_results.csv` for the handoff. Each harness stops and names the file to copy back when it is missing ([`working_records.py`](working_records.py)). The scripts that write the notes and reports still write them here, and git ignores them.
+The research notes, the harness bake-offs, the development runs' reports, the P1 prompt comparisons, the early ratings snapshot, the kept run folders and the two workshop submissions are not in git. They are in the private `ng-jss1-math-working-records` dataset on the Hub, which no lock fetches. So are the inputs of three development harnesses: the lesson sets of `lesson_note_engine`, the eval set of `strategy_bakeoff`, and `human_rating/reported_results.csv` and `human_rating/analysis_as_run/` for the handoff. Each harness stops and names the file to copy back when it is missing ([`working_records.py`](working_records.py)). The scripts that write the notes and reports still write them here, and git ignores them.
 
 ## Runs
 

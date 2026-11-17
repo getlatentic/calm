@@ -14,6 +14,8 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from experiments.thesis_folder import thesis_folder
+
 from .build import Release, collect, write
 from .cards import missing_tables, write_cards
 from .indexes import indexed
@@ -21,8 +23,8 @@ from .sources import datasets
 from .upload import upload
 from .verify import Report, against, verify
 
-#: Beside the private study record, under the one study-data folder.
-DEFAULT_OUT = Path.home() / "Documents/Unilag/Masters/Thesis/Dataset/public"
+#: Beside the private study record, under the one study-data folder of the thesis folder.
+PUBLIC_FOLDER = "Dataset/public"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -30,9 +32,10 @@ def main(argv: list[str] | None = None) -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("command", choices=("build", "verify", "upload"))
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--out", type=Path, help=f"default: <thesis folder>/{PUBLIC_FOLDER}")
     parser.add_argument("--replace", action="store_true")
     args = parser.parse_args(argv)
+    args.out = args.out or thesis_folder() / PUBLIC_FOLDER
 
     collected = [collect(dataset) for dataset in datasets()]
     releases = [indexed(release) for release in collected]

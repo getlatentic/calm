@@ -15,6 +15,8 @@ from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path
 
+from experiments.thesis_folder import thesis_folder
+
 
 @dataclass(frozen=True)
 class Repository:
@@ -22,9 +24,20 @@ class Repository:
     root: Path
 
 
-STUDY = Repository(
-    "thesis-dataset", Path.home() / "Documents/Unilag/Masters/Thesis/Dataset/private/study-record"
-)
+#: The private study record, a git repository inside the thesis folder.
+STUDY_RECORD_FOLDER = "Dataset/private/study-record"
+
+
+def study_record() -> Repository:
+    return Repository("thesis-dataset", thesis_folder() / STUDY_RECORD_FOLDER)
+
+
+CURRICULUM = "ng-jss1-math-curriculum"
+TEXTBOOK_LINKAGE = "ng-jss1-math-textbook-linkage"
+LESSON_PLANS = "ng-jss1-math-lesson-plans"
+ALIGNMENT_RATINGS = "ng-jss1-math-alignment-ratings"
+#: The four datasets, in the order they are built.
+DATASET_NAMES = (CURRICULUM, TEXTBOOK_LINKAGE, LESSON_PLANS, ALIGNMENT_RATINGS)
 
 #: The files the code repository committed for release, as ``sources/<dataset>/<landing>``.
 SOURCES = "sources"
@@ -62,15 +75,12 @@ class Dataset:
 
 
 def datasets() -> tuple[Dataset, ...]:
-    study = partial(Source, STUDY, "HEAD")
+    study = partial(Source, study_record(), "HEAD")
 
     def held(dataset: str, *landings: str) -> tuple[Source, ...]:
         return tuple(study(f"{SOURCES}/{dataset}/{lands}", lands) for lands in landings)
 
-    curriculum = "ng-jss1-math-curriculum"
-    linkage = "ng-jss1-math-textbook-linkage"
-    plans = "ng-jss1-math-lesson-plans"
-    ratings = "ng-jss1-math-alignment-ratings"
+    curriculum, linkage, plans, ratings = DATASET_NAMES
     return (
         Dataset(curriculum, held(curriculum, "curriculum", "scheme-of-work")),
         Dataset(linkage, held(linkage, "textbook", "linkage")),
