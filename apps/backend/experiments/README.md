@@ -31,7 +31,7 @@ export HF_TOKEN=...   # a read token with access to the dataset
 cd apps/backend && PYTHONPATH=. uv run python scripts/fetch_datasets.py --lock dataset/experiment-datasets.lock.json
 ```
 
-The command checks every file against its SHA-256 and writes `h1_condition_eval/lessons/`, `notes-clean/`, `frozen/`, `eval_set.json`, `student_work.json`, `note_headings.json`, `selection_set.json`, `p1_prompt_eval/eval_set.json`, `human_rating/mapping/` and `h1_condition_eval/wire/`. Git ignores them. The tests that read them skip when they are absent.
+The command checks every file against its SHA-256 and writes `h1_condition_eval/lessons/`, `notes-clean/`, `frozen/`, `eval_set.json`, `student_work.json`, `note_headings.json`, `selection_set.json`, `p1_prompt_eval/eval_set.json`, `human_rating/mapping/`, `h1_condition_eval/wire/`, the two study runs and the run reports in `h1_condition_eval/runs/`. Git ignores them. The tests that read them skip when they are absent.
 
 ## Runs
 
@@ -39,7 +39,7 @@ The command checks every file against its SHA-256 and writes `h1_condition_eval/
 - `--resume <folder>` continues an interrupted run in its folder.
 - DVC versions the run folders of `h1_condition_eval`, `h2_personalisation_eval` and `p1_prompt_eval`, and `runs/.gitignore` keeps them out of git.
 - Git holds one `<folder>.dvc` pointer for each run, which names the exact files in the DVC remote.
-- Two study runs stay in git, because the tests and the dataset export read them:
+- Two study runs come from the Hub with the fetched inputs, because the tests read them:
   `h1_condition_eval/runs/c0c3-prism-objective` and `h2_personalisation_eval/runs/h2-deepseek-clean`.
 
 ### Set up a checkout

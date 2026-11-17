@@ -8,9 +8,9 @@ The run folders of `h1_condition_eval`, one for each run, and the reports on the
 - A new run writes `<label>-<UTC start>`, for example `pre-20260925T183005Z` ([`run_folders.py`](../../run_folders.py)).
 - `--resume <folder>` is the only way that a run writes into a folder that exists.
 - The code finds a run at `RUNS_DIR / <folder>` ([`config.py`](../config.py)).
-- `metrics.py` scores every `*/run.json` on disk, and the dataset export takes every file that git holds here.
+- `metrics.py` scores every `*/run.json` on disk, and the dataset export took every file that git held here at the study tag.
 - DVC versions each folder, and git holds its `<folder>.dvc` pointer ([Runs](../../README.md#runs)).
-- `c0c3-prism-objective`, the study's Part 1 run, stays in git, because the tests and the dataset export read it.
+- `c0c3-prism-objective`, the study's Part 1 run, and the reports in this folder come from the Hub with the other fetched inputs ([Fetched inputs](../../README.md#fetched-inputs)), because the tests read it.
 
 ## A label is not a draw
 

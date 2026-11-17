@@ -19,6 +19,7 @@ from app.domains.artefacts.specifications.seed import seed_specification, seed_s
 from app.domains.artefacts.types.post_class_review_pack.application.request.artefact import (
     revision_pack_spec,
 )
+from tests.fetched_data import requires_fetched_inputs
 
 STUDY_FINGERPRINT = Path("experiments/h1_condition_eval/runs/c0c3-prism-objective/fingerprint.json")
 CLASS = frozenset({ArtefactScope.CLASS_LEVEL})
@@ -70,6 +71,7 @@ def test_the_plan_spec_asks_its_generator_what_the_study_s_plans_were_asked() ->
     assert digest == "eb8c3cec2264"
 
 
+@requires_fetched_inputs
 def test_the_seeded_pack_brief_is_the_one_the_evaluated_study_sent() -> None:
     """The study fingerprinted its brief; the seed must reproduce that digest exactly."""
     recorded = json.loads(STUDY_FINGERPRINT.read_text())["inputs"]["artefact_spec"]

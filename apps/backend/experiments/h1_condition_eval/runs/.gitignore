@@ -1,5 +1,11 @@
 # Run folders are versioned by DVC: each has its committed <label>.dvc pointer beside it.
 # See experiments/README.md, "Versioning runs".
 /*/
-# The study's Part 1 run stays in git: tests and the dataset export read it.
-!/c0c3-prism-objective/
+# The study's Part 1 run and its reports come from the alignment-ratings dataset on the Hub, through
+# dataset/experiment-datasets.lock.json.
+/DIAGNOSTIC-V4-RESULTS.md
+/FINAL-ANALYSIS*.md
+/HTML-INSTRUCTION-RESULTS.md
+/LADDER-c0c3-deepseek-native.md
+/MANIFEST.json
+/MANIFEST.md

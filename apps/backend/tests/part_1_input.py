@@ -18,6 +18,10 @@ from app.domains.experiments.review_pack_study.conditions.variants import profil
 from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.note_editorial import clean_plan
+from tests.fetched_data import skip_module_without_fetched_inputs
+
+# Importing this module reads Part 1's run, so a test module that imports it skips with it.
+skip_module_without_fetched_inputs()
 
 #: Where the published datasets are on a machine that has fetched them.
 RELEASE = Path(
