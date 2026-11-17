@@ -61,7 +61,8 @@ issued, 51 returned with comparisons, **199 comparisons**.
 | path | what it holds |
 | --- | --- |
 | `inputs/eval_set.json` | the six lesson plans as frozen for Part 1, each with its digest |
-| `inputs/frozen/` | a superseded version of one plan, kept so that runs made before its correction still resolve, with a README saying what changed |
+| `inputs/frozen/` | the superseded versions of the plans, kept so that runs made before a correction still resolve, with a README saying what changed |
+| `inputs/p1/eval_set.json` | the 15 cases that prompt versions of the personalisation step are compared on, frozen from the development database; the learners are the app's fictitious sample class |
 | `runs/h1/` | all 105 Part 1 run directories; `MANIFEST.md` says which is reported and what the rest record, and `README.md` explains why three share one label |
 | `runs/h1-wire/` | the request sent to the generator under each context version, and what changed between versions |
 | `runs/h2/` | the Part 2 runs: `h2-deepseek-clean`, which is reported, and two development runs |

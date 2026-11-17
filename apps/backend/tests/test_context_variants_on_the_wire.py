@@ -23,6 +23,9 @@ from app.domains.experiments.review_pack_study.conditions.variants import (
 from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.wire import NOT_ON_THE_WIRE, WireRequest, compare, render_arm
+from tests.fetched_data import skip_module_without_fetched_inputs
+
+skip_module_without_fetched_inputs()
 
 CASES = json.loads(EVAL_SET_PATH.read_text())["cases"]
 PLANS = {c["lesson"]: SessionPlanView.model_validate(c["plan"]) for c in CASES}

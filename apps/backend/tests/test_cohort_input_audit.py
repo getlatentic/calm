@@ -20,6 +20,9 @@ from scripts.prompt_snapshots.cohort_audit import (
     frozen_lessons,
     report,
 )
+from tests.fetched_data import skip_module_without_fetched_inputs
+
+skip_module_without_fetched_inputs()
 
 AUDITS = {(a.lesson, a.condition): a for a in audit()}
 LESSONS = sorted({lesson for lesson, _ in AUDITS})

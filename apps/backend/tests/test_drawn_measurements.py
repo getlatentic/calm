@@ -18,6 +18,9 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.sour
     drawn_labels,
 )
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
+from tests.fetched_data import skip_module_without_fetched_inputs
+
+skip_module_without_fetched_inputs()
 
 CASES = {c["lesson"]: c for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
 

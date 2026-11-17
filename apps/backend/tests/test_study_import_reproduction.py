@@ -28,7 +28,10 @@ from experiments.study_import.dataset import (
     ReleasedStudy,
     StudyLesson,
 )
+from tests.fetched_data import skip_module_without_fetched_inputs
 from tests.part_1_input import CONDITIONS, PART_1, RELEASE, RUN, part_1_inputs, part_1_request
+
+skip_module_without_fetched_inputs()
 
 
 def _provenance(root: Path) -> None:

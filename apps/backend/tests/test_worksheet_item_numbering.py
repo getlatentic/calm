@@ -20,6 +20,7 @@ from app.domains.evaluation.application.worksheet_html.lesson_plan_renderer impo
     render_lesson_plan_html,
 )
 from app.shared.item_numbering import under_supplied_number
+from tests.fetched_data import requires_fetched_inputs
 from tests.worksheet_pdf_support import worksheet_text
 
 
@@ -306,6 +307,7 @@ def test_an_answer_keeps_the_labels_its_question_used() -> None:
     assert "a. Draw line PQ." in _numbered_here(steps, like="Construct a 60 degree angle.")
 
 
+@requires_fetched_inputs
 def test_the_reference_sheet_shows_a_figure_as_a_reference_not_as_tikz() -> None:
     r"""The half of the packet that is her plan, which no treatment reached.
 

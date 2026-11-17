@@ -34,6 +34,7 @@ from experiments.human_rating import (
     sources,
 )
 from experiments.human_rating.instructions import general_instructions_markdown
+from tests.fetched_data import requires_fetched_inputs
 
 #: The personalisation runs are in the repository; the learner evidence they are read
 #: against is not, so anything that needs a whole set still skips off this machine.
@@ -75,6 +76,7 @@ def test_the_instrument_is_three_by_five_and_says_nothing_it_must_not():
         render.leak_scan(general_instructions_markdown(number))
 
 
+@requires_fetched_inputs
 def test_h1_allocation_matches_the_workbooks_own_checks():
     rows = mapping.load_h1()
     checks = mapping.expected_checks(mapping.H1_WORKBOOK)
@@ -91,6 +93,7 @@ def test_h1_allocation_matches_the_workbooks_own_checks():
         assert len({r.rater for r in rows if r.internal_id.startswith(internal)}) == 2
 
 
+@requires_fetched_inputs
 def test_h2_allocation_is_paired_counterbalanced_and_complete():
     rows = mapping.load_h2()
     checks = mapping.expected_checks(mapping.H2_WORKBOOK)
@@ -110,6 +113,7 @@ def test_h2_allocation_is_paired_counterbalanced_and_complete():
         assert {r.a_id, r.b_id} == {f"{r.external_id}-a", f"{r.external_id}-b"}
 
 
+@requires_fetched_inputs
 def test_an_h1_set_reads_and_scores_each_objective_and_says_nothing_identifying():
     run = sources.H1Run("c0c3-prism-objective")
     plans = sources.plans()
@@ -232,6 +236,7 @@ def test_the_leak_scan_refuses_every_class_of_identifier(tmp_path: Path):
     not inspect.SOFFICE.exists() or not shutil.which("pdftotext"),
     reason="LibreOffice and poppler are developer tools",
 )
+@requires_fetched_inputs
 def test_a_set_reads_as_pages_a_rater_can_follow(tmp_path: Path):
     """The structure lives on the page, so it is checked on the page."""
     run = sources.H1Run("c0c3-prism-objective")
@@ -258,6 +263,7 @@ def test_a_set_reads_as_pages_a_rater_can_follow(tmp_path: Path):
 @pytest.mark.skipif(
     not (H2_RUNS / H2_RUN / "run.json").exists(), reason="learner data is machine-local"
 )
+@requires_fetched_inputs
 def test_an_h2_set_rates_only_objectives_with_evidence_and_hides_the_learner():
     from experiments.human_rating import h2_document
 
@@ -324,6 +330,7 @@ def test_a_comparison_sets_the_two_materials_row_for_row():
 @pytest.mark.skipif(
     not (H2_RUNS / H2_RUN / "run.json").exists(), reason="learner data is machine-local"
 )
+@requires_fetched_inputs
 def test_a_comparative_set_pairs_the_materials_and_turns_the_page_sideways():
     from experiments.human_rating import h2_comparative
 
@@ -439,6 +446,7 @@ def test_a_comparative_response_is_the_column_not_the_tick_the_rater_typed():
     assert export._score("About the same", "P0", "P1") == ("neither", 0)
 
 
+@requires_fetched_inputs
 def test_the_export_carries_every_assigned_cell_and_scores_no_silence_as_a_tie():
     """Zero is a rater calling the two equal. A cell nobody answered is not a zero."""
     rows = export.ratings_long(DELIVERED, sources.plans())
@@ -450,6 +458,7 @@ def test_the_export_carries_every_assigned_cell_and_scores_no_silence_as_a_tie()
     assert all(r["score_used"] != "" and r["response_raw"] != "" for r in answered)
 
 
+@requires_fetched_inputs
 def test_both_copies_of_a_case_share_a_panel_id_though_they_swap_a_and_b():
     """The join key has to survive the blinding, or two ratings look like two targets.
 

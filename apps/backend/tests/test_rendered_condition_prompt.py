@@ -39,6 +39,9 @@ from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
 from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
+from tests.fetched_data import skip_module_without_fetched_inputs
+
+skip_module_without_fetched_inputs()
 
 CASES = json.loads(EVAL_SET_PATH.read_text())["cases"]
 LESSONS = [case["lesson"] for case in CASES]

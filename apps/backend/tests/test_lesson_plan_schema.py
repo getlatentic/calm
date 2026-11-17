@@ -12,6 +12,9 @@ from app.domains.artefacts.types.lesson_plan.domain.schema import schema_issues
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import StepActivity
 from app.domains.artefacts.types.lesson_plan.drafting.validation import validate_session_plan
 from app.shared.json_types import JsonObject
+from tests.fetched_data import skip_module_without_fetched_inputs
+
+skip_module_without_fetched_inputs()
 
 EVAL_SET = Path("experiments/h1_condition_eval/eval_set.json")
 #: A step's lesson note: the teacher's content for teaching it, a record of its own. The
