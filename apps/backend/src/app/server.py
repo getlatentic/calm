@@ -1,4 +1,4 @@
-"""The HTTP application: its routes, the frontend's origins, static files, and error mapping."""
+"""The HTTP application: its routes, the frontend's origins, and error mapping."""
 
 from __future__ import annotations
 
@@ -11,9 +11,7 @@ import app.db.metadata  # noqa: F401  # isort: skip
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 
-from app.config import STATIC_DIR
 from app.cors import build_cors_origin_regex
 from app.domains.content.infrastructure.wiring import build_content_mcp_server
 from app.domains.content_engine.mcp.server import http_route
@@ -29,7 +27,6 @@ def create_app() -> FastAPI:
     configure_dspy()
     app = FastAPI(title="Backend API", version="0.1.0", lifespan=lifespan)
     _allow_the_frontend(app)
-    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     app.add_exception_handler(ConcludedLessonError, _concluded_lesson)
     app.include_router(api_router)
     _serve_the_content_engine(app)

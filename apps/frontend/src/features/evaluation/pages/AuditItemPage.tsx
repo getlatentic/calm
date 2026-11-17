@@ -2,7 +2,7 @@ import { Link } from "@/shared/router";
 import { useRouter } from "@/shared/router";
 
 import { Card } from "@/shared/components/ui/Card";
-import { localFigureSrc } from "@/shared/utils/figure-url";
+import { TextbookImage } from "@/shared/components/renderer/TextbookImage";
 
 import { AuditMarkdown } from "../components/AuditMarkdown";
 import { AuditRatingForm } from "../components/AuditRatingForm";
@@ -81,19 +81,10 @@ export function AuditItemPage({ auditItemId }: { auditItemId: string }) {
               />
               {detail.figure_url ? (
                 <figure className="mt-2 flex flex-col items-center rounded-md border border-[color:var(--line)] bg-[color:var(--surface-sunken)] p-3">
-                  <img
-                    src={localFigureSrc(detail.figure_url)}
+                  <TextbookImage
+                    src={detail.figure_url}
                     alt={detail.figure_caption ?? "Cited textbook figure"}
                     className="max-h-64 rounded"
-                    onError={(event) => {
-                      // Local cache miss → fall back to the original remote URL
-                      // (guarded against an infinite loop if the original is the
-                      // same as the cache-rewritten src).
-                      const image = event.currentTarget;
-                      if (detail.figure_url && image.src !== detail.figure_url) {
-                        image.src = detail.figure_url;
-                      }
-                    }}
                   />
                   {detail.figure_caption ? (
                     <figcaption className="mt-2 text-xs italic text-[color:var(--muted)]">

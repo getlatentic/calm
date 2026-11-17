@@ -11,8 +11,8 @@
     },
     {
       "repo": "tosinamuda/ng-jss1-math-textbook-linkage",
-      "revision": "8b6f4f6d3e8f1e79cd8c885198728f77d7e6a991",
-      "provenance_sha256": "b55b2198b32bc8e7c6a091e663d2bbbc8a8acfde21397fdb4f7f54b18e38a5a9",
+      "revision": "ecd1bb8e5498d70a1fe5d609cf13985b05ffe136",
+      "provenance_sha256": "37bd6760e78e5633a16930b54908c884d727cf9f1ad668b5770610cead48fdb1",
       "places": {
         "textbook": "dataset/processed/textbook",
         "linkage": "dataset/processed/ao_textbook_linkage/manual"

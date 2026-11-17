@@ -35,8 +35,8 @@ def _audit_detail() -> dict[str, object]:
                 "source_excerpt": (
                     "A multiple of a number is the product of that number and a whole number."
                 ),
-                # Cited record is a VisualBlock — pack pulls the cached PNG
-                # from app/static/figures/ via _resolve_figure_src.
+                # The cited record is a VisualBlock: the pack reads its fetched PNG
+                # through _resolve_figure_src.
                 "figure_url": ("https://electricbookworks.github.io/figures/ebw-jss1-01-001.png"),
                 "figure_caption": "Common multiples laid out on a number line.",
                 "scope_boundary": "JSS1 · Week 3 · LCM of whole numbers",

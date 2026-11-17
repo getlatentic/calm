@@ -27,7 +27,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import cast
 
-from app.config import CONFIG, STATIC_DIR
+from app.config import CONFIG, TEXTBOOK_IMAGES_DIR
 from app.domains.evaluation.application.source_record_format import friendly_source_record_id
 from app.domains.evaluation.application.worksheet_html.renderer import (
     _jinja_environment,
@@ -41,15 +41,10 @@ from app.shared.native_libs import ensure_native_lib_path
 
 _TEMPLATE_NAME = "audit_pack.html.j2"
 
-# Local cache of bundled textbook figures (see ``app.server`` — the same dir is
-# mounted at ``/static/figures/`` for the SPA). Mirrors the frontend
-# ``localFigureSrc`` helper: when the URL host belongs to one of the bundled
-# textbook CDNs and the basename is cached on disk, rewrite to a ``file://`` URL
-# so WeasyPrint loads from disk instead of fetching over HTTPS (slow / fragile
-# in CI + offline). Non-matching URLs pass through; WeasyPrint's default URL
-# fetcher then handles them.
+# A textbook image URL is read from the fetched copy, as the frontend's ``localFigureSrc``
+# does, so WeasyPrint loads it from disk instead of over HTTPS. Other URLs pass through to
+# WeasyPrint's own fetcher.
 _TEXTBOOK_CDN_HOSTS = re.compile(r"electricbookworks\.github\.io|siyavula")
-_FIGURE_CACHE_DIR = STATIC_DIR / "figures"
 
 
 def render_source_audit_pack_html_pdf(detail: Mapping[str, object]) -> bytes:
@@ -137,23 +132,17 @@ def _item(index: int, item: Mapping[str, object]) -> dict[str, object]:
 
 
 def _resolve_figure_src(url: str) -> str:
-    """Rewrite a bundled-textbook CDN URL to the local on-disk cache when present.
+    """A textbook image URL as a ``file://`` URL to its fetched copy; any other URL unchanged.
 
-    Mirrors the frontend ``localFigureSrc`` (``src/shared/components/renderer/
-    VisualBlock.tsx``): if the URL host belongs to one of the bundled textbook
-    CDNs (electricbookworks / siyavula) and the basename exists under
-    ``app/static/figures/``, return a ``file://`` URL pointing at the
-    cached file so WeasyPrint can load it from disk (fast, offline-safe). All
-    other URLs pass through unchanged and WeasyPrint's default URL fetcher
-    handles them. Falls back to the original URL on any path-shaped surprise so
-    we never substitute a broken local path.
+    The original URL is kept when the copy is missing, so a missing file never becomes a
+    broken local path.
     """
     if not _TEXTBOOK_CDN_HOSTS.search(url):
         return url
     basename = url.rsplit("/", 1)[-1].split("?", 1)[0]
     if not basename:
         return url
-    candidate = _FIGURE_CACHE_DIR / basename
+    candidate = TEXTBOOK_IMAGES_DIR / basename
     if not candidate.is_file():
         return url
     return candidate.as_uri()

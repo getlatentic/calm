@@ -1,13 +1,13 @@
 import { API_BASE_URL } from "@/shared/api/client";
 
+const TEXTBOOK_IMAGE_HOSTS = /electricbookworks\.github\.io|siyavula/;
+
 /**
- * Rewrite a remote textbook figure URL to the backend's local cache
- * (`/static/figures/<file>`) so rendering does not depend on the external textbook CDN.
- * Non-textbook URLs pass through unchanged; the caller should add an `onError`
- * fallback to the original URL in case the local cache is missing the file.
+ * A textbook image URL as the API's copy of it (`/textbook-images/<file>`), which the fetch
+ * brings with the textbook. Any other URL is returned unchanged.
  */
 export function localFigureSrc(url: string): string {
-  if (!/electricbookworks\.github\.io|siyavula/.test(url)) return url;
-  const filename = url.split("/").pop();
-  return filename ? `${API_BASE_URL}/static/figures/${filename}` : url;
+  if (!TEXTBOOK_IMAGE_HOSTS.test(url)) return url;
+  const filename = url.split("/").pop()?.split("?")[0];
+  return filename ? `${API_BASE_URL}/textbook-images/${filename}` : url;
 }

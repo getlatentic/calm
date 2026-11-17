@@ -52,9 +52,9 @@ class _NoEnvSettings(BaseSettings):
 #: ``apps/backend``: the backend's local, untracked working data lives under it.
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 
-#: Files the API serves at /static: local copies of the textbook's figures. The frontend
-#: points each figure at its copy under /static/figures/, and at the original URL for the rest.
-STATIC_DIR = Path(__file__).resolve().parent / "static"
+#: The textbook's images, fetched with the textbook (dataset/README.md). The API serves them at
+#: /textbook-images/, and the frontend and the audit PDF point each textbook image URL there.
+TEXTBOOK_IMAGES_DIR = BACKEND_DIR / "dataset/processed/textbook/images"
 
 
 class LessonPlanConfig(BaseModel):
