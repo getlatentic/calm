@@ -5,6 +5,9 @@ from __future__ import annotations
 import json
 from collections.abc import Mapping
 
+from app.domains.content_engine.rules.draft_sections import step_parts
+from app.shared.json_objects import is_json_object
+
 from ..text_checks import (
     FALSE_SIZE_RULE_FIX,
     SECOND_THOUGHT_FIX,
@@ -19,7 +22,7 @@ from .config import MIN_EXPLANATION_CHARS, MIN_PRACTICE_QUESTIONS, MIN_WORKED_EX
 
 def _items(part: dict[str, object], name: str) -> list[dict[str, object]]:
     value = part.get(name)
-    return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
+    return [item for item in value if is_json_object(item)] if isinstance(value, list) else []
 
 
 def section_faults(part: dict[str, object]) -> list[str]:
@@ -57,11 +60,6 @@ def section_faults(part: dict[str, object]) -> list[str]:
 
 def review(payload: Mapping[str, object]) -> list[str]:
     """One line for each fault of each section of the draft a payload holds."""
-    draft = payload.get("draft")
-    sections = draft.get("sections") if isinstance(draft, dict) else None
     return [
-        f"{section['unit_id']}: {fault}"
-        for section in (sections if isinstance(sections, list) else [])
-        if isinstance(section, dict) and isinstance(section.get("part"), dict)
-        for fault in section_faults(section["part"])
+        f"{step}: {fault}" for step, part in step_parts(payload) for fault in section_faults(part)
     ]

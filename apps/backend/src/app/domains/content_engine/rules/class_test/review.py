@@ -6,6 +6,8 @@ import re
 from collections.abc import Mapping
 
 from app.domains.assessments.domain.item_checks import is_sound, says_what_it_asks
+from app.domains.content_engine.rules.draft_sections import step_parts
+from app.shared.json_objects import is_json_object
 
 from .config import LETTERS
 from .scale import reaches_scale
@@ -21,14 +23,14 @@ class Question:
         self.stem = str(raw.get("stem", "")).strip()
         self.options = (
             {letter: str(given.get(letter.lower(), "")) for letter in LETTERS}
-            if isinstance(given, dict)
+            if is_json_object(given)
             else {}
         )
         self.correct = str(raw.get("correct_option", "")).strip()
         self.codes: dict[str, str] = {}
         distractors = raw.get("distractors")
         for entry in distractors if isinstance(distractors, list) else []:
-            if isinstance(entry, dict):
+            if is_json_object(entry):
                 self.codes[str(entry.get("option"))] = str(
                     entry.get("misconception_code", "")
                 ).strip()
@@ -56,7 +58,7 @@ def question_faults(where: str, question: Question) -> list[str]:
 
 def _questions(part: dict[str, object]) -> list[dict[str, object]]:
     questions = part.get("questions")
-    return [q for q in questions if isinstance(q, dict)] if isinstance(questions, list) else []
+    return [q for q in questions if is_json_object(q)] if isinstance(questions, list) else []
 
 
 def _step_faults(step: str, part: dict[str, object], objective: str) -> list[str]:
@@ -78,15 +80,11 @@ def _step_faults(step: str, part: dict[str, object], objective: str) -> list[str
 
 def review(payload: Mapping[str, object]) -> list[str]:
     """The faults of the draft a payload holds; empty when the test passes."""
-    draft, source = payload.get("draft"), payload.get("source")
-    sections = draft.get("sections") if isinstance(draft, dict) else None
-    named = source.get("objectives_by_step") if isinstance(source, dict) else None
-    objectives = named if isinstance(named, dict) else {}
+    source = payload.get("source")
+    named = source.get("objectives_by_step") if is_json_object(source) else None
+    objectives = named if is_json_object(named) else {}
     return [
         fault
-        for section in (sections if isinstance(sections, list) else [])
-        if isinstance(section, dict) and isinstance(section.get("part"), dict)
-        for fault in _step_faults(
-            str(section["unit_id"]), section["part"], str(objectives.get(section["unit_id"], ""))
-        )
+        for step, part in step_parts(payload)
+        for fault in _step_faults(step, part, str(objectives.get(step, "")))
     ]

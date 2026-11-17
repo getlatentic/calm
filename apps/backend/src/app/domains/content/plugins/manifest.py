@@ -8,6 +8,7 @@ from pathlib import Path
 
 from app.domains.content.plugins.problems import Problem
 from app.domains.content.plugins.standard import breaks_the_standard
+from app.shared.json_objects import is_json_object
 
 MANIFEST = "plugin.json"
 #: The reverse-domain namespace under ``extensions`` that holds this app's own plugin data.
@@ -24,20 +25,25 @@ class PluginManifest:
     artefacts: tuple[str, ...]
 
 
+def _plugin_paths(value: object) -> list[str] | None:
+    """The paths of a non-empty list made only of ``./path`` strings; ``None`` for anything else."""
+    if not isinstance(value, list) or not value:
+        return None
+    named = [path for path in value if isinstance(path, str) and path.startswith("./")]
+    return named if len(named) == len(value) else None
+
+
 def _artefact_paths(folder: Path, ours: object) -> tuple[tuple[str, ...], list[Problem]]:
     """The artefact files the manifest's extension names, or what is wrong with the naming."""
     where = f"extensions.{NAMESPACE}"
-    fields = {str(key): value for key, value in ours.items()} if isinstance(ours, dict) else {}
+    fields = ours if is_json_object(ours) else {}
     paths = fields.get("artefacts")
     problems = [
         Problem(MANIFEST, f"{where}.{key} is not a field here")
         for key in sorted(set(fields) - {"artefacts"})
     ]
-    if (
-        not isinstance(paths, list)
-        or not paths
-        or not all(isinstance(path, str) and path.startswith("./") for path in paths)
-    ):
+    named = _plugin_paths(paths)
+    if named is None:
         problems.append(
             Problem(
                 MANIFEST, f"{where}.artefacts lists the artefact files, as ./path in the plugin"
@@ -45,15 +51,15 @@ def _artefact_paths(folder: Path, ours: object) -> tuple[tuple[str, ...], list[P
         )
         return (), problems
     outside = [
-        path for path in paths if not (folder / path).resolve().is_relative_to(folder.resolve())
+        path for path in named if not (folder / path).resolve().is_relative_to(folder.resolve())
     ]
     problems += [
         Problem(MANIFEST, f"{where}.artefacts stays inside the plugin: {path!r}")
         for path in outside
     ]
-    if len(set(paths)) != len(paths):
+    if len(set(named)) != len(named):
         problems.append(Problem(MANIFEST, f"{where}.artefacts lists a file once"))
-    return (() if problems else tuple(paths)), problems
+    return (() if problems else tuple(named)), problems
 
 
 def read_manifest(folder: Path) -> tuple[PluginManifest | None, list[Problem]]:

@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 
 from app.config import BACKEND_DIR
+from app.shared.json_objects import is_json_object
 
 SHIPPED_DIR = BACKEND_DIR / "plugins"
 
@@ -31,13 +32,17 @@ def _json(path: Path) -> object:
 def _names_in(folder: Path) -> list[str]:
     """What each artefact of the folder installs under: its ``name``, else the plugin's own."""
     manifest = _json(folder / "plugin.json")
-    if not isinstance(manifest, dict) or not isinstance(manifest.get("name"), str):
+    if not is_json_object(manifest):
         return []
-    ours = manifest.get("extensions", {}).get("com.tosinamuda.lpcg", {})
-    paths = ours.get("artefacts", []) if isinstance(ours, dict) else []
-    names = []
+    plugin = manifest.get("name")
+    if not isinstance(plugin, str):
+        return []
+    extensions = manifest.get("extensions")
+    ours = extensions.get("com.tosinamuda.lpcg") if is_json_object(extensions) else None
+    paths = ours.get("artefacts") if is_json_object(ours) else None
+    names: list[str] = []
     for path in paths if isinstance(paths, list) else []:
         artefact = _json(folder / str(path))
-        given = artefact.get("name") if isinstance(artefact, dict) else None
-        names.append(given if isinstance(given, str) else manifest["name"])
+        given = artefact.get("name") if is_json_object(artefact) else None
+        names.append(given if isinstance(given, str) else plugin)
     return names

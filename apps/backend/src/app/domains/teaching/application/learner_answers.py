@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.teaching.application.sequence_service import TeachingSequenceApplicationError
 from app.domains.teaching.infrastructure.study_results_repository import StudyResultsRepository
 from app.domains.teaching.schemas import LearnerAnswerResponse, LearnerAnswersResponse
+from app.shared.json_objects import is_json_object
 
 Source = Literal["answers", "marked_work", "missed_only", "none"]
 
@@ -84,19 +85,20 @@ def _from_results(results: dict[str, object], texts: dict[str, str]) -> LearnerA
                     misconception=_maybe(entry.get("misconception_code")),
                 )
                 for entry in marked
-                if isinstance(entry, dict)
+                if is_json_object(entry)
             ],
         )
     answers: list[LearnerAnswerResponse] = []
     objectives = results.get("objectives")
     for objective in objectives if isinstance(objectives, list) else []:
-        if not isinstance(objective, dict):
+        if not is_json_object(objective):
             continue
         text = texts.get(_text(objective.get("lesson_objective_id")), "")
-        for item in objective.get("evidence") or []:
-            if isinstance(item, dict):
+        evidence = objective.get("evidence")
+        for item in evidence if isinstance(evidence, list) else []:
+            if is_json_object(item):
                 raw = item.get("options")
-                options = {str(k): str(v) for k, v in raw.items()} if isinstance(raw, dict) else {}
+                options = {k: str(v) for k, v in raw.items()} if is_json_object(raw) else {}
                 answers.append(
                     LearnerAnswerResponse(
                         objective_text=text,
