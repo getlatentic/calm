@@ -48,11 +48,11 @@ The research notes, the harness bake-offs, the development runs' reports, the P1
 ### Set up a checkout
 
 The remote and the cache are per machine, in `.dvc/config.local` at the repository root.
-The remote is a folder in the private study data, which Google Drive syncs.
+The remote is a private folder, for example one that a cloud drive syncs.
 
 ```bash
 # From apps/backend
-uv run dvc remote add -d --local thesis "$HOME/Documents/Unilag/Masters/Thesis/Dataset/private/experiment-runs"
+uv run dvc remote add -d --local runs "<folder of the private DVC remote>"
 uv run dvc cache dir --local "$HOME/.cache/dvc/plan-to-tutor"   # one cache for every checkout and worktree
 uv run dvc status -q                                          # no output and exit 0: each run matches its pointer
 ```
