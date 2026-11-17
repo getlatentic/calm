@@ -21,7 +21,6 @@ import sys
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parents[1]
-PROJECT_ROOT = BASE_DIR.parents[1]
 if str(BASE_DIR) not in sys.path:
     sys.path.append(str(BASE_DIR))
 
@@ -38,7 +37,7 @@ def main() -> int:
     parser.add_argument(
         "--atomic-objectives",
         default=str(
-            PROJECT_ROOT
+            BASE_DIR
             / "dataset"
             / "processed"
             / "curriculum"
@@ -49,13 +48,7 @@ def main() -> int:
     parser.add_argument(
         "--records",
         default=str(
-            PROJECT_ROOT
-            / "dataset"
-            / "processed"
-            / "textbook"
-            / "jsonl"
-            / "linked"
-            / "records.jsonl"
+            BASE_DIR / "dataset" / "processed" / "textbook" / "jsonl" / "linked" / "records.jsonl"
         ),
     )
     args = parser.parse_args()

@@ -24,7 +24,7 @@ curriculum AOs ───┘   (curator, JSON)      (manual_linkage or       (rec
 
 - A curator writes the links. No model or embedding chooses them.
 - The seed script validates each file against the schema. It checks that every subtopic and record exists. It reports and skips a row that fails.
-- The source files are in `dataset/processed/ao_textbook_linkage/manual/`.
+- The source files are in `apps/backend/dataset/processed/ao_textbook_linkage/manual/`.
 
 ```
 AoTextbookLinkage          one per subtopic; status: mapped | needs_review | no_records; shared_foundation_record_ids
@@ -102,7 +102,7 @@ The drafter picks a grounding mode for each subtopic:
 | Linkage models | `apps/backend/src/app/domains/expert_content/models/ao_textbook_linkage.py` |
 | Textbook models | `apps/backend/src/app/domains/expert_content/models/textbook.py` |
 | Linkage seed | `apps/backend/scripts/seed_ao_textbook_linkage.py` |
-| Linkage source files | `dataset/processed/ao_textbook_linkage/manual/` |
+| Linkage source files | `apps/backend/dataset/processed/ao_textbook_linkage/manual/` |
 | Grounding mode and linked records | `apps/backend/src/app/domains/artefacts/types/lesson_plan/infrastructure/repository.py` |
 | Curated planning | `apps/backend/src/app/domains/artefacts/types/lesson_plan/drafting/application/precompute/curated_planning.py` |
 | Reference resolution | `apps/backend/src/app/domains/expert_content/application/excerpt_resolver.py` |

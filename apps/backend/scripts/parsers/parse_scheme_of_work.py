@@ -10,7 +10,7 @@ import json
 import re
 from pathlib import Path
 
-DATASET = Path(__file__).resolve().parents[4] / "dataset" / "processed"
+DATASET = Path(__file__).resolve().parents[2] / "dataset" / "processed"
 SOW_DIR = DATASET / "scheme-of-work"
 OUT_DIR = SOW_DIR
 

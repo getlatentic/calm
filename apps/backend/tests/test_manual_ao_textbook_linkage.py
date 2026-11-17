@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
 
+from app.config import BACKEND_DIR
 from app.domains.expert_content.application import (
     REVIEW_CATEGORY_DESCRIPTIONS,
     build_atomic_objective_rollup,
@@ -19,9 +19,8 @@ from app.domains.expert_content.application import (
     validate_manual_linkage_row,
 )
 
-REPO_ROOT = Path(__file__).resolve().parents[2].parent
 ATOMIC_OBJECTIVES_PATH = (
-    REPO_ROOT
+    BACKEND_DIR
     / "dataset"
     / "processed"
     / "curriculum"
@@ -29,10 +28,10 @@ ATOMIC_OBJECTIVES_PATH = (
     / "jss1-math_atomic_objectives_all_topics.jsonl"
 )
 TEXTBOOK_RECORDS_PATH = (
-    REPO_ROOT / "dataset" / "processed" / "textbook" / "jsonl" / "linked" / "records.jsonl"
+    BACKEND_DIR / "dataset" / "processed" / "textbook" / "jsonl" / "linked" / "records.jsonl"
 )
-PROMPT_TEMPLATE_PATH = REPO_ROOT / "apps/backend/scripts/manual_ao_textbook_linkage_prompt.md"
-MANUAL_LINKAGE_DIR = REPO_ROOT / "dataset" / "processed" / "ao_textbook_linkage" / "manual"
+PROMPT_TEMPLATE_PATH = BACKEND_DIR / "scripts/manual_ao_textbook_linkage_prompt.md"
+MANUAL_LINKAGE_DIR = BACKEND_DIR / "dataset" / "processed" / "ao_textbook_linkage" / "manual"
 MANIFEST_PATH = MANUAL_LINKAGE_DIR / "manifest.json"
 REVIEW_TRIAGE_PATH = MANUAL_LINKAGE_DIR / "review_triage.json"
 REVIEW_AUDIT_DIR = MANUAL_LINKAGE_DIR / "review_audit"
@@ -53,7 +52,7 @@ def _all_manual_linkage_payloads() -> list[dict[str, object]]:
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
     payloads: list[dict[str, object]] = []
     for entry in manifest.get("rows", []):
-        row_path = REPO_ROOT / entry["path"]
+        row_path = BACKEND_DIR / entry["path"]
         payloads.append(json.loads(row_path.read_text(encoding="utf-8")))
     return payloads
 
@@ -66,7 +65,7 @@ def _review_audit_subtopic_payloads() -> dict[str, dict[str, object]]:
     audit_manifest = _review_audit_manifest()
     payloads: dict[str, dict[str, object]] = {}
     for entry in audit_manifest["subtopics"]:
-        path = REPO_ROOT / entry["path"]
+        path = BACKEND_DIR / entry["path"]
         payloads[entry["subtopic_id"]] = json.loads(path.read_text(encoding="utf-8"))
     return payloads
 
@@ -195,7 +194,7 @@ def test_structured_review_audit_covers_every_subtopic_with_evidence_quotes() ->
     assert sorted(audit_ids) == sorted(expected_ids)
 
     for entry in audit_manifest["subtopics"]:
-        path = REPO_ROOT / entry["path"]
+        path = BACKEND_DIR / entry["path"]
         assert path.is_file(), f"Audit shard is missing for {entry['subtopic_id']}"
 
 

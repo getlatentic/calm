@@ -24,12 +24,13 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import os
 import sys
 from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from experiments.dataset_lock import PROCESSED  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s  %(message)s")
 logger = logging.getLogger(__name__)
@@ -40,12 +41,8 @@ _VALID_ROLE = {"foundation", "instruction", "worked_example", "exercise"}
 _VALID_METHOD = {"rule_type", "rule_heading", "judgment"}
 
 
-def _project_root() -> Path:
-    return Path(os.getenv("PROJECT_ROOT", Path(__file__).resolve().parents[3]))
-
-
 def default_source_dir() -> Path:
-    return _project_root() / "dataset" / "processed" / "ao_textbook_linkage" / "manual"
+    return PROCESSED / "ao_textbook_linkage" / "manual"
 
 
 def parse_args() -> argparse.Namespace:

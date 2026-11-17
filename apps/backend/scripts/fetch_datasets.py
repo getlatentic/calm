@@ -29,7 +29,8 @@ from pathlib import Path
 
 from huggingface_hub import snapshot_download
 
-from experiments.dataset_lock import LOCK, PROJECT_ROOT, PROVENANCE, Pinned, load_lock
+from app.config import BACKEND_DIR
+from experiments.dataset_lock import LOCK, PROVENANCE, Pinned, load_lock
 
 #: Finder writes this into any folder it shows; it is never part of a dataset.
 DESKTOP_JUNK = frozenset({".DS_Store"})
@@ -109,7 +110,7 @@ def main(argv: list[str] | None = None, snapshot: Callable[..., str] = snapshot_
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("--root", type=Path, default=PROJECT_ROOT)
+    parser.add_argument("--root", type=Path, default=BACKEND_DIR)
     parser.add_argument(
         "--experiments", action="store_true", help="also fetch the study's experiment data"
     )

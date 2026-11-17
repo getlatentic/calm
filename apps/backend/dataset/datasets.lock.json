@@ -1,0 +1,80 @@
+{
+  "datasets": [
+    {
+      "repo": "tosinamuda/ng-jss1-math-curriculum",
+      "revision": "36e190fa55a07f2e1b520569078fafff174a5c84",
+      "provenance_sha256": "f201eadb895a96567b183188de8afca4906d60e5938f1379a213217caebcdb19",
+      "places": {
+        "curriculum": "dataset/processed/curriculum",
+        "scheme-of-work": "dataset/processed/scheme-of-work"
+      }
+    },
+    {
+      "repo": "tosinamuda/ng-jss1-math-textbook-linkage",
+      "revision": "8b6f4f6d3e8f1e79cd8c885198728f77d7e6a991",
+      "provenance_sha256": "b55b2198b32bc8e7c6a091e663d2bbbc8a8acfde21397fdb4f7f54b18e38a5a9",
+      "places": {
+        "textbook": "dataset/processed/textbook",
+        "linkage": "dataset/processed/ao_textbook_linkage/manual"
+      }
+    },
+    {
+      "repo": "tosinamuda/ng-jss1-math-lesson-plans",
+      "revision": "72aff77341790f88b2718c6f1b92de786d845bba",
+      "provenance_sha256": "9a62313c5648c95889c5adb872674ad222d42d9b1b489245c20f9b3f3ce9e038",
+      "experiments": true,
+      "include": [
+        "lessons/*.xml",
+        "notes/*",
+        "coding/note_headings.json",
+        "coding/selection_set.json",
+        "coding/student_work.json",
+        "transcripts/*/classwork.xml",
+        "transcripts/*/*.md"
+      ],
+      "places": {
+        "lessons": "experiments/h1_condition_eval/lessons",
+        "notes": "experiments/h1_condition_eval/notes-clean",
+        "coding": "experiments/h1_condition_eval"
+      }
+    },
+    {
+      "repo": "tosinamuda/ng-jss1-math-alignment-ratings",
+      "revision": "b22cc48f67b99037d2214a1ba3347c1ed96c0f50",
+      "provenance_sha256": "84aba24ea377a3e02addce70985853f30872de8354018c2e599b70baa8817eed",
+      "experiments": true,
+      "include": [
+        "ratings/delivered/*.docx",
+        "ratings/delivered/build.json",
+        "inputs/eval_set.json",
+        "inputs/frozen/*",
+        "inputs/p1/eval_set.json",
+        "runs/h1-wire/*.json",
+        "ratings/allocation/h1.xlsx",
+        "ratings/allocation/h2.xlsx",
+        "runs/h1/c0c3-prism-objective/*",
+        "runs/h1/DIAGNOSTIC-V4-RESULTS.md",
+        "runs/h1/FINAL-ANALYSIS-full-v3-deepseek-native.md",
+        "runs/h1/FINAL-ANALYSIS-full-v3-deepseek.md",
+        "runs/h1/FINAL-ANALYSIS-full-v3-enriched.md",
+        "runs/h1/FINAL-ANALYSIS.md",
+        "runs/h1/HTML-INSTRUCTION-RESULTS.md",
+        "runs/h1/LADDER-c0c3-deepseek-native.md",
+        "runs/h1/MANIFEST.json",
+        "runs/h1/MANIFEST.md",
+        "runs/h2/h2-deepseek-clean/run.json",
+        "ratings/*.csv"
+      ],
+      "places": {
+        "inputs": "experiments/h1_condition_eval",
+        "inputs/frozen": "experiments/h1_condition_eval/frozen",
+        "inputs/p1": "experiments/p1_prompt_eval",
+        "runs/h1-wire": "experiments/h1_condition_eval/wire",
+        "ratings/allocation": "experiments/human_rating/mapping",
+        "runs/h1": "experiments/h1_condition_eval/runs",
+        "runs/h2": "experiments/h2_personalisation_eval/runs",
+        "ratings/delivered": "experiments/human_rating/delivered"
+      }
+    }
+  ]
+}

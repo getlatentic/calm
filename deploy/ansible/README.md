@@ -252,7 +252,7 @@ ssh <server> "cd <app_root>/apps/backend && sudo -u <app_user> PYTHONPATH=. /usr
 ```
 
 - Run them when the study pins or the importer change.
-  The fetch keeps the two gated datasets in `dataset/hub/` at their pinned commits and checks each file against `PROVENANCE.json`.
+  The fetch keeps the two gated datasets in `apps/backend/dataset/hub/` at their pinned commits and checks each file against `PROVENANCE.json`.
   `seed_msc_study` reads that copy. It keeps a current import and replaces an older one in one transaction.
 - `seed_figures` draws each stored TikZ figure into SVG, and the API serves it from `/figures/<sha256>.svg`.
   Without TeX, a figure shows its caption.

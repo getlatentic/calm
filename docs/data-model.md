@@ -233,7 +233,7 @@ These columns record the inputs of each generation.
 
 ## 4. Dual-key identifier pattern
 
-`scripts/seed_jss1_curriculum.py` builds the curriculum keys from `dataset/processed/`.
+`scripts/seed_jss1_curriculum.py` builds the curriculum keys from `apps/backend/dataset/processed/`.
 
 | Entity | Business key | Example |
 |---|---|---|

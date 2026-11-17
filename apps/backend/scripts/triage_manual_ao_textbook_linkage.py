@@ -18,11 +18,10 @@ from pathlib import Path
 from typing import cast
 
 BASE_DIR = Path(__file__).resolve().parents[1]
-PROJECT_ROOT = BASE_DIR.parents[1]
 if str(BASE_DIR) not in sys.path:
     sys.path.append(str(BASE_DIR))
 
-DEFAULT_LINKAGE_DIR = PROJECT_ROOT / "dataset" / "processed" / "ao_textbook_linkage" / "manual"
+DEFAULT_LINKAGE_DIR = BASE_DIR / "dataset" / "processed" / "ao_textbook_linkage" / "manual"
 DEFAULT_OUTPUT_PATH = DEFAULT_LINKAGE_DIR / "review_triage.json"
 
 
@@ -89,7 +88,7 @@ def _load_row_payloads(linkage_dir: Path) -> list[dict[str, object]]:
     for manifest_row in rows:
         if not isinstance(manifest_row, dict):
             continue
-        row_path = PROJECT_ROOT / str(manifest_row.get("path") or "")
+        row_path = BASE_DIR / str(manifest_row.get("path") or "")
         row_payloads.append(
             cast(
                 dict[str, object],

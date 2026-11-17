@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from app.config import BACKEND_DIR
 from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )
@@ -15,7 +16,7 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.sour
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.review_pack_study.conditions.variants import profiles_for_variant
 from app.shared.session_plan_view import SessionPlanView
-from experiments.dataset_lock import MIRROR, PROJECT_ROOT
+from experiments.dataset_lock import MIRROR
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.note_editorial import clean_plan
 from tests.fetched_data import skip_module_without_fetched_inputs
@@ -24,7 +25,7 @@ from tests.fetched_data import skip_module_without_fetched_inputs
 skip_module_without_fetched_inputs()
 
 #: Where the fetch keeps the published datasets.
-RELEASE = PROJECT_ROOT / MIRROR
+RELEASE = BACKEND_DIR / MIRROR
 
 PART_1 = Path("experiments/h1_condition_eval/runs/c0c3-prism-objective")
 RUN = json.loads((PART_1 / "run.json").read_text())["arm"]

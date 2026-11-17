@@ -3,31 +3,15 @@
 from __future__ import annotations
 
 import json
-import os
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from experiments.dataset_lock import PROCESSED
 
-def _default_project_root() -> Path:
-    return Path(__file__).resolve().parents[3]
-
-
-PROJECT_ROOT = Path(os.getenv("PROJECT_ROOT", _default_project_root()))
-PROJECT_DATASET_ROOT = PROJECT_ROOT / "dataset" / "processed" / "textbook"
-LINKED_ROOT = Path(os.getenv("TEXTBOOK_LINKED_ROOT", PROJECT_DATASET_ROOT / "jsonl" / "linked"))
-CURRICULUM_PATH = Path(
-    os.getenv(
-        "CURRICULUM_PATH",
-        PROJECT_ROOT / "dataset" / "processed" / "curriculum" / "jss1_topics_enriched.json",
-    )
-)
-SCHEME_PATH = Path(
-    os.getenv(
-        "SCHEME_PATH",
-        PROJECT_ROOT / "dataset" / "processed" / "scheme-of-work" / "jss1_scheme.json",
-    )
-)
+LINKED_ROOT = PROCESSED / "textbook" / "jsonl" / "linked"
+CURRICULUM_PATH = PROCESSED / "curriculum" / "jss1_topics_enriched.json"
+SCHEME_PATH = PROCESSED / "scheme-of-work" / "jss1_scheme.json"
 
 
 def load_json(path: Path) -> Any:

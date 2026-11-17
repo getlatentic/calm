@@ -15,7 +15,7 @@ import { RichText } from "./RichText";
  */
 const RECORDS = path.resolve(
   __dirname,
-  "../../../../../../dataset/processed/textbook/jsonl/linked/records.jsonl",
+  "../../../../../backend/dataset/processed/textbook/jsonl/linked/records.jsonl",
 );
 
 interface TextbookRecord {
