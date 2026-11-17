@@ -33,7 +33,7 @@ export function TeacherShell({
         <>
           <Link
             href="/research"
-            className="font-(family-name:--font-display) text-base font-semibold tracking-[-0.01em] text-(--ink) no-underline hover:opacity-80"
+            className="shrink-0 whitespace-nowrap font-(family-name:--font-display) text-base font-semibold tracking-[-0.01em] text-(--ink) no-underline hover:opacity-80"
           >
             Plan-to-Tutor
           </Link>
@@ -45,8 +45,8 @@ export function TeacherShell({
     >
       {fillsFrame ? (
         <PanelSlotContext.Provider value={panelColumn}>
-          <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
+            <div className="flex min-w-0 flex-1 flex-col lg:min-h-0">
               {children}
             </div>
             <aside

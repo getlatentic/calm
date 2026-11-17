@@ -19,17 +19,17 @@ export function TeacherCrumbs() {
   const lesson = lessonPeriodId ? lessonOf(scheme.data, lessonPeriodId) : null;
   if (lesson) {
     return (
-      <p className="flex items-center gap-2 text-sm">
-        <span className="text-(--faint)">{classAndSubject}</span>
+      <p className="hidden min-w-0 items-center gap-2 text-sm sm:flex">
+        <span className="shrink-0 text-(--faint)">{classAndSubject}</span>
         <span aria-hidden="true" className="text-(--faint)">
           /
         </span>
-        <span className="font-semibold text-(--ink)">{lesson.title}</span>
+        <span className="truncate font-semibold text-(--ink)">{lesson.title}</span>
       </p>
     );
   }
   return (
-    <p className="text-sm font-semibold text-(--ink)">
+    <p className="hidden truncate text-sm font-semibold text-(--ink) sm:block">
       {[classAndSubject, currentWorkspace.term].filter(Boolean).join(" · ")}
     </p>
   );

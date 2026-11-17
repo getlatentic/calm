@@ -56,6 +56,7 @@ it("locks every material until the plan is approved", () => {
   const rows = materialRows([type("lesson-note", "Lesson note")], [], null);
 
   expect(rows.map((row) => row.status)).toEqual(["locked"]);
+  expect(rows[0].detail).toBe("Opens after the plan is approved");
   expect(rows[0].create).toBeUndefined();
 });
 
