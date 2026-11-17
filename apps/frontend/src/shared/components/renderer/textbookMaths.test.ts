@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { RichText } from "./RichText";
 
@@ -40,11 +40,16 @@ function texts(): { id: string; text: string }[] {
     );
 }
 
-describe("the textbook's maths", () => {
-  const drawn = texts().map(({ id, text }) => ({
-    id,
-    html: renderToStaticMarkup(createElement(RichText, { text, tables: true })),
-  }));
+// The records are fetched from the Hub (apps/backend/dataset/README.md), not committed.
+describe.skipIf(!existsSync(RECORDS))("the textbook's maths", () => {
+  let drawn: { id: string; html: string }[] = [];
+
+  beforeAll(() => {
+    drawn = texts().map(({ id, text }) => ({
+      id,
+      html: renderToStaticMarkup(createElement(RichText, { text, tables: true })),
+    }));
+  });
 
   it("is every record's", () => {
     expect(drawn.length).toBeGreaterThan(1500);
