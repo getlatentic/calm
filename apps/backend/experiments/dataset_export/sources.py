@@ -83,7 +83,7 @@ def datasets() -> tuple[Dataset, ...]:
     curriculum, linkage, plans, ratings = DATASET_NAMES
     return (
         Dataset(curriculum, held(curriculum, "curriculum", "scheme-of-work")),
-        Dataset(linkage, held(linkage, "textbook", "linkage")),
+        Dataset(linkage, held(linkage, "textbook", "linkage", "captions")),
         Dataset(
             plans,
             (

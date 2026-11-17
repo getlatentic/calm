@@ -10,8 +10,9 @@ https://creativecommons.org/licenses/by/3.0/). The book was converted to Markdow
 split into records. Siyavula confirmed in writing that its Nigerian JSS1–3 mathematics content may
 be used under this licence.
 
-## `linkage/` — CC BY 4.0
+## `linkage/` and `captions/` — CC BY 4.0
 
 The mapping from atomic curriculum objectives to the textbook records, with its manifest, triage
-report and review audit: © 2026 Tosin Amuda, licensed under the Creative Commons Attribution 4.0
-International licence (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/).
+report and review audit, and the written descriptions of the textbook's images: © 2026 Tosin
+Amuda, licensed under the Creative Commons Attribution 4.0 International licence (CC BY 4.0,
+https://creativecommons.org/licenses/by/4.0/).

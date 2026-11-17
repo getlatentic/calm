@@ -39,6 +39,7 @@ $file_count files, $size.
 | `textbook/Table of Content.md`, `textbook/markdown/` | the book as Markdown, one file for each of its 17 chapters |
 | `textbook/jsonl/linked/` | the book as 1,500 records in 90 packets, each record linked to a curriculum subtopic, with `records.jsonl`, the subtopic catalogue and a validation report |
 | `textbook/images/` | 535 images the Markdown and the records show, each named as the last part of its URL |
+| `captions/textbook-images.json` | a written description of 57 of those images, keyed by file name |
 | `linkage/jss1-math-*.json` | 78 rows, one per curriculum subtopic: its atomic objectives and the records that teach each, shared foundation records, excluded records, review items, candidate objectives, and the row's status with its reasons |
 | `linkage/manifest.json` | the rows, and the objective, record and prompt-template paths they were produced from |
 | `linkage/review_triage.json` | the review categories, counted across rows |
@@ -67,7 +68,7 @@ Two licences apply; `LICENSE.md` sets out which covers what.
   [Siyavula](https://ng.siyavula.com/read/ng/mathematics/jss-1), under
   [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Siyavula confirmed in writing that its
   Nigerian JSS1–3 mathematics content may be used under this licence.
-- `linkage/`: this work's, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- `linkage/` and `captions/`: this work's, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Limitations
 
@@ -77,6 +78,9 @@ Two licences apply; `LICENSE.md` sets out which covers what.
 - The Markdown and the records link each image by its URL in the Siyavula images gallery. Two of
   those images are missing there, so they are not in `textbook/images/` either:
   `ebw-jss1-12-093.png` (chapter 12) and `ebw-jss1-14-0858.png` (chapter 14).
+- The book gives its images no captions. A vision model wrote the 57 in `captions/` by viewing
+  each image; they cover 57 of the 535 images. Check a caption against its image before relying
+  on it.
 - JSS1 mathematics only.
 
 ## Related datasets

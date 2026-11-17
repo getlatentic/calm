@@ -89,6 +89,7 @@ The drafter picks a grounding mode for each subtopic:
 - The `ng-jss1-math-textbook-linkage` dataset holds 535 of those 537 images in `textbook/images/`, each named as the last part of its URL. The gallery does not have the other two either: `ebw-jss1-12-093.png` and `ebw-jss1-14-0858.png`.
 - The fetch places them in `apps/backend/dataset/processed/textbook/images/`. The API serves them at `/textbook-images/<file>`.
 - The frontend and the audit PDF point a textbook image URL at that copy. If the copy is missing, they load the original URL.
+- The dataset's `captions/textbook-images.json` holds a written description of 57 of the images, made by a vision model. The app does not read it; the fetch keeps it in `apps/backend/dataset/hub/`.
 
 ### Figures in generated text
 
