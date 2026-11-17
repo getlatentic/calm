@@ -76,6 +76,7 @@ def test_the_instrument_is_three_by_five_and_says_nothing_it_must_not():
         render.leak_scan(general_instructions_markdown(number))
 
 
+@requires_fetched_inputs
 def test_h1_allocation_matches_the_workbooks_own_checks():
     rows = mapping.load_h1()
     checks = mapping.expected_checks(mapping.H1_WORKBOOK)
@@ -92,6 +93,7 @@ def test_h1_allocation_matches_the_workbooks_own_checks():
         assert len({r.rater for r in rows if r.internal_id.startswith(internal)}) == 2
 
 
+@requires_fetched_inputs
 def test_h2_allocation_is_paired_counterbalanced_and_complete():
     rows = mapping.load_h2()
     checks = mapping.expected_checks(mapping.H2_WORKBOOK)

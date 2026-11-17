@@ -81,3 +81,7 @@ experiments/h1_condition_eval/selection_set.json
 experiments/h1_condition_eval/eval_set.json
 experiments/h1_condition_eval/frozen/
 experiments/p1_prompt_eval/eval_set.json
+
+# The request captures and the rater allocation workbooks come from the same dataset and lock.
+experiments/h1_condition_eval/wire/
+experiments/human_rating/mapping/
