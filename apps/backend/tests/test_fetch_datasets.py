@@ -27,7 +27,7 @@ def _lock(root: Path, places: dict[str, str] = PLACES, include: list[str] | None
 def _hub(
     files: dict[str, bytes],
     recorded: dict[str, bytes] | None = None,
-    extra: dict[str, bytes] | None = None,
+    asked: list[list[str]] | None = None,
 ) -> Callable[..., str]:
     """A stand-in for ``snapshot_download`` serving one dataset, as the Hub lays it out on disk."""
     listed = files if recorded is None else recorded
@@ -41,8 +41,11 @@ def _hub(
         allow_patterns: list[str] | None = None,
     ) -> str:
         assert (repo_id, repo_type, revision) == (REPO, "dataset", REVISION)
+        if asked is not None:
+            asked.append(list(allow_patterns or []))
         folder = Path(local_dir)
-        served = {**files, **(extra or {}), "README.md": b"card", ".cache/huggingface/x": b"hub"}
+        folder.mkdir(parents=True, exist_ok=True)
+        served = {**files, "README.md": b"card", ".cache/huggingface/x": b"hub"}
         for path, body in served.items():
             if allow_patterns and not any(fnmatch.fnmatchcase(path, p) for p in allow_patterns):
                 continue
@@ -74,11 +77,38 @@ def test_a_file_unlike_its_recorded_digest_refuses_the_fetch_and_writes_nothing(
     assert not (tmp_path / "dataset/processed").exists()
 
 
-def test_a_downloaded_file_the_provenance_does_not_list_refuses_the_fetch(tmp_path):
+def test_a_file_already_in_place_with_its_recorded_bytes_is_not_downloaded_again(tmp_path):
     _lock(tmp_path)
-    hub = _hub({"curriculum/jss1_topics.json": b"[1]"}, extra={"curriculum/stray.json": b"x"})
-    assert main(["--root", str(tmp_path)], snapshot=hub) == 1
-    assert not (tmp_path / "dataset/processed").exists()
+    files = {"curriculum/a.json": b"[1]", "curriculum/b.json": b"[2]"}
+    placed = tmp_path / "dataset/processed/curriculum"
+    placed.mkdir(parents=True)
+    (placed / "a.json").write_bytes(b"[1]")
+    asked: list[list[str]] = []
+    assert main(["--root", str(tmp_path)], snapshot=_hub(files, asked=asked)) == 0
+    assert asked == [["PROVENANCE.json"], ["curriculum/b.json"]]
+    assert (placed / "b.json").read_bytes() == b"[2]"
+
+
+def test_a_file_in_place_with_other_bytes_is_downloaded_and_replaced(tmp_path):
+    _lock(tmp_path)
+    placed = tmp_path / "dataset/processed/curriculum/a.json"
+    placed.parent.mkdir(parents=True)
+    placed.write_bytes(b"old")
+    assert main(["--root", str(tmp_path)], snapshot=_hub({"curriculum/a.json": b"[1]"})) == 0
+    assert placed.read_bytes() == b"[1]"
+
+
+def test_a_fetch_of_a_dataset_that_is_all_in_place_downloads_only_the_provenance(tmp_path):
+    _lock(tmp_path)
+    placed = tmp_path / "dataset/processed/curriculum/a.json"
+    placed.parent.mkdir(parents=True)
+    placed.write_bytes(b"[1]")
+    asked: list[list[str]] = []
+    assert (
+        main(["--root", str(tmp_path)], snapshot=_hub({"curriculum/a.json": b"[1]"}, asked=asked))
+        == 0
+    )
+    assert asked == [["PROVENANCE.json"]]
 
 
 def test_a_folder_the_lock_gives_no_place_refuses_the_fetch(tmp_path):

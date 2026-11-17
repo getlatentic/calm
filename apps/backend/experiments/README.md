@@ -31,7 +31,7 @@ export HF_TOKEN=...   # a read token with access to the dataset
 cd apps/backend && PYTHONPATH=. uv run python scripts/fetch_datasets.py --lock dataset/experiment-datasets.lock.json
 ```
 
-The command checks every file against its SHA-256 and writes `h1_condition_eval/lessons/`, `notes-clean/`, `frozen/`, `eval_set.json`, `student_work.json`, `note_headings.json`, `selection_set.json`, `p1_prompt_eval/eval_set.json`, `human_rating/mapping/`, `h1_condition_eval/wire/`, the two study runs and the run reports in `h1_condition_eval/runs/`. Git ignores them. The tests that read them skip when they are absent.
+The command skips every file that is already in place with the recorded SHA-256, checks each file it downloads against that digest, and writes `h1_condition_eval/lessons/`, `notes-clean/`, `frozen/`, `eval_set.json`, `student_work.json`, `note_headings.json`, `selection_set.json`, `p1_prompt_eval/eval_set.json`, `human_rating/mapping/`, `h1_condition_eval/wire/`, the two study runs and the run reports in `h1_condition_eval/runs/`. Git ignores them. The tests that read them skip when they are absent.
 
 ## Runs
 

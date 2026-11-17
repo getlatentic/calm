@@ -6,9 +6,9 @@ The curriculum, scheme of work, textbook and objective linkage that the seed cha
 published as two datasets, and ``dataset/datasets.lock.json`` pins each to a Hub commit. The
 raters' delivered documents come from the ratings dataset the same way. Every dataset is fetched
 and checked before anything is written: a file whose bytes differ from the SHA-256 its
-``PROVENANCE.json`` records, a file the provenance does not list, or a file the lock gives no
-place refuses the whole fetch. A file already in place that the dataset does not have is
-reported and left for a person to remove.
+``PROVENANCE.json`` records, or a file the lock gives no place, refuses the whole fetch. A file
+already in place whose SHA-256 matches the provenance is not downloaded again. A file in place
+that the dataset does not have is reported and left for a person to remove.
 
 A lock entry names the folders it places by their path in the dataset, and may carry ``include``:
 the patterns of the files it takes. Only those are downloaded, checked and placed.
@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import glob
 import hashlib
 import json
 import os
@@ -36,11 +37,7 @@ from huggingface_hub import snapshot_download
 PROJECT_ROOT = Path(os.getenv("PROJECT_ROOT", Path(__file__).resolve().parents[3]))
 LOCK = PurePosixPath("dataset/datasets.lock.json")
 
-#: What a dataset carries beside its data.
-CARD_FILES = frozenset({"PROVENANCE.json", "README.md", "LICENSE.md", ".gitattributes"})
-
-#: The Hub's own bookkeeping inside a downloaded snapshot.
-HUB_CACHE = ".cache"
+PROVENANCE = "PROVENANCE.json"
 
 #: Finder writes this into any folder it shows; it is never part of a dataset.
 DESKTOP_JUNK = frozenset({".DS_Store"})
@@ -61,12 +58,25 @@ class Pinned:
         held = [folder for folder in self.places if path.startswith(f"{folder}/")]
         return max(held, key=len, default=None)
 
+    def target(self, path: str, root: Path) -> Path | None:
+        """Where a dataset path lands under the root; ``None`` if the lock gives it no place."""
+        folder = self.place_of(path)
+        if folder is None:
+            return None
+        return root / self.places[folder] / path.removeprefix(f"{folder}/")
+
 
 @dataclass(frozen=True)
 class Fetched:
     pinned: Pinned
     folder: Path
     digests: dict[str, str]
+    #: The files already in place with the recorded bytes, which the fetch does not download.
+    current: frozenset[str] = frozenset()
+
+    @property
+    def downloaded(self) -> dict[str, str]:
+        return {p: d for p, d in self.digests.items() if p not in self.current}
 
 
 def load_lock(root: Path, lock: PurePosixPath = LOCK) -> list[Pinned]:
@@ -79,18 +89,27 @@ def load_lock(root: Path, lock: PurePosixPath = LOCK) -> list[Pinned]:
     ]
 
 
-def fetch(pinned: Pinned, into: Path, snapshot: Callable[..., str]) -> Fetched:
+def fetch(pinned: Pinned, into: Path, root: Path, snapshot: Callable[..., str]) -> Fetched:
+    """Download the provenance, then only the files not in place with their recorded bytes."""
     folder = into / pinned.repo.replace("/", "--")
-    snapshot(
-        repo_id=pinned.repo,
-        repo_type="dataset",
-        revision=pinned.revision,
-        local_dir=str(folder),
-        allow_patterns=[*pinned.include, "PROVENANCE.json"] if pinned.include else None,
-    )
-    record = json.loads((folder / "PROVENANCE.json").read_text(encoding="utf-8"))
+
+    def download(patterns: list[str]) -> None:
+        snapshot(
+            repo_id=pinned.repo,
+            repo_type="dataset",
+            revision=pinned.revision,
+            local_dir=str(folder),
+            allow_patterns=patterns,
+        )
+
+    download([PROVENANCE])
+    record = json.loads((folder / PROVENANCE).read_text(encoding="utf-8"))
     digests = {e["path"]: e["sha256"] for e in record["files"] if pinned.takes(e["path"])}
-    return Fetched(pinned, folder, digests)
+    current = frozenset(p for p, digest in digests.items() if _in_place(pinned, p, digest, root))
+    wanted = sorted(digests.keys() - current)
+    if wanted:
+        download([glob.escape(path) for path in wanted])
+    return Fetched(pinned, folder, digests, current)
 
 
 def problems(fetched: Fetched, lock: PurePosixPath = LOCK) -> list[str]:
@@ -100,24 +119,21 @@ def problems(fetched: Fetched, lock: PurePosixPath = LOCK) -> list[str]:
         _top_folders(p for p in fetched.digests if fetched.pinned.place_of(p) is None)
     )
     found = [f"{name}: {folder} has no place in {lock}" for folder in unplaced]
-    for path, digest in sorted(fetched.digests.items()):
+    for path, digest in sorted(fetched.downloaded.items()):
         file = fetched.folder / path
         if not file.is_file():
             found.append(f"{name}: {path} is listed but was not downloaded")
         elif hashlib.sha256(file.read_bytes()).hexdigest() != digest:
             found.append(f"{name}: {path} differs from its recorded SHA-256")
-    unlisted = sorted(_downloaded(fetched.folder) - fetched.digests.keys() - CARD_FILES)
-    found += [f"{name}: {path} was downloaded but is not in PROVENANCE.json" for path in unlisted]
     return found
 
 
 def place(fetched: Fetched, root: Path) -> list[str]:
-    """Write every file where the lock places its folder; return what is in place but not in it."""
+    """Write each downloaded file where the lock places it; return the files in place it lacks."""
     pinned = fetched.pinned
-    for path in fetched.digests:
-        folder = pinned.place_of(path)
-        assert folder is not None
-        target = root / pinned.places[folder] / path.removeprefix(f"{folder}/")
+    for path in fetched.downloaded:
+        target = pinned.target(path, root)
+        assert target is not None
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(fetched.folder / path, target)
     stale: list[str] = []
@@ -138,7 +154,8 @@ def main(argv: list[str] | None = None, snapshot: Callable[..., str] = snapshot_
     args = parser.parse_args(argv)
     with tempfile.TemporaryDirectory() as scratch:
         fetched = [
-            fetch(pinned, Path(scratch), snapshot) for pinned in load_lock(args.root, args.lock)
+            fetch(pinned, Path(scratch), args.root, snapshot)
+            for pinned in load_lock(args.root, args.lock)
         ]
         found = [problem for item in fetched for problem in problems(item, args.lock)]
         if found:
@@ -147,7 +164,10 @@ def main(argv: list[str] | None = None, snapshot: Callable[..., str] = snapshot_
         stale: list[str] = []
         for item in fetched:
             stale += place(item, args.root)
-            print(f"{item.pinned.repo} at {item.pinned.revision[:12]}: {len(item.digests)} files")
+            print(
+                f"{item.pinned.repo} at {item.pinned.revision[:12]}: "
+                f"{len(item.digests)} files, {len(item.downloaded)} downloaded"
+            )
     if stale:
         _print(
             stale, f"{len(stale)} file(s) in place are not in the pinned datasets; left as they are"
@@ -160,8 +180,13 @@ def _top_folders(paths: Iterable[str]) -> set[str]:
     return {PurePosixPath(path).parts[0] for path in paths}
 
 
-def _downloaded(folder: Path) -> set[str]:
-    return {path for path in _files_under(folder) if PurePosixPath(path).parts[0] != HUB_CACHE}
+def _in_place(pinned: Pinned, path: str, digest: str, root: Path) -> bool:
+    target = pinned.target(path, root)
+    return (
+        target is not None
+        and target.is_file()
+        and hashlib.sha256(target.read_bytes()).hexdigest() == digest
+    )
 
 
 def _files_under(folder: Path) -> set[str]:
