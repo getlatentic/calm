@@ -2,9 +2,10 @@
 
 A dataset is a list of sources. Each source names a repository, the revision to read, a
 path inside it, where that path lands in the published tree, and which files under it are
-left out. Files are read from git objects at the named revision, never from a working
-tree: an uncommitted edit cannot reach a release, and neither can an ignored scratch file
-sitting beside the runs.
+left out. Every source is in the private study record: its own transcripts and rating
+workbooks, and under ``sources/`` the files the code repository committed for release, laid
+out as they land. Files are read from git objects at the named revision, never from a working
+tree: an uncommitted edit cannot reach a release, and neither can an ignored scratch file.
 """
 
 from __future__ import annotations
@@ -21,31 +22,16 @@ class Repository:
     root: Path
 
 
-CODE = Repository("lpcg", Path(__file__).resolve().parents[4])
 STUDY = Repository(
     "thesis-dataset", Path.home() / "Documents/Unilag/Masters/Thesis/Dataset/private/study-record"
 )
 
-#: The study as reported. Every run fingerprint in the corpus was recorded against it.
-STUDY_TAG = "msc-study-2026-09"
+#: The files the code repository committed for release, as ``sources/<dataset>/<landing>``.
+SOURCES = "sources"
 
-PROCESSED = "dataset/processed"
-H1 = "apps/backend/experiments/h1_condition_eval"
-H2 = "apps/backend/experiments/h2_personalisation_eval"
-RATING = "apps/backend/experiments/human_rating"
-P1 = "apps/backend/experiments/p1_prompt_eval"
-
-#: The commit that archived the plan versions earlier runs were generated against; the study
-#: tag predates all but one of them.
-ARCHIVED_PLANS = "15780f3"
-
-#: The prototype is seeded from this folder's top-level rows; the review audit and triage
-#: that account for each row's status sit beside them and ship with them.
-LINKAGE = f"{PROCESSED}/ao_textbook_linkage/manual"
-
-#: The study record kept outside the code repository. Its workbook is the only one released:
-#: the snapshot committed beside the rating code was taken before rating closed. Results are
-#: reported in the dissertation, so no analysis output is released.
+#: The study record's own experiment files. Its workbook is the only one released: the
+#: snapshot taken beside the rating code predates the close of rating. Results are reported
+#: in the dissertation, so no analysis output is released.
 STUDY_RECORD = "experiments"
 COMPLETE_RATINGS = "2026-09-13-ratings.xlsx"
 RATER_GUIDE = "Research_Assistant_Guide_Mathematics_Revision_Evaluation.docx"
@@ -76,45 +62,46 @@ class Dataset:
 
 
 def datasets() -> tuple[Dataset, ...]:
-    code = partial(Source, CODE, STUDY_TAG)
     study = partial(Source, STUDY, "HEAD")
+
+    def held(dataset: str, *landings: str) -> tuple[Source, ...]:
+        return tuple(study(f"{SOURCES}/{dataset}/{lands}", lands) for lands in landings)
+
+    curriculum = "ng-jss1-math-curriculum"
+    linkage = "ng-jss1-math-textbook-linkage"
+    plans = "ng-jss1-math-lesson-plans"
+    ratings = "ng-jss1-math-alignment-ratings"
     return (
+        Dataset(curriculum, held(curriculum, "curriculum", "scheme-of-work")),
+        Dataset(linkage, held(linkage, "textbook", "linkage")),
         Dataset(
-            "ng-jss1-math-curriculum",
+            plans,
             (
-                code(f"{PROCESSED}/curriculum", "curriculum"),
-                code(f"{PROCESSED}/scheme-of-work", "scheme-of-work"),
-            ),
-        ),
-        Dataset(
-            "ng-jss1-math-textbook-linkage",
-            (
-                code(f"{PROCESSED}/textbook", "textbook"),
-                code(LINKAGE, "linkage"),
-            ),
-        ),
-        Dataset(
-            "ng-jss1-math-lesson-plans",
-            (
-                code(f"{H1}/lessons", "lessons"),
-                code(f"{H1}/notes-clean", "notes"),
-                code(f"{H1}/student_work.json", "coding/student_work.json"),
-                code(f"{H1}/note_headings.json", "coding/note_headings.json"),
-                code(f"{H1}/selection_set.json", "coding/selection_set.json"),
+                *held(
+                    plans,
+                    "lessons",
+                    "notes",
+                    "coding/student_work.json",
+                    "coding/note_headings.json",
+                    "coding/selection_set.json",
+                ),
                 study("transcripts", "transcripts", keep=lambda rel: rel not in PHOTOGRAPHS),
             ),
         ),
         Dataset(
-            "ng-jss1-math-alignment-ratings",
+            ratings,
             (
-                code(f"{H1}/eval_set.json", "inputs/eval_set.json"),
-                Source(CODE, ARCHIVED_PLANS, f"{H1}/frozen", "inputs/frozen"),
-                code(f"{P1}/eval_set.json", "inputs/p1/eval_set.json"),
-                code(f"{H1}/runs", "runs/h1"),
-                code(f"{H1}/wire", "runs/h1-wire"),
-                code(f"{H2}/runs", "runs/h2"),
-                code(f"{RATING}/delivered", "ratings/delivered"),
-                code(f"{RATING}/mapping", "ratings/allocation"),
+                *held(
+                    ratings,
+                    "inputs/eval_set.json",
+                    "inputs/frozen",
+                    "inputs/p1/eval_set.json",
+                    "runs/h1",
+                    "runs/h1-wire",
+                    "runs/h2",
+                    "ratings/delivered",
+                    "ratings/allocation",
+                ),
                 study(
                     f"{STUDY_RECORD}/{COMPLETE_RATINGS}", f"ratings/workbooks/{COMPLETE_RATINGS}"
                 ),
