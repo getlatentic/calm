@@ -1,6 +1,6 @@
 """Download the seed corpus from the Hugging Face Hub at its pinned versions, checking every file.
 
-    PYTHONPATH=. uv run python scripts/fetch_datasets.py [--root DIR]
+    PYTHONPATH=. uv run python scripts/fetch_datasets.py [--root DIR] [--lock FILE]
 
 The curriculum, scheme of work, textbook and objective linkage that the seed chain reads are
 published as two datasets, and ``dataset/datasets.lock.json`` pins each to a Hub commit. The
@@ -12,6 +12,10 @@ reported and left for a person to remove.
 
 A lock entry names the folders it places by their path in the dataset, and may carry ``include``:
 the patterns of the files it takes. Only those are downloaded, checked and placed.
+
+``--lock`` names another lock file, relative to the root. The lesson plans and the study's
+coding inputs that the experiments read have their own, ``dataset/experiment-datasets.lock.json``,
+so that a deployed server never downloads them.
 """
 
 from __future__ import annotations
@@ -65,8 +69,8 @@ class Fetched:
     digests: dict[str, str]
 
 
-def load_lock(root: Path) -> list[Pinned]:
-    entries = json.loads((root / LOCK).read_text(encoding="utf-8"))["datasets"]
+def load_lock(root: Path, lock: PurePosixPath = LOCK) -> list[Pinned]:
+    entries = json.loads((root / lock).read_text(encoding="utf-8"))["datasets"]
     return [
         Pinned(
             entry["repo"], entry["revision"], dict(entry["places"]), tuple(entry.get("include", ()))
@@ -89,13 +93,13 @@ def fetch(pinned: Pinned, into: Path, snapshot: Callable[..., str]) -> Fetched:
     return Fetched(pinned, folder, digests)
 
 
-def problems(fetched: Fetched) -> list[str]:
+def problems(fetched: Fetched, lock: PurePosixPath = LOCK) -> list[str]:
     """Everything that makes a fetched dataset unfit to place."""
     name = fetched.pinned.repo
     unplaced = sorted(
         _top_folders(p for p in fetched.digests if fetched.pinned.place_of(p) is None)
     )
-    found = [f"{name}: {folder} has no place in {LOCK}" for folder in unplaced]
+    found = [f"{name}: {folder} has no place in {lock}" for folder in unplaced]
     for path, digest in sorted(fetched.digests.items()):
         file = fetched.folder / path
         if not file.is_file():
@@ -130,10 +134,13 @@ def main(argv: list[str] | None = None, snapshot: Callable[..., str] = snapshot_
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("--root", type=Path, default=PROJECT_ROOT)
+    parser.add_argument("--lock", type=PurePosixPath, default=LOCK)
     args = parser.parse_args(argv)
     with tempfile.TemporaryDirectory() as scratch:
-        fetched = [fetch(pinned, Path(scratch), snapshot) for pinned in load_lock(args.root)]
-        found = [problem for item in fetched for problem in problems(item)]
+        fetched = [
+            fetch(pinned, Path(scratch), snapshot) for pinned in load_lock(args.root, args.lock)
+        ]
+        found = [problem for item in fetched for problem in problems(item, args.lock)]
         if found:
             _print(found, f"refused: {len(found)} problem(s), and nothing was written")
             return 1

@@ -78,8 +78,6 @@ and 11 where the two disagree. Only one lesson, the pilot `t3-w05`, projects exa
 $rewritten_count of the $file_count files differ from the study's own record, and
 `PROVENANCE.json` marks each one.
 
-- The school is not named. Where the study's record carried its abbreviation — in session ids and
-  in file references — this release has `sch`.
 - Each `classwork.xml` states the basis on which it is released, in place of an internal note.
 - Two images that set a photograph of a page beside its transcription are not released. Every
   image that is released is a typeset render.

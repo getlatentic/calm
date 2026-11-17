@@ -65,3 +65,14 @@ experiments/human_rating/.figures/
 # condition and learner, the analysis cannot be done without it, and it is the one file
 # that must never reach a rater.
 experiments/human_rating/delivered/**/*.docx
+
+# The lesson plans, the teacher's notes and the study's coding inputs are fetched, not
+# committed: the lesson-plans dataset on the Hub carries them and
+# dataset/experiment-datasets.lock.json pins the revision, so
+#   PYTHONPATH=. uv run python scripts/fetch_datasets.py --lock dataset/experiment-datasets.lock.json
+# puts them back byte for byte. The seed chain never fetches them.
+experiments/h1_condition_eval/lessons/
+experiments/h1_condition_eval/notes-clean/
+experiments/h1_condition_eval/student_work.json
+experiments/h1_condition_eval/note_headings.json
+experiments/h1_condition_eval/selection_set.json

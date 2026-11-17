@@ -15,7 +15,10 @@ from experiments.study_import.dataset import LESSON_PLANS, RATINGS, DatasetMisma
 from experiments.study_import.release import PinnedDataset, check_pinned
 from migrations.data import msc_study_import
 from migrations.data.msc_study_import import bring_in_the_study
+from tests.fetched_data import skip_module_without_lesson_plans
 from tests.study_release import seed_curriculum, write_release
+
+skip_module_without_lesson_plans()
 
 
 def _pins(root: Path) -> tuple[PinnedDataset, ...]:
