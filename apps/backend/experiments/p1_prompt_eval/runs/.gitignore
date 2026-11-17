@@ -1,3 +1,3 @@
-# Run folders are versioned by DVC: each has its committed <label>.dvc pointer beside it.
-# See experiments/README.md, "Versioning runs".
+# Run folders stay out of git. The kept ones are in the private working-records dataset on
+# the Hub. See experiments/README.md, "Runs".
 /*/

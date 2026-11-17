@@ -138,7 +138,7 @@ These classes implement it:
 - `reviser`: none, so validation never takes the `edit` strategy in production
 
 The harness default is the same arm: `--generator compose-v2 --signatures leveled`.
-[`HARNESS-DECISION.md`](../experiments/h1_condition_eval/HARNESS-DECISION.md) records why.
+The comment in `infrastructure/generation_wiring.py` says why.
 
 ### The model call
 
@@ -299,7 +299,7 @@ generate_student_pack(generation_id)                 assessments/jobs.py
 | Question | File |
 | --- | --- |
 | What a condition is | `experiments/review_pack_study/conditions/profiles.py` |
-| What reached the prompt | `experiments/h1_condition_eval/C0-C1-INPUTS.md` |
+| What reached the prompt | `experiments/h1_condition_eval/dump_inputs.py`, which writes it per condition |
 | Which signature a run used | `infrastructure/dspy/prompt_fingerprint.py`, and the provenance of the run |
 | Product model wiring | `infrastructure/generation_wiring.py` |
 | Experiment wiring | `experiments/review_pack_study/wiring.py` |

@@ -44,7 +44,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--generator",
         # Production wires this arm; a run left on a different default measures a
-        # system that does not ship. See HARNESS-DECISION.md.
+        # system that does not ship.
         default="compose-v2",
         choices=tuple(GENERATOR_ARMS),
         help="; ".join(f"{name} = {arm.description}" for name, arm in GENERATOR_ARMS.items()),

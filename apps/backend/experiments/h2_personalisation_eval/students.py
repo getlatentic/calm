@@ -2,8 +2,8 @@
 
 The XML lives beside the transcriptions it projects, in the dataset repository —
 never here. It holds identifiable work by minors, so this module reads it at
-runtime from the researcher's machine. What a run derives from it is pseudonymous and
-versioned by DVC.
+runtime from the researcher's machine. What a run derives from it is pseudonymous and is
+kept in the private working-records dataset.
 """
 
 from __future__ import annotations

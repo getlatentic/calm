@@ -1,6 +1,6 @@
 """What each surface selects from a canonical lesson document.
 
-The migration table in ``LESSON-SCHEMA.md``, executable. Every function here replaces a
+The lesson document's migration table, executable. Every function here replaces a
 parse with a selection: the same answer today's code reaches by regex, reached instead
 by asking the document what it declared. ``tests/test_lesson_document.py`` holds them to
 that — each selection must equal the parsing path on the frozen lesson.

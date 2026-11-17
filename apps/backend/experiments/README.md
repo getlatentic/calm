@@ -19,7 +19,6 @@ The research harnesses of the Plan-to-Tutor study. Run each one from `apps/backe
 | `strategy_bakeoff` | Compares lesson-plan generation strategies under a pre-registered protocol |
 | `study_import` | Imports the published study into the app as a concluded, read-only study |
 
-`submissions/` holds two workshop papers.
 [`run_folders.py`](run_folders.py) names the run folders.
 
 ## Fetched inputs
@@ -33,43 +32,15 @@ cd apps/backend && PYTHONPATH=. uv run python scripts/fetch_datasets.py --experi
 
 The command keeps each dataset in `dataset/hub/<name>/` as the Hub lays it out, and downloads only the files missing there or unlike their recorded SHA-256. The study import (`scripts/seed_msc_study.py`) reads that copy. The command then copies `h1_condition_eval/lessons/`, `notes-clean/`, `frozen/`, `eval_set.json`, `student_work.json`, `note_headings.json`, `selection_set.json`, `p1_prompt_eval/eval_set.json`, `human_rating/delivered/*.docx`, `human_rating/mapping/`, `h1_condition_eval/wire/`, the two study runs and the run reports in `h1_condition_eval/runs/`, except where an identical copy is already there. Git ignores them. The tests that read them skip when they are absent.
 
+## Working records
+
+The research notes, the harness bake-offs, the development runs' reports, the P1 prompt comparisons, the early ratings snapshot, the kept run folders and the two workshop submissions are not in git. They are in the private `ng-jss1-math-working-records` dataset on the Hub, which no lock fetches. So are the inputs of three development harnesses: the lesson sets of `lesson_note_engine`, the eval set of `strategy_bakeoff`, and `human_rating/reported_results.csv` for the handoff. Each harness stops and names the file to copy back when it is missing ([`working_records.py`](working_records.py)). The scripts that write the notes and reports still write them here, and git ignores them.
+
 ## Runs
 
 - Each run writes its own folder under `<package>/runs/`, named `<label>-<UTC start>`, for example `pre-20260925T183005Z`.
 - `--resume <folder>` continues an interrupted run in its folder.
-- DVC versions the run folders of `h1_condition_eval`, `h2_personalisation_eval` and `p1_prompt_eval`, and `runs/.gitignore` keeps them out of git.
-- Git holds one `<folder>.dvc` pointer for each run, which names the exact files in the DVC remote.
+- Git ignores the run folders. The kept runs of `h1_condition_eval`, `h2_personalisation_eval`, `lesson_note_engine` and `p1_prompt_eval` are in `runs/<package>/<folder>/` of the working-records dataset. To get one back, copy it to `<package>/runs/<folder>/`.
+- To keep a new run, upload its folder there. Check an H2 run against the five checks in [`apps/backend/.gitignore`](../.gitignore) first.
 - Two study runs come from the Hub with the fetched inputs, because the tests read them:
   `h1_condition_eval/runs/c0c3-prism-objective` and `h2_personalisation_eval/runs/h2-deepseek-clean`.
-
-### Set up a checkout
-
-The remote and the cache are per machine, in `.dvc/config.local` at the repository root.
-The remote is a folder in the private study data, which Google Drive syncs.
-
-```bash
-# From apps/backend
-uv run dvc remote add -d --local thesis "$HOME/Documents/Unilag/Masters/Thesis/Dataset/private/experiment-runs"
-uv run dvc cache dir --local "$HOME/.cache/dvc/plan-to-tutor"   # one cache for every checkout and worktree
-uv run dvc status -q                                          # no output and exit 0: each run matches its pointer
-```
-
-### Keep a run
-
-Check an H2 run against the five checks in [`apps/backend/.gitignore`](../.gitignore) first.
-
-```bash
-# From apps/backend
-uv run dvc add experiments/h1_condition_eval/runs/<folder>
-uv run dvc push
-git add experiments/h1_condition_eval/runs/<folder>.dvc
-```
-
-### Get a run back
-
-```bash
-# From apps/backend
-uv run dvc pull experiments/<package>/runs/<folder>.dvc
-```
-
-After `dvc push`, you can delete the local files of a run and pull them again later.

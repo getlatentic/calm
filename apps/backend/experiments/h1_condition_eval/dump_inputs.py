@@ -47,7 +47,7 @@ the payload, not a second rendering of it. Dumping the models directly is how
 `entry_behaviour: []` stayed invisible in this file while C0 was reading it.
 
 **C0** — the curriculum specification: objectives, subject, grade, topic, subtopic.
-**C1** — C0 plus the lesson plan's design fields, enumerated in `C1-DEFINITION.md`.
+**C1** — C0 plus the lesson plan's design fields.
 
 Sections are generated one unit at a time by independent concurrent calls, so each
 `unit_context` below is one LM call, and every call in a lesson sees the same

@@ -48,6 +48,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     build_session_context,
 )
 from app.infra.dspy_lm import active_model_name
+from experiments.working_records import working_input
 
 from .backends import build_scored_service
 from .generation import ScoredLessonGenerationService
@@ -71,7 +72,8 @@ def _configure_lm(*, cache: bool) -> str:
 
 
 def _load_eval_set(limit: int | None) -> list[dict]:
-    data = json.loads(EVAL_SET_PATH.read_text(encoding="utf-8"))
+    held = working_input(EVAL_SET_PATH, "inputs/strategy_bakeoff/eval_set.json")
+    data = json.loads(held.read_text(encoding="utf-8"))
     rows: list[dict] = []
     for stratum, members in data["selected"].items():
         for row in members:

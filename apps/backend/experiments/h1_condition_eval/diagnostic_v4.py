@@ -1,4 +1,4 @@
-"""Read the v4 diagnostic exactly as DIAGNOSTIC-V4.md predeclared it.
+"""Read the v4 diagnostic exactly as DIAGNOSTIC-V4.md, in the working records, predeclared it.
 
 Three arms from two runs — D0 and D1 from `diag-v3`, D2 from `diag-v4` — each
 judged twice. Every number here was named before any output existed: the
