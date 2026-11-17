@@ -33,6 +33,7 @@ CENSUS: dict[str, str] = {
     "create_investigation": "create_investigation_command",
     "list_investigations": "InvestigationApplicationService.list_investigations",
     "get_investigation": "InvestigationApplicationService.get_investigation",
+    "get_published_study": "InvestigationApplicationService.published_study_imported",
     "end_investigation": "end_investigation_command",
     "list_experiment_workspaces": "list_workspace_options",
     "list_workspace_lessons": "list_workspace_lesson_options",

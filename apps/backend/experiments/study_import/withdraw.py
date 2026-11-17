@@ -4,13 +4,15 @@ A concluded study is never edited in place: the app refuses any flush that would
 Correcting an import is instead a withdrawal and a fresh import in one transaction, done by
 explicit deletes of exactly what the import wrote. The school, its class, the study teacher
 and the teacher's workspaces stay: the import finds them again rather than making new ones.
+So does a learner whose marked classwork a teacher copied onto their own lesson: the copy is
+the teacher's, and it names the learner.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import Select, delete, select
+from sqlalchemy import Select, delete, exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.infrastructure.models import Artefact, ContentApproval
@@ -29,6 +31,7 @@ from app.domains.evaluation.infrastructure.study_rating_models import (
     StudyCriterionScore,
     StudyRatingDocument,
 )
+from app.domains.experiments.domain.study_release import STUDY_INVESTIGATION_ID
 from app.domains.experiments.infrastructure.models import (
     Experiment,
     ExperimentConditionRun,
@@ -42,7 +45,6 @@ from app.domains.learners.models import LearnerProfile
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork
 from experiments.study_import.lessons import learner_id, plan_version_id
 from experiments.study_import.raters import RATER_ID_PREFIX
-from experiments.study_import.runs import INVESTIGATION_ID
 
 
 async def _ids(db: AsyncSession, query: Select[tuple[Any]]) -> list[Any]:
@@ -66,7 +68,7 @@ async def withdraw_study(db: AsyncSession) -> None:
     )
     notes = select(Artefact.artefact_id).where(Artefact.plan_version_id.in_(versions))
     investigation = select(Investigation.id).where(
-        Investigation.investigation_id == INVESTIGATION_ID
+        Investigation.investigation_id == STUDY_INVESTIGATION_ID
     )
     experiments = select(Experiment.id).where(Experiment.investigation_db_id.in_(investigation))
     executions = select(ExperimentExecution.id).where(
@@ -88,8 +90,8 @@ async def withdraw_study(db: AsyncSession) -> None:
         delete(ExperimentFocalCase).where(ExperimentFocalCase.execution_db_id.in_(executions)),
         delete(ExperimentExecution).where(ExperimentExecution.experiment_db_id.in_(experiments)),
         delete(Experiment).where(Experiment.investigation_db_id.in_(investigation)),
-        delete(Investigation).where(Investigation.investigation_id == INVESTIGATION_ID),
-        delete(StudyImport).where(StudyImport.investigation_id == INVESTIGATION_ID),
+        delete(Investigation).where(Investigation.investigation_id == STUDY_INVESTIGATION_ID),
+        delete(StudyImport).where(StudyImport.investigation_id == STUDY_INVESTIGATION_ID),
         delete(StudyClassworkAnswer).where(StudyClassworkAnswer.plan_version_id.in_(versions)),
         delete(StudyClassworkScript).where(StudyClassworkScript.plan_version_id.in_(versions)),
         delete(StudyClassworkQuestion).where(StudyClassworkQuestion.plan_version_id.in_(versions)),
@@ -98,6 +100,9 @@ async def withdraw_study(db: AsyncSession) -> None:
         delete(LessonPlan).where(LessonPlan.plan_id.in_(plans)),
         delete(LessonPeriod).where(LessonPeriod.id.in_(periods)),
         delete(SchemeOfWork).where(SchemeOfWork.id.in_(weeks)),
-        delete(LearnerProfile).where(LearnerProfile.student_id.startswith(learner_id(""))),
+        delete(LearnerProfile).where(
+            LearnerProfile.student_id.startswith(learner_id("")),
+            ~exists().where(StudyClassworkScript.student_id == LearnerProfile.student_id),
+        ),
     ):
         await db.execute(statement.execution_options(synchronize_session=False))

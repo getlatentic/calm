@@ -4,10 +4,11 @@ Invocation::
 
     uv run python -m scripts.seed_msc_study [--from <folder>] [--dry-run]
 
-Fetches the two gated datasets at their pinned commits (``HF_TOKEN``, from the environment or
-``.env``, must hold a token with access), or reads a local copy with ``--from``, which is
-refused unless it is the pinned release. Idempotent: a database already holding the pinned
-study, imported by this code, is left alone. ``--dry-run`` does everything and rolls it back.
+Reads the two experiment datasets from ``dataset/hub/``, where
+``scripts/fetch_datasets.py --experiments`` puts them, or a local copy with ``--from``. Either is
+refused unless it is the release the lock pins; a missing one is reported, not imported.
+Idempotent: a database already holding the pinned study, imported by this code, is left alone.
+``--dry-run`` does everything and rolls it back.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ from pathlib import Path
 import app.db.metadata  # noqa: F401  (every model, so each mapper can resolve the rest)
 from app.db.session import AsyncSessionLocal, engine
 from experiments.study_import.dataset import DatasetMismatchError
-from experiments.study_import.release import check_pinned, fetch_release
+from experiments.study_import.release import check_pinned, fetched_release, release
 from experiments.study_import.school import CurriculumNotSeededError
 from migrations.data.msc_study_import import Outcome, Source, bring_in_the_study
 
@@ -42,7 +43,7 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true", help="do it all, then roll it back")
     arguments = parser.parse_args()
     folder: Path | None = arguments.folder
-    source: Source = (lambda _: check_pinned(folder)) if folder else fetch_release
+    source: Source = (lambda: check_pinned(folder, release())) if folder else fetched_release
     try:
         outcome = asyncio.run(_run(source, dry_run=arguments.dry_run))
     except (CurriculumNotSeededError, DatasetMismatchError) as refusal:

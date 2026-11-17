@@ -16,6 +16,7 @@ from pydantic import BaseModel
 
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.investigation_store import InvestigationStore
+from app.domains.experiments.domain.study_release import STUDY_INVESTIGATION_ID
 from app.domains.experiments.domain.types import ExperimentLifecycleStatus, InvestigationStatus
 from app.domains.experiments.infrastructure.models import Experiment, Investigation
 from app.shared.ids import PublicIdPrefix, new_public_id
@@ -65,6 +66,10 @@ class InvestigationApplicationService:
         if investigation is None:
             raise ExperimentApplicationError(404, "investigation_not_found")
         return investigation
+
+    async def published_study_imported(self) -> bool:
+        """Whether the seed imported the published study; it does only with the experiment data."""
+        return await self.repository.get_investigation(STUDY_INVESTIGATION_ID) is not None
 
     async def list_investigations(self) -> list[tuple[Investigation, int]]:
         investigations = await self.repository.list_investigations()

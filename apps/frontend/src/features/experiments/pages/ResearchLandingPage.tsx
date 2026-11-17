@@ -2,7 +2,7 @@ import { Link } from "@/shared/router";
 
 import { LINK, ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
 
-import { useInvestigations } from "../hooks/useInvestigations";
+import { useInvestigations, usePublishedStudy } from "../hooks/useInvestigations";
 
 /** Research pages that aren't a study. */
 const ELSEWHERE = [
@@ -14,6 +14,7 @@ const ELSEWHERE = [
 /** Research home: every study, the ones still running first. A study is what you open. */
 export function ResearchLandingPage() {
   const investigationsQuery = useInvestigations();
+  const studyMissing = usePublishedStudy().data?.imported === false;
   const studies = [...(investigationsQuery.data ?? [])].sort(
     (a, b) => Number(a.status === "ended") - Number(b.status === "ended")
   );
@@ -29,6 +30,12 @@ export function ResearchLandingPage() {
           New study
         </Link>
       </header>
+
+      {studyMissing && (
+        <p className="text-sm text-(--muted)">
+          The MSc study is not loaded: its experiment data was not fetched on this server.
+        </p>
+      )}
 
       {investigationsQuery.isLoading ? (
         <p className="text-sm text-(--muted)">Loading…</p>

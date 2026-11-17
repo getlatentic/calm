@@ -27,6 +27,7 @@ import {
   InvestigationDetail,
   InvestigationResultsRollup,
   InvestigationSummary,
+  PublishedStudy,
   RatingImportResult,
   RatingImportRow,
   ResearchDefaults,
@@ -371,6 +372,10 @@ export const createInvestigation = async (payload: InvestigationCreateRequest) =
 /** Lists all investigations (studies). */
 export const listInvestigations = async () =>
   apiFetch<InvestigationSummary[]>("/experiments/investigations");
+
+/** Whether the study from the published datasets is imported on this server. */
+export const getPublishedStudy = async () =>
+  apiFetch<PublishedStudy>("/experiments/investigations/published-study");
 
 /** Fetches one investigation with its scope lessons resolved. */
 export const getInvestigation = async (investigationId: string) =>

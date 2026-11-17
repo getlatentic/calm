@@ -5,6 +5,7 @@ import {
   endInvestigation,
   getInvestigation,
   getInvestigationResults,
+  getPublishedStudy,
   listInvestigations,
 } from "../lib/api";
 import { InvestigationCreateRequest } from "../lib/experiments";
@@ -25,6 +26,10 @@ export const useInvestigations = () =>
     queryKey: ["investigations"],
     queryFn: () => listInvestigations(),
   });
+
+/** Whether the study from the published datasets is imported on this server. */
+export const usePublishedStudy = () =>
+  useQuery({ queryKey: ["publishedStudy"], queryFn: () => getPublishedStudy() });
 
 /** Fetches one investigation with its member experiments. */
 export const useInvestigation = (investigationId: string | null) =>

@@ -41,6 +41,7 @@ from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas i
     ReviewPackSection,
 )
 from app.domains.experiments.domain import FocalCaseType
+from app.domains.experiments.domain.study_release import STUDY_INVESTIGATION_ID
 from app.domains.experiments.domain.types import (
     ConditionCode,
     ConditionRunStatus,
@@ -63,7 +64,6 @@ from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import utc_now
 from experiments.study_import.lessons import ImportedLesson, learner_id
 
-INVESTIGATION_ID = "INV-STUDY-2026-09"
 RESEARCHER_NAME = "The study researcher"
 
 
@@ -112,7 +112,7 @@ def base_note_id(lesson: str, base: dict[str, Any]) -> str:
 def investigation_row() -> Investigation:
     return Investigation(
         id=uuid.uuid4(),
-        investigation_id=INVESTIGATION_ID,
+        investigation_id=STUDY_INVESTIGATION_ID,
         investigation_code="msc-study-2026-09",
         title="MSc study: lesson-plan-driven revision notes, JSS1 Mathematics",
         description="Imported from the published datasets; concluded and read-only.",

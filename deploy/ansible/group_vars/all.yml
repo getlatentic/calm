@@ -100,6 +100,9 @@ hf_token: CHANGE_ME
 # false after the first successful run; the seeds are idempotent but there is no
 # reason to re-run them on every deploy.
 run_seeds: false
+# With run_seeds: also fetch the study's experiment data and import the MSc study. Without it
+# the app runs and says the study is not loaded.
+seed_experiments: true
 
 # ── Content engine harness ──────────────────────────────────────────────────
 # The release of OpenCode the engine's adapter was traced on. It is the adapter's

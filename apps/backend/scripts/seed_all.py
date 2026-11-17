@@ -1,12 +1,12 @@
 """One-shot database setup: migrate + run the full seed chain.
 
-Replaces running migrations and the six seed scripts by hand. From
-``apps/backend``:
+From ``apps/backend``:
 
-    PYTHONPATH=. uv run python scripts/seed_all.py
+    PYTHONPATH=. uv run python scripts/seed_all.py [--no-migrate] [--experiments]
 
-Steps run in order and the chain stops on the first failure. Pass
-``--no-migrate`` to seed only (assumes the schema is already at head).
+Steps run in order and the chain stops on the first failure. ``--no-migrate`` seeds only
+(assumes the schema is already at head). ``--experiments`` also fetches the study's experiment
+data and imports the MSc study from it; without it the app runs with no imported study.
 """
 
 from __future__ import annotations
@@ -34,6 +34,15 @@ SEED_STEPS = (
     "seed_msc_study",
     "seed_figures",
 )
+#: Steps that read the experiment data, run only with ``--experiments``.
+EXPERIMENT_STEPS = frozenset({"seed_msc_study"})
+
+
+def steps(*, experiments: bool) -> list[list[str]]:
+    """Each step's script and arguments, in order."""
+    chosen = [step for step in SEED_STEPS if experiments or step not in EXPERIMENT_STEPS]
+    flag = ["--experiments"] if experiments else []
+    return [[step, *(flag if step == "fetch_datasets" else [])] for step in chosen]
 
 
 def _run(label: str, argv: list[str], env: dict[str, str]) -> int:
@@ -45,21 +54,23 @@ def _run(label: str, argv: list[str], env: dict[str, str]) -> int:
 
 
 def main() -> int:
-    migrate = "--no-migrate" not in sys.argv[1:]
+    arguments = sys.argv[1:]
+    experiments = "--experiments" in arguments
     env = {**os.environ, "PYTHONPATH": str(BACKEND_DIR)}
 
-    if migrate:
+    if "--no-migrate" not in arguments:
         rc = _run("alembic upgrade head", [sys.executable, "-m", "alembic", "upgrade", "head"], env)
         if rc != 0:
             return rc
 
-    for step in SEED_STEPS:
-        rc = _run(
-            f"seed: {step}", [sys.executable, str(BACKEND_DIR / "scripts" / f"{step}.py")], env
-        )
+    for step, *flags in steps(experiments=experiments):
+        script = str(BACKEND_DIR / "scripts" / f"{step}.py")
+        rc = _run(f"seed: {' '.join([step, *flags])}", [sys.executable, script, *flags], env)
         if rc != 0:
             return rc
 
+    if not experiments:
+        print("\nThe MSc study was not imported: --experiments fetches its data and imports it.")
     print("\n✓ Database setup complete (migrate + seed).")
     return 0
 

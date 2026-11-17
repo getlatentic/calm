@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scripts.seed_all import BACKEND_DIR, SEED_STEPS
+from scripts.seed_all import BACKEND_DIR, SEED_STEPS, steps
 
 
 def test_the_corpus_is_fetched_before_any_step_that_reads_it() -> None:
@@ -20,3 +20,11 @@ def test_every_step_of_the_chain_is_a_script() -> None:
     ]
 
     assert missing == []
+
+
+def test_the_study_is_fetched_and_imported_only_with_experiments() -> None:
+    plain = steps(experiments=False)
+    full = steps(experiments=True)
+
+    assert ["fetch_datasets"] in plain and ["seed_msc_study"] not in plain
+    assert full[0] == ["fetch_datasets", "--experiments"] and ["seed_msc_study"] in full

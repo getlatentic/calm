@@ -369,6 +369,13 @@ class InvestigationSummaryResponse(BaseModel):
     created_at: UtcDatetime | None = None
 
 
+class PublishedStudyResponse(BaseModel):
+    """Whether this server holds the study imported from the published datasets."""
+
+    investigation_id: str
+    imported: bool
+
+
 class InvestigationExperimentRow(BaseModel):
     """One member experiment of a study, projected for the study dashboard."""
 

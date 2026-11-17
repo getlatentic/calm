@@ -109,6 +109,7 @@ These variables have defaults that you can change in `host_vars/<host>.yml`:
 | `api_public_port` | `8085` | The nginx port |
 | `enable_tls`, `certbot_email` | `false`, `$PTT_CERTBOT_EMAIL` | TLS on `api_public_port` (see [TLS](#tls)) |
 | `run_seeds` | `false` | The seed chain after the migrations |
+| `seed_experiments` | `true` | With `run_seeds`, also fetch the experiment data and import the MSc study |
 | `retired_units` | the four Celery units | The units that the deploy stops and deletes. Set `[]` on a second instance. |
 | `manage_app_user`, `manage_default_site` | `true` | Whether the play creates the user and disables the nginx default site |
 | `content_plugins` | the folders in `plugins/` | The plugins that each deploy installs or updates |
@@ -221,7 +222,7 @@ The roles in [`site.yml`](site.yml) run in this order:
 
    ```bash
    uv run alembic upgrade head                                   # migrations/schema
-   uv run python scripts/seed_all.py --no-migrate                # only with run_seeds=true
+   uv run python scripts/seed_all.py --no-migrate --experiments  # only with run_seeds=true; --experiments with seed_experiments=true
    uv run python -m scripts.seed_content_specifications          # adds new specification revisions
    uv run python -m scripts.seed_casbin_policies                 # adds new authorisation rows
    uv run python -m app.domains.content.plugins sync ../../plugins/<folder>                # installs or updates each plugin in content_plugins
@@ -240,16 +241,18 @@ Fix the cause, then run the playbook again.
 
 [`scripts/seed_all.py`](../../apps/backend/scripts/seed_all.py) runs the seeds in order and stops at the first failure.
 The last two steps are `seed_msc_study` and `seed_figures`.
+`seed_msc_study` runs only with `--experiments`.
 Each seed is idempotent.
-To run one seed on a live instance:
+To import the study on a live instance:
 
 ```bash
+ssh <server> "cd <app_root>/apps/backend && sudo -u <app_user> PYTHONPATH=. /usr/local/bin/uv run python scripts/fetch_datasets.py --experiments"
 ssh <server> "cd <app_root>/apps/backend && sudo -u <app_user> PYTHONPATH=. /usr/local/bin/uv run python scripts/seed_msc_study.py"
 ```
 
-- Run `seed_msc_study` when the study pins or the importer change.
-  It fetches the two gated datasets at their pinned commits and checks each file against `PROVENANCE.json`.
-  It keeps a current import and replaces an older one in one transaction.
+- Run them when the study pins or the importer change.
+  The fetch keeps the two gated datasets in `dataset/hub/` at their pinned commits and checks each file against `PROVENANCE.json`.
+  `seed_msc_study` reads that copy. It keeps a current import and replaces an older one in one transaction.
 - `seed_figures` draws each stored TikZ figure into SVG, and the API serves it from `/figures/<sha256>.svg`.
   Without TeX, a figure shows its caption.
 
