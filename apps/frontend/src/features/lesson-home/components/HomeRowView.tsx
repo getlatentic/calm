@@ -5,7 +5,9 @@ import { Link } from "@/shared/router";
 
 import type { HomeRow } from "../lib/lessonHome";
 
-const ROW = "flex items-center gap-4 border-t border-(--line) px-4 py-3 first:border-t-0";
+const ROW = "flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-(--line) px-4 py-3 first:border-t-0";
+const ACTIONS = "ml-auto flex shrink-0 items-center gap-3";
+const ALTERNATIVE = "whitespace-nowrap text-xs text-(--ink-2) underline hover:text-(--ink)";
 
 function Chevron() {
   return (
@@ -17,7 +19,7 @@ function Chevron() {
 
 function Text({ title, detail, muted }: { title: string; detail?: string; muted?: boolean }) {
   return (
-    <span className="flex min-w-0 flex-1 flex-col">
+    <span className="flex min-w-40 flex-1 flex-col">
       <span className={`text-sm ${muted ? "text-(--faint)" : "font-semibold text-(--ink)"}`}>{title}</span>
       {detail ? <span className="text-xs text-(--ink-2)">{detail}</span> : null}
     </span>
@@ -37,19 +39,21 @@ function CreateRow({ row, planVersionId }: { row: HomeRow; planVersionId: string
         title={row.title}
         detail={generate.isPending ? "The agent is writing it" : stopped ? "Could not finish. Nothing was saved." : undefined}
       />
-      {row.alternative && !generate.isPending ? (
-        <Link href={row.alternative.href} className="text-xs text-(--ink-2) underline hover:text-(--ink)">
-          {row.alternative.label}
-        </Link>
-      ) : null}
-      <button
-        type="button"
-        disabled={generate.isPending}
-        className={buttonClass({ variant: "secondary", size: "sm" })}
-        onClick={() => generate.create({ sources: type === "revision-note" ? "lesson-note" : undefined })}
-      >
-        {stopped ? "Try again" : (row.create?.label ?? "Create")}
-      </button>
+      <span className={ACTIONS}>
+        {row.alternative && !generate.isPending ? (
+          <Link href={row.alternative.href} className={ALTERNATIVE}>
+            {row.alternative.label}
+          </Link>
+        ) : null}
+        <button
+          type="button"
+          disabled={generate.isPending}
+          className={buttonClass({ variant: "secondary", size: "sm" })}
+          onClick={() => generate.create({ sources: type === "revision-note" ? "lesson-note" : undefined })}
+        >
+          {stopped ? "Try again" : (row.create?.label ?? "Create")}
+        </button>
+      </span>
     </li>
   );
 }
@@ -68,17 +72,19 @@ export function HomeRowView({ row, planVersionId }: { row: HomeRow; planVersionI
     return (
       <li className={ROW}>
         {body}
-        {row.alternative ? (
-          <Link href={row.alternative.href} className="text-xs text-(--ink-2) underline hover:text-(--ink)">
-            {row.alternative.label}
+        <span className={ACTIONS}>
+          {row.alternative ? (
+            <Link href={row.alternative.href} className={ALTERNATIVE}>
+              {row.alternative.label}
+            </Link>
+          ) : null}
+          <Link
+            href={row.action.href}
+            className={buttonClass({ variant: row.action.primary ? "primary" : "secondary", size: "sm" })}
+          >
+            {row.action.label}
           </Link>
-        ) : null}
-        <Link
-          href={row.action.href}
-          className={buttonClass({ variant: row.action.primary ? "primary" : "secondary", size: "sm" })}
-        >
-          {row.action.label}
-        </Link>
+        </span>
       </li>
     );
   }

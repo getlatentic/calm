@@ -80,7 +80,7 @@ function materialRow(
 ): HomeRow {
   const base = { key: info.type, title: info.label };
   if (!item) {
-    if (!approvedVersionId) return { ...base, status: "locked" };
+    if (!approvedVersionId) return { ...base, status: "locked", detail: "Opens after the plan is approved" };
     const reuse =
       info.type === "lesson-note" && lessonPeriodId
         ? { alternative: { label: "Use an existing note", href: `${LESSONS_PATH}/${lessonPeriodId}/reuse-note` } }
