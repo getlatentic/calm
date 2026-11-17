@@ -100,7 +100,7 @@ These variables have defaults that you can change in `host_vars/<host>.yml`:
 | Variable | Default | Controls |
 | --- | --- | --- |
 | `deploy_env` | `production` | `production` deploys a release tag only |
-| `repo_url`, `repo_branch` | `git@github.com:tosinamuda/lpcg.git`, `main` | The code that the server pulls |
+| `repo_url`, `repo_branch` | `git@github.com:getlatentic/calm.git`, `main` | The code that the server pulls |
 | `release_tag` | `""` | The tag to deploy. Production requires it. On another instance, it replaces `repo_branch`. |
 | `app_user`, `app_root` | `ptt`, `/opt/plan-to-tutor` | The service user and the checkout |
 | `api_service`, `nginx_site`, `db_backup_unit` | `ptt-api`, `plan-to-tutor`, `db-backup` | The unit, vhost and backup names of the instance |

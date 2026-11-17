@@ -8,7 +8,7 @@ MCP server supplies the tools, and the plugins supply the skills.
 1. Add the marketplace from this repository:
 
    ```bash
-   codex plugin marketplace add tosinamuda/lpcg
+   codex plugin marketplace add getlatentic/calm
    ```
 
 2. Install the workflow plugin and the plugins for the types you need:
