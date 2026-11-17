@@ -13,7 +13,8 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-from experiments.dataset_lock import MIRROR, PROJECT_ROOT, PROVENANCE, Pinned, load_lock
+from app.config import BACKEND_DIR
+from experiments.dataset_lock import MIRROR, PROVENANCE, Pinned, load_lock
 from experiments.study_import.dataset import LESSON_PLANS, RATINGS, DatasetMismatchError
 
 FETCH = "PYTHONPATH=. uv run python scripts/fetch_datasets.py --experiments"
@@ -23,7 +24,7 @@ class StudyDataMissingError(DatasetMismatchError):
     """The experiment data has not been fetched."""
 
 
-def release(root: Path = PROJECT_ROOT) -> tuple[Pinned, ...]:
+def release(root: Path = BACKEND_DIR) -> tuple[Pinned, ...]:
     """The lock's pins of the two datasets the study is imported from."""
     pinned = {each.name: each for each in load_lock(root)}
     return (pinned[LESSON_PLANS], pinned[RATINGS])
@@ -63,6 +64,6 @@ def check_pinned(folder: Path, pins: tuple[Pinned, ...]) -> Path:
     return folder
 
 
-def fetched_release(root: Path = PROJECT_ROOT) -> Path:
+def fetched_release(root: Path = BACKEND_DIR) -> Path:
     """The mirror, checked to hold the pinned release."""
     return check_pinned(root / MIRROR, release(root))

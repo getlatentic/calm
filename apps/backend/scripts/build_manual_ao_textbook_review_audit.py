@@ -24,19 +24,18 @@ from pathlib import Path
 from typing import Any, cast
 
 BASE_DIR = Path(__file__).resolve().parents[1]
-PROJECT_ROOT = BASE_DIR.parents[1]
 if str(BASE_DIR) not in sys.path:
     sys.path.append(str(BASE_DIR))
 
 DEFAULT_ATOMIC_OBJECTIVES_PATH = (
-    PROJECT_ROOT
+    BASE_DIR
     / "dataset"
     / "processed"
     / "curriculum"
     / "manual_authoring"
     / "jss1-math_atomic_objectives_all_topics.jsonl"
 )
-DEFAULT_LINKAGE_DIR = PROJECT_ROOT / "dataset" / "processed" / "ao_textbook_linkage" / "manual"
+DEFAULT_LINKAGE_DIR = BASE_DIR / "dataset" / "processed" / "ao_textbook_linkage" / "manual"
 DEFAULT_OUTPUT_DIR = DEFAULT_LINKAGE_DIR / "review_audit"
 
 JsonObject = dict[str, Any]
@@ -142,7 +141,7 @@ def build_structured_review_audit(
 
     for manifest_row in manifest_rows:
         subtopic_id = str(manifest_row["subtopic_id"])
-        row_path = PROJECT_ROOT / str(manifest_row["path"])
+        row_path = BASE_DIR / str(manifest_row["path"])
         row_payload = _load_json(row_path)
         row = ManualSubtopicLinkageRow.model_validate(row_payload)
         status_counts[row.status] += 1
@@ -607,7 +606,7 @@ def _write_index(path: Path, manifest: JsonObject) -> None:
 
 
 def _relative(path: Path) -> str:
-    return path.resolve().relative_to(PROJECT_ROOT).as_posix()
+    return path.resolve().relative_to(BASE_DIR).as_posix()
 
 
 if __name__ == "__main__":

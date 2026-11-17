@@ -45,7 +45,7 @@ Use `--output-dir` to make the script write somewhere else.
 | `--report-path` | `<output-dir>/quality-report.txt` | Text quality report |
 | `--summary-path` | `<output-dir>/summary.json` | JSON summary, one row per subtopic |
 
-- The default paths are relative to the repository root. `PROJECT_ROOT`, `CURRICULUM_PATH`, `SCHEME_PATH` and `TEXTBOOK_LINKED_ROOT` override them.
+- The default paths are relative to `apps/backend/`.
 - The script caches under the model the drafting runtime uses (`active_model_name()`), so the runtime reads what the script writes.
 
 ## Run

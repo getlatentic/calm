@@ -10,7 +10,7 @@ import json
 import re
 from pathlib import Path
 
-DATASET = Path(__file__).resolve().parents[4] / "dataset" / "processed"
+DATASET = Path(__file__).resolve().parents[2] / "dataset" / "processed"
 CURRICULUM_DIR = DATASET / "curriculum"
 OUT_DIR = CURRICULUM_DIR
 

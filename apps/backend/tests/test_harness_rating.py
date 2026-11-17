@@ -31,6 +31,7 @@ from experiments.h1_condition_eval.harness_rating import (
     summarise,
 )
 from experiments.h1_condition_eval.selection_set import LESSONS
+from tests.fetched_data import requires_fetched_inputs
 
 
 def _rated(candidate: str, lesson: str, draw: int, first: float, second: float) -> Rated:
@@ -143,11 +144,13 @@ def test_a_report_is_not_a_set_of_packs(tmp_path) -> None:
         artefact(report)
 
 
+@requires_fetched_inputs
 def test_the_frozen_selection_set_still_matches_the_lessons_it_was_built_from() -> None:
     """A pack rated against a drifted plan reads back as a bad harness, not a stale file."""
     assert set(plans()) == set(LESSONS)
 
 
+@requires_fetched_inputs
 def test_every_pack_is_rated_by_two_separate_calls(monkeypatch) -> None:
     """One call reused would report a judge that never disagrees with itself."""
     calls: list[str] = []
@@ -171,6 +174,7 @@ def test_every_pack_is_rated_by_two_separate_calls(monkeypatch) -> None:
     assert pack_movements(rated) == [1.0] * len(LESSONS)
 
 
+@requires_fetched_inputs
 def test_a_dud_cell_is_not_rated(monkeypatch) -> None:
     async def fake_judge(packet, *, lm):
         raise AssertionError("a dud has no pack to rate")

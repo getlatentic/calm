@@ -10,6 +10,7 @@ EXPERIMENTS = Path(__file__).resolve().parents[1] / "experiments"
 FETCHED = (
     EXPERIMENTS / "h1_condition_eval/lessons/t2-w09.xml",
     EXPERIMENTS / "h1_condition_eval/eval_set.json",
+    EXPERIMENTS / "h1_condition_eval/selection_set.json",
     EXPERIMENTS / "p1_prompt_eval/eval_set.json",
     EXPERIMENTS / "human_rating/mapping/h1.xlsx",
     EXPERIMENTS / "human_rating/mapping/h2.xlsx",

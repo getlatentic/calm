@@ -39,7 +39,7 @@ from sqlalchemy import delete, select  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
 
 import app.db.metadata  # noqa: F401, E402  (register ORM models)
-from app.db.session import AsyncSessionLocal  # noqa: E402
+from app.db.session import AsyncSessionLocal, engine  # noqa: E402
 from app.domains.evaluation.infrastructure.models import EvaluationRater  # noqa: E402
 from app.domains.evaluation.infrastructure.repository import EvaluationRepository  # noqa: E402
 from app.domains.learners.models import LearnerProfile  # noqa: E402
@@ -162,5 +162,12 @@ async def main() -> None:
     logger.info("Minimal personas seeded.")
 
 
+async def _seed() -> None:
+    try:
+        await main()
+    finally:
+        await engine.dispose()
+
+
 if __name__ == "__main__":
-    asyncio.run(main())
+    asyncio.run(_seed())

@@ -29,6 +29,7 @@ sys.path.append(str(Path(__file__).resolve().parents[1]))
 from app.db.default_school import ensure_default_school
 from app.db.metadata import target_metadata  # noqa: F401
 from app.shared.ids import PublicIdPrefix, new_public_id
+from experiments.dataset_lock import PROCESSED
 
 if TYPE_CHECKING:
     from app.domains.curriculum.models.curriculum import (
@@ -47,7 +48,7 @@ CatalogModel: TypeAlias = (
 logging.basicConfig(level=logging.INFO, format="%(levelname)s  %(message)s")
 logger = logging.getLogger(__name__)
 
-DATASET = Path(__file__).resolve().parents[3] / "dataset" / "processed"
+DATASET = PROCESSED
 GRADE = "JSS1"
 SUBJECT = "Mathematics"
 SUBJECT_CODE = "MATH"

@@ -11,14 +11,15 @@ from __future__ import annotations
 
 import fnmatch
 import json
-import os
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-PROJECT_ROOT = Path(os.getenv("PROJECT_ROOT", Path(__file__).resolve().parents[3]))
+from app.config import BACKEND_DIR
+
 LOCK = PurePosixPath("dataset/datasets.lock.json")
 MIRROR = PurePosixPath("dataset/hub")
 PROVENANCE = "PROVENANCE.json"
+PROCESSED = BACKEND_DIR / "dataset/processed"
 
 
 @dataclass(frozen=True)
@@ -53,7 +54,7 @@ class Pinned:
         return root / self.places[folder] / path.removeprefix(f"{folder}/")
 
 
-def load_lock(root: Path = PROJECT_ROOT) -> list[Pinned]:
+def load_lock(root: Path = BACKEND_DIR) -> list[Pinned]:
     entries = json.loads((root / LOCK).read_text(encoding="utf-8"))["datasets"]
     return [
         Pinned(
