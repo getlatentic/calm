@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 
+from app.domains.content_engine.rules.draft_sections import draft_sections
 from app.domains.content_engine.rules.slide_deck.aim import unstated_aim
 from app.domains.content_engine.rules.slide_deck.config import LIMITS
 from app.domains.content_engine.rules.slide_deck.coverage import (
@@ -36,6 +37,7 @@ from app.domains.content_engine.rules.slide_deck.working import (
     missing_working,
     reasons_on_slides,
 )
+from app.shared.json_objects import is_json_object
 from app.shared.json_types import JsonObject, JsonValue
 
 MAX_SLIDES = LIMITS["max_slides"]
@@ -148,15 +150,9 @@ def _own_problems(note: Mapping[str, str]) -> dict[str, list[str]]:
     return {step: [*worked_problems(text), *note_questions(text)] for step, text in note.items()}
 
 
-def _sections(payload: Mapping[str, object]) -> list[Mapping[str, object]]:
-    draft = payload.get("draft")
-    sections = draft.get("sections") if isinstance(draft, dict) else None
-    return [s for s in (sections if isinstance(sections, list) else []) if isinstance(s, dict)]
-
-
 def _note(source: Mapping[str, object]) -> dict[str, str]:
     note = source.get("note")
-    return {str(k): str(v) for k, v in note.items()} if isinstance(note, dict) else {}
+    return {k: str(v) for k, v in note.items()} if is_json_object(note) else {}
 
 
 def _objectives(source: Mapping[str, object]) -> list[str]:
@@ -170,9 +166,9 @@ def review(payload: Mapping[str, object]) -> list[str]:
     ``payload`` holds the ``draft`` (its ``sections``) and the ``source``: the approved ``note``
     of each step and the lesson's ``objectives``; a draft without a source is checked alone.
     """
-    deck = Deck.of(_sections(payload))
+    deck = Deck.of(draft_sections(payload))
     source = payload.get("source")
-    if not isinstance(source, dict):
+    if not is_json_object(source):
         return slide_deck_issues(deck)
     note, objectives = _note(source), _objectives(source)
     return [

@@ -6,6 +6,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from app.domains.content_engine.domain.lesson import LESSON_UNIT_ID, LessonUnit
+from app.shared.json_objects import is_json_object
 from app.shared.json_types import JsonObject
 
 
@@ -26,7 +27,7 @@ class PlanOutline:
 
 
 def _step(raw: object) -> OutlineStep | None:
-    if not isinstance(raw, dict):
+    if not is_json_object(raw):
         return None
     title = raw.get("title")
     if not isinstance(title, str) or not title.strip():

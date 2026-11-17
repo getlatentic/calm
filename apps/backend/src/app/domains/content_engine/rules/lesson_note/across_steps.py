@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 
+from app.shared.json_objects import is_json_object
+
 from ..text_checks import question_stem
 from .config import ASKED, EVALUATION_STEP
 
@@ -24,7 +26,7 @@ def texts_of(part: dict[str, object], field: str, name: str) -> list[str]:
     return [
         str(item[name]).strip()
         for item in (items if isinstance(items, list) else [])
-        if isinstance(item, dict) and isinstance(item.get(name), str)
+        if is_json_object(item) and isinstance(item.get(name), str)
     ]
 
 

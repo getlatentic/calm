@@ -19,9 +19,7 @@ async def current_notes(
     plan: SessionPlanView, plan_version_id: str, lm: dspy.BaseLM
 ) -> dict[str, str]:
     """Each step's note as markdown, by step ID."""
-    with log_context(
-        kind="lesson_note_comparison", arm="current", correlation_id=plan_version_id
-    ):
+    with log_context(kind="lesson_note_comparison", arm="current", correlation_id=plan_version_id):
         note = await DraftLessonNote(DSPyNoteStepWriter(lm=lm)).draft(
             plan=plan,
             plan_version_id=plan_version_id,

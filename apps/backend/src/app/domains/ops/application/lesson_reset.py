@@ -81,7 +81,7 @@ def plan_reset(conn: Connection, lesson_period_id: str) -> ResetPlan:
     """What clearing the lesson would remove; the lesson id is given as the database spells it."""
     where = _conditions(conn)
     counts = {t: n for t, c in where.items() if (n := _count(conn, t, c, lesson_period_id))}
-    blocked = [
+    blocked: list[str] = [
         f"the study ran on this lesson ({table})" for table in _STUDY_TABLES if counts.get(table)
     ]
     return ResetPlan(counts, blocked)
