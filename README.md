@@ -27,7 +27,7 @@ export HF_TOKEN=...   # a Hugging Face read token with access to the gated tosin
 cd apps/backend && PYTHONPATH=. uv run python scripts/seed_all.py   # the schema, the corpus, then the seed data
 ```
 
-The setup downloads the seed corpus into `dataset/processed/` at the versions `dataset/datasets.lock.json` pins, and checks every file. The folders it fills are ignored by git. The experiment inputs, such as the lesson plans, the eval sets and the raters' documents, are not part of it; [`apps/backend/experiments/README.md`](apps/backend/experiments/README.md#fetched-inputs) says how to fetch them.
+The setup downloads the seed corpus into `dataset/processed/` at the versions `dataset/datasets.lock.json` pins, and checks every file. The folders it fills are ignored by git. The study's experiment data, such as the lesson plans, the eval sets and the raters' documents, is optional: `scripts/seed_all.py --experiments` also fetches it and imports the MSc study into the app. Without it the app runs and says the study is not loaded. [`apps/backend/experiments/README.md`](apps/backend/experiments/README.md#fetched-inputs) says how to fetch it for the experiments.
 The last line of the setup is `✓ Database setup complete (migrate + seed).`
 
 ## Run

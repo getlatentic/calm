@@ -1,6 +1,8 @@
 """Where the published MSc study lives on the Hugging Face Hub."""
 
 HUB_OWNER = "tosinamuda"
+#: The study the seed imports from the published datasets, when asked to.
+STUDY_INVESTIGATION_ID = "INV-STUDY-2026-09"
 
 
 def hub_repo(dataset: str) -> str:

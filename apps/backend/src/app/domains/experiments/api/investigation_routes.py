@@ -21,6 +21,7 @@ from app.domains.experiments.api.schemas import (
     InvestigationEndRequest,
     InvestigationExperimentRow,
     InvestigationSummaryResponse,
+    PublishedStudyResponse,
 )
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.experiment_views import (
@@ -37,6 +38,7 @@ from app.domains.experiments.application.investigation_service import (
     end_investigation as end_investigation_command,
 )
 from app.domains.experiments.application.investigation_store import InvestigationStore
+from app.domains.experiments.domain.study_release import STUDY_INVESTIGATION_ID
 from app.shared.auth import Actor
 from app.shared.authz import requires
 
@@ -125,6 +127,15 @@ async def list_investigations(
     service = InvestigationApplicationService(repository)
     rows = await service.list_investigations()
     return [_summary(investigation, count) for investigation, count in rows]
+
+
+@router.get("/published-study", response_model=PublishedStudyResponse)
+async def get_published_study(
+    repository: InvestigationQueryReader = Depends(investigation_query_reader),
+    _actor: Actor = Depends(requires(obj="study:*", act="read")),
+) -> PublishedStudyResponse:
+    imported = await InvestigationApplicationService(repository).published_study_imported()
+    return PublishedStudyResponse(investigation_id=STUDY_INVESTIGATION_ID, imported=imported)
 
 
 @router.get("/{investigation_id}", response_model=InvestigationDetailResponse)

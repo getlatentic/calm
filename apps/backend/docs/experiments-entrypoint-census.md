@@ -37,6 +37,7 @@ The Gap column uses the four codes from the summary table.
 | --- | --- | --- | --- |
 | `POST /experiments/investigations` | `create_investigation` | `create_investigation_command` | |
 | `GET /experiments/investigations` | `list_investigations` | `InvestigationApplicationService.list_investigations` | |
+| `GET /experiments/investigations/published-study` | `get_published_study` | `InvestigationApplicationService.published_study_imported` | |
 | `GET /experiments/investigations/{investigation_id}` | `get_investigation` | `InvestigationApplicationService.get_investigation` | |
 | `POST /experiments/investigations/{investigation_id}/end` | `end_investigation` | `end_investigation_command` | |
 | `GET /experiments/workspaces` | `list_experiment_workspaces` | `list_workspace_options` | |

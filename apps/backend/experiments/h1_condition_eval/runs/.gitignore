@@ -2,7 +2,7 @@
 # See experiments/README.md, "Versioning runs".
 /*/
 # The study's Part 1 run and its reports come from the alignment-ratings dataset on the Hub, through
-# dataset/experiment-datasets.lock.json.
+# scripts/fetch_datasets.py --experiments.
 /DIAGNOSTIC-V4-RESULTS.md
 /FINAL-ANALYSIS*.md
 /HTML-INSTRUCTION-RESULTS.md

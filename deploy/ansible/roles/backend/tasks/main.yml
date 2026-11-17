@@ -94,13 +94,16 @@
 
 # The seed corpus (dataset/processed/) is not in the repo: the first step of the seed
 # chain downloads it at the versions dataset/datasets.lock.json pins, with the Hugging Face
-# token below, and checks every file.
+# token below, and checks every file. With seed_experiments it also downloads the study's
+# experiment data and imports the MSc study from it.
 
 # The seed chain (scripts + order) lives in scripts/seed_all.py; migrations
 # already ran above, so seed only.
 - name: Seed chain (run_seeds = true)
   ansible.builtin.command:
-    cmd: /usr/local/bin/uv run python scripts/seed_all.py --no-migrate
+    cmd: >-
+      /usr/local/bin/uv run python scripts/seed_all.py --no-migrate
+      {{ '--experiments' if seed_experiments | bool else '' }}
     chdir: "{{ app_root }}/apps/backend"
   become_user: "{{ app_user }}"
   environment:

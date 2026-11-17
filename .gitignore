@@ -58,8 +58,10 @@ apps/frontend/cypress/fixtures/demo-lesson-run.json
 !apps/backend/docs/data-migrations/lesson_plan_payload_repairs.jsonl
 # The seed corpus is fetched, not committed: the seed chain runs
 # apps/backend/scripts/fetch_datasets.py, which downloads the datasets that
-# dataset/datasets.lock.json pins and checks every file. What it writes is ignored.
+# dataset/datasets.lock.json pins and checks every file. What it writes is ignored: the
+# datasets as the Hub lays them out in dataset/hub/, and the folders it copies out of them.
 # The study's own alignment record (the other folders under dataset/processed/) stays committed.
+dataset/hub/
 dataset/processed/curriculum/
 dataset/processed/scheme-of-work/
 dataset/processed/textbook/

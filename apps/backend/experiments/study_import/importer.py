@@ -11,13 +11,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.assessments.models import StudyClassworkScript
+from app.domains.experiments.domain.study_release import STUDY_INVESTIGATION_ID
 from app.domains.experiments.infrastructure.models import Investigation
 from app.domains.experiments.infrastructure.study_import_models import StudyImport
+from app.domains.learners.models import LearnerProfile
 from app.shared.time import utc_now
 from experiments.study_import.classwork import classwork_rows
 from experiments.study_import.dataset import ReleasedStudy
 from experiments.study_import.lessons import (
     ImportedLesson,
+    learner_id,
     learner_rows,
     lesson_note_row,
     plan_rows,
@@ -32,7 +35,6 @@ from experiments.study_import.ratings import (
     rating_documents,
 )
 from experiments.study_import.runs import (
-    INVESTIGATION_ID,
     Staged,
     experiment_row,
     investigation_row,
@@ -69,6 +71,15 @@ class ImportReport:
     raters: int
 
 
+async def _kept_learners(db: AsyncSession, pseudonyms: set[str]) -> set[str]:
+    """The learners a withdrawal kept, because a teacher's copy of the classwork names them."""
+    ids = {learner_id(pseudonym): pseudonym for pseudonym in pseudonyms}
+    found = await db.scalars(
+        select(LearnerProfile.student_id).where(LearnerProfile.student_id.in_(ids))
+    )
+    return {ids[student_id] for student_id in found}
+
+
 async def import_study(
     db: AsyncSession,
     study: ReleasedStudy,
@@ -87,12 +98,15 @@ async def import_study(
     if replace:
         await withdraw_study(db)
     if await db.scalar(
-        select(Investigation.id).where(Investigation.investigation_id == INVESTIGATION_ID)
+        select(Investigation.id).where(Investigation.investigation_id == STUDY_INVESTIGATION_ID)
     ):
-        raise AlreadyImportedError(f"{INVESTIGATION_ID} is already imported; --replace replaces it")
+        raise AlreadyImportedError(
+            f"{STUDY_INVESTIGATION_ID} is already imported; --replace replaces it"
+        )
     lessons, part_1, part_2 = study.lessons(), study.part_1(), study.part_2()
     places = await place_lessons(db, lessons)
     pseudonyms = {case["student"] for case in part_2["cases"]}
+    kept = await _kept_learners(db, pseudonyms)
     klass = await study_class(db)
     imported = {
         lesson.lesson: ImportedLesson(lesson, places[lesson.lesson], plan_version_id(lesson.lesson))
@@ -133,7 +147,7 @@ async def import_study(
     )
     stages: list[list[Any]] = [
         [
-            *learner_rows(pseudonyms, klass.id),
+            *learner_rows(pseudonyms - kept, klass.id),
             investigation,
             *(plan for plan, _ in plans),
             *raters.values(),

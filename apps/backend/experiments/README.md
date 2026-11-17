@@ -24,14 +24,14 @@ The research harnesses of the Plan-to-Tutor study. Run each one from `apps/backe
 
 ## Fetched inputs
 
-The lesson plans, the teacher's notes, the coding inputs, the frozen eval sets, the raters' delivered documents, the rater allocation workbooks and the generator request captures are not in git. They are in the `ng-jss1-math-lesson-plans` and `ng-jss1-math-alignment-ratings` datasets on the Hugging Face Hub, which are gated. `dataset/experiment-datasets.lock.json` pins their revisions. The seed chain does not fetch them.
+The lesson plans, the teacher's notes, the coding inputs, the frozen eval sets, the raters' delivered documents, the rater allocation workbooks and the generator request captures are not in git. They are in the `ng-jss1-math-lesson-plans` and `ng-jss1-math-alignment-ratings` datasets on the Hugging Face Hub, which are gated. `dataset/datasets.lock.json` pins their revisions and marks them `experiments`, so a fetch takes them only with `--experiments`. The app runs without them.
 
 ```bash
 export HF_TOKEN=...   # a read token with access to the dataset
-cd apps/backend && PYTHONPATH=. uv run python scripts/fetch_datasets.py --lock dataset/experiment-datasets.lock.json
+cd apps/backend && PYTHONPATH=. uv run python scripts/fetch_datasets.py --experiments
 ```
 
-The command skips every file that is already in place with the recorded SHA-256, checks each file it downloads against that digest, and writes `h1_condition_eval/lessons/`, `notes-clean/`, `frozen/`, `eval_set.json`, `student_work.json`, `note_headings.json`, `selection_set.json`, `p1_prompt_eval/eval_set.json`, `human_rating/delivered/*.docx`, `human_rating/mapping/`, `h1_condition_eval/wire/`, the two study runs and the run reports in `h1_condition_eval/runs/`. Git ignores them. The tests that read them skip when they are absent.
+The command keeps each dataset in `dataset/hub/<name>/` as the Hub lays it out, and downloads only the files missing there or unlike their recorded SHA-256. The study import (`scripts/seed_msc_study.py`) reads that copy. The command then copies `h1_condition_eval/lessons/`, `notes-clean/`, `frozen/`, `eval_set.json`, `student_work.json`, `note_headings.json`, `selection_set.json`, `p1_prompt_eval/eval_set.json`, `human_rating/delivered/*.docx`, `human_rating/mapping/`, `h1_condition_eval/wire/`, the two study runs and the run reports in `h1_condition_eval/runs/`, except where an identical copy is already there. Git ignores them. The tests that read them skip when they are absent.
 
 ## Runs
 

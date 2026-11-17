@@ -14,13 +14,13 @@ from casbin.persist.adapters.string_adapter import StringAdapter
 from httpx import ASGITransport, AsyncClient
 
 from app.db.deps import get_db
+from app.domains.experiments.domain.study_release import STUDY_INVESTIGATION_ID
 from app.domains.experiments.infrastructure.study_import_models import StudyImport
 from app.main import app
 from app.shared import authz
 from app.shared.auth import Actor, get_actor
 from experiments.study_import.dataset import ReleasedStudy
 from experiments.study_import.importer import import_study
-from experiments.study_import.runs import INVESTIGATION_ID
 from migrations.data.casbin_policy_seed import _CAPABILITY_POLICIES
 from tests.fetched_data import skip_module_without_fetched_inputs
 from tests.study_release import seed_curriculum, write_release
@@ -48,7 +48,7 @@ async def http(db, monkeypatch, tmp_path: Path) -> AsyncIterator[tuple[AsyncClie
     monkeypatch.setattr(authz, "get_enforcer", _enforcer)
     await seed_curriculum(db)
     pins = {"ng-jss1-math-lesson-plans": {"revision": "abc123", "provenance_sha256": "f" * 64}}
-    record = StudyImport(investigation_id=INVESTIGATION_ID, release=pins, importer="e" * 64)
+    record = StudyImport(investigation_id=STUDY_INVESTIGATION_ID, release=pins, importer="e" * 64)
     await import_study(db, ReleasedStudy(write_release(tmp_path)), record=record)
     caller = [_actor(RESEARCHER, "research_manager")]
 
@@ -83,7 +83,7 @@ async def test_a_researcher_reads_an_imported_lessons_record(http) -> None:  # t
     assert [(m["condition"], m["n"]) for m in results["part_1"]] == [("C2", 1), ("C2", 1)]
     assert all(sum(m["score_counts"]) == m["n"] for m in results["part_1"])
     study = (
-        await client.get(f"/experiments/investigations/{INVESTIGATION_ID}/study-results")
+        await client.get(f"/experiments/investigations/{STUDY_INVESTIGATION_ID}/study-results")
     ).json()
     assert [(o["lesson"], o["condition"], o["n"]) for o in study["objectives"]] == [
         ("study-t3-w05", "C2", 2)
@@ -94,11 +94,15 @@ async def test_a_researcher_reads_an_imported_lessons_record(http) -> None:  # t
     assert [(c["favoured"], c["count"]) for c in study["part_2"]] == [("P1", 1)]
     transcripts = (await client.get(f"{LESSON}/transcripts")).json()
     assert [t["kind"] for t in transcripts] == ["teacher_record", "teacher_cleaned", "cleaning_log"]
-    design = (await client.get(f"/experiments/investigations/{INVESTIGATION_ID}/design")).json()
+    design = (
+        await client.get(f"/experiments/investigations/{STUDY_INVESTIGATION_ID}/design")
+    ).json()
     t3_w05 = next(row for row in design["lessons"] if row["experiment_id"] == "EXP-STUDY-t3-w05")
     assert (t3_w05["objectives"], t3_w05["part_1_sets"], t3_w05["part_2_sets"]) == (2, 1, 0)
     assert design["conditions"] == ["C0", "C1", "C2", "C3"]
     assert (design["draws"], design["raters"]) == (3, 3)
+    published = (await client.get("/experiments/investigations/published-study")).json()
+    assert published == {"investigation_id": STUDY_INVESTIGATION_ID, "imported": True}
 
 
 @pytest.mark.asyncio

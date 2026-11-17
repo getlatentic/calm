@@ -26,6 +26,7 @@ from app.domains.evaluation.infrastructure.study_rating_models import (
     StudyRatingDocument,
 )
 from app.domains.evaluation.infrastructure.study_ratings import SqlAlchemyStudyRatings
+from app.domains.experiments.domain.study_release import STUDY_INVESTIGATION_ID
 from app.domains.experiments.infrastructure.models import (
     Experiment,
     ExperimentConditionRun,
@@ -46,7 +47,6 @@ from experiments.study_import.dataset import (
 from experiments.study_import.documents import ReturnedDocument
 from experiments.study_import.importer import AlreadyImportedError, import_study
 from experiments.study_import.ratings import ObjectiveNames
-from experiments.study_import.runs import INVESTIGATION_ID
 from migrations.data.content_registry_seed import seed_content_types
 from tests.fetched_data import skip_module_without_fetched_inputs
 from tests.part_1_input import CONDITIONS, RELEASE, part_1_inputs, part_1_request
@@ -333,7 +333,7 @@ async def test_an_imported_lessons_provenance_names_its_release_and_what_wrote_i
 ) -> None:
     await seed_curriculum(db)
     pins = {"ng-jss1-math-lesson-plans": {"revision": "abc123", "provenance_sha256": "f" * 64}}
-    record = StudyImport(investigation_id=INVESTIGATION_ID, release=pins, importer="e" * 64)
+    record = StudyImport(investigation_id=STUDY_INVESTIGATION_ID, release=pins, importer="e" * 64)
     await import_study(db, release, record=record)
     experiment = (
         await db.execute(select(Experiment).where(Experiment.experiment_code == "study-t3-w05"))

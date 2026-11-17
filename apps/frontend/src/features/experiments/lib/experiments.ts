@@ -272,6 +272,9 @@ export type InvestigationSummary = {
   created_at?: string | null;
 };
 
+/** Whether this server holds the study imported from the published datasets. */
+export type PublishedStudy = { investigation_id: string; imported: boolean };
+
 /** Full investigation detail: its member experiments. */
 export type InvestigationDetail = InvestigationSummary & {
   experiments: InvestigationExperimentRow[];
