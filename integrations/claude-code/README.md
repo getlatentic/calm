@@ -8,7 +8,7 @@ A teacher can write and revise lesson content from Claude Code. Claude supplies 
 1. Add the marketplace from this repository:
 
    ```bash
-   claude plugin marketplace add tosinamuda/lpcg
+   claude plugin marketplace add getlatentic/calm
    ```
 
 2. Install the plugin for each type you need. `lpcg`, which holds the connection, comes with the

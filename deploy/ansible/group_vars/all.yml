@@ -30,7 +30,7 @@ manage_default_site: true
 # The server clones/pulls repo_url on each deploy. Push the ref first, and
 # (for a private repo) add a read-only deploy key to the box — generate one as
 # the app user and add the public key under the repo's Settings → Deploy keys.
-repo_url: git@github.com:tosinamuda/lpcg.git
+repo_url: git@github.com:getlatentic/calm.git
 repo_branch: main
 # A tag on origin, e.g. -e release_tag=v2026.09.26. Production requires one;
 # any other instance deploys it instead of repo_branch when it is set.
