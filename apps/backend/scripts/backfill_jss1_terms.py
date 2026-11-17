@@ -26,10 +26,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # apps/backend roo
 from sqlalchemy import text  # noqa: E402
 
 from app.db.session import AsyncSessionLocal  # noqa: E402
+from experiments.dataset_lock import PROJECT_ROOT  # noqa: E402
 
-SCHEME = Path(
-    "~/workspace/plan-to-tutor/dataset/processed/scheme-of-work/jss1_scheme.json"
-)
+SCHEME = PROJECT_ROOT / "dataset/processed/scheme-of-work/jss1_scheme.json"
 
 
 def _scheme_subtopic_term_week() -> dict[str, tuple[str, int]]:
