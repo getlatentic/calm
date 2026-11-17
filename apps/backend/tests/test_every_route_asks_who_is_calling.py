@@ -16,6 +16,7 @@ OPEN_ON_PURPOSE: dict[tuple[str, str], str] = {
     ("GET", "/"): "service banner",
     ("GET", "/health"): "liveness probe",
     ("GET", "/figures/{figure_id}.svg"): "content-addressed drawings, public by design",
+    ("GET", "/textbook-images/{name}"): "the openly licensed textbook's images, for <img>",
     ("POST", "/events"): "client telemetry",
     ("GET", "/evaluation/meta"): "study title and institution",
     ("GET", "/experiments/research-defaults"): "default study settings",

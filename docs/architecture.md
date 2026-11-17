@@ -164,7 +164,7 @@ Code: `src/app/infra/jobs/`.
 - Data migrations: `migrations/data/` (`uv run python -m migrations.data.<module>`).
 
 - UUID keys use `CHAR(32)`. Versioned payloads use MySQL `JSON` columns.
-- `/static/figures/` serves the textbook images from `src/app/static/figures/`.
+- `/textbook-images/<file>` serves the textbook images that the fetch places in `dataset/processed/textbook/images/`.
 - `/figures/<sha256>.svg` serves each TikZ drawing from the `figures` table.
 
 ## 9. Frontend

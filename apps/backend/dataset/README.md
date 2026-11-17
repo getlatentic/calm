@@ -17,7 +17,7 @@ The fetch keeps each dataset in `hub/<name>/`, laid out as on the Hub. It then c
 | Dataset | Fetched | Copied to |
 | --- | --- | --- |
 | `ng-jss1-math-curriculum` | always | `dataset/processed/curriculum/`, `dataset/processed/scheme-of-work/` |
-| `ng-jss1-math-textbook-linkage` | always | `dataset/processed/textbook/`, `dataset/processed/ao_textbook_linkage/manual/` |
+| `ng-jss1-math-textbook-linkage` | always | `dataset/processed/textbook/` (with the textbook's images in `images/`), `dataset/processed/ao_textbook_linkage/manual/` |
 | `ng-jss1-math-lesson-plans` | with `--experiments` | `experiments/h1_condition_eval/` |
 | `ng-jss1-math-alignment-ratings` | with `--experiments` | `experiments/h1_condition_eval/`, `experiments/h2_personalisation_eval/runs/`, `experiments/p1_prompt_eval/`, `experiments/human_rating/` |
 

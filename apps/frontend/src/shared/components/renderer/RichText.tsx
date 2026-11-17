@@ -7,10 +7,17 @@ import { splitFigures } from "@/shared/utils/figures";
 import { tidyMathMarkdown } from "@/shared/utils/mathMarkdown";
 
 import { mathRehypePlugins, remarkNoIndentedCode } from "./mathPlugins";
+import { TextbookImage } from "./TextbookImage";
 import { TikzFigure } from "./TikzFigure";
 
+const MARKDOWN_COMPONENTS = {
+  img: ({ src, alt }: { src?: string | Blob; alt?: string }) =>
+    typeof src === "string" ? <TextbookImage src={src} alt={alt} /> : null,
+};
+
 /**
- * Markdown with maths, and any TikZ drawing in it drawn as a figure. The drawings are lifted
+ * Markdown with maths, and any TikZ drawing in it drawn as a figure. A textbook image loads
+ * from the API's copy. The drawings are lifted
  * out before `prepare` runs on the text, so nothing that tidies prose can alter a drawing.
  * Each newline breaks the line unless `breaks` is off, as it is for hard-wrapped documents.
  */
@@ -41,6 +48,7 @@ export function RichText({
             key={index}
             remarkPlugins={remarkPlugins}
             rehypePlugins={mathRehypePlugins}
+            components={MARKDOWN_COMPONENTS}
           >
             {tidyMathMarkdown(prepare(part.text))}
           </Markdown>

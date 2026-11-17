@@ -83,11 +83,13 @@ The drafter picks a grounding mode for each subtopic:
 | `asset_refs` | the record's images: `src`, `alt`, `ordinal`, `asset_type` |
 | `primary_subtopic_id`, `link_status` | the curriculum subtopic, and `linked`, `ambiguous` or `unlinked` |
 
-### Image cache
+### Images
 
-- The backend keeps a copy of the textbook images in `apps/backend/src/app/static/figures/`. It serves them at `/static/figures/<file>`.
-- `captions.json` in the same folder holds a written caption for each of the 57 images.
-- The frontend rewrites a textbook image URL to the local copy. If the copy is missing, it loads the remote URL.
+- The records link each image by its URL in the Siyavula images gallery.
+- The `ng-jss1-math-textbook-linkage` dataset holds 535 of those 537 images in `textbook/images/`, each named as the last part of its URL. The gallery does not have the other two either: `ebw-jss1-12-093.png` and `ebw-jss1-14-0858.png`.
+- The fetch places them in `apps/backend/dataset/processed/textbook/images/`. The API serves them at `/textbook-images/<file>`.
+- The frontend and the audit PDF point a textbook image URL at that copy. If the copy is missing, they load the original URL.
+- The dataset's `captions/textbook-images.json` holds a written description of 57 of the images, made by a vision model. The app does not read it; the fetch keeps it in `apps/backend/dataset/hub/`.
 
 ### Figures in generated text
 

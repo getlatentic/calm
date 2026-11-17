@@ -23,7 +23,6 @@ uv run pytest                          # the tests (one run at a time: they shar
 | `src/app/infra/` | Shared plumbing: the job queue, progress events, model clients. |
 | `src/app/db/` | Engine, sessions and the ORM model registry. |
 | `src/app/shared/` | Small types and helpers the domains share. |
-| `src/app/static/` | Local copies of textbook figures, served at `/static`. |
 
 **Everything else supports the application:**
 
