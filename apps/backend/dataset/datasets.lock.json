@@ -2,8 +2,8 @@
   "datasets": [
     {
       "repo": "tosinamuda/ng-jss1-math-curriculum",
-      "revision": "36e190fa55a07f2e1b520569078fafff174a5c84",
-      "provenance_sha256": "f201eadb895a96567b183188de8afca4906d60e5938f1379a213217caebcdb19",
+      "revision": "229682b0fb1738c0b8ee46cddf02c62c823c9843",
+      "provenance_sha256": "699701ed34cf3f04e706553ced8c38394175aaf47803a660f2fc65a6f541a680",
       "places": {
         "curriculum": "dataset/processed/curriculum",
         "scheme-of-work": "dataset/processed/scheme-of-work"
@@ -20,8 +20,8 @@
     },
     {
       "repo": "tosinamuda/ng-jss1-math-lesson-plans",
-      "revision": "72aff77341790f88b2718c6f1b92de786d845bba",
-      "provenance_sha256": "9a62313c5648c95889c5adb872674ad222d42d9b1b489245c20f9b3f3ce9e038",
+      "revision": "cfbfdb5ce145a57a0a1691221acf6fa856261d74",
+      "provenance_sha256": "d857c330d81b3afe9b8e8104268faec5a4e1a179463344aa117c3220b92760ed",
       "experiments": true,
       "include": [
         "lessons/*.xml",
@@ -40,8 +40,8 @@
     },
     {
       "repo": "tosinamuda/ng-jss1-math-alignment-ratings",
-      "revision": "b22cc48f67b99037d2214a1ba3347c1ed96c0f50",
-      "provenance_sha256": "84aba24ea377a3e02addce70985853f30872de8354018c2e599b70baa8817eed",
+      "revision": "c973e833136d8fde0875207da15ae83d33a4a18b",
+      "provenance_sha256": "6f76cd1970bc28e37c8c09a326992b5e6835410c28737c228eaa53a3449f9c36",
       "experiments": true,
       "include": [
         "ratings/delivered/*.docx",
