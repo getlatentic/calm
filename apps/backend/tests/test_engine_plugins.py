@@ -17,7 +17,7 @@ from app.domains.content.domain.types import Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.plugins.reader import folder_digest, read_plugins
-from app.domains.content.plugins.shipped import shipped_names
+from app.domains.content.plugins.shipped import SHIPPED_DIR, shipped_names
 from app.domains.content_engine.infrastructure.harness.workspace import (
     SKILLS_DIR,
     pinned_skills,
@@ -28,7 +28,7 @@ from tests.content_engine_support import PLAN, SESSION_PLAN, seed_lesson, server
 from tests.plan_import_support import SECTIONS
 from tests.plugin_folder import read_plugin
 
-PLUGINS = Path(__file__).resolve().parents[3] / "plugins"
+PLUGINS = SHIPPED_DIR
 GROUP_VARS = Path(__file__).resolve().parents[3] / "deploy" / "ansible" / "group_vars" / "all.yml"
 
 

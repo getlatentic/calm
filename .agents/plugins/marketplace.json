@@ -20,7 +20,7 @@
       "name": "lesson-plan",
       "source": {
         "source": "local",
-        "path": "./plugins/lesson-plan"
+        "path": "./apps/backend/plugins/lesson-plan"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -32,7 +32,7 @@
       "name": "lesson-note",
       "source": {
         "source": "local",
-        "path": "./plugins/lesson-note"
+        "path": "./apps/backend/plugins/lesson-note"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -44,7 +44,7 @@
       "name": "class-test",
       "source": {
         "source": "local",
-        "path": "./plugins/class-test"
+        "path": "./apps/backend/plugins/class-test"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -56,7 +56,7 @@
       "name": "revision-note",
       "source": {
         "source": "local",
-        "path": "./plugins/revision-note"
+        "path": "./apps/backend/plugins/revision-note"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -68,7 +68,7 @@
       "name": "slide-deck",
       "source": {
         "source": "local",
-        "path": "./plugins/slide-deck"
+        "path": "./apps/backend/plugins/slide-deck"
       },
       "policy": {
         "installation": "AVAILABLE",

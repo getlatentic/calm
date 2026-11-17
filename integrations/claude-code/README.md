@@ -41,7 +41,7 @@ approve it in the app. A slide deck needs the lesson's approved plan and note fi
 ## Try a plugin without installing it
 
 ```bash
-claude --plugin-dir plugins/slide-deck --plugin-dir integrations/codex/lpcg
+claude --plugin-dir apps/backend/plugins/slide-deck --plugin-dir integrations/codex/lpcg
 ```
 
 ## What is here
@@ -50,7 +50,7 @@ claude --plugin-dir plugins/slide-deck --plugin-dir integrations/codex/lpcg
 | --- | --- |
 | `.claude-plugin/marketplace.json` | The marketplace: the six plugins below, with each one's description and dependencies. |
 | `integrations/codex/lpcg/` | `lpcg`: the workflow skill and `.mcp.json`, the connection to the server. |
-| `plugins/<type>/` | One plugin for each type, with its skills. It depends on `lpcg`. |
+| `apps/backend/plugins/<type>/` | One plugin for each type, with its skills. It depends on `lpcg`. |
 
 A plugin has one manifest, `plugin.json`. Claude Code needs no manifest of its own, so the marketplace
 holds what only Claude Code reads. `tests/test_claude_code_plugins.py` fails when a plugin gains a

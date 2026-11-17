@@ -16,6 +16,7 @@ from app.domains.content.domain.types import BuiltIn, Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.plugins.reader import folder_digest
+from app.domains.content.plugins.shipped import SHIPPED_DIR
 from app.domains.content_engine.infrastructure.harness.workspace import (
     SKILLS_DIR,
     pinned_skills,
@@ -26,7 +27,7 @@ from experiments.lesson_note_engine.engine_arm import RUN_TYPE, _install
 from tests.content_engine_support import PLAN, SESSION_PLAN, seed_lesson, server_over
 from tests.plugin_folder import read_plugin
 
-PLUGIN = Path(__file__).resolve().parents[3] / "plugins" / "lesson-note"
+PLUGIN = SHIPPED_DIR / "lesson-note"
 WRITER = "lesson-note-writer"
 NOTE = BuiltIn.LESSON_NOTE.value
 SKILL = "writing-lesson-notes"

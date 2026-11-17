@@ -108,13 +108,13 @@ seed_experiments: true
 # The release of OpenCode the engine's adapter was traced on. It is the adapter's
 # OPENCODE_VERSION; a test fails when the two differ.
 opencode_version: "1.18.32"
-content_plugins: # the folders under plugins/ that every deploy installs or updates
+content_plugins: # the folders under apps/backend/plugins/ that every deploy installs or updates
   - lesson-plan
   - lesson-note
   - class-test
   - revision-note
   - slide-deck
-# Plugin names that left plugins/. Each deploy removes them where installed: their types are
+# Plugin names that left apps/backend/plugins/. Each deploy removes them where installed: their types are
 # retired and no longer offered; content already made stays readable.
 retired_plugins:
   - lesson-plan-engine

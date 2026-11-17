@@ -133,7 +133,7 @@ The tool answers `{"file": {"extension": "pptx", "media_type": "…", "data": "<
 
 ## Shipped plugins
 
-The `plugins/` folder holds the plugins the app ships. A plugin is one folder for one kind of material: it has the skills for every artefact it makes, and `mcp.json` links the app's own server. Every deploy installs or updates each folder listed in `content_plugins` in `deploy/ansible/group_vars/all.yml`, and each artefact in it becomes its own row.
+The `apps/backend/plugins/` folder holds the plugins the app ships. A plugin is one folder for one kind of material: it has the skills for every artefact it makes, and `mcp.json` links the app's own server. Every deploy installs or updates each folder listed in `content_plugins` in `deploy/ansible/group_vars/all.yml`, and each artefact in it becomes its own row.
 
 | Folder | Artefact | Makes | Unit |
 | --- | --- | --- | --- |
@@ -144,13 +144,13 @@ The `plugins/` folder holds the plugins the app ships. A plugin is one folder fo
 | | `revision-note-learner-writer` | A generator for one learner's revision note: it adapts the approved class note to what the learner's marked work showed. Learner level only. | `lesson_objective` |
 | `slide-deck` | `slide-deck` | The slides for one lesson step, to show the class: a title and at most five short points on each, with the teacher's words in speaker notes. Written from the lesson plan and the approved lesson note, with a picture where it teaches better than words. The app sets the deck's cover, from the lesson's title and objectives. `GET /content/{id}/file` saves the deck as a PowerPoint file, with the points and notes as editable text and each drawing as a picture. | `plan_step` |
 
-The lesson plan, lesson note, class test and revision note are built-in types: the app reads, approves and shows what their generators write. A generator adds no type. In `plugins/`, the slide deck is the one plugin that adds a type. In `plugin-library/`, `flashcards` adds a type.
+The lesson plan, lesson note, class test and revision note are built-in types: the app reads, approves and shows what their generators write. A generator adds no type. In `apps/backend/plugins/`, the slide deck is the one plugin that adds a type. In `apps/backend/plugin-library/`, `flashcards` adds a type.
 
 ## Plugin library
 
-The `plugin-library/` folder holds plugins that the app has but does not install. `flashcards` is one. A deploy does not install them. A teacher adds one from **Settings** (`/teacher/settings`). `GET /content/plugins/library` lists each folder and says if it is installed. `POST /content/plugins/library/{folder}` installs it.
+The `apps/backend/plugin-library/` folder holds plugins that the app has but does not install. `flashcards` is one. A deploy does not install them. A teacher adds one from **Settings** (`/teacher/settings`). `GET /content/plugins/library` lists each folder and says if it is installed. `POST /content/plugins/library/{folder}` installs it.
 
-A plugin that leaves `plugins/` is listed in `retired_plugins` in the same file. Each deploy runs `remove --if-installed` for it, which stops new drafts of its type and leaves content already made readable.
+A plugin that leaves `apps/backend/plugins/` is listed in `retired_plugins` in the same file. Each deploy runs `remove --if-installed` for it, which stops new drafts of its type and leaves content already made readable.
 
 ## Manage plugins in the app
 
@@ -159,7 +159,7 @@ A researcher opens **Plugins** in the researcher navigation (`/research/plugins`
 - **Add a plugin:** choose its folder. The page sends the folder's text files, leaving out hidden files and `node_modules`, and lists every problem the app finds. A plugin that passes is installed at once, each of its artefacts as a row. A folder with an error installs nothing.
 - **Update:** choose the folder again on an artefact's row. The app updates every artefact the folder holds and stores what changed. Content already made keeps the revision it was built with.
 - **Remove:** stops new drafts of the plugin's type. Content already made stays readable, and a lesson shows no Generate button for the type.
-- **System plugins:** the folders in `plugins/` ship with the app, and each deploy installs and updates them. The list marks them **System**, and the API refuses to install, update or remove one, because the next deploy would undo the change.
+- **System plugins:** the folders in `apps/backend/plugins/` ship with the app, and each deploy installs and updates them. The list marks them **System**, and the API refuses to install, update or remove one, because the next deploy would undo the change.
 
 The same calls are `GET`, `POST`, `PUT /{name}` and `DELETE /{name}` on `/content/plugins`. A content type in `GET /content/types` has `retired: true` once its plugin is removed.
 
@@ -201,7 +201,7 @@ The API has the same operations. A body carries the plugin folder as `files`, a 
 | `POST /content/plugins` | Installs a plugin. |
 | `PUT /content/plugins/{name}` | Updates it. |
 | `DELETE /content/plugins/{name}` | Removes it. |
-| `GET /content/plugins/library` | Lists the plugins in `plugin-library/`. |
+| `GET /content/plugins/library` | Lists the plugins in `apps/backend/plugin-library/`. |
 | `POST /content/plugins/library/{folder}` | Installs a plugin from the library. |
 
 - Install and update need the permission to revise content types.

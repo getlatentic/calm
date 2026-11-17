@@ -29,6 +29,7 @@ from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.wiring import build_content_service
 from app.domains.content.plugins.reader import folder_digest, read_plugins
+from app.domains.content.plugins.shipped import SHIPPED_DIR
 from app.domains.content_engine.application.content_destination import ContentDestination
 from app.domains.content_engine.application.drafting import DraftingService
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
@@ -58,7 +59,7 @@ from app.shared.session_plan_view import SessionPlanView
 
 #: The plugin the engine writes lesson notes with when a run names no other, and the generator
 #: of it a run uses. A plugin folder may hold several, so a run names which.
-PLUGIN = Path(__file__).resolve().parents[4] / "plugins" / "lesson-note"
+PLUGIN = SHIPPED_DIR / "lesson-note"
 GENERATOR = "lesson-note-writer"
 #: The type the generator is installed under for a run: it is rolled back with the run.
 RUN_TYPE = "lesson-note-comparison"

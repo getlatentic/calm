@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,6 +10,7 @@ from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.plugins.reader import folder_digest
+from app.domains.content.plugins.shipped import SHIPPED_DIR
 from app.domains.content_engine.additions.slide_deck import slide_deck_cover
 from app.domains.content_engine.infrastructure.engine import EngineIncompleteError, Request
 from app.domains.content_engine.rules.slide_deck.wording import wording_faults
@@ -19,7 +18,7 @@ from app.shared.session_plan_view import SessionPlanView
 from tests.content_engine_support import PLAN, ScriptedWriter, engine_over, seed_lesson
 from tests.plugin_folder import read_plugin
 
-PLUGIN = Path(__file__).parents[3] / "plugins" / "slide-deck"
+PLUGIN = SHIPPED_DIR / "slide-deck"
 SLIDE = {
     "title": "Adding fractions with one denominator",
     "points": [
