@@ -1,4 +1,4 @@
-"""The plugins that ship with the app: the folders under the checkout's ``plugins/``.
+"""The plugins that ship with the app: the folders under the backend's ``plugins/``.
 
 A deploy installs and updates them, so the API leaves them alone: the app needs them, and a
 change made through the API would be undone by the next deploy.
@@ -11,7 +11,7 @@ from pathlib import Path
 
 from app.config import BACKEND_DIR
 
-SHIPPED_DIR = BACKEND_DIR.parents[1] / "plugins"
+SHIPPED_DIR = BACKEND_DIR / "plugins"
 
 
 def shipped_names() -> frozenset[str]:

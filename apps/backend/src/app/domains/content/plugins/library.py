@@ -1,6 +1,6 @@
 """The plugin library: plugins the app has on hand but does not install until someone adds one.
 
-The folders under the checkout's ``plugin-library/``. They are apart from ``plugins/``, which a
+The folders under the backend's ``plugin-library/``. They are apart from ``plugins/``, which a
 deploy installs, so a plugin here stays out until a teacher adds it.
 """
 
@@ -14,7 +14,7 @@ from app.domains.content.plugins.plugin import Plugin
 from app.domains.content.plugins.problems import errors_in
 from app.domains.content.plugins.reader import folder_digest, read_plugins
 
-LIBRARY_DIR = BACKEND_DIR.parents[1] / "plugin-library"
+LIBRARY_DIR = BACKEND_DIR / "plugin-library"
 
 
 @dataclass(frozen=True)

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,13 +20,14 @@ from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.review import LifecycleApprover
 from app.domains.content.infrastructure.wiring import content_kinds
 from app.domains.content.plugins.reader import folder_digest
+from app.domains.content.plugins.shipped import SHIPPED_DIR
 from app.domains.content_engine.infrastructure.engine import EngineIncompleteError, Request
 from app.domains.content_engine.infrastructure.wiring import build_drafting_service
 from tests.content_engine_support import PLAN, ScriptedWriter, engine_over, seed_lesson
 from tests.plugin_folder import read_plugin
 from tests.test_content_api import _Generator, _Revisions
 
-WRITER = Path(__file__).parents[3] / "plugins" / "lesson-note"
+WRITER = SHIPPED_DIR / "lesson-note"
 NOTE = BuiltIn.LESSON_NOTE.value
 
 

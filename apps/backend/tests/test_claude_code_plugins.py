@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 
 from app.domains.content.plugins.reader import read_plugins
+from app.domains.content.plugins.shipped import SHIPPED_DIR
 
 ROOT = Path(__file__).resolve().parents[3]
 MARKETPLACE = ROOT / ".claude-plugin/marketplace.json"
@@ -40,7 +41,7 @@ def test_claude_code_lists_the_plugins_codex_lists() -> None:
 
 
 def test_every_plugin_folder_the_app_ships_is_listed() -> None:
-    shipped = {folder.name for folder in (ROOT / "plugins").iterdir() if folder.is_dir()}
+    shipped = {folder.name for folder in SHIPPED_DIR.iterdir() if folder.is_dir()}
 
     assert {name for name, _ in _types()} == shipped
 

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,13 +22,14 @@ from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.wiring import build_content_service
 from app.domains.content.plugins.reader import folder_digest
+from app.domains.content.plugins.shipped import SHIPPED_DIR
 from app.domains.content_engine.infrastructure.engine import EngineIncompleteError, Request
 from app.domains.learners.models import LearnerProfile
 from tests.content_engine_support import PLAN, ScriptedWriter, engine_over
 from tests.plugin_folder import read_plugin
 from tests.test_revision_note_generator import _installed, _section
 
-LEARNER_WRITER = Path(__file__).parents[3] / "plugins" / "revision-note"
+LEARNER_WRITER = SHIPPED_DIR / "revision-note"
 NOTE = BuiltIn.REVISION_NOTE.value
 STUDENT = "ST-LN-1"
 

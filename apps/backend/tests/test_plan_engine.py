@@ -28,6 +28,7 @@ from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.domain.types import Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
+from app.domains.content.plugins.shipped import SHIPPED_DIR
 from app.domains.content_engine.infrastructure.engine import (
     Engine,
     EngineIncompleteError,
@@ -52,7 +53,7 @@ from tests.plugin_folder import read_plugin
 
 pytestmark = pytest.mark.asyncio
 PLAN_SLUG = "lesson-plan"
-WRITER = Path(__file__).parents[3] / "plugins" / "lesson-plan"
+WRITER = SHIPPED_DIR / "lesson-plan"
 OBJECTIVE = "cur_obj01"
 OBJECTIVE_TEXT = "add fractions with a common denominator"
 

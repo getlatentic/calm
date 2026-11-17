@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import uuid
-from pathlib import Path
 
 import pytest
 from sqlalchemy import update
@@ -28,6 +27,7 @@ from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.wiring import build_content_service
 from app.domains.content.plugins.reader import folder_digest
+from app.domains.content.plugins.shipped import SHIPPED_DIR
 from app.domains.content_engine.infrastructure.engine import (
     EngineIncompleteError,
     EngineRefusedError,
@@ -43,7 +43,7 @@ from tests.content_engine_support import (
 )
 from tests.plugin_folder import read_plugin
 
-WRITER = Path(__file__).parents[3] / "plugins" / "revision-note"
+WRITER = SHIPPED_DIR / "revision-note"
 NOTE = BuiltIn.REVISION_NOTE.value
 
 

@@ -25,6 +25,7 @@ from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.wiring import build_content_service
 from app.domains.content.plugins.reader import folder_digest
+from app.domains.content.plugins.shipped import SHIPPED_DIR
 from app.domains.content_engine.infrastructure import class_test_reading, wiring
 from app.domains.content_engine.infrastructure.engine import (
     EngineIncompleteError,
@@ -41,7 +42,7 @@ from tests.content_engine_support import (
 )
 from tests.plugin_folder import read_plugin, rewrite_artefact
 
-WRITER = Path(__file__).parents[3] / "plugins" / "class-test"
+WRITER = SHIPPED_DIR / "class-test"
 TEST = BuiltIn.CLASS_TEST.value
 
 

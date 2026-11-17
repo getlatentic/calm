@@ -43,7 +43,6 @@ The API also runs the background jobs, so this is the whole system.
 ```
 apps/frontend/     the web app (README inside)
 apps/backend/      the API and its fetched datasets (README inside)
-plugins/           the content-type plugins that each deploy installs
 integrations/      the Claude Code and Codex plugins for the MCP server
 deploy/ansible/    the server setup and deploy (README inside)
 docs/              how the system works
