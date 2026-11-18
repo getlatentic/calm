@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content_engine.application.content_destination import Additions, Check
+from app.domains.content_engine.application.lesson_context import LessonContext
 
 #: Calls one tool of a server with its arguments; returns the object it answers.
 ToolCaller = Callable[[McpServerRef, str, JsonObject], Awaitable[JsonObject]]
@@ -38,39 +39,61 @@ def _fields(tool: str, answer: JsonObject) -> JsonObject:
     return {str(name): value for name, value in fields.items()}
 
 
-def plugin_tool_check(catalogue: ContentCatalogue, call: ToolCaller) -> Check:
-    """A check that calls the check tools the draft's spec lists, each with the draft's ID.
+def _draft_of(draft: Draft) -> JsonObject:
+    return {"type": draft.type, "sections": draft.sections()}
 
-    A tool answers ``{"faults": [...]}``: what it finds in the draft as it is stored. The server
-    it belongs to is the one the plugin's ``mcp.json`` links to. The tools are called in the order
-    listed, and the first that finds faults ends the check, so a tool that costs a model call
-    is listed last and reads only a draft the cheaper tools pass. A spec that lists no check tool
-    has no faults.
+
+def plugin_tool_check(
+    catalogue: ContentCatalogue, context: LessonContext, call: ToolCaller
+) -> Check:
+    """A check that calls the check tools the draft's spec lists.
+
+    Each tool is given ``{"draft_id", "draft", "source"}``: the draft's ID, the draft as it is
+    stored, and what its lesson holds that the draft must agree with. The app's own server reads
+    the draft by its ID; any other server checks the draft it is given. A tool answers
+    ``{"faults": [...]}``. The tools are called in the order listed, and the first that finds
+    faults ends the check, so a tool that costs a model call is listed last and reads only a draft
+    the cheaper tools pass. A spec that lists no check tool has no faults.
     """
 
     async def check(db: AsyncSession, draft: Draft) -> list[str]:
         spec = await catalogue.revision(db, draft.type, draft.spec_revision)
-        for ref in spec.mcp:
-            for tool in ref.checks:
-                faults = _faults(tool, await call(ref, tool, {"draft_id": draft.draft_id}))
-                if faults:
-                    return faults
+        tools = [(ref, tool) for ref in spec.mcp for tool in ref.checks]
+        if not tools:
+            return []
+        arguments: JsonObject = {
+            "draft_id": draft.draft_id,
+            "draft": _draft_of(draft),
+            "source": await context.source(db, draft),
+        }
+        for ref, tool in tools:
+            faults = _faults(tool, await call(ref, tool, arguments))
+            if faults:
+                return faults
         return []
 
     return check
 
 
-def plugin_tool_additions(call: ToolCaller) -> Additions:
-    """What the spec's adding tools answer, each called with the draft's ID, merged in order.
+def plugin_tool_additions(context: LessonContext, call: ToolCaller) -> Additions:
+    """What the spec's adding tools answer, merged in order.
 
-    A tool answers ``{"additions": {...}}``: fields to save beside what the writer wrote.
+    Each tool is given ``{"draft_id", "plan"}``: the draft's ID and its lesson's plan. A tool
+    answers ``{"additions": {...}}``: fields to save beside what the writer wrote.
     """
 
-    async def additions(draft: Draft, spec: ContentSpecification) -> JsonObject:
+    async def additions(db: AsyncSession, draft: Draft, spec: ContentSpecification) -> JsonObject:
+        tools = [(ref, tool) for ref in spec.mcp for tool in ref.adds]
+        if not tools:
+            return {}
+        plan = await context.plan(db, draft)
+        arguments: JsonObject = {
+            "draft_id": draft.draft_id,
+            "plan": plan.model_dump(mode="json") if plan is not None else None,
+        }
         added: JsonObject = {}
-        for ref in spec.mcp:
-            for tool in ref.adds:
-                added |= _fields(tool, await call(ref, tool, {"draft_id": draft.draft_id}))
+        for ref, tool in tools:
+            added |= _fields(tool, await call(ref, tool, arguments))
         return added
 
     return additions

@@ -8,6 +8,7 @@ from datetime import datetime
 import pytest
 from calm.drafts.turn import TurnStoppedError
 from calm.json_types import JsonObject
+from calm.plugins.content_types import Level
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,7 +21,6 @@ from app.domains.artefact_revision.models.revision import RevisionThread, Revisi
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.content.api import chat_routes
 from app.domains.content.application.generation import GenerationChoices
-from app.domains.content.domain.types import Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content_engine.application.comments import Comment
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent

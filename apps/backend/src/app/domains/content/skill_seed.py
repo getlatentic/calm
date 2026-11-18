@@ -10,7 +10,7 @@ from __future__ import annotations
 from functools import cache
 from pathlib import Path
 
-from app.domains.content.domain.skills import REFERENCES, Skill, SkillError, SkillFile
+from calm.plugins.skills import Skill, SkillError, references_of
 
 SKILLS_PATH = Path(__file__).with_name("skills")
 
@@ -23,15 +23,6 @@ def _earlier(folder: Path) -> list[Skill]:
             raise SkillError(f"{folder.name}: {file.name} holds revision {skill.revision}")
         earlier.append(skill)
     return sorted(earlier, key=lambda skill: skill.revision)
-
-
-def references_of(folder: Path) -> tuple[SkillFile, ...]:
-    """The markdown files under a skill folder's ``references/``, by path."""
-    files = sorted((folder / REFERENCES).rglob("*.md"))
-    return tuple(
-        SkillFile(file.relative_to(folder).as_posix(), file.read_text(encoding="utf-8"))
-        for file in files
-    )
 
 
 def read_skills(root: Path) -> tuple[Skill, ...]:

@@ -10,6 +10,7 @@ from dataclasses import replace
 
 from calm.drafts.turn import TurnStoppedError
 from calm.json_types import JsonObject
+from calm.plugins.content_types import Engine as BuildEngine
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,7 +20,6 @@ from app.domains.artefact_revision.application.highlight import format_highlight
 from app.domains.artefact_revision.models.revision import RevisionThread
 from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.errors import ContentError
-from app.domains.content.domain.types import Engine as BuildEngine
 from app.domains.content_engine.application.drafting_ports import ContentReader
 from app.domains.content_engine.infrastructure.chat import ThreadTap
 from app.domains.content_engine.infrastructure.engine import (

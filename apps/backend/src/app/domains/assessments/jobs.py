@@ -35,9 +35,10 @@ async def _written_by_the_engine(
     db: AsyncSession, student_id: str, plan_version_id: str
 ) -> str | None:
     """The learner's note when the revision note's learner generator is an engine one."""
+    from calm.plugins.content_types import BuiltIn, Level
+
     from app.domains.content.application.errors import ContentError
     from app.domains.content.domain.generators import GeneratorKind
-    from app.domains.content.domain.types import BuiltIn, Level
     from app.domains.content.infrastructure.catalogue import build_content_catalogue
     from app.domains.content.infrastructure.wiring import build_engine_learner_generator
 

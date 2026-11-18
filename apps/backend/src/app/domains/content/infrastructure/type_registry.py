@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+from calm.plugins.content_types import Audience, ContentTypeDefinition, Engine
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.content.domain.types import Audience, ContentTypeDefinition, Engine
 from app.domains.content.infrastructure.models import ContentTypeRecord
 
 

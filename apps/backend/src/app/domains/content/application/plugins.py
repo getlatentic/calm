@@ -12,14 +12,14 @@ not change, and the generator is available until a person makes it the default.
 
 from __future__ import annotations
 
+from calm.plugins.plugin import Plugin
+from calm.plugins.skills import Skill
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.plugin_store import PluginStore
 from app.domains.content.domain.plugins import PluginRevision, PluginStatus
-from app.domains.content.domain.skills import Skill
-from app.domains.content.plugins.plugin import Plugin
 
 
 def _same(a: Skill, b: Skill) -> bool:

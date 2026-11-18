@@ -20,9 +20,10 @@
 
 quality: core lint imports complexity types coverage security deadcode pylint
 
-# The framework library this app is built on: its own lint, types, contract and tests.
+# The framework libraries this app is built on: their own lint, types, contracts and tests.
 core:
 	$(MAKE) -C ../../packages/calm-core quality
+	$(MAKE) -C ../../packages/calm-materials quality
 
 lint:
 	uv run ruff check .

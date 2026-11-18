@@ -5,16 +5,16 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from calm.plugins.content_types import BuiltIn, Level
+from calm.plugins.reader import folder_digest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.domain.generators import GeneratorKind, GeneratorStatus
 from app.domains.content.domain.plugins import PluginRevision, PluginStatus
-from app.domains.content.domain.types import BuiltIn, Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
-from app.domains.content.plugins.reader import folder_digest
 from tests.content_engine_support import PARTS, seed_lesson
 from tests.plugin_folder import implementing_plan, read_plugin, rewrite_artefact, write_plugin
 

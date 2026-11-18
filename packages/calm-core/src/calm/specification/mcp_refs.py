@@ -27,8 +27,8 @@ class McpServerRefError(ValueError):
 class McpServerRef:
     """One server a spec's content is written with, checked by, or finished by.
 
-    Only the tools it lists are offered to a writer, each as ``<name>__<tool>``. The app calls
-    the others itself, with a draft's ID, and the writer never sees them: ``checks`` find a
+    Only the tools it lists are offered to a writer, each as ``<name>__<tool>``. The host calls
+    the others itself, and the writer never sees them: ``checks`` find a
     draft's faults, ``adds`` answer fields that are added to the content when it is saved, and
     ``files`` make a file of saved content.
     The token the server needs is read from the environment variable ``secret`` names, never

@@ -6,6 +6,7 @@ import uuid
 from datetime import datetime, timezone
 
 import pytest
+from calm.plugins.content_types import BuiltIn, Level
 from calm.specification.types import ArtefactReviewStatus
 from fastapi.routing import APIRoute
 from sqlalchemy import select, text
@@ -19,7 +20,6 @@ from app.domains.content.application.errors import ContentError
 from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.application.kinds import ArtefactContent
 from app.domains.content.application.service import ContentService
-from app.domains.content.domain.types import BuiltIn, Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.review import LifecycleApprover

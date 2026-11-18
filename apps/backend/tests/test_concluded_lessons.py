@@ -6,6 +6,7 @@ import uuid
 from datetime import datetime, timezone
 
 import pytest
+from calm.plugins.content_types import BuiltIn, Level
 from calm.specification.types import ArtefactReviewStatus
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,7 +19,6 @@ from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStat
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.generation import GenerationChoices
-from app.domains.content.domain.types import BuiltIn, Level
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.wiring import build_content_service
 from app.domains.evaluation.infrastructure.models import (

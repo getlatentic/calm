@@ -7,16 +7,16 @@ from pathlib import Path
 
 import pytest
 import yaml
+from calm.plugins.content_types import Level
+from calm.plugins.reader import folder_digest, read_plugins
 from mcp import Client
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.content.application.plugins import PluginInstaller
-from app.domains.content.domain.types import Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
-from app.domains.content.plugins.reader import folder_digest, read_plugins
 from app.domains.content.plugins.shipped import SHIPPED_DIR, shipped_names
 from app.domains.content_engine.infrastructure.harness.workspace import (
     SKILLS_DIR,

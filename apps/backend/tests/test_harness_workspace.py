@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 from calm.json_types import JsonObject
+from calm.plugins.skills import Skill, SkillFile
+from calm.plugins.skills import SkillError as DomainSkillError
 from mcp import Client
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.content.domain.skills import Skill, SkillFile
-from app.domains.content.domain.skills import SkillError as DomainSkillError
 from app.domains.content_engine.infrastructure.harness.choice import (
     EngineLoop,
     SkillsMode,

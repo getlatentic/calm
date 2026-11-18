@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
+from calm.plugins.content_types import BuiltIn, Level
 from calm.revision_note.domain.pipeline import (
     CURRENT_PIPELINE,
     ReviewPackPipeline,
@@ -22,7 +23,6 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pa
     the_lessons_class_pack,
 )
 from app.domains.assessments import jobs
-from app.domains.content.domain.types import BuiltIn, Level
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.experiments.domain.types import ConditionRunStatus
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun

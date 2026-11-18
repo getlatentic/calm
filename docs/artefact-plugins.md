@@ -2,7 +2,7 @@
 
 An artefact plugin adds one kind of learning material to the app. A plugin is a folder. The app reads the folder, checks it, and registers what it makes: a type, and the generators that write it. A plugin has one manifest, one `mcp.json` and one `skills/` folder, and an artefact file for each type or generator it makes.
 
-A plugin is a valid [Agent Plugins 1.0.0](https://agent-plugins.org) package. Its skills and MCP servers are the standard files. The app's own data sits in a file in a folder named for its namespace, `com.tosinamuda.lpcg`, and `plugin.json` names the files under `extensions`, as the standard says. Other clients ignore both, so the same folder loads in them.
+A plugin is a valid [Agent Plugins 1.0.0](https://agent-plugins.org) package. Its skills and MCP servers are the standard files. The app's own data sits in a file in a folder named for its namespace, `com.getlatentic.calm`, and `plugin.json` names the files under `extensions`, as the standard says. Other clients ignore both, so the same folder loads in them.
 
 ## Layout
 
@@ -14,16 +14,16 @@ worked-examples/
 │       ├── SKILL.md               # instructions, with front matter
 │       └── references/            # optional markdown the instructions send the writer to
 ├── mcp.json                       # the MCP servers the plugin links to, if any
-└── com.tosinamuda.lpcg/           # the app's data
+└── com.getlatentic.calm/           # the app's data
     └── worked-examples.json       # one artefact file for each thing the plugin makes
 ```
 
 | File | Holds |
 | --- | --- |
-| `plugin.json` | `$schema` (`https://agent-plugins.org/schemas/1.0.0/plugin.schema.json`), `name` (lowercase letters, digits, hyphens and periods, at most 64), and optional `version`, `description`, `author`, `homepage`, `repository`, `license`, `keywords`, `extensions`. No other field is allowed. The app needs `extensions.com.tosinamuda.lpcg.artefacts`, the paths of the artefact files, each as `./path` inside the plugin. |
+| `plugin.json` | `$schema` (`https://agent-plugins.org/schemas/1.0.0/plugin.schema.json`), `name` (lowercase letters, digits, hyphens and periods, at most 64), and optional `version`, `description`, `author`, `homepage`, `repository`, `license`, `keywords`, `extensions`. No other field is allowed. The app needs `extensions.com.getlatentic.calm.artefacts`, the paths of the artefact files, each as `./path` inside the plugin. |
 | `skills/<name>/SKILL.md` | A skill: front matter with `name` and `description`, then the instructions. `name` is the folder name: lowercase words joined by single hyphens, at most 64 letters, with neither "anthropic" nor "claude" in it. A harness lists the name and the description in the model's prompt, so the name is an activity and its object, such as `showing-worked-solutions`. `description` says what the skill does and when to use it, in the imperative ("Use when …") and with the words a task would carry, in at most 1024 letters. Markdown files under `references/` are its reference files. |
 | `mcp.json` | `$schema` (`https://agent-plugins.org/schemas/1.0.0/mcp.schema.json`) and `mcpServers`. The app connects to `streamable-http` servers only and skips the others with a warning. |
-| `com.tosinamuda.lpcg/<name>.json` | One artefact: a type (`type`, `label`, `audience`, `spec`) or a generator for a type that exists (`implements`, `spec`), and the names of the skills and the tools it uses. Its schema is `apps/backend/src/app/domains/content/plugins/artefact.schema.json`. |
+| `com.getlatentic.calm/<name>.json` | One artefact: a type (`type`, `label`, `audience`, `spec`) or a generator for a type that exists (`implements`, `spec`), and the names of the skills and the tools it uses. Its schema is `packages/calm-core/src/calm/plugins/artefact.schema.json`. |
 
 ## Artefact files
 
@@ -35,7 +35,7 @@ worked-examples/
   "name": "worked-examples",
   "version": "1.0.0",
   "extensions": {
-    "com.tosinamuda.lpcg": { "artefacts": ["./com.tosinamuda.lpcg/worked-examples.json"] }
+    "com.getlatentic.calm": { "artefacts": ["./com.getlatentic.calm/worked-examples.json"] }
   }
 }
 ```
@@ -82,7 +82,7 @@ A rule that a program can check belongs to a tool of an MCP server. The plugin n
 {"checks": {"lpcg": ["check_slide_deck"]}}
 ```
 
-When every part of a draft is written, and again when the writer submits, the app calls each listed check tool with the draft's ID: `{"draft_id": "…"}`. The tool answers `{"faults": ["…"]}`, one string for each fault, each naming its step. An empty list means the draft passes. The faults go back to the writer, and a draft that has any is not saved. The writer never sees a check tool, and a tool that fails, runs longer than 180 seconds, or answers anything else stops the draft with an error.
+When every part of a draft is written, and again when the writer submits, the app calls each listed check tool with `{"draft_id": "…", "draft": {"type", "sections"}, "source": {"note", "objectives", "objectives_by_step"} | null}`: the draft's ID, the draft as it is stored, and what its lesson holds that the draft must agree with. The app's own server reads the draft by its ID; a server elsewhere checks the draft it is given, as the `calm-materials` server does. The tool answers `{"faults": ["…"]}`, one string for each fault, each naming its step. An empty list means the draft passes. The faults go back to the writer, and a draft that has any is not saved. The writer never sees a check tool, and a tool that fails, runs longer than 180 seconds, or answers anything else stops the draft with an error.
 
 The app calls the check tools in the order listed and stops at the first that finds faults. List a tool that costs a model call, such as `class_test_second_reading`, last: it then reads only a draft the others pass.
 
@@ -93,7 +93,7 @@ The app calls the check tools in the order listed and stops at the first that fi
 
 ## Adding tools
 
-Some content holds fields the writer does not write, because the app knows them from the lesson. A slide deck's cover is one: its title, subject line and objectives come from the lesson plan. The plugin lists a tool in `adds`, and the app calls it with the draft's ID when it saves the draft.
+Some content holds fields the writer does not write, because the app knows them from the lesson. A slide deck's cover is one: its title, subject line and objectives come from the lesson plan. The plugin lists a tool in `adds`, and the app calls it with `{"draft_id": "…", "plan": {...} | null}`, the draft's ID and its lesson's plan, when it saves the draft.
 
 ```json
 {"adds": {"lpcg": ["slide_deck_cover"]}}
@@ -133,7 +133,7 @@ The tool answers `{"file": {"extension": "pptx", "media_type": "…", "data": "<
 
 ## Shipped plugins
 
-The `apps/backend/plugins/` folder holds the plugins the app ships. A plugin is one folder for one kind of material: it has the skills for every artefact it makes, and `mcp.json` links the app's own server. Every deploy installs or updates each folder listed in `content_plugins` in `deploy/ansible/group_vars/all.yml`, and each artefact in it becomes its own row.
+The `packages/calm-materials/src/calm_materials/plugins/` folder holds the plugins the app ships. A plugin is one folder for one kind of material: it has the skills for every artefact it makes, and `mcp.json` links the app's own server. Every deploy installs or updates each folder listed in `content_plugins` in `deploy/ansible/group_vars/all.yml`, and each artefact in it becomes its own row.
 
 | Folder | Artefact | Makes | Unit |
 | --- | --- | --- | --- |
@@ -144,13 +144,13 @@ The `apps/backend/plugins/` folder holds the plugins the app ships. A plugin is 
 | | `revision-note-learner-writer` | A generator for one learner's revision note: it adapts the approved class note to what the learner's marked work showed. Learner level only. | `lesson_objective` |
 | `slide-deck` | `slide-deck` | The slides for one lesson step, to show the class: a title and at most five short points on each, with the teacher's words in speaker notes. Written from the lesson plan and the approved lesson note, with a picture where it teaches better than words. The app sets the deck's cover, from the lesson's title and objectives. `GET /content/{id}/file` saves the deck as a PowerPoint file, with the points and notes as editable text and each drawing as a picture. | `plan_step` |
 
-The lesson plan, lesson note, class test and revision note are built-in types: the app reads, approves and shows what their generators write. A generator adds no type. In `apps/backend/plugins/`, the slide deck is the one plugin that adds a type. In `apps/backend/plugin-library/`, `flashcards` adds a type.
+The lesson plan, lesson note, class test and revision note are built-in types: the app reads, approves and shows what their generators write. A generator adds no type. In `packages/calm-materials/src/calm_materials/plugins/`, the slide deck is the one plugin that adds a type. In `packages/calm-materials/src/calm_materials/library/`, `flashcards` adds a type.
 
 ## Plugin library
 
-The `apps/backend/plugin-library/` folder holds plugins that the app has but does not install. `flashcards` is one. A deploy does not install them. A teacher adds one from **Settings** (`/teacher/settings`). `GET /content/plugins/library` lists each folder and says if it is installed. `POST /content/plugins/library/{folder}` installs it.
+The `packages/calm-materials/src/calm_materials/library/` folder holds plugins that the app has but does not install. `flashcards` is one. A deploy does not install them. A teacher adds one from **Settings** (`/teacher/settings`). `GET /content/plugins/library` lists each folder and says if it is installed. `POST /content/plugins/library/{folder}` installs it.
 
-A plugin that leaves `apps/backend/plugins/` is listed in `retired_plugins` in the same file. Each deploy runs `remove --if-installed` for it, which stops new drafts of its type and leaves content already made readable.
+A plugin that leaves `packages/calm-materials/src/calm_materials/plugins/` is listed in `retired_plugins` in the same file. Each deploy runs `remove --if-installed` for it, which stops new drafts of its type and leaves content already made readable.
 
 ## Manage plugins in the app
 
@@ -159,9 +159,27 @@ A researcher opens **Plugins** in the researcher navigation (`/research/plugins`
 - **Add a plugin:** choose its folder. The page sends the folder's text files, leaving out hidden files and `node_modules`, and lists every problem the app finds. A plugin that passes is installed at once, each of its artefacts as a row. A folder with an error installs nothing.
 - **Update:** choose the folder again on an artefact's row. The app updates every artefact the folder holds and stores what changed. Content already made keeps the revision it was built with.
 - **Remove:** stops new drafts of the plugin's type. Content already made stays readable, and a lesson shows no Generate button for the type.
-- **System plugins:** the folders in `apps/backend/plugins/` ship with the app, and each deploy installs and updates them. The list marks them **System**, and the API refuses to install, update or remove one, because the next deploy would undo the change.
+- **System plugins:** the folders in `packages/calm-materials/src/calm_materials/plugins/` ship with the app, and each deploy installs and updates them. The list marks them **System**, and the API refuses to install, update or remove one, because the next deploy would undo the change.
 
 The same calls are `GET`, `POST`, `PUT /{name}` and `DELETE /{name}` on `/content/plugins`. A content type in `GET /content/types` has `retired: true` once its plugin is removed.
+
+## Make a plugin
+
+A new material is a new folder; no file of the core, the app or another plugin changes. The `calm` command of `calm-core` writes one:
+
+```bash
+calm plugin new concept-maps
+```
+
+It writes `concept-maps/` with `plugin.json`, `com.getlatentic.calm/concept-maps.json` and `skills/writing-concept-maps/SKILL.md`, each field to fill in marked `TODO`. The material is written one part per lesson objective until `unit` says otherwise.
+
+```bash
+calm plugin new concept-maps --describe "a concept map of each objective: the ideas, and how each leads to the next" --model openai/gpt-4o-mini
+```
+
+With `--describe`, a model drafts the spec and the skill. The plugin loader reads every attempt back, and what it refuses goes back to the model, up to three times. What is written installs, or the command lists what is still wrong and exits with 1. Read every file before installing it: a drafted spec and skill are a start, not a finished material.
+
+`calm plugin validate <folder>` runs the checks below without the app.
 
 ## Check a plugin
 
@@ -172,7 +190,7 @@ uv run python -m app.domains.content.plugins validate ../../plugins/worked-examp
 
 The command prints one line for each problem, with the file and the fix, and exits with 1 when any is an error. It checks:
 
-- `plugin.json` and `mcp.json` against the official Agent Plugins 1.0.0 JSON Schemas, kept in `apps/backend/src/app/domains/content/plugins/schemas/`
+- `plugin.json` and `mcp.json` against the official Agent Plugins 1.0.0 JSON Schemas, kept in `packages/calm-core/src/calm/plugins/schemas/`
 - each listed skill has a `SKILL.md` with front matter, a `name` equal to its folder, and a description of at most 1024 letters
 - the servers, the URLs, the header and the tool lists
 - the spec, as the API checks it when a type is registered
@@ -201,7 +219,7 @@ The API has the same operations. A body carries the plugin folder as `files`, a 
 | `POST /content/plugins` | Installs a plugin. |
 | `PUT /content/plugins/{name}` | Updates it. |
 | `DELETE /content/plugins/{name}` | Removes it. |
-| `GET /content/plugins/library` | Lists the plugins in `apps/backend/plugin-library/`. |
+| `GET /content/plugins/library` | Lists the plugins in `packages/calm-materials/src/calm_materials/library/`. |
 | `POST /content/plugins/library/{folder}` | Installs a plugin from the library. |
 
 - Install and update need the permission to revise content types.
@@ -220,7 +238,7 @@ When OpenCode, DeepSeek Harness or pi writes a plugin's content with native skil
 
 ## Where hooks go
 
-Agent Plugins does not define hooks: each client defines its own. Hooks for this app go in a `com.tosinamuda.lpcg` folder, as the standard says for client files, and the app adds them in a later sprint.
+Agent Plugins does not define hooks: each client defines its own. Hooks for this app go in a `com.getlatentic.calm` folder, as the standard says for client files, and the app adds them in a later sprint.
 
 ## Other clients
 

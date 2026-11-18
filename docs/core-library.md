@@ -2,12 +2,24 @@
 
 CALM is two things: a framework for curriculum-aligned learning material, and a product built on it. This document draws the line between them.
 
-- **`calm-core`** (Python) and **`@calm/react`** (TypeScript) hold the framework. A researcher installs them and runs the framework with a model key and files. No database, server, sign-in or UI is needed.
+- **The framework** is four Python packages and one TypeScript package (section 1). A researcher installs the ones they need and runs the framework with a model key and files. No database, server, sign-in or UI is needed.
 - **The app** (`apps/backend`, `apps/frontend`) depends on the core like any other user. It adds what a product needs: storage, the HTTP API, sign-in, workspaces and invites, plugins per workspace, the study, the UI.
 
 The core never imports the app. A product rule never moves into the core; a general capability the product needs is added to the core as a capability.
 
-## 1. What the core holds
+## 1. The packages
+
+| Package | Holds | Depends on |
+|---|---|---|
+| `calm-core` | specifications and parts, drafts, the lesson-plan schema and grammar, rules any material can use, text, learner state, the generation log, the plugin format and loader, the engine loop | pydantic, lxml, jsonschema |
+| `calm-dspy` | the DSPy programs the study evaluated (lesson plan, revision note, lesson note), the engine's DSPy writer, the DSPy log recorder | `calm-core`, dspy |
+| `calm-materials` | the shipped plugins, and the MCP server for their checks that need no product data | `calm-core` |
+| `calm-study` | the experiment harness: conditions C0 to C4, the rubrics, the judge, runs and analysis, read from the published dataset files | `calm-dspy` |
+| `@calm/react` | the renderers for each material | React |
+
+A researcher who uses plugins installs `calm-core` and `calm-materials`. A researcher who replicates the study installs `calm-study`. The app depends on all of them.
+
+## 2. What the core holds
 
 | Area | Holds | Comes from |
 |---|---|---|
@@ -16,11 +28,11 @@ The core never imports the app. A product rule never moves into the core; a gene
 | Class materials | lesson note, revision-note schemas and sections, generation policy | `artefacts/lesson_note/domain`, `post_class_review_pack/{schemas,domain}` |
 | Learners | learner state, bands per objective, building state from answers | `learner_state` |
 | Checks | the rules per material kind, item checks, structural pack checks | `content_engine/rules`, `assessments/domain/item_checks.py`, `post_class_review_pack/application/validation` |
-| Generation | the DSPy pipelines the study evaluated: generate a class note, personalise it, finalise it, draft a lesson note, generate a lesson plan | `post_class_review_pack/infrastructure/dspy`, `generate_base.py`, `personalise.py`, `finalise_pack.py`, `lesson_note/application/draft.py`, `lesson_plan/drafting` |
+| Generation (to `calm-dspy` in step 5) | the DSPy pipelines the study evaluated: generate a class note, personalise it, finalise it, draft a lesson note, generate a lesson plan | `post_class_review_pack/infrastructure/dspy`, `generate_base.py`, `personalise.py`, `finalise_pack.py`, `lesson_note/application/draft.py`, `lesson_plan/drafting` |
 | Text | markup, rounding, LaTeX, TikZ to SVG | the product-free half of `app/shared` |
 | Plugins | the plugin format and its loader, and the engine that fills a draft from a plugin | `content/plugins`, `content_engine` |
 
-## 2. Two ways to make a material
+## 3. Two ways to make a material
 
 The core makes material in two ways.
 
@@ -32,7 +44,7 @@ The core makes material in two ways.
 | WordPress core | `calm-core`: the engine, the plugin format and loader, specifications and parts, the lesson plan, the MCP client |
 | A plugin folder | `plugin.json`, specification, skills, `mcp.json`; installed and turned on per workspace |
 | A plugin's PHP | the plugin's MCP server. It runs outside the process, so a plugin can bring its own logic without running its code in ours |
-| Bundled plugins | the class test, slide deck, lesson note and revision note, served by the bundled MCP server |
+| Bundled plugins | `calm-materials`: the class test, slide deck, lesson note, revision note and lesson plan |
 
 A plugin uses its server for three things:
 
@@ -42,11 +54,20 @@ A plugin uses its server for three things:
 | Fields added when the draft is saved | the plugin's additions tool | the slide deck's cover |
 | What happens after the draft is saved | `on_save: {server: tool}` | the class test writes its items for diagnostics |
 
-A finished draft is saved the same way for every plugin; its `on_save` tool does the rest. The lesson plan is not a plugin: it is the framework's input.
+A finished draft is saved the same way for every plugin; its `on_save` tool does the rest. The lesson-plan schema is in the core because every other material is made from a plan; the lesson-plan plugin is how the engine drafts one.
+
+A tool that only reads the draft and the plan runs on the `calm-materials` server. A tool that reads or writes the product's data is served by the app's own `/mcp`, and a plugin names both servers in its `mcp.json`:
+
+| Tool | Server | Why |
+|---|---|---|
+| `check_class_test`, `check_lesson_note`, `check_revision_note`, `check_slide_deck` | `calm-materials` | read only the draft |
+| `class_test_second_reading` | `calm-materials`, with a model key | asks a model to answer each item |
+| `check_lesson_plan` | the app | reads the lesson's planning data |
+| `on_save` for the lesson note, revision note and class test | the app | write `lesson_notes`, the revision-note pack and the class-test items |
 
 The app draws the bundled kinds with their own React components. Any other plugin is drawn by its server's MCP App (`show_content`), or from its specification's parts when the server has no page for it.
 
-## 3. What the core asks for
+## 4. What the core asks for
 
 The core declares an interface for each thing it cannot do alone. None takes a database session.
 
@@ -58,7 +79,7 @@ The core declares an interface for each thing it cannot do alone. None takes a d
 | `Drafts` | keep a draft while it is written | in memory | `content_drafts` |
 | `GenerationSink` | write each model call the log records | `JsonLinesSink` | `GenerationEventSink` (`generation_events`) |
 
-## 4. How a researcher uses it
+## 5. How a researcher uses it
 
 ```python
 from calm import Curriculum, LessonPlan, ClassMaterials, LearnerNotes, check
@@ -78,7 +99,7 @@ calm notes      materials/ + answers.csv    -> notes/<learner>.json
 calm check      any of the above            -> faults, one per line
 ```
 
-## 5. How the app uses it
+## 6. How the app uses it
 
 ```text
 apps/backend   depends on calm-core (uv path dependency, editable)
@@ -89,21 +110,26 @@ apps/frontend  depends on @calm/react
                supplies: router, API client, sign-in, the UI kit (shadcn on Base UI), pages
 ```
 
-## 6. What keeps it true
+## 7. What keeps it true
 
 - An import-linter contract: `calm` imports nothing from `app`, `sqlalchemy`, `fastapi` or `casbin`. It runs in `make quality`.
 - The core has its own tests. They run with no database.
 - A test runs `calm plan`, `calm materials`, `calm notes` and `calm check` on one lesson from files, with a scripted model. It runs on every change.
 - `@calm/react` imports no router, query client or API client. A figure's URL is a prop.
 
-## 7. Order of work
+## 8. Order of work
 
 Each step is its own pull request. The app stays green after each one.
 
 1. Done. Package and contract: `packages/calm-core`, the backend's dependency on it, the contract. The concepts, the learner state, the rules and the text helpers moved.
 2. Done for the revision note and the lesson note. Their schemas, requests, sections, validation, finishing and DSPy modules moved; each module is given its model. The generation log is `calm.generation_log`: `log_context`, a DSPy recorder, and a sink. The core ships `JsonLinesSink`; the app writes `generation_events` through `GenerationEventSink`.
 3. Done. The lesson-plan program is `calm.lesson_plan`: the generator, its precompute and cache, its DSPy modules, its validation, and the lesson grammar and schema. `LessonGenerationService` is given its model and `LessonPlanSettings`; the app passes its own model, folders and progress log.
-4. Command, files and plugins. Add the file-backed `Sources` and `Drafts`, the plugin loader, the `calm` command, and the end-to-end test. Move the checks that belong to one material out of `calm.rules.RULES` onto the bundled MCP server, and turn the app's saves for the lesson note, revision note and class test into `on_save` tools. The shipped plugins become their own package, `calm-materials`.
-5. The engine. Move the agent loop that fills a draft part by part, with its tools, behind `Drafts` and `Sources`. The MCP server, catalogue and auth stay in the app.
-6. `@calm/react`. Move the renderers (rich text, figures, lesson note, slides, class test, revision note, section compare, the alignment thread) into `packages/calm-react`.
-7. Product. Workspaces, invites, setup and plugins per workspace are built in the app, on the core.
+4. Command, files and plugins, in three pull requests.
+   - Done: `calm-materials`. The shipped plugins and the library plugin, the four material checks, the slide-deck cover and an MCP server that serves them (`calm-materials`, over stdio or HTTP). The plugin format and loader are `calm.plugins` in the core; `calm.rules` keeps the checks any material can use. Every check tool is given `{draft_id, draft, source}` and every adding tool `{draft_id, plan}`, so a server outside the app can check a draft. The namespace is `com.getlatentic.calm`. `calm plugin new` writes a new material's folder, by hand or drafted by a model from a description, and `calm plugin validate` checks one.
+   - The app's saves for the lesson note, revision note and class test become `on_save` tools on its `/mcp`.
+   - The file-backed `Sources` and `Drafts`, the `calm` command, and the end-to-end test.
+5. `calm-dspy`. Move the DSPy programs, the engine's DSPy writer, the DSPy log recorder and the plugin drafter out of `calm-core`.
+6. `calm-study`. Move the study design and the harness out of `app.domains.experiments`, `app.domains.evaluation` and `apps/backend/experiments`, reading the dataset files. A test reruns one lesson per hypothesis from those files with a scripted model.
+7. The engine. Move the agent loop that fills a draft part by part, with its tools, behind `Drafts` and `Sources`. The catalogue and auth stay in the app.
+8. `@calm/react`. Move the renderers (rich text, figures, lesson note, slides, class test, revision note, section compare, the alignment thread) into `packages/calm-react`.
+9. Product. Workspaces, invites, setup and plugins per workspace are built in the app, on the core.

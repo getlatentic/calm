@@ -17,9 +17,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from calm.json_types import JsonObject
+from calm.plugins.skills import SkillFile, split_skill_markdown
 from mcp import Client
 
-from app.domains.content.domain.skills import SkillFile, split_skill_markdown
 from app.domains.content_engine.infrastructure.engine import resource_json
 from app.domains.content_engine.infrastructure.harness.plugin_skills import plugin_skill_files
 

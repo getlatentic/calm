@@ -1,4 +1,4 @@
-"""The plugins that ship with the app: the folders under the backend's ``plugins/``.
+"""The plugins that ship with the app: the folders of ``calm_materials.SHIPPED_DIR``.
 
 A deploy installs and updates them, so the API leaves them alone: the app needs them, and a
 change made through the API would be undone by the next deploy.
@@ -10,10 +10,8 @@ import json
 from pathlib import Path
 
 from calm.json_objects import is_json_object
-
-from app.config import BACKEND_DIR
-
-SHIPPED_DIR = BACKEND_DIR / "plugins"
+from calm.plugins.manifest import NAMESPACE
+from calm_materials import SHIPPED_DIR
 
 
 def shipped_names() -> frozenset[str]:
@@ -39,7 +37,7 @@ def _names_in(folder: Path) -> list[str]:
     if not isinstance(plugin, str):
         return []
     extensions = manifest.get("extensions")
-    ours = extensions.get("com.tosinamuda.lpcg") if is_json_object(extensions) else None
+    ours = extensions.get(NAMESPACE) if is_json_object(extensions) else None
     paths = ours.get("artefacts") if is_json_object(ours) else None
     names: list[str] = []
     for path in paths if isinstance(paths, list) else []:
