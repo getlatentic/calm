@@ -37,6 +37,8 @@ class ExperimentAccessReader(Protocol):
         teacher_id: uuid.UUID,
     ) -> bool: ...
 
+    async def experiment_is_published(self, experiment_id: str) -> bool: ...
+
 
 class ExperimentAuthorization:
     """Gate per-id experiment access against the caller's ``Actor``."""
@@ -49,8 +51,12 @@ class ExperimentAuthorization:
         *,
         actor: Actor,
         experiment_id: str,
+        reading: bool = False,
     ) -> Experiment:
         """Load the experiment row + verify the actor may read it.
+
+        With ``reading=True`` anyone may have an experiment of the published study. Only read
+        routes pass it: a write keeps the ownership rule.
 
         Raises ``ExperimentApplicationError(404, "experiment_not_found")`` for
         both genuine not-found AND not-authorized. Collapsing the two avoids
@@ -60,6 +66,8 @@ class ExperimentAuthorization:
         experiment = await self._repository.get_experiment(experiment_id)
         if experiment is None:
             raise ExperimentApplicationError(404, "experiment_not_found")
+        if reading and await self._repository.experiment_is_published(experiment_id):
+            return experiment
         if await self._is_authorized(actor=actor, experiment=experiment):
             return experiment
         raise ExperimentApplicationError(404, "experiment_not_found")

@@ -24,6 +24,7 @@ from app.domains.events.api import summary_routes as event_summaries
 from app.domains.experiments.api import investigation_routes as investigations
 from app.domains.experiments.api import record_routes as experiment_records
 from app.domains.experiments.api import routes as experiments
+from app.domains.experiments.api import study_routes as published_study
 from app.domains.expert_content.api import routes as expert_content
 from app.domains.expert_content.api import textbook_images
 from app.domains.figures.api import routes as figures
@@ -67,6 +68,7 @@ _DOMAIN_ROUTERS: tuple[APIRouter, ...] = (
     investigations.router,
     experiments.router,
     experiment_records.router,
+    published_study.router,
     jobs.router,
     learners.router,
     ops.router,

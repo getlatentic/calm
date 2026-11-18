@@ -18,6 +18,7 @@ from app.domains.experiments.application.authorization import (
 )
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.shared.auth import Actor
+from app.shared.json_types import JsonObject
 
 
 @dataclass(frozen=True)
@@ -130,6 +131,14 @@ class StudyDesign:
     raters: int
 
 
+@dataclass(frozen=True)
+class LessonNote:
+    """A revision note, as it is read, and the lesson it was written for."""
+
+    plan_version_id: str | None
+    manifest: JsonObject
+
+
 class StudyRecordReader(Protocol):
     async def provenance(
         self, *, experiment_db_id: uuid.UUID, investigation_db_id: uuid.UUID
@@ -144,6 +153,8 @@ class StudyRecordReader(Protocol):
     async def transcripts(self, plan_version_id: str) -> list[Transcript]: ...
 
     async def design(self, investigation_id: str) -> StudyDesign | None: ...
+
+    async def note(self, artefact_id: str) -> LessonNote | None: ...
 
 
 class StudyRecordQuery:
@@ -169,9 +180,19 @@ class StudyRecordQuery:
 
     async def results(self, *, actor: Actor, experiment_id: str) -> LessonResults:
         experiment = await self._authorization.load_and_authorize_experiment(
-            actor=actor, experiment_id=experiment_id
+            actor=actor, experiment_id=experiment_id, reading=True
         )
         return await self._reader.results(experiment.plan_version_id or "")
+
+    async def note(self, *, actor: Actor, experiment_id: str, artefact_id: str) -> JsonObject:
+        """One of the lesson's revision notes; a note of another lesson is not found."""
+        experiment = await self._authorization.load_and_authorize_experiment(
+            actor=actor, experiment_id=experiment_id, reading=True
+        )
+        note = await self._reader.note(artefact_id)
+        if note is None or note.plan_version_id != experiment.plan_version_id:
+            raise ExperimentApplicationError(404, "note_not_found")
+        return note.manifest
 
     async def study_results(self, *, investigation_id: str) -> StudyResults:
         results = await self._reader.study_results(investigation_id)

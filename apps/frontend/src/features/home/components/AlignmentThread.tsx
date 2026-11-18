@@ -61,18 +61,12 @@ export function AlignmentThread() {
                 {OBJECTIVE}
               </span>
             </span>
-            <span
-              className={`mt-auto flex items-center gap-1.5 text-xs ${stage.approved ? "font-medium text-(--growth-ink)" : "text-(--ink-2)"}`}
-            >
-              {stage.approved ? (
-                <>
-                  <Tick />
-                  Approved by the teacher
-                </>
-              ) : (
-                "Where the objective comes from"
-              )}
-            </span>
+            {stage.approved ? (
+              <span className="mt-auto flex items-center gap-1.5 text-xs font-medium text-(--growth-ink)">
+                <Tick />
+                Approved
+              </span>
+            ) : null}
           </li>
         ))}
       </ol>
