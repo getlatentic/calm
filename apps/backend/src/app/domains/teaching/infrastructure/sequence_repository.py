@@ -10,7 +10,7 @@ from sqlalchemy.orm import joinedload
 
 from app.domains.school.models.core import AcademicYear, Term
 from app.domains.school.models.subject_offerings import TermClassSubject
-from app.domains.teaching.models import LessonPeriod, SchemeOfWork
+from app.domains.teaching.models import LessonPeriod, SchemeOfWork, TeacherWorkspace
 
 
 @dataclass(frozen=True)
@@ -32,6 +32,18 @@ class TeachingSequenceRepository:
             )
         ).first()
         return None if row is None else TermDates(row.start_date, row.end_date)
+
+    async def teaches_offering(
+        self, db: AsyncSession, *, teacher_id: uuid.UUID, term_class_subject_id: uuid.UUID
+    ) -> bool:
+        """Whether the teacher has a workspace on this class's subject for the term."""
+        found = await db.execute(
+            select(TeacherWorkspace.id).where(
+                TeacherWorkspace.teacher_id == teacher_id,
+                TeacherWorkspace.term_class_subject_id == term_class_subject_id,
+            )
+        )
+        return found.first() is not None
 
     async def get_term_class_subject(
         self,

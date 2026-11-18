@@ -21,6 +21,7 @@ from app.domains.teaching.schemas import (
     SchemeOfWorkUpdateRequest,
     TermClassSubjectResponse,
 )
+from app.shared.auth import ROLE_ADMIN, ROLE_RESEARCH_MANAGER, ROLE_TEACHER, Actor
 
 
 @dataclass(frozen=True)
@@ -74,14 +75,29 @@ class TeachingSequenceApplicationService:
     def __init__(self, repository: TeachingSequenceRepository | None = None) -> None:
         self.repository = repository or TeachingSequenceRepository()
 
+    async def _may_read(
+        self, db: AsyncSession, reader: Actor, term_class_subject_id: uuid.UUID
+    ) -> bool:
+        """Staff read every class's syllabus; a teacher reads the ones they teach."""
+        if reader.role in (ROLE_RESEARCH_MANAGER, ROLE_ADMIN):
+            return True
+        if reader.role != ROLE_TEACHER or reader.teacher_id is None:
+            return False
+        return await self.repository.teaches_offering(
+            db, teacher_id=reader.teacher_id, term_class_subject_id=term_class_subject_id
+        )
+
     async def get_term_class_subject_by_id(
         self,
         *,
         db: AsyncSession,
+        reader: Actor,
         term_class_subject_id: uuid.UUID,
     ) -> TermClassSubjectResponse:
         term_class_subject = await self.repository.get_term_class_subject(db, term_class_subject_id)
-        if term_class_subject is None:
+        if term_class_subject is None or not await self._may_read(
+            db, reader, term_class_subject_id
+        ):
             raise TeachingSequenceApplicationError(404, "term_class_subject_not_found")
         dates = await self.repository.term_dates(
             db, term_class_subject.term, term_class_subject.year
@@ -111,10 +127,11 @@ class TeachingSequenceApplicationService:
         self,
         *,
         db: AsyncSession,
+        reader: Actor,
         week_id: uuid.UUID,
     ) -> SchemeOfWorkResponse:
         week = await self.repository.get_scheme_of_work_week(db, week_id)
-        if week is None:
+        if week is None or not await self._may_read(db, reader, week.term_class_subject_id):
             raise TeachingSequenceApplicationError(404, "week_not_found")
         return _scheme_of_work_response(week)
 

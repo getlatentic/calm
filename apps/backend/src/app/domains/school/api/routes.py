@@ -41,6 +41,7 @@ async def list_classes(
     grade: str | None = None,
     school_id: uuid.UUID | None = None,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="school:*", act="read")),
 ) -> list[ClassResponse]:
     service = SchoolApplicationService()
     return await service.list_classes(db=db, grade=grade, school_id=school_id)
@@ -49,6 +50,7 @@ async def list_classes(
 @router.get("/schools", response_model=list[SchoolResponse])
 async def list_schools(
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="school:*", act="read")),
 ) -> list[SchoolResponse]:
     service = SchoolApplicationService()
     return await service.list_schools(db=db)
@@ -101,6 +103,7 @@ async def create_teacher(
 async def get_school(
     school_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="school:*", act="read")),
 ) -> SchoolResponse:
     service = SchoolApplicationService()
     try:
@@ -126,6 +129,7 @@ async def update_school(
 @router.get("/setup/catalog", response_model=SchoolSetupCatalogResponse)
 async def get_school_setup_catalog(
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="school:*", act="read")),
 ) -> SchoolSetupCatalogResponse:
     service = SchoolApplicationService()
     return await service.list_setup_catalog(db=db)
@@ -135,6 +139,7 @@ async def get_school_setup_catalog(
 async def list_school_setup_workspaces(
     school_id: uuid.UUID | None = None,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="school:*", act="read")),
 ) -> list[SchoolWorkspaceResponse]:
     service = SchoolApplicationService()
     return await service.list_workspaces(db=db, school_id=school_id)

@@ -21,7 +21,7 @@ from app.domains.teaching.schemas import (
     SchemeOfWorkUpdateRequest,
     TermClassSubjectResponse,
 )
-from app.shared.auth import Actor
+from app.shared.auth import Actor, get_actor
 from app.shared.authz import requires
 
 router = APIRouter(tags=["teaching"])
@@ -37,12 +37,15 @@ def _raise_http_error(error: TeachingSequenceApplicationError) -> NoReturn:
 )
 async def get_term_class_subject_by_id(
     term_class_subject_id: uuid.UUID,
+    actor: Actor = Depends(get_actor),
     db: AsyncSession = Depends(get_db),
 ) -> TermClassSubjectResponse:
+    """A class's subject for one term, with its weeks: for its teachers and for staff."""
     service = TeachingSequenceApplicationService()
     try:
         term_class_subject = await service.get_term_class_subject_by_id(
             db=db,
+            reader=actor,
             term_class_subject_id=term_class_subject_id,
         )
     except TeachingSequenceApplicationError as error:
@@ -55,6 +58,7 @@ async def get_term_class_subject_for_course(
     course_id: uuid.UUID,
     term: str | None = None,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="school:*", act="read")),
 ) -> TermClassSubjectResponse:
     service = TeachingSequenceApplicationService()
     try:
@@ -71,11 +75,12 @@ async def get_term_class_subject_for_course(
 @router.get("/scheme-of-work/{week_id}", response_model=SchemeOfWorkResponse)
 async def get_scheme_of_work_week(
     week_id: uuid.UUID,
+    actor: Actor = Depends(get_actor),
     db: AsyncSession = Depends(get_db),
 ) -> SchemeOfWorkResponse:
     service = TeachingSequenceApplicationService()
     try:
-        week = await service.get_scheme_of_work_week(db=db, week_id=week_id)
+        week = await service.get_scheme_of_work_week(db=db, reader=actor, week_id=week_id)
     except TeachingSequenceApplicationError as error:
         _raise_http_error(error)
     return week
