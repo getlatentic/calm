@@ -21,7 +21,7 @@ retired_units: [] # production's retired Celery units are not staging's to stop
 
 backend_port: 8011
 
-server_name: lpcg-staging-api.tosinamuda.com
+server_name: calm-staging-api.getlatentic.com
 api_public_port: 443
 enable_tls: true
 
