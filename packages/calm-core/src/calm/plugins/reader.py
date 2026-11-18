@@ -202,7 +202,9 @@ def read_plugins(folder: Path) -> tuple[list[Plugin], list[Problem]]:
         skills, more = _skills(file, folder, artefact.skills)
         servers, faults = read_servers(
             folder,
-            ListedTools(artefact.servers, artefact.checks, artefact.adds, artefact.files),
+            ListedTools(
+                artefact.servers, artefact.checks, artefact.adds, artefact.files, artefact.saves
+            ),
             file,
         )
         definition, spec, found = _specification(file, artefact, skills, servers)

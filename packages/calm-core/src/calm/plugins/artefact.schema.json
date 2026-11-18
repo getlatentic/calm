@@ -150,7 +150,7 @@
         "minItems": 1,
         "uniqueItems": true
       },
-      "description": "The tools of each server in mcp.json the app calls with a draft's ID to find its faults."
+      "description": "The tools of each server in mcp.json the app calls with the draft to find its faults."
     },
     "adds": {
       "type": "object",
@@ -163,7 +163,7 @@
         "minItems": 1,
         "uniqueItems": true
       },
-      "description": "The tools of each server in mcp.json the app calls with a draft's ID when it saves the draft; each answers fields that are added to the saved content."
+      "description": "The tools of each server in mcp.json the app calls with the draft when it saves the draft; each answers fields that are added to the saved content."
     },
     "files": {
       "type": "object",
@@ -183,6 +183,20 @@
       "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
       "maxLength": 64,
       "description": "The slug of a content type that exists. The plugin adds a generator for it instead of a type."
+    },
+    "saves": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "maxProperties": 1,
+      "description": "The one tool of the app's own server that stores a finished draft where the product keeps its kind. Without it, the draft is stored as content."
     }
   },
   "oneOf": [

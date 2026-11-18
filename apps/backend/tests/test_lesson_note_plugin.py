@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from calm.plugins.content_types import BuiltIn, Level
 from calm.plugins.reader import folder_digest
+from calm_materials import SHIPPED_DIR
 from mcp import Client
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,7 +17,6 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
-from app.domains.content.plugins.shipped import SHIPPED_DIR
 from app.domains.content_engine.infrastructure.harness.workspace import (
     SKILLS_DIR,
     pinned_skills,

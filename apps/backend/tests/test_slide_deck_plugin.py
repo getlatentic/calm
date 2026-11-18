@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 from calm.lesson_plan.session_plan_view import SessionPlanView
 from calm.plugins.reader import folder_digest
+from calm_materials import SHIPPED_DIR
 from calm_materials.additions.slide_deck import slide_deck_cover
 from calm_materials.checks.slide_deck.wording import wording_faults
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,7 +14,6 @@ from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
-from app.domains.content.plugins.shipped import SHIPPED_DIR
 from app.domains.content_engine.infrastructure.engine import EngineIncompleteError, Request
 from tests.content_engine_support import PLAN, ScriptedWriter, engine_over, seed_lesson
 from tests.plugin_folder import read_plugin

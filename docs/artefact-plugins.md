@@ -86,7 +86,7 @@ When every part of a draft is written, and again when the writer submits, the ap
 
 The app calls the check tools in the order listed and stops at the first that finds faults. List a tool that costs a model call, such as `class_test_second_reading`, last: it then reads only a draft the others pass.
 
-- A link that is a path, such as `/mcp`, is the app's own MCP server. The app reaches it inside its own process, as itself, and the server lists checks, adds and files only. The app's server reads the draft, the approved note of each plan step, the lesson's objectives and the objective of each plan step from the shared database, and keeps its rules and limits with its code. `calm.rules` (in `packages/calm-core`) holds the rules of the lesson note, the revision note, the class test and the slide deck. `content_engine/application/plan_review.py` holds `check_lesson_plan`. `content_engine/infrastructure/class_test_reading.py` holds `class_test_second_reading`. A rule change is a change to that code.
+- A link that is a path, such as `/mcp`, is the app's own MCP server. The app reaches it inside its own process, as itself, and the server lists checks, adds, saves and files only. The app's server reads the draft, the approved note of each plan step, the lesson's objectives and the objective of each plan step from the shared database, and keeps its rules and limits with its code. `calm.rules` (in `packages/calm-core`) holds the rules of the lesson note, the revision note, the class test and the slide deck. `content_engine/application/plan_review.py` holds `check_lesson_plan`. `content_engine/infrastructure/class_test_reading.py` holds `class_test_second_reading`. A rule change is a change to that code.
 - A link that is an `https` URL is another system. The app reaches it over streamable HTTP, with the token of the environment variable that the server's `Authorization` header names in `mcp.json`. For now that system reads the draft from the same database, so it needs the same data.
 - The app's tools are `check_slide_deck`, `check_lesson_note`, `check_revision_note`, `check_class_test`, `check_lesson_plan` and `class_test_second_reading`. A caller other than the app reads only its own drafts.
 - A rule about wording belongs in `SKILL.md`.
@@ -100,6 +100,26 @@ Some content holds fields the writer does not write, because the app knows them 
 ```
 
 The tool answers `{"additions": {...}}`. The app saves those fields beside the writer's sections, and the fields of a later tool replace those of an earlier one with the same name. The tool of the app's own server is `slide_deck_cover`. The same rules as for check tools hold for the link, the time limit and who may read a draft.
+
+## Saving tools
+
+A finished draft is stored as content, with its sections and what the adding tools answer. The lesson plan, the lesson note, the revision note, a learner's revision note and the class test are kept where the rest of the app reads them instead: plan versions, lesson notes, the revision-note pack and the class-test items. Their plugins name the tool that stores them in `saves`.
+
+```json
+{"saves": {"lpcg": ["save_class_test"]}}
+```
+
+A spec names at most one saving tool, and only on the app's own server. The app calls it after the draft's checks pass, with `{"draft_id": "…", "generator": {...}}`, and the tool answers `{"saved_as": "…"}`. With `{"draft_id": "…", "preview": true}` it answers `{"preview": {...}}`, what the draft would store, without storing it. What the tool refuses goes back to the writer. A signed-in caller cannot call it: a draft is stored only through `submit_draft`, which checks it first.
+
+| Tool | Stores |
+| --- | --- |
+| `save_lesson_plan` | a draft plan version, for the teacher to approve |
+| `save_lesson_note` | the lesson note, one markdown section for each step |
+| `save_revision_note` | the class revision note |
+| `save_learner_revision_note` | one learner's revision note, pending the teacher's review |
+| `save_class_test` | the class-test items grading reads |
+
+Two checks of the app's own server read what the app holds about the lesson: `check_revision_note_pack` holds a revision note to the pack's structure, and `check_learner_revision_note` holds a learner's note to what adaptation may change.
 
 ## File tools
 

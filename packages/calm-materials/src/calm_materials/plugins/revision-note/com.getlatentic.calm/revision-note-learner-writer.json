@@ -126,7 +126,13 @@
   ],
   "checks": {
     "lpcg": [
-      "check_revision_note"
+      "check_revision_note",
+      "check_learner_revision_note"
+    ]
+  },
+  "saves": {
+    "lpcg": [
+      "save_learner_revision_note"
     ]
   }
 }

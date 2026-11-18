@@ -22,7 +22,14 @@ TIMEOUT_SECONDS = 180
 
 
 class ToolCallError(RuntimeError):
-    """A plugin's tool failed, or did not answer with a JSON object."""
+    """A plugin's tool failed, or did not answer with a JSON object.
+
+    ``refusal`` is what the tool itself said, without the server and tool it came from.
+    """
+
+    def __init__(self, message: str, refusal: str | None = None) -> None:
+        super().__init__(message)
+        self.refusal = refusal if refusal is not None else message
 
 
 def _text(result: CallToolResult) -> str:
@@ -60,7 +67,8 @@ def tool_caller(
                 client = await open_client(stack, ref, environ)
             result = await client.call_tool(tool, arguments)
         if result.is_error:
-            raise ToolCallError(f"{ref.name}.{tool} failed: {_text(result)}")
+            said = _text(result)
+            raise ToolCallError(f"{ref.name}.{tool} failed: {said}", refusal=said)
         return _answer_of(result)
 
     return call

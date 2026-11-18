@@ -41,11 +41,7 @@ class ClassTestDestination:
     def __init__(self, materials: ClassTestMaterialRecords) -> None:
         self._materials = materials
 
-    async def issues(self, db: AsyncSession, draft: Draft) -> list[str]:
-        """Nothing: the plugin's check tools read the questions, a second reader among them."""
-        return []
-
-    def preview(self, draft: Draft) -> JsonObject:
+    async def preview(self, db: AsyncSession, draft: Draft) -> JsonObject:
         return {"content_type": draft.type, "sections": draft.sections()}
 
     async def save(

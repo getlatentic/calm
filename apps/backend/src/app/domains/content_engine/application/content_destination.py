@@ -28,11 +28,7 @@ class ContentDestination:
         self._content = content
         self._additions = additions
 
-    async def issues(self, db: AsyncSession, draft: Draft) -> list[str]:
-        """An engine type is checked by its plugin's scripts alone."""
-        return []
-
-    def preview(self, draft: Draft) -> JsonObject:
+    async def preview(self, db: AsyncSession, draft: Draft) -> JsonObject:
         return {"content_type": draft.type, "sections": draft.sections()}
 
     async def save(

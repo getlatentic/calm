@@ -88,6 +88,12 @@ class ContentSpecification:
         names = [server.name for server in self.mcp]
         if len(set(names)) != len(names):
             raise ValueError(f"{self.kind}: each external server is listed once")
+        if sum(len(server.saves) for server in self.mcp) > 1:
+            raise ValueError(f"{self.kind}: one tool saves a finished draft")
+
+    def save_tool(self) -> tuple[McpServerRef, str] | None:
+        """The tool that stores a finished draft; none when it is stored as content."""
+        return next(((server, tool) for server in self.mcp for tool in server.saves), None)
 
     def schema_for(self, unit: Unit) -> PartSchema:
         """The fields of the part a unit of this kind takes."""

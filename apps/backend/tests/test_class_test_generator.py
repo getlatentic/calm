@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from calm.plugins.content_types import BuiltIn, Level
 from calm.plugins.reader import folder_digest
+from calm_materials import SHIPPED_DIR
 from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,12 +26,13 @@ from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.wiring import build_content_service
-from app.domains.content.plugins.shipped import SHIPPED_DIR
+from app.domains.content_engine.application.drafting import LessonRef
 from app.domains.content_engine.infrastructure import class_test_reading, wiring
 from app.domains.content_engine.infrastructure.engine import (
     EngineIncompleteError,
     Request,
 )
+from app.domains.content_engine.infrastructure.models import ContentDraftRecord
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.teaching.models.syllabus import LessonPeriod
 from tests.content_engine_support import (
@@ -39,6 +41,7 @@ from tests.content_engine_support import (
     ScriptedWriter,
     engine_over,
     seed_lesson,
+    server_over,
 )
 from tests.plugin_folder import read_plugin, rewrite_artefact
 
@@ -396,3 +399,49 @@ async def test_a_class_test_students_have_answered_is_not_generated_again(
         409,
         "class_test_has_student_answers",
     )
+
+
+@pytest.mark.asyncio
+async def test_a_draft_begun_before_its_plugin_named_a_saving_tool_is_saved_by_the_types(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Where a class test is kept belongs to the type: a draft pinned to a revision of its plugin
+    that names no saving tool is saved where the plugin's current revision saves it."""
+    await _installed(db, monkeypatch, _Reader({"A"}))
+    catalogue = build_content_catalogue()
+    installer = PluginInstaller(catalogue, SqlAlchemyPlugins())
+    drafting = wiring.build_drafting_service(lambda: server_over(db))
+    started = await drafting.start(
+        db, type=TEST, lesson=LessonRef(plan_version_id=PLAN), created_by="app"
+    )
+    draft_id = started.draft.draft_id
+    older_revision = await _install(installer, db, _without_saving(tmp_path / "older"))
+    assert (await catalogue.revision(db, TEST, older_revision)).save_tool() is None
+    await db.execute(
+        update(ContentDraftRecord)
+        .where(ContentDraftRecord.draft_id == draft_id)
+        .values(spec_revision=older_revision)
+    )
+    await _install(installer, db, WRITER)
+    part = {"questions": [_question("What is 1/4 + 2/4?"), _question("What is 1/8 + 2/8?")]}
+    await drafting.put(db, draft_id=draft_id, unit_id="lop01", part=part, replace=False, by="app")
+
+    saved = await drafting.submit(db, draft_id=draft_id, by="app")
+
+    stored = select(ExitTicketItem.stem).where(ExitTicketItem.plan_version_id == PLAN)
+    assert saved and sorted((await db.scalars(stored)).all()) == [
+        "What is 1/4 + 2/4?",
+        "What is 1/8 + 2/8?",
+    ]
+
+
+def _without_saving(folder: Path) -> Path:
+    shutil.copytree(WRITER, folder)
+    rewrite_artefact(folder, lambda artefact: artefact.pop("saves"), "class-test-writer")
+    return folder
+
+
+async def _install(installer: PluginInstaller, db: AsyncSession, folder: Path) -> int:
+    plugin, problems = read_plugin(folder, "class-test-writer")
+    assert plugin is not None, problems
+    return (await installer.update(db, plugin, folder_digest(folder), "Researcher")).spec_revision
