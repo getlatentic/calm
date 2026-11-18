@@ -6,6 +6,7 @@ output->artifacts adapter, the synthetic cold-start record, and the backend fact
 
 from __future__ import annotations
 
+import dspy
 import pytest
 from calm.lesson_plan.generation_inputs import (
     LessonCurriculumContext,
@@ -42,6 +43,10 @@ class _FakePrediction:
 
     def __init__(self, **fields: object) -> None:
         self.__dict__.update(fields)
+
+
+#: A model the services are built with; the tests never call it.
+LM = dspy.LM("openai/stub-model")
 
 
 def _objective(oid: str, order: int) -> LessonPlanObjective:
@@ -174,14 +179,13 @@ def test_synthetic_record_falls_back_when_no_objectives() -> None:
 
 
 def test_factory_builds_each_architecture() -> None:
-    assert isinstance(build_scored_service("staged", reasoning="cot"), StagedScoredService)
-    assert isinstance(build_scored_service("staged", reasoning="predict"), StagedScoredService)
-    assert isinstance(build_scored_service("monolithic", reasoning="cot"), MonolithicScoredService)
-    assert isinstance(build_scored_service("monolithic", reasoning="rlm"), MonolithicScoredService)
+    cells = [("staged", "cot"), ("staged", "predict"), ("monolithic", "cot"), ("monolithic", "rlm")]
+    built = [type(build_scored_service(arch, lm=LM, reasoning=r)) for arch, r in cells]
+    assert built == [StagedScoredService] * 2 + [MonolithicScoredService] * 2
 
 
 def test_monolithic_react_builds_request_bound_agent() -> None:
-    svc = build_scored_service("monolithic", reasoning="react")
+    svc = build_scored_service("monolithic", lm=LM, reasoning="react")
     module = svc.generation_program
     # react has no static writer; the ReAct agent (with record-lookup tools) is
     # built per forward() because its tools need the request context.
@@ -218,7 +222,7 @@ def test_cold_start_injects_synthetic_when_only_nonrecord_refs_present() -> None
     # normalize_textbook_records drops -> the synthetic record must still be added.
     nonrecord_refs = [{"type": "textbook", "source_id": "x", "title": "Maths", "chunk_refs": []}]
     for arch in ("staged", "monolithic"):
-        service = build_scored_service(arch, reasoning="cot")
+        service = build_scored_service(arch, lm=LM, reasoning="cot")
         inputs = service._prepare_inputs(
             session_context=_SESSION_CTX,
             curriculum_context=_CURRICULUM_CTX,
@@ -239,7 +243,7 @@ def test_cold_start_does_not_inject_when_real_records_present() -> None:
             "record_type": "exposition",
         }
     ]
-    service = build_scored_service("staged", reasoning="cot")
+    service = build_scored_service("staged", lm=LM, reasoning="cot")
     inputs = service._prepare_inputs(
         session_context=_SESSION_CTX,
         curriculum_context=_CURRICULUM_CTX,
@@ -252,8 +256,8 @@ def test_cold_start_does_not_inject_when_real_records_present() -> None:
 
 def test_factory_rejects_unwired_and_unknown_combinations() -> None:
     with pytest.raises(NotImplementedError):
-        build_scored_service("staged", reasoning="react")  # multi-sig react: Phase 2
+        build_scored_service("staged", lm=LM, reasoning="react")  # multi-sig react: Phase 2
     with pytest.raises(ValueError):
-        build_scored_service("nonsense", reasoning="cot")
+        build_scored_service("nonsense", lm=LM, reasoning="cot")
     with pytest.raises(ValueError):
-        build_scored_service("monolithic", reasoning="bogus")
+        build_scored_service("monolithic", lm=LM, reasoning="bogus")

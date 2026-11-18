@@ -164,8 +164,6 @@ extend-immutable-calls = [
 # specific files house the known-complex functions pending refactor.
 "src/app/domains/experiments/application/service.py" = ["C901", "PLR0912", "PLR0915"]
 "src/app/domains/artefacts/types/lesson_plan/infrastructure/repository.py" = ["C901", "PLR0912", "PLR0915"]
-"src/app/domains/artefacts/types/lesson_plan/drafting/application/runtime/diagnostics.py" = ["C901", "PLR0912", "PLR0915"]
-"src/app/domains/artefacts/types/lesson_plan/drafting/schemas/session_plan.py" = ["C901", "PLR0912", "PLR0915"]
 "src/app/domains/learners/application/service.py" = ["C901", "PLR0912", "PLR0915"]
 
 # --- mypy: gradual. dspy/litellm/weasyprint ship no stubs; start lenient on
@@ -471,7 +469,6 @@ source_modules = [
     "app.domains.artefacts.lesson_note.application",
     "app.domains.content.application",
     "app.domains.artefacts.types.lesson_plan.application",
-    "app.domains.artefacts.types.lesson_plan.drafting.application",
     "app.domains.assessments.application",
     "app.domains.attachments.application",
     "app.domains.curriculum.application",
@@ -490,7 +487,6 @@ source_modules = [
 forbidden_modules = [
     "app.domains.artefacts.lesson_note.infrastructure",
     "app.domains.content.infrastructure",
-    "app.domains.artefacts.types.lesson_plan.drafting.infrastructure",
     "app.domains.artefacts.types.lesson_plan.infrastructure",
     "app.domains.assessments.infrastructure",
     "app.domains.curriculum.infrastructure",
@@ -585,25 +581,6 @@ ignore_imports = [
     "app.domains.evaluation.application.synthetic_rater -> app.domains.experiments.infrastructure.repository",
     "app.domains.evaluation.application.synthetic_support -> app.domains.experiments.infrastructure.models",
     "app.domains.evaluation.application.synthetic_teacher -> app.domains.experiments.infrastructure.repository",
-    # A generation port between drafting application code and DSPy replaces these.
-    "app.domains.artefacts.types.lesson_plan.drafting.application.precompute.cache -> app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.kc_compression",
-    "app.domains.artefacts.types.lesson_plan.drafting.application.precompute.curated_planning_adapter -> app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.kc_compression",
-    "app.domains.artefacts.types.lesson_plan.drafting.application.precompute.pipeline -> app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.evidence_plan",
-    "app.domains.artefacts.types.lesson_plan.drafting.application.precompute.pipeline -> app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.kc_compression",
-    "app.domains.artefacts.types.lesson_plan.drafting.application.precompute.pipeline -> app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.assessment_designer",
-    "app.domains.artefacts.types.lesson_plan.drafting.application.precompute.pipeline -> app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.kc_extractor",
-    "app.domains.artefacts.types.lesson_plan.drafting.application.precompute.pipeline -> app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.objective_atomizer",
-    "app.domains.artefacts.types.lesson_plan.drafting.application.precompute.pipeline -> app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.textbook_support",
-    "app.domains.artefacts.types.lesson_plan.drafting.application.precompute.types -> app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.kc_compression",
-    "app.domains.artefacts.types.lesson_plan.drafting.application.precompute.verification -> app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.textbook_support",
-    "app.domains.artefacts.types.lesson_plan.drafting.application.revision -> app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.signatures.lesson_plan_revision",
-    "app.domains.artefacts.types.lesson_plan.drafting.application.runtime.assembly -> app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.artifacts",
-    "app.domains.artefacts.types.lesson_plan.drafting.application.runtime.assembly -> app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.textbook_support",
-    "app.domains.artefacts.types.lesson_plan.drafting.application.runtime.diagnostics -> app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.artifacts",
-    "app.domains.artefacts.types.lesson_plan.drafting.application.runtime.diagnostics -> app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.generator",
-    "app.domains.artefacts.types.lesson_plan.drafting.application.runtime.service -> app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.artifacts",
-    "app.domains.artefacts.types.lesson_plan.drafting.application.runtime.service -> app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.generator",
-    "app.domains.artefacts.types.lesson_plan.drafting.application.runtime.service -> app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.whole_lesson_generator",
     # Binding the remaining leaf-domain services to stores removes these.
     "app.domains.artefact_revision.application.diagnostic_executor -> app.domains.assessments.infrastructure.repository",
     "app.domains.artefacts.types.lesson_plan.application.ownership -> app.domains.artefacts.types.lesson_plan.infrastructure.models.plans",
@@ -634,7 +611,6 @@ source_modules = [
     "app.domains.artefacts.lesson_note.application",
     "app.domains.content.application",
     "app.domains.artefacts.types.lesson_plan.application",
-    "app.domains.artefacts.types.lesson_plan.drafting.application",
     "app.domains.artefacts.types.post_class_review_pack.application",
     "app.domains.assessments.application",
     "app.domains.attachments.application",

@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import pytest
+from calm.lesson_plan.objective_ids import performance_objective_id
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.application.payload_builder import (
     SessionContextPayloadBuilder,
 )
-from app.domains.artefacts.types.lesson_plan.domain.objective_ids import performance_objective_id
 from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
 from app.domains.artefacts.types.lesson_plan.infrastructure.curriculum_objectives import (
     ensure_curriculum_objectives,

@@ -2,6 +2,12 @@
 
 from __future__ import annotations
 
+from calm.lesson_plan.generation import (
+    LessonGenerationService,
+)
+from calm.lesson_plan.validation.validator_service import (
+    SessionPlanValidatorService,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.application.specifications import ContentSpecifications
@@ -10,15 +16,9 @@ from app.domains.artefacts.types.lesson_plan.application.service import (
     DiagnosticGenerator,
     LessonPlanApplicationService,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (
-    LessonGenerationService,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.deps import (
+from app.domains.artefacts.types.lesson_plan.infrastructure.generator import (
     get_lesson_generation_service,
     get_session_plan_validator,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_service import (
-    SessionPlanValidatorService,
 )
 from app.domains.assessments.infrastructure.wiring import build_diagnostic_service
 

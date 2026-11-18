@@ -6,6 +6,7 @@ from typing import cast as typing_cast
 
 import sqlalchemy as sa
 from calm.json_types import JsonObject, JsonValue
+from calm.lesson_plan.generation import GeneratedLessonPlan
 from calm.lesson_plan.session_plan import SessionPlan
 from calm.specification.types import ArtefactScope, ArtefactType
 from sqlalchemy import case, or_, select
@@ -18,7 +19,6 @@ from app.domains.artefacts.types.lesson_plan.domain.types import (
     PlanVersionStatus,
     SessionContext,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import GeneratedLessonPlan
 from app.domains.artefacts.types.lesson_plan.infrastructure.curriculum_objectives import (
     ensure_curriculum_objectives,
 )

@@ -2,6 +2,10 @@ import asyncio
 from contextlib import asynccontextmanager
 
 import pytest
+from calm.lesson_plan.generation import GeneratedLessonPlan
+from calm.lesson_plan.validation.validator_service import (
+    SessionPlanValidationResult,
+)
 from calm.specification.shipped.seed import seed_specification
 from fastapi.testclient import TestClient
 
@@ -14,13 +18,9 @@ from app.domains.artefacts.types.lesson_plan.deps import (
     lesson_plan_service,
 )
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionInfo, SessionContext
-from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import GeneratedLessonPlan
-from app.domains.artefacts.types.lesson_plan.drafting.deps import (
+from app.domains.artefacts.types.lesson_plan.infrastructure.generator import (
     get_lesson_generation_service,
     get_session_plan_validator,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_service import (
-    SessionPlanValidationResult,
 )
 from app.main import app
 from app.shared import authz

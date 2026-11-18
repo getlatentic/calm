@@ -12,16 +12,16 @@ import json
 
 import pytest
 from calm.json_types import JsonObject
+from calm.lesson_plan.plan_sections import (
+    ObjectiveSection,
+    assemble_plan,
+    issue_lines,
+)
 from dspy.utils import DummyLM
 from mcp import Client
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.application.manual_check import check_manual_plan
-from app.domains.artefacts.types.lesson_plan.domain.plan_sections import (
-    ObjectiveSection,
-    assemble_plan,
-    issue_lines,
-)
 from app.domains.content_engine.infrastructure.documents import (
     DocumentUnreadableError,
     document_text,

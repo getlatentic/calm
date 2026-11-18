@@ -1,1 +1,0 @@
-"""Lesson generator infrastructure adapters."""
