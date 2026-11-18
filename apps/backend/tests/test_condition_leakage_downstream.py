@@ -22,17 +22,18 @@ import random
 from datetime import datetime, timezone
 
 import pytest
-from calm.specification.types import ArtefactScope
-
-from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
-    review_pack_manifest_to_sections,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
-    ObjectiveLearnerState,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+from calm.revision_note.domain.section.schemas import (
     ReviewPackSection,
 )
+from calm.revision_note.manifest_adapter import (
+    review_pack_manifest_to_sections,
+)
+from calm.revision_note.request.schemas import (
+    ObjectiveLearnerState,
+)
+from calm.revision_note.schemas import PostClassReviewPack
+from calm.specification.types import ArtefactScope
+
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.condition_run_artefact import (  # noqa: E501  # noqa: E501
     review_pack_manifest,
 )
@@ -40,7 +41,6 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.generatio
     build_base_review_pack_generator,
     build_review_pack_personaliser,
 )
-from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.evaluation.application.export_schemas import H1RatingRow, H2RatingRow
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.infrastructure.generated_review_pack_record import (

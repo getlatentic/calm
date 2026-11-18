@@ -30,40 +30,40 @@ from pathlib import Path
 import dspy
 from calm.learners.state import LearnerState
 from calm.lesson_plan.session_plan_view import SessionPlanView
-
-import app.db.metadata  # noqa: F401  (DSPy generation imports pull ORM models)
-from app.domains.artefacts.types.post_class_review_pack.application.learner_state_input import (
+from calm.revision_note.domain.section.schemas import (
+    ReviewPackSection,
+)
+from calm.revision_note.dspy.contracts.personalise_section import (  # noqa: E501
+    SectionPersonalisation,
+)
+from calm.revision_note.dspy.critique_sections import (  # noqa: E501
+    CritiqueSections,
+)
+from calm.revision_note.dspy.generate_section import (  # noqa: E501
+    GenerateSection,
+)
+from calm.revision_note.dspy.personalise_section import (  # noqa: E501
+    PersonaliseSection,
+)
+from calm.revision_note.dspy.repair_section import (
+    RepairGeneratedSection,
+)
+from calm.revision_note.learner_state_input import (
     to_session_signals,
     to_spec_objective_state,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.personalise import (
+from calm.revision_note.personalise import (
     PersonaliseReviewPack,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+from calm.revision_note.request.sources import (
     LessonSource,
     LessonSources,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.revision.finalise_pack import (
+from calm.revision_note.revision.finalise_pack import (
     FinaliseReviewPack,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    ReviewPackSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.personalise_section import (  # noqa: E501
-    SectionPersonalisation,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.critique_sections import (  # noqa: E501
-    CritiqueSections,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.generate_section import (  # noqa: E501
-    GenerateSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.personalise_section import (  # noqa: E501
-    PersonaliseSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.repair_section import (
-    RepairGeneratedSection,
-)
+
+import app.db.metadata  # noqa: F401  (DSPy generation imports pull ORM models)
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from app.infra.dspy_lm import build_dspy_lm

@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
+from calm.generation_log import log_context
 from calm.json_types import JsonObject
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -18,7 +19,6 @@ from app.domains.artefact_revision.application.executor import (
     RevisionExecutor,
 )
 from app.domains.artefact_revision.models.revision import RevisionThread, RevisionTurn
-from app.domains.generation_log.application.recorder import log_context
 from app.shared.concluded import ConcludedLessonError
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.keyed_locks import KeyedLocks

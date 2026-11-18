@@ -1,19 +1,19 @@
 """Request-model contracts keep H1 and H2 workflows structurally distinct."""
 
 import pytest
-from condition_plan_inputs import build_request, example_plan
-from pydantic import ValidationError
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.artefact import (
+from calm.revision_note.request.artefact import (
     revision_pack_spec,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+from calm.revision_note.request.schemas import (
     BaseReviewPackRequest,
     GenerationPolicyContext,
     LessonContextForGeneration,
     PersonalisedReviewPackRequest,
     SectionGenerationUnit,
 )
+from condition_plan_inputs import build_request, example_plan
+from pydantic import ValidationError
+
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from calm.json_types import JsonObject
+from calm.lesson_note.domain.note import LessonNote
 from calm.lesson_plan.session_plan_view import SessionPlanView
 from calm.specification.types import (
     ArtefactReviewStatus,
@@ -13,7 +14,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.lesson_note.domain.note import LessonNote
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.shared.ids import PublicIdPrefix, new_public_id
 

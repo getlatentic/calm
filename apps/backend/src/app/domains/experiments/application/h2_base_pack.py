@@ -16,13 +16,13 @@ from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import Protocol
 
+from calm.revision_note.manifest_adapter import (
+    review_pack_manifest_to_sections,
+)
+from calm.revision_note.schemas import PostClassReviewPack
 from calm.specification.types import ArtefactReviewStatus
 from pydantic import ValidationError
 
-from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
-    review_pack_manifest_to_sections,
-)
-from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.experiments.domain import ConditionCode, Hypothesis
 from app.domains.experiments.domain.types import ConditionedInputsMissingError
 from app.domains.experiments.review_pack_study.h2.execution import ApprovedBasePack

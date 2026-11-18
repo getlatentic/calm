@@ -36,14 +36,14 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from calm.json_types import JsonObject
-
-from ...schemas.session_plan import (
+from calm.lesson_plan.session_plan import (
     AssessmentItem,
     AtomicObjective,
     CandidateKC,
     CandidateKCPlan,
     StepEvidencePlan,
 )
+
 from .curated_compression import compress_curated_objectives
 from .curated_objectives import CuratedObjective, normalize_curated_objective
 

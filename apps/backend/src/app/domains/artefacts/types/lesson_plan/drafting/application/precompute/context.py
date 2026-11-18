@@ -4,6 +4,12 @@ from collections.abc import Mapping, Sequence
 from typing import cast
 
 from calm.json_types import JsonObject
+from calm.lesson_plan.generation_inputs import (
+    LessonCurriculumContext,
+    LessonScope,
+    TextbookRecordPayload,
+)
+from calm.lesson_plan.session_plan import AtomicObjective
 from pydantic import BaseModel
 
 from app.domains.artefacts.types.lesson_plan.drafting.application.precompute.types import (
@@ -11,12 +17,6 @@ from app.domains.artefacts.types.lesson_plan.drafting.application.precompute.typ
     derive_scope_keys,
     slugify,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs import (
-    LessonCurriculumContext,
-    LessonScope,
-    TextbookRecordPayload,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import AtomicObjective
 
 
 def _dict_or_none(value: object) -> JsonObject | None:

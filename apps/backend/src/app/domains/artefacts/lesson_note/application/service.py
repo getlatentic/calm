@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from calm.lesson_note.draft import DraftLessonNote
+from calm.specification.shipped.seed import seed_specification
 from calm.specification.specification import (
     ContentSpecification,
     specification_ref,
@@ -12,9 +14,7 @@ from calm.specification.types import ArtefactType
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.application.specifications import ContentSpecifications
-from app.domains.artefacts.lesson_note.application.draft import DraftLessonNote
 from app.domains.artefacts.lesson_note.application.store import LessonNotes, StoredLessonNote
-from app.domains.artefacts.specifications.seed import seed_specification
 
 
 @dataclass

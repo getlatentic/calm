@@ -7,13 +7,13 @@ that backs the teacher's generation queue.
 
 from __future__ import annotations
 
-from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.artefacts.types.post_class_review_pack.domain.types import (
+from calm.revision_note.domain.types import (
     IN_FLIGHT_GENERATION_STATUSES,
     StudentPackGenerationStatus,
 )
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.models import (
     StudentPackGeneration,
 )

@@ -20,23 +20,23 @@ from typing import Any
 
 import dspy
 from calm.lesson_plan.session_plan_view import SessionPlanView
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
+from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
+    WriteSection,
+)
+from calm.revision_note.dspy.prompt_projection import (  # noqa: E501
+    prompt_unit,
+)
+from calm.revision_note.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+from calm.revision_note.request.schemas import (
     BaseReviewPackRequest,
     SectionGenerationUnit,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+from calm.revision_note.request.sources import (
     LessonSources,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
-    WriteSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
-    prompt_unit,
-)
+
 from app.domains.experiments.review_pack_study.conditions.variants import profiles_for_variant
 from experiments.h1_condition_eval.config import H1_EVAL_CONDITIONS, RUNS_DIR
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH

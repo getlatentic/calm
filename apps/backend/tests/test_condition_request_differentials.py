@@ -13,17 +13,17 @@ import os
 import re
 
 from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.revision_note.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from calm.revision_note.request.schemas import (
+    ReviewPackRequest,
+)
 from condition_canaries import CANARY_CLASSES, request_probe
 from condition_plan_inputs import build_request, h1_profiles, session_plans
 from hypothesis import given, settings
 from pydantic import BaseModel
 
-from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
-    BaseReviewPackRequestBuilder,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
-    ReviewPackRequest,
-)
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import (
     ConditionProfile,

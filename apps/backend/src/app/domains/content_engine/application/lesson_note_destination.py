@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from calm.drafts.draft import Draft, DraftError
 from calm.json_types import JsonObject
+from calm.lesson_note.domain.note import LessonNote, NoteSection
 from calm.specification.part_markdown import part_as_markdown
 from calm.specification.parts import PartSchema
 from calm.specification.specification import (
@@ -15,7 +16,6 @@ from calm.text.note_text import without_record_ids
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.lesson_note.application.store import LessonNotes
-from app.domains.artefacts.lesson_note.domain.note import LessonNote, NoteSection
 from app.domains.content_engine.application.held_checks import held_checks_record
 
 HELD_CHECKS = (

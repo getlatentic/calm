@@ -2,10 +2,10 @@ import asyncio
 from contextlib import asynccontextmanager
 
 import pytest
+from calm.specification.shipped.seed import seed_specification
 from fastapi.testclient import TestClient
 
 from app.db.deps import get_db
-from app.domains.artefacts.specifications.seed import seed_specification
 from app.domains.artefacts.types.lesson_plan.api.schemas import PlanGenerateRequest
 from app.domains.artefacts.types.lesson_plan.application import service as plans_application_service
 from app.domains.artefacts.types.lesson_plan.application.errors import PlanValidationError

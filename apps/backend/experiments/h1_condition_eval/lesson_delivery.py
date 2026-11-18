@@ -42,13 +42,13 @@ from collections.abc import Callable
 from pathlib import Path
 
 from calm.lesson_plan.session_plan_view import SessionPlanView
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
+from calm.revision_note.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+from calm.revision_note.request.sources import (
     LessonSources,
 )
+
 from app.domains.experiments.domain.types import Hypothesis
 from app.domains.experiments.review_pack_study.conditions.policies import ConditionProfile
 from app.domains.experiments.review_pack_study.conditions.profiles import (

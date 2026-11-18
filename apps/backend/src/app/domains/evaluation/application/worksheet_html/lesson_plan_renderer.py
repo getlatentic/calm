@@ -14,8 +14,9 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any, cast
 
+from calm.lesson_plan.session_plan import activities_of
+
 from app.config import CONFIG
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import activities_of
 from app.domains.evaluation.application.worksheet_html.renderer import (
     _PACKAGE_DIR,
     _block,

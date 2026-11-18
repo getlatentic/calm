@@ -17,6 +17,30 @@ import os
 import dspy
 import pytest
 from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.revision_note.domain.section.evidence import (
+    unit_for_personalisation_repair,
+)
+from calm.revision_note.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackSection,
+)
+from calm.revision_note.dspy.contracts.personalise_section import (  # noqa: E501
+    SectionPersonalisation,
+)
+from calm.revision_note.dspy.contracts.repair_section import (  # noqa: E501
+    RepairSection,
+)
+from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
+    WriteSection,
+)
+from calm.revision_note.dspy.prompt_projection import (  # noqa: E501
+    shared_inputs,
+)
+from calm.revision_note.request.schemas import (
+    ObjectiveLearnerState,
+    ReviewPackRequest,
+    SectionGenerationUnit,
+)
 from condition_canaries import (
     CANARY_CLASSES,
     STEP_PROSE_GATES,
@@ -37,30 +61,6 @@ from condition_plan_inputs import (
 )
 from hypothesis import given, settings
 
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
-    ObjectiveLearnerState,
-    ReviewPackRequest,
-    SectionGenerationUnit,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.evidence import (
-    unit_for_personalisation_repair,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    ReviewPackBlock,
-    ReviewPackSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.personalise_section import (  # noqa: E501
-    SectionPersonalisation,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.repair_section import (  # noqa: E501
-    RepairSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
-    WriteSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
-    shared_inputs,
-)
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import (
     ConditionProfile,

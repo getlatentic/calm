@@ -7,11 +7,10 @@ from time import perf_counter
 from typing import Any
 from uuid import UUID
 
+from calm.generation_log import Generation, GenerationLog, current_tags
 from langchain_core.callbacks import AsyncCallbackHandler
 from langchain_core.messages import BaseMessage, messages_to_dict
 from langchain_core.outputs import ChatGeneration, LLMResult
-
-from app.domains.generation_log.application.recorder import Generation, GenerationLog, current_tags
 
 
 @dataclass
@@ -35,11 +34,12 @@ def _reply(result: LLMResult) -> tuple[dict[str, Any], dict[str, Any] | None]:
     return {"completions": messages_to_dict([message])}, reported or None
 
 
-class ChatModelLog(AsyncCallbackHandler, GenerationLog):
+class ChatModelLog(AsyncCallbackHandler):
     """Records each chat-model call under the log tags active when it started."""
 
-    def __init__(self, model: str) -> None:
+    def __init__(self, model: str, log: GenerationLog) -> None:
         self._model = model
+        self._log = log
         self._calls: dict[UUID, _Started] = {}
 
     async def on_chat_model_start(
@@ -67,7 +67,7 @@ class ChatModelLog(AsyncCallbackHandler, GenerationLog):
     def _record(
         self, started: _Started, response: dict[str, Any], usage: dict[str, Any] | None
     ) -> None:
-        self.record(
+        self._log.record(
             Generation(
                 self._model, started.tags, started.request, response, started.elapsed_ms(), usage
             )

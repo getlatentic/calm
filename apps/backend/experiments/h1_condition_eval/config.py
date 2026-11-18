@@ -3,12 +3,13 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from app.domains.artefacts.types.post_class_review_pack.application.request.evidence import (
-    FigureSource,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
+from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
     ContractMode,
 )
+from calm.revision_note.request.evidence import (
+    FigureSource,
+)
+
 from app.domains.experiments.domain.types import ConditionCode
 
 RUNS_DIR = Path(__file__).parent / "runs"

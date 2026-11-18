@@ -14,11 +14,11 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from sqlalchemy import select, text
-
-from app.domains.artefacts.types.post_class_review_pack.domain.types import (
+from calm.revision_note.domain.types import (
     StudentPackGenerationStatus,
 )
+from sqlalchemy import select, text
+
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.models import (
     StudentPackGeneration,
 )

@@ -7,28 +7,13 @@ from typing import cast
 
 import pytest
 from calm.json_types import JsonObject
-
-from app.domains.artefacts.types.lesson_plan.drafting.application.precompute import KCPlanningResult
-from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (
-    DspyStatusLogger,
-    LessonGenerationService,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (
-    service as generation_service_module,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.domain.normalizers import (
+from calm.lesson_plan.normalizers import (
     clean_latex as _clean_latex,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.domain.normalizers import (
+from calm.lesson_plan.normalizers import (
     normalize_session_plan_payload,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.kc_compression import (
-    build_lesson_structure_from_kcs,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.generator import (
-    LessonGenerationArtifacts,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
+from calm.lesson_plan.session_plan import (
     AssessmentItem,
     CandidateKC,
     CandidateKCPlan,
@@ -40,6 +25,21 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
     StepEvidencePlan,
     VisualBlock,
     WorkedExampleBlock,
+)
+
+from app.domains.artefacts.types.lesson_plan.drafting.application.precompute import KCPlanningResult
+from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (
+    DspyStatusLogger,
+    LessonGenerationService,
+)
+from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (
+    service as generation_service_module,
+)
+from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.kc_compression import (
+    build_lesson_structure_from_kcs,
+)
+from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.generator import (
+    LessonGenerationArtifacts,
 )
 
 

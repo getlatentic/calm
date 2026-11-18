@@ -11,26 +11,26 @@ from pathlib import Path
 
 import dspy
 import pytest
-from recording_lm import RecordingLM
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.artefact import (
+from calm.revision_note.domain.section.schemas import DraftSection
+from calm.revision_note.dspy.generate_section_from_sources import (  # noqa: E501
+    GenerateSectionFromSources,
+)
+from calm.revision_note.dspy.tools.source_reading import (  # noqa: E501
+    reading_tools,
+)
+from calm.revision_note.request.artefact import (
     revision_pack_spec,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.policy import (
+from calm.revision_note.request.policy import (
     build_generation_policy,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+from calm.revision_note.request.schemas import (
     BaseReviewPackRequest,
     LessonContextForGeneration,
     SectionGenerationUnit,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import DraftSection
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.generate_section_from_sources import (  # noqa: E501
-    GenerateSectionFromSources,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tools.source_reading import (  # noqa: E501
-    reading_tools,
-)
+from recording_lm import RecordingLM
+
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
 from experiments.h1_condition_eval.generator_arms import (

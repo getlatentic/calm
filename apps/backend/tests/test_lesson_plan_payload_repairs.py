@@ -9,6 +9,7 @@ from typing import cast
 import pytest
 import sqlalchemy as sa
 from calm.json_types import JsonObject
+from calm.lesson_plan.session_plan import SessionPlan
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,7 +17,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.config import get_sync_database_url
 from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
 from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import GeneratedLessonPlan
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import SessionPlan
 from app.domains.artefacts.types.lesson_plan.infrastructure import repository
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from migrations.data.lesson_plan_payload_repairs import (

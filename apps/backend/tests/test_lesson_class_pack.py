@@ -8,16 +8,16 @@ from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
+from calm.revision_note.domain.pipeline import (
+    CURRENT_PIPELINE,
+    ReviewPackPipeline,
+    pipeline_that_wrote,
+)
 from calm.specification.types import ArtefactReviewStatus
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
-    CURRENT_PIPELINE,
-    ReviewPackPipeline,
-    pipeline_that_wrote,
-)
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pack import (
     the_lessons_class_pack,
 )

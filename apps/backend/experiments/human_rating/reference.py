@@ -15,7 +15,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from app.domains.artefacts.types.post_class_review_pack.application.request.source_content import (
+from calm.revision_note.request.source_content import (
     question_as_asked,
 )
 

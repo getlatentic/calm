@@ -7,14 +7,14 @@ from types import SimpleNamespace
 
 import pytest
 from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.revision_note.request.evidence import (
+    SourceEvidenceProjector,
+    reads_lesson_note,
+)
 
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.post_class_review_pack.application.grounding import (
     ApprovedLessonNote,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.evidence import (
-    SourceEvidenceProjector,
-    reads_lesson_note,
 )
 from app.domains.experiments.application.conditioned_plan import validated_session_plan
 from app.domains.experiments.application.errors import ExperimentApplicationError

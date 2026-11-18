@@ -14,6 +14,8 @@ from pathlib import Path
 from time import perf_counter
 
 import dspy
+from calm.generation_log import log_context
+from calm.generation_log.spend import Spend, metered
 from calm.json_types import JsonObject, JsonValue
 from calm.lesson_plan.session_plan_view import SessionPlanView
 from calm.text.llm_markup import reader_ready
@@ -54,8 +56,6 @@ from app.domains.content_engine.infrastructure.lessons import SqlAlchemyLessons
 from app.domains.content_engine.infrastructure.planning import LessonPlanning
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError
 from app.domains.content_engine.mcp.server import build_content_mcp
-from app.domains.generation_log.application.recorder import log_context
-from app.domains.generation_log.application.spend import Spend, metered
 
 #: The plugin the engine writes lesson notes with when a run names no other, and the generator
 #: of it a run uses. A plugin folder may hold several, so a run names which.

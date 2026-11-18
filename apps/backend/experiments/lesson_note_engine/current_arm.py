@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import dspy
-from calm.lesson_plan.session_plan_view import SessionPlanView
-
-from app.domains.artefacts.lesson_note.application.draft import DraftLessonNote
-from app.domains.artefacts.lesson_note.infrastructure.dspy.write_note_step import (
+from calm.generation_log import log_context
+from calm.lesson_note.draft import DraftLessonNote
+from calm.lesson_note.dspy.write_note_step import (
     DSPyNoteStepWriter,
 )
-from app.domains.artefacts.specifications.seed import seed_specification
-from app.domains.generation_log.application.recorder import log_context
+from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.specification.shipped.seed import seed_specification
 
 LESSON_NOTE = "lesson_note"
 

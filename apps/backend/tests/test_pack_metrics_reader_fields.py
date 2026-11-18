@@ -7,11 +7,12 @@ citations and every ``\\(…\\)`` in an answer, and none of it was counted.
 
 from __future__ import annotations
 
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+from calm.revision_note.domain.section.schemas import (
     ReviewPackBlock,
     ReviewPackPracticeItem,
     ReviewPackSection,
 )
+
 from experiments.h1_condition_eval.measurements import pack_metrics, reader_facing_text
 
 

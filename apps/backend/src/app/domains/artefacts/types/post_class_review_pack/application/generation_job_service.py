@@ -15,12 +15,12 @@ from __future__ import annotations
 
 import logging
 
+from calm.revision_note.domain.types import (
+    StudentPackGenerationStatus,
+)
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.types.post_class_review_pack.domain.types import (
-    StudentPackGenerationStatus,
-)
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.models import (
     StudentPackGeneration,
 )

@@ -9,6 +9,10 @@ from typing import Any
 
 import pytest
 from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.revision_note.domain.expert_sources import ExpertSources
+from calm.revision_note.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
 from calm.specification.types import ArtefactReviewStatus
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,13 +23,9 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
     LessonPlan,
     PlanVersion,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
-    BaseReviewPackRequestBuilder,
-)
 from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (
     StudentPackGenerationService,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import ExpertSources
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_notes import (
     SqlAlchemyApprovedLessonNotes,
 )

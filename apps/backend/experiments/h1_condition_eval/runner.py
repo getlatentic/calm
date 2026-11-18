@@ -15,12 +15,13 @@ import argparse
 import asyncio
 from typing import get_args
 
-from app.domains.artefacts.types.post_class_review_pack.application.request.evidence import (
-    FigureSource,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
+from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
     ContractMode,
 )
+from calm.revision_note.request.evidence import (
+    FigureSource,
+)
+
 from app.domains.experiments.review_pack_study.conditions.variants import CONTEXT_VARIANTS
 from experiments.h1_condition_eval.config import RunConfig
 from experiments.h1_condition_eval.execution import run_evaluation

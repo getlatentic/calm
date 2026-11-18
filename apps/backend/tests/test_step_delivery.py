@@ -153,7 +153,7 @@ def test_work_she_set_without_question_text_now_reaches_c1() -> None:
 
 def test_only_performance_crosses_from_the_activity_column() -> None:
     """Reception is not work set, and the teacher's narration is never work at all."""
-    from app.domains.artefacts.types.post_class_review_pack.application.request.source_content import (  # noqa: E501
+    from calm.revision_note.request.source_content import (  # noqa: E501
         work_the_step_sets,
     )
 
@@ -185,8 +185,7 @@ def test_her_own_questions_win_where_a_step_has_both() -> None:
     it would send a contentless task and say nothing the block has not.
     """
     from calm.lesson_plan.session_plan_view import SessionPlanStepView
-
-    from app.domains.artefacts.types.post_class_review_pack.application.request.units import (
+    from calm.revision_note.request.units import (
         SectionGenerationUnitProjector,
     )
 

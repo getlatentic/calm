@@ -9,10 +9,10 @@ leave out the plan's evaluation step, which has nothing to teach.
 from __future__ import annotations
 
 from calm.json_types import JsonObject
+from calm.lesson_note.domain.note import LessonNote, NoteSection
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.lesson_note.application.store import LessonNotes
-from app.domains.artefacts.lesson_note.domain.note import LessonNote, NoteSection
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.records import ContentRecords
 from app.shared.concluded import ConcludedLessonError

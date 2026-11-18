@@ -4,21 +4,21 @@ from __future__ import annotations
 
 from calm.drafts.draft import DraftError
 from calm.json_types import JsonObject, JsonValue
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.artefacts.types.post_class_review_pack.application.adaptation_parameters import (
+from calm.revision_note.adaptation_parameters import (
     resolve_parameters,
 )
+from calm.revision_note.domain.generation_policy import (
+    PERSONALISED_REVIEW_PACK_POLICY,
+)
+from calm.revision_note.domain.section.schemas import (
+    ReviewPackSection,
+)
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.domains.artefacts.types.post_class_review_pack.application.engine_learner_pack import (
     EngineLearnerPack,
     EngineLearnerPackError,
     LearnerWork,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
-    PERSONALISED_REVIEW_PACK_POLICY,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    ReviewPackSection,
 )
 
 

@@ -23,6 +23,7 @@ from calm.drafts.lesson import (
 from calm.drafts.locate import Place, locate
 from calm.json_types import JsonObject
 from calm.specification.specification import ContentSpecification
+from calm.text.readers import reader_for
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.application.catalogue import ContentCatalogue
@@ -40,7 +41,6 @@ from app.domains.content_engine.application.drafting_ports import (
     Lessons,
 )
 from app.domains.content_engine.application.planning_ports import Planning
-from app.shared.readers import reader_for
 
 
 @dataclass(frozen=True)

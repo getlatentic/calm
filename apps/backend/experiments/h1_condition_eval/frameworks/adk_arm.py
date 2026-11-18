@@ -15,6 +15,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from calm.revision_note.dspy.tools.section_draft import (  # noqa: E501
+    SectionDraft,
+    composition_tools,
+)
 from google.adk.agents import LlmAgent
 from google.adk.agents.invocation_context import LlmCallsLimitExceededError
 from google.adk.agents.readonly_context import ReadonlyContext
@@ -23,10 +27,6 @@ from google.adk.models.lite_llm import LiteLlm
 from google.adk.runners import InMemoryRunner
 from google.genai import types
 
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tools.section_draft import (  # noqa: E501
-    SectionDraft,
-    composition_tools,
-)
 from experiments.h1_condition_eval.frameworks.composer import (
     ITERATION_LIMIT,
     SUBMITTED,

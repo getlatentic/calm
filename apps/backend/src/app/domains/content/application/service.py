@@ -5,11 +5,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from calm.json_types import JsonObject
+from calm.revision_note.domain.expert_sources import ExpertSources
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.service import ChatRecord, RevisionRecord
 from app.domains.artefacts.core.application.ports import Approval
-from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import ExpertSources
 from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.errors import ContentError, NoGeneratorError
 from app.domains.content.application.generation import ContentGenerator, GenerationChoices

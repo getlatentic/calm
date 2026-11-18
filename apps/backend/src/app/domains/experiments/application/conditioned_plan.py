@@ -5,6 +5,7 @@ from typing import Protocol
 
 from calm.json_types import JsonObject
 from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.revision_note.domain.expert_sources import ExpertSources
 from pydantic import ValidationError
 
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
@@ -12,7 +13,6 @@ from app.domains.artefacts.types.post_class_review_pack.application.grounding im
     ApprovedLessonNote,
     Grounding,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import ExpertSources
 from app.domains.experiments.domain.types import ConditionedInputsMissingError
 
 

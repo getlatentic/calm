@@ -6,6 +6,35 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from calm.json_types import JsonObject
+from calm.revision_note.domain.expert_sources import ExpertSources
+from calm.revision_note.domain.generation_policy import (
+    BASE_REVIEW_PACK_POLICY,
+)
+from calm.revision_note.domain.section.assembly import (
+    assemble_section,
+)
+from calm.revision_note.domain.section.engine_draft import (
+    draft_from_part,
+)
+from calm.revision_note.domain.section.schemas import (
+    DraftBlock,
+    ReviewPackSection,
+)
+from calm.revision_note.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from calm.revision_note.request.schemas import (
+    ReviewPackRequest,
+)
+from calm.revision_note.review_record import (
+    review_record,
+)
+from calm.revision_note.validation.schemas import (
+    ValidationResult,
+)
+from calm.revision_note.validation.structural import (
+    ReviewPackStructuralValidator,
+)
 from calm.specification.specification import ContentSpecification, specification_ref
 from calm.specification.types import ArtefactReviewStatus, ArtefactScope
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,35 +48,6 @@ from app.domains.artefacts.types.post_class_review_pack.application.grounding im
 from app.domains.artefacts.types.post_class_review_pack.application.pack_inputs import (
     PackInputs,
     materialise_pack,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
-    BaseReviewPackRequestBuilder,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
-    ReviewPackRequest,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.review_record import (
-    review_record,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.validation.schemas import (
-    ValidationResult,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.validation.structural import (
-    ReviewPackStructuralValidator,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import ExpertSources
-from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
-    BASE_REVIEW_PACK_POLICY,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.assembly import (
-    assemble_section,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.engine_draft import (
-    draft_from_part,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    DraftBlock,
-    ReviewPackSection,
 )
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pack import (
     the_lessons_class_pack,

@@ -7,6 +7,10 @@ only reads a thread never comes through here.
 
 from __future__ import annotations
 
+from calm.lesson_note.dspy.write_note_step import (
+    DSPyLessonNoteReviser,
+)
+
 from app.domains.artefact_revision.application.diagnostic_executor import (
     DiagnosticRevisionExecutor,
 )
@@ -21,9 +25,6 @@ from app.domains.artefact_revision.application.service import ArtefactRevisionSe
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.domains.artefacts.core.infrastructure.specifications import (
     SqlAlchemyContentSpecifications,
-)
-from app.domains.artefacts.lesson_note.infrastructure.dspy.write_note_step import (
-    DSPyLessonNoteReviser,
 )
 from app.domains.artefacts.lesson_note.infrastructure.repository import SqlAlchemyLessonNotes
 from app.infra.dspy_lm import build_dspy_lm

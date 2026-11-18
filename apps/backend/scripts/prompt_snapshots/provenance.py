@@ -25,8 +25,8 @@ import inspect
 from dataclasses import dataclass
 from types import ModuleType
 
-from app.domains.artefacts.types.post_class_review_pack.application import learner_state_input
-from app.domains.artefacts.types.post_class_review_pack.application.request import (
+from calm.revision_note import learner_state_input
+from calm.revision_note.request import (
     evidence,
     lesson,
     units,

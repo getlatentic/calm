@@ -6,37 +6,37 @@ the level has none, and tools that can only build a well-formed section.
 
 from __future__ import annotations
 
-from recording_lm import RecordingLM
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.artefact import (
+from calm.revision_note.dspy.compose_section import (
+    ComposeSection,
+    composition_contract,
+)
+from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
+    WriteGroundedSection,
+    WriteObjectiveSection,
+)
+from calm.revision_note.dspy.prompt_projection import (  # noqa: E501
+    prompt_evidence,
+)
+from calm.revision_note.dspy.tools.section_draft import (  # noqa: E501
+    SectionDraft,
+    composition_tools,
+    handle,
+)
+from calm.revision_note.dspy.tools.source_reading import (  # noqa: E501
+    evidence_toolset,
+)
+from calm.revision_note.request.artefact import (
     revision_pack_spec,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+from calm.revision_note.request.schemas import (
     BaseReviewPackRequest,
     GenerationPolicyContext,
     LessonContextForGeneration,
     SectionGenerationUnit,
     SourceEvidenceItem,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.compose_section import (
-    ComposeSection,
-    composition_contract,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
-    WriteGroundedSection,
-    WriteObjectiveSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
-    prompt_evidence,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tools.section_draft import (  # noqa: E501
-    SectionDraft,
-    composition_tools,
-    handle,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tools.source_reading import (  # noqa: E501
-    evidence_toolset,
-)
+from recording_lm import RecordingLM
+
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
 

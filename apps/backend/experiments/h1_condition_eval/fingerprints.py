@@ -5,63 +5,64 @@ import inspect
 import json
 from pathlib import Path
 
-from app.domains.artefacts.types.post_class_review_pack.application.request.artefact import (
-    revision_pack_spec,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.evidence import (
-    SourceEvidenceProjector,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.policy import (
-    instruction_summary,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
-    SectionGenerationUnit,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.source_content import (
-    block_text,
-    drawings_as_references,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
+from calm.revision_note.domain.pipeline import (
     CURRENT_PIPELINE,
     ReviewPackPipeline,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.compose_section import (
+from calm.revision_note.dspy.compose_section import (
     COMPOSITION_INSTRUCTIONS,
     COMPOSITION_MAX_ITERATIONS,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.critique_sections import (  # noqa: E501
+from calm.revision_note.dspy.contracts.critique_sections import (  # noqa: E501
     critique_contract,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.edit_section import (  # noqa: E501
+from calm.revision_note.dspy.contracts.edit_section import (  # noqa: E501
     ResolveSectionFindings,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.repair_section import (  # noqa: E501
+from calm.revision_note.dspy.contracts.repair_section import (  # noqa: E501
     RepairSection,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
+from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
     WriteGroundedSection,
     WriteGroundedSectionFromSources,
     WriteObjectiveSection,
     WriteSection,
     WriteSectionFromSources,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.critique_sections import (  # noqa: E501
+from calm.revision_note.dspy.critique_sections import (  # noqa: E501
     learner_view,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.edit_section import (
+from calm.revision_note.dspy.edit_section import (
     DEFAULT_EDITING_LOOP,
     editing_tools,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
+from calm.revision_note.dspy.prompt_projection import (  # noqa: E501
     prompt_unit,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tools.section_draft import (  # noqa: E501
+from calm.revision_note.dspy.tools.section_draft import (  # noqa: E501
     SectionDraft,
     composition_tools,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tools.source_reading import (  # noqa: E501
+from calm.revision_note.dspy.tools.source_reading import (  # noqa: E501
     reading_tools,
 )
+from calm.revision_note.request.artefact import (
+    revision_pack_spec,
+)
+from calm.revision_note.request.evidence import (
+    SourceEvidenceProjector,
+)
+from calm.revision_note.request.policy import (
+    instruction_summary,
+)
+from calm.revision_note.request.schemas import (
+    SectionGenerationUnit,
+)
+from calm.revision_note.request.source_content import (
+    block_text,
+    drawings_as_references,
+)
+
 from app.domains.experiments.review_pack_study.conditions.variants import profiles_for_variant
 from app.infra.dspy_lm import active_model_name, sampling_settings
 from experiments.h1_condition_eval.config import H1_EVAL_CONDITIONS, RUNS_DIR

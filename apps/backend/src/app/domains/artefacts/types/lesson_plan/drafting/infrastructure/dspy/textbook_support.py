@@ -21,12 +21,12 @@ import re
 from collections.abc import Mapping, Sequence
 
 from calm.json_types import JsonObject
+from calm.lesson_plan.session_plan import CandidateKC
+from calm.lesson_plan.textbook import textbook_record_id
 
-from app.domains.artefacts.types.lesson_plan.drafting.domain.textbook import textbook_record_id
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.model_io import (
     to_record_object,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import CandidateKC
 
 CONCEPT_SUPPORT_TYPES = {"definition", "exposition", "summary", "note"}
 MODELING_FALLBACK_TYPES = {"exercise_item"}

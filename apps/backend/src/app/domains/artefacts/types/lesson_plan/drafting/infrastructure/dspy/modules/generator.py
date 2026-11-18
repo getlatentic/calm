@@ -6,6 +6,18 @@ from typing import TypedDict
 
 import dspy
 from calm.json_types import JsonObject
+from calm.lesson_plan.evaluation_step import build_evaluation_step
+from calm.lesson_plan.generation_inputs import PreparedGenerationInputs
+from calm.lesson_plan.session_plan import (
+    AssessmentItem,
+    CandidateKC,
+    CandidateKCPlan,
+    CoreStepBlueprint,
+    GlobalStepSet,
+    LessonPlanObjective,
+    PlannerPlanStep,
+    StepEvidencePlan,
+)
 from calm.specification.specification import ArtefactSpec
 
 from ....application.precompute import (
@@ -16,18 +28,6 @@ from ....application.precompute import (
 from ....application.precompute.curated_planning import build_curated_planning
 from ....application.precompute.curated_planning_adapter import (
     curated_artifacts_to_kc_planning_result,
-)
-from ....domain.evaluation_step import build_evaluation_step
-from ....domain.generation_inputs import PreparedGenerationInputs
-from ....schemas.session_plan import (
-    AssessmentItem,
-    CandidateKC,
-    CandidateKCPlan,
-    CoreStepBlueprint,
-    GlobalStepSet,
-    LessonPlanObjective,
-    PlannerPlanStep,
-    StepEvidencePlan,
 )
 from ..evidence_plan import (
     build_supported_evidence_plan,

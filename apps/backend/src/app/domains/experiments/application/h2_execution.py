@@ -18,12 +18,12 @@ from typing import Protocol
 
 from calm.json_types import JsonObject
 from calm.lesson_plan.session_plan_view import SessionPlanView
-
-from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.types.post_class_review_pack.application.learner_state_input import (
+from calm.revision_note.learner_state_input import (
     to_session_signals,
     to_spec_objective_state,
 )
+
+from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.post_class_review_pack.application.request.lesson_sources import (
     resolve_lesson_sources,
 )

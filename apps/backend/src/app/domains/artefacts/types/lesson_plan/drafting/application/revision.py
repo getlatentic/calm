@@ -14,7 +14,11 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 import dspy
+from calm.generation_log import log_context
 from calm.json_types import JsonObject
+from calm.lesson_plan.normalizers import (
+    normalize_session_plan_payload,
+)
 from dspy.utils.exceptions import AdapterParseError
 from pydantic import BaseModel
 from pydantic import ValidationError as PydanticValidationError
@@ -23,16 +27,12 @@ from app.config import CONFIG
 from app.domains.artefacts.types.lesson_plan.application.ports import (
     SessionPlanValidatorPort,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.domain.normalizers import (
-    normalize_session_plan_payload,
-)
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.signatures.lesson_plan_revision import (  # noqa: E501
     ReviseLessonPlanSignature,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_service import (
     SessionPlanValidatorService,
 )
-from app.domains.generation_log.application.recorder import log_context
 from app.infra.dspy_lm import build_dspy_lm
 
 logger = logging.getLogger(__name__)

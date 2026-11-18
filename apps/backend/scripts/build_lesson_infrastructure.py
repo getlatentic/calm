@@ -16,14 +16,14 @@ from typing import TYPE_CHECKING, TypeAlias, cast
 
 if TYPE_CHECKING:
     from calm.json_types import JsonObject
+    from calm.lesson_plan.session_plan import (
+        CurriculumObjectiveRef,
+    )
 
     from app.domains.artefacts.types.lesson_plan.drafting.application.precompute import (
         InfrastructurePlanningPipeline,
         PlanningQualityRow,
         Violation,
-    )
-    from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
-        CurriculumObjectiveRef,
     )
 else:
     JsonObject: TypeAlias = dict[str, object]
@@ -54,15 +54,16 @@ def _load_runtime_dependencies() -> RuntimeDependencies:
     if str(base_dir) not in sys.path:
         sys.path.append(str(base_dir))
 
+    from calm.lesson_plan.generation_inputs import (
+        build_curriculum_objectives,
+    )
+
     from app.config import CONFIG
     from app.domains.artefacts.types.lesson_plan.drafting.application.precompute import (
         InfrastructurePlanningPipeline,
         PlanningQualityRow,
         Violation,
         render_infrastructure_quality_report,
-    )
-    from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs import (
-        build_curriculum_objectives,
     )
     from app.infra.dspy_lm import active_model_name
     from scripts.textbook_corpus_lib import (

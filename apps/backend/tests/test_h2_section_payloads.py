@@ -13,13 +13,13 @@ from typing import cast
 
 import pytest
 from calm.lesson_plan.session_plan_view import SessionPlanView
-from calm.specification.types import ArtefactScope
-
-from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.types.post_class_review_pack.schemas import (
+from calm.revision_note.schemas import (
     PostClassReviewPack,
     ReviewPackStep,
 )
+from calm.specification.types import ArtefactScope
+
+from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.evaluation.application.peer_ports import PackArtefactsPort
 from app.domains.evaluation.application.rating_validation import RatingValidationService
 from tests.evaluation_collaborators import NoPackArtefacts

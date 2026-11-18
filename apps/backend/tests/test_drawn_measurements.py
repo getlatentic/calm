@@ -12,11 +12,11 @@ from __future__ import annotations
 import json
 
 import pytest
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.source_content import (
+from calm.revision_note.request.source_content import (
     drawings_as_references,
     drawn_labels,
 )
+
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from tests.fetched_data import skip_module_without_fetched_inputs
 

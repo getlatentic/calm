@@ -5,6 +5,13 @@ from pathlib import Path
 from time import perf_counter
 
 from calm.json_types import JsonObject
+from calm.lesson_plan.session_plan import (
+    AssessmentItem,
+    AtomicObjective,
+    CandidateKC,
+    CandidateKCPlan,
+    StepEvidencePlan,
+)
 
 from ...infrastructure.dspy.evidence_plan import build_supported_evidence_plan
 from ...infrastructure.dspy.kc_compression import (
@@ -19,13 +26,6 @@ from ...infrastructure.dspy.textbook_support import (
     PRACTICE_SUPPORT_TYPES,
     normalize_candidate_kcs_for_support,
     select_textbook_records,
-)
-from ...schemas.session_plan import (
-    AssessmentItem,
-    AtomicObjective,
-    CandidateKC,
-    CandidateKCPlan,
-    StepEvidencePlan,
 )
 from .cache import InfrastructureArtifactCache
 from .context import ObjectiveContextBuilder
