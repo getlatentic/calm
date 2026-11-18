@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { getExperiment, getReviewPackManifest } from "../lib/api";
+import { getExperiment, getExperimentNote } from "../lib/api";
 import {
   ComparePackManifest,
   ExperimentComparison,
@@ -33,7 +33,7 @@ export function useExperimentComparison(experimentId: string | null) {
       await Promise.all(
         [...artefactIds].map(async (id) => {
           try {
-            manifests.set(id, await getReviewPackManifest(id));
+            manifests.set(id, await getExperimentNote(experimentId ?? "", id));
           } catch {
             /* a missing pack just renders as unavailable */
           }

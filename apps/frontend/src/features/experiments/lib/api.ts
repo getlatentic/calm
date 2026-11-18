@@ -411,6 +411,17 @@ export const getReviewPackManifest = async (
   return response.manifest;
 };
 
+/** Fetches one of an experiment's revision notes, by artefact id. */
+export const getExperimentNote = async (
+  experimentId: string,
+  artefactId: string
+): Promise<ComparePackManifest> => {
+  const response = await apiFetch<{ manifest: ComparePackManifest }>(
+    `/experiments/${encodeURIComponent(experimentId)}/notes/${encodeURIComponent(artefactId)}`
+  );
+  return response.manifest;
+};
+
 /** Fetches a lesson's MCQ diagnostic (the questions the student took). */
 export const getDiagnosticQuestions = async (
   planVersionId: string

@@ -2,6 +2,8 @@ import { Link } from "@/shared/router";
 import { usePathname } from "@/shared/router";
 import { Wordmark } from "@/shared/brand/Wordmark";
 
+const OWN_HEADER = new Set(["/", "/home", "/sign-in", "/study"]);
+
 const STUDENT_NAV = [{ href: "/research/student/pack-runner", title: "Pack Runner" }];
 
 /** App-wide top bar: brand and role nav. One gutter. */
@@ -12,8 +14,8 @@ export function AppHeader() {
   // Inside /research/*, ResearchShell owns the whole top strip (brand + nav
   // + identity + sign-out). Suppressing AppHeader here keeps a single strip.
   if (pathname.startsWith("/research")) return null;
-  // The landing and sign-in pages carry their own header.
-  if (pathname === "/" || pathname === "/home" || pathname === "/sign-in") return null;
+  // The public site pages carry their own header.
+  if (OWN_HEADER.has(pathname) || pathname.startsWith("/study/")) return null;
   const isStudentRoute = pathname.startsWith("/research/student");
   const isRaterRoute = pathname.startsWith("/research/rater");
   const role = isStudentRoute ? "student" : "root";

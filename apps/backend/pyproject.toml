@@ -143,6 +143,9 @@ extend-immutable-calls = [
     # ``requires(obj=..., act=...)`` is the same shape: a factory that returns the
     # FastAPI dep callable. Always safe in a default; the result is immutable.
     "app.shared.authz.requires",
+    "app.domains.experiments.api.published_study_access.reads_experiment",
+    "app.domains.experiments.api.published_study_access.reads_lesson",
+    "app.domains.experiments.api.published_study_access.reads_lessons",
     "fastapi.File",
     "fastapi.Security",
 ]

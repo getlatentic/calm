@@ -32,6 +32,7 @@ from app.domains.experiments.api.deps import (
     synthetic_student_context_query,
 )
 from app.domains.experiments.api.progress_stream import stream_channel_to_websocket
+from app.domains.experiments.api.published_study_access import reads_experiment
 from app.domains.experiments.api.schemas import (
     CurriculumChoiceResponse,
     EvaluationPacketExportResponse,
@@ -579,12 +580,12 @@ async def get_experiment_story(
     db: AsyncSession = Depends(get_db),
     access: ExperimentAccessReader = Depends(experiment_access_reader),
     story_query: ExperimentStoryApplicationService = Depends(experiment_story_query),
-    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
+    _actor: Actor = Depends(reads_experiment(obj="experiment:*", act="read")),
 ) -> ExperimentStoryResponse:
     """Render the experiment's pipeline as an ordered, log-traceable story (per-step trace)."""
     try:
         await ExperimentAuthorization(access).load_and_authorize_experiment(
-            actor=actor, experiment_id=experiment_id
+            actor=actor, experiment_id=experiment_id, reading=True
         )
         story = await story_query.build_experiment_story(db=db, experiment_id=experiment_id)
     except ExperimentApplicationError as error:
@@ -601,7 +602,7 @@ async def get_experiment(
     actor: Actor = Depends(get_actor),
     access: ExperimentAccessReader = Depends(experiment_access_reader),
     query_service: ExperimentViewQuery = Depends(experiment_view_query),
-    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
+    _actor: Actor = Depends(reads_experiment(obj="experiment:*", act="read")),
 ) -> ExperimentDetailResponse:
     """Return the full experiment detail view (header + executions + focal candidates + summary).
 
@@ -612,7 +613,7 @@ async def get_experiment(
     """
     try:
         experiment = await ExperimentAuthorization(access).load_and_authorize_experiment(
-            actor=actor, experiment_id=experiment_id
+            actor=actor, experiment_id=experiment_id, reading=True
         )
         return await query_service.build_detail(experiment=experiment)
     except ExperimentApplicationError as error:

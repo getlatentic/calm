@@ -1,8 +1,10 @@
 import type { RouteObject } from "react-router";
-import { Navigate, Outlet } from "react-router";
+import { Navigate, Outlet, useParams } from "react-router";
 
 import HomePage from "@/features/home/pages/HomePage";
 import SignInPage from "@/features/home/pages/SignInPage";
+import StudyPage from "@/features/study/pages/StudyPage";
+import StudyStoryPage from "@/features/study/pages/StudyStoryPage";
 import { ResearchShell } from "@/shared/components/layouts/ResearchShell";
 
 import {
@@ -15,6 +17,11 @@ import {
 import { researchRoutes } from "./research-routes";
 import { RootLayout } from "./RootLayout";
 import { RouteErrorPage } from "./RouteErrorPage";
+
+function StudyStoryRoute() {
+  const { experimentId = "" } = useParams();
+  return <StudyStoryPage experimentId={experimentId} />;
+}
 
 function ResearchLayout() {
   return (
@@ -33,6 +40,8 @@ export const routes: RouteObject[] = [
       { path: "/", element: <HomePage /> },
       { path: "/home", element: <HomePage /> },
       { path: "/sign-in", element: <SignInPage /> },
+      { path: "/study", element: <StudyPage /> },
+      { path: "/study/stories/:experimentId", element: <StudyStoryRoute /> },
       { path: "/lesson-plan", element: <NavigateWithSearch to="/research/teacher/lesson-plan" /> },
       {
         path: "/lesson-plan/new",

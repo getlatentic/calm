@@ -1,4 +1,4 @@
-import { BRAND, OPEN_DATA_URL } from "@/shared/brand/brand";
+import { Link } from "@/shared/router";
 
 import { useGoogleSignIn } from "../../hooks/useGoogleSignIn";
 import { ApprovedNotePreview } from "./ApprovedNotePreview";
@@ -13,32 +13,26 @@ export function Hero({ onSignedIn }: { onSignedIn: () => void }) {
         <h1 className="max-w-[18ch] text-[clamp(38px,6vw,64px)] font-light leading-[1.05] tracking-[-0.02em] text-(--ink)">
           Aligned with the curriculum. Approved by the teacher.
         </h1>
-        <p className="mt-6 max-w-[58ch] text-[18px] leading-relaxed text-(--ink-2)">
-          {BRAND.name} turns a teacher&apos;s lesson plan into the class&apos;s
-          learning materials and a revision note for each learner. Each one
-          names the curriculum objective it teaches, and none reaches a learner
-          until the teacher approves it.
+        <p className="mt-6 max-w-[46ch] text-[18px] leading-relaxed text-(--ink-2)">
+          Class materials and a revision note for each learner, from your lesson plan.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <GoogleButton
             onClick={() => void google.signIn()}
             busy={google.busy}
           />
-          <a
-            href={OPEN_DATA_URL}
-            target="_blank"
-            rel="noreferrer"
+          <Link
+            href="/study"
             className="inline-flex h-12 items-center rounded-md border border-(--line-2) bg-(--surface) px-5 text-[15px] font-semibold text-(--ink) no-underline hover:border-(--accent)"
           >
-            Explore the open data
-          </a>
+            Explore the study
+          </Link>
         </div>
         {google.error ? (
           <p role="alert" className="mt-3 text-sm text-(--danger-ink)">
             {google.error}
           </p>
         ) : null}
-        <p className="mt-4 text-sm text-(--ink-2)">Free for teachers.</p>
       </div>
       <ApprovedNotePreview />
     </section>
