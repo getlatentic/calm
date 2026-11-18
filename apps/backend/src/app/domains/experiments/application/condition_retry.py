@@ -9,6 +9,16 @@ from calm.generation_log import log_context
 from calm.revision_note.generate_base import (
     GenerateBaseReviewPack,
 )
+from calm_study.design.conditions.profiles import profile_for
+from calm_study.design.conditions.study_design import (
+    PILOT_ONE_LESSON_CONFIG,
+)
+from calm_study.design.types import (
+    ConditionCode,
+    ConditionRunStatus,
+    ExecutionStatus,
+    Hypothesis,
+)
 
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
     build_base_review_pack_generator,
@@ -16,12 +26,6 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.generatio
 from app.domains.experiments.application.condition_recovery import FailedConditionRunRecovery
 from app.domains.experiments.application.h1_execution import load_h1_experiment
 from app.domains.experiments.application.store import ExperimentStore
-from app.domains.experiments.domain.types import (
-    ConditionCode,
-    ConditionRunStatus,
-    ExecutionStatus,
-    Hypothesis,
-)
 from app.domains.experiments.infrastructure.execution_context import (
     ConditionRetryContext,
     open_condition_retry_context,
@@ -30,10 +34,6 @@ from app.domains.experiments.review_pack_study.condition_runs.records import (
     ClassLevelSubject,
     CompletedConditionRun,
     recorded_grounding,
-)
-from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
-from app.domains.experiments.review_pack_study.conditions.study_design import (
-    PILOT_ONE_LESSON_CONFIG,
 )
 from app.domains.experiments.review_pack_study.h1.execution import H1ExperimentInput
 

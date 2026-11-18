@@ -1,4 +1,4 @@
-from app.domains.experiments.domain.types import (
+from calm_study.design.types import (
     ConditionCode,
     ConditionRunStatus,
     ExecutionStatus,

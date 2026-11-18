@@ -21,10 +21,10 @@ from calm.revision_note.manifest_adapter import (
 )
 from calm.revision_note.schemas import PostClassReviewPack
 from calm.specification.types import ArtefactReviewStatus
+from calm_study.design.types import ConditionedInputsMissingError
 from pydantic import ValidationError
 
 from app.domains.experiments.domain import ConditionCode, Hypothesis
-from app.domains.experiments.domain.types import ConditionedInputsMissingError
 from app.domains.experiments.review_pack_study.h2.execution import ApprovedBasePack
 
 H2_BASE_PACK_ID_PREFIX = "c3-first-draw:"

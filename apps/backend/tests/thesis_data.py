@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 import pytest
-
-from experiments.thesis_folder import SETTING
+from calm_study.thesis_folder import SETTING
 
 #: Marks one test that reads the private originals: it skips on a machine with no thesis folder.
 requires_thesis_folder = pytest.mark.skipif(

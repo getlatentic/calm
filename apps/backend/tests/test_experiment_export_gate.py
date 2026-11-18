@@ -19,14 +19,14 @@ from types import SimpleNamespace
 from typing import cast
 
 import pytest
+from calm_study.design.conditions.profiles import condition_codes
+from calm_study.design.types import Hypothesis
 
 from app.domains.experiments.application.packet_export_service import (
     PacketExportApplicationService,
     _h1_condition_is_teacher_gated,
 )
 from app.domains.experiments.application.packet_export_store import PacketExportStore
-from app.domains.experiments.domain.types import Hypothesis
-from app.domains.experiments.review_pack_study.conditions.profiles import condition_codes
 
 H1_CODES = [code.value for code in condition_codes(Hypothesis.H1)]
 

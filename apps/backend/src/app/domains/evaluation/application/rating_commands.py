@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 from typing import Protocol, cast
 
 from calm.json_types import JsonObject, JsonValue
+from calm_study.design.enums import Hypothesis
 
 from app.domains.evaluation.application.assignment_scope import AssignmentScope
 from app.domains.evaluation.application.errors import EvaluationApplicationError
@@ -31,7 +32,6 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentExecution,
     ExperimentFocalCase,
 )
-from app.shared.experiment_enums import Hypothesis
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.time import utc_now
 

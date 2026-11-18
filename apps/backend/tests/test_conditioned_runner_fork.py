@@ -26,15 +26,15 @@ from calm.revision_note.request.base.builder import (
 from calm.revision_note.request.sources import (
     LessonSources,
 )
+from calm_study.design.conditions.profiles import profile_for
+from calm_study.design.conditions.study_design import (
+    PILOT_ONE_LESSON_CONFIG,
+)
+from calm_study.design.types import ConditionCode, Hypothesis
 
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.condition_runs.records import (
     CompletedConditionRun,
     FailedConditionRun,
-)
-from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
-from app.domains.experiments.review_pack_study.conditions.study_design import (
-    PILOT_ONE_LESSON_CONFIG,
 )
 from app.domains.experiments.review_pack_study.h1.execution import H1ExperimentInput
 from app.domains.experiments.review_pack_study.h1.experiment import H1Experiment

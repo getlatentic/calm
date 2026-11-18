@@ -17,11 +17,11 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
+from calm_study.design.rubrics import H2_RUBRIC, rubric_for_display
 from fastapi.testclient import TestClient
 
 from app.db.deps import get_db
 from app.domains.evaluation.api import routes as evaluation_routes
-from app.domains.evaluation.application.constants import H2_RUBRIC, rubric_for_display
 from app.main import app
 from app.shared import authz
 from app.shared.auth import Actor, get_actor
@@ -226,7 +226,7 @@ def _h2_detail() -> dict[str, object]:
 def _render(detail: dict[str, object]) -> bytes:
     """Render via WeasyPrint, skipping if the native libs are unavailable."""
     try:
-        from app.domains.evaluation.application.worksheet_html.h2_renderer import (
+        from calm_study.worksheets.html.h2_renderer import (
             render_h2_worksheet_html_pdf,
         )
 
@@ -442,7 +442,7 @@ def test_h2_html_worksheet_keeps_visual_label_with_its_figure_across_pages() -> 
 
 
 def test_h2_html_worksheet_module_skips_without_weasyprint(monkeypatch: Any) -> None:
-    import app.domains.evaluation.application.worksheet_html.h2_renderer as renderer_mod
+    import calm_study.worksheets.html.h2_renderer as renderer_mod
 
     def _boom(*_args: object, **_kwargs: object) -> bytes:
         raise OSError("cannot load library 'libgobject-2.0-0'")

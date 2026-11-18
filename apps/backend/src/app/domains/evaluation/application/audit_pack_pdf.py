@@ -26,6 +26,23 @@ from typing import cast
 from xml.sax.saxutils import escape
 
 from calm.json_types import JsonObject
+from calm_study.design.identity import INSTITUTION_NAME, STUDY_TITLE
+from calm_study.worksheets.h1_pdf import (
+    _ACCENT,
+    _FILL,
+    _GRID,
+    _INK,
+    _MUTED,
+    _MUTED_SOFT,
+    _RULE,
+    _deep_pdf_safe,
+    _Marker,
+)
+from calm_study.worksheets.pdf_fonts import (
+    FONT_BOLD,
+    FONT_REGULAR,
+    ensure_fonts_registered,
+)
 from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -37,24 +54,6 @@ from reportlab.platypus import (
     Spacer,
     Table,
     TableStyle,
-)
-
-from app.config import CONFIG
-from app.domains.evaluation.application.h1_worksheet_pdf import (
-    _ACCENT,
-    _FILL,
-    _GRID,
-    _INK,
-    _MUTED,
-    _MUTED_SOFT,
-    _RULE,
-    _deep_pdf_safe,
-    _Marker,
-)
-from app.domains.evaluation.application.pdf_fonts import (
-    FONT_BOLD,
-    FONT_REGULAR,
-    ensure_fonts_registered,
 )
 
 _CRITERIA = (
@@ -86,8 +85,8 @@ def render_source_audit_pack_pdf(detail: Mapping[str, object]) -> bytes:
     items = cast(list[JsonObject], detail.get("items") or [])
 
     story: list = [
-        Paragraph(escape(CONFIG.institution_name.upper()), styles["institution"]),
-        Paragraph(escape(CONFIG.study_title), styles["study_title"]),
+        Paragraph(escape(INSTITUTION_NAME.upper()), styles["institution"]),
+        Paragraph(escape(STUDY_TITLE), styles["study_title"]),
         Spacer(1, 1.5 * mm),
         HRFlowable(color=_RULE, thickness=0.8, width="100%"),
         Spacer(1, 3 * mm),

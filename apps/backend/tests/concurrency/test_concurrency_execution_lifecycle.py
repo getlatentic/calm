@@ -17,17 +17,17 @@ import uuid
 from typing import Any
 
 import pytest
+from calm_study.design.types import (
+    ConditionedInputsMissingError,
+    ExecutionStatus,
+    Hypothesis,
+)
 from sqlalchemy import text
 
 from app.domains.experiments.application import execution_lifecycle
 from app.domains.experiments.application.condition_retry import retry_failed_condition
 from app.domains.experiments.application.create_execution import create_execution
 from app.domains.experiments.application.errors import ExperimentApplicationError
-from app.domains.experiments.domain.types import (
-    ConditionedInputsMissingError,
-    ExecutionStatus,
-    Hypothesis,
-)
 from app.domains.experiments.infrastructure.execution_context import bind_execution_context
 from app.domains.experiments.infrastructure.models import (
     Experiment,

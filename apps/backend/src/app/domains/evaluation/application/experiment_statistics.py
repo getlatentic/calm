@@ -8,7 +8,13 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
-from app.domains.evaluation.application.constants import _SOURCE_AUDIT_CRITERION_IDS
+from calm_study.design.conditions.profiles import (
+    condition_codes,
+    h1_main_condition_codes,
+)
+from calm_study.design.enums import Hypothesis
+from calm_study.design.rubrics import _SOURCE_AUDIT_CRITERION_IDS
+
 from app.domains.evaluation.application.errors import EvaluationApplicationError
 from app.domains.evaluation.application.rating_metrics import is_synthetic, mean_score
 from app.domains.evaluation.application.reporting_queries import (
@@ -32,11 +38,6 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentConditionRun,
     ExperimentExecution,
 )
-from app.domains.experiments.review_pack_study.conditions.profiles import (
-    condition_codes,
-    h1_main_condition_codes,
-)
-from app.shared.experiment_enums import Hypothesis
 
 
 class ExperimentStatisticsData(Protocol):

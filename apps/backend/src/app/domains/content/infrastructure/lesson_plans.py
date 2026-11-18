@@ -11,6 +11,7 @@ from collections import defaultdict
 
 from calm.plugins.content_types import BuiltIn, Level
 from calm.specification.types import ArtefactType
+from calm_study.design.types import ExperimentLifecycleStatus
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,7 +24,6 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
 )
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.records import ContentRecord
-from app.domains.experiments.domain.types import ExperimentLifecycleStatus
 from app.domains.experiments.infrastructure.models import Experiment
 
 #: Who made a plan, by how its first version was written.

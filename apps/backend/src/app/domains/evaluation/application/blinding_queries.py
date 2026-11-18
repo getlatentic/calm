@@ -23,6 +23,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
+from calm_study.design.enums import Hypothesis
+
 from app.domains.evaluation.application.candidate_blinding import (
     Candidate,
     blind_candidates,
@@ -33,7 +35,6 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentConditionRun,
     ExperimentExecution,
 )
-from app.shared.experiment_enums import Hypothesis
 
 if TYPE_CHECKING:
     from app.domains.evaluation.infrastructure.models import (

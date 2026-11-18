@@ -15,8 +15,8 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
+from calm_study.design.identity import INSTITUTION_NAME, STUDY_TITLE
 
-from app.config import CONFIG
 from app.domains.evaluation.domain.study_instrument import COMPARISON, H1_CRITERIA, H2_CRITERIA
 from experiments.human_rating import (
     export,
@@ -134,7 +134,7 @@ def test_an_h1_set_reads_and_scores_each_objective_and_says_nothing_identifying(
     assert f"Evaluation Set {assignment.external_id}" in text
     assert assignment.internal_id not in text
     marks = [
-        CONFIG.institution_name.upper(),
+        INSTITUTION_NAME.upper(),
         "### Lesson reference",
         "### Lesson objectives",
         "## Instructions",
@@ -161,7 +161,7 @@ def test_a_rendered_document_keeps_structure_breaks_pages_and_carries_its_footer
         [
             "**UNIVERSITY**",
             "",
-            CONFIG.study_title,
+            STUDY_TITLE,
             "",
             layout.RULE,
             "",

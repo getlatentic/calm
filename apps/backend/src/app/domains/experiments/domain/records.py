@@ -7,8 +7,7 @@ from datetime import datetime
 from typing import Protocol
 
 from calm.json_types import JsonObject
-
-from app.domains.experiments.domain.types import (
+from calm_study.design.types import (
     ExecutionStatus,
     ExperimentLifecycleStatus,
     Hypothesis,

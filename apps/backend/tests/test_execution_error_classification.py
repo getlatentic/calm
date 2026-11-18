@@ -8,14 +8,14 @@ the UI depends on.
 from __future__ import annotations
 
 import pytest
+from calm_study.design.types import (
+    ConditionedInputsMissingError,
+    ExecutionErrorCategory,
+)
 from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.domains.experiments.application.execution_errors import (
     classify_execution_error,
-)
-from app.domains.experiments.domain.types import (
-    ConditionedInputsMissingError,
-    ExecutionErrorCategory,
 )
 
 

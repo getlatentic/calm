@@ -11,7 +11,7 @@ import uuid
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Protocol
 
-from app.domains.experiments.domain.types import ConditionCode
+from calm_study.design.types import ConditionCode
 
 if TYPE_CHECKING:
     from app.domains.experiments.infrastructure.models import ExperimentConditionRun

@@ -9,9 +9,10 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
+from calm_study.design.types import ExecutionStatus, Hypothesis
+
 from app.domains.experiments.api.schemas import ExperimentExecutionResponse
 from app.domains.experiments.api.workflow_schemas import WorkflowItemResponse
-from app.domains.experiments.domain.types import ExecutionStatus, Hypothesis
 
 
 def _execution(moment: datetime) -> ExperimentExecutionResponse:

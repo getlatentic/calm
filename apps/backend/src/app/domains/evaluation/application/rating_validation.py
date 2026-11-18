@@ -19,10 +19,10 @@ from typing import TYPE_CHECKING, Protocol, cast
 from calm.json_types import JsonObject
 from calm.lesson_plan.session_plan_view import SessionPlanView
 from calm.revision_note.schemas import PostClassReviewPack
+from calm_study.design.rubrics import H1_RUBRIC, H2_RUBRIC
 from pydantic import ValidationError
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.evaluation.application.constants import H1_RUBRIC, H2_RUBRIC
 from app.domains.evaluation.application.errors import EvaluationApplicationError, bounded_int
 from app.domains.evaluation.application.packet_payloads import PacketDetailPayloads
 from app.domains.evaluation.application.packet_runtime import PacketRuntimeContext

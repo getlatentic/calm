@@ -19,9 +19,9 @@ from calm.revision_note.domain.pipeline import (
 )
 from calm.specification.shipped.seed import seed_specification
 from calm.specification.types import ArtefactType
+from calm_study.design.types import ConditionCode
+from calm_study.h1_condition_eval.fingerprints import material_digests
 
-from app.domains.experiments.domain.types import ConditionCode
-from experiments.h1_condition_eval.fingerprints import material_digests
 from scripts.prompt_snapshots import SERVED_DIR
 from scripts.prompt_snapshots.render import served_snapshot_text, snapshot_name
 from scripts.prompt_snapshots.served import served_arm

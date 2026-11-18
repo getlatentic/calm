@@ -15,6 +15,7 @@ from calm.revision_note.domain.pipeline import (
     pipeline_that_wrote,
 )
 from calm.specification.types import ArtefactReviewStatus
+from calm_study.design.types import ConditionRunStatus
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,7 +25,6 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pa
 )
 from app.domains.assessments import jobs
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
-from app.domains.experiments.domain.types import ConditionRunStatus
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
 from migrations.data.content_registry_seed import seed_content_types
 

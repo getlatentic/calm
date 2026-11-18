@@ -23,11 +23,10 @@ from calm.revision_note.request.source_content import (
 from calm.revision_note.request.sources import (
     LessonSources,
 )
-
-from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
-from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
-from experiments.h1_condition_eval.note_editorial import (
+from calm_study.design.conditions.profiles import H1_CONDITION_PROFILES
+from calm_study.design.types import ConditionCode
+from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
+from calm_study.h1_condition_eval.note_editorial import (
     CLEAN_DIR,
     DECLARED_ADDITIONS,
     _cleaned_source,
@@ -38,6 +37,7 @@ from experiments.h1_condition_eval.note_editorial import (
     orphans,
     verify,
 )
+
 from tests.fetched_data import skip_module_without_fetched_inputs
 from tests.thesis_data import requires_thesis_folder
 
@@ -135,9 +135,7 @@ def test_lessons_without_editorial_are_untouched() -> None:
 
 def test_a_missing_file_fails_loudly(monkeypatch) -> None:  # noqa: ANN001
     """An arm claiming to be cleaned must not silently fall back to the raw note."""
-    monkeypatch.setattr(
-        "experiments.h1_condition_eval.note_editorial.CLEAN_DIR", CLEAN_DIR / "nope"
-    )
+    monkeypatch.setattr("calm_study.h1_condition_eval.note_editorial.CLEAN_DIR", CLEAN_DIR / "nope")
     plan = dict(CASES["t3-w06"]["plan"])
     plan["lesson_key"] = "t3-w06"
     with pytest.raises(SystemExit, match="no cleaned note"):
@@ -256,7 +254,7 @@ def test_a_renumbered_step_is_caught_in_all_three_places(monkeypatch) -> None:  
         for step in case["plan"]["steps"]:
             if step["step_id"] == "step-t3w06-02":
                 step["step_id"] = "step-t3w06-99"
-    monkeypatch.setattr("experiments.h1_condition_eval.note_editorial._frozen", lambda: cases)
+    monkeypatch.setattr("calm_study.h1_condition_eval.note_editorial._frozen", lambda: cases)
     assert orphans() == {
         "orphaned_copies": [("t3-w06", "step-t3w06-02")],
         "missing_copies": [("t3-w06", "step-t3w06-99")],

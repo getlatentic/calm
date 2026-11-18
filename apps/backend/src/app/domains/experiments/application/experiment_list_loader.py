@@ -36,12 +36,13 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol, TypeAlias, TypeVar
 
+from calm_study.design.types import ConditionCode
+
 from app.domains.experiments.application.experiment_list_assembly import (
     BatchedRows,
     loaded_experiment,
 )
 from app.domains.experiments.application.lesson_notes import LessonNotesReader, LessonNoteState
-from app.domains.experiments.domain.types import ConditionCode
 
 if TYPE_CHECKING:
     from app.domains.artefacts.core.infrastructure.models import Artefact

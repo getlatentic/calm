@@ -23,12 +23,13 @@ from calm.revision_note.request.sources import (
     LessonSources,
 )
 from calm_dspy.models.lm import active_model_name, build_dspy_lm, set_model_override
+from calm_study.design.conditions.profiles import profile_for
+from calm_study.design.types import ConditionCode, Hypothesis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.condition_run_artefact import (  # noqa: E501  # noqa: E501
     SqlAlchemyReviewPackArtefactWriter,
 )
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
 from app.domains.experiments.infrastructure.sqlalchemy_condition_runs import (
     SqlAlchemyConditionRuns,
@@ -37,7 +38,6 @@ from app.domains.experiments.review_pack_study.condition_runs.records import (
     ClassLevelSubject,
     CompletedConditionRun,
 )
-from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 
 _ARM_MODEL = "openrouter/some-arm/model-under-test"
 

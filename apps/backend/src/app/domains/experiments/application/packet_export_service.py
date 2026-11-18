@@ -15,7 +15,7 @@ Per-hypothesis emit policy:
 Distinct from execution lifecycle (creation + job queueing), C4 governance
 (decision recording + summary), and results summary (read-only DTO). Depends
 only on ``PacketExportStore`` and the condition registry in
-``review_pack_study.conditions.profiles``.
+``calm_study.design.conditions.profiles``.
 """
 
 from __future__ import annotations
@@ -23,6 +23,10 @@ from __future__ import annotations
 import uuid
 
 from calm.learners.state import misconception_codes_for_snapshot
+from calm_study.design.conditions.profiles import (
+    h1_main_condition_codes,
+    profile_for,
+)
 
 from app.domains.evaluation.infrastructure.models import EvaluationPacket
 from app.domains.experiments.application.errors import ExperimentApplicationError
@@ -32,10 +36,6 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentConditionRun,
     ExperimentExecution,
     ExperimentFocalCase,
-)
-from app.domains.experiments.review_pack_study.conditions.profiles import (
-    h1_main_condition_codes,
-    profile_for,
 )
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.time import utc_now

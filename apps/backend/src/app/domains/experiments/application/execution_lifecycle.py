@@ -11,8 +11,9 @@ import logging
 import uuid
 from typing import Protocol
 
+from calm_study.design.types import ExecutionErrorCategory, ExecutionStatus
+
 from app.domains.experiments.application.store import ExperimentStore
-from app.domains.experiments.domain.types import ExecutionErrorCategory, ExecutionStatus
 from app.domains.experiments.infrastructure.models import ExperimentExecution
 from app.shared.worker_delivery import MAX_TASK_DELIVERIES
 

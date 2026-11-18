@@ -11,24 +11,24 @@ import uuid
 from typing import Protocol
 
 from calm.json_types import JsonObject
-
-from app.config import CONFIG
-from app.domains.evaluation.application.assignment_scope import AssignmentScope
-from app.domains.evaluation.application.audit_ports import AuditPresentationData
-from app.domains.evaluation.application.constants import (
+from calm_study.design.rubrics import (
     SOURCE_AUDIT_CRITERIA,
 )
-from app.domains.evaluation.application.errors import EvaluationApplicationError
-from app.domains.evaluation.application.source_record_format import friendly_source_record_id
 
 # WeasyPrint is the active renderer for the expert rater packs (HTML/CSS -> PDF):
 # it renders reading-note / excerpt markdown natively and carries full Unicode, so
 # no ``■`` missing-glyph boxes. The reportlab modules (``audit_pack_pdf``,
 # ``h1_worksheet_pdf``) are kept in place as a fallback; ``H1_MAJOR_ISSUE_FLAGS``
 # still lives in (and is imported from) ``h1_worksheet_pdf`` as its source of truth.
-from app.domains.evaluation.application.worksheet_html.audit_renderer import (
+from calm_study.worksheets.html.audit_renderer import (
     render_source_audit_pack_html_pdf,
 )
+from calm_study.worksheets.source_record_format import friendly_source_record_id
+
+from app.config import CONFIG, TEXTBOOK_IMAGES_DIR
+from app.domains.evaluation.application.assignment_scope import AssignmentScope
+from app.domains.evaluation.application.audit_ports import AuditPresentationData
+from app.domains.evaluation.application.errors import EvaluationApplicationError
 from app.domains.evaluation.infrastructure.models import (
     EvaluationAuditItem,
     EvaluationAuditRating,
@@ -126,7 +126,7 @@ class AuditPresenter:
                 for item in items
             ],
         }
-        pdf_bytes = render_source_audit_pack_html_pdf(detail)
+        pdf_bytes = render_source_audit_pack_html_pdf(detail, TEXTBOOK_IMAGES_DIR)
         return pdf_bytes, f"{experiment_id}-source-audit-pack.pdf"
 
     async def list_audit_queue(

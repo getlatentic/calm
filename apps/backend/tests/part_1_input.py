@@ -13,13 +13,13 @@ from calm.revision_note.request.base.builder import (
 from calm.revision_note.request.sources import (
     LessonSources,
 )
+from calm_study.design.conditions.variants import profiles_for_variant
+from calm_study.design.types import ConditionCode
+from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
+from calm_study.h1_condition_eval.note_editorial import clean_plan
 
 from app.config import BACKEND_DIR
-from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.review_pack_study.conditions.variants import profiles_for_variant
 from experiments.dataset_lock import MIRROR
-from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
-from experiments.h1_condition_eval.note_editorial import clean_plan
 from tests.fetched_data import skip_module_without_fetched_inputs
 
 # Importing this module reads Part 1's run, so a test module that imports it skips with it.
@@ -34,7 +34,7 @@ CONDITIONS = (ConditionCode.C0, ConditionCode.C1, ConditionCode.C2, ConditionCod
 
 
 def part_1_request(plan: dict[str, Any], condition: ConditionCode) -> Any:
-    """Part 1's request construction, as `experiments/h1_condition_eval/execution.py` makes it."""
+    """Part 1's request construction, as `calm_study.h1_condition_eval.execution` makes it."""
     view = SessionPlanView.model_validate(plan)
     return BaseReviewPackRequestBuilder(figures=RUN["figures"]).build(
         session_plan=view,

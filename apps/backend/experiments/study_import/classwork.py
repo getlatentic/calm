@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import uuid
 
+from calm_study.h2_personalisation_eval.students import Classwork
+
 from app.domains.assessments.models import (
     StudyClassworkAnswer,
     StudyClassworkQuestion,
     StudyClassworkScript,
 )
-from experiments.h2_personalisation_eval.students import Classwork
 from experiments.study_import.lessons import learner_id
 
 

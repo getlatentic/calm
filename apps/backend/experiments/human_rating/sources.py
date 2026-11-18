@@ -17,11 +17,10 @@ from pathlib import Path
 from typing import Any
 
 from calm.text.llm_text import is_math_run, split_math_runs
-
-from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
-from experiments.h1_condition_eval.rater_packets import _reader_ready
-from experiments.h2_personalisation_eval.learner_states import _named, states_for
-from experiments.h2_personalisation_eval.students import Classwork, StudentScript, load
+from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
+from calm_study.h1_condition_eval.rater_packets import _reader_ready
+from calm_study.h2_personalisation_eval.learner_states import _named, states_for
+from calm_study.h2_personalisation_eval.students import Classwork, StudentScript, load
 
 H1_RUNS = Path(__file__).resolve().parents[1] / "h1_condition_eval" / "runs"
 H2_RUNS = Path(__file__).resolve().parents[1] / "h2_personalisation_eval" / "runs"

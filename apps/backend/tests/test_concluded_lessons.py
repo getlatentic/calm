@@ -8,6 +8,8 @@ from datetime import datetime, timezone
 import pytest
 from calm.plugins.content_types import BuiltIn, Level
 from calm.specification.types import ArtefactReviewStatus
+from calm_study.design.enums import PacketStatus
+from calm_study.design.types import ExecutionStatus, ExperimentLifecycleStatus
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,13 +28,11 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationRating,
     RaterAssignment,
 )
-from app.domains.experiments.domain.types import ExecutionStatus, ExperimentLifecycleStatus
 from app.domains.experiments.infrastructure.lesson_conclusions import (
     SqlAlchemyLessonConclusions,
 )
 from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
 from app.shared.concluded import ConcludedLessonError
-from app.shared.experiment_enums import PacketStatus
 from migrations.data.content_registry_seed import seed_content_generators, seed_content_types
 
 CONCLUDED, OPEN = "LPV-CONCLUDED", "LPV-OPEN"

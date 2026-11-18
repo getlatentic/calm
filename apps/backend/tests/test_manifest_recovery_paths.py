@@ -41,6 +41,8 @@ from calm.specification.types import ArtefactReviewStatus, ArtefactScope
 from calm_dspy.revision_note.revise_review_pack import (  # noqa: E501
     ReviewPackRevisionResult,
 )
+from calm_study.design.conditions.profiles import profile_for
+from calm_study.design.types import ConditionCode, Hypothesis
 from condition_leakage_support import (
     PLAN_ONLY,
     ROGUE,
@@ -64,8 +66,6 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.generatio
     build_base_review_pack_generator,
     build_review_pack_personaliser,
 )
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 
 _CREATED_AT = datetime(2026, 8, 11, tzinfo=timezone.utc)
 

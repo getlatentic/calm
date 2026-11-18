@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import NoReturn
 
+from calm_study.design.enums import Hypothesis
+from calm_study.design.identity import INSTITUTION_NAME, STUDY_TITLE
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 
@@ -162,7 +164,6 @@ from app.domains.evaluation.application.worksheet_queries import (
 from app.domains.evaluation.domain.records import AssignmentRecord
 from app.shared.auth import Actor
 from app.shared.authz import requires
-from app.shared.experiment_enums import Hypothesis
 
 router = APIRouter(prefix="/evaluation", tags=["evaluation"])
 
@@ -203,8 +204,8 @@ def _h2_rating_submission(payload: H2PacketRatingSaveRequest) -> H2RatingSubmiss
 async def get_evaluation_meta() -> EvaluationMetaResponse:
     """Public study identity for the rater workspace header (mirrors the print packs)."""
     return EvaluationMetaResponse(
-        institution_name=CONFIG.institution_name,
-        study_title=CONFIG.study_title,
+        institution_name=INSTITUTION_NAME,
+        study_title=STUDY_TITLE,
         textbook_name=CONFIG.textbook_name,
     )
 

@@ -33,6 +33,8 @@ from calm.revision_note.request.schemas import (
 )
 from calm.revision_note.schemas import PostClassReviewPack
 from calm.specification.types import ArtefactScope
+from calm_study.design.conditions.profiles import profile_for
+from calm_study.design.types import ConditionCode, Hypothesis
 
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.condition_run_artefact import (  # noqa: E501  # noqa: E501
     review_pack_manifest,
@@ -42,11 +44,9 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.generatio
     build_review_pack_personaliser,
 )
 from app.domains.evaluation.application.export_schemas import H1RatingRow, H2RatingRow
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.infrastructure.generated_review_pack_record import (
     generated_pack_record,
 )
-from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from tests.condition_leakage_support import (
     DESIGN,
     EVIDENCE,

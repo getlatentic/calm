@@ -17,6 +17,7 @@ import pytest
 from calm.revision_note.domain.types import (
     StudentPackGenerationStatus,
 )
+from calm_study.design.types import ExecutionStatus
 from sqlalchemy import select, text
 
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.models import (
@@ -29,7 +30,6 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring im
     build_generation_job_service,
 )
 from app.domains.experiments.application.execution_lifecycle import claim_execution
-from app.domains.experiments.domain.types import ExecutionStatus
 from app.domains.experiments.infrastructure.execution_context import bind_execution_context
 from app.domains.experiments.infrastructure.models import ExperimentExecution
 from app.shared.worker_delivery import MAX_TASK_DELIVERIES

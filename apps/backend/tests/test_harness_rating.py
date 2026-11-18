@@ -13,11 +13,10 @@ import json
 from dataclasses import asdict
 
 import pytest
-
-from experiments.h1_condition_eval.bakeoff_judge import restore
-from experiments.h1_condition_eval.collect_judgments import DIMENSIONS
-from experiments.h1_condition_eval.generator_arms import harness_for
-from experiments.h1_condition_eval.harness_rating import (
+from calm_study.h1_condition_eval.bakeoff_judge import restore
+from calm_study.h1_condition_eval.collect_judgments import DIMENSIONS
+from calm_study.h1_condition_eval.generator_arms import harness_for
+from calm_study.h1_condition_eval.harness_rating import (
     PASSES,
     Rated,
     artefact,
@@ -30,7 +29,8 @@ from experiments.h1_condition_eval.harness_rating import (
     rate,
     summarise,
 )
-from experiments.h1_condition_eval.selection_set import LESSONS
+from calm_study.h1_condition_eval.selection_set import LESSONS
+
 from tests.fetched_data import requires_fetched_inputs
 
 
@@ -164,7 +164,7 @@ def test_every_pack_is_rated_by_two_separate_calls(monkeypatch) -> None:
             for dimension in DIMENSIONS
         }
 
-    monkeypatch.setattr("experiments.h1_condition_eval.harness_rating.judge_packet", fake_judge)
+    monkeypatch.setattr("calm_study.h1_condition_eval.harness_rating.judge_packet", fake_judge)
     loaded = {"cells": [_cell("langgraph", lesson, 1) for lesson in LESSONS]}
 
     rated = asyncio.run(rate(loaded, source="packs.json", lm=None, concurrency=2))
@@ -179,7 +179,7 @@ def test_a_dud_cell_is_not_rated(monkeypatch) -> None:
     async def fake_judge(packet, *, lm):
         raise AssertionError("a dud has no pack to rate")
 
-    monkeypatch.setattr("experiments.h1_condition_eval.harness_rating.judge_packet", fake_judge)
+    monkeypatch.setattr("calm_study.h1_condition_eval.harness_rating.judge_packet", fake_judge)
     dud = {**_cell("adk", "sel-rich", 1), "dud": True, "sections": []}
 
     assert asyncio.run(rate({"cells": [dud]}, source="p.json", lm=None, concurrency=1)) == []

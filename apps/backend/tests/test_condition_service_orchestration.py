@@ -61,6 +61,8 @@ from calm.revision_note.validation.structural import (
     ReviewPackStructuralValidator,
     ValidationResult,
 )
+from calm_study.design.conditions.profiles import profile_for
+from calm_study.design.types import ConditionCode, Hypothesis
 from condition_leakage_support import (
     EchoModel,
     SilentCritic,
@@ -72,8 +74,6 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.generatio
     build_base_review_pack_generator,
     build_review_pack_personaliser,
 )
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 
 H1_CODES = (
     ConditionCode.C0,

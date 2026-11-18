@@ -14,7 +14,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from experiments.thesis_folder import thesis_folder
+from calm_study.thesis_folder import thesis_folder
 
 from .build import Release, collect, write
 from .cards import missing_tables, write_cards

@@ -257,7 +257,7 @@ def students(lessons: tuple[str, ...] = ("t2-w09", "t3-w02", "t3-w05")) -> list[
     eight and six, so totals are not comparable and a sum would weight the longest paper
     heaviest.
     """
-    from experiments.h2_personalisation_eval.students import load
+    from calm_study.h2_personalisation_eval.students import load
 
     marked: dict[str, dict[str, Any]] = {}
     for lesson in lessons:
