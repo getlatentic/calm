@@ -111,5 +111,10 @@
     "lpcg": [
       "check_lesson_note"
     ]
+  },
+  "saves": {
+    "lpcg": [
+      "save_lesson_note"
+    ]
   }
 }

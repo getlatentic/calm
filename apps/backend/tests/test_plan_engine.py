@@ -20,6 +20,7 @@ from calm.lesson_plan.plan_sections import (
 )
 from calm.plugins.content_types import Level
 from calm.specification.shipped.seed import seed_specification
+from calm_materials import SHIPPED_DIR
 from mcp import Client
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,7 +30,7 @@ from app.domains.artefacts.types.lesson_plan.application.manual_check import che
 from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
-from app.domains.content.plugins.shipped import SHIPPED_DIR
+from app.domains.content_engine.application.drafting import LessonRef
 from app.domains.content_engine.infrastructure.engine import (
     Engine,
     EngineIncompleteError,
@@ -45,6 +46,7 @@ from tests.plan_import_support import (
     PLAN_TYPE,
     SECTIONS,
     InMemoryPlanning,
+    drafting_over,
     plan_server,
     seed_types,
 )
@@ -373,3 +375,29 @@ async def test_the_shipped_plugin_writes_the_plan_to_the_apps_own_spec(db: Async
     planning = InMemoryPlanning()
     await _engine(db, planning, _Writer(SECTIONS)).build(Request(PLAN_TYPE, session_id=LESSON))
     assert planning.generators[-1]["ref"] == "lesson-plan-writer"
+
+
+async def test_a_plan_draft_previews_as_the_plan_its_saving_tool_would_store(
+    db: AsyncSession,
+) -> None:
+    """The preview comes from the same tool that saves, so it is the plan put together."""
+    await seed_types(db)
+    planning = InMemoryPlanning()
+    drafting = drafting_over(db, planning)
+    started = await drafting.start(
+        db, type=PLAN_TYPE, lesson=LessonRef(session_id=LESSON), created_by="app"
+    )
+    for unit_id, part in SECTIONS.items():
+        await drafting.put(
+            db, draft_id=started.draft.draft_id, unit_id=unit_id, part=part, replace=False, by="app"
+        )
+
+    preview = await drafting.preview(db, draft_id=started.draft.draft_id, by="app")
+
+    objectives = preview.content["lesson_plan_objectives"]
+    assert isinstance(objectives, list) and objectives
+    assert [o["curriculum_objective_id"] for o in objectives] == [  # type: ignore[index]
+        unit for unit in SECTIONS if unit != "lesson"
+    ]
+    assert "steps" in preview.content
+    assert planning.saved == []

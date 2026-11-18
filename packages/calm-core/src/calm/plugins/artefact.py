@@ -22,8 +22,17 @@ _KEYS = frozenset(
         "checks",
         "adds",
         "files",
+        "saves",
     }
 )
+#: The lists of tools an artefact names for each server, and what each list is for.
+_TOOL_MAPS = {
+    "servers": "its tools",
+    "checks": "its check tools",
+    "adds": "its adding tools",
+    "files": "its file tools",
+    "saves": "its saving tool",
+}
 
 
 @dataclass(frozen=True)
@@ -50,6 +59,8 @@ class ArtefactFile:
     adds: dict[str, list[str]]
     #: The tools of each server in ``mcp.json`` the app calls to make a file of saved content.
     files: dict[str, list[str]]
+    #: The one tool of the app's own server that stores a finished draft.
+    saves: dict[str, list[str]]
 
 
 def _text(value: object) -> str | None:
@@ -120,31 +131,20 @@ def _artefact(file: str, record: dict[str, object]) -> tuple[ArtefactFile | None
     }
     if "name" in record and text["name"] is None:
         problems.append(Problem(file, "name is a non-empty string"))
-    skills, servers = _strings(record.get("skills", [])), _tools(record.get("servers", {}))
-    checks, adds = _tools(record.get("checks", {})), _tools(record.get("adds", {}))
-    files = _tools(record.get("files", {}))
+    skills = _strings(record.get("skills", []))
+    tools = {key: _tools(record.get(key, {})) for key in _TOOL_MAPS}
     spec = _object(record.get("spec"))
     if skills is None:
         problems.append(Problem(file, "skills lists the names of the plugin's skills"))
-    if servers is None:
-        problems.append(Problem(file, "servers maps each server to the list of its tools"))
-    if checks is None:
-        problems.append(Problem(file, "checks maps each server to the list of its check tools"))
-    if adds is None:
-        problems.append(Problem(file, "adds maps each server to the list of its adding tools"))
-    if files is None:
-        problems.append(Problem(file, "files maps each server to the list of its file tools"))
+    problems += [
+        Problem(file, f"{key} maps each server to the list of {what}")
+        for key, what in _TOOL_MAPS.items()
+        if tools[key] is None
+    ]
     if spec is None:
         problems.append(Problem(file, "spec is an object holding the type's spec"))
-    if (
-        problems
-        or skills is None
-        or servers is None
-        or checks is None
-        or adds is None
-        or files is None
-        or spec is None
-    ):
+    listed = {key: found for key, found in tools.items() if found is not None}
+    if problems or skills is None or spec is None or len(listed) != len(_TOOL_MAPS):
         return None, problems
     return ArtefactFile(
         name=text["name"],
@@ -155,8 +155,5 @@ def _artefact(file: str, record: dict[str, object]) -> tuple[ArtefactFile | None
         made_from_a_plan_version=bool(record.get("made_from_a_plan_version", True)),
         spec=spec,
         skills=tuple(skills),
-        servers=servers,
-        checks=checks,
-        adds=adds,
-        files=files,
+        **listed,
     ), []

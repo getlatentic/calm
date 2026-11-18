@@ -48,11 +48,7 @@ class PlanDestination:
     def __init__(self, planning: Planning) -> None:
         self._planning = planning
 
-    async def issues(self, db: AsyncSession, draft: Draft) -> list[str]:
-        """Nothing: the plugin's check tool, ``check_lesson_plan``, reads the plan."""
-        return []
-
-    def preview(self, draft: Draft) -> JsonObject:
+    async def preview(self, db: AsyncSession, draft: Draft) -> JsonObject:
         return assembled(draft).content
 
     async def save(

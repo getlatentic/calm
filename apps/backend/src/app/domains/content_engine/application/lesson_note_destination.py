@@ -47,11 +47,7 @@ class LessonNoteDestination:
     def __init__(self, notes: LessonNotes) -> None:
         self._notes = notes
 
-    async def issues(self, db: AsyncSession, draft: Draft) -> list[str]:
-        """The note's faults are found by the plugin's own scripts."""
-        return []
-
-    def preview(self, draft: Draft) -> JsonObject:
+    async def preview(self, db: AsyncSession, draft: Draft) -> JsonObject:
         return {"content_type": draft.type, "sections": draft.sections()}
 
     async def save(

@@ -36,11 +36,13 @@ from app.domains.content_engine.application.planning_ports import (
     PlanRefusedError,
 )
 from app.domains.content_engine.application.plugin_tools import plugin_tool_check
+from app.domains.content_engine.application.save_tools import SaveTools
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.drafts import SqlAlchemyDrafts
 from app.domains.content_engine.infrastructure.drawings import TexDrawings
 from app.domains.content_engine.infrastructure.lessons import SqlAlchemyLessons
 from app.domains.content_engine.infrastructure.tool_calls import tool_caller
+from app.domains.content_engine.infrastructure.tool_destination import ToolDestination
 from app.domains.content_engine.mcp.server import build_content_mcp
 from migrations.data.content_registry_seed import seed_content_registry
 
@@ -156,18 +158,17 @@ async def seed_types(db: AsyncSession) -> None:
 def drafting_over(db: AsyncSession, planning: InMemoryPlanning) -> DraftingService:
     content, catalogue = SqlAlchemyEngineContent(), build_content_catalogue()
     lessons = SqlAlchemyLessons()
+    call = tool_caller(lambda: plan_server(db, planning))
     return DraftingService(
         catalogue=catalogue,
         drafts=SqlAlchemyDrafts(),
         lessons=lessons,
         planning=planning,
         content=content,
-        destinations={PLAN_TYPE: PlanDestination(planning)},
-        engine_destination=ContentDestination(content),
+        as_content=ContentDestination(content),
+        saved_by=lambda ref, tool: ToolDestination(call, ref, tool),
         drawings=TexDrawings(),
-        scripted_check=plugin_tool_check(
-            catalogue, LessonContext(lessons), tool_caller(lambda: plan_server(db, planning))
-        ),
+        scripted_check=plugin_tool_check(catalogue, LessonContext(lessons), call),
     )
 
 
@@ -189,6 +190,11 @@ def plan_server(db: AsyncSession, planning: InMemoryPlanning) -> MCPServer:
             {},
             {},
             {PLAN_CHECK_TOOL: PlanReview(planning).faults},
+        ),
+        saves=SaveTools(
+            SqlAlchemyDrafts(),
+            build_content_catalogue().revision,
+            {"save_lesson_plan": PlanDestination(planning)},
         ),
         content_files=build_content_files(),
     )

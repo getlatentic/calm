@@ -25,6 +25,7 @@ from app.domains.content_engine.infrastructure.tools import WRITER_TOOLS, Source
 from app.domains.content_engine.infrastructure.wiring import (
     build_draft_tools,
     build_drafting_service,
+    build_save_tools,
 )
 from app.domains.content_engine.mcp.server import build_content_mcp
 from migrations.data.content_registry_seed import seed_content_registry
@@ -160,6 +161,7 @@ def server_over(db: AsyncSession) -> MCPServer:
         catalogue=build_content_catalogue,
         sessions=same_session,
         tools=build_draft_tools(),
+        saves=build_save_tools(),
         content_files=build_content_files(),
     )
 

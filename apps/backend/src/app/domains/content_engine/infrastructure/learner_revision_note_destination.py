@@ -29,7 +29,8 @@ class LearnerRevisionNoteDestination:
     def __init__(self, packs: EngineLearnerPack) -> None:
         self._packs = packs
 
-    async def issues(self, db: AsyncSession, draft: Draft) -> list[str]:
+    async def faults(self, db: AsyncSession, draft: Draft) -> list[str]:
+        """Where a part changes more of the class note than adaptation may."""
         faults: list[str] = []
         if draft.plan_version_id is None or draft.student_id is None:
             return faults
@@ -49,7 +50,7 @@ class LearnerRevisionNoteDestination:
                 ]
         return faults
 
-    def preview(self, draft: Draft) -> JsonObject:
+    async def preview(self, db: AsyncSession, draft: Draft) -> JsonObject:
         return {"content_type": draft.type, "sections": draft.sections()}
 
     async def save(

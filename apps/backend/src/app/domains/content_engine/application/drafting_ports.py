@@ -86,13 +86,9 @@ class Learners(Protocol):
 
 
 class Destination(Protocol):
-    """Where a type's finished draft is saved, and what stops it being saved there."""
+    """Where a type's finished draft is saved."""
 
-    async def issues(self, db: AsyncSession, draft: Draft) -> list[str]:
-        """What stops the finished draft being saved; empty when nothing does."""
-        ...
-
-    def preview(self, draft: Draft) -> JsonObject:
+    async def preview(self, db: AsyncSession, draft: Draft) -> JsonObject:
         """What the draft would save as, from the parts written so far."""
         ...
 

@@ -195,3 +195,30 @@ async def test_an_outside_client_signs_in_with_an_access_code(http, db) -> None:
         assert json.loads(result["content"][0]["text"])["units"][0]["unit_id"] == "s1"
     assert anonymous.json()["result"]["isError"]
     assert "Sign in" in anonymous.json()["result"]["content"][0]["text"]
+
+
+@pytest.mark.asyncio
+async def test_a_saving_tool_stores_nothing_for_a_signed_in_caller(http, db) -> None:  # type: ignore[no-untyped-def]
+    """A draft is stored only through submit_draft, which checks it first."""
+    db.add(
+        User(
+            id=TEACHER,
+            auth_id="code|teacher-engine",
+            email="teacher-engine@example.org",
+            full_name="Teacher Engine",
+            role="teacher",
+        )
+    )
+    await db.flush()
+    save = _call("save_class_test", {"draft_id": "CD-any", "generator": {}})
+
+    async with _mcp_over_http(db) as mcp:
+        signed_in = await mcp.post(
+            "/mcp", json=save, headers={**HEADERS, "x-teacher-code": "teacher-engine"}
+        )
+        anonymous = await mcp.post("/mcp", json=save, headers=HEADERS)
+
+    result = signed_in.json()["result"]
+    assert result["isError"]
+    assert "only the app saves a draft" in result["content"][0]["text"]
+    assert anonymous.json()["result"]["isError"]

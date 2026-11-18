@@ -50,9 +50,11 @@ class ListedTools:
     adds: dict[str, list[str]]
     #: The tools the app calls to make a file of saved content.
     files: dict[str, list[str]]
+    #: The tool of the app's own server that stores a finished draft.
+    saves: dict[str, list[str]]
 
     def servers(self) -> set[str]:
-        return {*self.writer, *self.checks, *self.adds, *self.files}
+        return {*self.writer, *self.checks, *self.adds, *self.files, *self.saves}
 
 
 def _entry(
@@ -82,6 +84,7 @@ def _entry(
             tuple(listed.checks.get(name, ())),
             tuple(listed.adds.get(name, ())),
             tuple(listed.files.get(name, ())),
+            tuple(listed.saves.get(name, ())),
         )
         return ref, []
     except McpServerRefError as error:

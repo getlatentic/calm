@@ -111,7 +111,13 @@
   ],
   "checks": {
     "lpcg": [
-      "check_revision_note"
+      "check_revision_note",
+      "check_revision_note_pack"
+    ]
+  },
+  "saves": {
+    "lpcg": [
+      "save_revision_note"
     ]
   }
 }
