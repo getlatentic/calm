@@ -41,7 +41,7 @@ export function AlignmentThread() {
         {STAGES.map((stage, index) => (
           <li
             key={stage.kind}
-            className="relative flex flex-col gap-3 border border-(--line) bg-(--surface) p-4"
+            className="relative flex flex-col gap-3 rounded-lg border border-(--line) bg-(--surface) p-4"
           >
             {index < STAGES.length - 1 ? (
               <span
@@ -57,11 +57,13 @@ export function AlignmentThread() {
                 style={{ animationDelay: `${index * 160}ms` }}
                 className={`calm-thread-segment absolute top-1/2 hidden h-px bg-(--accent) md:block ${SEGMENT[index]}`}
               />
-              <span className="relative block border border-(--accent)/40 bg-(--bg) px-2 py-1.5 font-mono text-[11.5px] leading-snug text-(--accent-deep)">
+              <span className="relative block rounded-sm border border-(--accent)/30 bg-(--accent-soft) px-2.5 py-1.5 font-mono text-[11.5px] leading-snug text-(--accent-deep)">
                 {OBJECTIVE}
               </span>
             </span>
-            <span className="mt-auto flex items-center gap-1.5 text-xs text-(--ink-2)">
+            <span
+              className={`mt-auto flex items-center gap-1.5 text-xs ${stage.approved ? "font-medium text-(--growth-ink)" : "text-(--ink-2)"}`}
+            >
               {stage.approved ? (
                 <>
                   <Tick />

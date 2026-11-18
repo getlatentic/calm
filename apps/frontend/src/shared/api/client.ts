@@ -1,5 +1,5 @@
 const DEFAULT_API_BASE = "http://localhost:8000";
-import { getAuthCode } from "@/shared/lib/auth";
+import { authHeaders } from "@/shared/lib/auth";
 
 // Baked in at build time by Vite (.env.production / the deploy pipeline).
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? DEFAULT_API_BASE;
@@ -16,11 +16,7 @@ function buildApiHeaders(options?: RequestInit): Headers {
     headers.delete("Content-Type");
   }
 
-  // Inject Auth Header
-  const token = getAuthCode();
-  if (token) {
-    headers.set("x-teacher-code", token);
-  }
+  for (const [name, value] of Object.entries(authHeaders())) headers.set(name, value);
 
   return headers;
 }

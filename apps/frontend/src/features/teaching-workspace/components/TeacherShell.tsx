@@ -11,7 +11,7 @@ import { Link } from "@/shared/router";
 
 import { TeacherCrumbs } from "./TeacherCrumbs";
 import { TeacherSidebar } from "./TeacherSidebar";
-import { BRAND } from "@/shared/brand/brand";
+import { Wordmark } from "@/shared/brand/Wordmark";
 
 /** The teacher's frame. The sidebar appears once someone is signed in. */
 export function TeacherShell({
@@ -36,7 +36,7 @@ export function TeacherShell({
             href="/research"
             className="shrink-0 whitespace-nowrap font-(family-name:--font-display) text-base font-semibold tracking-[-0.01em] text-(--ink) no-underline hover:opacity-80"
           >
-            {BRAND.name}
+            <Wordmark compact />
           </Link>
           {signedIn ? <TeacherCrumbs /> : null}
         </>

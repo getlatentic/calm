@@ -10,7 +10,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.teaching.application.service import TeachingWorkspaceApplicationService
 from app.domains.teaching.infrastructure.repository import TeachingRepository
-from app.domains.users.application import UserApplicationService
 
 
 def _workspace_stub(
@@ -50,23 +49,6 @@ def _workspace_stub(
     )
 
 
-class FakeUsersService:
-    def __init__(self, teacher_id: uuid.UUID | None) -> None:
-        self.teacher_id = teacher_id
-        self.auth_ids: list[str] = []
-
-    async def get_user_by_auth_id(
-        self,
-        *,
-        db: AsyncSession,
-        auth_id: str,
-    ) -> SimpleNamespace | None:
-        self.auth_ids.append(auth_id)
-        if self.teacher_id is None:
-            return None
-        return SimpleNamespace(id=self.teacher_id)
-
-
 class FakeTeachingRepository:
     def __init__(self, workspaces: list[SimpleNamespace]) -> None:
         self.workspaces = workspaces
@@ -93,18 +75,15 @@ async def test_list_workspaces_returns_canonical_term_order() -> None:
             _workspace_stub(teacher_id=teacher_id, term="First Term", is_primary=True),
         ]
     )
-    users = FakeUsersService(teacher_id)
     service = TeachingWorkspaceApplicationService(
-        users=cast(UserApplicationService, users),
         repository=cast(TeachingRepository, repository),
     )
 
     workspaces = await service.list_workspaces(
         db=cast(AsyncSession, object()),
-        teacher_code="uncle-tosin",
+        teacher_id=teacher_id,
     )
 
-    assert users.auth_ids == ["code|uncle-tosin"]
     assert repository.canonical_only_flags == [True]
     assert [workspace.term for workspace in workspaces] == [
         "First Term",
@@ -117,17 +96,15 @@ async def test_list_workspaces_returns_canonical_term_order() -> None:
 
 
 @pytest.mark.asyncio
-async def test_list_workspaces_returns_empty_when_teacher_is_unknown() -> None:
+async def test_list_workspaces_returns_empty_for_an_anonymous_caller() -> None:
     repository = FakeTeachingRepository([])
-    users = FakeUsersService(None)
     service = TeachingWorkspaceApplicationService(
-        users=cast(UserApplicationService, users),
         repository=cast(TeachingRepository, repository),
     )
 
     workspaces = await service.list_workspaces(
         db=cast(AsyncSession, object()),
-        teacher_code="missing-teacher",
+        teacher_id=None,
     )
 
     assert workspaces == []

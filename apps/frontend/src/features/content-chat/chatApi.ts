@@ -1,5 +1,5 @@
 import { API_BASE_URL, apiFetch } from "@/shared/api/client";
-import { getAuthCode } from "@/shared/lib/auth";
+import { authHeaders } from "@/shared/lib/auth";
 
 import { SseParser, type ServerEvent } from "./sse";
 
@@ -72,10 +72,9 @@ export async function followChat(
   signal: AbortSignal,
   onEvent: (event: ServerEvent) => void,
 ): Promise<void> {
-  const code = getAuthCode();
   const url = `${API_BASE_URL}${chats(contentId)}/${encodeURIComponent(chatId)}/events?after=${after}`;
   const response = await fetch(url, {
-    headers: code ? { "x-teacher-code": code } : {},
+    headers: authHeaders(),
     signal,
   });
   if (!response.ok || !response.body)

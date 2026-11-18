@@ -3,17 +3,18 @@ from __future__ import annotations
 import uuid
 from collections.abc import Sequence
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
 from app.domains.school.models.core import Subject
-from app.domains.school.models.structure import Class, Course
+from app.domains.school.models.structure import Class, Course, School
 from app.domains.school.models.subject_offerings import TermClassSubject
 from app.domains.teaching.domain import (
     CANONICAL_GRADE_NAME,
     CANONICAL_SCHOOL_CODE,
     CANONICAL_SUBJECT_CODE,
+    OWN_SCHOOL_CODE_PREFIX,
 )
 from app.domains.teaching.models import TeacherWorkspace
 
@@ -50,7 +51,10 @@ class TeachingRepository:
             stmt = stmt.where(
                 Class.name == CANONICAL_GRADE_NAME,
                 Subject.code == CANONICAL_SUBJECT_CODE,
-                Class.school.has(code=CANONICAL_SCHOOL_CODE),
+                or_(
+                    School.code == CANONICAL_SCHOOL_CODE,
+                    School.code.startswith(OWN_SCHOOL_CODE_PREFIX),
+                ),
             )
         stmt = stmt.order_by(TeacherWorkspace.created_at.desc())
         result = await db.execute(stmt)

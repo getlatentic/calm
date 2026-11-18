@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 import { usePathname } from "@/shared/router";
-import { BRAND } from "@/shared/brand/brand";
+import { Wordmark } from "@/shared/brand/Wordmark";
 
 const STUDENT_NAV = [{ href: "/research/student/pack-runner", title: "Pack Runner" }];
 
@@ -12,9 +12,8 @@ export function AppHeader() {
   // Inside /research/*, ResearchShell owns the whole top strip (brand + nav
   // + identity + sign-out). Suppressing AppHeader here keeps a single strip.
   if (pathname.startsWith("/research")) return null;
-  // The landing pages (``/`` and ``/home``) are self-contained sign-in surfaces
-  // with their own brand bar — no global chrome above them.
-  if (pathname === "/" || pathname === "/home") return null;
+  // The landing and sign-in pages carry their own header.
+  if (pathname === "/" || pathname === "/home" || pathname === "/sign-in") return null;
   const isStudentRoute = pathname.startsWith("/research/student");
   const isRaterRoute = pathname.startsWith("/research/rater");
   const role = isStudentRoute ? "student" : "root";
@@ -41,7 +40,7 @@ export function AppHeader() {
             className="font-(family-name:--font-display) text-base font-semibold tracking-[-0.01em] text-(--ink) no-underline"
             href="/"
           >
-            {BRAND.name}
+            <Wordmark compact />
           </Link>
         </div>
         <nav className="flex flex-wrap items-center gap-6 text-sm" aria-label="Primary">

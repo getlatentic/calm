@@ -1,15 +1,15 @@
-/** Shared chart palette aligned to the app's warm editorial design tokens. */
+/** Shared chart palette, from the Graspy brand tokens in styles/globals.css. */
 export const CHART = {
-  accent: "#c0551f",
-  accentBright: "#d9692e",
-  accentDeep: "#a8481a",
-  info: "#46546b",
-  success: "#4a7a45",
-  warning: "#8a6300",
-  danger: "#a3243f",
-  ink: "#1c1917",
-  muted: "#6f6862",
-  line: "#e7e4dd",
+  accent: "#2893c8",
+  accentBright: "#5fb0d6",
+  accentDeep: "#185974",
+  info: "#284283",
+  success: "#3fae3f",
+  warning: "#a8791f",
+  danger: "#c0392b",
+  ink: "#12232e",
+  muted: "#5a6672",
+  line: "#e5e9ee",
   surface: "#ffffff",
 } as const;
 
