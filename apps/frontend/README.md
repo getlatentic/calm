@@ -1,6 +1,6 @@
 # Frontend
 
-The Plan-to-Tutor web app: a React single-page app built with Vite.
+The CALM web app: a React single-page app built with Vite.
 
 ## Run
 

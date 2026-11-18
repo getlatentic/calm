@@ -1,6 +1,6 @@
 # Backend
 
-The Plan-to-Tutor API: FastAPI over MySQL, with generation run as background jobs.
+The CALM API: FastAPI over MySQL, with generation run as background jobs.
 
 ```bash
 uv run uvicorn app.main:app --reload   # the API, and the job runner inside it
