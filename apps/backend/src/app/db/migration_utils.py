@@ -11,6 +11,7 @@ later op with these checks makes ``alembic upgrade head`` work on BOTH a fresh D
 
 from __future__ import annotations
 
+import sqlalchemy as sa
 from alembic import op
 from sqlalchemy import inspect
 from sqlalchemy.engine import Inspector
@@ -46,3 +47,17 @@ def has_unique_constraint(table: str, name: str) -> bool:
     names = {uc["name"] for uc in insp.get_unique_constraints(table)}
     names |= {ix["name"] for ix in insp.get_indexes(table) if ix.get("unique")}
     return name in names
+
+
+def column_collation(table: str, column: str) -> str | None:
+    """The collation of ``table.column``.
+
+    A foreign key needs the referenced column's collation, and a released database sets it on
+    the table, so a new table that references it reads it instead of assuming the default.
+    """
+    query = sa.text(
+        "SELECT collation_name FROM information_schema.columns "
+        "WHERE table_schema = DATABASE() AND table_name = :table AND column_name = :column"
+    )
+    collation = op.get_bind().execute(query, {"table": table, "column": column}).scalar()
+    return str(collation) if collation is not None else None

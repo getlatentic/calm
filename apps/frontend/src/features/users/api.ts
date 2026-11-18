@@ -1,6 +1,6 @@
 import { apiFetch } from "@/shared/api/client";
 
-import type { PickableLearner, UserCreateRequest, UserSummary } from "./types";
+import type { PickableLearner, StaffRole, UserCreateRequest, UserSummary } from "./types";
 
 /** Lists every user; optional ``role`` and ``experimentId`` filter server-side. */
 export const listUsers = async (
@@ -19,6 +19,13 @@ export const createUser = async (payload: UserCreateRequest) =>
   apiFetch<UserSummary>("/auth/users", {
     method: "POST",
     body: JSON.stringify(payload),
+  });
+
+/** Changes a staff member's role: teacher, research manager or admin. */
+export const changeUserRole = async (userId: string, role: StaffRole) =>
+  apiFetch<UserSummary>(`/auth/users/${encodeURIComponent(userId)}/role`, {
+    method: "PATCH",
+    body: JSON.stringify({ role }),
   });
 
 /** Lists learner profiles for the student-login picker (first 200 by name). */
