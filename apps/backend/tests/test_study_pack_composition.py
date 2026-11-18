@@ -6,40 +6,40 @@ import inspect
 
 import dspy
 import pytest
-
-from app.domains.artefacts.types.post_class_review_pack.application.generate_base import (
+from calm.revision_note.domain.pipeline import ReviewPackPipeline
+from calm.revision_note.domain.section.evidence import (
+    clear_unit_fields,
+)
+from calm.revision_note.dspy.critique_sections import (  # noqa: E501
+    CritiqueSections,
+)
+from calm.revision_note.dspy.generate_section import (  # noqa: E501
+    GenerateSection,
+)
+from calm.revision_note.dspy.personalise_section import (  # noqa: E501
+    PersonaliseSection,
+)
+from calm.revision_note.generate_base import (
     GenerateBaseReviewPack,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.personalise import (
+from calm.revision_note.personalise import (
     PersonaliseReviewPack,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+from calm.revision_note.request.schemas import (
     SectionGenerationUnit,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.revision.finalise_pack import (
+from calm.revision_note.revision.finalise_pack import (
     FinaliseReviewPack,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.section_generation import (
+from calm.revision_note.section_generation import (
     SectionCritic,
     SectionGenerator,
     SectionPersonaliser,
     SectionReviser,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import ReviewPackPipeline
-from app.domains.artefacts.types.post_class_review_pack.domain.section.evidence import (
-    clear_unit_fields,
-)
+
 from app.domains.artefacts.types.post_class_review_pack.infrastructure import (
     generation_wiring as deps_module,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.critique_sections import (  # noqa: E501
-    CritiqueSections,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.generate_section import (  # noqa: E501
-    GenerateSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.personalise_section import (  # noqa: E501
-    PersonaliseSection,
 )
 
 

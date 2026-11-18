@@ -23,19 +23,19 @@ from collections import Counter
 from dataclasses import dataclass
 
 from calm.lesson_plan.session_plan_view import SessionPlanView
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
-    BaseReviewPackRequestBuilder,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.source_content import (  # noqa: E501
-    work_the_step_sets,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
-    LessonSources,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.generate_section import (  # noqa: E501
+from calm.revision_note.dspy.generate_section import (  # noqa: E501
     GenerateSection,
 )
+from calm.revision_note.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from calm.revision_note.request.source_content import (  # noqa: E501
+    work_the_step_sets,
+)
+from calm.revision_note.request.sources import (
+    LessonSources,
+)
+
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH

@@ -29,12 +29,11 @@ from collections.abc import Mapping
 from typing import Protocol
 
 from calm.json_types import JsonObject
-
-from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs import (
+from calm.lesson_plan.generation_inputs import (
     PreparedGenerationInputs,
     prepare_generation_inputs,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.domain.textbook import (
+from calm.lesson_plan.textbook import (
     normalize_textbook_records,
 )
 

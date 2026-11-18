@@ -13,13 +13,13 @@ import json
 from pathlib import Path
 
 import pytest
-from calm.specification.types import ArtefactType
-
-from app.domains.artefacts.specifications.seed import seed_specification
-from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
+from calm.revision_note.domain.pipeline import (
     CURRENT_PIPELINE,
     ReviewPackPipeline,
 )
+from calm.specification.shipped.seed import seed_specification
+from calm.specification.types import ArtefactType
+
 from app.domains.experiments.domain.types import ConditionCode
 from experiments.h1_condition_eval.fingerprints import material_digests
 from scripts.prompt_snapshots import SERVED_DIR
@@ -94,12 +94,13 @@ def test_2026_08_25_reproduces_every_prompt_input_part_1_fingerprinted() -> None
 
 
 def test_a_pack_records_its_specification_revision_and_pipeline() -> None:
+    from calm.revision_note.domain.expert_sources import (
+        ExpertSources,
+    )
+
     from app.domains.artefacts.types.post_class_review_pack.application.grounding import Grounding
     from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (  # noqa: E501
         StudentPackGenerationService,
-    )
-    from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import (
-        ExpertSources,
     )
 
     service = StudentPackGenerationService(

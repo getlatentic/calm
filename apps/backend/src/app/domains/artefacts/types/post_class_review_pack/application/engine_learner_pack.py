@@ -13,6 +13,52 @@ from dataclasses import dataclass
 
 from calm.json_types import JsonObject, JsonValue
 from calm.learners.building import LearnerStateService
+from calm.revision_note.adaptation_parameters import (
+    AdaptationParameters,
+    resolve_parameters,
+)
+from calm.revision_note.domain.generation_policy import (
+    PERSONALISED_REVIEW_PACK_POLICY,
+)
+from calm.revision_note.domain.section.assembly import (
+    assemble_section,
+)
+from calm.revision_note.domain.section.engine_draft import (
+    learner_blocks_from_part,
+    learner_practice_from_part,
+)
+from calm.revision_note.domain.section.evidence import (
+    scope_unit_evidence,
+)
+from calm.revision_note.domain.section.personalisation import (
+    PersonalisationOutcome,
+)
+from calm.revision_note.domain.section.schemas import (
+    ReviewPackSection,
+)
+from calm.revision_note.domain.section.unit_index import (
+    SectionUnitIndex,
+)
+from calm.revision_note.errors import (
+    StudentPackGenerationError,
+)
+from calm.revision_note.manifest_adapter import (
+    review_pack_manifest_to_sections,
+)
+from calm.revision_note.personalise import (
+    build_personalised_review_pack_request,
+)
+from calm.revision_note.request.schemas import (
+    PersonalisedReviewPackRequest,
+    SectionGenerationUnit,
+)
+from calm.revision_note.review_record import (
+    review_record,
+)
+from calm.revision_note.schemas import PostClassReviewPack
+from calm.revision_note.validation.structural import (
+    ReviewPackStructuralValidator,
+)
 from calm.specification.made_from import MADE_FROM, made_from
 from calm.specification.specification import specification_ref
 from calm.specification.types import ArtefactReviewStatus, ArtefactScope
@@ -20,13 +66,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import get_plan_row
-from app.domains.artefacts.types.post_class_review_pack.application.adaptation_parameters import (
-    AdaptationParameters,
-    resolve_parameters,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.errors import (
-    StudentPackGenerationError,
-)
 from app.domains.artefacts.types.post_class_review_pack.application.grounding import (
     written_grounding,
 )
@@ -37,53 +76,14 @@ from app.domains.artefacts.types.post_class_review_pack.application.learner_inpu
 from app.domains.artefacts.types.post_class_review_pack.application.learner_part_pins import (
     pinned,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
-    review_pack_manifest_to_sections,
-)
 from app.domains.artefacts.types.post_class_review_pack.application.pack_inputs import (
     PackInputs,
     base_pack_id,
     materialise_pack,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.personalise import (
-    build_personalised_review_pack_request,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
-    PersonalisedReviewPackRequest,
-    SectionGenerationUnit,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.review_record import (
-    review_record,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.validation.structural import (
-    ReviewPackStructuralValidator,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
-    PERSONALISED_REVIEW_PACK_POLICY,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.assembly import (
-    assemble_section,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.engine_draft import (
-    learner_blocks_from_part,
-    learner_practice_from_part,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.evidence import (
-    scope_unit_evidence,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.personalisation import (
-    PersonalisationOutcome,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    ReviewPackSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.unit_index import (
-    SectionUnitIndex,
-)
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pack import (
     the_lessons_approved_class_pack,
 )
-from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 
 #: What a draft written for a learner passed before it was saved: the destination refuses it
 #: otherwise, so a stored note has passed each.

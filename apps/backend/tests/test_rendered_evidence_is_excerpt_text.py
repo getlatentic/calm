@@ -17,14 +17,14 @@ from __future__ import annotations
 import asyncio
 
 import pytest
-from recording_lm import RecordingLM
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
-    BaseReviewPackRequestBuilder,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.generate_section import (  # noqa: E501
+from calm.revision_note.dspy.generate_section import (  # noqa: E501
     GenerateSection,
 )
+from calm.revision_note.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from recording_lm import RecordingLM
+
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from scripts.prompt_snapshots import fixture

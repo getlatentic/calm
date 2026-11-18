@@ -1,17 +1,18 @@
 from __future__ import annotations
 
+from calm.lesson_plan.bloom import bloom_level_rank
+from calm.lesson_plan.session_plan import CandidateKCPlan
+from calm.lesson_plan.textbook import textbook_record_id
+
 from app.domains.artefacts.types.lesson_plan.drafting.application.precompute.types import (
     ObjectiveContext,
     Violation,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.domain.bloom import bloom_level_rank
-from app.domains.artefacts.types.lesson_plan.drafting.domain.textbook import textbook_record_id
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.textbook_support import (
     CONCEPT_SUPPORT_TYPES,
     MODELING_SUPPORT_TYPES,
     PRACTICE_SUPPORT_TYPES,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import CandidateKCPlan
 
 
 class DecompositionVerifier:

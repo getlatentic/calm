@@ -237,7 +237,7 @@ execution side (teaching, then artefacts)
 
 ## Shared contracts and typing
 
-- `artefacts/types/lesson_plan/drafting/schemas/session_plan.py` is the canonical lesson-plan
+- `calm.lesson_plan.session_plan` (in `packages/calm-core`) is the canonical lesson-plan
   contract: `SessionPlan`, `SessionPlanContent`, `CurriculumObjectiveRef`. Import it. Make no
   local copy.
 - `src/app/shared/session_plan_view.py` holds `SessionPlanView`, a lenient view for code that

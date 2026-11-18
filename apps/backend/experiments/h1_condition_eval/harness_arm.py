@@ -27,22 +27,22 @@ from pathlib import Path
 from typing import Any
 
 from calm.lesson_plan.session_plan_view import SessionPlanView
-from dotenv import load_dotenv
-from lxml import etree
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
-    BaseReviewPackRequestBuilder,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
-    ReviewPackRequest,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
-    LessonSources,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
+from calm.revision_note.dspy.prompt_projection import (  # noqa: E501
     prompt_lesson,
     prompt_unit,
 )
+from calm.revision_note.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from calm.revision_note.request.schemas import (
+    ReviewPackRequest,
+)
+from calm.revision_note.request.sources import (
+    LessonSources,
+)
+from dotenv import load_dotenv
+from lxml import etree
+
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.review_pack_study.conditions.variants import profiles_for_variant
 from app.infra.dspy_lm import configured_model, custom_endpoint

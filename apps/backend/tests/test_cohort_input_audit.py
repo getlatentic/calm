@@ -75,7 +75,7 @@ def test_the_thin_rows_are_thin_for_a_structural_reason_not_a_bug() -> None:
     else in the plan is read. The count is the sum, so a delivery figure can always be
     traced back to something she wrote.
     """
-    from app.domains.artefacts.types.post_class_review_pack.application.request.source_content import (  # noqa: E501
+    from calm.revision_note.request.source_content import (  # noqa: E501
         work_the_step_sets,
     )
 

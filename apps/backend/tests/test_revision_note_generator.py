@@ -5,6 +5,10 @@ from __future__ import annotations
 import uuid
 
 import pytest
+from calm.revision_note.manifest_adapter import (
+    review_pack_manifest_to_sections,
+)
+from calm.revision_note.schemas import PostClassReviewPack
 from calm.specification.types import ArtefactReviewStatus
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,10 +18,6 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
     LessonPlan,
     PlanVersion,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
-    review_pack_manifest_to_sections,
-)
-from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.application.plugins import PluginInstaller

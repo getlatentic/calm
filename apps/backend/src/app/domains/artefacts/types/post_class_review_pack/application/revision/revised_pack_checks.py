@@ -13,68 +13,68 @@ from dataclasses import dataclass
 from calm.json_types import JsonObject
 from calm.learners.building import LearnerStateService
 from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.revision_note.domain.generation_policy import (
+    BASE_REVIEW_PACK_POLICY,
+    PERSONALISED_REVIEW_PACK_POLICY,
+    ReviewPackGenerationPolicy,
+)
+from calm.revision_note.domain.pipeline import (
+    ReviewPackPipeline,
+    pipeline_that_wrote,
+)
+from calm.revision_note.domain.section.schemas import (
+    ReviewPackSection,
+)
+from calm.revision_note.errors import (
+    MissingPackInputError,
+)
+from calm.revision_note.manifest_adapter import (
+    review_pack_manifest_to_sections,
+)
+from calm.revision_note.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from calm.revision_note.request.personalised.builder import (  # noqa: E501
+    PersonalisedReviewPackRequestBuilder,
+)
+from calm.revision_note.request.schemas import (
+    ReviewPackRequest,
+)
+from calm.revision_note.request.sources import (
+    LessonSources,
+)
+from calm.revision_note.review_record import (
+    review_record,
+)
+from calm.revision_note.revision.decisions import (
+    issue_messages,
+)
+from calm.revision_note.revision.finalise_pack import (
+    FinaliseReviewPack,
+)
+from calm.revision_note.schemas import PostClassReviewPack
+from calm.revision_note.validation.schemas import (
+    ValidationResult,
+)
 from calm.specification.specification import ContentSpecification
 from calm.specification.types import ArtefactScope
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import get_plan_row
-from app.domains.artefacts.types.post_class_review_pack.application.errors import (
-    MissingPackInputError,
-)
 from app.domains.artefacts.types.post_class_review_pack.application.grounding import (
     written_grounding,
 )
 from app.domains.artefacts.types.post_class_review_pack.application.learner_inputs import (
     learner_inputs,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
-    review_pack_manifest_to_sections,
-)
 from app.domains.artefacts.types.post_class_review_pack.application.pack_inputs import (
     PackInputs,
     base_pack_id,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
-    BaseReviewPackRequestBuilder,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.personalised.builder import (  # noqa: E501
-    PersonalisedReviewPackRequestBuilder,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
-    ReviewPackRequest,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
-    LessonSources,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.review_record import (
-    review_record,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.revision.decisions import (
-    issue_messages,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.revision.finalise_pack import (
-    FinaliseReviewPack,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.validation.schemas import (
-    ValidationResult,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
-    BASE_REVIEW_PACK_POLICY,
-    PERSONALISED_REVIEW_PACK_POLICY,
-    ReviewPackGenerationPolicy,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
-    ReviewPackPipeline,
-    pipeline_that_wrote,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    ReviewPackSection,
-)
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pack import (
     the_lessons_approved_class_pack,
 )
-from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 
 
 @dataclass(frozen=True)

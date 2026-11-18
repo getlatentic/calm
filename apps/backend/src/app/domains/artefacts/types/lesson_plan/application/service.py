@@ -5,9 +5,18 @@ import uuid
 from collections.abc import Mapping
 from typing import Protocol
 
+from calm.generation_log import log_context
 from calm.json_types import JsonObject
+from calm.lesson_plan.normalizers import (
+    normalize_session_plan_payload,
+)
+from calm.lesson_plan.session_plan import (
+    READING_A_STORED_PLAN,
+    SessionPlan,
+)
 from calm.specification.specification import specification_ref
 from calm.specification.types import ArtefactType
+from calm.text.readers import reader_for
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.application.specifications import ContentSpecifications
@@ -46,13 +55,6 @@ from app.domains.artefacts.types.lesson_plan.domain.plan_requirements import unm
 from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (
     GeneratedLessonPlan,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.domain.normalizers import (
-    normalize_session_plan_payload,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
-    READING_A_STORED_PLAN,
-    SessionPlan,
-)
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     approve_plan_version,
     build_session_context,
@@ -63,8 +65,6 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     persist_plan_version,
     persist_revised_plan_version,
 )
-from app.domains.generation_log.application.recorder import log_context
-from app.shared.readers import reader_for
 
 logger = logging.getLogger(__name__)
 

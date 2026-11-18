@@ -12,14 +12,15 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.model_io import (
-    to_record_object,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
+from calm.lesson_plan.session_plan import (
     CandidateKC,
     CoreStepBlueprint,
     LessonPlanObjective,
     required_block_types_for_kc,
+)
+
+from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.model_io import (
+    to_record_object,
 )
 
 

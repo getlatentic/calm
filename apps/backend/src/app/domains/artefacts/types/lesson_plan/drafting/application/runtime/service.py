@@ -10,22 +10,22 @@ from typing import TypeVar, cast
 
 import dspy
 from calm.json_types import JsonObject
-from calm.specification.specification import ArtefactSpec
-from calm.specification.types import ArtefactType
-from pydantic import ValidationError
-
-from app.config import CONFIG
-from app.domains.artefacts.specifications.seed import seed_specification
-from app.infra.dspy_lm import active_model_name
-from app.shared.readers import reader_for
-
-from ....domain.lesson_document import as_document, violations
-from ....domain.plan_requirements import unmet
-from ...domain.generation_inputs import (
+from calm.lesson_plan.generation_inputs import (
     PreparedGenerationInputs,
     build_run_metadata,
     prepare_generation_inputs,
 )
+from calm.specification.shipped.seed import seed_specification
+from calm.specification.specification import ArtefactSpec
+from calm.specification.types import ArtefactType
+from calm.text.readers import reader_for
+from pydantic import ValidationError
+
+from app.config import CONFIG
+from app.infra.dspy_lm import active_model_name
+
+from ....domain.lesson_document import as_document, violations
+from ....domain.plan_requirements import unmet
 from ...infrastructure.dspy.modules.artifacts import GenerationArtifacts
 from ...infrastructure.dspy.modules.generator import (
     LessonGenerationArtifacts,

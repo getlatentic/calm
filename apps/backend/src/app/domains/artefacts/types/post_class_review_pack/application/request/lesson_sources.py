@@ -1,11 +1,10 @@
 """Resolve the sources named by a frozen lesson plan."""
 
 from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.revision_note.request.sources import LessonSource, LessonSources
 
 from app.domains.expert_content.application.excerpt_resolver import reference_record_id
 from app.domains.expert_content.application.excerpts_port import ExcerptsPort
-
-from .sources import LessonSource, LessonSources
 
 
 async def resolve_lesson_sources(excerpts: ExcerptsPort, plan: SessionPlanView) -> LessonSources:

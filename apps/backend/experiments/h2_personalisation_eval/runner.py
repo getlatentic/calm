@@ -29,14 +29,14 @@ from pathlib import Path
 
 import dspy
 from calm.lesson_plan.session_plan_view import SessionPlanView
-from dotenv import load_dotenv
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
-    LessonSources,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+from calm.revision_note.domain.section.schemas import (
     ReviewPackSection,
 )
+from calm.revision_note.request.sources import (
+    LessonSources,
+)
+from dotenv import load_dotenv
+
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
     build_review_pack_personaliser,
 )

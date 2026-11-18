@@ -15,6 +15,12 @@ from dataclasses import dataclass
 import casbin
 import pytest
 import pytest_asyncio
+from calm.lesson_note.domain.note import NoteSection, NoteStepDraft
+from calm.lesson_note.draft import (
+    DraftLessonNote,
+    NoteLesson,
+    NoteStepInput,
+)
 from calm.specification.specification import ArtefactSpec
 from casbin.persist.adapters.string_adapter import StringAdapter
 from httpx import ASGITransport, AsyncClient
@@ -28,13 +34,7 @@ from app.domains.artefact_revision.application.service import ArtefactRevisionSe
 from app.domains.artefacts.core.infrastructure.specifications import (
     SqlAlchemyContentSpecifications,
 )
-from app.domains.artefacts.lesson_note.application.draft import (
-    DraftLessonNote,
-    NoteLesson,
-    NoteStepInput,
-)
 from app.domains.artefacts.lesson_note.application.service import LessonNoteService
-from app.domains.artefacts.lesson_note.domain.note import NoteSection, NoteStepDraft
 from app.domains.artefacts.lesson_note.infrastructure.repository import (
     SqlAlchemyLessonNotes,
 )

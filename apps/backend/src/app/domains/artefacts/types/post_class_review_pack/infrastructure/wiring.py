@@ -7,6 +7,11 @@ only be listing rows.
 
 from __future__ import annotations
 
+from calm.revision_note.domain.pipeline import (
+    CURRENT_PIPELINE,
+    ReviewPackPipeline,
+)
+
 from app.domains.artefacts.core.infrastructure.specifications import (
     SqlAlchemyContentSpecifications,
 )
@@ -32,10 +37,6 @@ from app.domains.artefacts.types.post_class_review_pack.application.revision.rev
 )
 from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (
     StudentPackGenerationService,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
-    CURRENT_PIPELINE,
-    ReviewPackPipeline,
 )
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
     build_base_review_pack_generator,

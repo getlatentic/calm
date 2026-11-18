@@ -12,30 +12,30 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from calm.lesson_plan.session_plan_view import SessionPlanView
-from calm.specification.types import ArtefactScope
-
-from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
-    sections_to_review_pack_manifest,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
-    BaseReviewPackRequestBuilder,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
-    LessonContextForGeneration,
-    SectionGenerationUnit,
-    SourceFigure,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
-    LessonSources,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.assembly import (
+from calm.revision_note.domain.section.assembly import (
     normalise_section,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+from calm.revision_note.domain.section.schemas import (
     ReviewPackBlock,
     ReviewPackPracticeItem,
     ReviewPackSection,
 )
+from calm.revision_note.manifest_adapter import (
+    sections_to_review_pack_manifest,
+)
+from calm.revision_note.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from calm.revision_note.request.schemas import (
+    LessonContextForGeneration,
+    SectionGenerationUnit,
+    SourceFigure,
+)
+from calm.revision_note.request.sources import (
+    LessonSources,
+)
+from calm.specification.types import ArtefactScope
+
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 
@@ -251,10 +251,10 @@ def test_manifest_round_trip_carries_source_refs_beside_the_prose() -> None:
     footer, visible to raters on any pack built from an approved base. A field
     makes both the round trip and the blinding structural.
     """
-    from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
+    from calm.revision_note.manifest_adapter import (
         review_pack_manifest_to_sections,
     )
-    from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
+    from calm.revision_note.schemas import PostClassReviewPack
 
     section = ReviewPackSection(
         section_id="step:s1",

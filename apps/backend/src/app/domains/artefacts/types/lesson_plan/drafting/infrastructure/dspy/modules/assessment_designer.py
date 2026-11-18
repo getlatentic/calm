@@ -5,8 +5,8 @@ from typing import TypedDict
 
 import dspy
 from calm.json_types import JsonObject
+from calm.lesson_plan.session_plan import AssessmentItem, CandidateKC
 
-from ....schemas.session_plan import AssessmentItem, CandidateKC
 from ..signatures.assessment_design import DesignAssessmentSignature
 
 

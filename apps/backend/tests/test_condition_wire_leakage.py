@@ -21,6 +21,40 @@ from typing import get_args
 
 import pytest
 from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.revision_note.domain.section.schemas import (
+    AuthoredBlockType,
+    DraftBlock,
+    DraftPractice,
+    DraftSection,
+    ReviewPackBlock,
+    ReviewPackPracticeItem,
+    ReviewPackSection,
+    RevisedSection,
+)
+from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
+    ContractMode,
+)
+from calm.revision_note.dspy.generate_section import (  # noqa: E501
+    GenerateSection,
+)
+from calm.revision_note.dspy.personalise_section import (  # noqa: E501
+    PersonaliseSection,
+)
+from calm.revision_note.dspy.prompt_projection import (  # noqa: E501
+    RECORD_KEYS,
+)
+from calm.revision_note.dspy.repair_section import (
+    RepairGeneratedSection,
+)
+from calm.revision_note.prompt_provenance import (  # noqa: E501
+    capture_prompt_provenance,
+)
+from calm.revision_note.request.schemas import (
+    AnswerEvidenceItem,
+    ObjectiveLearnerState,
+    ReviewPackRequest,
+    SessionSignals,
+)
 from condition_canaries import (
     CANARY_CLASSES,
     STEP_PROSE_GATES,
@@ -32,40 +66,6 @@ from condition_canaries import (
 from condition_plan_inputs import EDGE_PROFILES, build_request, example_plan, h1_profiles
 from recording_lm import RecordingLM, completion
 
-from app.domains.artefacts.types.post_class_review_pack.application.prompt_provenance import (  # noqa: E501
-    capture_prompt_provenance,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
-    AnswerEvidenceItem,
-    ObjectiveLearnerState,
-    ReviewPackRequest,
-    SessionSignals,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    AuthoredBlockType,
-    DraftBlock,
-    DraftPractice,
-    DraftSection,
-    ReviewPackBlock,
-    ReviewPackPracticeItem,
-    ReviewPackSection,
-    RevisedSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
-    ContractMode,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.generate_section import (  # noqa: E501
-    GenerateSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.personalise_section import (  # noqa: E501
-    PersonaliseSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
-    RECORD_KEYS,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.repair_section import (
-    RepairGeneratedSection,
-)
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import (
     ConditionProfile,

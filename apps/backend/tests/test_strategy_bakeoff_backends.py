@@ -7,23 +7,23 @@ output->artifacts adapter, the synthetic cold-start record, and the backend fact
 from __future__ import annotations
 
 import pytest
-
-from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs import (
+from calm.lesson_plan.generation_inputs import (
     LessonCurriculumContext,
     LessonGenerationSession,
     PreparedGenerationInputs,
     TextbookRecordPayload,
     build_scope_context,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.domain.textbook import (
-    normalize_textbook_records,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
+from calm.lesson_plan.session_plan import (
     AssessmentItem,
     CandidateKC,
     LessonPlanObjective,
     StepEvidencePlan,
 )
+from calm.lesson_plan.textbook import (
+    normalize_textbook_records,
+)
+
 from experiments.strategy_bakeoff.backends import (
     COLD_START_RECORD_ID,
     MonolithicScoredService,

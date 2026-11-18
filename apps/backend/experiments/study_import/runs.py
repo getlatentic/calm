@@ -21,28 +21,28 @@ from typing import Any
 
 from calm.json_types import JsonObject
 from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.revision_note.domain.pipeline import ReviewPackPipeline
+from calm.revision_note.domain.section.schemas import (
+    ReviewPackSection,
+)
+from calm.revision_note.manifest_adapter import (
+    sections_to_review_pack_manifest,
+)
+from calm.revision_note.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from calm.revision_note.request.evidence import (
+    FigureSource,
+)
+from calm.revision_note.request.lesson_note_input import (  # noqa: E501
+    with_lesson_note,
+)
+from calm.revision_note.request.sources import (
+    LessonSources,
+)
 from calm.specification.types import ArtefactReviewStatus, ArtefactScope
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
-    sections_to_review_pack_manifest,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
-    BaseReviewPackRequestBuilder,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.evidence import (
-    FigureSource,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.lesson_note_input import (  # noqa: E501
-    with_lesson_note,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
-    LessonSources,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import ReviewPackPipeline
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    ReviewPackSection,
-)
 from app.domains.experiments.domain import FocalCaseType
 from app.domains.experiments.domain.study_release import STUDY_INVESTIGATION_ID
 from app.domains.experiments.domain.types import (

@@ -7,8 +7,7 @@ from dataclasses import dataclass, field
 
 from calm.json_types import JsonObject
 from calm.lesson_plan.session_plan_view import SessionPlanView
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+from calm.revision_note.request.sources import (
     LessonSources,
 )
 

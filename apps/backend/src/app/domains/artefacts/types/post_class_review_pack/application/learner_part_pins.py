@@ -10,12 +10,11 @@ from __future__ import annotations
 import re
 
 from calm.json_types import JsonObject
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
-    ObjectiveLearnerState,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+from calm.revision_note.domain.section.schemas import (
     ReviewPackSection,
+)
+from calm.revision_note.request.schemas import (
+    ObjectiveLearnerState,
 )
 
 _DRAWING = r"\\begin\{tikzpicture\}.*?\\end\{tikzpicture\}"

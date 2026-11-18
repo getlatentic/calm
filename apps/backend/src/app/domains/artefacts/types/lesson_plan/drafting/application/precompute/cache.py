@@ -57,6 +57,15 @@ from pathlib import Path
 from typing import cast
 
 from calm.json_types import JsonObject
+from calm.lesson_plan.session_plan import (
+    AssessmentItem,
+    AtomicObjective,
+    CandidateKC,
+    CandidateKCPlan,
+    CoreStepBlueprint,
+    LessonPlanObjective,
+    StepEvidencePlan,
+)
 
 from app.config import CONFIG
 from app.domains.artefacts.types.lesson_plan.drafting.application.precompute.types import (
@@ -67,15 +76,6 @@ from app.domains.artefacts.types.lesson_plan.drafting.application.precompute.typ
 )
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.kc_compression import (
     LessonStructure,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
-    AssessmentItem,
-    AtomicObjective,
-    CandidateKC,
-    CandidateKCPlan,
-    CoreStepBlueprint,
-    LessonPlanObjective,
-    StepEvidencePlan,
 )
 
 INFRASTRUCTURE_VERSION = "v2"

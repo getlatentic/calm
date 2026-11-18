@@ -7,14 +7,14 @@ from pathlib import Path
 from typing import Any
 
 from calm.lesson_plan.session_plan_view import SessionPlanView
-
-from app.config import BACKEND_DIR
-from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
+from calm.revision_note.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+from calm.revision_note.request.sources import (
     LessonSources,
 )
+
+from app.config import BACKEND_DIR
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.review_pack_study.conditions.variants import profiles_for_variant
 from experiments.dataset_lock import MIRROR

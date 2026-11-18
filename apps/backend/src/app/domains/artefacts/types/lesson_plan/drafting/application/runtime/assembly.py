@@ -1,31 +1,31 @@
 from __future__ import annotations
 
 from calm.json_types import JsonObject
-
-from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.types import (
-    NormalizedLessonDraft,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs import (
+from calm.lesson_plan.generation_inputs import (
     LessonGenerationSession,
     PreparedGenerationInputs,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.domain.normalizers import (
+from calm.lesson_plan.normalizers import (
     collect_grounded_image_assets,
     normalize_session_plan_payload,
     normalize_step_content,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.domain.textbook import (
+from calm.lesson_plan.session_plan import (
+    SessionPlan,
+    SessionPlanContent,
+)
+from calm.lesson_plan.textbook import (
     derive_textbook_references,
+)
+
+from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.types import (
+    NormalizedLessonDraft,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.artifacts import (
     GenerationArtifacts,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.textbook_support import (
     select_textbook_records,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
-    SessionPlan,
-    SessionPlanContent,
 )
 
 DRAFT_PLAN_ID = "LP-DRAFT"

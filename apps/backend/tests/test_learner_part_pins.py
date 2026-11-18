@@ -2,19 +2,20 @@
 
 from __future__ import annotations
 
+from calm.revision_note.domain.section.engine_draft import (
+    draft_from_part,
+)
+from calm.revision_note.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackSection,
+)
+from calm.revision_note.request.schemas import (
+    ObjectiveLearnerState,
+)
+
 from app.domains.artefacts.types.post_class_review_pack.application.learner_part_pins import (
     drawings_of,
     pinned,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
-    ObjectiveLearnerState,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.engine_draft import (
-    draft_from_part,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    ReviewPackBlock,
-    ReviewPackSection,
 )
 
 TRIANGLE = r"\begin{tikzpicture}\draw (0,0) -- (2,0) -- (1,1) -- cycle;\end{tikzpicture}"

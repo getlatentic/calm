@@ -1,7 +1,6 @@
 import dspy
+from calm.lesson_plan.session_plan import PlannerPlanStep
 from calm.specification.specification import ArtefactSpec
-
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import PlannerPlanStep
 
 
 class GenerateCoreStepSignature(dspy.Signature):

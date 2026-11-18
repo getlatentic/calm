@@ -13,6 +13,19 @@ import string
 from typing import Any
 
 from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.revision_note.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from calm.revision_note.request.personalised.builder import (  # noqa: E501
+    PersonalisedReviewPackRequestBuilder,
+)
+from calm.revision_note.request.schemas import (
+    ObjectiveLearnerState,
+    ReviewPackRequest,
+)
+from calm.revision_note.request.sources import (
+    LessonSources,
+)
 from condition_canaries import (
     ASSESSMENT,
     ASSESSMENT_FIGURE,
@@ -40,19 +53,6 @@ from condition_canaries import (
 )
 from hypothesis import strategies as st
 
-from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
-    BaseReviewPackRequestBuilder,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.personalised.builder import (  # noqa: E501
-    PersonalisedReviewPackRequestBuilder,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
-    ObjectiveLearnerState,
-    ReviewPackRequest,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
-    LessonSources,
-)
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import (
     ConditionProfile,

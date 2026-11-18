@@ -225,7 +225,7 @@ def test_prepare_inputs_preserves_curated_curriculum_ids() -> None:
     curriculum_objectives expose those same ids (the application layer builds them from the
     curated linkage), so curated lesson objectives match the plan's curriculum objectives
     by construction — no synthetic id + heuristic remap."""
-    from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs import (
+    from calm.lesson_plan.generation_inputs import (
         prepare_generation_inputs,
     )
 

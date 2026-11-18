@@ -6,7 +6,24 @@ import asyncio
 
 import dspy
 import pytest
+from calm.lesson_note.domain.note import (
+    ClassQuestion,
+    NoteSection,
+    NoteStepDraft,
+    WorkedExample,
+)
+from calm.lesson_note.draft import (
+    DraftLessonNote,
+    NoteLesson,
+    NoteStepInput,
+    note_inputs,
+)
+from calm.lesson_note.dspy.write_note_step import (
+    WriteNoteStep,
+)
+from calm.lesson_note.errors import UnreadableReplyError
 from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.specification.shipped.seed import seed_specification
 from calm.specification.specification import ArtefactSpec
 from calm.specification.types import (
     ArtefactReviewStatus,
@@ -22,25 +39,8 @@ from app.domains.artefact_revision.application.lesson_note_executor import (
 from app.domains.artefact_revision.application.service import ArtefactRevisionService
 from app.domains.artefacts.core.application.service import ArtefactApplicationError
 from app.domains.artefacts.core.infrastructure.wiring import build_lifecycle_manager
-from app.domains.artefacts.lesson_note.application.draft import (
-    DraftLessonNote,
-    NoteLesson,
-    NoteStepInput,
-    note_inputs,
-)
-from app.domains.artefacts.lesson_note.application.errors import UnreadableReplyError
 from app.domains.artefacts.lesson_note.application.service import LessonNoteService
-from app.domains.artefacts.lesson_note.domain.note import (
-    ClassQuestion,
-    NoteSection,
-    NoteStepDraft,
-    WorkedExample,
-)
-from app.domains.artefacts.lesson_note.infrastructure.dspy.write_note_step import (
-    WriteNoteStep,
-)
 from app.domains.artefacts.lesson_note.infrastructure.repository import SqlAlchemyLessonNotes
-from app.domains.artefacts.specifications.seed import seed_specification
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from tests.log_tags import active_log_tags

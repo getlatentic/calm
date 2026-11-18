@@ -10,8 +10,8 @@ from __future__ import annotations
 import uuid
 
 import sqlalchemy as sa
+from calm.specification.shipped.seed import seed_specifications
 
-from app.domains.artefacts.specifications.seed import seed_specifications
 from app.domains.content.domain.generators import GeneratorStatus
 from app.domains.content.seed import seed_generators, seed_types
 from app.domains.content.skill_seed import seed_skills

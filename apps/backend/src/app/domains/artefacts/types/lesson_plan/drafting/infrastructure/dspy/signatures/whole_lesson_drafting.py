@@ -14,9 +14,7 @@ production — there is no held-out split to protect here) so the model fixes th
 from __future__ import annotations
 
 import dspy
-from calm.specification.specification import ArtefactSpec
-
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
+from calm.lesson_plan.session_plan import (
     AssessmentItem,
     CandidateKC,
     GlobalStepSet,
@@ -24,6 +22,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
     PlannerPlanStep,
     StepEvidencePlan,
 )
+from calm.specification.specification import ArtefactSpec
 
 
 class DraftWholeLessonPlanSignature(dspy.Signature):

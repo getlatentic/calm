@@ -19,6 +19,27 @@ from datetime import datetime, timezone
 
 import pytest
 from calm.json_types import JsonObject
+from calm.revision_note.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackPracticeItem,
+    ReviewPackSection,
+)
+from calm.revision_note.dspy.revise_review_pack import (  # noqa: E501
+    ReviewPackRevisionResult,
+)
+from calm.revision_note.manifest_adapter import (
+    review_pack_manifest_to_sections,
+    sections_to_review_pack_manifest,
+)
+from calm.revision_note.request.schemas import (
+    LearnerStatus,
+    LessonContextForGeneration,
+    ObjectiveLearnerState,
+)
+from calm.revision_note.schemas import PostClassReviewPack
+from calm.revision_note.validation.schemas import (
+    ValidationResult,
+)
 from calm.specification.types import ArtefactReviewStatus, ArtefactScope
 from condition_leakage_support import (
     PLAN_ONLY,
@@ -36,34 +57,13 @@ from app.domains.artefact_revision.application.review_pack_executor import (
     ReviewPackRevisionExecutor,
 )
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
-    review_pack_manifest_to_sections,
-    sections_to_review_pack_manifest,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
-    LearnerStatus,
-    LessonContextForGeneration,
-    ObjectiveLearnerState,
-)
 from app.domains.artefacts.types.post_class_review_pack.application.revision.revised_pack_checks import (  # noqa: E501
     CheckedPack,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.validation.schemas import (
-    ValidationResult,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    ReviewPackBlock,
-    ReviewPackPracticeItem,
-    ReviewPackSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.revise_review_pack import (  # noqa: E501
-    ReviewPackRevisionResult,
 )
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
     build_base_review_pack_generator,
     build_review_pack_personaliser,
 )
-from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 

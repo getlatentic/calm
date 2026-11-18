@@ -18,15 +18,15 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
+from calm.revision_note.domain.types import (
+    StudentPackGenerationStatus,
+)
 from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 from app.db.coltypes import UUID
 from app.db.enums import status_enum
-from app.domains.artefacts.types.post_class_review_pack.domain.types import (
-    StudentPackGenerationStatus,
-)
 from app.shared.time import utc_now
 
 

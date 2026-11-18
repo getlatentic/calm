@@ -13,9 +13,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prepared_call import (
+from calm.revision_note.dspy.prepared_call import (
     PreparedCall,
 )
+
 from scripts.prompt_snapshots.rendered import field_blocks, json_value
 
 EVIDENCE_FIELDS = ("source_evidence", "lesson_content")

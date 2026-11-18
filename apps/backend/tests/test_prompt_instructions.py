@@ -14,29 +14,29 @@ from __future__ import annotations
 
 import dspy
 import pytest
-from condition_plan_inputs import build_request, example_plan
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
-    ObjectiveLearnerState,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+from calm.revision_note.domain.section.schemas import (
     ReviewPackSection,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.personalise_section import (  # noqa: E501
+from calm.revision_note.dspy.contracts.personalise_section import (  # noqa: E501
     SectionPersonalisation,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.repair_section import (  # noqa: E501
+from calm.revision_note.dspy.contracts.repair_section import (  # noqa: E501
     RepairSection,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
+from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
     WriteSection,
     signature_for,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
+from calm.revision_note.dspy.prompt_projection import (  # noqa: E501
     personalise_inputs,
     repair_inputs,
     shared_inputs,
 )
+from calm.revision_note.request.schemas import (
+    ObjectiveLearnerState,
+)
+from condition_plan_inputs import build_request, example_plan
+
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 

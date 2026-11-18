@@ -6,10 +6,10 @@ import asyncio
 
 import dspy
 from calm.lesson_plan.session_plan_view import LessonPlanObjectiveView
+from calm.specification.shipped.seed import seed_specification
 from calm.specification.specification import ArtefactSpec
 from calm.specification.types import ArtefactScope, ArtefactType
 
-from app.domains.artefacts.specifications.seed import seed_specification
 from app.domains.assessments.application.diagnostic_generator import (
     DiagnosticMCQItem,
     GenerateDiagnosticItemsSignature,

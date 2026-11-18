@@ -38,7 +38,7 @@ from app.domains.content_engine.infrastructure.harness.opencode_server import Mo
 from app.domains.content_engine.infrastructure.harness.relay import relayed
 from app.domains.content_engine.infrastructure.tools import WRITER_TOOLS, Source, mounted
 from app.domains.content_engine.mcp.caller import as_the_app
-from app.domains.generation_log.application.recorder import GenerationLog
+from tests.captured_log import captured_log
 from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over, writer_client
 from tests.external_server import external_server
 from tests.harness_script import (
@@ -58,14 +58,6 @@ OPENCODE_WRITER_PROMPT = as_named_by(WRITER_PROMPT, TOOL_PREFIX)
 OPENCODE_NATIVE_SKILLS_PROMPT = as_named_by(NATIVE_SKILLS_WRITER_PROMPT, TOOL_PREFIX)
 
 
-class CapturingLog(GenerationLog):
-    def __init__(self) -> None:
-        self.events: list[dict[str, Any]] = []
-
-    def _persist(self, **fields: Any) -> None:
-        self.events.append(fields)
-
-
 def _system(body: dict[str, Any]) -> str:
     return "\n".join(m["content"] for m in body["messages"] if m["role"] == "system")
 
@@ -73,7 +65,7 @@ def _system(body: dict[str, Any]) -> str:
 @pytest.mark.skipif(shutil.which("opencode") is None, reason="npm i -g opencode-ai@1.18.32")
 async def test_opencode_writes_and_checks_a_draft_through_the_engine(db: AsyncSession) -> None:
     await seed_lesson(db)
-    log = CapturingLog()
+    log, captured = captured_log()
     with stub_model(engine_script()) as (stub, base_url):
         model = Model("stub-model", base_url, "k")
         engine = Engine(
@@ -97,7 +89,7 @@ async def test_opencode_writes_and_checks_a_draft_through_the_engine(db: AsyncSe
     ]
     assert tool_replies(writes)[0].startswith("Error executing tool add_part")
     assert "examples: is required" in tool_replies(writes)[0]
-    assert [event["token_usage"]["input"] for event in log.events] == [120] * 6
+    assert [event["token_usage"]["input"] for event in captured.events] == [120] * 6
 
 
 async def test_the_relay_answers_only_its_token_and_offers_only_the_writers_tools(
@@ -164,7 +156,7 @@ async def test_native_skills_are_files_opencode_offers_and_loads_not_text_in_the
     db: AsyncSession,
 ) -> None:
     await seed_lesson(db, skills=("show-the-working",))
-    log = CapturingLog()
+    log, captured = captured_log()
     with stub_model(skill_first("show-the-working")) as (stub, base_url):
         model = Model("stub-model", base_url, "k")
         engine = Engine(
@@ -187,7 +179,9 @@ async def test_native_skills_are_files_opencode_offers_and_loads_not_text_in_the
     loaded = [text for text in tool_replies(writes) if "Work every example line by line" in text]
     assert loaded
     workspaces = [
-        event["request"]["workspace"] for event in log.events if "workspace" in event["request"]
+        event["request"]["workspace"]
+        for event in captured.events
+        if "workspace" in event["request"]
     ]
     assert workspaces
     assert set(workspaces[0]["skills"]) == {"show-the-working"}

@@ -4,6 +4,19 @@ from __future__ import annotations
 
 from calm.json_types import JsonObject
 from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.revision_note.domain.section.schemas import (
+    ReviewPackSection,
+)
+from calm.revision_note.manifest_adapter import (
+    sections_to_review_pack_manifest,
+)
+from calm.revision_note.request.schemas import (
+    LessonContextForGeneration,
+)
+from calm.revision_note.request.sources import (
+    LessonSources,
+)
+from calm.specification.shipped.seed import seed_specification
 from calm.specification.specification import ContentSpecification
 from calm.specification.types import (
     ArtefactReviewStatus,
@@ -15,26 +28,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.application.specifications import ContentSpecifications
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.specifications.seed import seed_specification
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.artefacts.types.post_class_review_pack.application.grounding import (
     ApprovedLessonNotes,
     Grounding,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
-    sections_to_review_pack_manifest,
-)
 from app.domains.artefacts.types.post_class_review_pack.application.request.lesson_sources import (
     resolve_lesson_sources,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
-    LessonContextForGeneration,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
-    LessonSources,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    ReviewPackSection,
 )
 from app.domains.expert_content.application.excerpt_resolver import SqlAlchemyExcerpts
 from app.shared.ids import PublicIdPrefix, new_public_id

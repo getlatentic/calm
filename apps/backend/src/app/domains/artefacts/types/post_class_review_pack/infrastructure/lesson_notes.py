@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
+from calm.lesson_note.domain.note import LessonNote
 from calm.specification.types import ArtefactReviewStatus, ArtefactType
 from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.lesson_note.domain.note import LessonNote
 from app.domains.artefacts.types.post_class_review_pack.application.grounding import (
     ApprovedLessonNote,
 )

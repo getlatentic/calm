@@ -8,18 +8,18 @@ from __future__ import annotations
 
 import logging
 
+from calm.revision_note.domain.pipeline import (
+    pipeline_that_wrote,
+)
+from calm.revision_note.domain.types import (
+    StudentPackGenerationStatus,
+)
+from calm.revision_note.errors import (
+    StudentPackGenerationError,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import AsyncSessionLocal
-from app.domains.artefacts.types.post_class_review_pack.application.errors import (
-    StudentPackGenerationError,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
-    pipeline_that_wrote,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.types import (
-    StudentPackGenerationStatus,
-)
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pack import (
     the_lessons_approved_class_pack,
 )

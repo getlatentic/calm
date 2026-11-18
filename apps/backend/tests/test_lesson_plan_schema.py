@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 from calm.json_types import JsonObject
+from calm.lesson_plan.session_plan import StepActivity
 from pydantic import ValidationError
 
 from app.domains.artefacts.types.lesson_plan.domain.schema import schema_issues
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import StepActivity
 from app.domains.artefacts.types.lesson_plan.drafting.validation import validate_session_plan
 from tests.fetched_data import skip_module_without_fetched_inputs
 
@@ -81,14 +81,14 @@ def test_a_stored_plan_is_read_as_kept_though_a_new_one_must_carry_every_block()
     import json
 
     import pytest
+    from calm.lesson_plan.session_plan import (
+        READING_A_STORED_PLAN,
+        SessionPlan,
+    )
     from pydantic import ValidationError
 
     from app.domains.artefacts.types.lesson_plan.application.service import (
         normalize_session_plan_payload,
-    )
-    from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
-        READING_A_STORED_PLAN,
-        SessionPlan,
     )
     from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
     from experiments.study_import.dataset import LESSON_NOTE_FIELDS

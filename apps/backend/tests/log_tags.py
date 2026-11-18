@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from app.domains.generation_log.application.recorder import current_tags
+from calm.generation_log import current_tags
 
 
 def active_log_tags() -> dict[str, Any]:

@@ -6,11 +6,10 @@ from datetime import datetime
 from typing import Protocol
 
 from calm.json_types import JsonObject
+from calm.lesson_note.domain.note import LessonNote
 from calm.lesson_plan.session_plan_view import SessionPlanView
 from calm.specification.types import ArtefactReviewStatus
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.artefacts.lesson_note.domain.note import LessonNote
 
 
 class StoredLessonNote(Protocol):

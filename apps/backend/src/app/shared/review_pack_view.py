@@ -1,10 +1,10 @@
-from app.domains.artefacts.types.post_class_review_pack.schemas import (
+from calm.revision_note.schemas import (
     PostClassReviewPack as ReviewPackManifestView,
 )
-from app.domains.artefacts.types.post_class_review_pack.schemas import (
+from calm.revision_note.schemas import (
     ReviewPackBlock as ReviewPackBlockView,
 )
-from app.domains.artefacts.types.post_class_review_pack.schemas import (
+from calm.revision_note.schemas import (
     ReviewPackStep as ReviewPackStepView,
 )
 

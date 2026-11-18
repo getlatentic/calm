@@ -27,27 +27,27 @@ from pathlib import Path
 from typing import Any
 
 from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.revision_note.dspy.critique_sections import (  # noqa: E501
+    CritiqueSections,
+)
+from calm.revision_note.dspy.repair_section import (
+    RepairGeneratedSection,
+)
+from calm.revision_note.generate_base import (
+    GenerateBaseReviewPack,
+)
+from calm.revision_note.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from calm.revision_note.request.sources import (
+    LessonSources,
+)
+from calm.revision_note.revision.finalise_pack import (
+    FinaliseReviewPack,
+)
 from dotenv import load_dotenv
 from dspy.utils.exceptions import AdapterParseError
 
-from app.domains.artefacts.types.post_class_review_pack.application.generate_base import (
-    GenerateBaseReviewPack,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
-    BaseReviewPackRequestBuilder,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
-    LessonSources,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.revision.finalise_pack import (
-    FinaliseReviewPack,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.critique_sections import (  # noqa: E501
-    CritiqueSections,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.repair_section import (
-    RepairGeneratedSection,
-)
 from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
 from app.infra.dspy_lm import build_dspy_lm, set_sampling_override
 from experiments.h1_condition_eval.generator_arms import GENERATOR_ARMS, harness_for

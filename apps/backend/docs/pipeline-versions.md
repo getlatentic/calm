@@ -45,4 +45,4 @@ its material. The records are in `tests/snapshots/prompts/evaluated/`.
 - Part 2's run wrote no fingerprint. Its record depends on the commit and the time of the run.
 - Identical prompts do not give identical material. The decoding settings changed after the study, and the model is not deterministic.
 
-`src/app/domains/artefacts/types/post_class_review_pack/domain/pipeline.py` defines the versions.
+`packages/calm-core/src/calm/revision_note/domain/pipeline.py` defines the versions.

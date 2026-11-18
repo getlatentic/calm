@@ -20,14 +20,14 @@ import json
 from pathlib import Path
 
 import pytest
+from calm.lesson_plan.note_figures import figures_in_text
 from calm.lesson_plan.session_plan_view import SessionPlanStepView, SessionPlanView
+from calm.revision_note.request.units import (
+    SectionGenerationUnitProjector,
+)
 from lxml import etree
 
 from app.domains.artefacts.types.lesson_plan.domain.lesson_document import GRAMMAR_PATH
-from app.domains.artefacts.types.lesson_plan.drafting.domain.note_figures import figures_in_text
-from app.domains.artefacts.types.post_class_review_pack.application.request.units import (
-    SectionGenerationUnitProjector,
-)
 from experiments.h1_condition_eval import lesson_selections as select
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.lesson_delivery import conditions_reaching, measure
@@ -428,15 +428,16 @@ def test_freezing_from_the_documents_feeds_every_condition_the_same_request():
     condition: what the runner feeds is the plan with ``clean_plan`` applied, and that
     request is identical either way, for six lessons across C0-C3.
     """
-    from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (  # noqa: E501
-        BaseReviewPackRequestBuilder,
-    )
-    from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
-        LessonSources,
-    )
-    from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
+    from calm.revision_note.dspy.prompt_projection import (  # noqa: E501
         prompt_evidence,
     )
+    from calm.revision_note.request.base.builder import (  # noqa: E501
+        BaseReviewPackRequestBuilder,
+    )
+    from calm.revision_note.request.sources import (
+        LessonSources,
+    )
+
     from app.domains.experiments.domain.types import Hypothesis
     from app.domains.experiments.review_pack_study.conditions.profiles import (
         h1_main_condition_codes,
@@ -584,12 +585,13 @@ def test_a_declared_role_matches_what_its_region_holds(corpus, lesson):
 
 
 def _unit_for(lesson_id: str, step_id: str, code, figures="source"):
-    from app.domains.artefacts.types.post_class_review_pack.application.request.evidence import (
+    from calm.revision_note.request.evidence import (
         SourceEvidenceProjector,
     )
-    from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    from calm.revision_note.request.schemas import (
         SectionGenerationUnit,
     )
+
     from app.domains.experiments.domain.types import Hypothesis
     from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 
@@ -609,9 +611,10 @@ def test_a_region_is_addressable_by_name_not_by_line():
     A line number over a markdown blob moves the moment anyone edits a word above it.
     A region id does not, which is the whole reason the note has declared parts.
     """
-    from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tools import (
+    from calm.revision_note.dspy.tools import (
         source_reading,
     )
+
     from app.domains.experiments.domain.types import ConditionCode
 
     listed, read = source_reading.reading_tools(
@@ -626,9 +629,10 @@ def test_a_region_is_addressable_by_name_not_by_line():
 
 def test_a_plan_that_declares_no_regions_still_reads_by_line():
     """Every plan the app drafts today. The change has to be invisible to them."""
-    from app.domains.artefacts.types.post_class_review_pack.application.request.evidence import (
+    from calm.revision_note.request.evidence import (
         SourceEvidenceProjector,
     )
+
     from app.domains.experiments.domain.types import ConditionCode, Hypothesis
     from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 

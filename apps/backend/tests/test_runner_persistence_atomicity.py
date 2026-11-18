@@ -22,32 +22,32 @@ from typing import Any
 
 import pytest
 from calm.lesson_plan.session_plan_view import SessionPlanView
-from sqlalchemy import func, select, text
-from sqlalchemy.exc import IntegrityError
-
-from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.types.post_class_review_pack.application.request.artefact import (
+from calm.revision_note.domain.generated_review_pack import (
+    GeneratedReviewPack,
+)
+from calm.revision_note.domain.prompt_provenance import (
+    PromptProvenance,
+)
+from calm.revision_note.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackSection,
+)
+from calm.revision_note.request.artefact import (
     revision_pack_spec,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+from calm.revision_note.request.schemas import (
     BaseReviewPackRequest,
     GenerationPolicyContext,
     LessonContextForGeneration,
     SectionGenerationUnit,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+from calm.revision_note.request.sources import (
     LessonSources,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_pack import (
-    GeneratedReviewPack,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.prompt_provenance import (
-    PromptProvenance,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    ReviewPackBlock,
-    ReviewPackSection,
-)
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import IntegrityError
+
+from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.condition_run_artefact import (  # noqa: E501  # noqa: E501
     SqlAlchemyReviewPackArtefactWriter,
 )
