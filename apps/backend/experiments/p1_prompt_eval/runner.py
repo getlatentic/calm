@@ -47,6 +47,7 @@ from calm.revision_note.request.sources import (
 from calm.revision_note.revision.finalise_pack import (
     FinaliseReviewPack,
 )
+from calm_dspy.models.lm import build_dspy_lm
 from calm_dspy.revision_note.contracts.personalise_section import (  # noqa: E501
     SectionPersonalisation,
 )
@@ -66,7 +67,6 @@ from calm_dspy.revision_note.repair_section import (
 import app.db.metadata  # noqa: F401  (DSPy generation imports pull ORM models)
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
-from app.infra.dspy_lm import build_dspy_lm
 from app.shared.experiment_enums import Hypothesis
 from experiments.p1_prompt_eval.dataset import EVAL_SET_PATH
 from experiments.run_folders import add_run_arguments, open_run

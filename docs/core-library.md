@@ -74,7 +74,7 @@ The core declares an interface for each thing it cannot do alone. None takes a d
 
 | Interface | Does | Core default | App implementation |
 |---|---|---|---|
-| `LanguageModel` | the model each module calls; passed in, never read from global settings | a `dspy.LM` from a model id and key | the role map in `infra/llm_models.py` |
+| `LanguageModel` | the model each module calls; passed in, never read from global settings | a `dspy.LM` from a model id and key | the role map in `calm_dspy/models/records.py` |
 | `Sources` | textbook excerpts and figures for an objective | read from a folder of files | `expert_content` tables |
 | `Drawings` | render a TikZ figure | local TeX | the `figures` table and cache |
 | `Drafts` | keep a draft while it is written | in memory | `content_drafts` |
@@ -131,7 +131,10 @@ Each step is its own pull request. The app stays green after each one.
    - Done: command and files. `calm.sources` reads a textbook from JSON Lines and answers the passage a plan cites; the revision note's pipeline is composed in `calm_dspy.revision_note.programs`; `calm plan` and `calm materials` run a lesson from files; `calm-materials check` runs a draft's checks. A test runs one lesson from files through both commands on a recording of a real model.
    - Done: `calm notes`. `calm.learners.answers` grades a class test's answers against its items, `calm.learners.scoring` scores them by objective, and `learner_inputs_from` turns the learner state into what the personaliser reads; the app keeps only the database reads around them. `calm notes` writes each learner's revision note, grounded as the class note was. The end-to-end test runs both learners of the fixture.
 5. Done. `calm-dspy` holds the DSPy programs (lesson plan, lesson note, revision note and the learner's note), the agent loop, the DSPy log recorder and the plugin drafter, and adds `calm plan`, `calm materials`, `calm notes` and `calm draft` to the core's `calm` through the `calm.commands` entry point group. `calm-core` depends on no model framework; its import contract forbids `dspy`, `litellm` and `calm_dspy`. DSPy-free modules that sat in `dspy` packages stay in the core: `calm.lesson_plan.planning`, `calm.lesson_plan.generated`, `calm.revision_note.tools`, `calm.revision_note.tracing` and `calm.revision_note.contracts`.
-6. `calm-study`. Move the study design and the harness out of `app.domains.experiments`, `app.domains.evaluation` and `apps/backend/experiments`, reading the dataset files. A test reruns one lesson per hypothesis from those files with a scripted model.
+6. `calm-study`, in three pull requests.
+   - Done: model setup. `calm_dspy.models` holds the model records (how each model is called and what it cannot be sent), its hosts and keys, the role map, and `lm_for(model)`, which builds an LM with those applied; the app, its jobs, the harnesses and the `calm` commands all build their models there. `calm plan --model deepseek-v4-flash` calls DeepSeek's own endpoint with its quirks applied.
+   - The study design, the rater worksheets and the H1 and H2 harnesses become `calm-study`.
+   - A test reruns one lesson per hypothesis from files on a recorded model.
 7. The engine. Move the agent loop that fills a draft part by part, with its tools, behind `Drafts` (in memory in the core) and `Sources`. The catalogue and auth stay in the app.
 8. `@calm/react`. Move the renderers (rich text, figures, lesson note, slides, class test, revision note, section compare, the alignment thread) into `packages/calm-react`.
 9. Product. Workspaces, invites, setup and plugins per workspace are built in the app, on the core.

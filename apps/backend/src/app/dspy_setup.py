@@ -12,10 +12,10 @@ from calm_dspy.lesson_plan.generation.status import (
     DspyStatusMessageProvider,
 )
 from calm_dspy.log_recorder import GenerationLogRecorder
+from calm_dspy.models.lm import build_dspy_lm
 
 from app.config import CONFIG
 from app.domains.generation_log.infrastructure.event_sink import database_generation_log
-from app.infra.dspy_lm import build_dspy_lm
 
 _STATUS_LOGGER = "calm_dspy.lesson_plan.generation.status"
 

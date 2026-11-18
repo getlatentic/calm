@@ -38,6 +38,7 @@ from pathlib import Path
 from statistics import mean, pstdev
 
 import dspy
+from calm_dspy.models.lm import active_model_name
 
 import app.db.metadata  # noqa: F401  (register ORM models for standalone use)
 from app.db.session import AsyncSessionLocal
@@ -47,7 +48,6 @@ from app.domains.artefacts.types.lesson_plan.application.service import (
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     build_session_context,
 )
-from app.infra.dspy_lm import active_model_name
 from experiments.working_records import working_input
 
 from .backends import build_scored_service

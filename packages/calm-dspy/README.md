@@ -16,7 +16,7 @@ calm notes plan.json materials/ --class-test class-test.json --answers answers.c
   --textbook textbook.jsonl --model openai/gpt-4o-mini --out notes/
 ```
 
-`tests/lesson/` holds one lesson's input files.
+`--model` takes a LiteLLM id, or a model `calm_dspy.models.records` knows, such as `deepseek-v4-flash` or `gpt-oss-120b`, which is then called through its own endpoint with its quirks applied; its key is read from the variable its host names (`DEEPSEEK_API_KEY`, `BEDROCK_MANTLE_API_KEY`). `tests/lesson/` holds one lesson's input files.
 
 - `calm materials` writes `lesson-note.json`, then `revision-note.json` grounded in it (`--expert textbook` grounds it in the textbook alone). `--log calls.jsonl` writes every model call.
 - `calm notes` grades each learner's answers against the class test, scores them by objective into the learner's state, and adapts the class revision note to it: `notes/<learner>.json`, with the learner's band per objective. `class-test.json` lists each item's objective, stem, options, correct option and the misconception each wrong option shows; `answers.csv` has the columns `student_id`, `item_id` and `selected_option`.

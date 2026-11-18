@@ -10,6 +10,7 @@ from __future__ import annotations
 from calm_dspy.lesson_note.write_note_step import (
     DSPyLessonNoteReviser,
 )
+from calm_dspy.models.lm import build_dspy_lm
 
 from app.domains.artefact_revision.application.diagnostic_executor import (
     DiagnosticRevisionExecutor,
@@ -27,7 +28,6 @@ from app.domains.artefacts.core.infrastructure.specifications import (
     SqlAlchemyContentSpecifications,
 )
 from app.domains.artefacts.lesson_note.infrastructure.repository import SqlAlchemyLessonNotes
-from app.infra.dspy_lm import build_dspy_lm
 
 
 def build_artefact_revision_service(

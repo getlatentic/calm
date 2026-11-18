@@ -23,10 +23,10 @@ from typing import cast
 
 import dspy
 from calm.json_types import JsonObject
+from calm_dspy.models.lm import active_model_name
 
 import app.db.metadata  # noqa: F401
 from app.db.session import AsyncSessionLocal
-from app.infra.dspy_lm import active_model_name
 from experiments.sequencing_bakeoff.judge import judge_step
 from experiments.sequencing_bakeoff.manifest import Asset, build_manifest
 from experiments.sequencing_bakeoff.metrics import score_variant
