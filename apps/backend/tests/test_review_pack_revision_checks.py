@@ -12,6 +12,32 @@ from collections.abc import Callable
 
 import pytest
 from calm.json_types import JsonObject
+from calm.revision_note.domain.generation_policy import (
+    ValidationCheck,
+)
+from calm.revision_note.domain.pipeline import ReviewPackPipeline
+from calm.revision_note.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackPracticeItem,
+    ReviewPackSection,
+)
+from calm.revision_note.dspy.revise_review_pack import (  # noqa: E501
+    ReviewPackRevisionResult,
+)
+from calm.revision_note.manifest_adapter import (
+    sections_to_review_pack_manifest,
+)
+from calm.revision_note.request.schemas import (
+    LessonContextForGeneration,
+    ReviewPackRequest,
+    SectionGenerationUnit,
+)
+from calm.revision_note.revision.finalise_pack import (
+    FinaliseReviewPack,
+)
+from calm.revision_note.validation.schemas import (
+    CheckResult,
+)
 from calm.specification.types import ArtefactReviewStatus, ArtefactScope
 from condition_leakage_support import SilentCritic
 from sqlalchemy import text
@@ -29,35 +55,9 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
     LessonPlan,
     PlanVersion,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
-    sections_to_review_pack_manifest,
-)
 from app.domains.artefacts.types.post_class_review_pack.application.pack_inputs import PackInputs
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
-    LessonContextForGeneration,
-    ReviewPackRequest,
-    SectionGenerationUnit,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.revision.finalise_pack import (
-    FinaliseReviewPack,
-)
 from app.domains.artefacts.types.post_class_review_pack.application.revision.revised_pack_checks import (  # noqa: E501
     RevisedPackChecks,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.validation.schemas import (
-    CheckResult,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
-    ValidationCheck,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import ReviewPackPipeline
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    ReviewPackBlock,
-    ReviewPackPracticeItem,
-    ReviewPackSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.revise_review_pack import (  # noqa: E501
-    ReviewPackRevisionResult,
 )
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
     class_note_requests,

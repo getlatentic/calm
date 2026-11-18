@@ -8,6 +8,9 @@ writes from the curriculum is also held to the lesson-plan spec's requirements.
 from __future__ import annotations
 
 from calm.json_types import JsonObject
+from calm.lesson_plan.normalizers import (
+    normalize_session_plan_payload,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.application.errors import PlanValidationError
@@ -19,9 +22,6 @@ from app.domains.artefacts.types.lesson_plan.deps import lesson_plan_service
 from app.domains.artefacts.types.lesson_plan.domain.plan_sections import (
     carry_figures,
     split_plan,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.domain.normalizers import (
-    normalize_session_plan_payload,
 )
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     build_session_context,

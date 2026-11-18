@@ -147,10 +147,10 @@ Detail: [revision-note-generation.md](revision-note-generation.md), [architectur
 | Term | Meaning | Code mapping |
 | --- | --- | --- |
 | **ConditionProfile** | The frozen config that defines a condition. DSPy holds no condition logic. | `experiments/review_pack_study/conditions/policies.py`, `profiles.py` |
-| **Generation policy** | The product half of a profile: context, retrieval, validation, personalisation, execution. | `ReviewPackGenerationPolicy` in `post_class_review_pack/domain/generation_policy.py` |
+| **Generation policy** | The product half of a profile: context, retrieval, validation, personalisation, execution. | `ReviewPackGenerationPolicy` in `calm/revision_note/domain/generation_policy.py` |
 | **Request builder** | Turns the lesson plan, the policy and the learner state into the request the DSPy modules read. | `BaseReviewPackRequestBuilder`, `PersonalisedReviewPackRequestBuilder` |
 | **Validator** | The checks after generation, then repair. Structural checks: objective coverage, scope compliance, source references present and valid, objective preservation, checkable practice, explanation present, no added objectives. Prose checks by an LLM critic: content grounding, internal consistency, learner-facing register. | `ReviewPackStructuralValidator`, `SectionCritic`, `ValidationCheck` |
-| **Generation pipeline** | The dated version of the generation code that wrote a note. | `post_class_review_pack/domain/pipeline.py` |
+| **Generation pipeline** | The dated version of the generation code that wrote a note. | `calm/revision_note/domain/pipeline.py` |
 | **GEPA** | A DSPy prompt optimiser. Its checkpoint drives the DSPy lesson-plan program. The content engine does not read it. It is separate from the C0–C4 ablation. | `lesson_plan/drafting/infrastructure/dspy/optimized/whole_lesson_gepa_nolinkage.json` |
 
 `Policy` has two senses:

@@ -3,33 +3,33 @@
 from dataclasses import FrozenInstanceError
 
 import pytest
-
-from app.domains.artefacts.types.post_class_review_pack.application.prompt_provenance import (
+from calm.revision_note.dspy.contracts.repair_section import (  # noqa: E501
+    RepairSection,
+)
+from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
+    WriteSection,
+)
+from calm.revision_note.dspy.prompt_fingerprint import (  # noqa: E501
+    fingerprint_signature,
+)
+from calm.revision_note.prompt_provenance import (
     PromptTrace,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.policy import (
+from calm.revision_note.request.policy import (
     build_generation_policy,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.revision.decisions import (
+from calm.revision_note.revision.decisions import (
     evaluate_revision,
     select_repair_strategy,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.validation.outcome import (
+from calm.revision_note.validation.outcome import (
     evaluate_validation,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.validation.schemas import (
+from calm.revision_note.validation.schemas import (
     CheckResult,
     ValidationResult,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.repair_section import (  # noqa: E501
-    RepairSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
-    WriteSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_fingerprint import (  # noqa: E501
-    fingerprint_signature,
-)
+
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 

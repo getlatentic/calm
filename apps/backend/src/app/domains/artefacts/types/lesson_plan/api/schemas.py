@@ -3,10 +3,10 @@ from __future__ import annotations
 from typing import Literal
 
 from calm.json_types import JsonObject
+from calm.lesson_plan.session_plan import SessionPlan
 from calm.specification.types import ArtefactType
 from pydantic import BaseModel, Field, model_validator
 
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import SessionPlan
 from app.shared.schema_base import StrictRequest, UtcDatetime
 
 

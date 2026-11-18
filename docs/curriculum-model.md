@@ -84,4 +84,4 @@ A lesson delivery joins a teacher workspace, a lesson period and the plan versio
 | Curriculum models | `apps/backend/src/app/domains/curriculum/models/` |
 | Teaching schedule models | `apps/backend/src/app/domains/teaching/models/syllabus.py` |
 | Subject offerings | `apps/backend/src/app/domains/school/models/subject_offerings.py` |
-| Plan objective schema | `apps/backend/src/app/domains/artefacts/types/lesson_plan/drafting/schemas/session_plan.py` |
+| Plan objective schema | `packages/calm-core/src/calm/lesson_plan/session_plan.py` |

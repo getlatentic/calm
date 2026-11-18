@@ -14,16 +14,16 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from calm.json_types import JsonObject, JsonValue
-from pydantic import ValidationError
-
-from app.domains.artefacts.types.lesson_plan.application.errors import PlanValidationError
-from app.domains.artefacts.types.lesson_plan.drafting.domain.normalizers import (
+from calm.lesson_plan.normalizers import (
     normalize_session_plan_payload,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
+from calm.lesson_plan.session_plan import (
     READING_A_STORED_PLAN,
     SessionPlan,
 )
+from pydantic import ValidationError
+
+from app.domains.artefacts.types.lesson_plan.application.errors import PlanValidationError
 
 
 class SavedPlan(Protocol):

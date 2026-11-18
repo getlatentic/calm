@@ -25,7 +25,6 @@ EXEMPTION_CEILINGS = {
     "leaf/reference domains import no peer domain": 0,
     "api transport does not directly import peer-domain code": 0,
     "post-class review-pack does not import experiments": 0,
-    "generation reads condition profiles, never condition labels": 0,
     "application does not import infrastructure directly": 111,
     "application does not import api transport": 11,
 }

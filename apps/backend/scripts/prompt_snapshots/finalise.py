@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import asyncio
 
-from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
+from calm.revision_note.domain.pipeline import ReviewPackPipeline
+from calm.revision_note.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import ReviewPackPipeline
+
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
     section_collaborators,
 )

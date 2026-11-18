@@ -21,23 +21,23 @@ from pathlib import Path
 from typing import Any
 
 from calm.lesson_plan.session_plan_view import SessionPlanView
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
+from calm.revision_note.dspy.compose_section import (
+    ComposeSection,
+)
+from calm.revision_note.dspy.generate_section import (  # noqa: E501
+    GenerateSection,
+)
+from calm.revision_note.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+from calm.revision_note.request.schemas import (
     ReviewPackRequest,
     SectionGenerationUnit,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+from calm.revision_note.request.sources import (
     LessonSources,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.compose_section import (
-    ComposeSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.generate_section import (  # noqa: E501
-    GenerateSection,
-)
+
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from experiments.h1_condition_eval.config import RUNS_DIR

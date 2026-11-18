@@ -14,22 +14,22 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import dspy
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
-    BaseReviewPackRequestBuilder,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.personalised.builder import (  # noqa: E501
-    PersonalisedReviewPackRequestBuilder,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.generate_section import (  # noqa: E501
+from calm.revision_note.dspy.generate_section import (  # noqa: E501
     GenerateSection,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.personalise_section import (  # noqa: E501
+from calm.revision_note.dspy.personalise_section import (  # noqa: E501
     PersonaliseSection,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prepared_call import (
+from calm.revision_note.dspy.prepared_call import (
     PreparedCall,
 )
+from calm.revision_note.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from calm.revision_note.request.personalised.builder import (  # noqa: E501
+    PersonalisedReviewPackRequestBuilder,
+)
+
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from scripts.prompt_snapshots import fixture

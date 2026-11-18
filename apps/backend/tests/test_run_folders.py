@@ -46,7 +46,7 @@ def test_resuming_carries_on_in_the_named_run_and_only_one_that_exists(tmp_path)
 
 
 def test_a_resumed_run_keeps_the_traces_it_already_took(tmp_path) -> None:
-    from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy import tracing
+    from calm.revision_note.dspy import tracing
 
     traces = tmp_path / "traces.jsonl"
     traces.write_text('{"earlier": true}\n', encoding="utf-8")

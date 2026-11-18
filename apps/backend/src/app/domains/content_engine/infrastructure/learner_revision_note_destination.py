@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from calm.drafts.draft import Draft, DraftError
 from calm.json_types import JsonObject
+from calm.revision_note.adaptation_limits import (
+    adaptation_faults,
+)
 from calm.specification.specification import ContentSpecification
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.types.post_class_review_pack.application.adaptation_limits import (
-    adaptation_faults,
-)
 from app.domains.artefacts.types.post_class_review_pack.application.engine_learner_pack import (
     EngineLearnerPack,
     EngineLearnerPackError,

@@ -12,15 +12,14 @@ from typing import Any, Protocol, cast
 
 from calm.json_types import JsonObject
 from calm.lesson_plan.session_plan_view import SessionPlanView
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.lesson_note_input import (  # noqa: E501
+from calm.revision_note.domain.expert_sources import ExpertSources
+from calm.revision_note.request.lesson_note_input import (  # noqa: E501
     with_lesson_note,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+from calm.revision_note.request.sources import (
     LessonSources,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import ExpertSources
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @dataclass(frozen=True)

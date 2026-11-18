@@ -13,10 +13,11 @@ which region a line number falls in.
 
 from __future__ import annotations
 
-from app.domains.artefacts.types.post_class_review_pack.application.request.source_content import (
+from calm.revision_note.request.source_content import (
     question_as_asked,
     work_the_step_sets,
 )
+
 from experiments.h1_condition_eval.lesson_document import Lesson, Section, Step
 
 

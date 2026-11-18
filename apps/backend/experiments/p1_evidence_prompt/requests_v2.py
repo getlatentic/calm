@@ -10,16 +10,15 @@ from here.
 from __future__ import annotations
 
 import dspy
-from pydantic import BaseModel, ConfigDict, Field
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+from calm.revision_note.domain.section.schemas import (
+    ReviewPackSection,
+)
+from calm.revision_note.request.schemas import (
     GenerationPolicyContext,
     LessonContextForGeneration,
     SourceEvidenceItem,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    ReviewPackSection,
-)
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class AnswerEvidenceItem(BaseModel):

@@ -15,6 +15,9 @@ Independent committing sessions per "process" (see this package's conftest).
 from __future__ import annotations
 
 import pytest
+from calm.revision_note.domain.types import (
+    StudentPackGenerationStatus,
+)
 from calm.specification.types import ArtefactReviewStatus
 from sqlalchemy import text
 
@@ -28,9 +31,6 @@ from app.domains.artefacts.core.infrastructure.wiring import (
     build_lifecycle_manager,
 )
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
-from app.domains.artefacts.types.post_class_review_pack.domain.types import (
-    StudentPackGenerationStatus,
-)
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.models import (
     StudentPackGeneration,
 )

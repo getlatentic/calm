@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import pytest
+from calm.revision_note.domain.pipeline import CURRENT_PIPELINE
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import CURRENT_PIPELINE
 from app.domains.content.application.errors import ContentError
 from app.domains.content.domain.generators import GeneratorKind, GeneratorStatus, SchemaSource
 from app.domains.content.domain.types import BuiltIn, Level

@@ -5,20 +5,20 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from calm.learners.building import LearnerStateService
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.artefacts.types.post_class_review_pack.application.errors import (
+from calm.revision_note.errors import (
     StudentPackGenerationError,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.learner_state_input import (
+from calm.revision_note.learner_state_input import (
     to_session_signals,
     to_spec_objective_state,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+from calm.revision_note.request.schemas import (
     ObjectiveLearnerState,
     SessionSignals,
 )
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.learners.models import LearnerProfile
 

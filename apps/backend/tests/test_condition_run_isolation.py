@@ -30,25 +30,25 @@ from types import SimpleNamespace, TracebackType
 from typing import Any, cast
 
 import pytest
-from calm.specification.types import ArtefactScope
-
-from app.domains.artefacts.types.post_class_review_pack.application.generate_base import (
+from calm.revision_note.domain.section.assembly import (
+    normalise_section,
+)
+from calm.revision_note.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackSection,
+)
+from calm.revision_note.generate_base import (
     GenerateBaseReviewPack,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+from calm.revision_note.request.schemas import (
     ObjectiveLearnerState,
     PersonalisedReviewPackRequest,
     ReviewPackRequest,
     SectionGenerationUnit,
     SourceFigure,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.section.assembly import (
-    normalise_section,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    ReviewPackBlock,
-    ReviewPackSection,
-)
+from calm.specification.types import ArtefactScope
+
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.condition_run_artefact import (  # noqa: E501  # noqa: E501
     review_pack_manifest,
 )

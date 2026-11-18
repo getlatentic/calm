@@ -1,8 +1,6 @@
 """Experiment labels combined with product-owned review-pack generation policy."""
 
-from pydantic import BaseModel, ConfigDict, Field
-
-from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
+from calm.revision_note.domain.generation_policy import (
     ContextPolicy,
     GenerationExecutionPolicy,
     PersonalisationPolicy,
@@ -10,6 +8,8 @@ from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy
     ReviewPackGenerationPolicy,
     ValidationPolicy,
 )
+from pydantic import BaseModel, ConfigDict, Field
+
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 
 

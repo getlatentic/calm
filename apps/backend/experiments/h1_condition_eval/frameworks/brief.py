@@ -17,18 +17,18 @@ import json
 from typing import Any
 
 import dspy
-from pydantic import BaseModel
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+from calm.revision_note.dspy.compose_section import (  # noqa: E501
+    ComposeSection,
+)
+from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
+    ContractMode,
+)
+from calm.revision_note.request.schemas import (
     ReviewPackRequest,
     SectionGenerationUnit,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.compose_section import (  # noqa: E501
-    ComposeSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
-    ContractMode,
-)
+from pydantic import BaseModel
+
 from app.infra.dspy_lm import build_dspy_lm
 
 

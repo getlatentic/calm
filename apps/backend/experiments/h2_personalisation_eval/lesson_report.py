@@ -20,9 +20,10 @@ import json
 from html import escape
 from pathlib import Path
 
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
+from calm.revision_note.dspy.prompt_projection import (  # noqa: E501
     prompt_state,
 )
+
 from app.domains.evaluation.application.worksheet_html.renderer import html_to_pdf
 from experiments.h1_condition_eval.condition_trace.render import CSS, _section_html
 from experiments.h2_personalisation_eval.analysis import _cell, _load

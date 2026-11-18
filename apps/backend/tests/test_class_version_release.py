@@ -106,12 +106,13 @@ async def test_a_note_that_records_no_source_is_released_as_it_always_was(
 def test_a_learners_note_records_the_class_note_version_it_was_made_from() -> None:
     from types import SimpleNamespace
 
+    from calm.revision_note.domain.expert_sources import (
+        ExpertSources,
+    )
+
     from app.domains.artefacts.types.post_class_review_pack.application.grounding import Grounding
     from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (  # noqa: E501
         StudentPackGenerationService,
-    )
-    from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import (
-        ExpertSources,
     )
 
     service = StudentPackGenerationService(

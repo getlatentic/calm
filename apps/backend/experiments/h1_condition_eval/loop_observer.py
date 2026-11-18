@@ -22,9 +22,8 @@ import logging
 from collections import Counter
 from typing import Any
 
+from calm.dspy_agent_loop import COMPLETED
 from dspy.utils.callback import BaseCallback
-
-from app.infra.dspy_agent_loop import COMPLETED
 
 
 class LoopObserver(BaseCallback):

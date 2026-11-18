@@ -19,13 +19,12 @@ import logging
 from dataclasses import dataclass, field
 
 from calm.json_types import JsonObject
-
-from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs import (
+from calm.lesson_plan.generation_inputs import (
     LessonCurriculumContext,
     TextbookRecordPayload,
 )
+from calm.lesson_plan.session_plan import CandidateKC, LessonPlanObjective, StepEvidencePlan
 
-from ...schemas.session_plan import CandidateKC, LessonPlanObjective, StepEvidencePlan
 from .semantic_validation import SemanticPlanValidator
 
 _NULL_LOGGER = logging.getLogger("lesson_plan.semantic_score")

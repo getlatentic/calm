@@ -29,25 +29,25 @@ from pathlib import Path
 import dspy
 from calm.learners.state import LearnerState, SessionSurvey
 from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.revision_note.domain.section.schemas import (
+    ReviewPackSection,
+)
+from calm.revision_note.dspy.personalise_section import (  # noqa: E501
+    PersonaliseSection,
+)
+from calm.revision_note.learner_state_input import (
+    to_session_signals,
+    to_spec_objective_state,
+)
+from calm.revision_note.request.personalised.builder import (  # noqa: E501
+    PersonalisedReviewPackRequestBuilder,
+)
 from sqlalchemy import select
 
 import app.db.metadata  # noqa: F401  (register ORM models for standalone use)
 from app.db.session import AsyncSessionLocal
-from app.domains.artefacts.types.post_class_review_pack.application.learner_state_input import (
-    to_session_signals,
-    to_spec_objective_state,
-)
 from app.domains.artefacts.types.post_class_review_pack.application.request.lesson_sources import (
     resolve_lesson_sources,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.personalised.builder import (  # noqa: E501
-    PersonalisedReviewPackRequestBuilder,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    ReviewPackSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.personalise_section import (  # noqa: E501
-    PersonaliseSection,
 )
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.infrastructure.models import (

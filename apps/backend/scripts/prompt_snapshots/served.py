@@ -16,18 +16,18 @@ import asyncio
 from dataclasses import dataclass
 
 import dspy
-from calm.specification.specification import ContentSpecification
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
-    BaseReviewPackRequestBuilder,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
+from calm.revision_note.domain.pipeline import (
     CURRENT_PIPELINE,
     ReviewPackPipeline,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.compose_section import (  # noqa: E501
+from calm.revision_note.dspy.compose_section import (  # noqa: E501
     ComposeSection,
 )
+from calm.revision_note.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from calm.specification.specification import ContentSpecification
+
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
     section_collaborators,
 )

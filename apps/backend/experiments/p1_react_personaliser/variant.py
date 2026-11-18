@@ -10,21 +10,21 @@ request-scoped data.
 from __future__ import annotations
 
 import dspy
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+from calm.revision_note.domain.section.schemas import (
+    ReviewPackSection,
+)
+from calm.revision_note.dspy.contracts.personalise_section import (  # noqa: E501
+    SectionPersonalisation,
+)
+from calm.revision_note.dspy.personalise_section import (  # noqa: E501
+    PersonaliseSection,
+)
+from calm.revision_note.request.schemas import (
     ObjectiveLearnerState,
     PersonalisedReviewPackRequest,
     SectionGenerationUnit,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    ReviewPackSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.personalise_section import (  # noqa: E501
-    SectionPersonalisation,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.personalise_section import (  # noqa: E501
-    PersonaliseSection,
-)
+
 from app.infra.dspy_lm import build_dspy_lm
 
 # v2 ordering (2026-06-11): v1 led with source verification and the model's

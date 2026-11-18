@@ -10,28 +10,28 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from langchain_core.runnables import RunnableConfig
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+from calm.revision_note.domain.section.assembly import (
+    normalise_section,
+)
+from calm.revision_note.domain.section.schemas import (
+    ReviewPackSection,
+)
+from calm.revision_note.dspy.compose_section import (  # noqa: E501
+    COMPOSITION_MAX_ITERATIONS,
+)
+from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
+    ContractMode,
+)
+from calm.revision_note.dspy.tools.section_draft import (  # noqa: E501
+    SectionDraft,
+)
+from calm.revision_note.dspy.tracing import record
+from calm.revision_note.request.schemas import (
     ReviewPackRequest,
     SectionGenerationUnit,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.section.assembly import (
-    normalise_section,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    ReviewPackSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.compose_section import (  # noqa: E501
-    COMPOSITION_MAX_ITERATIONS,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
-    ContractMode,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tools.section_draft import (  # noqa: E501
-    SectionDraft,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tracing import record
+from langchain_core.runnables import RunnableConfig
+
 from experiments.h1_condition_eval.frameworks.brief import composed_brief
 
 SUBMITTED = "submit"

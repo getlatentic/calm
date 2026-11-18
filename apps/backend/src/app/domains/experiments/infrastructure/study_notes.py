@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+from calm.revision_note.domain.reading import for_reading
 from calm.specification.types import ArtefactType
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.infrastructure.wiring import build_artefact_service
-from app.domains.artefacts.types.post_class_review_pack.domain.reading import for_reading
 from app.domains.experiments.application.study_record import LessonNote
 
 

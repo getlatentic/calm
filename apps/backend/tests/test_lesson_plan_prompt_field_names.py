@@ -52,7 +52,7 @@ def test_aliased_models_round_trip_clean_for_lm_canonical_for_storage() -> None:
     either direction reintroduces the input/output vocabulary mismatch that made
     the model waste a turn "repairing" field names.
     """
-    from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
+    from calm.lesson_plan.session_plan import (
         PlanStep,
     )
 

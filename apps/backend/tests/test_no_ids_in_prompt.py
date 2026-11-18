@@ -12,28 +12,28 @@ import re
 
 import pytest
 from calm.lesson_plan.session_plan_view import SessionPlanView
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
-    BaseReviewPackRequestBuilder,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.evidence import (
-    EVIDENCE_LABEL,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
-    LessonSources,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.assembly import (
+from calm.revision_note.domain.section.assembly import (
     normalise_section,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+from calm.revision_note.domain.section.schemas import (
     ReviewPackBlock,
     ReviewPackSection,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
+from calm.revision_note.dspy.prompt_projection import (  # noqa: E501
     RECORD_KEYS,
     prompt_lesson,
     prompt_unit,
 )
+from calm.revision_note.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from calm.revision_note.request.evidence import (
+    EVIDENCE_LABEL,
+)
+from calm.revision_note.request.sources import (
+    LessonSources,
+)
+
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH

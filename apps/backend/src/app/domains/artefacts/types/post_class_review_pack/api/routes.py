@@ -33,6 +33,8 @@ if TYPE_CHECKING:
 # Read-only ownership query — lives with the lesson-plan models (PlanVersion /
 # LessonPlan) it joins; a sibling artefact type reusing it beats duplicating the
 # join. Gates the teacher pack-review gate to the class the teacher actually owns.
+from calm.revision_note.domain.reading import for_reading
+
 from app.domains.artefacts.core.infrastructure.wiring import build_lifecycle_manager
 from app.domains.artefacts.types.lesson_plan.application.ownership import (
     teacher_owned_plan_version_ids,
@@ -46,7 +48,6 @@ from app.domains.artefacts.types.post_class_review_pack.api.pack_access import (
 from app.domains.artefacts.types.post_class_review_pack.application.learner_names import (
     learner_names,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.reading import for_reading
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring import (
     build_review_pack_workflow,
     build_student_pack_service,

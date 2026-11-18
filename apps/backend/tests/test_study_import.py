@@ -5,15 +5,15 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from calm.revision_note.request.lesson_note_input import (  # noqa: E501
+    with_lesson_note,
+)
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.concluded_record import is_concluded
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
-from app.domains.artefacts.types.post_class_review_pack.application.request.lesson_note_input import (  # noqa: E501
-    with_lesson_note,
-)
 from app.domains.assessments.infrastructure.study_classwork import SqlAlchemyStudyClasswork
 from app.domains.assessments.models import StudyClassworkAnswer, StudyClassworkScript
 from app.domains.content.domain.types import BuiltIn

@@ -13,17 +13,17 @@ from typing import cast
 
 import pytest
 from calm.lesson_plan.session_plan_view import SessionPlanView
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
-    BaseReviewPackRequestBuilder,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
-    LessonSources,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_pack import (
+from calm.revision_note.domain.generated_review_pack import (
     GeneratedReviewPack,
 )
+from calm.revision_note.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from calm.revision_note.request.sources import (
+    LessonSources,
+)
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.condition_run_artefact import (  # noqa: E501  # noqa: E501
     SqlAlchemyReviewPackArtefactWriter,
 )

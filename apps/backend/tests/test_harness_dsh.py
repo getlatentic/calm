@@ -40,7 +40,7 @@ from app.domains.content_engine.infrastructure.harness.dsh_agent import DshModel
 from app.domains.content_engine.infrastructure.harness.workspace import SkillError
 from app.domains.content_engine.infrastructure.tools import Source, mounted
 from app.domains.content_engine.mcp.caller import as_the_app
-from app.domains.generation_log.application.recorder import GenerationLog
+from tests.captured_log import captured_log
 from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over
 from tests.external_server import external_server
 from tests.harness_script import SUMMARY, calls_first, engine_script, skill_first, tool_replies
@@ -50,14 +50,6 @@ pytestmark = [
     pytest.mark.asyncio,
     pytest.mark.skipif(shutil.which("dsh") is None, reason="npm i -g @deepseek-ai/dsh@0.1.5-rc.3"),
 ]
-
-
-class CapturingLog(GenerationLog):
-    def __init__(self) -> None:
-        self.events: list[dict[str, Any]] = []
-
-    def _persist(self, **fields: Any) -> None:
-        self.events.append(fields)
 
 
 def _system(body: dict[str, Any]) -> str:
@@ -70,7 +62,7 @@ def _tools(body: dict[str, Any]) -> list[str]:
 
 async def test_dsh_writes_and_checks_a_draft_through_the_engine(db: AsyncSession) -> None:
     await seed_lesson(db)
-    log = CapturingLog()
+    log, captured = captured_log()
     with stub_model(engine_script()) as (stub, base_url):
         model = DshModel("stub-model", base_url, "k")
         engine = Engine(
@@ -92,7 +84,7 @@ async def test_dsh_writes_and_checks_a_draft_through_the_engine(db: AsyncSession
     ]
     assert _tools(checks[0]) == ["mcp__answer__give_verdict"]
     assert "examples: is required" in tool_replies(writes)[0]
-    assert [event["token_usage"]["input_tokens"] for event in log.events] == [120] * 6
+    assert [event["token_usage"]["input_tokens"] for event in captured.events] == [120] * 6
 
 
 async def test_a_checker_that_never_answers_stops_rather_than_passing() -> None:
@@ -194,7 +186,7 @@ async def test_native_skills_are_files_dsh_offers_and_loads_not_text_in_the_brie
     db: AsyncSession,
 ) -> None:
     await seed_lesson(db, skills=("show-the-working",))
-    log = CapturingLog()
+    log, captured = captured_log()
     with stub_model(skill_first("show-the-working")) as (stub, base_url):
         model = DshModel("stub-model", base_url, "k")
         engine = Engine(
@@ -214,7 +206,9 @@ async def test_native_skills_are_files_dsh_offers_and_loads_not_text_in_the_brie
     loaded = [text for text in tool_replies(writes) if "Work every example line by line" in text]
     assert loaded
     workspaces = [
-        event["request"]["workspace"] for event in log.events if "workspace" in event["request"]
+        event["request"]["workspace"]
+        for event in captured.events
+        if "workspace" in event["request"]
     ]
     assert workspaces
     assert set(workspaces[0]["skills"]) == {"show-the-working"}

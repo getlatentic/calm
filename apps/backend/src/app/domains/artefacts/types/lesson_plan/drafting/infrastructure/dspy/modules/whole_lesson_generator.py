@@ -16,9 +16,8 @@ from pathlib import Path
 
 import dspy
 from calm.json_types import JsonObject
-
-from ....domain.generation_inputs import PreparedGenerationInputs
-from ....schemas.session_plan import (
+from calm.lesson_plan.generation_inputs import PreparedGenerationInputs
+from calm.lesson_plan.session_plan import (
     AssessmentItem,
     CandidateKC,
     GlobalStepSet,
@@ -26,6 +25,7 @@ from ....schemas.session_plan import (
     PlannerPlanStep,
     StepEvidencePlan,
 )
+
 from ..evidence_plan import summarize_evidence_bundle
 from ..signatures.whole_lesson_drafting import DraftWholeLessonPlanSignature
 from ..textbook_support import select_textbook_records

@@ -19,15 +19,15 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from calm.json_types import JsonObject
-
-from app.domains.artefacts.types.lesson_plan.drafting.domain.textbook import textbook_record_id
-from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.textbook_support import (
-    kc_support_inventory,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
+from calm.lesson_plan.session_plan import (
     CandidateKC,
     LessonPlanObjective,
     StepEvidencePlan,
+)
+from calm.lesson_plan.textbook import textbook_record_id
+
+from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.textbook_support import (
+    kc_support_inventory,
 )
 
 

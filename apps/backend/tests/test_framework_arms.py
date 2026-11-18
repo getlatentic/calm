@@ -11,23 +11,23 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.artefact import (
+from calm.revision_note.dspy.compose_section import (
+    ComposeSection,
+)
+from calm.revision_note.dspy.tools.section_draft import (  # noqa: E501
+    SectionDraft,
+)
+from calm.revision_note.request.artefact import (
     revision_pack_spec,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+from calm.revision_note.request.schemas import (
     BaseReviewPackRequest,
     GenerationPolicyContext,
     LessonContextForGeneration,
     SectionGenerationUnit,
     SourceEvidenceItem,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.compose_section import (
-    ComposeSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tools.section_draft import (  # noqa: E501
-    SectionDraft,
-)
+
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
 from app.infra.dspy_lm import build_dspy_lm, set_sampling_override

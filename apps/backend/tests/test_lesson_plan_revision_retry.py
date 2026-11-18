@@ -13,13 +13,13 @@ executor maps to a clean 422), never letting the raw error escape.
 from __future__ import annotations
 
 import pytest
+from calm.lesson_plan.session_plan import SessionPlan
 from pydantic import ValidationError
 
 from app.domains.artefacts.types.lesson_plan.drafting.application.revision import (
     LessonPlanReviser,
     LessonPlanRevisionError,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import SessionPlan
 
 
 def _a_validation_error() -> ValidationError:

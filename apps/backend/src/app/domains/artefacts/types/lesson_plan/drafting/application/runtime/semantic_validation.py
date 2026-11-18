@@ -4,19 +4,19 @@ import logging
 from typing import cast
 
 from calm.json_types import JsonObject
-
-from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.status import (
-    log_timestamp,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs import (
+from calm.lesson_plan.generation_inputs import (
     LessonCurriculumContext,
     TextbookRecordPayload,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
+from calm.lesson_plan.session_plan import (
     CandidateKC,
     LessonPlanObjective,
     StepEvidencePlan,
     activities_of,
+)
+
+from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.status import (
+    log_timestamp,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.validation.session_plan_rules import (
     MAX_LESSON_OBJECTIVES,

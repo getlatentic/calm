@@ -16,6 +16,9 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Protocol
 
 from calm.json_types import JsonObject
+from calm.revision_note.errors import (
+    MissingPackInputError,
+)
 from calm.specification.types import ArtefactReviewStatus, ArtefactScope
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,9 +26,6 @@ from app.domains.artefact_revision.application.errors import ArtefactRevisionErr
 from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
 from app.domains.artefact_revision.application.highlight import format_highlight
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.types.post_class_review_pack.application.errors import (
-    MissingPackInputError,
-)
 from app.shared.time import utc_now
 
 # Review-pack DSPy infrastructure is imported lazily inside the functions below:
@@ -33,17 +33,18 @@ from app.shared.time import utc_now
 # would initialize a language-model adapter during API composition. Deferring to
 # request time keeps module import side-effect free.
 if TYPE_CHECKING:
-    from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
-        LessonContextForGeneration,
-    )
-    from app.domains.artefacts.types.post_class_review_pack.application.revision.revised_pack_checks import (  # noqa: E501
-        CheckedPack,
-    )
-    from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    from calm.revision_note.domain.section.schemas import (
         ReviewPackSection,
     )
-    from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.revise_review_pack import (  # noqa: E501
+    from calm.revision_note.dspy.revise_review_pack import (  # noqa: E501
         ReviewPackRevisionResult,
+    )
+    from calm.revision_note.request.schemas import (
+        LessonContextForGeneration,
+    )
+
+    from app.domains.artefacts.types.post_class_review_pack.application.revision.revised_pack_checks import (  # noqa: E501
+        CheckedPack,
     )
 
 
@@ -86,9 +87,10 @@ class RevisionChecks(Protocol):
 
 
 def _live_reviser() -> ReviewPackRevision:
-    from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.revise_review_pack import (  # noqa: E501
+    from calm.revision_note.dspy.revise_review_pack import (  # noqa: E501
         ReviseReviewPack,
     )
+
     from app.infra.dspy_lm import build_dspy_lm
 
     return ReviseReviewPack(lm=build_dspy_lm())
@@ -122,7 +124,7 @@ def _opt_str(value: object) -> str | None:
 def _lesson_context_from_manifest(
     manifest: JsonObject, sections: list[ReviewPackSection]
 ) -> LessonContextForGeneration:
-    from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    from calm.revision_note.request.schemas import (
         LessonContextForGeneration,
     )
 
@@ -276,10 +278,10 @@ class ReviewPackRevisionExecutor:
 
 
 def _stored_sections(manifest: JsonObject) -> list[ReviewPackSection]:
-    from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
+    from calm.revision_note.manifest_adapter import (
         review_pack_manifest_to_sections,
     )
-    from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
+    from calm.revision_note.schemas import PostClassReviewPack
 
     return review_pack_manifest_to_sections(PostClassReviewPack.model_validate(manifest))
 
@@ -290,7 +292,7 @@ def _revised_manifest(
     sections: list[ReviewPackSection],
     lesson_context: LessonContextForGeneration,
 ) -> JsonObject:
-    from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
+    from calm.revision_note.manifest_adapter import (
         sections_to_review_pack_manifest,
     )
 

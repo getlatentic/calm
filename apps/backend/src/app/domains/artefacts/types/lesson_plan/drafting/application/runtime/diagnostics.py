@@ -7,26 +7,26 @@ from pathlib import Path
 from typing import cast
 
 from calm.json_types import JsonObject
+from calm.lesson_plan.generation_inputs import (
+    LessonGenerationSession,
+    PreparedGenerationInputs,
+    TextbookRecordPayload,
+)
+from calm.lesson_plan.session_plan import (
+    CandidateKC,
+    activities_of,
+)
 from pydantic import BaseModel
 
 from app.config import CONFIG
 from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.types import (
     NormalizedLessonDraft,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs import (
-    LessonGenerationSession,
-    PreparedGenerationInputs,
-    TextbookRecordPayload,
-)
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.artifacts import (
     GenerationArtifacts,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.generator import (
     LessonGenerationArtifacts,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
-    CandidateKC,
-    activities_of,
 )
 
 

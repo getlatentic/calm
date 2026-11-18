@@ -5,6 +5,7 @@ description = "CALM: curriculum-aligned learning material from a teacher-approve
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "dspy==3.3.0",
     "pydantic>=2.12",
     "typing-extensions>=4.15",
 ]
@@ -15,6 +16,7 @@ dev = [
     "mypy>=1.18",
     "ruff>=0.14",
     "import-linter>=2.0",
+    "pytest-asyncio>=1.2",
 ]
 
 [build-system]
@@ -27,6 +29,7 @@ packages = ["src/calm"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 100
@@ -43,6 +46,10 @@ ignore = [
     "UP042",
 ]
 
+[tool.ruff.lint.per-file-ignores]
+# Tests are read as specifications; full annotation is not asked of them.
+"tests/**" = ["ANN", "D"]
+
 [tool.ruff.lint.pydocstyle]
 convention = "google"
 
@@ -54,6 +61,19 @@ python_version = "3.11"
 strict = true
 packages = ["calm"]
 mypy_path = "src"
+# DSPy ships no types, and its Module and Signature are made to be subclassed.
+disallow_subclassing_any = false
+
+[[tool.mypy.overrides]]
+module = ["dspy.*", "litellm.*"]
+ignore_missing_imports = true
+
+# These annotations reach the model: DSPy renders signature fields and tool arguments
+# from them, and pydantic renders the plan schema the model writes. `dict` and
+# `dict[str, Any]` render differently, so a change here is a prompt change.
+[[tool.mypy.overrides]]
+module = ["calm.revision_note.dspy.*", "calm.lesson_plan.session_plan"]
+disallow_any_generics = false
 
 [tool.importlinter]
 root_package = "calm"

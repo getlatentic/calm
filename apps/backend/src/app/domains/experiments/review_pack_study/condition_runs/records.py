@@ -11,14 +11,14 @@ from dataclasses import dataclass, field
 from typing import ClassVar
 
 from calm.json_types import JsonObject
-from calm.specification.types import ArtefactScope
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.evidence import (
-    reads_lesson_note,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_pack import (
+from calm.revision_note.domain.generated_review_pack import (
     GeneratedReviewPack,
 )
+from calm.revision_note.request.evidence import (
+    reads_lesson_note,
+)
+from calm.specification.types import ArtefactScope
+
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 
 from ..conditions.policies import ConditionProfile

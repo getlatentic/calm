@@ -8,17 +8,17 @@ import json
 from pathlib import Path
 
 import pytest
+from calm.revision_note.request.artefact import (
+    revision_pack_spec,
+)
 from calm.specification.registry import ContentRegistry
+from calm.specification.shipped.seed import seed_specification, seed_specifications
 from calm.specification.specification import (
     ContentSpecification,
     specification_ref,
 )
 from calm.specification.types import ArtefactScope, ArtefactType
 
-from app.domains.artefacts.specifications.seed import seed_specification, seed_specifications
-from app.domains.artefacts.types.post_class_review_pack.application.request.artefact import (
-    revision_pack_spec,
-)
 from tests.fetched_data import requires_fetched_inputs
 
 STUDY_FINGERPRINT = Path("experiments/h1_condition_eval/runs/c0c3-prism-objective/fingerprint.json")

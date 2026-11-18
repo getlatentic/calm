@@ -247,7 +247,8 @@ skips = ["B311", "B406"]
 # handlers named by path, Pydantic validators, SQLAlchemy) cause false positives, so keep the
 # confidence high and curate an allowlist (vulture_allowlist.py) over time. ---
 [tool.vulture]
-paths = ["src/app"]
+# The core is scanned with the app: code used across the line is not dead.
+paths = ["src/app", "../../packages/calm-core/src/calm"]
 min_confidence = 80
 ignore_decorators = ["@app.*", "@router.*", "@field_validator", "@model_validator", "@abstractmethod"]
 ignore_names = ["settings_cls", "env_settings", "dotenv_settings", "file_secret_settings",
@@ -458,13 +459,6 @@ forbidden_modules = ["app.domains.experiments"]
 #
 # Direct imports only: ``ConditionProfile`` carries a ``ConditionCode`` field, so every
 # generation module reaches the enum indirectly through the profile it is handed.
-[[tool.importlinter.contracts]]
-name = "generation reads condition profiles, never condition labels"
-type = "forbidden"
-allow_indirect_imports = true
-source_modules = ["app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy"]
-forbidden_modules = ["app.domains.experiments.domain"]
-
 [[tool.importlinter.contracts]]
 name = "application does not import infrastructure directly"
 type = "forbidden"

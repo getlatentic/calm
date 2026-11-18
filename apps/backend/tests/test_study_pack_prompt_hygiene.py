@@ -18,37 +18,37 @@ from calm.learners.state import (
     ObjectiveLearnerState,
     SessionSurvey,
 )
-
-from app.domains.artefacts.types.post_class_review_pack.application.learner_state_input import (
+from calm.revision_note.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackSection,
+)
+from calm.revision_note.dspy.contracts.personalise_section import (  # noqa: E501
+    SectionPersonalisation,
+)
+from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
+    WriteSection,
+)
+from calm.revision_note.dspy.prompt_projection import (  # noqa: E501
+    personalise_inputs,
+    shared_inputs,
+)
+from calm.revision_note.learner_state_input import (
     to_session_signals,
     to_spec_objective_state,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.artefact import (
+from calm.revision_note.request.artefact import (
     revision_pack_spec,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.policy import (
+from calm.revision_note.request.policy import (
     build_generation_policy,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+from calm.revision_note.request.schemas import (
     BaseReviewPackRequest,
     LessonContextForGeneration,
     PersonalisedReviewPackRequest,
     SectionGenerationUnit,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    ReviewPackBlock,
-    ReviewPackSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.personalise_section import (  # noqa: E501
-    SectionPersonalisation,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
-    WriteSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
-    personalise_inputs,
-    shared_inputs,
-)
+
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from app.shared.experiment_enums import Hypothesis

@@ -159,12 +159,12 @@ All paths are under `apps/backend/src/app/`.
 
 | Concern | Path |
 |---|---|
-| Policies for class and student notes | `domains/artefacts/types/post_class_review_pack/domain/generation_policy.py` |
-| Section schema | `domains/artefacts/types/post_class_review_pack/domain/section/schemas.py` |
+| Policies for class and student notes | `packages/calm-core/src/calm/revision_note/domain/generation_policy.py` |
+| Section schema | `packages/calm-core/src/calm/revision_note/domain/section/schemas.py` |
 | Grounding | `domains/artefacts/types/post_class_review_pack/application/grounding.py` |
-| Units and evidence | `domains/artefacts/types/post_class_review_pack/application/request/` |
+| Units and evidence | `packages/calm-core/src/calm/revision_note/request/` |
 | Model modules | `domains/artefacts/types/post_class_review_pack/infrastructure/generation_wiring.py` |
-| Checks and repair | `domains/artefacts/types/post_class_review_pack/application/revision/finalise_pack.py` |
+| Checks and repair | `packages/calm-core/src/calm/revision_note/revision/finalise_pack.py` |
 | Student notes | `domains/artefacts/types/post_class_review_pack/application/student_pack_service.py` |
 | Student job gate | `domains/artefacts/types/post_class_review_pack/application/learner_pack_gate.py` |
 | Content API | `domains/content/api/routes.py` |

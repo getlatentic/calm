@@ -8,18 +8,19 @@ step_evidence_by_objective + global_steps + textbook_records + curriculum_contex
 
 from __future__ import annotations
 
-from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.semantic_score import (
-    score_from_issues,
-    score_session_plan,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs import (
+from calm.lesson_plan.generation_inputs import (
     LessonCurriculumContext,
     TextbookRecordPayload,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
+from calm.lesson_plan.session_plan import (
     CandidateKC,
     LessonPlanObjective,
     StepEvidencePlan,
+)
+
+from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.semantic_score import (
+    score_from_issues,
+    score_session_plan,
 )
 
 # Two distinct worked-example records so "reuse despite alternatives" can trigger.

@@ -28,6 +28,17 @@ from sqlalchemy import select
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # apps/backend root
 
+from calm.lesson_plan.generation_inputs import (
+    PreparedGenerationInputs,
+    prepare_generation_inputs,
+)
+from calm.lesson_plan.session_plan import (
+    CandidateKC,
+    CandidateKCPlan,
+    StepEvidencePlan,
+)
+from calm.lesson_plan.textbook import textbook_record_id
+
 import app.db.metadata  # noqa: F401
 from app.db.session import AsyncSessionLocal
 from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
@@ -37,11 +48,6 @@ from app.domains.artefacts.types.lesson_plan.drafting.application.precompute imp
 from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (
     LessonGenerationService,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs import (
-    PreparedGenerationInputs,
-    prepare_generation_inputs,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.domain.textbook import textbook_record_id
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.evidence_plan import (
     build_supported_evidence_plan,
 )
@@ -53,11 +59,6 @@ from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.module
 )
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.textbook_support import (
     normalize_candidate_kcs_for_support,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
-    CandidateKC,
-    CandidateKCPlan,
-    StepEvidencePlan,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.validation.service import (
     validate_session_plan,

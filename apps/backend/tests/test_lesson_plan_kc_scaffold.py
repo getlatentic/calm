@@ -4,6 +4,19 @@ from types import SimpleNamespace
 
 import dspy
 import pytest
+from calm.lesson_plan.generation_inputs import (
+    prepare_generation_inputs,
+)
+from calm.lesson_plan.session_plan import (
+    AssessmentItem,
+    AtomicObjective,
+    CandidateKC,
+    CandidateKCPlan,
+    CoreStepBlueprint,
+    LessonPlanObjective,
+    PlannerPlanStep,
+    StepEvidencePlan,
+)
 from pydantic import ValidationError
 
 from app.domains.artefacts.types.lesson_plan.drafting.application.precompute import (
@@ -17,9 +30,6 @@ from app.domains.artefacts.types.lesson_plan.drafting.application.precompute imp
 from app.domains.artefacts.types.lesson_plan.drafting.application.precompute.types import (
     CacheMetadata,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs import (
-    prepare_generation_inputs,
-)
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.evidence_plan import (
     build_supported_evidence_plan,
 )
@@ -32,16 +42,6 @@ from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.module
 )
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.textbook_support import (
     normalize_candidate_kcs_for_support,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
-    AssessmentItem,
-    AtomicObjective,
-    CandidateKC,
-    CandidateKCPlan,
-    CoreStepBlueprint,
-    LessonPlanObjective,
-    PlannerPlanStep,
-    StepEvidencePlan,
 )
 
 

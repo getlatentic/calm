@@ -12,8 +12,7 @@ import re
 from typing import cast
 
 from calm.json_types import JsonObject
-
-from app.domains.artefacts.types.lesson_plan.drafting.domain.normalizers import (
+from calm.lesson_plan.normalizers import (
     GroundedImage,
     build_grounded_figure_blocks,
 )

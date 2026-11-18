@@ -30,7 +30,7 @@ The core declares an interface for each thing it cannot do alone. None takes a d
 | `Sources` | textbook excerpts and figures for an objective | read from a folder of files | `expert_content` tables |
 | `Drawings` | render a TikZ figure | local TeX | the `figures` table and cache |
 | `Drafts` | keep a draft while it is written | in memory | `content_drafts` |
-| `GenerationLog` | record each model call | a JSON-lines file | `generation_events` |
+| `GenerationSink` | write each model call the log records | `JsonLinesSink` | `GenerationEventSink` (`generation_events`) |
 
 ## 3. How a researcher uses it
 
@@ -74,9 +74,10 @@ apps/frontend  depends on @calm/react
 
 Each step is its own pull request. The app stays green after each one.
 
-1. Package and contract. Create `packages/calm-core`, make the backend depend on it, add the contract. Move the concepts, the learner state, the rules and the product-free text helpers.
-2. Generation. Move the DSPy modules and the storage-free orchestration. Pass the model in everywhere. Make the generation log an interface.
-3. Command and files. Add the file-backed `Sources`, `Drafts` and `GenerationLog`, the `calm` command, and the end-to-end test.
-4. The engine. Move the agent loop that fills a draft part by part, with its tools, behind `Drafts` and `Sources`. The MCP server, catalogue and auth stay in the app.
-5. `@calm/react`. Move the renderers (rich text, figures, lesson note, slides, class test, revision note, section compare, the alignment thread) into `packages/calm-react`.
-6. Product. Workspaces, invites, setup and plugins per workspace are built in the app, on the core.
+1. Done. Package and contract: `packages/calm-core`, the backend's dependency on it, the contract. The concepts, the learner state, the rules and the text helpers moved.
+2. Done for the revision note and the lesson note. Their schemas, requests, sections, validation, finishing and DSPy modules moved; each module is given its model. The generation log is `calm.generation_log`: `log_context`, a DSPy recorder, and a sink. The core ships `JsonLinesSink`; the app writes `generation_events` through `GenerationEventSink`.
+3. Lesson plan generation. Move the DSPy lesson-plan program; pass it the model and its settings instead of reading `dspy.settings` and the app config.
+4. Command and files. Add the file-backed `Sources` and `Drafts`, the `calm` command, and the end-to-end test.
+5. The engine. Move the agent loop that fills a draft part by part, with its tools, behind `Drafts` and `Sources`. The MCP server, catalogue and auth stay in the app.
+6. `@calm/react`. Move the renderers (rich text, figures, lesson note, slides, class test, revision note, section compare, the alignment thread) into `packages/calm-react`.
+7. Product. Workspaces, invites, setup and plugins per workspace are built in the app, on the core.
