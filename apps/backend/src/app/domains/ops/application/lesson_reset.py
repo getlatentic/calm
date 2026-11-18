@@ -12,16 +12,19 @@ A lesson the study ran on is refused. The logged model calls of its drafts go wi
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Any
 
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
-_PLANS = "plan_id IN (SELECT plan_id FROM lesson_plans WHERE lesson_period_id = :lesson)"
-_VERSIONS = f"plan_version_id IN (SELECT version_id FROM plan_versions WHERE {_PLANS})"
 #: Tables that mean the lesson belongs to the study, which this never clears.
 _STUDY_TABLES = ("experiments", "study_transcripts")
 #: Rows that name a draft by id with no foreign key, so they go before the drafts they name.
 _NAMES_A_DRAFT = ("generation_events",)
+
+Condition = sa.ColumnElement[bool]
+#: A child table's single-column foreign key: its column, and the parent column it refers to.
+Reference = tuple[sa.Column[Any], sa.Column[Any]]
 
 
 @dataclass(frozen=True)
@@ -36,51 +39,89 @@ class ResetPlan:
         return sum(self.counts.values())
 
 
-def _quoted(name: str) -> str:
-    return f"`{name}`"
+def _schema(conn: Connection) -> sa.MetaData:
+    schema = sa.MetaData()
+    schema.reflect(bind=conn)
+    return schema
 
 
-def _conditions(conn: Connection) -> dict[str, str]:
-    """For each table, the WHERE clause that selects the lesson's rows in it."""
-    inspector = sa.inspect(conn)
-    tables = set(inspector.get_table_names())
-    found: dict[str, str] = {"lesson_plans": "lesson_period_id = :lesson", "plan_versions": _PLANS}
-    for table in tables:
-        if any(column["name"] == "plan_version_id" for column in inspector.get_columns(table)):
-            found[table] = _VERSIONS
-    if "generation_events" in tables and "content_drafts" in found:
-        found["generation_events"] = (
-            f"correlation_id IN (SELECT * FROM (SELECT draft_id FROM content_drafts WHERE "
-            f"{found['content_drafts']}) AS drafts)"
-        )
-    changed = True
-    while changed:
-        changed = False
-        for child in tables:
-            for key in inspector.get_foreign_keys(child):
-                parent = key["referred_table"]
-                if parent not in found or parent == child or len(key["constrained_columns"]) != 1:
-                    continue
-                column, referred = key["constrained_columns"][0], key["referred_columns"][0]
-                clause = (
-                    f"{_quoted(column)} IN (SELECT * FROM (SELECT {_quoted(referred)} FROM "
-                    f"{_quoted(parent)} WHERE {found[parent]}) AS parents)"
-                )
-                if clause not in found.get(child, ""):
-                    found[child] = f"({found[child]}) OR {clause}" if child in found else clause
-                    changed = True
+def _references(schema: sa.MetaData) -> dict[str, list[Reference]]:
+    found: dict[str, list[Reference]] = {name: [] for name in schema.tables}
+    for table in schema.tables.values():
+        for key in table.foreign_key_constraints:
+            if len(key.elements) != 1:
+                continue
+            element = key.elements[0]
+            if element.column.table is not table:
+                found[table.name].append((element.parent, element.column))
     return found
 
 
-def _count(conn: Connection, table: str, where: str, lesson: str) -> int:
-    sql = f"SELECT COUNT(*) FROM {_quoted(table)} WHERE {where}"
-    return int(conn.execute(sa.text(sql), {"lesson": lesson}).scalar_one())
+def _rows_of(column: sa.Column[Any], where: Condition, alias: str) -> sa.Select[Any]:
+    """``column`` of the matching rows, read through a derived table.
+
+    MySQL refuses a subquery on the table a DELETE removes from, unless it is materialised.
+    """
+    rows = sa.select(column).where(where).subquery(alias)
+    return sa.select(rows.c[column.name])
+
+
+def _own_rows(schema: sa.MetaData, lesson: str) -> dict[str, Condition]:
+    """The lesson's rows that are found without following a foreign key."""
+    plans, versions = schema.tables["lesson_plans"], schema.tables["plan_versions"]
+    plan_ids = sa.select(plans.c.plan_id).where(plans.c.lesson_period_id == lesson)
+    version_ids = sa.select(versions.c.version_id).where(versions.c.plan_id.in_(plan_ids))
+    found: dict[str, Condition] = {
+        "lesson_plans": plans.c.lesson_period_id == lesson,
+        "plan_versions": versions.c.plan_id.in_(plan_ids),
+    }
+    for name, table in schema.tables.items():
+        if "plan_version_id" in table.c:
+            found[name] = table.c.plan_version_id.in_(version_ids)
+    if "generation_events" in schema.tables and "content_drafts" in found:
+        drafts = schema.tables["content_drafts"]
+        found["generation_events"] = schema.tables["generation_events"].c.correlation_id.in_(
+            _rows_of(drafts.c.draft_id, found["content_drafts"], "drafts")
+        )
+    return found
+
+
+def _conditions(conn: Connection, lesson: str) -> dict[str, tuple[sa.Table, Condition]]:
+    """For each table, the table and the condition that selects the lesson's rows in it."""
+    schema = _schema(conn)
+    own, references = _own_rows(schema, lesson), _references(schema)
+    found: dict[str, Condition] = {}
+
+    def condition(name: str, visiting: frozenset[str]) -> Condition | None:
+        if name in found:
+            return found[name]
+        parts = [own[name]] if name in own else []
+        for column, referred in references[name]:
+            parent = referred.table.name
+            if parent in visiting:
+                continue
+            parent_rows = condition(parent, visiting | {name})
+            if parent_rows is not None:
+                parts.append(column.in_(_rows_of(referred, parent_rows, "parents")))
+        if not parts:
+            return None
+        found[name] = sa.or_(*parts)
+        return found[name]
+
+    for name in schema.tables:
+        condition(name, frozenset({name}))
+    return {name: (schema.tables[name], rows) for name, rows in found.items()}
+
+
+def _count(conn: Connection, table: sa.Table, where: Condition) -> int:
+    query = sa.select(sa.func.count()).select_from(table).where(where)
+    return int(conn.execute(query).scalar_one())
 
 
 def plan_reset(conn: Connection, lesson_period_id: str) -> ResetPlan:
     """What clearing the lesson would remove; the lesson id is given as the database spells it."""
-    where = _conditions(conn)
-    counts = {t: n for t, c in where.items() if (n := _count(conn, t, c, lesson_period_id))}
+    where = _conditions(conn, lesson_period_id)
+    counts = {name: n for name, (t, c) in where.items() if (n := _count(conn, t, c))}
     blocked: list[str] = [
         f"the study ran on this lesson ({table})" for table in _STUDY_TABLES if counts.get(table)
     ]
@@ -115,15 +156,15 @@ def reset_lesson(conn: Connection, lesson_period_id: str) -> dict[str, int]:
     plan = plan_reset(conn, lesson_period_id)
     if plan.blocked:
         raise ValueError("; ".join(plan.blocked))
-    where = _conditions(conn)
+    where = _conditions(conn, lesson_period_id)
     removed: dict[str, int] = {}
     conn.execute(sa.text("SET FOREIGN_KEY_CHECKS=0"))
     try:
         tables = _children_first(conn, [t for t in plan.counts if t in where])
         tables.sort(key=lambda table: table not in _NAMES_A_DRAFT)
         for table in tables:
-            sql = f"DELETE FROM {_quoted(table)} WHERE {where[table]}"
-            removed[table] = conn.execute(sa.text(sql), {"lesson": lesson_period_id}).rowcount
+            target, condition = where[table]
+            removed[table] = conn.execute(sa.delete(target).where(condition)).rowcount
     finally:
         conn.execute(sa.text("SET FOREIGN_KEY_CHECKS=1"))
     return removed

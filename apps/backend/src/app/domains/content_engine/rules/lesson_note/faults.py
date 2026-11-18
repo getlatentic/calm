@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import json
 
+from app.shared.rounding_text import wrong_roundings
+
 from ..text_checks import (
     FALSE_SIZE_RULE_FIX,
     SECOND_THOUGHT_FIX,
     corrects_itself,
     states_false_size_rule,
     text_chars,
-    wrong_roundings,
 )
 from .config import MIN_NOTE_CHARS
 

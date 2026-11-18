@@ -20,6 +20,7 @@ OPEN_ON_PURPOSE: dict[tuple[str, str], str] = {
     ("GET", "/artefacts/textbook-records/{record_id}"): "the openly licensed textbook's text",
     ("GET", "/study/stories"): "the published study's lessons",
     ("GET", "/evaluation/study-ratings/instrument"): "the published rating instrument",
+    ("GET", "/evaluation/study-ratings/tally"): "counts of the published study's ratings",
     ("POST", "/auth/google"): "signing in is how a visitor gets a session",
     ("POST", "/auth/sign-out"): "ends only the session its own bearer token names",
     ("POST", "/events"): "client telemetry",

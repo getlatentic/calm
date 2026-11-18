@@ -52,19 +52,3 @@ def reads_lesson(*, obj: str, act: str) -> Callable[..., Awaitable[Actor]]:
         return actor
 
     return _dep
-
-
-def reads_lessons(*, obj: str, act: str) -> Callable[..., Awaitable[Actor]]:
-    """For a route with a repeated ``plan_version_id`` query parameter."""
-
-    async def _dep(
-        plan_version_id: list[str] = Query(..., min_length=1),
-        actor: Actor = Depends(get_actor),
-        db: AsyncSession = Depends(get_db),
-        published: PublishedStudyReader = Depends(published_study_reader),
-    ) -> Actor:
-        if not await published.lessons_are_published(plan_version_id):
-            await enforce(actor, obj=obj, act=act, db=db)
-        return actor
-
-    return _dep

@@ -10,13 +10,13 @@ import hashlib
 import hmac
 import os
 
-SECRET_VARIABLE = "DOWNLOAD_LINK_SECRET"
+SIGNING_KEY_ENV = "DOWNLOAD_LINK_SECRET"  # nosec B105 - the variable's name, not its value
 LIFETIME_SECONDS = 15 * 60
 
 
 def secret_from_environment() -> str | None:
     """The signing secret of this deploy; none where links are not set up."""
-    return os.environ.get(SECRET_VARIABLE) or None
+    return os.environ.get(SIGNING_KEY_ENV) or None
 
 
 def _signature(secret: str, content_id: str, expires: int) -> str:

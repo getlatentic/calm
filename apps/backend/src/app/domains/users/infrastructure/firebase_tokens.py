@@ -8,23 +8,16 @@ expired, it came from Google sign-in, and Google has verified the email.
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
 from functools import lru_cache
 
 import jwt
 
 from app.config import CONFIG
+from app.domains.users.application.sign_in_accounts import GoogleIdentity
 
 
 class InvalidGoogleTokenError(Exception):
     """The token does not prove a Google sign-in to this project."""
-
-
-@dataclass(frozen=True)
-class GoogleIdentity:
-    uid: str
-    email: str
-    name: str | None
 
 
 @lru_cache(maxsize=1)

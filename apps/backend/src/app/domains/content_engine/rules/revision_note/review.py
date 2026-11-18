@@ -7,6 +7,7 @@ from collections.abc import Mapping
 
 from app.domains.content_engine.rules.draft_sections import step_parts
 from app.shared.json_objects import is_json_object
+from app.shared.rounding_text import wrong_roundings
 
 from ..text_checks import (
     FALSE_SIZE_RULE_FIX,
@@ -15,7 +16,6 @@ from ..text_checks import (
     question_stem,
     states_false_size_rule,
     text_chars,
-    wrong_roundings,
 )
 from .config import MIN_EXPLANATION_CHARS, MIN_PRACTICE_QUESTIONS, MIN_WORKED_EXAMPLES
 

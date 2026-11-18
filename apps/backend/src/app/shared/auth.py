@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
 from app.domains.users.application.service import UserApplicationService
+from app.domains.users.application.session_tokens import hash_token
 from app.domains.users.infrastructure import sign_in_store
 from app.domains.users.models import User
 from app.shared.time import utc_now
@@ -94,7 +95,7 @@ def _actor_for(user: User) -> Actor:
 
 async def actor_for_session(db: AsyncSession, token: str) -> Actor:
     """The caller a session token names; anonymous once the session has ended."""
-    user = await sign_in_store.user_for_session(db, sign_in_store.hash_token(token), utc_now())
+    user = await sign_in_store.user_for_session(db, hash_token(token), utc_now())
     if user is None:
         return Actor(role=ROLE_ANONYMOUS, auth_id="anonymous")
     return _actor_for(user)
