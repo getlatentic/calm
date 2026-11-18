@@ -137,36 +137,6 @@ class AppConfig(_NoEnvSettings):
     # per-block ids like ``ch01-b029`` are collapsed away on the rater worksheet).
     # Set this to the real published title.
     textbook_name: str = "JSS1 Mathematics Textbook"
-    # Institution + study identity printed on the expert rater packs (H1/H2
-    # worksheets + source-grounding audit packs) AND the rater web banner. Single
-    # source of truth.
-    #
-    # BLINDING: the title is deliberately neutral — it must NOT reveal that the
-    # content is system/AI-generated or framework-driven, or raters could be biased
-    # for/against it. The real thesis title ("Design and Evaluation of a Lesson-
-    # Plan-Driven Framework for Curriculum-Constrained Personalised Learning") lives
-    # in the thesis/docs, never on rater-facing materials.
-    institution_name: str = "University of Lagos"
-    study_title: str = "A research study of revision-note quality"
-    # Teacher-friendly aliases for the technical thesis rubric dimensions, shown
-    # to raters on the worksheets/forms (math teachers, not researchers). Keyed by
-    # rubric ``criterion_id``. The technical labels in H1_RUBRIC/H2_RUBRIC stay
-    # canonical for the dataset/thesis; these are display-only and safe to reword.
-    rater_term_aliases: dict[str, str] = Field(
-        default_factory=lambda: {
-            # H1 — class-level reading-note quality
-            "objective_curriculum_alignment": "Covers the right topics",
-            "taught_lesson_alignment": "Matches the taught lesson",
-            "scope_conceptual_correctness": "On-topic and correct",
-            "clarity_usefulness": "Clear and useful for students",
-            # H2 — personalised-version quality (mirrors the H2 form's copy)
-            "learner_state_suitability": "Fit for this learner",
-            "scaffolding_appropriateness": "Teaching support",
-            "challenge_calibration": "Challenge level",
-            "misconception_support": "Misconception help",
-            "objective_preservation": "Keeps the lesson goal",
-        }
-    )
     lesson_plan: LessonPlanConfig = Field(default_factory=LessonPlanConfig)
     # Default lesson context the synthetic harness starts from (a 3rd-term subtopic).
     research_defaults: ResearchDefaultsConfig = Field(default_factory=ResearchDefaultsConfig)

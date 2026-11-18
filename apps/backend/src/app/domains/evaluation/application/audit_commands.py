@@ -10,13 +10,13 @@ from typing import Protocol
 from calm.json_types import JsonObject
 from calm.lesson_plan.session_plan_view import SessionPlanView
 from calm.revision_note.schemas import PostClassReviewPack
+from calm_study.design.rubrics import _SOURCE_AUDIT_CRITERION_IDS
 
 from app.domains.evaluation.application import source_audit_builder
 from app.domains.evaluation.application.audit_ports import (
     AuditItemBuildStore,
     AuditRatingStore,
 )
-from app.domains.evaluation.application.constants import _SOURCE_AUDIT_CRITERION_IDS
 from app.domains.evaluation.application.errors import EvaluationApplicationError, bounded_int
 from app.domains.evaluation.application.peer_ports import (
     PackArtefactsPort,

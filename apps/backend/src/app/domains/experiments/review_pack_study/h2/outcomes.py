@@ -5,12 +5,11 @@ from dataclasses import dataclass
 from calm.revision_note.domain.generated_review_pack import (
     GeneratedReviewPack,
 )
+from calm_study.design.conditions.profiles import condition_codes
+from calm_study.design.types import ConditionCode, Hypothesis
 from returns.pipeline import is_successful
 from returns.result import Result
 
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-
-from ..conditions.profiles import condition_codes
 from .execution import FocalLearner
 
 LearnerPacks = dict[ConditionCode, GeneratedReviewPack]

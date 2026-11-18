@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..conditions.study_design import StudyDesignConfig
+from calm_study.design.conditions.study_design import StudyDesignConfig
+
 from ..run import ExperimentRun, LessonUnderStudy
 
 

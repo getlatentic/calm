@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import pytest
+from calm_study.design.enums import Hypothesis, PacketStatus
 
 from app.domains.evaluation.application.result_schemas import (
     ExperimentStatistics,
@@ -27,7 +28,6 @@ from app.domains.experiments.api.schemas import (
     ExperimentResponse,
 )
 from app.domains.experiments.application.workflow_query import build_snapshot
-from app.shared.experiment_enums import Hypothesis, PacketStatus
 
 ANY_UUID = uuid.uuid4()
 

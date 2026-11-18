@@ -1,11 +1,12 @@
 """Application policy for classifying recorded experiment outcomes."""
 
-from app.domains.experiments.application.execution_outcome import completion_status_for
-from app.domains.experiments.domain.types import (
+from calm_study.design.types import (
     ConditionCode,
     ExecutionErrorCategory,
     ExecutionStatus,
 )
+
+from app.domains.experiments.application.execution_outcome import completion_status_for
 from app.domains.experiments.review_pack_study.h1.outcomes import (
     AllConditionsGenerated,
     ConditionFailure,

@@ -3,6 +3,7 @@ from __future__ import annotations
 import uuid
 from typing import cast
 
+from calm_study.design.enums import PacketStatus
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,7 +24,6 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationRating,
     RaterAssignment,
 )
-from app.shared.experiment_enums import PacketStatus
 
 
 class EvaluationRepository:

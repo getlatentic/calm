@@ -13,10 +13,10 @@ Regenerate the printable pack with:
 from __future__ import annotations
 
 import pytest
-
-from app.domains.evaluation.application.worksheet_html.delivery_renderer import (
+from calm_study.worksheets.html.delivery_renderer import (
     render_delivery_audit_html,
 )
+
 from scripts.prompt_snapshots.cohort_audit import MANIPULATION_KEYS, frozen_lessons
 from scripts.prompt_snapshots.delivery_pack import _context, _plain, detail
 from scripts.prompt_snapshots.note_tasks import Disposition
@@ -208,10 +208,11 @@ def test_the_runner_defaults_to_the_harness_production_ships() -> None:
     """
     import inspect
 
+    from calm_study.h1_condition_eval.runner import _parser
+
     from app.domains.artefacts.types.post_class_review_pack.infrastructure import (
         generation_wiring,
     )
-    from experiments.h1_condition_eval.runner import _parser
 
     defaults = _parser().parse_args([])
     assert defaults.generator == "compose-v2"

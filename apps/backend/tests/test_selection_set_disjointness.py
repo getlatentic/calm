@@ -12,15 +12,15 @@ import json
 import re
 
 import pytest
-
-from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
-from experiments.h1_condition_eval.selection_set import (
+from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
+from calm_study.h1_condition_eval.selection_set import (
     LESSONS,
     SCREENING_CONDITION,
     SELECTION_SET_PATH,
     freeze,
     frozen_eval_lessons,
 )
+
 from tests.fetched_data import skip_module_without_fetched_inputs
 
 skip_module_without_fetched_inputs()
@@ -88,7 +88,7 @@ def test_the_committed_set_matches_the_declaration() -> None:
 
     assert SELECTION_SET_PATH.read_text(encoding="utf-8") == expected, (
         "the selection set is stale — regenerate with "
-        "`uv run python -m experiments.h1_condition_eval.selection_set`"
+        "`uv run python -m calm_study.h1_condition_eval.selection_set`"
     )
 
 

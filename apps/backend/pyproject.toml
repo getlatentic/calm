@@ -46,6 +46,7 @@ dependencies = [
     "calm-core",
     "calm-materials",
     "calm-dspy",
+    "calm-study",
 ]
 
 [dependency-groups]
@@ -70,6 +71,8 @@ dev = [
     "svglib>=2.2.0",
     "ty>=0.0.7",
     "types-jsonschema>=4.26.0.20260518",
+    "types-openpyxl>=3.1.5.20261017",
+    "types-pyyaml>=6.0.12.20261113",
     "vulture>=2.16",
     "xenon>=0.9.3",
 ]
@@ -173,28 +176,18 @@ extend-immutable-calls = [
 # wired via `npm run type-check`; mypy is the deeper second opinion.) ---
 [tool.mypy]
 python_version = "3.11"
-# An agent workspace is scratch, not source. The harness arm copies
-# `check_sections.py` into every draw's directory, and mypy reads each copy as
-# another definition of the same module and stops before checking anything.
-exclude = ["experiments/h1_condition_eval/runs/"]
 plugins = ["returns.contrib.mypy.returns_plugin"]
-# `scripts` and `experiments/h1_condition_eval` are in scope because they are CALLERS of
-# app/, and an unchecked caller rots silently: making the service's model-backed
-# collaborators required left both experiment runners passing the old argument list, and
-# nothing said so until a run died three cells in. Adding `scripts` found the same rot
-# already shipped — `seed_demo_workspace_data` passing an `engine=` kwarg
-# `ensure_runtime_schema` no longer takes, `compare_final_writer_modes` passing the
-# pre-rename `assessment_items=`, and `seed_jss1_curriculum` filtering on two
-# `LessonDelivery` columns the audit dropped. The rest of `experiments/` is retired
-# bake-offs with type debt of their own; `p1_prompt_eval` is the one still live and not
-# yet clean. `scripts` needs its `__init__.py`: without it mypy sees one file under two
-# module names (`prompt_snapshots.arms` and `scripts.prompt_snapshots.arms`) and refuses.
-files = ["src/app", "experiments/h1_condition_eval", "scripts"]
+# `scripts` is in scope because it CALLS app/, and an unchecked caller rots silently: a
+# script keeps passing an argument the service no longer takes until a run dies on it. The
+# study harnesses are checked, strictly, in `calm-study`. The rest of `experiments/` is
+# retired bake-offs with type debt of their own. `scripts` needs its `__init__.py`: without
+# it mypy sees one file under two module names (`prompt_snapshots.arms` and
+# `scripts.prompt_snapshots.arms`) and refuses.
+files = ["src/app", "scripts"]
 # `app` lives in `src/`: without this a test file checked on its own cannot find `app`, and
 # every name it imports from `app` is `Any`. Tests are not in `files`; this is for checking one.
 mypy_path = "src:."
 explicit_package_bases = true
-ignore_missing_imports = true
 check_untyped_defs = true
 warn_redundant_casts = true
 warn_unused_ignores = true
@@ -215,7 +208,8 @@ extra_checks = true
 #     is `Any`; every signature/module subclass trips it. Blocked on upstream types.
 
 [[tool.mypy.overrides]]
-module = ["dspy.*", "litellm.*", "weasyprint.*", "reportlab.*", "krippendorff.*"]
+module = ["dspy.*", "litellm.*", "weasyprint.*", "reportlab.*", "krippendorff.*", "cairosvg.*",
+          "casbin.*", "casbin_async_sqlalchemy_adapter.*"]
 ignore_missing_imports = true
 
 # --- ty: Astral's pre-release type checker. Scoped to `src/app/` to match mypy's
@@ -248,14 +242,15 @@ skips = ["B311", "B406"]
 # confidence high and curate an allowlist (vulture_allowlist.py) over time. ---
 [tool.vulture]
 # The core is scanned with the app: code used across the line is not dead.
-paths = ["src/app", "../../packages/calm-core/src/calm", "../../packages/calm-materials/src/calm_materials", "../../packages/calm-dspy/src/calm_dspy"]
+paths = ["src/app", "../../packages/calm-core/src/calm", "../../packages/calm-materials/src/calm_materials", "../../packages/calm-dspy/src/calm_dspy", "../../packages/calm-study/src/calm_study"]
 min_confidence = 80
 ignore_decorators = ["@app.*", "@router.*", "@field_validator", "@model_validator", "@abstractmethod"]
 ignore_names = ["settings_cls", "env_settings", "dotenv_settings", "file_secret_settings",
                 "class_level_plan", "artefact_scope", "job_id",
                 # Arguments an interface requires and the callee does not use: the ACP client's
                 # callbacks and LangChain's chat-model callback.
-                "tool_call", "output_byte_limit", "terminal_id", "elicitation_id", "serialized"]
+                "tool_call", "output_byte_limit", "terminal_id", "elicitation_id", "serialized",
+                "run_manager"]
 
 # --- pylint: COMPLEMENTARY to ruff, not a replacement. ruff already owns style,
 # bugs, imports, naming, annotations, line-length and the PLR complexity codes
@@ -671,3 +666,4 @@ ignore_imports = [
 calm-core = { path = "../../packages/calm-core", editable = true }
 calm-materials = { path = "../../packages/calm-materials", editable = true }
 calm-dspy = { path = "../../packages/calm-dspy", editable = true }
+calm-study = { path = "../../packages/calm-study", editable = true }

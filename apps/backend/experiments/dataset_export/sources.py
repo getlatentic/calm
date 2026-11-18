@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path
 
-from experiments.thesis_folder import thesis_folder
+from calm_study.thesis_folder import thesis_folder
 
 
 @dataclass(frozen=True)

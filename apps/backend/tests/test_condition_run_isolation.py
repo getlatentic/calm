@@ -48,6 +48,11 @@ from calm.revision_note.request.schemas import (
     SourceFigure,
 )
 from calm.specification.types import ArtefactScope
+from calm_study.design.conditions.profiles import profile_for
+from calm_study.design.conditions.study_design import (
+    PILOT_ONE_LESSON_CONFIG,
+)
+from calm_study.design.types import ConditionCode, ConditionRunStatus, Hypothesis
 
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.condition_run_artefact import (  # noqa: E501  # noqa: E501
     review_pack_manifest,
@@ -58,7 +63,6 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.generatio
 )
 from app.domains.experiments.application.condition_retry import regenerate_failed_condition
 from app.domains.experiments.application.store import ExperimentStore
-from app.domains.experiments.domain.types import ConditionCode, ConditionRunStatus, Hypothesis
 from app.domains.experiments.infrastructure.generated_review_pack_record import (
     generated_pack_record,
 )
@@ -66,10 +70,6 @@ from app.domains.experiments.infrastructure.models import ExperimentConditionRun
 from app.domains.experiments.review_pack_study.condition_runs.records import (
     CompletedConditionRun,
     FailedConditionRun,
-)
-from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
-from app.domains.experiments.review_pack_study.conditions.study_design import (
-    PILOT_ONE_LESSON_CONFIG,
 )
 from app.domains.experiments.review_pack_study.h1.execution import H1ExperimentInput
 from app.domains.experiments.review_pack_study.h1.experiment import H1Experiment

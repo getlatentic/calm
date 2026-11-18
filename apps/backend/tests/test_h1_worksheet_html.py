@@ -18,8 +18,8 @@ from typing import Any, cast
 
 import pytest
 from calm.text.llm_markup import count_bare_math
+from calm_study.design.rubrics import H1_RUBRIC, rubric_for_display
 
-from app.domains.evaluation.application.constants import H1_RUBRIC, rubric_for_display
 from tests.test_h1_packet_worksheet_pdf import _sample_detail
 from tests.worksheet_pdf_support import extract_pdf_text, render_worksheet_pdf
 
@@ -28,7 +28,7 @@ def test_normalize_text_glyphs_maps_keycap_emoji_to_plain_numbers() -> None:
     # Emoji keycap digits (1️⃣ 2️⃣ …) are absent from Computer Modern and would
     # render as missing-glyph boxes; they must normalise to plain "1." text. No
     # WeasyPrint needed — pure function, so this test never skips.
-    from app.domains.evaluation.application.worksheet_html.renderer import (
+    from calm_study.worksheets.html.renderer import (
         _normalize_text_glyphs,
     )
 
@@ -118,7 +118,7 @@ def test_render_markdown_inline_math_emits_svg() -> None:
     # math_svg + matplotlib mathtext) so WeasyPrint — which has no MathML support
     # and no JS engine (so neither a ``<math>`` element nor the frontend's KaTeX
     # works) — renders real math. Pure helper, no WeasyPrint required.
-    from app.domains.evaluation.application.worksheet_html.renderer import (
+    from calm_study.worksheets.html.renderer import (
         _render_markdown,
     )
 
@@ -138,7 +138,7 @@ def test_render_markdown_fraction_emits_svg_with_fraction_bar() -> None:
     # carries the fraction bar (a filled rect baked into the glyph path), so the
     # output is a real fraction. We assert an SVG with path data is emitted and no
     # MathML/raw-LaTeX leaks through.
-    from app.domains.evaluation.application.worksheet_html.renderer import (
+    from calm_study.worksheets.html.renderer import (
         _render_markdown,
     )
 
@@ -151,7 +151,7 @@ def test_render_markdown_fraction_emits_svg_with_fraction_bar() -> None:
 
 
 def test_render_markdown_display_math_emits_block_svg() -> None:
-    from app.domains.evaluation.application.worksheet_html.renderer import (
+    from calm_study.worksheets.html.renderer import (
         _render_markdown,
     )
 
@@ -168,7 +168,7 @@ def test_render_markdown_passes_through_currency_dollars() -> None:
     # ``<svg>`` math, no arithmatex sentinel. arithmatex's heuristic is ``$``
     # immediately followed by non-space content and a closing ``$``; ``$5 USD``
     # has no closing ``$`` so it is correctly left alone.
-    from app.domains.evaluation.application.worksheet_html.renderer import (
+    from calm_study.worksheets.html.renderer import (
         _render_markdown,
     )
 
@@ -183,7 +183,7 @@ def test_render_markdown_math_with_inequality_survives_html_pre_escape() -> None
     # snippet with ``<`` arrives at the math converter as ``&lt;``. The unescape
     # pass in ``_convert_arithmatex_to_svg`` must reverse that so mathtext parses a
     # real less-than operator (and the rendered SVG contains no stray entity).
-    from app.domains.evaluation.application.worksheet_html.renderer import (
+    from calm_study.worksheets.html.renderer import (
         _render_markdown,
     )
 
@@ -200,7 +200,7 @@ def test_h1_html_worksheet_embeds_math_svg_not_raw_dollars() -> None:
     # leaks the raw ``$…$`` source. The math glyphs are vector *outlines* (not
     # selectable text), so we assert structure on the HTML the renderer feeds
     # WeasyPrint — the SVG/path is present and the raw markers are gone.
-    from app.domains.evaluation.application.worksheet_html.renderer import (
+    from calm_study.worksheets.html.renderer import (
         render_h1_worksheet_html,
     )
 
@@ -250,7 +250,7 @@ def test_a_command_the_model_left_undelimited_is_typeset_not_printed() -> None:
     note-carrying arms copy notation she delimits properly. The renderer supplies the
     delimiter so it goes through the same SVG path as maths the model marked itself.
     """
-    from app.domains.evaluation.application.worksheet_html.renderer import (
+    from calm_study.worksheets.html.renderer import (
         render_h1_worksheet_html,
     )
 
@@ -278,7 +278,7 @@ def test_no_pack_renders_a_bare_latex_command_to_the_page() -> None:
     only reading the output showed it. One assertion over the whole rendered page
     catches the class rather than the two members of it we have met.
     """
-    from app.domains.evaluation.application.worksheet_html.renderer import (
+    from calm_study.worksheets.html.renderer import (
         render_h1_worksheet_html,
     )
 
@@ -299,7 +299,7 @@ def test_no_pack_renders_a_bare_latex_command_to_the_page() -> None:
 
 def test_strip_source_citations_removes_lines_and_inline_markers() -> None:
     # No WeasyPrint needed — this exercises the pure-text helper directly.
-    from app.domains.evaluation.application.worksheet_html.renderer import (
+    from calm_study.worksheets.html.renderer import (
         _strip_source_citations,
     )
 
@@ -331,7 +331,7 @@ def test_strip_source_citations_removes_lines_and_inline_markers() -> None:
 def test_render_markdown_removes_contentless_source_markers() -> None:
     # The contentless "(Source:)" forms are dropped by _EDITORIAL_SOURCES_RE in the
     # full render path (mirrored by the frontend EDITORIAL_SOURCES_RE).
-    from app.domains.evaluation.application.worksheet_html.renderer import (
+    from calm_study.worksheets.html.renderer import (
         _render_markdown,
     )
 
@@ -351,7 +351,7 @@ def test_render_markdown_removes_every_parenthesised_source_annotation() -> None
     # Full parity with the frontend: editorial meta-commentary AND real-looking
     # "(Source: <text>)" citations are both cut, and stripping the inner REF-N
     # never leaves a mangled "(Source: for X)" fragment.
-    from app.domains.evaluation.application.worksheet_html.renderer import (
+    from calm_study.worksheets.html.renderer import (
         _render_markdown,
     )
 
@@ -369,7 +369,7 @@ def test_render_markdown_removes_every_parenthesised_source_annotation() -> None
 
 
 def test_strip_source_citations_is_a_noop_without_citations() -> None:
-    from app.domains.evaluation.application.worksheet_html.renderer import (
+    from calm_study.worksheets.html.renderer import (
         _strip_source_citations,
     )
 
@@ -418,7 +418,7 @@ def test_h1_html_worksheet_renders_to_at_least_three_pages() -> None:
 
 def test_h1_html_worksheet_module_skips_without_weasyprint(monkeypatch: Any) -> None:
     # Sanity-check the skip guard itself: simulate a missing native dep.
-    import app.domains.evaluation.application.worksheet_html.renderer as renderer_mod
+    import calm_study.worksheets.html.renderer as renderer_mod
 
     def _boom(*_args: object, **_kwargs: object) -> bytes:
         raise OSError("cannot load library 'libgobject-2.0-0'")
@@ -473,7 +473,7 @@ def test_strip_source_citations_survives_unicode_dashes() -> None:
     every one reached the rater — and since C0/C1 carry no markers at all, one survivor
     identifies the condition on sight and the blinding is gone.
     """
-    from app.domains.evaluation.application.worksheet_html.renderer import (
+    from calm_study.worksheets.html.renderer import (
         _strip_source_citations,
     )
 
@@ -488,7 +488,7 @@ def test_strip_source_citations_survives_unicode_dashes() -> None:
 
 def test_source_ref_pattern_strips_ids_that_are_not_ref_shaped() -> None:
     """Scoped note evidence issues step ids, which match no ``REF-\\d+`` pattern."""
-    from app.domains.evaluation.application.worksheet_html.renderer import (
+    from calm_study.worksheets.html.renderer import (
         _source_ref_pattern,
     )
 
@@ -507,7 +507,7 @@ def test_a_unit_typed_with_a_narrow_space_typesets_without_a_dummy_glyph() -> No
     ``\,`` is the same space in notation the font does have. 46 of the run's 72 cells
     carried one, across every arm.
     """
-    from app.domains.evaluation.application.worksheet_html.math_svg import (
+    from calm_study.worksheets.html.math_svg import (
         _typesettable,
         render_latex_svg,
     )
@@ -525,7 +525,7 @@ def test_a_degree_sign_inside_maths_is_not_drawn_as_a_gamma() -> None:
     present rather than missing, the fallback watcher never fired and no test, log
     or eye caught it. 13 fields across the judged run, C1 worst at 7.
     """
-    from app.domains.evaluation.application.worksheet_html.math_svg import (
+    from calm_study.worksheets.html.math_svg import (
         _outline,
         _typesettable,
     )
@@ -548,7 +548,7 @@ def test_latex_mathtext_does_not_implement_is_rewritten_not_refused() -> None:
     expression — 18 across the judged run, 13 of them on C3, so it was directional
     toward the grounded arm.
     """
-    from app.domains.evaluation.application.worksheet_html.math_svg import (
+    from calm_study.worksheets.html.math_svg import (
         _typesettable,
         render_latex_svg,
     )
@@ -573,7 +573,7 @@ def test_missing_glyph_warnings_are_what_that_normalisation_silences(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Judged on the warning matplotlib emits, since the tofu itself is path data."""
-    from app.domains.evaluation.application.worksheet_html.renderer import _render_markdown
+    from calm_study.worksheets.html.renderer import _render_markdown
 
     with caplog.at_level(logging.WARNING):
         html = str(_render_markdown("The perimeter is $22 \\text{cm}$ altogether."))
@@ -588,7 +588,7 @@ def test_a_price_in_naira_is_not_drawn_as_a_box(caplog: pytest.LogCaptureFixture
     read "▯250" where a price was — nine times in one arm of the run, and silently:
     the render succeeds, the glyph is just wrong.
     """
-    from app.domains.evaluation.application.worksheet_html.math_svg import render_latex_svg
+    from calm_study.worksheets.html.math_svg import render_latex_svg
 
     with caplog.at_level(logging.WARNING):
         plain = render_latex_svg(r"3 \times 250 = 750", display=False)
@@ -608,7 +608,7 @@ def test_computer_modern_still_sets_everything_it_can_draw() -> None:
     the font's cmap for — a list would swap the typeface on expressions that set
     perfectly well.
     """
-    from app.domains.evaluation.application.worksheet_html.math_svg import _outline
+    from calm_study.worksheets.html.math_svg import _outline
 
     for expr in (r"\frac{22}{7}", r"3 \times 4 = 12", "3 × 4", "5 − 2", "60°", r"\pi r^2"):
         _, missed = _outline(expr, "cm", quiet=True)

@@ -14,6 +14,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
+from calm_study.design.enums import Hypothesis
 
 from app.domains.evaluation.application.assignment_scope import AssignmentScope
 from app.domains.evaluation.application.audit_commands import (
@@ -33,7 +34,6 @@ from app.domains.experiments.application.experiment_context_service import (
     ExperimentContextApplicationService,
     ExperimentContextReader,
 )
-from app.shared.experiment_enums import Hypothesis
 from tests.evaluation_collaborators import EvaluationStoreDouble, NoPackArtefacts
 from tests.evaluation_collaborators import (
     audit_service as build_audit_service,

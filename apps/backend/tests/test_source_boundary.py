@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 
 from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
+from calm_study.h1_condition_eval.source_boundary import audit, audit_step
 
-from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
-from experiments.h1_condition_eval.source_boundary import audit, audit_step
 from tests.fetched_data import skip_module_without_fetched_inputs
 
 skip_module_without_fetched_inputs()

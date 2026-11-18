@@ -37,11 +37,11 @@ from calm_dspy.revision_note.compose_section import (
 from calm_dspy.revision_note.generate_section import (  # noqa: E501
     GenerateSection,
 )
+from calm_study.design.conditions.profiles import profile_for
+from calm_study.design.types import ConditionCode, Hypothesis
+from calm_study.h1_condition_eval.config import RUNS_DIR
+from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
 
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
-from experiments.h1_condition_eval.config import RUNS_DIR
-from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from scripts.prompt_snapshots.arms import _UncallableLM
 
 #: Lesson versions a recorded run was built against that ``eval_set.json`` has

@@ -323,6 +323,7 @@ dependencies = [
     { name = "calm-core" },
     { name = "calm-dspy" },
     { name = "calm-materials" },
+    { name = "calm-study" },
     { name = "casbin" },
     { name = "casbin-async-sqlalchemy-adapter" },
     { name = "cryptography" },
@@ -382,6 +383,8 @@ dev = [
     { name = "svglib" },
     { name = "ty" },
     { name = "types-jsonschema" },
+    { name = "types-openpyxl" },
+    { name = "types-pyyaml" },
     { name = "vulture" },
     { name = "xenon" },
 ]
@@ -398,6 +401,7 @@ requires-dist = [
     { name = "calm-core", editable = "../../packages/calm-core" },
     { name = "calm-dspy", editable = "../../packages/calm-dspy" },
     { name = "calm-materials", editable = "../../packages/calm-materials" },
+    { name = "calm-study", editable = "../../packages/calm-study" },
     { name = "casbin", specifier = ">=1.43.0" },
     { name = "casbin-async-sqlalchemy-adapter", specifier = ">=1.17.0" },
     { name = "cryptography", specifier = ">=44.0.0" },
@@ -457,6 +461,8 @@ dev = [
     { name = "svglib", specifier = ">=2.2.0" },
     { name = "ty", specifier = ">=0.0.7" },
     { name = "types-jsonschema", specifier = ">=4.26.0.20260518" },
+    { name = "types-openpyxl", specifier = ">=3.1.5.20261017" },
+    { name = "types-pyyaml", specifier = ">=6.0.12.20261113" },
     { name = "vulture", specifier = ">=2.16" },
     { name = "xenon", specifier = ">=0.9.3" },
 ]
@@ -706,6 +712,77 @@ dev = [
     { name = "pytest", specifier = ">=8.4" },
     { name = "pytest-asyncio", specifier = ">=1.2" },
     { name = "ruff", specifier = ">=0.14" },
+]
+
+[[package]]
+name = "calm-study"
+version = "0.1.0"
+source = { editable = "../../packages/calm-study" }
+dependencies = [
+    { name = "calm-core" },
+    { name = "calm-dspy" },
+    { name = "dspy" },
+    { name = "jinja2" },
+    { name = "krippendorff" },
+    { name = "litellm" },
+    { name = "lxml" },
+    { name = "markdown" },
+    { name = "markupsafe" },
+    { name = "matplotlib" },
+    { name = "numpy" },
+    { name = "openpyxl" },
+    { name = "pydantic" },
+    { name = "pymdown-extensions" },
+    { name = "python-dotenv" },
+    { name = "reportlab" },
+    { name = "scipy" },
+    { name = "weasyprint" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "calm-core", editable = "../../packages/calm-core" },
+    { name = "calm-dspy", editable = "../../packages/calm-dspy" },
+    { name = "deepagents", marker = "extra == 'frameworks'", specifier = ">=0.7.7" },
+    { name = "deepseek-harness-sdk", marker = "extra == 'frameworks'", specifier = ">=0.1.0rc7" },
+    { name = "dspy", specifier = "==3.3.0" },
+    { name = "google-adk", marker = "extra == 'frameworks'", specifier = ">=2.7.1" },
+    { name = "jinja2", specifier = ">=3.1.6" },
+    { name = "krippendorff", specifier = ">=0.8.2" },
+    { name = "langchain-core", marker = "extra == 'frameworks'", specifier = ">=1.0" },
+    { name = "langgraph", marker = "extra == 'frameworks'", specifier = ">=1.2.11" },
+    { name = "litellm", specifier = ">=1.82.6" },
+    { name = "lxml", specifier = ">=6.1.2" },
+    { name = "markdown", specifier = ">=3.10.2" },
+    { name = "markupsafe", specifier = ">=3.0" },
+    { name = "matplotlib", specifier = ">=3.10.9" },
+    { name = "numpy", specifier = ">=2.0" },
+    { name = "openpyxl", specifier = ">=3.1.5" },
+    { name = "pydantic", specifier = ">=2.12" },
+    { name = "pymdown-extensions", specifier = ">=10.0" },
+    { name = "python-dotenv", specifier = ">=1.1.1" },
+    { name = "reportlab", specifier = ">=4.4.10" },
+    { name = "scipy", specifier = ">=1.15.3" },
+    { name = "weasyprint", specifier = ">=69.0" },
+]
+provides-extras = ["frameworks"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "calm-study", extras = ["frameworks"], editable = "../../packages/calm-study" },
+    { name = "hypothesis", specifier = ">=6.165.2" },
+    { name = "import-linter", specifier = ">=2.0" },
+    { name = "lxml-stubs", specifier = ">=0.5.1" },
+    { name = "mypy", specifier = ">=1.18" },
+    { name = "pytest", specifier = ">=8.4" },
+    { name = "pytest-asyncio", specifier = ">=1.2" },
+    { name = "ruff", specifier = ">=0.14" },
+    { name = "scipy-stubs", specifier = ">=1.17.1.5" },
+    { name = "types-jsonschema", specifier = ">=4.26.0.20260518" },
+    { name = "types-markdown", specifier = ">=3.11.3.20261108" },
+    { name = "types-openpyxl", specifier = ">=3.1.5.20261017" },
+    { name = "types-pyyaml", specifier = ">=6.0.12.20261113" },
+    { name = "types-reportlab", specifier = ">=5.1.0.20261104" },
 ]
 
 [[package]]
@@ -5150,6 +5227,24 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/dd/46/73b6a5d61a61015c4248030a8cb07e5bdddb4041430fae9e585a68692578/types_jsonschema-4.26.0.20260518.tar.gz", hash = "sha256:e1dd53dc97a64f5eccdd6fa9839666e09bb500a8ebba2db6fdaf1789faea81a6", size = 16638, upload-time = "2026-05-18T06:06:44.106Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/07/d5/134f8a147dcecda10db7f60cfc6af0578a25a5c53c87b3907a64385e0184/types_jsonschema-4.26.0.20260518-py3-none-any.whl", hash = "sha256:30b30a518c7fe335df85c919fcbcc631b69c03d4a4b5b632fa916bea03065307", size = 16072, upload-time = "2026-05-18T06:06:43.264Z" },
+]
+
+[[package]]
+name = "types-openpyxl"
+version = "3.1.5.20261017"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/af/13/ce0b36e7e29ee31ec75d6718d48d28d2d48ad319ddf4665f81c8f3a8fc95/types_openpyxl-3.1.5.20261017.tar.gz", hash = "sha256:3deb3b6279b65ab379c126df0ee1fd27500c9628edb8d9667d73f637462917dc", size = 102026, upload-time = "2026-10-17T06:20:01.431Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/2b/17/a091e90fde3e90eff9168354269626e210a4c3c688910d8c9176b8a08cb4/types_openpyxl-3.1.5.20261017-py3-none-any.whl", hash = "sha256:3315cfebad290cc7ade1fccaf3a46ee820b3a8e7df726ff4f18d30ab7f383d68", size = 165886, upload-time = "2026-10-17T06:19:59.944Z" },
+]
+
+[[package]]
+name = "types-pyyaml"
+version = "6.0.12.20261113"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/4d/8b/ba599d956693dbc98e170f32097128bdea0a17f9d42b0b490fa749c12b1a/types_pyyaml-6.0.12.20261113.tar.gz", hash = "sha256:0828be2580fd94151182364f4d0158e4de62fdbeeb8d4296f7f7d2b6c22bb640", size = 19017, upload-time = "2026-11-13T08:51:21.488Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/fd/2e/36fc0941a40ef066dbc8abac41bbbefb41389f547c779aef832aea6b873d/types_pyyaml-6.0.12.20261113-py3-none-any.whl", hash = "sha256:3600749e613748afdc4327f0b17c3296cf880cdbc7335f320007abd9dd815f67", size = 21321, upload-time = "2026-11-13T08:51:20.417Z" },
 ]
 
 [[package]]

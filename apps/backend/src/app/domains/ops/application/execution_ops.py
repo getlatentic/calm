@@ -9,10 +9,10 @@ from __future__ import annotations
 
 from typing import Any
 
+from calm_study.design.types import ExecutionStatus
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.experiments.domain.types import ExecutionStatus
 from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.infra.jobs.kinds import RUN_CONDITIONED_EXECUTION

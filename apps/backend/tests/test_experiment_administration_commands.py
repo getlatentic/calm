@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from calm_study.design.types import ExperimentLifecycleStatus
 
 from app.domains.experiments.application import experiment_administration
 from app.domains.experiments.application.errors import ExperimentApplicationError
@@ -16,7 +17,6 @@ from app.domains.experiments.application.experiment_administration import (
     set_sandbox,
     update_focal_learners,
 )
-from app.domains.experiments.domain.types import ExperimentLifecycleStatus
 
 
 class _ExperimentAdministration:

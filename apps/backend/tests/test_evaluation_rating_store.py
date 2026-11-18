@@ -7,8 +7,9 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
+from calm_study.design.enums import Hypothesis
+from calm_study.design.rubrics import H1_RUBRIC
 
-from app.domains.evaluation.application.constants import H1_RUBRIC
 from app.domains.evaluation.application.errors import EvaluationApplicationError
 from app.domains.evaluation.application.peer_ports import PackArtefactsPort
 from app.domains.evaluation.application.rating_commands import (
@@ -23,7 +24,6 @@ from app.domains.evaluation.infrastructure.models import RaterAssignment
 from app.domains.experiments.application.experiment_context_service import (
     ExperimentContextApplicationService,
 )
-from app.shared.experiment_enums import Hypothesis
 from tests.evaluation_collaborators import EvaluationStoreDouble, NoPackArtefacts
 
 _RATER_DB_ID = uuid.UUID(int=1)

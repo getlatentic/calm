@@ -22,6 +22,7 @@ from calm.learners.building import LearnerStateService
 from calm.learners.state import AnswerEvidence, LearnerState
 from calm.lesson_plan.session_plan_view import SessionPlanView
 from calm.revision_note.request.sources import resolve_lesson_sources
+from calm_study.design.types import ConditionCode
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -31,7 +32,6 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.assessments.models.student_item_response import StudentItemResponse
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
-from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.infrastructure.models import (
     Experiment,
     ExperimentConditionRun,

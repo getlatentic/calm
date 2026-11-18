@@ -9,10 +9,10 @@ from typing import Protocol
 from calm.json_types import JsonObject
 from calm.learners import LearnerStateService
 from calm.learners.state import LearnerState
+from calm_study.design.types import ConditionedInputsMissingError
 
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.experiments.application.focal_case_type import focal_case_type_for_state
-from app.domains.experiments.domain.types import ConditionedInputsMissingError
 from app.domains.experiments.infrastructure.models import (
     Experiment,
     ExperimentExecution,

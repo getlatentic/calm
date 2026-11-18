@@ -8,8 +8,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 
 from calm.json_types import JsonObject
-
-from app.domains.experiments.domain.types import ConditionCode
+from calm_study.design.types import ConditionCode
 
 ProgressSink = Callable[[JsonObject], None]
 

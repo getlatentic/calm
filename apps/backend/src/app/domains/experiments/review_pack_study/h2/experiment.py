@@ -13,11 +13,12 @@ from calm.revision_note.generation_roles import (
 from calm.revision_note.personalise import (
     build_personalised_review_pack_request,
 )
+from calm_study.design.conditions.profiles import condition_codes, profile_for
+from calm_study.design.types import ConditionCode, Hypothesis
 from returns.pipeline import is_successful
 from returns.result import Failure, Result, Success
 
 from app.domains.experiments.application.store import ExperimentStoreFactory
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 
 from ..condition_runs.records import (
     CompletedConditionRun,
@@ -26,7 +27,6 @@ from ..condition_runs.records import (
     recorded_grounding,
 )
 from ..condition_runs.store import record_condition_runs
-from ..conditions.profiles import condition_codes, profile_for
 from ..progress import report_learner_failed, report_learner_packs
 from .execution import FocalLearner, H2ExperimentInput
 from .outcomes import CohortPacks, H2Verdict, LearnerPacks, verdict_for

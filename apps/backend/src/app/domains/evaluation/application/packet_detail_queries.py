@@ -5,6 +5,15 @@ Each public function states its own read path and response assembly.
 
 from __future__ import annotations
 
+from calm_study.design.enums import Hypothesis
+from calm_study.design.rubrics import (
+    H1_ALIGNMENT_GUIDANCE,
+    H1_RUBRIC,
+    H2_RUBRIC,
+    rubric_for_display,
+)
+from calm_study.worksheets.h1_pdf import H1_MAJOR_ISSUE_FLAGS
+
 # WeasyPrint is the active renderer for the expert rater packs (HTML/CSS -> PDF):
 # it renders reading-note / excerpt markdown natively and carries full Unicode, so
 # no ``■`` missing-glyph boxes. The reportlab modules (``audit_pack_pdf``,
@@ -14,14 +23,7 @@ from app.domains.evaluation.application.candidate_blinding import (
     Candidate,
     blind_candidate_groups,
 )
-from app.domains.evaluation.application.constants import (
-    H1_ALIGNMENT_GUIDANCE,
-    H1_RUBRIC,
-    H2_RUBRIC,
-    rubric_for_display,
-)
 from app.domains.evaluation.application.errors import EvaluationApplicationError
-from app.domains.evaluation.application.h1_worksheet_pdf import H1_MAJOR_ISSUE_FLAGS
 from app.domains.evaluation.application.h2_blinded_detail import (
     h2_blind_rating_payload,
     h2_blinded_candidates,
@@ -45,7 +47,6 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationPacket,
     EvaluationRating,
 )
-from app.shared.experiment_enums import Hypothesis
 
 
 async def get_h1_packet_detail(

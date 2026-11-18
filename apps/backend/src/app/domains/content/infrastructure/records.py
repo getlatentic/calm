@@ -7,6 +7,7 @@ from datetime import datetime
 from calm.json_types import JsonObject
 from calm.plugins.content_types import BuiltIn, Level
 from calm.specification.types import ArtefactReviewStatus, ArtefactType
+from calm_study.design.types import ExperimentLifecycleStatus
 from sqlalchemy import ColumnElement, Select, and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,7 +27,6 @@ from app.domains.content.application.records import ContentRecord
 from app.domains.content.infrastructure.lesson_plans import LessonPlanRecords
 from app.domains.content.infrastructure.models import ContentTypeRecord
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
-from app.domains.experiments.domain.types import ExperimentLifecycleStatus
 from app.domains.experiments.infrastructure.models import Experiment
 
 _PROVENANCE_KEYS = ("origin", "specification", "pipeline", "generator")

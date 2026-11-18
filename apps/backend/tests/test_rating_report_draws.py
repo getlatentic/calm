@@ -10,8 +10,7 @@ nothing in the output to say so.
 from __future__ import annotations
 
 import pytest
-
-from experiments.h1_condition_eval.rating_report import (
+from calm_study.h1_condition_eval.rating_report import (
     DIMENSIONS,
     _conditions,
     _endpoint,
@@ -135,7 +134,7 @@ def test_a_rating_names_the_notes_its_generation_read(tmp_path):
     by design — and no report, summary or filename said so, so the study's headline
     number sat on raw notes for nine days without anyone seeing it.
     """
-    from experiments.h1_condition_eval.rating_report import HERE, _notes_line
+    from calm_study.h1_condition_eval.rating_report import HERE, _notes_line
 
     if not (HERE / "runs" / "clean-six" / "run.json").exists():
         pytest.skip("clean-six is a kept run, not in git (experiments/README.md, Runs)")
@@ -160,7 +159,7 @@ def test_a_rating_names_the_notes_its_generation_read(tmp_path):
 def test_the_two_note_sources_are_described_as_what_they_are():
     """ "clean" understates it, and the flag cannot be renamed without breaking every
     recorded fingerprint. So the word stays and the meaning travels beside it."""
-    from experiments.h1_condition_eval.note_editorial import describe_note_source
+    from calm_study.h1_condition_eval.note_editorial import describe_note_source
 
     assert "UNCORRECTED" in describe_note_source("raw")
     assert "research-enhanced" in describe_note_source("clean")

@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from experiments.h1_condition_eval.rater_packets import _numbered_here
+from calm_study.h1_condition_eval.rater_packets import _numbered_here
 
 from . import figures
 

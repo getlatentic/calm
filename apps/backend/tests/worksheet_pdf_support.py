@@ -19,7 +19,7 @@ import pytest
 def render_worksheet_pdf(detail: dict[str, object]) -> bytes:
     """Render via WeasyPrint, skipping if the native libs are unavailable."""
     try:
-        from app.domains.evaluation.application.worksheet_html.renderer import (
+        from calm_study.worksheets.html.renderer import (
             render_h1_worksheet_html_pdf,
         )
 

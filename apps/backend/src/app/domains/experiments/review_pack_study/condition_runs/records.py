@@ -18,11 +18,9 @@ from calm.revision_note.request.evidence import (
     reads_lesson_note,
 )
 from calm.specification.types import ArtefactScope
-
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-
-from ..conditions.policies import ConditionProfile
-from ..conditions.profiles import profile_for
+from calm_study.design.conditions.policies import ConditionProfile
+from calm_study.design.conditions.profiles import profile_for
+from calm_study.design.types import ConditionCode, Hypothesis
 
 
 @dataclass(frozen=True)

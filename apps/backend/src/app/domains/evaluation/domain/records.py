@@ -7,9 +7,9 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from calm.json_types import JsonObject, JsonValue
+from calm_study.design.enums import PacketStatus
 
 from app.domains.evaluation.domain.types import AuditItemStatus
-from app.shared.experiment_enums import PacketStatus
 
 
 @dataclass(frozen=True)

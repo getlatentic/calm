@@ -6,6 +6,11 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
 from calm.json_types import JsonObject
+from calm_study.design.conditions.study_design import (
+    PILOT_ONE_LESSON_CONFIG,
+    StudyDesignConfig,
+)
+from calm_study.design.types import ExecutionStatus, Hypothesis
 
 from app.domains.experiments.application.execution_lifecycle import (
     claim_execution,
@@ -24,16 +29,11 @@ from app.domains.experiments.application.execution_progress import (
 )
 from app.domains.experiments.application.h1_execution import run_h1_execution
 from app.domains.experiments.application.h2_execution import run_h2_execution
-from app.domains.experiments.domain.types import ExecutionStatus, Hypothesis
 from app.domains.experiments.infrastructure.execution_context import (
     ExecutionContext,
     open_execution_context,
 )
 from app.domains.experiments.infrastructure.models import ExperimentExecution
-from app.domains.experiments.review_pack_study.conditions.study_design import (
-    PILOT_ONE_LESSON_CONFIG,
-    StudyDesignConfig,
-)
 from app.domains.experiments.review_pack_study.progress import ProgressSink
 from app.domains.experiments.review_pack_study.wiring import (
     build_h1_experiment,
