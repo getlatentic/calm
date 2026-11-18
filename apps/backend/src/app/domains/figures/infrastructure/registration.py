@@ -9,13 +9,13 @@ from __future__ import annotations
 
 from itertools import chain
 
+from calm.text.tikz_figures import drawings_in, figure_id
 from sqlalchemy import insert
 from sqlalchemy.orm import Session
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.figures.infrastructure.models import Figure, FigureState
-from app.shared.tikz_figures import drawings_in, figure_id
 
 
 def _stored_content(row: object) -> object:

@@ -16,6 +16,8 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass
 
+from calm.lesson_plan.session_plan_view import SessionPlanStepView, SessionPlanView
+
 from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )
@@ -27,7 +29,6 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.gene
 )
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
-from app.shared.session_plan_view import SessionPlanStepView, SessionPlanView
 from scripts.prompt_snapshots.arms import _UncallableLM
 from scripts.prompt_snapshots.cohort_audit import CONTEXT_FIELDS, MANIPULATION_KEYS, frozen_lessons
 from scripts.prompt_snapshots.note_tasks import NoteTask, task_lines

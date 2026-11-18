@@ -14,8 +14,8 @@ production — there is no held-out split to protect here) so the model fixes th
 from __future__ import annotations
 
 import dspy
+from calm.specification.specification import ArtefactSpec
 
-from app.domains.artefacts.core.domain.specification import ArtefactSpec
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
     AssessmentItem,
     CandidateKC,

@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from typing import Protocol
 from uuid import UUID
 
+from calm.lesson_plan.session_plan_view import SessionPlanView
 from pydantic import ValidationError
 
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
@@ -20,7 +21,6 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentConditionRun,
     ExperimentExecution,
 )
-from app.shared.session_plan_view import SessionPlanView
 
 # Statuses that mean a generation is still running — a second launch is rejected
 # while any execution for the same experiment+hypothesis is in one of these.

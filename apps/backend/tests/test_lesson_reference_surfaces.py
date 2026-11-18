@@ -16,13 +16,13 @@ import re
 from html import unescape
 
 import pytest
+from calm.lesson_plan.session_plan_view import SessionPlanView
 
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.evaluation.api.schemas import EvaluationReferenceSheetResponse
 from app.domains.evaluation.application.lesson_reference import lesson_reference, reference_sheet
 from app.domains.evaluation.application.packet_payloads import PacketDetailPayloads
 from app.domains.evaluation.application.worksheet_html.renderer import render_h1_worksheet_html
-from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.rater_packets import packet
 from tests.fetched_data import skip_module_without_fetched_inputs

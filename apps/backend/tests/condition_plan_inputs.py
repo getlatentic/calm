@@ -12,6 +12,7 @@ from __future__ import annotations
 import string
 from typing import Any
 
+from calm.lesson_plan.session_plan_view import SessionPlanView
 from condition_canaries import (
     ASSESSMENT,
     ASSESSMENT_FIGURE,
@@ -61,7 +62,6 @@ from app.domains.experiments.review_pack_study.conditions.profiles import (
     h1_main_condition_codes,
     profile_for,
 )
-from app.shared.session_plan_view import SessionPlanView
 
 MAX_OBJECTIVES = len(CORE_MINUTES)
 MAX_CORE_STEPS = len(CORE_MINUTES)

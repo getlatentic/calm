@@ -12,9 +12,8 @@ from functools import cache
 from pathlib import Path
 from typing import cast
 
+from calm.json_types import JsonObject
 from jsonschema import Draft7Validator
-
-from app.shared.json_types import JsonObject
 
 _SCHEMA = Path(__file__).with_name("session_plan.schema.json")
 

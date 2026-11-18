@@ -8,6 +8,7 @@ leave out the plan's evaluation step, which has nothing to teach.
 
 from __future__ import annotations
 
+from calm.json_types import JsonObject
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.lesson_note.application.store import LessonNotes
@@ -15,7 +16,6 @@ from app.domains.artefacts.lesson_note.domain.note import LessonNote, NoteSectio
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.records import ContentRecords
 from app.shared.concluded import ConcludedLessonError
-from app.shared.json_types import JsonObject
 
 #: The kind of a plan step that has no teaching content, so a note may have no section for it.
 EVALUATION = "evaluation"

@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 from time import perf_counter
 
-from app.shared.json_types import JsonObject
+from calm.json_types import JsonObject
 
 from ...infrastructure.dspy.evidence_plan import build_supported_evidence_plan
 from ...infrastructure.dspy.kc_compression import (

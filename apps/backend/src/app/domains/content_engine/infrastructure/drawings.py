@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 from anyio import to_thread
-
-from app.shared.tikz_svg import tikz_problem
+from calm.text.tikz_svg import tikz_problem
 
 
 class TexDrawings:

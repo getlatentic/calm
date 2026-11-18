@@ -8,10 +8,11 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import pytest
+from calm.json_types import JsonObject
+from calm.specification.mcp_refs import McpServerRef, McpServerRefError
 from mcp import Client
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.mcp_refs import McpServerRef, McpServerRefError
 from app.domains.content.api.schemas import SpecResponse
 from app.domains.content.application.errors import ContentError
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
@@ -23,7 +24,6 @@ from app.domains.content_engine.infrastructure.tools import (
     tools_server,
 )
 from app.domains.content_engine.mcp.views import type_json
-from app.shared.json_types import JsonObject
 from tests.content_engine_support import (
     PLAN,
     SPEC,

@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+from calm.specification.specification import ContentSpecification
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.artefacts.core.infrastructure.models import ContentSpecificationRecord
 
 

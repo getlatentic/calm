@@ -26,10 +26,10 @@ from copy import deepcopy
 from typing import Any, cast
 
 import sqlalchemy as sa
+from calm.json_types import JsonObject
+from calm.text.llm_text import decode_llm_json_escapes
 
 from app.db.config import get_sync_database_url
-from app.shared.json_types import JsonObject
-from app.shared.llm_text import decode_llm_json_escapes
 
 
 def _decode_block(block: JsonObject) -> tuple[JsonObject, bool]:

@@ -12,17 +12,17 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING, Protocol
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.artefacts.core.domain.types import (
+from calm.specification.types import (
     ArtefactReviewStatus,
     ArtefactScope,
     ArtefactType,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
 
 if TYPE_CHECKING:
+    from calm.json_types import JsonObject
+
     from app.domains.artefacts.core.infrastructure.models import Artefact
-    from app.shared.json_types import JsonObject
 
 
 class ArtefactReadPort(Protocol):

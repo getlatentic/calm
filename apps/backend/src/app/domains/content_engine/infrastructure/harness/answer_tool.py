@@ -11,6 +11,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
+from calm.json_types import JsonObject
 from mcp.server import Server, ServerRequestContext
 from mcp.types import (
     CallToolRequestParams,
@@ -24,7 +25,6 @@ from pydantic import BaseModel, ValidationError
 
 from app.domains.content_engine.infrastructure.harness.local_server import served_locally
 from app.domains.content_engine.infrastructure.harness.relay import BearerOnly, Relay
-from app.shared.json_types import JsonObject
 
 
 @dataclass

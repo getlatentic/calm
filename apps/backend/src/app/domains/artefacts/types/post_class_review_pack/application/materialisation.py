@@ -3,8 +3,8 @@
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from app.domains.artefacts.core.domain.types import ArtefactScope
-from app.shared.json_types import JsonObject
+from calm.json_types import JsonObject
+from calm.specification.types import ArtefactScope
 
 from ..domain.generated_review_pack import GeneratedReviewPack
 

@@ -5,10 +5,10 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 import pytest
+from calm.specification.types import ArtefactReviewStatus, ArtefactType
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.types import ArtefactReviewStatus, ArtefactType
 from app.domains.artefacts.core.infrastructure.models import Artefact, ContentApproval
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from migrations.data.approval_version_repair import repair_approval_versions

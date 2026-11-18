@@ -9,10 +9,10 @@ HTTP layer only serialises it. ``condition_runs`` / ``focal_cases`` / ``packets`
 
 from __future__ import annotations
 
+from calm.json_types import JsonObject
 from pydantic import BaseModel
 
 from app.domains.experiments.domain.types import ExecutionStatus, Hypothesis
-from app.shared.json_types import JsonObject
 
 
 class ExperimentResultSummary(BaseModel):

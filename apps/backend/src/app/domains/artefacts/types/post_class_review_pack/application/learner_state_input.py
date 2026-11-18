@@ -17,18 +17,19 @@ to an approximate percentage, and evidence stays empty.
 
 from __future__ import annotations
 
+from calm.learners.state import (
+    AnswerEvidence,
+    LearnerState,
+    ObjectiveLearnerState,
+    humanise_misconception_code,
+)
+
 from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     AnswerEvidenceItem,
     SessionSignals,
 )
 from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     ObjectiveLearnerState as SpecObjectiveLearnerState,
-)
-from app.domains.learner_state.domain.models import (
-    AnswerEvidence,
-    LearnerState,
-    ObjectiveLearnerState,
-    humanise_misconception_code,
 )
 
 # Production legacy coercion (assessments.schemas._coerce_survey_scale).

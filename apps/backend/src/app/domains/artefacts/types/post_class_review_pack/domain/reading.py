@@ -8,8 +8,8 @@ reader-ready, which leaves text that already is unchanged.
 
 from __future__ import annotations
 
-from app.shared.json_types import JsonObject, JsonValue
-from app.shared.llm_markup import reader_ready
+from calm.json_types import JsonObject, JsonValue
+from calm.text.llm_markup import reader_ready
 
 #: The fields of a block that hold what the model wrote.
 _MODEL_TEXT = ("content", "question", "answer")

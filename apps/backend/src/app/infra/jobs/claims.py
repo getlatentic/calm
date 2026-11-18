@@ -14,6 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
 
+from calm.json_types import JsonValue
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.mysql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,7 +22,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.retry import run_with_deadlock_retry
 from app.infra.jobs.kinds import KINDS
 from app.infra.jobs.models import Job, JobRunner, JobState
-from app.shared.json_types import JsonValue
 from app.shared.time import utc_now
 
 #: A runner not seen for this long is gone; its row is only history.

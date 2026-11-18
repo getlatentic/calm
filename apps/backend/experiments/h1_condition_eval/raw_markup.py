@@ -22,8 +22,9 @@ import json
 import re
 from typing import Any
 
-from app.shared.llm_html import count_html_tags
-from app.shared.llm_markup import count_bare_math
+from calm.text.llm_html import count_html_tags
+from calm.text.llm_markup import count_bare_math
+
 from experiments.h1_condition_eval.config import RUNS_DIR
 
 _CALL_ARGS = re.compile(r"args=\{")

@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.domains.expert_content.domain.types import AoTextbookLinkageStatus
 
 # Local permissive JSON-object alias used throughout the linkage workflow.
-# Distinct from ``app.shared.json_types.JsonObject`` (which is strict and
+# Distinct from ``calm.json_types.JsonObject`` (which is strict and
 # recursive); this one stays permissive so the many cast()s in the loader path
 # remain trivially typed.
 JsonObject = dict[str, Any]
@@ -62,13 +62,13 @@ TEXTBOOK_RECORDS_PLACEHOLDER = "{{TEXTBOOK_RECORDS}}"
 
 # BloomLevel + BLOOM_VERB_MAP previously had a parallel copy here that diverged
 # from the lesson_plan domain's copy by ~14 verbs. Now sourced from
-# ``app.shared.bloom_taxonomy`` so both consumers always see the same map.
+# ``calm.curriculum.bloom_taxonomy`` so both consumers always see the same map.
 # ``as`` re-export pattern keeps the public names visible to
 # ``linkage_inference.py`` without ruff flagging an unused import.
-from app.shared.bloom_taxonomy import (  # noqa: E402 — kept by section heading
+from calm.curriculum.bloom_taxonomy import (  # noqa: E402 — kept by section heading
     BLOOM_VERB_MAP as BLOOM_VERB_MAP,
 )
-from app.shared.bloom_taxonomy import (  # noqa: E402
+from calm.curriculum.bloom_taxonomy import (  # noqa: E402
     BloomLevel as BloomLevel,
 )
 

@@ -9,10 +9,11 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
+from calm.json_types import JsonObject, JsonValue
+
 from app.domains.artefacts.types.lesson_plan.application.payload_builder import (
     PlanGenerationPayloads,
 )
-from app.shared.json_types import JsonObject, JsonValue
 
 _RECORD_FIELDS = ("record_id", "title", "record_type", "content", "prompt_text", "answer_text")
 

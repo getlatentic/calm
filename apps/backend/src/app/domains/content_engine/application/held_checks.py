@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from calm.json_types import JsonObject
+
 from app.domains.artefacts.types.post_class_review_pack.application.review_record import (
     ReviewedCheck,
     ReviewRecord,
 )
-from app.shared.json_types import JsonObject
 
 
 def held_checks_record(names: Sequence[str]) -> JsonObject:

@@ -8,10 +8,12 @@ spec's requirements.
 
 from __future__ import annotations
 
+from calm.drafts.draft import Draft, DraftError
+from calm.json_types import JsonObject
+from calm.specification.parts import Unit
+from calm.specification.specification import ContentSpecification
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.parts import Unit
-from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.artefacts.types.lesson_plan.domain.plan_sections import (
     AssembledPlan,
     ObjectiveSection,
@@ -19,8 +21,6 @@ from app.domains.artefacts.types.lesson_plan.domain.plan_sections import (
     issue_lines,
 )
 from app.domains.content_engine.application.planning_ports import Planning, PlanRefusedError
-from app.domains.content_engine.domain.draft import Draft, DraftError
-from app.shared.json_types import JsonObject
 
 
 def assembled(draft: Draft) -> AssembledPlan:

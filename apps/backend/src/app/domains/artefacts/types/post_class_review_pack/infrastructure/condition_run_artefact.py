@@ -7,13 +7,14 @@ schemas the adapter reads, so building it on that side would close a cycle.
 
 from datetime import datetime
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.artefacts.core.domain.types import (
+from calm.json_types import JsonObject
+from calm.specification.types import (
     ArtefactReviewStatus,
     ArtefactScope,
     ArtefactType,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
     sections_to_review_pack_manifest,
@@ -25,7 +26,6 @@ from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_
     GeneratedReviewPack,
 )
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
 

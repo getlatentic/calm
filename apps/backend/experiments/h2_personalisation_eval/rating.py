@@ -25,12 +25,12 @@ from pathlib import Path
 from typing import Any
 
 import dspy
+from calm.lesson_plan.session_plan_view import SessionPlanView
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 
 from app.domains.evaluation.application.constants import H2_RUBRIC
 from app.domains.evaluation.application.lesson_reference import lesson_reference
-from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.judge import (
     DEFAULT_CONCURRENCY,

@@ -13,13 +13,13 @@ import logging
 import uuid
 from typing import TYPE_CHECKING, Literal
 
+from calm.json_types import JsonObject
+from calm.lesson_plan.session_plan_view import SessionPlanView
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
 from app.domains.artefact_revision.application.highlight import format_highlight
-from app.shared.json_types import JsonObject
-from app.shared.session_plan_view import SessionPlanView
 
 if TYPE_CHECKING:
     from app.domains.assessments.application.diagnostic_revision import DiagnosticReviser

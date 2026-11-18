@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from calm.json_types import JsonObject
+
 from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.types import (
     NormalizedLessonDraft,
 )
@@ -25,7 +27,6 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
     SessionPlan,
     SessionPlanContent,
 )
-from app.shared.json_types import JsonObject
 
 DRAFT_PLAN_ID = "LP-DRAFT"
 

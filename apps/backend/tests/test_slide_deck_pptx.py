@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 
 import pytest
+from calm.json_types import JsonObject
+from calm.text.tikz_svg import tikz_available
 from pptx import Presentation
 from pptx.enum.text import MSO_AUTO_SIZE
 from pptx.presentation import Presentation as PresentationFile
@@ -19,8 +21,6 @@ from app.domains.content_engine.files.slide_deck.layout import (
     SlideLayout,
     parse_layout,
 )
-from app.shared.json_types import JsonObject
-from app.shared.tikz_svg import tikz_available
 
 LAYOUT_SOURCE = json.loads((Path(layout_module.__file__).parent / LAYOUT_FILE).read_text())
 LAYOUT: SlideLayout = parse_layout(LAYOUT_SOURCE)

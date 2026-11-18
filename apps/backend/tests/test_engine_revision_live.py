@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from calm.json_types import JsonObject
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
@@ -10,7 +11,6 @@ from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineCo
 from app.domains.content_engine.infrastructure.engine import Engine, Request
 from app.domains.content_engine.infrastructure.live import LiveConversations
 from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
-from app.shared.json_types import JsonObject
 from tests.content_engine_support import (
     PLAN,
     TYPE,

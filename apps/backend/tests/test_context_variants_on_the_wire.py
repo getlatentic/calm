@@ -12,6 +12,7 @@ import asyncio
 import json
 
 import pytest
+from calm.lesson_plan.session_plan_view import SessionPlanView
 
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
@@ -20,7 +21,6 @@ from app.domains.experiments.review_pack_study.conditions.variants import (
     FROZEN_VARIANT,
     profiles_for_variant,
 )
-from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.wire import NOT_ON_THE_WIRE, WireRequest, compare, render_arm
 from tests.fetched_data import skip_module_without_fetched_inputs

@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from calm.lesson_plan.session_plan_view import SessionPlanView
+
 from app.domains.artefacts.lesson_note.application.draft import note_inputs
 from app.domains.artefacts.lesson_note.domain.note import ClassQuestion, NoteStepDraft
-from app.shared.session_plan_view import SessionPlanView
 
 
 def test_each_step_is_written_with_the_questions_the_plan_sets_in_it() -> None:

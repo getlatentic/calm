@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import uuid
 
+from calm.specification.types import ArtefactReviewStatus, ArtefactScope
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.types import ArtefactReviewStatus, ArtefactScope
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
     LessonPlan,

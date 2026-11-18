@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from app.domains.learner_state.application.service import LearnerStateService
-from app.domains.learner_state.domain.models import ObjectiveBand
-from app.shared.json_types import JsonObject
+from calm.json_types import JsonObject
+from calm.learners.building import LearnerStateService
+from calm.learners.state import ObjectiveBand
 
 # Weakest first: a learner is placed by their greatest need, as a focal case is.
 _WEAKEST_FIRST: tuple[ObjectiveBand, ...] = ("remediate", "reinforce", "extend")

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import random
 
-from app.shared.json_types import JsonObject
+from calm.json_types import JsonObject
 
 ARMS = ("current", "engine")
 

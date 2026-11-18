@@ -6,6 +6,7 @@ import asyncio
 from types import SimpleNamespace
 
 import pytest
+from calm.lesson_plan.session_plan_view import SessionPlanView
 
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.post_class_review_pack.application.grounding import (
@@ -23,7 +24,6 @@ from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.condition_runs.records import recorded_grounding
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from app.shared.auth import ROLE_RESEARCH_MANAGER, Actor
-from app.shared.session_plan_view import SessionPlanView
 
 PLAN = {
     "plan_id": "LP-1",

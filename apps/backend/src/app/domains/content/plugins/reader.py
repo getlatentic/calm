@@ -7,9 +7,10 @@ import re
 from dataclasses import replace
 from pathlib import Path
 
-from app.domains.artefacts.core.domain.mcp_refs import McpServerRef
-from app.domains.artefacts.core.domain.skill_refs import SkillRefError
-from app.domains.artefacts.core.domain.specification import ContentSpecification
+from calm.specification.mcp_refs import McpServerRef
+from calm.specification.skill_refs import SkillRefError
+from calm.specification.specification import ContentSpecification
+
 from app.domains.content.domain.skills import Skill, SkillError, split_skill_markdown
 from app.domains.content.domain.types import Audience, ContentTypeDefinition, Engine
 from app.domains.content.plugins.artefact import ArtefactFile, read_artefact

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
+from calm.json_types import JsonObject
 from pydantic import BaseModel, BeforeValidator, Field
 
-from app.shared.json_types import JsonObject
 from app.shared.schema_base import UtcDatetime
 
 SignalLevel = Literal["low", "medium", "high"]

@@ -5,11 +5,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import replace
 
+from calm.specification.specification import ContentSpecification
+from calm.specification.types import ArtefactScope
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.application.specifications import ContentSpecifications
-from app.domains.artefacts.core.domain.specification import ContentSpecification
-from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.domains.content.application.errors import ContentError, NoGeneratorError
 from app.domains.content.application.generator_store import GeneratorBindings
 from app.domains.content.application.plugin_store import PluginStore

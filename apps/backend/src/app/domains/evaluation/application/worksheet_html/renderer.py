@@ -30,6 +30,9 @@ from html import escape, unescape
 from pathlib import Path
 from typing import Any, cast
 
+from calm.text.item_numbering import under_supplied_number
+from calm.text.llm_markup import reader_ready
+from calm.text.tikz_svg import tikz_to_svg
 from markupsafe import Markup
 
 from app.config import CONFIG
@@ -38,10 +41,7 @@ from app.config import CONFIG
 # import: ``service`` imports this renderer for the active download path.
 from app.domains.evaluation.application.constants import H1_ALIGNMENT_GUIDANCE
 from app.domains.evaluation.application.h1_worksheet_pdf import H1_MAJOR_ISSUE_FLAGS
-from app.shared.item_numbering import under_supplied_number
-from app.shared.llm_markup import reader_ready
 from app.shared.native_libs import ensure_native_lib_path
-from app.shared.tikz_svg import tikz_to_svg
 
 _PACKAGE_DIR = Path(__file__).resolve().parent
 # The Computer Modern TTFs are vendored next to the reportlab renderer.

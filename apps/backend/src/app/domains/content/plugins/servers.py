@@ -7,7 +7,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from app.domains.artefacts.core.domain.mcp_refs import McpServerRef, McpServerRefError
+from calm.specification.mcp_refs import McpServerRef, McpServerRefError
+
 from app.domains.content.plugins.problems import Problem, Severity
 from app.domains.content.plugins.standard import breaks_the_standard
 

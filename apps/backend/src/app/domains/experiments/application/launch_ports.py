@@ -10,13 +10,14 @@ from __future__ import annotations
 from typing import Protocol
 from uuid import UUID
 
+from calm.json_types import JsonValue
+
 from app.domains.experiments.application.launch_policy import (
     ConditionFreezeReader,
     PlanApprovalReader,
 )
 from app.domains.experiments.domain import Hypothesis
 from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
-from app.shared.json_types import JsonValue
 
 
 class LaunchExperiments(Protocol):

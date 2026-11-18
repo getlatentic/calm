@@ -22,12 +22,13 @@ from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from calm.json_types import JsonObject
+
 from app.domains.content_engine.infrastructure.harness.workspace import (
     SKILLS_DIR,
     WorkspaceSkill,
     write_skills,
 )
-from app.shared.json_types import JsonObject
 
 #: The release the adapter was traced on: ``npm i -g @earendil-works/pi-coding-agent@0.99.1``.
 PI_VERSION = "0.99.1"

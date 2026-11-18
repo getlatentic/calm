@@ -6,6 +6,7 @@ How CALM works now.
 
 | Doc | What it covers |
 |---|---|
+| [core-library.md](core-library.md) | The framework as a library (`calm-core`), and the app built on it |
 | [architecture.md](architecture.md) | The apps, the backend domains, the content engine, and the background jobs |
 | [../deploy/ansible/README.md](../deploy/ansible/README.md) | How the app is deployed |
 | [data-model.md](data-model.md) | Every table, its keys, and the identifier patterns |

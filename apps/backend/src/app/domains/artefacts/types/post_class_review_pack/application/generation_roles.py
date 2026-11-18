@@ -3,8 +3,8 @@
 from collections.abc import Mapping
 from typing import Protocol
 
-from app.domains.artefacts.core.domain.specification import ContentSpecification
-from app.shared.session_plan_view import SessionPlanView
+from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.specification.specification import ContentSpecification
 
 from ..domain.generated_review_pack import GeneratedReviewPack
 from ..domain.generation_policy import ReviewPackGenerationPolicy

@@ -6,9 +6,10 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from calm.json_objects import is_json_object
+
 from app.domains.content.plugins.problems import Problem
 from app.domains.content.plugins.standard import breaks_the_standard
-from app.shared.json_objects import is_json_object
 
 MANIFEST = "plugin.json"
 #: The reverse-domain namespace under ``extensions`` that holds this app's own plugin data.

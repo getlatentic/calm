@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from app.domains.content_engine.rules.slide_deck.working import (
+from calm.rules.slide_deck.working import (
     crowded_slides,
     missing_working,
     reasons_on_slides,
     worked_lines,
 )
+
 from tests.slide_deck_support import deck, slide
 
 NOTE = """#### Worked examples

@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 
-from app.domains.artefacts.core.domain.types import ArtefactScope
+from calm.specification.types import ArtefactScope
+
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.evaluation.application.source_audit_builder import (
     candidate_audit_items,

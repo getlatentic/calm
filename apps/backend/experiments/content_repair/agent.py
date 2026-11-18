@@ -12,8 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import dspy
-
-from app.shared.json_types import JsonObject
+from calm.json_types import JsonObject
 
 from .repairs import embed_missing_figures, repair_step_latex
 from .validators import block_list, validate_step

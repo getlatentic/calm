@@ -13,8 +13,8 @@ import json
 from pathlib import Path
 
 import pytest
+from calm.specification.types import ArtefactType
 
-from app.domains.artefacts.core.domain.types import ArtefactType
 from app.domains.artefacts.specifications.seed import seed_specification
 from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
     CURRENT_PIPELINE,

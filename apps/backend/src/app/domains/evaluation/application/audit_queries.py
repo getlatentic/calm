@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from app.shared.json_types import JsonObject
+from calm.json_types import JsonObject
 
 
 class AuditQueueReader(Protocol):

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
-from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
+from calm.specification.types import ArtefactReviewStatus
 
 NoteStatus = Literal["to_review", "approved", "waiting_for_test", "not_made"]
 

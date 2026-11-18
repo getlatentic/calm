@@ -10,9 +10,9 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import sqlalchemy as sa
+from calm.text.tikz_figures import drawings_in, figure_id
 
 from app.domains.figures.infrastructure.models import Figure, FigureState
-from app.shared.tikz_figures import drawings_in, figure_id
 from app.shared.time import utc_now
 
 _STORED = (

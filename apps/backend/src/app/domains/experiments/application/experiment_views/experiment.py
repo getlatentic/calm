@@ -12,7 +12,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
-from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
+from calm.specification.types import ArtefactReviewStatus
+
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
     LessonPlan,

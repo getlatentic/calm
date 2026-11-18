@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import cast
 
+from calm.json_types import JsonObject
 from pydantic import BaseModel
 
 from app.config import CONFIG
@@ -27,7 +28,6 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
     CandidateKC,
     activities_of,
 )
-from app.shared.json_types import JsonObject
 
 
 def _safe_markdown_text(value: object) -> str:

@@ -2,12 +2,13 @@
 
 from typing import Literal
 
+from calm.json_types import JsonObject
+from calm.lesson_plan.session_plan_view import SessionPlanStepView
+
 from app.domains.artefacts.types.lesson_plan.drafting.domain.note_figures import figures_in_text
 from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
     ReviewPackGenerationPolicy,
 )
-from app.shared.json_types import JsonObject
-from app.shared.session_plan_view import SessionPlanStepView
 
 from .schemas import SourceEvidenceItem, SourceFigure, SourceRegion
 from .source_content import (

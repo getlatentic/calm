@@ -1,9 +1,9 @@
 from __future__ import annotations
 
+from calm.json_types import JsonObject
+from calm.specification.types import ArtefactScope, ArtefactType
 from pydantic import BaseModel, Field
 
-from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
-from app.shared.json_types import JsonObject
 from app.shared.schema_base import StrictRequest, UtcDatetime
 
 

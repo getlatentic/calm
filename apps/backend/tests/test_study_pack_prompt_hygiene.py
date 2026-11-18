@@ -12,6 +12,12 @@ from __future__ import annotations
 
 import dspy
 import pytest
+from calm.learners.state import (
+    AnswerEvidence,
+    LearnerState,
+    ObjectiveLearnerState,
+    SessionSurvey,
+)
 
 from app.domains.artefacts.types.post_class_review_pack.application.learner_state_input import (
     to_session_signals,
@@ -45,12 +51,6 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prom
 )
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
-from app.domains.learner_state.domain.models import (
-    AnswerEvidence,
-    LearnerState,
-    ObjectiveLearnerState,
-    SessionSurvey,
-)
 from app.shared.experiment_enums import Hypothesis
 
 FORBIDDEN = (

@@ -43,6 +43,7 @@ dependencies = [
     "agent-client-protocol==0.12.1",
     "python-pptx>=1.0.2",
     "pyjwt[crypto]>=2.10",
+    "calm-core",
 ]
 
 [dependency-groups]
@@ -371,7 +372,7 @@ type = "forbidden"
 allow_indirect_imports = true
 source_modules = [
     "app.domains.curriculum", "app.domains.events", "app.domains.expert_content",
-    "app.domains.learner_state", "app.domains.generation_log",
+    "app.domains.generation_log",
 ]
 forbidden_modules = [
     "app.domains.artefacts", "app.domains.artefact_revision", "app.domains.assessments",
@@ -414,19 +415,6 @@ allow_indirect_imports = true
 
 # The artefact core's domain names what content is; it depends on no other domain and
 # on no content type.
-[[tool.importlinter.contracts]]
-name = "artefacts core domain imports no peer domain and no content type"
-type = "forbidden"
-source_modules = ["app.domains.artefacts.core.domain"]
-forbidden_modules = [
-    "app.domains.artefacts.types", "app.domains.artefacts.lesson_note",
-    "app.domains.artefact_revision", "app.domains.assessments",
-    "app.domains.curriculum", "app.domains.evaluation", "app.domains.events",
-    "app.domains.experiments", "app.domains.expert_content", "app.domains.learner_state",
-    "app.domains.learners", "app.domains.generation_log", "app.domains.school", "app.domains.teaching",
-    "app.domains.tutor", "app.domains.users",
-]
-
 # Aspirational contracts — ENABLE as the blocking remediation lands (keep make quality green):
 #   experiments ↛ evaluation  — blocked: experiments imports evaluation's EvaluationPacket/
 #     EvaluationRating ORM (P3.10 / lift to a shared kernel). Then:
@@ -497,7 +485,6 @@ source_modules = [
     "app.domains.events.application",
     "app.domains.experiments.application",
     "app.domains.expert_content.application",
-    "app.domains.learner_state.application",
     "app.domains.learners.application",
     "app.domains.ops.application",
     "app.domains.generation_log.application",
@@ -662,7 +649,6 @@ source_modules = [
     "app.domains.events.application",
     "app.domains.experiments.application",
     "app.domains.expert_content.application",
-    "app.domains.learner_state.application",
     "app.domains.learners.application",
     "app.domains.ops.application",
     "app.domains.generation_log.application",
@@ -708,3 +694,6 @@ ignore_imports = [
     "app.domains.expert_content.application.textbook_record_service -> app.domains.expert_content.api.schemas",
     "app.domains.generation_log.application.service -> app.domains.generation_log.api.schemas",
 ]
+
+[tool.uv.sources]
+calm-core = { path = "../../packages/calm-core", editable = true }

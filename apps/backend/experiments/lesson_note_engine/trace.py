@@ -22,11 +22,12 @@ import json
 import os
 from pathlib import Path
 
+from calm.lesson_plan.session_plan_view import SessionPlanView
+
 from app.db.metadata import target_metadata
 from app.db.session import engine as db_engine
 from app.domains.content_engine.infrastructure.harness.choice import EngineLoop, SkillsMode
 from app.infra.dspy_lm import build_dspy_lm, custom_endpoint
-from app.shared.session_plan_view import SessionPlanView
 from experiments.lesson_note_engine.engine_arm import engine_notes
 from experiments.lesson_note_engine.run import _plan
 from experiments.lesson_note_engine.trace_summary import summary

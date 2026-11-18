@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from app.shared.json_types import JsonObject, JsonValue
-from app.shared.session_plan_view import SessionPlanView
+from calm.json_types import JsonObject, JsonValue
+from calm.lesson_plan.session_plan_view import SessionPlanView
 
 
 def slide_deck_cover(plan: SessionPlanView | None) -> JsonObject:

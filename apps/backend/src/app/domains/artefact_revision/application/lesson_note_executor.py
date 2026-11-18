@@ -8,19 +8,19 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from calm.json_types import JsonObject
+from calm.specification.specification import ArtefactSpec, ContentSpecification
+from calm.specification.types import ArtefactReviewStatus, ArtefactType
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.errors import ArtefactRevisionError
 from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
 from app.domains.artefact_revision.application.highlight import format_highlight
 from app.domains.artefacts.core.application.specifications import ContentSpecifications
-from app.domains.artefacts.core.domain.specification import ArtefactSpec, ContentSpecification
-from app.domains.artefacts.core.domain.types import ArtefactReviewStatus, ArtefactType
 from app.domains.artefacts.lesson_note.application.errors import UnreadableReplyError
 from app.domains.artefacts.lesson_note.application.store import LessonNotes
 from app.domains.artefacts.lesson_note.domain.note import LessonNote, NoteSection
 from app.domains.artefacts.specifications.seed import seed_specification
-from app.shared.json_types import JsonObject
 from app.shared.readers import reader_for
 
 

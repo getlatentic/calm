@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import dspy
+from calm.specification.specification import ArtefactSpec
 from dspy.utils.exceptions import AdapterParseError
 
-from app.domains.artefacts.core.domain.specification import ArtefactSpec
 from app.domains.artefacts.lesson_note.application.draft import NoteLesson, NoteStepInput
 from app.domains.artefacts.lesson_note.application.errors import UnreadableReplyError
 from app.domains.artefacts.lesson_note.domain.note import NoteSection, NoteStepDraft

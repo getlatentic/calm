@@ -25,7 +25,7 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 
-from app.shared.json_types import JsonObject
+from calm.json_types import JsonObject
 
 from .check_split import SplitViolations, opt_reward, split_violations
 from .generation import ScoredGeneration, ScoredLessonGenerationService

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 
-from app.shared.json_types import JsonObject, JsonValue
+from calm.json_types import JsonObject, JsonValue
 
 #: The longest an observation is, in characters.
 _LONGEST = 220

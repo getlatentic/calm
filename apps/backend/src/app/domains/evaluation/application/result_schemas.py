@@ -9,9 +9,8 @@ stay ``JsonObject`` fields — genuinely dynamic JSON inside a typed envelope.
 
 from __future__ import annotations
 
+from calm.json_types import JsonObject
 from pydantic import BaseModel
-
-from app.shared.json_types import JsonObject
 
 
 class SourceAuditDescriptives(BaseModel):

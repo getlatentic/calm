@@ -25,10 +25,10 @@ from statistics import mean
 from typing import cast
 
 import dspy
+from calm.json_types import JsonObject
 
 import app.db.metadata  # noqa: F401
 from app.db.session import AsyncSessionLocal
-from app.shared.json_types import JsonObject
 from experiments.sequencing_bakeoff.judge import check_fidelity, judge_step, render_for_judge
 from experiments.sequencing_bakeoff.manifest import build_manifest
 from experiments.sequencing_bakeoff.metrics import score_variant

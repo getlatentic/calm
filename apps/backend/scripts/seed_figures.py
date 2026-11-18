@@ -12,8 +12,9 @@ from __future__ import annotations
 
 import sys
 
+from calm.text.tikz_svg import tikz_available, tikz_to_svg
+
 from app.db.session import sync_engine
-from app.shared.tikz_svg import tikz_available, tikz_to_svg
 from migrations.data.figure_registry import draw_pending, register_stored_drawings
 
 

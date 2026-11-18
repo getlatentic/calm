@@ -13,8 +13,7 @@ import asyncio
 from collections.abc import Sequence
 
 import dspy
-
-from app.shared.json_types import JsonObject
+from calm.json_types import JsonObject
 
 #: What a checker reads about the lesson besides the unit itself.
 _LESSON_FACTS = ("subject", "grade", "topic", "subtopic")

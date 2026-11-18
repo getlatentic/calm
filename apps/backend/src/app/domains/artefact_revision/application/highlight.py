@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from app.shared.json_types import JsonObject
+from calm.json_types import JsonObject
 
 
 def format_highlight(highlight: JsonObject | None, anchor_keys: Sequence[str]) -> str:

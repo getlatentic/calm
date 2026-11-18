@@ -9,11 +9,11 @@ from __future__ import annotations
 
 from collections import defaultdict
 
+from calm.specification.types import ArtefactType
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.application.ports import Approval
-from app.domains.artefacts.core.domain.types import ArtefactType
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (

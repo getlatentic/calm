@@ -14,9 +14,8 @@ from dataclasses import dataclass, replace
 from pathlib import PurePosixPath
 
 import yaml
-
-from app.domains.artefacts.core.domain.skill_refs import SKILL_SLUG, SkillRef
-from app.shared.json_types import JsonObject, JsonValue
+from calm.json_types import JsonObject, JsonValue
+from calm.specification.skill_refs import SKILL_SLUG, SkillRef
 
 _FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n(.*)\Z", re.DOTALL)
 #: Where a skill's reference files sit, beside its instructions.

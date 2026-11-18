@@ -15,17 +15,17 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING, Protocol
 
+from calm.json_types import JsonObject
+from calm.specification.types import ArtefactReviewStatus, ArtefactScope
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.errors import ArtefactRevisionError
 from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
 from app.domains.artefact_revision.application.highlight import format_highlight
-from app.domains.artefacts.core.domain.types import ArtefactReviewStatus, ArtefactScope
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.post_class_review_pack.application.errors import (
     MissingPackInputError,
 )
-from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
 # Review-pack DSPy infrastructure is imported lazily inside the functions below:

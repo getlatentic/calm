@@ -10,9 +10,10 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass
 
-from app.domains.learner_state.domain.models import ObjectiveBand
+from calm.json_types import JsonObject
+from calm.learners.state import ObjectiveBand
+
 from app.domains.teaching.domain.class_test_outcome import objective_outcomes, outcome_of
-from app.shared.json_types import JsonObject
 
 
 @dataclass(frozen=True)

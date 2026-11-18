@@ -7,6 +7,8 @@ treated ``$…$`` as math and so mangled ``\(\frac{2}{5}\)`` into
 
 from __future__ import annotations
 
+from calm.text.llm_text import decode_llm_json_escapes, repair_math_control_chars
+
 from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     SectionGenerationUnit,
 )
@@ -14,7 +16,6 @@ from app.domains.artefacts.types.post_class_review_pack.domain.section.assembly 
     section_from_draft,
 )
 from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import DraftSection
-from app.shared.llm_text import decode_llm_json_escapes, repair_math_control_chars
 
 
 def test_decode_preserves_paren_delimited_math() -> None:

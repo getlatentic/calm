@@ -6,6 +6,8 @@ import asyncio
 from datetime import datetime
 
 import pytest
+from calm.drafts.turn import TurnStoppedError
+from calm.json_types import JsonObject
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,13 +23,11 @@ from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.domain.types import Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content_engine.application.comments import Comment
-from app.domains.content_engine.domain.turn import TurnStoppedError
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.engine import Engine, Request
 from app.domains.content_engine.infrastructure.generator import EngineGenerator
 from app.domains.content_engine.infrastructure.live import LiveConversations
 from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
-from app.shared.json_types import JsonObject
 from tests.chat_support import feed_over
 from tests.content_engine_support import (
     PLAN,

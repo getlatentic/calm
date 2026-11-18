@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from typing import Literal
 
+from calm.json_types import JsonObject
+from calm.specification.types import ArtefactType
 from pydantic import BaseModel, Field, model_validator
 
-from app.domains.artefacts.core.domain.types import ArtefactType
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import SessionPlan
-from app.shared.json_types import JsonObject
 from app.shared.schema_base import StrictRequest, UtcDatetime
 
 

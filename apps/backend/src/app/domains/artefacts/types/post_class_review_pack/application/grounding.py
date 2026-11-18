@@ -10,6 +10,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import Any, Protocol, cast
 
+from calm.json_types import JsonObject
+from calm.lesson_plan.session_plan_view import SessionPlanView
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.post_class_review_pack.application.request.lesson_note_input import (  # noqa: E501
@@ -19,8 +21,6 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.sour
     LessonSources,
 )
 from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import ExpertSources
-from app.shared.json_types import JsonObject
-from app.shared.session_plan_view import SessionPlanView
 
 
 @dataclass(frozen=True)

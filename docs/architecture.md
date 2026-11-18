@@ -14,10 +14,11 @@ Scope: JSS1 mathematics on the Nigerian NERDC curriculum.
 
 ## 2. Stack
 
-Turborepo monorepo with two apps and one database.
+Turborepo monorepo with the framework as a library, two apps built on it, and one database.
 
 | Part | Stack | Port |
 |---|---|---|
+| `packages/calm-core` | the framework as a Python library: specifications, parts, drafts, learner state, rules, text helpers. No database or server. See [core-library.md](core-library.md) | |
 | `apps/frontend` | Vite 8 · React 19 · react-router 7 · TanStack Query · react-hook-form + zod · Tailwind 4 · TipTap · KaTeX | 3000 |
 | `apps/backend` | FastAPI · async SQLAlchemy · Alembic · DSPy · litellm · MCP SDK · Casbin · OpenCode (the engine's agent harness) | 8000 |
 | Database | MySQL 9: all data, the background jobs, and live progress | 3306 |
@@ -59,7 +60,6 @@ Business logic lives in `src/app/domains/<domain>/`. [`domain-architecture-basel
 | `curriculum` | Topics, subtopics, performance objectives, knowledge components, class sessions, themes, class-test items |
 | `teaching` | Schemes of work, lesson periods, lesson deliveries, teacher workspaces |
 | `learners` | Student profiles |
-| `learner_state` | Per-objective learner state, derived from class-test results → [learner-model.md](learner-model.md) |
 | `assessments` | Class-test submissions, item responses, the study's classwork, the student-pack job |
 | `attachments` | Uploaded photos of original paper work |
 | `content` | The `/content` API over lesson plans, lesson notes, class tests and revision notes. Content types, plugins, skills, generators, teacher preferences and chats. |

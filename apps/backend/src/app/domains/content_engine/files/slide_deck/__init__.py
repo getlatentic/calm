@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from functools import cache
 
+from calm.json_types import JsonObject
+
 from app.domains.content_engine.files.builder import BuiltFile, FileRefusedError
 from app.domains.content_engine.files.slide_deck.build import build_pptx, deck_slides
 from app.domains.content_engine.files.slide_deck.layout import SlideLayout, load_layout
-from app.shared.json_types import JsonObject
 
 PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 

@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from app.domains.content_engine.rules.slide_deck.number_lines import (
+from calm.rules.slide_deck.number_lines import (
     marks_of,
     number_line_issues,
 )
+
 from tests.slide_deck_support import deck, slide
 
 

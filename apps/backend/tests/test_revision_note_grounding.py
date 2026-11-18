@@ -8,10 +8,11 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.specification.types import ArtefactReviewStatus
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
@@ -28,7 +29,6 @@ from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources im
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_notes import (
     SqlAlchemyApprovedLessonNotes,
 )
-from app.shared.session_plan_view import SessionPlanView
 
 PLAN = "LPV-GRD"
 _AT = datetime(2026, 9, 1, tzinfo=timezone.utc)

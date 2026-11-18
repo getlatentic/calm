@@ -6,6 +6,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
+from calm.json_types import JsonObject
+from calm.learners import LearnerStateService
+from calm.learners.state import LearnerState
+
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.experiments.application.focal_case_type import focal_case_type_for_state
 from app.domains.experiments.domain.types import ConditionedInputsMissingError
@@ -14,11 +18,8 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentExecution,
     ExperimentFocalCase,
 )
-from app.domains.learner_state import LearnerStateService
-from app.domains.learner_state.domain.models import LearnerState
 from app.domains.learners.models import LearnerProfile
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
 

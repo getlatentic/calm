@@ -10,10 +10,10 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
+from calm.drafts.turn import TurnStoppedError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
-from app.domains.content_engine.domain.turn import TurnStoppedError
 from app.domains.content_engine.infrastructure.chat import HeldTap
 from app.domains.content_engine.infrastructure.engine import Engine, EngineRefusedError, Request
 from app.domains.content_engine.infrastructure.harness import opencode

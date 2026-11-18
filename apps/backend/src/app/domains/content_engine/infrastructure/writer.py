@@ -10,12 +10,12 @@ import asyncio
 from collections.abc import Callable
 
 import dspy
+from calm.json_types import JsonObject
 from dspy.adapters.types.tool import convert_input_schema_to_tool_args
 from mcp import Client
 from mcp.types import TextContent, Tool
 
 from app.infra.dspy_agent_loop import COMPLETED, run_agent_loop, termination_of
-from app.shared.json_types import JsonObject
 
 #: Tool calls the writer may make: a unit takes a write and, when a check sends it back, two
 #: revisions; the rest is for reading the lesson and submitting.

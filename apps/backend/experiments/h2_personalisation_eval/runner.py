@@ -28,6 +28,7 @@ import json
 from pathlib import Path
 
 import dspy
+from calm.lesson_plan.session_plan_view import SessionPlanView
 from dotenv import load_dotenv
 
 from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
@@ -42,7 +43,6 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.generatio
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from app.infra.dspy_lm import set_model_override, set_sampling_override, transport_for
-from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.note_editorial import clean_plan
 from experiments.h2_personalisation_eval.learner_states import states_for

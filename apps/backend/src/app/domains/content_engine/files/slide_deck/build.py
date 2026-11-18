@@ -12,6 +12,9 @@ import math
 import re
 from dataclasses import dataclass
 
+from calm.json_types import JsonObject, JsonValue
+from calm.text.latex_plain import plain_maths
+from calm.text.tikz_svg import tikz_to_svg
 from PIL import Image
 from pptx import Presentation
 from pptx.dml.color import RGBColor
@@ -23,10 +26,7 @@ from pptx.text.text import _Paragraph
 from pptx.util import Emu, Length, Pt
 
 from app.domains.content_engine.files.slide_deck.layout import EMU_PER_POINT, SlideLayout
-from app.shared.json_types import JsonObject, JsonValue
-from app.shared.latex_plain import plain_maths
 from app.shared.native_libs import ensure_native_lib_path
-from app.shared.tikz_svg import tikz_to_svg
 
 logger = logging.getLogger(__name__)
 

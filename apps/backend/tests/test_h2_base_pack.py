@@ -8,8 +8,8 @@ from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
+from calm.specification.types import ArtefactReviewStatus
 
-from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
 from app.domains.experiments.application.h2_base_pack import (
     H2_BASE_PACK_ID_PREFIX,
     approved_h2_base,

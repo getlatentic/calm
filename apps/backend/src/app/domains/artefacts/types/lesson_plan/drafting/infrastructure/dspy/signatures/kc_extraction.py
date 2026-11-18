@@ -1,6 +1,5 @@
 import dspy
-
-from app.shared.json_types import JsonObject
+from calm.json_types import JsonObject
 
 
 class ExtractKCsSignature(dspy.Signature):

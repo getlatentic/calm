@@ -7,6 +7,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Protocol, cast
 
+from calm.json_types import JsonObject, JsonValue
+
 from app.domains.evaluation.application.assignment_scope import AssignmentScope
 from app.domains.evaluation.application.errors import EvaluationApplicationError
 from app.domains.evaluation.application.packet_runtime import PacketRuntime, packet_or_error
@@ -31,7 +33,6 @@ from app.domains.experiments.infrastructure.models import (
 )
 from app.shared.experiment_enums import Hypothesis
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_types import JsonObject, JsonValue
 from app.shared.time import utc_now
 
 

@@ -105,7 +105,7 @@ Detail: [learner-model.md](learner-model.md).
 
 | Term | Meaning | Code mapping |
 | --- | --- | --- |
-| **Objective-indexed learner state** | One state record per lesson-plan objective. `LearnerStateService` derives it from the class-test submission. No table stores it. | `ObjectiveLearnerState` in `learner_state/domain/models.py` |
+| **Objective-indexed learner state** | One state record per lesson-plan objective. `LearnerStateService` derives it from the class-test submission. No table stores it. | `ObjectiveLearnerState` in `calm/learners/state.py` |
 | **Band** | The instructional band of one objective: `remediate` (mastery < 0.50), `reinforce` (0.50 to < 0.75), `extend` (≥ 0.75). | `ObjectiveBand`, `_band_for_mastery` |
 | **Focal learner** | A learner that an H2 execution personalises for. | `experiment_focal_cases` |
 | **Focal case type** | The band mix of a focal learner. | `FocalCaseType`: `remediate`, `reinforce`, `extend`, `mixed_or_misconception` |

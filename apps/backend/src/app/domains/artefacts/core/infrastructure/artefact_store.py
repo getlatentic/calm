@@ -3,8 +3,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from calm.json_types import JsonObject
+
 from app.config import BACKEND_DIR
-from app.shared.json_types import JsonObject
 
 
 class ArtefactStore:

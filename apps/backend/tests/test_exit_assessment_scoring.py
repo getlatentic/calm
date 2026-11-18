@@ -7,6 +7,8 @@ shape, and that shape derives the correct objective bands via LearnerStateServic
 
 from __future__ import annotations
 
+from calm.learners.building import LearnerStateService
+
 from app.domains.assessments.application.scoring import (
     attach_survey_to_results,
     score_objective_diagnostic,
@@ -16,7 +18,6 @@ from app.domains.assessments.schemas import (
     ExitAssessmentObjectiveSurvey,
     ExitAssessmentSessionSurvey,
 )
-from app.domains.learner_state.application.service import LearnerStateService
 
 
 def _responses() -> list[ExitAssessmentItemResponse]:

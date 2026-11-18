@@ -6,10 +6,10 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
+from calm.json_types import JsonObject
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.domain.types import Level
-from app.shared.json_types import JsonObject
 
 
 @dataclass(frozen=True)

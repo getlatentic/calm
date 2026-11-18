@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from calm.rules import RULES
 from mcp.server import MCPServer
 
 from app.domains.artefacts.lesson_note.infrastructure.repository import SqlAlchemyLessonNotes
@@ -44,7 +45,6 @@ from app.domains.content_engine.infrastructure.revision_note_destination import 
     RevisionNoteDestination,
 )
 from app.domains.content_engine.infrastructure.tool_calls import tool_caller
-from app.domains.content_engine.rules import RULES
 
 
 def build_draft_tools() -> DraftTools:

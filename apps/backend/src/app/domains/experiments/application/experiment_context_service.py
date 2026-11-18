@@ -20,6 +20,8 @@ from dataclasses import dataclass
 from typing import Protocol
 from uuid import UUID
 
+from calm.lesson_plan.session_plan_view import SessionPlanView
+
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
     LessonPlan,
     PlanVersion,
@@ -33,7 +35,6 @@ from app.domains.experiments.application.lookups import (
 from app.domains.experiments.domain.records import ExperimentAdministrationRecord
 from app.domains.learners.models import LearnerProfile
 from app.domains.teaching.models import LessonPeriod, TeacherWorkspace
-from app.shared.session_plan_view import SessionPlanView
 
 
 @dataclass(frozen=True)

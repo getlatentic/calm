@@ -8,7 +8,7 @@ section from its prose blocks and drops anything that is not.
 
 from __future__ import annotations
 
-from app.shared.json_types import JsonObject, JsonValue
+from calm.json_types import JsonObject, JsonValue
 
 from .assembly import AuthoredBlock
 from .schemas import MISCONCEPTION_LABEL, DraftBlock, DraftPractice, DraftSection

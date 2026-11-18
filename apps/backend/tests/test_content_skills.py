@@ -6,11 +6,11 @@ import json
 from pathlib import Path
 
 import pytest
+from calm.specification.skill_refs import SkillRef, SkillRefError
 from mcp import Client
 from mcp.types import TextResourceContents
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.skill_refs import SkillRef, SkillRefError
 from app.domains.content.application.errors import ContentError
 from app.domains.content.domain.skills import Skill, SkillError, SkillFile
 from app.domains.content.infrastructure.catalogue import build_content_catalogue

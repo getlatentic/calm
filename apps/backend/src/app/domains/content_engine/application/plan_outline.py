@@ -5,9 +5,9 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from app.domains.content_engine.domain.lesson import LESSON_UNIT_ID, LessonUnit
-from app.shared.json_objects import is_json_object
-from app.shared.json_types import JsonObject
+from calm.drafts.lesson import LESSON_UNIT_ID, LessonUnit
+from calm.json_objects import is_json_object
+from calm.json_types import JsonObject
 
 
 @dataclass(frozen=True)

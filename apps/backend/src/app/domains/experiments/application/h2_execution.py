@@ -16,6 +16,9 @@ import uuid
 from dataclasses import dataclass
 from typing import Protocol
 
+from calm.json_types import JsonObject
+from calm.lesson_plan.session_plan_view import SessionPlanView
+
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.post_class_review_pack.application.learner_state_input import (
     to_session_signals,
@@ -54,8 +57,6 @@ from app.domains.experiments.review_pack_study.run import ExperimentRun, LessonU
 from app.domains.expert_content.application.excerpts_port import ExcerptsPort
 from app.domains.learners.models import LearnerProfile
 from app.domains.teaching.models import TeacherWorkspace
-from app.shared.json_types import JsonObject
-from app.shared.session_plan_view import SessionPlanView
 
 
 class H2InputReader(SessionPlanReader, Protocol):

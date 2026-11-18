@@ -20,6 +20,7 @@ import json
 from typing import get_args
 
 import pytest
+from calm.lesson_plan.session_plan_view import SessionPlanView
 from condition_canaries import (
     CANARY_CLASSES,
     STEP_PROSE_GATES,
@@ -70,7 +71,6 @@ from app.domains.experiments.review_pack_study.conditions.profiles import (
     ConditionProfile,
     profile_for,
 )
-from app.shared.session_plan_view import SessionPlanView
 
 P1_PROFILE = profile_for(Hypothesis.H2, ConditionCode.P1)
 

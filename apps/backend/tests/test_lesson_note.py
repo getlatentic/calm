@@ -6,6 +6,13 @@ import asyncio
 
 import dspy
 import pytest
+from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.specification.specification import ArtefactSpec
+from calm.specification.types import (
+    ArtefactReviewStatus,
+    ArtefactScope,
+    ArtefactType,
+)
 from sqlalchemy import text
 
 from app.domains.artefact_revision.application.errors import ArtefactRevisionError
@@ -14,12 +21,6 @@ from app.domains.artefact_revision.application.lesson_note_executor import (
 )
 from app.domains.artefact_revision.application.service import ArtefactRevisionService
 from app.domains.artefacts.core.application.service import ArtefactApplicationError
-from app.domains.artefacts.core.domain.specification import ArtefactSpec
-from app.domains.artefacts.core.domain.types import (
-    ArtefactReviewStatus,
-    ArtefactScope,
-    ArtefactType,
-)
 from app.domains.artefacts.core.infrastructure.wiring import build_lifecycle_manager
 from app.domains.artefacts.lesson_note.application.draft import (
     DraftLessonNote,
@@ -42,7 +43,6 @@ from app.domains.artefacts.lesson_note.infrastructure.repository import SqlAlche
 from app.domains.artefacts.specifications.seed import seed_specification
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
-from app.shared.session_plan_view import SessionPlanView
 from tests.log_tags import active_log_tags
 
 TEACHERS_NOTE = "Her own words: BODMAS means brackets first."

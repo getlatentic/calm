@@ -8,10 +8,11 @@ actually adapted—not another copy of model inputs.
 
 from __future__ import annotations
 
+from calm.json_types import JsonObject
+
 from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_pack import (
     GeneratedReviewPack,
 )
-from app.shared.json_types import JsonObject
 
 
 def generated_pack_record(result: GeneratedReviewPack) -> JsonObject:

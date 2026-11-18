@@ -1,7 +1,8 @@
 """The brief a review-pack section is written to, read from the pack's specification."""
 
-from app.domains.artefacts.core.domain.specification import ArtefactSpec, ContentSpecification
-from app.domains.artefacts.core.domain.types import ArtefactType
+from calm.specification.specification import ArtefactSpec, ContentSpecification
+from calm.specification.types import ArtefactType
+
 from app.domains.artefacts.specifications.seed import seed_specification
 from app.shared.readers import reader_for
 

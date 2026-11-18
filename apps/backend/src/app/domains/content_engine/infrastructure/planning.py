@@ -7,6 +7,7 @@ writes from the curriculum is also held to the lesson-plan spec's requirements.
 
 from __future__ import annotations
 
+from calm.json_types import JsonObject
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.application.errors import PlanValidationError
@@ -33,7 +34,6 @@ from app.domains.content_engine.application.planning_ports import (
     PlanRefusedError,
 )
 from app.domains.content_engine.infrastructure.plan_grounding import grounding_of
-from app.shared.json_types import JsonObject
 
 
 class LessonPlanning:

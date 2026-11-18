@@ -5,11 +5,12 @@ import uuid
 from collections.abc import Mapping
 from typing import Protocol
 
+from calm.json_types import JsonObject
+from calm.specification.specification import specification_ref
+from calm.specification.types import ArtefactType
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.application.specifications import ContentSpecifications
-from app.domains.artefacts.core.domain.specification import specification_ref
-from app.domains.artefacts.core.domain.types import ArtefactType
 from app.domains.artefacts.types.lesson_plan.api.schemas import (
     ManualCurriculumObjective,
     ManualPlanContextResponse,
@@ -63,7 +64,6 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     persist_revised_plan_version,
 )
 from app.domains.generation_log.application.recorder import log_context
-from app.shared.json_types import JsonObject
 from app.shared.readers import reader_for
 
 logger = logging.getLogger(__name__)
