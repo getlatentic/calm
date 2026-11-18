@@ -28,14 +28,18 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Protocol
 
+import dspy
 from calm.json_types import JsonObject
 from calm.lesson_plan.generation_inputs import (
     PreparedGenerationInputs,
     prepare_generation_inputs,
 )
+from calm.lesson_plan.settings import LessonPlanSettings
 from calm.lesson_plan.textbook import (
     normalize_textbook_records,
 )
+
+from app.config import CONFIG
 
 from .generation import ScoredGeneration, ScoredLessonGenerationService
 from .monolithic_signature import MonolithicLessonGenerationModule
@@ -155,10 +159,11 @@ class MonolithicScoredService(ScoredLessonGenerationService):
     def __init__(
         self,
         *,
+        lm: dspy.BaseLM,
         reasoning: str = "cot",
         final_writer_mode: str = "chain_of_thought",
     ) -> None:
-        super().__init__(final_writer_mode=final_writer_mode)
+        super().__init__(lm=lm, settings=_settings(final_writer_mode))
         # Swap the staged generation program for the one-call drafter.
         self.generation_program = MonolithicLessonGenerationModule(
             reasoning=reasoning,
@@ -192,9 +197,15 @@ class MonolithicScoredService(ScoredLessonGenerationService):
         )
 
 
+def _settings(final_writer_mode: str) -> LessonPlanSettings:
+    """The backend's lesson-plan settings, with this cell's final writer."""
+    return CONFIG.lesson_plan.generation.model_copy(update={"final_writer_mode": final_writer_mode})
+
+
 def build_scored_service(
     architecture: str,
     *,
+    lm: dspy.BaseLM,
     reasoning: str = "cot",
     final_writer_mode: str | None = None,
 ) -> ScoredLessonGenerationService:
@@ -208,13 +219,14 @@ def build_scored_service(
         # is a self-correction strategy cell, not a staged reasoning mode.
         if name in {"predict", "cot"}:
             mode = "predict" if name == "predict" else "chain_of_thought"
-            return StagedScoredService(final_writer_mode=mode)
+            return StagedScoredService(lm=lm, settings=_settings(mode))
         raise NotImplementedError(
             f"staged backend + reasoning '{name}' is out of scope "
             "(rlm runs on the monolithic arm; react is a strategy cell)."
         )
     if arch == "monolithic":
         return MonolithicScoredService(
+            lm=lm,
             reasoning=name,
             final_writer_mode=final_writer_mode or "chain_of_thought",
         )

@@ -269,7 +269,7 @@ Population — how much of each shape exists:
 | --- | --- | --- |
 | `store_protocols` | 14 | `*Store` protocols; `commit`/`rollback` restricted to these by test |
 | `reader_protocols` | 51 | `*Reader` protocols |
-| `bare_name_protocols` | 102 | application protocols carrying no role suffix |
+| `bare_name_protocols` | 94 | application protocols carrying no role suffix |
 | `port_modules` | 11 | modules ending `ports.py` |
 
 Debt — what the vocabulary has not finished:
@@ -277,9 +277,9 @@ Debt — what the vocabulary has not finished:
 | Census key | Count | What it counts | Gap |
 | --- | --- | --- | --- |
 | `application_signatures_returning_orm` | 275 | public application callables naming an ORM type in their return annotation — a floor, not a total | application callables return application records |
-| `application_to_infrastructure_exemptions` | 111 | `application/` importing `infrastructure/` | bind the remaining leaf-domain services to stores |
-| `port_suffixed_references` | 63 | references to `Port`-suffixed names | drop the `Port` suffix |
-| `port_suffixed_files` | 23 | files holding those references | drop the `Port` suffix |
+| `application_to_infrastructure_exemptions` | 93 | `application/` importing `infrastructure/` | bind the remaining leaf-domain services to stores |
+| `port_suffixed_references` | 61 | references to `Port`-suffixed names | drop the `Port` suffix |
+| `port_suffixed_files` | 22 | files holding those references | drop the `Port` suffix |
 | `duplicated_reader_signatures` | 15 | read signatures repeated across 3+ readers in one domain | share the repeated read signatures |
 | `application_to_transport_exemptions` | 11 | `application/` importing `api/` | give the read-side services their own application records |
 | `port_suffixed_names` | 7 | classes still carrying the `Port` suffix | drop the `Port` suffix |

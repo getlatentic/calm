@@ -10,7 +10,13 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from calm.json_types import JsonObject, JsonValue
+from calm.lesson_plan.lesson_document import as_document, violations
+from calm.lesson_plan.plan_requirements import unmet
 from calm.lesson_plan.session_plan import SessionPlan
+from calm.lesson_plan.validation.service import (
+    validate_session_plan,
+    validate_session_plan_context,
+)
 from pydantic import ValidationError
 from pydantic_core import ErrorDetails
 
@@ -21,13 +27,7 @@ from app.domains.artefacts.types.lesson_plan.application.manual_entry import (
 from app.domains.artefacts.types.lesson_plan.application.payload_builder import (
     SessionContextPayloadBuilder,
 )
-from app.domains.artefacts.types.lesson_plan.domain.lesson_document import as_document, violations
-from app.domains.artefacts.types.lesson_plan.domain.plan_requirements import unmet
 from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
-from app.domains.artefacts.types.lesson_plan.drafting.validation.service import (
-    validate_session_plan,
-    validate_session_plan_context,
-)
 
 
 @dataclass(frozen=True)

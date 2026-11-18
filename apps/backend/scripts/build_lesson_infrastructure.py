@@ -16,14 +16,13 @@ from typing import TYPE_CHECKING, TypeAlias, cast
 
 if TYPE_CHECKING:
     from calm.json_types import JsonObject
-    from calm.lesson_plan.session_plan import (
-        CurriculumObjectiveRef,
-    )
-
-    from app.domains.artefacts.types.lesson_plan.drafting.application.precompute import (
+    from calm.lesson_plan.precompute import (
         InfrastructurePlanningPipeline,
         PlanningQualityRow,
         Violation,
+    )
+    from calm.lesson_plan.session_plan import (
+        CurriculumObjectiveRef,
     )
 else:
     JsonObject: TypeAlias = dict[str, object]
@@ -57,14 +56,14 @@ def _load_runtime_dependencies() -> RuntimeDependencies:
     from calm.lesson_plan.generation_inputs import (
         build_curriculum_objectives,
     )
-
-    from app.config import CONFIG
-    from app.domains.artefacts.types.lesson_plan.drafting.application.precompute import (
+    from calm.lesson_plan.precompute import (
         InfrastructurePlanningPipeline,
         PlanningQualityRow,
         Violation,
         render_infrastructure_quality_report,
     )
+
+    from app.config import CONFIG
     from app.infra.dspy_lm import active_model_name
     from scripts.textbook_corpus_lib import (
         CURRICULUM_PATH,
@@ -82,7 +81,7 @@ def _load_runtime_dependencies() -> RuntimeDependencies:
         build_curriculum_objectives=build_curriculum_objectives,
         curriculum_path=CURRICULUM_PATH,
         scheme_path=SCHEME_PATH,
-        infrastructure_cache_dir=CONFIG.lesson_plan.infrastructure_cache_dir,
+        infrastructure_cache_dir=CONFIG.lesson_plan.generation.infrastructure_cache_dir,
         model_name=active_model_name,
         linked_records_path=linked_records_path,
         load_json=load_json,

@@ -110,7 +110,7 @@ ExperimentExecution ─< EvaluationPacket (blinded) ─> rater ─> EvaluationRa
 
 ## 6. LLM calls
 
-- DSPy makes every LLM call of the study pipelines. Signatures live with their artefact type, for example `artefacts/types/lesson_plan/drafting/infrastructure/dspy/signatures/`. The content engine's writer runs in an agent harness. OpenCode is the default (`content_engine/infrastructure/harness/choice.py`).
+- DSPy makes every LLM call of the study pipelines. Signatures live in calm-core with their material, for example `packages/calm-core/src/calm/lesson_plan/dspy/signatures/`. The content engine's writer runs in an agent harness. OpenCode is the default (`content_engine/infrastructure/harness/choice.py`).
 - `src/app/infra/llm_models.py` assigns a model to each role:
 
   | Role | Model | Host |

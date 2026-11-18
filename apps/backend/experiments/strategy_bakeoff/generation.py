@@ -23,18 +23,18 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from time import perf_counter
 
+import dspy
 from calm.json_types import JsonObject
+from calm.lesson_plan.dspy.modules.generator import (
+    LessonGenerationArtifacts,
+)
+from calm.lesson_plan.generation.service import (
+    LessonGenerationService,
+)
 from calm.lesson_plan.generation_inputs import (
     PreparedGenerationInputs,
     build_run_metadata,
     prepare_generation_inputs,
-)
-
-from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.service import (
-    LessonGenerationService,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.generator import (
-    LessonGenerationArtifacts,
 )
 
 from .monolithic_signature import MonolithicArtifacts
@@ -94,6 +94,23 @@ class ScoredLessonGenerationService(LessonGenerationService):
         reference_context: list[JsonObject],
         evidence_selection_strategy: str | None = None,
         prior_violations: list[str] | None = None,
+    ) -> ScoredGeneration:
+        with dspy.settings.context(lm=self.lm):
+            return await self._generate_scored(
+                session_context,
+                curriculum_context,
+                reference_context,
+                evidence_selection_strategy,
+                prior_violations,
+            )
+
+    async def _generate_scored(
+        self,
+        session_context: JsonObject,
+        curriculum_context: JsonObject,
+        reference_context: list[JsonObject],
+        evidence_selection_strategy: str | None,
+        prior_violations: list[str] | None,
     ) -> ScoredGeneration:
         started_at = perf_counter()
         lm_calls_before = self.status_logger.lm_call_count() if self.status_logger else None

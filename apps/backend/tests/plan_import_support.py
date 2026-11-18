@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from calm.json_types import JsonObject
+from calm.lesson_plan.plan_sections import split_plan
 from mcp.server import MCPServer
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,7 +20,6 @@ from app.domains.artefacts.types.lesson_plan.application.manual_check import che
 from app.domains.artefacts.types.lesson_plan.application.payload_builder import (
     SessionContextPayloadBuilder,
 )
-from app.domains.artefacts.types.lesson_plan.domain.plan_sections import split_plan
 from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
 from app.domains.content.domain.types import BuiltIn
 from app.domains.content.infrastructure.catalogue import build_content_catalogue

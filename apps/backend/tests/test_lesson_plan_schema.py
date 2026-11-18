@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 from calm.json_types import JsonObject
+from calm.lesson_plan.schema import schema_issues
 from calm.lesson_plan.session_plan import StepActivity
+from calm.lesson_plan.validation import validate_session_plan
 from pydantic import ValidationError
 
-from app.domains.artefacts.types.lesson_plan.domain.schema import schema_issues
-from app.domains.artefacts.types.lesson_plan.drafting.validation import validate_session_plan
 from tests.fetched_data import skip_module_without_fetched_inputs
 
 skip_module_without_fetched_inputs()
