@@ -4,15 +4,15 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.artefacts.core.domain.specification import (
+from calm.drafts.draft import Draft, DraftError
+from calm.json_types import JsonObject
+from calm.specification.specification import (
     ContentSpecification,
     specification_ref,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.domains.content_engine.application.drafting_ports import ContentStore
-from app.domains.content_engine.domain.draft import Draft, DraftError
-from app.shared.json_types import JsonObject
 
 #: What a finished draft must satisfy to be saved, as the lines it still needs to fix.
 Check = Callable[[AsyncSession, Draft], Awaitable[list[str]]]

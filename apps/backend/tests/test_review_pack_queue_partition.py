@@ -16,11 +16,11 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-
-from app.domains.artefacts.core.domain.types import (
+from calm.specification.types import (
     DEFAULT_ARTEFACT_TYPE,
     ArtefactReviewStatus,
 )
+
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 
 

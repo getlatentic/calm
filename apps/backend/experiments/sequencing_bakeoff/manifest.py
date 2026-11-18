@@ -11,7 +11,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import cast
 
-from app.shared.json_types import JsonObject
+from calm.json_types import JsonObject
+
 from experiments.source_transclusion.transclude import extract_display_math
 
 

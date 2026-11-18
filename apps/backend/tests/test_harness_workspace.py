@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from calm.json_types import JsonObject
 from mcp import Client
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,7 +25,6 @@ from app.domains.content_engine.infrastructure.harness.workspace import (
     write_skills,
 )
 from app.domains.content_engine.mcp.caller import as_the_app
-from app.shared.json_types import JsonObject
 from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over
 
 SKILL = WorkspaceSkill("show-the-working", "Use for any worked example.", "- Work each line.")

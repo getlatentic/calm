@@ -16,6 +16,7 @@ import random
 from typing import cast
 
 import pytest
+from calm.lesson_plan.session_plan_view import SessionPlanView
 from condition_leakage_support import (
     EchoModel,
     SilentCritic,
@@ -73,7 +74,6 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.generatio
 )
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
-from app.shared.session_plan_view import SessionPlanView
 
 H1_CODES = (
     ConditionCode.C0,

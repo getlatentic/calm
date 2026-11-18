@@ -100,7 +100,7 @@ ExitTicketItem ─< StudentItemResponse ─> (LearnerProfile, LessonDelivery)
 | `student_item_responses` | `StudentItemResponse` | assessments | `item_id`, `student_id`, `lesson_delivery_id`, `choice`, `is_correct`, `score` |
 | `attachments` | `Attachment` | attachments | `kind`, `content_type`, `sha256`, `stored_path`, `caption` |
 
-`exit_ticket_submissions.results` holds the answers and the survey. The `learner_state` domain derives the per-objective learner state from it. No table stores that state. Snapshots of it live on `artefact_plans` and `experiment_focal_cases`.
+`exit_ticket_submissions.results` holds the answers and the survey. `calm.learners` derives the per-objective learner state from it. No table stores that state. Snapshots of it live on `artefact_plans` and `experiment_focal_cases`.
 
 ### Lesson plans and content
 

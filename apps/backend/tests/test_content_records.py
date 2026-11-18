@@ -5,10 +5,10 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 import pytest
+from calm.specification.types import ArtefactReviewStatus, ArtefactType
 from sqlalchemy import select, text
 
 from app.domains.artefacts.core.application.service import ArtefactApplicationError
-from app.domains.artefacts.core.domain.types import ArtefactReviewStatus, ArtefactType
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.domains.artefacts.core.infrastructure.wiring import build_lifecycle_manager

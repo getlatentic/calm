@@ -1,10 +1,11 @@
 """Build base review-pack generation requests."""
 
-from app.domains.artefacts.core.domain.specification import ContentSpecification
+from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.specification.specification import ContentSpecification
+
 from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
     ReviewPackGenerationPolicy,
 )
-from app.shared.session_plan_view import SessionPlanView
 
 from ..evidence import FigureSource
 from ..projection import project_condition_request_fields

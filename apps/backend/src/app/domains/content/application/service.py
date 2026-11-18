@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from calm.json_types import JsonObject
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.service import ChatRecord, RevisionRecord
@@ -21,7 +22,6 @@ from app.domains.content.domain.generators import (
 )
 from app.domains.content.domain.types import BuiltIn, ContentTypeDefinition, Engine, Level
 from app.shared.concluded import ConcludedLessonError
-from app.shared.json_types import JsonObject
 
 
 class ContentService:

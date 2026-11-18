@@ -12,6 +12,7 @@ from collections.abc import Iterator
 from typing import cast
 
 import pytest
+from calm.lesson_plan.session_plan_view import SessionPlanView
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
@@ -37,7 +38,6 @@ from app.domains.experiments.review_pack_study.condition_runs.records import (
 )
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from app.infra.dspy_lm import active_model_name, build_dspy_lm, set_model_override
-from app.shared.session_plan_view import SessionPlanView
 
 _ARM_MODEL = "openrouter/some-arm/model-under-test"
 

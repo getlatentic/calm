@@ -8,14 +8,14 @@ import os
 from collections.abc import Awaitable, Callable, Mapping
 from contextlib import AsyncExitStack
 
+from calm.json_types import JsonObject
+from calm.specification.mcp_refs import McpServerRef
 from mcp import Client
 from mcp.server import MCPServer
 from mcp.types import CallToolResult, TextContent
 
-from app.domains.artefacts.core.domain.mcp_refs import McpServerRef
 from app.domains.content_engine.infrastructure.tools import open_client
 from app.domains.content_engine.mcp.caller import as_the_app
-from app.shared.json_types import JsonObject
 
 #: Long enough for a tool that reads a draft with a model.
 TIMEOUT_SECONDS = 180

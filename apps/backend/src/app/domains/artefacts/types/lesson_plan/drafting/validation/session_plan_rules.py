@@ -2,12 +2,13 @@ from __future__ import annotations
 
 from typing import cast
 
+from calm.json_types import JsonObject
+
 from app.domains.artefacts.types.lesson_plan.drafting.validation.types import (
     ObjectiveValidationSnapshot,
     ValidationIssue,
     ValidationPathSegment,
 )
-from app.shared.json_types import JsonObject
 
 # A lesson plan may define at most this many core lesson objectives. Enforced here
 # as the final safety net AND surfaced as a refinable violation by the in-loop

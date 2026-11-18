@@ -5,17 +5,17 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 import pytest
-from sqlalchemy import text
-
-from app.domains.artefacts.core.domain.types import (
+from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.specification.types import (
     ArtefactReviewStatus,
     ArtefactScope,
     ArtefactType,
 )
+from sqlalchemy import text
+
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.assessments.application.diagnostic_service import DiagnosticGenerationService
 from app.domains.assessments.infrastructure.lesson_notes import ApprovedLessonNoteText
-from app.shared.session_plan_view import SessionPlanView
 
 PLAN = "LPV-CONTEXT-1"
 _PLAN_VIEW = SessionPlanView.model_validate(

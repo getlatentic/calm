@@ -8,14 +8,17 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Protocol
 
+from calm.json_types import JsonObject
+from calm.lesson_plan.session_plan_view import LessonPlanObjectiveView, SessionPlanView
+from calm.rules.item_checks import is_sound, says_what_it_asks
+from calm.specification.specification import ArtefactSpec, ContentSpecification
+from calm.specification.types import ArtefactType
 from pydantic import ValidationError
 from sqlalchemy import delete, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.retry import run_with_deadlock_retry
 from app.domains.artefacts.core.application.specifications import ContentSpecifications
-from app.domains.artefacts.core.domain.specification import ArtefactSpec, ContentSpecification
-from app.domains.artefacts.core.domain.types import ArtefactType
 from app.domains.artefacts.specifications.seed import seed_specification
 from app.domains.assessments.application.diagnostic_generator import (
     DiagnosticItemGenerator,
@@ -27,13 +30,10 @@ from app.domains.assessments.application.item_reader import (
     ItemToRead,
     reads_as_keyed,
 )
-from app.domains.assessments.domain.item_checks import is_sound, says_what_it_asks
 from app.domains.assessments.domain.item_level import reaches_scale
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.generation_log.application.recorder import log_context
-from app.shared.json_types import JsonObject
 from app.shared.readers import reader_for
-from app.shared.session_plan_view import LessonPlanObjectiveView, SessionPlanView
 
 logger = logging.getLogger(__name__)
 

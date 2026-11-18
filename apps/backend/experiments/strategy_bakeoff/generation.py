@@ -23,6 +23,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from time import perf_counter
 
+from calm.json_types import JsonObject
+
 from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.service import (
     LessonGenerationService,
 )
@@ -34,7 +36,6 @@ from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs i
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.generator import (
     LessonGenerationArtifacts,
 )
-from app.shared.json_types import JsonObject
 
 from .monolithic_signature import MonolithicArtifacts
 

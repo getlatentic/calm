@@ -11,6 +11,8 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
+from calm.json_types import JsonObject
+
 from app.domains.experiments.application.create_execution import create_execution
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.launch_policy import (
@@ -27,7 +29,6 @@ from app.domains.experiments.domain import ExecutionStatus, Hypothesis
 from app.domains.experiments.infrastructure.models import ExperimentExecution
 from app.infra.jobs.kinds import RETRY_CONDITION_RUN, RUN_CONDITIONED_EXECUTION
 from app.infra.jobs.queue import JobAlreadyQueuedError
-from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
 

@@ -20,6 +20,7 @@ import json
 from pathlib import Path
 
 import pytest
+from calm.lesson_plan.session_plan_view import SessionPlanStepView, SessionPlanView
 from lxml import etree
 
 from app.domains.artefacts.types.lesson_plan.domain.lesson_document import GRAMMAR_PATH
@@ -27,7 +28,6 @@ from app.domains.artefacts.types.lesson_plan.drafting.domain.note_figures import
 from app.domains.artefacts.types.post_class_review_pack.application.request.units import (
     SectionGenerationUnitProjector,
 )
-from app.shared.session_plan_view import SessionPlanStepView, SessionPlanView
 from experiments.h1_condition_eval import lesson_selections as select
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.lesson_delivery import conditions_reaching, measure

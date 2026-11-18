@@ -6,8 +6,9 @@ the experiments WS endpoint relays ``synthetic:{experiment_id}`` to the browser.
 
 from __future__ import annotations
 
+from calm.json_types import JsonObject
+
 from app.infra import progress
-from app.shared.json_types import JsonObject
 
 
 def synthetic_channel(experiment_id: str) -> str:

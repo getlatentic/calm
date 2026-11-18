@@ -7,9 +7,10 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 
+from calm.json_types import JsonObject
+from calm.lesson_plan.session_plan_view import SessionPlanView
+
 from app.domains.content_engine.additions.slide_deck import slide_deck_cover
-from app.shared.json_types import JsonObject
-from app.shared.session_plan_view import SessionPlanView
 
 #: Reads the lesson's plan, when the draft has one, and answers the fields to add.
 Adder = Callable[[SessionPlanView | None], JsonObject]

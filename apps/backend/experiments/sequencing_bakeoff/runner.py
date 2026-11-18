@@ -21,11 +21,11 @@ import os
 from pathlib import Path
 
 import dspy
+from calm.json_types import JsonObject
 
 import app.db.metadata  # noqa: F401
 from app.db.session import AsyncSessionLocal
 from app.infra.dspy_lm import active_model_name
-from app.shared.json_types import JsonObject
 from experiments.sequencing_bakeoff.judge import judge_step
 from experiments.sequencing_bakeoff.manifest import build_manifest
 from experiments.sequencing_bakeoff.metrics import score_variant

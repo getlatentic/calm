@@ -22,8 +22,8 @@ import random
 from datetime import datetime, timezone
 
 import pytest
+from calm.specification.types import ArtefactScope
 
-from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
     review_pack_manifest_to_sections,
 )

@@ -10,10 +10,13 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from calm.json_types import JsonObject
+from calm.learners.building import LearnerStateService
+from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.specification.specification import ContentSpecification
+from calm.specification.types import ArtefactScope
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.specification import ContentSpecification
-from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import get_plan_row
 from app.domains.artefacts.types.post_class_review_pack.application.errors import (
@@ -72,9 +75,6 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pa
     the_lessons_approved_class_pack,
 )
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
-from app.domains.learner_state.application.service import LearnerStateService
-from app.shared.json_types import JsonObject
-from app.shared.session_plan_view import SessionPlanView
 
 
 @dataclass(frozen=True)

@@ -23,11 +23,12 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import cast
 
+from calm.json_types import JsonObject
+
 from app.domains.evaluation.application.candidate_blinding import (
     Candidate,
     blind_candidates,
 )
-from app.shared.json_types import JsonObject
 
 
 def h2_blinded_candidates(

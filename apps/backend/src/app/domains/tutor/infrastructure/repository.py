@@ -1,9 +1,9 @@
 from __future__ import annotations
 
+from calm.specification.types import ArtefactType
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.types import ArtefactType
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.events.models.events import Event
 

@@ -17,6 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol
 
+from calm.lesson_plan.session_plan_view import SessionPlanView
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.experiments.application.errors import ExperimentApplicationError
@@ -25,7 +26,6 @@ from app.domains.experiments.application.experiment_context_service import (
     ExperimentContextReader,
 )
 from app.domains.experiments.domain.records import ExperimentAdministrationRecord
-from app.shared.session_plan_view import SessionPlanView
 
 _NOT_RECORDED = "Trace not recorded (generated before logging was enabled)."
 

@@ -6,9 +6,10 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
+from calm.json_types import JsonObject, JsonValue
+
 from app.domains.evaluation.domain.types import AuditItemStatus
 from app.shared.experiment_enums import PacketStatus
-from app.shared.json_types import JsonObject, JsonValue
 
 
 @dataclass(frozen=True)

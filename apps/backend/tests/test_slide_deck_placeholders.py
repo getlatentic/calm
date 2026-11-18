@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import pytest
+from calm.rules.slide_deck.placeholders import placeholder_drawings
 
-from app.domains.content_engine.rules.slide_deck.placeholders import placeholder_drawings
 from tests.slide_deck_support import deck, slide
 
 PLACEHOLDER = (

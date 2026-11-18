@@ -1,7 +1,8 @@
 """Export tutoring pack manifests to disk."""
 
+from calm.specification.types import ArtefactType
+
 from app.db.session import SessionLocal
-from app.domains.artefacts.core.domain.types import ArtefactType
 from app.domains.artefacts.core.infrastructure.artefact_store import ArtefactStore
 from app.domains.artefacts.core.infrastructure.models import Artefact
 

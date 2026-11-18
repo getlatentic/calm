@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import json
 
+from calm.drafts.draft import Draft
+from calm.drafts.lesson import LESSON_UNIT_ID
+from calm.text.rounding_text import wrong_roundings
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.domain.plan_sections import issue_lines
 from app.domains.content_engine.application.plan_destination import assembled, session_of
 from app.domains.content_engine.application.planning_ports import Planning
-from app.domains.content_engine.domain.draft import Draft
-from app.domains.content_engine.domain.lesson import LESSON_UNIT_ID
-from app.shared.rounding_text import wrong_roundings
 
 #: The name of the check tool a plugin lists to have a lesson plan checked.
 PLAN_CHECK_TOOL = "check_lesson_plan"

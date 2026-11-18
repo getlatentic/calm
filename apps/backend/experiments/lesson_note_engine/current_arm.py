@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dspy
+from calm.lesson_plan.session_plan_view import SessionPlanView
 
 from app.domains.artefacts.lesson_note.application.draft import DraftLessonNote
 from app.domains.artefacts.lesson_note.infrastructure.dspy.write_note_step import (
@@ -10,7 +11,6 @@ from app.domains.artefacts.lesson_note.infrastructure.dspy.write_note_step impor
 )
 from app.domains.artefacts.specifications.seed import seed_specification
 from app.domains.generation_log.application.recorder import log_context
-from app.shared.session_plan_view import SessionPlanView
 
 LESSON_NOTE = "lesson_note"
 

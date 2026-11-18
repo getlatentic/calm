@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import NoReturn
 
+from calm.json_types import JsonObject
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
@@ -27,7 +28,6 @@ from app.domains.content.infrastructure.wiring import (
 from app.domains.content_engine.application.comments import Comment
 from app.shared.auth import ROLE_TEACHER, Actor, actor_for_credentials
 from app.shared.authz import enforce, requires
-from app.shared.json_types import JsonObject
 
 router = APIRouter(prefix="/content", tags=["content-chats"])
 

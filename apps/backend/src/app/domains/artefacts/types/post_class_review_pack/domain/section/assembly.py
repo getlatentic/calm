@@ -3,10 +3,11 @@
 from collections.abc import Sequence
 from typing import NamedTuple
 
+from calm.text.llm_markup import reader_ready
+
 from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     SectionGenerationUnit,
 )
-from app.shared.llm_markup import reader_ready
 
 from .figures import append_grounded_figures
 from .schemas import (
@@ -38,7 +39,7 @@ def clean_model_text(text: str) -> str:
     Decoding the transport's escapes is half of it. The other half is markup the
     model never supplied: `Perimeter = 4 \times side` is stored exactly as written
     and reaches the page with the backslash showing, because only delimited maths
-    is typeset. See :func:`~app.shared.llm_markup.reader_ready`.
+    is typeset. See :func:`~calm.text.llm_markup.reader_ready`.
     """
     return reader_ready(text)
 

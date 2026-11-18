@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from calm.json_types import JsonObject
+
 from app.db.session import AsyncSessionLocal
 from app.domains.content.domain.types import BuiltIn
 from app.domains.content.infrastructure.wiring import build_content_engine, build_plan_generator
@@ -10,7 +12,6 @@ from app.domains.experiments.application.experiment_authoring import bind_experi
 from app.domains.experiments.infrastructure.sqlalchemy_experiment_store import (
     SqlAlchemyExperimentStore,
 )
-from app.shared.json_types import JsonObject
 
 
 async def import_lesson_plan(

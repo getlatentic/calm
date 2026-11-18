@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import pytest
+from calm.specification.part_markdown import part_as_markdown
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.part_markdown import part_as_markdown
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.generation import GenerationChoices

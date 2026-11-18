@@ -24,10 +24,10 @@ from copy import deepcopy
 from typing import Any, cast
 
 import sqlalchemy as sa
+from calm.json_types import JsonObject
+from calm.learners.building import _band_for_mastery
 
 from app.db.config import get_sync_database_url
-from app.domains.learner_state.application.service import _band_for_mastery
-from app.shared.json_types import JsonObject
 
 
 def _bands_from_results(results: Any) -> dict[str, str]:

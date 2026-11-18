@@ -23,9 +23,9 @@ import os
 from dataclasses import dataclass, field
 
 import dspy
+from calm.json_types import JsonObject
 
 from app.infra.dspy_lm import active_model_name
-from app.shared.json_types import JsonObject
 
 # Mirror of H1_RUBRIC (evaluation/application/service.py), 1-5 scale.
 H1_CRITERIA: tuple[tuple[str, str], ...] = (

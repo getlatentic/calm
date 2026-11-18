@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 from typing import cast
 
-from app.shared.json_types import JsonObject
+from calm.json_types import JsonObject
 
 _OUT = Path(__file__).resolve().parents[2] / ".diagnostics" / "sequencing-bakeoff"
 _RUNS = _OUT / "scale_runs.json"

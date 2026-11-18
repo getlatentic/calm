@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 
+from calm.json_types import JsonObject
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.chat_feed import ChatFeed
 from app.domains.content_engine.infrastructure.chat import HeldTap
 from app.domains.content_engine.infrastructure.engine import Built
 from app.domains.content_engine.infrastructure.tap import AgentChatEvent
-from app.shared.json_types import JsonObject
 
 #: Opens the content's own chat, for the agent kept under a key, and says what the chat is.
 OpenChat = Callable[[AsyncSession, str, str], Awaitable[str]]

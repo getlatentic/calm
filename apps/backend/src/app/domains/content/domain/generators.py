@@ -5,8 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
+from calm.json_types import JsonObject
+
 from app.domains.content.domain.types import Level
-from app.shared.json_types import JsonObject
 
 
 class GeneratorKind(str, Enum):

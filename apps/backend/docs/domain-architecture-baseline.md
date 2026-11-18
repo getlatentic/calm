@@ -84,7 +84,7 @@ job kind and its handler. The API process's runner claims each job and runs it i
 | `application does not import infrastructure directly` | a listed `application/` package importing a listed `infrastructure/` package; each exemption names its exit story |
 | `application does not import api transport` | a listed `application/` package importing a listed `api/` package; each exemption names its exit story |
 | `api transport does not directly import peer-domain code` | a listed `api/` package importing `curriculum.domain` |
-| `leaf/reference domains import no peer domain` | `curriculum`, `events`, `expert_content`, `learner_state` and `generation_log` importing one of the ten domains that the contract lists |
+| `leaf/reference domains import no peer domain` | `curriculum`, `events`, `expert_content` and `generation_log` importing one of the ten domains that the contract lists |
 | `artefacts core domain imports no peer domain and no content type` | `artefacts.core.domain` importing a content type or one of the domains that the contract lists |
 | `post-class review-pack does not import experiments` | the review-pack product knowing that the study exists |
 | `generation reads condition profiles, never condition labels` | review-pack DSPy code importing `experiments.domain` |
@@ -106,7 +106,6 @@ job kind and its handler. The API process's runner claims each job and runs it i
 | `curriculum` | the NERDC syllabus: topics, subtopics, performance objectives, class sessions, reference materials, and their catalogs |
 | `teaching` | teacher workspaces, schemes of work, lesson periods, lesson deliveries |
 | `learners` | student identity and stable profile (`student_profiles`) |
-| `learner_state` | changing evidence and inferred learner state |
 | `assessments` | the class test, exit tickets, classwork, item responses, scoring, synthetic students |
 | `expert_content` | textbook packets and records, and objective-to-textbook linkages |
 | `artefacts` | the artefact kernel, content specifications, and the artefact kinds (see below) |
@@ -244,7 +243,7 @@ execution side (teaching, then artefacts)
 - `src/app/shared/session_plan_view.py` holds `SessionPlanView`, a lenient view for code that
   reads a stored plan.
 
-- `src/app/shared/json_types.py` holds the shared JSON aliases.
+- `calm.json_types` (in `packages/calm-core`) holds the shared JSON aliases.
 - Prefer a typed model to a raw JSON payload. Use `Any` only as a last resort.
 - Promote a contract to `src/app/shared/` only when two or more domains share it.
 

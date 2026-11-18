@@ -6,12 +6,13 @@ import contextvars
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+from calm.json_types import JsonObject, JsonValue
+from calm.specification.types import ArtefactReviewStatus, ArtefactScope
 from mcp import Client
 from mcp.server import MCPServer
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.types import ArtefactReviewStatus, ArtefactScope
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
@@ -26,7 +27,6 @@ from app.domains.content_engine.infrastructure.wiring import (
     build_drafting_service,
 )
 from app.domains.content_engine.mcp.server import build_content_mcp
-from app.shared.json_types import JsonObject, JsonValue
 from migrations.data.content_registry_seed import seed_content_registry
 
 PLAN = "LPV-ENGINE-1"

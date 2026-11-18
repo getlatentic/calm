@@ -27,6 +27,8 @@ import re
 from dataclasses import dataclass
 from typing import Protocol
 
+from calm.lesson_plan.session_plan_view import SessionPlanView
+
 from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     ObjectiveLearnerState,
     ReviewPackRequest,
@@ -59,7 +61,6 @@ from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas i
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
     SectionCollaborators,
 )
-from app.shared.session_plan_view import SessionPlanView
 
 # Context classes a canary token can belong to.
 OBJECTIVE = "OBJ"  # lesson objective text — every condition may use it

@@ -6,9 +6,8 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
+from calm.json_types import JsonObject
 from sqlalchemy import create_engine, text
-
-from app.shared.json_types import JsonObject
 
 if TYPE_CHECKING:
     from migrations.data.lesson_plan_payload_repairs import PlanVersionPayloadSnapshot

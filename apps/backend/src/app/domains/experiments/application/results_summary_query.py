@@ -12,6 +12,8 @@ import uuid
 from collections.abc import Sequence
 from typing import Protocol
 
+from calm.learners.state import misconception_codes_for_snapshot
+
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.evaluation.infrastructure.models import EvaluationPacket
 from app.domains.experiments.application.errors import ExperimentApplicationError
@@ -22,7 +24,6 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentExecution,
     ExperimentFocalCase,
 )
-from app.domains.learner_state.domain.models import misconception_codes_for_snapshot
 
 
 class ResultsSummaryReader(Protocol):

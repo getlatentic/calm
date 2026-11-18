@@ -12,8 +12,9 @@ from datetime import datetime, timezone
 from typing import cast
 
 import pytest
+from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.specification.types import ArtefactScope
 
-from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.post_class_review_pack.schemas import (
     PostClassReviewPack,
@@ -21,7 +22,6 @@ from app.domains.artefacts.types.post_class_review_pack.schemas import (
 )
 from app.domains.evaluation.application.peer_ports import PackArtefactsPort
 from app.domains.evaluation.application.rating_validation import RatingValidationService
-from app.shared.session_plan_view import SessionPlanView
 from tests.evaluation_collaborators import NoPackArtefacts
 
 

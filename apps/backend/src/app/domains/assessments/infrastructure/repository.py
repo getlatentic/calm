@@ -2,14 +2,15 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from sqlalchemy import func, select, text
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.artefacts.core.domain.types import (
+from calm.json_types import JsonObject
+from calm.specification.types import (
     ArtefactReviewStatus,
     ArtefactScope,
     ArtefactType,
 )
+from sqlalchemy import func, select, text
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.assessments.models import ExitTicketSubmission
@@ -18,7 +19,6 @@ from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.curriculum.models.knowledge_components import KnowledgeComponent
 from app.domains.learners.models import LearnerProfile
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_types import JsonObject
 
 _SUBTOPIC_SQL = text(
     """

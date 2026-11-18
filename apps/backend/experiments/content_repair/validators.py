@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, field
 from typing import cast
 
-from app.shared.json_types import JsonObject
+from calm.json_types import JsonObject
 
 
 def block_list(step: JsonObject) -> list[JsonObject]:

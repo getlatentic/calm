@@ -47,6 +47,8 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import cast
 
+from calm.learners.state import humanise_misconception_code
+
 from app.config import CONFIG
 from app.domains.evaluation.application.worksheet_html.renderer import (
     _as_mapping,
@@ -58,7 +60,6 @@ from app.domains.evaluation.application.worksheet_html.renderer import (
     _text_or_dash,
     _text_or_none,
 )
-from app.domains.learner_state.domain.models import humanise_misconception_code
 from app.shared.native_libs import ensure_native_lib_path
 
 _PACKAGE_DIR = Path(__file__).resolve().parent

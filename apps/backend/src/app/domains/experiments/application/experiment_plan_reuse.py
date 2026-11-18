@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from calm.json_types import JsonObject
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.application.errors import (
@@ -25,7 +26,6 @@ from app.domains.experiments.application.experiment_authoring_store import (
 from app.domains.experiments.application.lesson_ownership import assert_actor_owns_lesson
 from app.domains.experiments.application.service import ExperimentApplicationQueries
 from app.shared.auth import ROLE_TEACHER, Actor
-from app.shared.json_types import JsonObject
 
 
 @dataclass(frozen=True)

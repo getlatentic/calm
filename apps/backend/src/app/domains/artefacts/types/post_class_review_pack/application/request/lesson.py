@@ -2,10 +2,11 @@
 
 from dataclasses import dataclass
 
+from calm.lesson_plan.session_plan_view import SessionPlanView
+
 from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
     ReviewPackGenerationPolicy,
 )
-from app.shared.session_plan_view import SessionPlanView
 
 from .schemas import LessonContextForGeneration
 

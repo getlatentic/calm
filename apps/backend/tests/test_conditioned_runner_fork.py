@@ -13,6 +13,7 @@ from collections.abc import Sequence
 from types import TracebackType
 
 import pytest
+from calm.lesson_plan.session_plan_view import SessionPlanView
 
 from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
     BaseReviewPackRequestBuilder,
@@ -42,7 +43,6 @@ from app.domains.experiments.review_pack_study.h1.outcomes import (
     SomeConditionsFailed,
 )
 from app.domains.experiments.review_pack_study.run import ExperimentRun, LessonUnderStudy
-from app.shared.session_plan_view import SessionPlanView
 
 
 class _FakeService:

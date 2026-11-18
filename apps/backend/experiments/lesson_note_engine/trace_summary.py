@@ -5,7 +5,8 @@ from __future__ import annotations
 import json
 import re
 
-from app.shared.json_types import JsonObject, JsonValue
+from calm.json_types import JsonObject, JsonValue
+
 from experiments.lesson_note_engine.wire import Exchange
 
 _SHOWN = 400

@@ -11,12 +11,12 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import pytest
+from calm.json_types import JsonObject
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infra.jobs.kinds import KINDS
 from app.infra.jobs.models import Job
-from app.shared.json_types import JsonObject
 
 
 async def run_queued_job(

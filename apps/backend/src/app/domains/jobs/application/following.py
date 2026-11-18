@@ -8,12 +8,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
+from calm.json_types import JsonObject
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infra.jobs.models import Job, JobState
 from app.shared.auth import ROLE_ADMIN, ROLE_RESEARCH_MANAGER, Actor
-from app.shared.json_types import JsonObject
 from app.shared.time import as_utc
 
 _OPERATORS = frozenset({ROLE_ADMIN, ROLE_RESEARCH_MANAGER})

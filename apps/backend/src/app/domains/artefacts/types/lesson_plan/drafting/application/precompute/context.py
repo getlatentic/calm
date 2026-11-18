@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import cast
 
+from calm.json_types import JsonObject
 from pydantic import BaseModel
 
 from app.domains.artefacts.types.lesson_plan.drafting.application.precompute.types import (
@@ -16,7 +17,6 @@ from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs i
     TextbookRecordPayload,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import AtomicObjective
-from app.shared.json_types import JsonObject
 
 
 def _dict_or_none(value: object) -> JsonObject | None:

@@ -7,6 +7,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
+from calm.json_types import JsonObject
+
 from app.domains.evaluation.application.errors import EvaluationApplicationError
 from app.domains.evaluation.application.rating_metrics import is_synthetic, mean_score
 from app.domains.evaluation.application.result_schemas import InvestigationResultsRollup
@@ -16,7 +18,6 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentExecution,
     Investigation,
 )
-from app.shared.json_types import JsonObject
 
 
 class InvestigationRollupData(Protocol):

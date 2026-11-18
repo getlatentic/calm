@@ -19,6 +19,8 @@ every field some condition gates on and nothing a condition would not read:
 
 from __future__ import annotations
 
+from calm.lesson_plan.session_plan_view import SessionPlanView
+
 from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     AnswerEvidenceItem,
     ObjectiveLearnerState,
@@ -32,7 +34,6 @@ from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas i
     ReviewPackPracticeItem,
     ReviewPackSection,
 )
-from app.shared.session_plan_view import SessionPlanView
 
 FIRST_OBJECTIVE_ID = "obj-perimeter-rectangle"
 SECOND_OBJECTIVE_ID = "obj-perimeter-triangle"

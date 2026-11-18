@@ -12,13 +12,13 @@ from __future__ import annotations
 
 from typing import cast
 
+from calm.json_types import JsonObject
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.expert_content.api.schemas import TextbookRecordResponse
 from app.domains.expert_content.application.errors import ExpertContentApplicationError
 from app.domains.expert_content.infrastructure.repository import TextbookRecordRepository
 from app.domains.expert_content.models.textbook import TextbookRecord
-from app.shared.json_types import JsonObject
 
 
 def _label_or_title(item: JsonObject) -> str:

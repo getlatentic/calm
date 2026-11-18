@@ -16,8 +16,8 @@ import asyncio
 from dataclasses import dataclass
 
 import dspy
+from calm.specification.specification import ContentSpecification
 
-from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )

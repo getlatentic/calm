@@ -7,14 +7,14 @@ import binascii
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
+from calm.drafts.draft import Draft
+from calm.json_types import JsonObject
+from calm.specification.mcp_refs import McpServerRef
+from calm.specification.specification import ContentSpecification
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.mcp_refs import McpServerRef
-from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content_engine.application.content_destination import Additions, Check
-from app.domains.content_engine.domain.draft import Draft
-from app.shared.json_types import JsonObject
 
 #: Calls one tool of a server with its arguments; returns the object it answers.
 ToolCaller = Callable[[McpServerRef, str, JsonObject], Awaitable[JsonObject]]

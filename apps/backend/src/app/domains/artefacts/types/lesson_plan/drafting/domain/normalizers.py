@@ -4,8 +4,8 @@ import re
 from copy import deepcopy
 from typing import cast
 
-from app.shared.json_types import JsonObject, JsonValue
-from app.shared.llm_markup import reader_ready
+from calm.json_types import JsonObject, JsonValue
+from calm.text.llm_markup import reader_ready
 
 GroundedImage = dict[str, str]
 

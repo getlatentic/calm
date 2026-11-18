@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from calm.learners.building import LearnerStateService
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,7 +20,6 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.sche
     SessionSignals,
 )
 from app.domains.assessments.models import ExitTicketSubmission
-from app.domains.learner_state.application.service import LearnerStateService
 from app.domains.learners.models import LearnerProfile
 
 

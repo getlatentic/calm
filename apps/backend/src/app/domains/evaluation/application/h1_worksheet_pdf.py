@@ -17,6 +17,7 @@ from io import BytesIO
 from typing import Any, cast
 from xml.sax.saxutils import escape
 
+from calm.json_types import JsonObject
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import A4
@@ -40,7 +41,6 @@ from app.domains.evaluation.application.pdf_fonts import (
     FONT_REGULAR,
     ensure_fonts_registered,
 )
-from app.shared.json_types import JsonObject
 
 # H1 major-issue flag (Final Evaluation Protocol §3.4): a categorical "what
 # specifically broke" tag the rater ticks alongside the 1-5 dimension scores —

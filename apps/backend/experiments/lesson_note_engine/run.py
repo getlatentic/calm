@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import dspy
+from calm.json_types import JsonObject
+from calm.lesson_plan.session_plan_view import SessionPlanStepView, SessionPlanView
 from sqlalchemy import select
 
 from app.db.session import AsyncSessionLocal
@@ -16,8 +18,6 @@ from app.db.session import engine as db_engine
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.content_engine.infrastructure.harness.choice import EngineLoop, SkillsMode
 from app.infra.dspy_lm import build_dspy_lm
-from app.shared.json_types import JsonObject
-from app.shared.session_plan_view import SessionPlanStepView, SessionPlanView
 from experiments.lesson_note_engine.current_arm import current_notes
 from experiments.lesson_note_engine.engine_arm import (
     GENERATOR,

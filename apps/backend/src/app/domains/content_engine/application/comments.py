@@ -16,12 +16,12 @@ from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field
 from typing import Protocol
 
+from calm.drafts.turn import TurnStoppedError
+from calm.json_types import JsonObject
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.service import RevisionRecord
 from app.domains.content.application.errors import ContentError
-from app.domains.content_engine.domain.turn import TurnStoppedError
-from app.shared.json_types import JsonObject
 
 Sessions = Callable[[], AbstractAsyncContextManager[AsyncSession]]
 

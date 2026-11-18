@@ -10,6 +10,7 @@ import typing
 from collections.abc import Sequence
 from typing import Any
 
+from calm.json_types import JsonObject
 from deepagents import (
     FsToolName,
     GeneralPurposeSubagentProfile,
@@ -52,7 +53,6 @@ from app.domains.content_engine.infrastructure.writer import (
     WriterStoppedError,
     text_of,
 )
-from app.shared.json_types import JsonObject
 
 #: DeepAgents' own tools, none of which the DSPy writer has.
 BUILT_IN_TOOLS = frozenset({*typing.get_args(FsToolName), "task", "write_todos"})

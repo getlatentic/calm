@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Mapping
 
+from calm.drafts.draft import Draft, DraftError
+from calm.json_types import JsonObject, JsonValue
+from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.rules import Rule
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content_engine.additions import Adder
 from app.domains.content_engine.application.drafting_ports import Drafts, Lessons
-from app.domains.content_engine.domain.draft import Draft, DraftError
-from app.domains.content_engine.rules import Rule
-from app.shared.json_types import JsonObject, JsonValue
-from app.shared.session_plan_view import SessionPlanView
 
 #: Reviews a stored draft against more than the draft: the lesson in the database, or a model.
 Review = Callable[[AsyncSession, Draft], Awaitable[list[str]]]

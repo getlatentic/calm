@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from calm.json_types import JsonObject
 from pydantic import BaseModel, ConfigDict
 
 from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
@@ -12,7 +13,6 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.sche
 from app.domains.artefacts.types.post_class_review_pack.application.validation.schemas import (
     ValidationResult,
 )
-from app.shared.json_types import JsonObject
 
 
 class ReviewedCheck(BaseModel):

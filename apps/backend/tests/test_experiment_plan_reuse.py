@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from types import SimpleNamespace
 
 import pytest
+from calm.json_types import JsonObject
 
 from app.domains.artefacts.types.lesson_plan.application import plan_reuse as reuse_logic
 from app.domains.artefacts.types.lesson_plan.application.errors import PlanLookupNotFoundError
@@ -21,7 +22,6 @@ from app.domains.experiments.application.experiment_plan_reuse import (
     PlanReuseRequest,
 )
 from app.shared.auth import ROLE_RESEARCH_MANAGER, ROLE_TEACHER, Actor
-from app.shared.json_types import JsonObject
 
 pytestmark = pytest.mark.asyncio
 

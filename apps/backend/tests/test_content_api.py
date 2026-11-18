@@ -6,11 +6,11 @@ import uuid
 from datetime import datetime, timezone
 
 import pytest
+from calm.specification.types import ArtefactReviewStatus
 from fastapi.routing import APIRoute
 from sqlalchemy import select, text
 
 from app.domains.artefact_revision.application.service import RevisionRecord
-from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus

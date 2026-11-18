@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+from calm.json_types import JsonObject
 from mcp import Client
 from mcp.shared.exceptions import MCPError
 
 from app.domains.content_engine.infrastructure.engine import resource_json
-from app.shared.json_types import JsonObject
 
 #: What the engine's server says when no plugin made the type.
 _NO_PLUGIN = "no plugin made"

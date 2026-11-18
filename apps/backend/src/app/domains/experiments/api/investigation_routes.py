@@ -48,7 +48,7 @@ if TYPE_CHECKING:
     # ``api ↛ models`` clean — transport code may shape ORM rows into
     # response DTOs but must not depend on the ORM at runtime.
     from app.domains.experiments.infrastructure.models import Investigation
-from app.shared.json_types import JsonObject
+from calm.json_types import JsonObject
 
 router = APIRouter(prefix="/experiments/investigations", tags=["investigations"])
 

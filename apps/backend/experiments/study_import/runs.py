@@ -19,7 +19,10 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
-from app.domains.artefacts.core.domain.types import ArtefactReviewStatus, ArtefactScope
+from calm.json_types import JsonObject
+from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.specification.types import ArtefactReviewStatus, ArtefactScope
+
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
     sections_to_review_pack_manifest,
@@ -59,8 +62,6 @@ from app.domains.experiments.infrastructure.models import (
 )
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from app.domains.experiments.review_pack_study.conditions.variants import profiles_for_variant
-from app.shared.json_types import JsonObject
-from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import utc_now
 from experiments.study_import.lessons import ImportedLesson, learner_id
 

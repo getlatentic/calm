@@ -17,9 +17,9 @@ from tempfile import TemporaryDirectory
 from typing import Any, cast
 
 import pytest
+from calm.text.llm_markup import count_bare_math
 
 from app.domains.evaluation.application.constants import H1_RUBRIC, rubric_for_display
-from app.shared.llm_markup import count_bare_math
 from tests.test_h1_packet_worksheet_pdf import _sample_detail
 from tests.worksheet_pdf_support import extract_pdf_text, render_worksheet_pdf
 

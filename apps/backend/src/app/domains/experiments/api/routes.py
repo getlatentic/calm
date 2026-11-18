@@ -3,6 +3,7 @@ from __future__ import annotations
 import uuid
 from typing import NoReturn
 
+from calm.json_types import JsonObject
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -139,7 +140,6 @@ from app.shared.auth import (
     get_actor,
 )
 from app.shared.authz import requires
-from app.shared.json_types import JsonObject
 
 router = APIRouter(prefix="/experiments", tags=["experiments"])
 

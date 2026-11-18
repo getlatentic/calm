@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.artefacts.core.application.specifications import ContentSpecifications
-from app.domains.artefacts.core.domain.specification import ContentSpecification
-from app.domains.artefacts.core.domain.types import (
+from calm.json_types import JsonObject
+from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.specification.specification import ContentSpecification
+from calm.specification.types import (
     ArtefactReviewStatus,
     ArtefactScope,
     ArtefactType,
 )
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.artefacts.core.application.specifications import ContentSpecifications
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.specifications.seed import seed_specification
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
@@ -36,8 +38,6 @@ from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas i
 )
 from app.domains.expert_content.application.excerpt_resolver import SqlAlchemyExcerpts
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_types import JsonObject
-from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import utc_now
 
 

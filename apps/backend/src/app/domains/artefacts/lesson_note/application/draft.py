@@ -10,10 +10,13 @@ from __future__ import annotations
 import asyncio
 from typing import Protocol
 
+from calm.json_types import JsonObject
+from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.specification.specification import ArtefactSpec, ContentSpecification
+from calm.specification.types import ArtefactType
+from calm.text.note_text import corrects_itself, without_record_ids
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.domains.artefacts.core.domain.specification import ArtefactSpec, ContentSpecification
-from app.domains.artefacts.core.domain.types import ArtefactType
 from app.domains.artefacts.lesson_note.domain.note import (
     ClassQuestion,
     LessonNote,
@@ -21,10 +24,7 @@ from app.domains.artefacts.lesson_note.domain.note import (
     NoteStepDraft,
 )
 from app.domains.generation_log.application.recorder import log_context
-from app.shared.json_types import JsonObject
-from app.shared.note_text import corrects_itself, without_record_ids
 from app.shared.readers import reader_for
-from app.shared.session_plan_view import SessionPlanView
 
 
 class NoteLesson(BaseModel):

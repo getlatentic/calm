@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from calm.specification.specification import ContentSpecification
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.artefacts.core.domain.specification import ContentSpecification
 
 
 class ContentSpecifications(Protocol):

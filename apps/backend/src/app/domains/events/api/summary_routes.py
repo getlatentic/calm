@@ -1,5 +1,6 @@
 """Legacy evaluation-prefixed event summary route."""
 
+from calm.json_types import JsonObject
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -8,7 +9,6 @@ from app.domains.events.application.summary import EventSummaryReader, event_sum
 from app.domains.events.infrastructure.summary_reader import SqlAlchemyEventSummaryReader
 from app.shared.auth import Actor
 from app.shared.authz import requires
-from app.shared.json_types import JsonObject
 
 router = APIRouter(prefix="/evaluation", tags=["evaluation"])
 

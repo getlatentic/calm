@@ -15,8 +15,9 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 import pytest
+from calm.specification.types import ArtefactScope
+from calm.text.tikz_svg import tikz_available, tikz_to_svg
 
-from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.domains.artefacts.types.post_class_review_pack.application import manifest_adapter
 from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     LessonContextForGeneration,
@@ -28,7 +29,6 @@ from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas i
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.evaluation.application.worksheet_html import renderer
 from app.domains.evaluation.application.worksheet_html.renderer import render_h1_worksheet_html
-from app.shared.tikz_svg import tikz_available, tikz_to_svg
 from experiments.h1_condition_eval.rater_packets import _manifest_steps
 
 PICTURE = r"""\begin{tikzpicture}[scale=0.55,line width=0.5pt]

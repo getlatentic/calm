@@ -26,6 +26,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from calm.lesson_plan.session_plan_view import SessionPlanView
 from dotenv import load_dotenv
 from dspy.utils.exceptions import AdapterParseError
 
@@ -49,7 +50,6 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.repa
 )
 from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
 from app.infra.dspy_lm import build_dspy_lm, set_sampling_override
-from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.generator_arms import GENERATOR_ARMS, harness_for
 from experiments.h1_condition_eval.metrics import score
 from experiments.h1_condition_eval.selection_set import (
