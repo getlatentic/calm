@@ -54,6 +54,7 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentFocalCase,
     Investigation,
 )
+from app.domains.experiments.infrastructure.published_study import SqlAlchemyPublishedStudy
 from app.domains.learners.models import LearnerProfile
 from app.domains.school.models.structure import Class, Course
 from app.domains.school.models.subject_offerings import TermClassSubject
@@ -412,6 +413,9 @@ class ExperimentRepository:
             )
         )
         return result.scalar_one_or_none() is not None
+
+    async def experiment_is_published(self, experiment_id: str) -> bool:
+        return await SqlAlchemyPublishedStudy(self._db).experiment_is_published(experiment_id)
 
     async def get_experiment(
         self,

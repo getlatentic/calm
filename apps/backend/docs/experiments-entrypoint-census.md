@@ -61,7 +61,9 @@ The Gap column uses the four codes from the summary table.
 | `GET /experiments/{experiment_id}/workflow` | `get_experiment_workflow` | `ExperimentWorkflowQuery.compute` | |
 | `GET /experiments/{experiment_id}/provenance` | `get_experiment_provenance` | `StudyRecordQuery.provenance` | |
 | `GET /experiments/{experiment_id}/rater-schedule` | `get_rater_schedule` | `StudyRecordQuery.schedule` | |
+| `GET /experiments/{experiment_id}/notes/{artefact_id}` | `get_experiment_note` | `StudyRecordQuery.note` | |
 | `GET /experiments/{experiment_id}/study-results` | `get_study_results` | `StudyRecordQuery.results` | |
+| `GET /study/stories` | `list_study_stories` | `PublishedStudyReader.lessons` | |
 | `GET /experiments/investigations/{investigation_id}/study-results` | `get_study_wide_results` | `StudyRecordQuery.study_results` | |
 | `GET /experiments/{experiment_id}/transcripts` | `get_transcripts` | `StudyRecordQuery.transcripts` | |
 | `GET /experiments/investigations/{investigation_id}/design` | `get_study_design` | `StudyRecordQuery.design` | |

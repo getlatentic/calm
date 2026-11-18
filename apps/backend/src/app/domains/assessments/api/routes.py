@@ -8,6 +8,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
+from app.domains.experiments.api.published_study_access import published_study_reader
+from app.domains.experiments.application.published_study import PublishedStudyReader
 
 if TYPE_CHECKING:
     from app.domains.assessments.models import ExitTicketSubmission
@@ -240,17 +242,20 @@ async def get_exit_assessment_questions(
     plan_version_id: str,
     actor: Actor = Depends(get_actor),
     db: AsyncSession = Depends(get_db),
+    published: PublishedStudyReader = Depends(published_study_reader),
 ) -> ExitAssessmentQuestionsResponse:
     """Per-objective assessment items for a lesson (student-facing, no answers).
 
-    Teachers + research managers always see it (for preview); everyone else
-    (students) only once the teacher has released the assessment.
+    Teachers + research managers always see it (for preview), and anyone sees a published
+    study lesson's; everyone else (students) only once the teacher has released it.
     """
     service = AssessmentApplicationService()
     is_previewer = actor.role in (ROLE_TEACHER, ROLE_RESEARCH_MANAGER)
     try:
-        if not is_previewer and not await service.repository.is_assessment_released(
-            db, plan_version_id
+        if (
+            not is_previewer
+            and not await published.lessons_are_published([plan_version_id])
+            and not await service.repository.is_assessment_released(db, plan_version_id)
         ):
             raise AssessmentApplicationError(403, "assessment_not_released")
         return await service.get_exit_assessment_questions(db=db, plan_version_id=plan_version_id)

@@ -18,6 +18,7 @@ from app.domains.evaluation.domain.study_instrument import (
     SCALE,
     Criterion,
 )
+from app.domains.experiments.api.published_study_access import reads_lessons
 from app.shared.auth import Actor
 from app.shared.authz import requires
 
@@ -105,9 +106,7 @@ def _criteria(criteria: tuple[Criterion, ...]) -> list[CriterionResponse]:
 
 
 @router.get("/instrument", response_model=InstrumentResponse)
-async def study_instrument(
-    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
-) -> InstrumentResponse:
+async def study_instrument() -> InstrumentResponse:
     """The rating instrument as the raters read it: criteria, questions, and scale wording."""
     return InstrumentResponse(
         scale=list(SCALE),
@@ -120,7 +119,7 @@ async def study_instrument(
 @router.get("/tally", response_model=list[StudyRatingsTallyResponse])
 async def study_ratings_tally(
     plan_version_id: list[str] = Query(..., min_length=1),
-    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
+    _actor: Actor = Depends(reads_lessons(obj="experiment:*", act="read")),
     reader: StudyRatingsReader = Depends(study_ratings_reader),
     db: AsyncSession = Depends(get_db),
 ) -> list[StudyRatingsTallyResponse]:
