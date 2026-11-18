@@ -57,6 +57,7 @@ from app.domains.experiments.infrastructure.sqlalchemy_execution_launch_store im
 from app.domains.experiments.infrastructure.sqlalchemy_experiment_store import (
     SqlAlchemyExperimentStore,
 )
+from app.domains.experiments.infrastructure.study_notes import StudyNotes
 from app.domains.experiments.infrastructure.study_record import SqlAlchemyStudyRecord
 
 
@@ -210,4 +211,4 @@ def study_record_query(
     repository: ExperimentRepository = Depends(experiment_repository),
 ) -> StudyRecordQuery:
     """An experiment's record: provenance, rater schedule and the study's ratings."""
-    return StudyRecordQuery(repository, SqlAlchemyStudyRecord(db))
+    return StudyRecordQuery(repository, SqlAlchemyStudyRecord(db), StudyNotes(db))

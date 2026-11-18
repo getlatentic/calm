@@ -7,10 +7,8 @@ import uuid
 from sqlalchemy import Row, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.types import ArtefactType
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
-from app.domains.artefacts.types.post_class_review_pack.domain.reading import for_reading
 from app.domains.evaluation.application.study_results import (
     LessonResults,
     RatedScore,
@@ -30,7 +28,6 @@ from app.domains.experiments.application.study_record import (
     DatasetRelease,
     GenerationRecord,
     LessonDesign,
-    LessonNote,
     Provenance,
     RatedSet,
     RaterSchedule,
@@ -361,16 +358,3 @@ class SqlAlchemyStudyRecord:
             draws=max((draw for _, draw, _ in runs), default=0),
             raters=len({rater for _, _, rater in sets}),
         )
-
-    async def note(self, artefact_id: str) -> LessonNote | None:
-        row = (
-            await self._db.execute(
-                select(Artefact.plan_version_id, Artefact.manifest).where(
-                    Artefact.artefact_id == artefact_id,
-                    Artefact.artefact_type == ArtefactType.POST_CLASS_REVIEW_PACK.value,
-                )
-            )
-        ).first()
-        if row is None:
-            return None
-        return LessonNote(plan_version_id=row.plan_version_id, manifest=for_reading(row.manifest))

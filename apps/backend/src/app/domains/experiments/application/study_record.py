@@ -154,15 +154,20 @@ class StudyRecordReader(Protocol):
 
     async def design(self, investigation_id: str) -> StudyDesign | None: ...
 
+
+class LessonNoteReader(Protocol):
     async def note(self, artefact_id: str) -> LessonNote | None: ...
 
 
 class StudyRecordQuery:
     """Read an experiment's record for a caller allowed to read the experiment."""
 
-    def __init__(self, access: ExperimentAccessReader, reader: StudyRecordReader) -> None:
+    def __init__(
+        self, access: ExperimentAccessReader, reader: StudyRecordReader, notes: LessonNoteReader
+    ) -> None:
         self._authorization = ExperimentAuthorization(access)
         self._reader = reader
+        self._notes = notes
 
     async def provenance(self, *, actor: Actor, experiment_id: str) -> Provenance:
         experiment = await self._authorization.load_and_authorize_experiment(
@@ -189,7 +194,7 @@ class StudyRecordQuery:
         experiment = await self._authorization.load_and_authorize_experiment(
             actor=actor, experiment_id=experiment_id, reading=True
         )
-        note = await self._reader.note(artefact_id)
+        note = await self._notes.note(artefact_id)
         if note is None or note.plan_version_id != experiment.plan_version_id:
             raise ExperimentApplicationError(404, "note_not_found")
         return note.manifest

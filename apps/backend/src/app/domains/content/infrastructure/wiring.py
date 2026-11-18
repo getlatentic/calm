@@ -47,6 +47,7 @@ from app.domains.content.infrastructure.review import (
     RevisionConversation,
 )
 from app.domains.content_engine.application.comments import CommentDesk
+from app.domains.content_engine.application.drafting import DraftingService
 from app.domains.content_engine.application.plugin_tools import StoredFile
 from app.domains.content_engine.infrastructure.content import (
     SqlAlchemyEngineContent,
@@ -118,9 +119,14 @@ def build_content_files() -> ContentFiles:
     )
 
 
+def build_content_drafting() -> DraftingService:
+    """Drafting whose plugins reach the app's own MCP server through a link to ``/mcp``."""
+    return build_drafting_service(build_content_mcp_server)
+
+
 def build_content_mcp_server() -> MCPServer:
     return build_content_mcp(
-        drafting=build_drafting_service,
+        drafting=build_content_drafting,
         content=build_content_service,
         catalogue=build_content_catalogue,
         sessions=AsyncSessionLocal,
