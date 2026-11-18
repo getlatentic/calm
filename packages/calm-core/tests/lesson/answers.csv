@@ -1,0 +1,9 @@
+student_id,item_id,selected_option
+learner-a,q1,A
+learner-a,q2,B
+learner-a,q3,A
+learner-a,q4,A
+learner-b,q1,B
+learner-b,q2,A
+learner-b,q3,C
+learner-b,q4,B

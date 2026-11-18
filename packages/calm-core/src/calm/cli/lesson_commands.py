@@ -8,12 +8,11 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import json
 from dataclasses import replace
 from pathlib import Path
 
+from calm.cli.files import read_object, write_object
 from calm.cli.models import language_model
-from calm.json_types import JsonObject
 from calm.lesson_note.draft import DraftLessonNote
 from calm.lesson_note.dspy.write_note_step import DSPyNoteStepWriter
 from calm.lesson_plan.generation import LessonGenerationService
@@ -63,14 +62,14 @@ def _plan(args: argparse.Namespace) -> int:
     generator = LessonGenerationService(lm=language_model(args.model, log=args.log))
     generated = asyncio.run(
         generator.generate(
-            session_context=_object(args.lesson),
-            curriculum_context=_object(args.curriculum),
+            session_context=read_object(args.lesson),
+            curriculum_context=read_object(args.curriculum),
             reference_context=TextbookFile(args.textbook).records,
             grounding_mode=args.grounding,
         )
     )
-    _write(args.out, generated.session_plan)
-    _write(args.out.with_suffix(".run.json"), generated.run_metadata)
+    write_object(args.out, generated.session_plan)
+    write_object(args.out.with_suffix(".run.json"), generated.run_metadata)
     print(args.out)
     violations = generated.run_metadata.get("semantic_violations")
     for violation in violations if isinstance(violations, list) else []:
@@ -87,7 +86,7 @@ async def _write_materials(args: argparse.Namespace) -> None:
     """The lesson note first, then the revision note grounded in it as ``--expert`` says."""
     lm = language_model(args.model, log=args.log)
     expert = ExpertSources(args.expert)
-    session_plan = _object(args.plan)
+    session_plan = read_object(args.plan)
     plan = SessionPlanView.model_validate(session_plan)
     plan_id = str(session_plan.get("plan_id") or args.plan.stem)
     if expert is not ExpertSources.TEXTBOOK:
@@ -96,7 +95,7 @@ async def _write_materials(args: argparse.Namespace) -> None:
             plan_version_id=plan_id,
             specification=seed_specification(ArtefactType.LESSON_NOTE.value),
         )
-        _write(args.out / "lesson-note.json", note.model_dump(mode="json"))
+        write_object(args.out / "lesson-note.json", note.model_dump(mode="json"))
         sections = {section.step_id: section.body for section in note.sections}
         plan = SessionPlanView.model_validate(with_lesson_note(session_plan, sections))
     sources = await resolve_lesson_sources(TextbookFile(args.textbook), plan)
@@ -106,17 +105,5 @@ async def _write_materials(args: argparse.Namespace) -> None:
         sources=replace(sources, expert=expert),
         specification=seed_specification(ArtefactType.POST_CLASS_REVIEW_PACK.value),
     )
-    _write(args.out / "revision-note.json", revision_note.model_dump(mode="json"))
+    write_object(args.out / "revision-note.json", revision_note.model_dump(mode="json"))
     print(args.out)
-
-
-def _object(path: Path) -> JsonObject:
-    value = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(value, dict):
-        raise ValueError(f"{path} holds a JSON object")
-    return value
-
-
-def _write(path: Path, value: JsonObject) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

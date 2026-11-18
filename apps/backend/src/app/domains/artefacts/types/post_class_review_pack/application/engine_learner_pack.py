@@ -42,6 +42,7 @@ from calm.revision_note.domain.section.unit_index import (
 from calm.revision_note.errors import (
     StudentPackGenerationError,
 )
+from calm.revision_note.learner_state_input import LearnerInputs
 from calm.revision_note.manifest_adapter import (
     review_pack_manifest_to_sections,
 )
@@ -70,7 +71,6 @@ from app.domains.artefacts.types.post_class_review_pack.application.grounding im
     written_grounding,
 )
 from app.domains.artefacts.types.post_class_review_pack.application.learner_inputs import (
-    LearnerInputs,
     learner_inputs,
 )
 from app.domains.artefacts.types.post_class_review_pack.application.learner_part_pins import (

@@ -96,7 +96,7 @@ The package also installs a command:
 ```text
 calm plan             lesson scope + curriculum + textbook  -> plan.json
 calm materials        plan.json + textbook                  -> lesson-note.json, revision-note.json
-calm notes            materials/ + class-test answers        -> notes/<learner>.json
+calm notes            plan + materials/ + class test + answers  -> notes/<learner>.json
 calm-materials check  a draft                               -> faults, one per line
 ```
 
@@ -129,7 +129,7 @@ Each step is its own pull request. The app stays green after each one.
    - Done: `calm-materials`. The shipped plugins and the library plugin, the four material checks, the slide-deck cover and an MCP server that serves them (`calm-materials`, over stdio or HTTP). The plugin format and loader are `calm.plugins` in the core; `calm.rules` keeps the checks any material can use. Every check tool is given `{draft_id, draft, source}` and every adding tool `{draft_id, plan}`, so a server outside the app can check a draft. The namespace is `com.getlatentic.calm`. `calm plugin new` writes a new material's folder, by hand or drafted by a model from a description, and `calm plugin validate` checks one.
    - Done: saving tools. A plugin names the tool that stores its finished drafts in `saves`; the app's `/mcp` serves `save_lesson_plan`, `save_lesson_note`, `save_revision_note`, `save_learner_revision_note` and `save_class_test`, and the drafting service keeps no map by kind. The two reviews that read app data are check tools.
    - Done: command and files. `calm.sources` reads a textbook from JSON Lines and answers the passage a plan cites; the revision note's pipeline is composed in `calm.revision_note.programs`; `calm plan` and `calm materials` run a lesson from files; `calm-materials check` runs a draft's checks. A test runs one lesson from files through both commands on a recording of a real model.
-   - `calm notes`: score a class test's answers into learner state in the core, and write each learner's revision note.
+   - Done: `calm notes`. `calm.learners.answers` grades a class test's answers against its items, `calm.learners.scoring` scores them by objective, and `learner_inputs_from` turns the learner state into what the personaliser reads; the app keeps only the database reads around them. `calm notes` writes each learner's revision note, grounded as the class note was. The end-to-end test runs both learners of the fixture.
 5. `calm-dspy`. Move the DSPy programs, the engine's DSPy writer, the DSPy log recorder and the plugin drafter out of `calm-core`.
 6. `calm-study`. Move the study design and the harness out of `app.domains.experiments`, `app.domains.evaluation` and `apps/backend/experiments`, reading the dataset files. A test reruns one lesson per hypothesis from those files with a scripted model.
 7. The engine. Move the agent loop that fills a draft part by part, with its tools, behind `Drafts` (in memory in the core) and `Sources`. The catalogue and auth stay in the app.
