@@ -8,7 +8,7 @@ import {
 } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/shared/api/client";
-import { getAuthCode, TEACHER_AUTH_CHANGED_EVENT } from "@/shared/lib/auth";
+import { getCredential, TEACHER_AUTH_CHANGED_EVENT } from "@/shared/lib/auth";
 import type { TeachingWorkspace } from "@/features/teaching-workspace/types";
 import { readLastWorkspace, rememberWorkspace } from "../lib/lastClass";
 
@@ -37,7 +37,7 @@ export function TeachingWorkspaceProvider({
 
   useEffect(() => {
     const syncTeacherCode = () => {
-      setTeacherCode(getAuthCode());
+      setTeacherCode(getCredential());
       setIsTeacherCodeReady(true);
     };
 

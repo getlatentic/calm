@@ -8,8 +8,8 @@ import { ResearchManagerGate } from "@/shared/components/layouts/ResearchManager
 import { ResearchRoleGuard } from "@/shared/components/layouts/ResearchRoleGuard";
 import { UserMenu } from "@/shared/components/layouts/UserMenu";
 import { useAuthMe, useRefreshAuthMe } from "@/shared/hooks/useAuthMe";
-import { clearAuthCode } from "@/shared/lib/auth";
-import { BRAND } from "@/shared/brand/brand";
+import { Wordmark } from "@/shared/brand/Wordmark";
+import { signOut as endSession } from "@/shared/auth/signOut";
 
 type ResearchShellProps = {
   children: ReactNode;
@@ -88,8 +88,7 @@ export function ResearchShell({ children }: ResearchShellProps) {
   // landed straight on an experiment detail (2026-06-11). Going to the
   // role-aware home gives every role a correct landing.
   const signOut = () => {
-    clearAuthCode();
-    refreshAuthMe();
+    void endSession().finally(refreshAuthMe);
     router.push("/research");
   };
 
@@ -141,7 +140,7 @@ export function ResearchShell({ children }: ResearchShellProps) {
             href="/research"
             className="font-(family-name:--font-display) text-base font-semibold tracking-[-0.01em] text-(--ink) no-underline hover:opacity-80"
           >
-            {BRAND.name}
+            <Wordmark compact />
           </Link>
           {isAuthenticated && actor ? (
             <nav className="flex flex-wrap items-center gap-5 text-sm">

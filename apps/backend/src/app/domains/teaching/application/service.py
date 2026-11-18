@@ -34,7 +34,6 @@ from app.domains.teaching.schemas import (
     LessonReviewsResponse,
     TeachingWorkspaceResponse,
 )
-from app.domains.users.application import UserApplicationService
 from app.shared.json_types import JsonObject
 
 _WEAKEST_FIRST = ("remediate", "reinforce", "extend")
@@ -43,13 +42,11 @@ _WEAKEST_FIRST = ("remediate", "reinforce", "extend")
 class TeachingWorkspaceApplicationService:
     def __init__(
         self,
-        users: UserApplicationService | None = None,
         repository: TeachingRepository | None = None,
         class_tests: ClassTestRepository | None = None,
         review_queue: ReviewQueueRepository | None = None,
         learner_lessons: LearnerLessonsRepository | None = None,
     ) -> None:
-        self.users = users or UserApplicationService()
         self.repository = repository or TeachingRepository()
         self.class_tests = class_tests or ClassTestRepository()
         self.review_queue = review_queue or ReviewQueueRepository()
@@ -59,21 +56,14 @@ class TeachingWorkspaceApplicationService:
         self,
         *,
         db: AsyncSession,
-        teacher_code: str | None,
+        teacher_id: uuid.UUID | None,
     ) -> list[TeachingWorkspaceResponse]:
-        # No identity → no workspaces. Do NOT fall back to a privileged default
-        # identity (the old `code|uncle-tosin` default leaked the researcher's
-        # workspaces to any unauthenticated caller).
-        if not teacher_code:
+        # No identity, no workspaces: never a privileged default identity.
+        if teacher_id is None:
             return []
-
-        teacher = await self.users.get_user_by_auth_id(db=db, auth_id=f"code|{teacher_code}")
-        if not teacher:
-            return []
-
         workspaces = await self.repository.list_workspaces_for_teacher(
             db,
-            teacher.id,
+            teacher_id,
             canonical_only=True,
         )
         responses = [

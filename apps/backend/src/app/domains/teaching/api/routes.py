@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
@@ -38,11 +38,11 @@ router.include_router(sequence_router)
 
 @router.get("/workspaces", response_model=list[TeachingWorkspaceResponse])
 async def list_teaching_workspaces(
-    x_teacher_code: str | None = Header(default=None, alias="x-teacher-code"),
+    actor: Actor = Depends(get_actor),
     db: AsyncSession = Depends(get_db),
 ) -> list[TeachingWorkspaceResponse]:
     service = TeachingWorkspaceApplicationService()
-    return await service.list_workspaces(db=db, teacher_code=x_teacher_code)
+    return await service.list_workspaces(db=db, teacher_id=actor.teacher_id)
 
 
 @router.get("/workspaces/{workspace_id}/learners", response_model=ClassLearnersResponse)

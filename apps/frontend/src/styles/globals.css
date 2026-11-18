@@ -1,51 +1,57 @@
 
-@import url("https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Poppins:wght@800&display=swap");
 @import "tailwindcss";
 /* KaTeX styles — paired with rehype-katex used inside ExplanationBlock /
    PracticeBlock / VisualBlock / WorkedExampleBlock so LLM-authored math
    (`$10^{6}$`, `$5\\times10^{6}$`) renders as real math, not raw LaTeX. */
 @import "katex/dist/katex.min.css";
 
-/* Design standard — see docs/source-of-truth/design-system.html.
-   Editorial, squared, warm-neutral with terracotta accent. */
+/* CALM by graspy: the Graspy brand (graspy-mobile/docs/design, Brand Guidelines v1.0).
+   Blue leads actions and links; green marks growth and approval; neutrals do the quiet work.
+   IBM Plex Sans throughout; Poppins only in the graspy wordmark; 1px borders over shadows. */
 :root {
   /* Surfaces */
-  --bg: #fcfbf9;
+  --bg: #f5f8fa;
   --surface: #ffffff;
-  --sunken: #f7f5f1;
-  --panel: #f7f5f1; /* alias of sunken — subtle inset surface */
+  --sunken: #eef1f4;
+  --panel: #eef1f4; /* alias of sunken — subtle inset surface */
   /* Ink + neutrals */
-  --ink: #1c1917;
-  --ink-2: #6f6862;
-  --muted: #6f6862;
-  --faint: #a39c93;
-  --line: #e7e4dd;
-  --line-2: #ddd8cf;
-  /* Accent (terracotta) */
-  --accent: #c0551f;
-  --accent-bright: #d9692e;
-  --accent-deep: #a8481a;
-  --accent-soft: #f7e7dc;
+  --ink: #12232e;
+  --ink-2: #5a6672;
+  --muted: #5a6672;
+  --faint: #9aa4af;
+  --line: #e5e9ee;
+  --line-2: #c9d2da;
+  /* Accent (graspy blue) */
+  --accent: #2893c8;
+  --accent-bright: #1f7099;
+  --accent-deep: #185974;
+  --accent-soft: #eaf4fa;
+  /* Growth (graspy green) */
+  --growth: #3fae3f;
+  --growth-soft: #eaf7e4;
+  --growth-ink: #0f7838;
   /* Semantic status */
-  --success: #4a7a45;
-  --success-tint: #e3ead9;
-  --success-ink: #3a5e34;
-  --info: #46546b;
-  --info-tint: #e6e7ec;
-  --info-ink: #3c485e;
-  --warning: #8a6300;
-  --warning-tint: #f3ecd6;
-  --warning-ink: #6e4f00;
-  --danger: #a3243f;
-  --danger-tint: #f6dfe4;
-  --danger-ink: #861c33;
-  /* Shape — editorial, near-flat shadow */
-  --shadow: 0 1px 2px rgba(28, 25, 23, 0.05);
+  --success: #3fae3f;
+  --success-tint: #eaf7e4;
+  --success-ink: #0f7838;
+  --info: #2893c8;
+  --info-tint: #eaf4fa;
+  --info-ink: #185974;
+  --warning: #f7c700;
+  --warning-tint: #fdf3d6;
+  --warning-ink: #a8791f;
+  --danger: #c0392b;
+  --danger-tint: #fbe7e4;
+  --danger-ink: #962d22;
+  /* Elevation: a 1px border, a soft shadow only for what floats */
+  --shadow: 0 1px 2px rgba(18, 35, 46, 0.06);
   /* Type */
-  --font-display: "Hanken Grotesk", system-ui, sans-serif;
-  --font-body: "Hanken Grotesk", system-ui, sans-serif;
-  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-display: "IBM Plex Sans", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, sans-serif;
+  --font-serif: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", monospace;
+  --font-wordmark: "Poppins", "IBM Plex Sans", sans-serif;
 }
 
 @theme inline {
@@ -75,21 +81,24 @@
   --color-danger: var(--danger);
   --color-danger-tint: var(--danger-tint);
   --color-danger-ink: var(--danger-ink);
+  --color-growth: var(--growth);
+  --color-growth-soft: var(--growth-soft);
+  --color-growth-ink: var(--growth-ink);
   --color-shadow: var(--shadow);
   --color-border: var(--line);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
   --font-serif: var(--font-serif);
   --font-mono: var(--font-mono);
-  /* Editorial: squared corners across the named radius scale */
-  --radius-xs: 0px;
-  --radius-sm: 0px;
-  --radius-md: 0px;
-  --radius-lg: 0px;
-  --radius-xl: 0px;
-  --radius-2xl: 0px;
-  --radius-3xl: 0px;
-  --radius-4xl: 0px;
+  /* Graspy radius scale: fields 10, buttons 14, cards 16, panels 20 */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 20px;
+  --radius-3xl: 24px;
+  --radius-4xl: 24px;
 }
 
 * {

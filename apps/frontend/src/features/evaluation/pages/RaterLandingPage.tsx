@@ -66,7 +66,7 @@ export function RaterLandingPage() {
         <p className="text-sm text-[color:var(--muted)]">Loading your queue…</p>
       ) : !session ? (
         <p className="text-sm text-[color:var(--muted)]">
-          You need a rater access code to review revision notes.
+          Sign in with your rater account to review revision notes.
         </p>
       ) : (
         <Card padding="lg" className="space-y-4">

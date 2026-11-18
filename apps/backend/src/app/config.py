@@ -122,6 +122,22 @@ class JobsConfig(BaseModel):
     time_limit_seconds: int = 2 * 60 * 60
 
 
+class SignInConfig(BaseModel):
+    """Google sign-in, through the Firebase project CALM shares with Graspy."""
+
+    model_config = ConfigDict(frozen=True)
+
+    # A public project id, not a secret: it is the audience every Firebase ID token names.
+    firebase_project_id: str = "graspy-f482e"
+    # Google publishes the keys that sign Firebase ID tokens here.
+    firebase_keys_url: str = (
+        "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"
+    )
+    keys_timeout_seconds: float = 10.0
+    # A sign-in lasts this long; the visitor signs in with Google again after it.
+    session_days: int = 30
+
+
 class AppConfig(_NoEnvSettings):
     """Top-level non-secret application config."""
 
@@ -167,6 +183,7 @@ class AppConfig(_NoEnvSettings):
     # Default lesson context the synthetic harness starts from (a 3rd-term subtopic).
     research_defaults: ResearchDefaultsConfig = Field(default_factory=ResearchDefaultsConfig)
     jobs: JobsConfig = Field(default_factory=JobsConfig)
+    sign_in: SignInConfig = Field(default_factory=SignInConfig)
     # Persist every LLM call, prompt and reply in full, to the generation_events table.
     # Off by default because the table grows with every call and nothing reads it
     # day to day; set true to capture calls for a research run.
