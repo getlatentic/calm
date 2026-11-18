@@ -6,20 +6,20 @@ from pathlib import Path
 from typing import Any
 
 import dspy
-from calm.revision_note.dspy.compose_section import (
+from calm.revision_note.tools.source_reading import (  # noqa: E501
+    evidence_toolset,
+)
+from calm_dspy.revision_note.compose_section import (
     ComposeSection,
 )
-from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
+from calm_dspy.revision_note.contracts.write_section import (  # noqa: E501
     ContractMode,
 )
-from calm.revision_note.dspy.generate_section import (  # noqa: E501
+from calm_dspy.revision_note.generate_section import (  # noqa: E501
     GenerateSection,
 )
-from calm.revision_note.dspy.generate_section_from_sources import (  # noqa: E501
+from calm_dspy.revision_note.generate_section_from_sources import (  # noqa: E501
     GenerateSectionFromSources,
-)
-from calm.revision_note.dspy.tools.source_reading import (  # noqa: E501
-    evidence_toolset,
 )
 
 from app.domains.experiments.review_pack_study.conditions.policies import ConditionProfile

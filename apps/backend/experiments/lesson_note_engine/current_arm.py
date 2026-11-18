@@ -5,11 +5,11 @@ from __future__ import annotations
 import dspy
 from calm.generation_log import log_context
 from calm.lesson_note.draft import DraftLessonNote
-from calm.lesson_note.dspy.write_note_step import (
-    DSPyNoteStepWriter,
-)
 from calm.lesson_plan.session_plan_view import SessionPlanView
 from calm.specification.shipped.seed import seed_specification
+from calm_dspy.lesson_note.write_note_step import (
+    DSPyNoteStepWriter,
+)
 
 LESSON_NOTE = "lesson_note"
 

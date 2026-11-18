@@ -59,11 +59,11 @@ from app.shared.auth import ROLE_TEACHER, Actor
 from app.shared.authz import requires
 
 if TYPE_CHECKING:
-    from calm.lesson_plan.generation import (
-        LessonGenerationService,
-    )
     from calm.lesson_plan.validation.validator_service import (
         SessionPlanValidatorService,
+    )
+    from calm_dspy.lesson_plan.generation import (
+        LessonGenerationService,
     )
 
 

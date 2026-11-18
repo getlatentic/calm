@@ -11,12 +11,6 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-from calm.revision_note.dspy.compose_section import (
-    ComposeSection,
-)
-from calm.revision_note.dspy.tools.section_draft import (  # noqa: E501
-    SectionDraft,
-)
 from calm.revision_note.request.artefact import (
     revision_pack_spec,
 )
@@ -26,6 +20,12 @@ from calm.revision_note.request.schemas import (
     LessonContextForGeneration,
     SectionGenerationUnit,
     SourceEvidenceItem,
+)
+from calm.revision_note.tools.section_draft import (  # noqa: E501
+    SectionDraft,
+)
+from calm_dspy.revision_note.compose_section import (
+    ComposeSection,
 )
 
 from app.domains.experiments.domain.types import ConditionCode

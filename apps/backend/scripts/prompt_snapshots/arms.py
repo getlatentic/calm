@@ -14,20 +14,20 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import dspy
-from calm.revision_note.dspy.generate_section import (  # noqa: E501
-    GenerateSection,
-)
-from calm.revision_note.dspy.personalise_section import (  # noqa: E501
-    PersonaliseSection,
-)
-from calm.revision_note.dspy.prepared_call import (
-    PreparedCall,
-)
 from calm.revision_note.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )
 from calm.revision_note.request.personalised.builder import (  # noqa: E501
     PersonalisedReviewPackRequestBuilder,
+)
+from calm_dspy.revision_note.generate_section import (  # noqa: E501
+    GenerateSection,
+)
+from calm_dspy.revision_note.personalise_section import (  # noqa: E501
+    PersonaliseSection,
+)
+from calm_dspy.revision_note.prepared_call import (
+    PreparedCall,
 )
 
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis

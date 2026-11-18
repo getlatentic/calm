@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from calm.revision_note.dspy.prepared_call import (
+from calm_dspy.revision_note.prepared_call import (
     PreparedCall,
 )
 

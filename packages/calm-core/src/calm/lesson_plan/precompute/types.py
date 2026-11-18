@@ -9,7 +9,7 @@ from hashlib import sha256
 from pydantic import BaseModel
 
 from calm.json_types import JsonObject
-from calm.lesson_plan.dspy.kc_compression import (
+from calm.lesson_plan.planning.kc_compression import (
     LessonStructure,
 )
 from calm.lesson_plan.session_plan import (

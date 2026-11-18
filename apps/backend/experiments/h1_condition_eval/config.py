@@ -3,11 +3,11 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
-    ContractMode,
-)
 from calm.revision_note.request.evidence import (
     FigureSource,
+)
+from calm_dspy.revision_note.contracts.write_section import (  # noqa: E501
+    ContractMode,
 )
 
 from app.domains.experiments.domain.types import ConditionCode

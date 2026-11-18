@@ -17,14 +17,14 @@ from collections import Counter
 from dataclasses import dataclass
 
 from calm.lesson_plan.session_plan_view import SessionPlanStepView, SessionPlanView
-from calm.revision_note.dspy.generate_section import (  # noqa: E501
-    GenerateSection,
-)
 from calm.revision_note.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )
 from calm.revision_note.request.sources import (
     LessonSources,
+)
+from calm_dspy.revision_note.generate_section import (  # noqa: E501
+    GenerateSection,
 )
 
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis

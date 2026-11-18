@@ -18,9 +18,6 @@ from calm.lesson_note.draft import (
     NoteStepInput,
     note_inputs,
 )
-from calm.lesson_note.dspy.write_note_step import (
-    WriteNoteStep,
-)
 from calm.lesson_note.errors import UnreadableReplyError
 from calm.lesson_plan.session_plan_view import SessionPlanView
 from calm.specification.shipped.seed import seed_specification
@@ -29,6 +26,9 @@ from calm.specification.types import (
     ArtefactReviewStatus,
     ArtefactScope,
     ArtefactType,
+)
+from calm_dspy.lesson_note.write_note_step import (
+    WriteNoteStep,
 )
 from sqlalchemy import text
 

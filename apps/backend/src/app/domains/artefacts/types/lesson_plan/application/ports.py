@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Protocol
 
 from calm.json_types import JsonObject
-from calm.lesson_plan.generation.types import (
+from calm.lesson_plan.generated import (
     GeneratedLessonPlan,
 )
 from calm.lesson_plan.validation.validator_service import (

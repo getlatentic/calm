@@ -17,11 +17,11 @@ from __future__ import annotations
 import asyncio
 
 import pytest
-from calm.revision_note.dspy.generate_section import (  # noqa: E501
-    GenerateSection,
-)
 from calm.revision_note.request.base.builder import (
     BaseReviewPackRequestBuilder,
+)
+from calm_dspy.revision_note.generate_section import (  # noqa: E501
+    GenerateSection,
 )
 from recording_lm import RecordingLM
 

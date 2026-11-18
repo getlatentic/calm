@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from calm.lesson_plan.bloom import bloom_level_rank
-from calm.lesson_plan.dspy.textbook_support import (
+from calm.lesson_plan.planning.textbook_support import (
     CONCEPT_SUPPORT_TYPES,
     MODELING_SUPPORT_TYPES,
     PRACTICE_SUPPORT_TYPES,

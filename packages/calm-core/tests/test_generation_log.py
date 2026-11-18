@@ -1,53 +1,36 @@
-"""Every model call made through DSPy is written to the sink, under the tags of its block."""
+"""Every model call is recorded under the tags of the block it was made in, and kept by a sink."""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
-import dspy
-from dspy.utils import DummyLM
-
-from calm.generation_log import (
-    GenerationLog,
-    GenerationLogRecorder,
-    JsonLinesSink,
-    log_context,
-    metered,
-)
+from calm.generation_log import Generation, GenerationLog, JsonLinesSink, current_tags, log_context
 
 
-class _Answer(dspy.Signature):
-    question: str = dspy.InputField()
-    answer: str = dspy.OutputField()
+def _call(tags: dict[str, object]) -> Generation:
+    return Generation("openai/m", tags, {"messages": []}, {"completions": ["4"]}, 12.5, None)
 
 
-def test_a_tagged_call_is_written_as_one_json_line(tmp_path: Path) -> None:
+def test_the_tags_of_a_block_are_the_calls_made_in_it() -> None:
+    with log_context(kind="test", lesson="t1-w01"), log_context(step="core01"):
+        inner = current_tags()
+    assert inner == {"kind": "test", "lesson": "t1-w01", "step": "core01"}
+    assert current_tags() == {}
+
+
+def test_a_call_is_written_as_one_json_line(tmp_path: Path) -> None:
     path = tmp_path / "calls.jsonl"
-    recorder = GenerationLogRecorder(GenerationLog(JsonLinesSink(path)))
-    lm = DummyLM([{"answer": "4"}])
 
-    with dspy.context(lm=lm, callbacks=[recorder]), log_context(kind="test", lesson="t1-w01"):
-        dspy.Predict(_Answer)(question="2 + 2?")
+    GenerationLog(JsonLinesSink(path)).record(_call({"kind": "test"}))
 
-    (line,) = path.read_text().splitlines()
-    call = json.loads(line)
-    assert call["tags"] == {"kind": "test", "lesson": "t1-w01"}
-    assert call["response"]["completions"]
-    assert call["duration_ms"] is not None
-
-
-class _Failing:
-    def write(self, generation: object) -> None:
-        raise OSError("disk full")
+    (line,) = path.read_text(encoding="utf-8").splitlines()
+    assert json.loads(line)["tags"] == {"kind": "test"}
 
 
 def test_a_sink_that_fails_does_not_stop_generation() -> None:
-    recorder = GenerationLogRecorder(GenerationLog(_Failing()))
-    lm = DummyLM([{"answer": "4"}])
+    class _Broken:
+        def write(self, generation: Generation) -> None:
+            raise OSError("disk full")
 
-    with dspy.context(lm=lm, callbacks=[recorder]), metered() as spend:
-        result = dspy.Predict(_Answer)(question="2 + 2?")
-
-    assert result.answer == "4"
-    assert spend.calls == 1
+    GenerationLog(_Broken()).record(_call({}))

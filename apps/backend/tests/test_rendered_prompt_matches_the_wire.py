@@ -23,20 +23,20 @@ from calm.revision_note.domain.section.schemas import (
     DraftSection,
     RevisedSection,
 )
-from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
-    ContractMode,
-)
-from calm.revision_note.dspy.generate_section import (  # noqa: E501
-    GenerateSection,
-)
-from calm.revision_note.dspy.personalise_section import (  # noqa: E501
-    PersonaliseSection,
-)
 from calm.revision_note.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )
 from calm.revision_note.request.personalised.builder import (  # noqa: E501
     PersonalisedReviewPackRequestBuilder,
+)
+from calm_dspy.revision_note.contracts.write_section import (  # noqa: E501
+    ContractMode,
+)
+from calm_dspy.revision_note.generate_section import (  # noqa: E501
+    GenerateSection,
+)
+from calm_dspy.revision_note.personalise_section import (  # noqa: E501
+    PersonaliseSection,
 )
 from recording_lm import RecordingLM, completion
 

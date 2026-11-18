@@ -1,7 +1,7 @@
 """Build the lesson note service over the live model and the database."""
 
 from calm.lesson_note.draft import DraftLessonNote
-from calm.lesson_note.dspy.write_note_step import (
+from calm_dspy.lesson_note.write_note_step import (
     DSPyNoteStepWriter,
 )
 
