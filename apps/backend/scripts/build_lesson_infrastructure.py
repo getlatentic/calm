@@ -16,14 +16,11 @@ from typing import TYPE_CHECKING, TypeAlias, cast
 
 if TYPE_CHECKING:
     from calm.json_types import JsonObject
-    from calm.lesson_plan.precompute import (
-        InfrastructurePlanningPipeline,
-        PlanningQualityRow,
-        Violation,
-    )
+    from calm.lesson_plan.precompute import PlanningQualityRow, Violation
     from calm.lesson_plan.session_plan import (
         CurriculumObjectiveRef,
     )
+    from calm_dspy.lesson_plan.precompute_pipeline import InfrastructurePlanningPipeline
 else:
     JsonObject: TypeAlias = dict[str, object]
 
@@ -57,11 +54,11 @@ def _load_runtime_dependencies() -> RuntimeDependencies:
         build_curriculum_objectives,
     )
     from calm.lesson_plan.precompute import (
-        InfrastructurePlanningPipeline,
         PlanningQualityRow,
         Violation,
         render_infrastructure_quality_report,
     )
+    from calm_dspy.lesson_plan.precompute_pipeline import InfrastructurePlanningPipeline
 
     from app.config import CONFIG
     from app.infra.dspy_lm import active_model_name

@@ -11,7 +11,7 @@ from calm.revision_note.domain.pipeline import (
     CURRENT_PIPELINE,
     ReviewPackPipeline,
 )
-from calm.revision_note.programs import class_note_requests
+from calm_dspy.revision_note.programs import class_note_requests
 
 from app.domains.artefacts.core.infrastructure.specifications import (
     SqlAlchemyContentSpecifications,

@@ -21,13 +21,9 @@ from calm.revision_note.domain.section.schemas import (
     ReviewPackPracticeItem,
     ReviewPackSection,
 )
-from calm.revision_note.dspy.revise_review_pack import (  # noqa: E501
-    ReviewPackRevisionResult,
-)
 from calm.revision_note.manifest_adapter import (
     sections_to_review_pack_manifest,
 )
-from calm.revision_note.programs import class_note_requests
 from calm.revision_note.request.schemas import (
     LessonContextForGeneration,
     ReviewPackRequest,
@@ -40,6 +36,10 @@ from calm.revision_note.validation.schemas import (
     CheckResult,
 )
 from calm.specification.types import ArtefactReviewStatus, ArtefactScope
+from calm_dspy.revision_note.programs import class_note_requests
+from calm_dspy.revision_note.revise_review_pack import (  # noqa: E501
+    ReviewPackRevisionResult,
+)
 from condition_leakage_support import SilentCritic
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession

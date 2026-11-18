@@ -28,28 +28,20 @@ from sqlalchemy import select
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # apps/backend root
 
-from calm.lesson_plan.dspy.evidence_plan import (
-    build_supported_evidence_plan,
-)
-from calm.lesson_plan.dspy.kc_compression import (
-    build_lesson_structure_from_kcs,
-)
-from calm.lesson_plan.dspy.modules.generator import (
-    LessonGenerationArtifacts,
-)
-from calm.lesson_plan.dspy.textbook_support import (
-    normalize_candidate_kcs_for_support,
-)
-from calm.lesson_plan.generation import (
-    LessonGenerationService,
-)
 from calm.lesson_plan.generation_inputs import (
     PreparedGenerationInputs,
     prepare_generation_inputs,
 )
-from calm.lesson_plan.precompute import (
-    KCPlanningResult,
+from calm.lesson_plan.planning.evidence_plan import (
+    build_supported_evidence_plan,
 )
+from calm.lesson_plan.planning.kc_compression import (
+    build_lesson_structure_from_kcs,
+)
+from calm.lesson_plan.planning.textbook_support import (
+    normalize_candidate_kcs_for_support,
+)
+from calm.lesson_plan.precompute import KCPlanningResult
 from calm.lesson_plan.session_plan import (
     CandidateKC,
     CandidateKCPlan,
@@ -58,6 +50,12 @@ from calm.lesson_plan.session_plan import (
 from calm.lesson_plan.textbook import textbook_record_id
 from calm.lesson_plan.validation.service import (
     validate_session_plan,
+)
+from calm_dspy.lesson_plan.generation import (
+    LessonGenerationService,
+)
+from calm_dspy.lesson_plan.modules.generator import (
+    LessonGenerationArtifacts,
 )
 
 import app.db.metadata  # noqa: F401

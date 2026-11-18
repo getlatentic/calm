@@ -7,7 +7,7 @@ only reads a thread never comes through here.
 
 from __future__ import annotations
 
-from calm.lesson_note.dspy.write_note_step import (
+from calm_dspy.lesson_note.write_note_step import (
     DSPyLessonNoteReviser,
 )
 

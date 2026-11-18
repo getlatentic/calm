@@ -9,16 +9,16 @@ contrast between them is the lesson-plan data and nothing else.
 from __future__ import annotations
 
 import dspy
-from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
-    WriteGroundedSection,
-    WriteObjectiveSection,
-    signature_for,
-)
 from calm.revision_note.request.artefact import (
     revision_pack_spec,
 )
 from calm.revision_note.request.schemas import (
     LessonContextForGeneration,
+)
+from calm_dspy.revision_note.contracts.write_section import (  # noqa: E501
+    WriteGroundedSection,
+    WriteObjectiveSection,
+    signature_for,
 )
 
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis

@@ -25,16 +25,16 @@ from time import perf_counter
 
 import dspy
 from calm.json_types import JsonObject
-from calm.lesson_plan.dspy.modules.generator import (
-    LessonGenerationArtifacts,
-)
-from calm.lesson_plan.generation.service import (
-    LessonGenerationService,
-)
 from calm.lesson_plan.generation_inputs import (
     PreparedGenerationInputs,
     build_run_metadata,
     prepare_generation_inputs,
+)
+from calm_dspy.lesson_plan.generation.service import (
+    LessonGenerationService,
+)
+from calm_dspy.lesson_plan.modules.generator import (
+    LessonGenerationArtifacts,
 )
 
 from .monolithic_signature import MonolithicArtifacts

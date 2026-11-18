@@ -4,9 +4,6 @@ from calm.lesson_plan.precompute.cache import (
 from calm.lesson_plan.precompute.context import (
     ObjectiveContextBuilder,
 )
-from calm.lesson_plan.precompute.pipeline import (
-    InfrastructurePlanningPipeline,
-)
 from calm.lesson_plan.precompute.report import (
     render_infrastructure_quality_report,
 )
@@ -24,7 +21,6 @@ from calm.lesson_plan.precompute.types import (
 __all__ = [
     "GenerationMetrics",
     "InfrastructureArtifactCache",
-    "InfrastructurePlanningPipeline",
     "KCPlanningResult",
     "LessonDraftResult",
     "ObjectiveContextBuilder",

@@ -3,15 +3,6 @@
 from dataclasses import FrozenInstanceError
 
 import pytest
-from calm.revision_note.dspy.contracts.repair_section import (  # noqa: E501
-    RepairSection,
-)
-from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
-    WriteSection,
-)
-from calm.revision_note.dspy.prompt_fingerprint import (  # noqa: E501
-    fingerprint_signature,
-)
 from calm.revision_note.prompt_provenance import (
     PromptTrace,
 )
@@ -28,6 +19,15 @@ from calm.revision_note.validation.outcome import (
 from calm.revision_note.validation.schemas import (
     CheckResult,
     ValidationResult,
+)
+from calm_dspy.revision_note.contracts.repair_section import (  # noqa: E501
+    RepairSection,
+)
+from calm_dspy.revision_note.contracts.write_section import (  # noqa: E501
+    WriteSection,
+)
+from calm_dspy.revision_note.prompt_fingerprint import (  # noqa: E501
+    fingerprint_signature,
 )
 
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis

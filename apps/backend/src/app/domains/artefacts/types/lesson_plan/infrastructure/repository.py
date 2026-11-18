@@ -6,9 +6,9 @@ from typing import cast as typing_cast
 
 import sqlalchemy as sa
 from calm.json_types import JsonObject, JsonValue
-from calm.lesson_plan.generation import GeneratedLessonPlan
 from calm.lesson_plan.session_plan import SessionPlan
 from calm.specification.types import ArtefactScope, ArtefactType
+from calm_dspy.lesson_plan.generation import GeneratedLessonPlan
 from sqlalchemy import case, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload

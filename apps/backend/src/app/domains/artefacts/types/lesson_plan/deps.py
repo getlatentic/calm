@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from calm.lesson_plan.generation import (
-    LessonGenerationService,
-)
 from calm.lesson_plan.validation.validator_service import (
     SessionPlanValidatorService,
+)
+from calm_dspy.lesson_plan.generation import (
+    LessonGenerationService,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 

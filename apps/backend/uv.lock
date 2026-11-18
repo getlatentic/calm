@@ -321,6 +321,7 @@ dependencies = [
     { name = "alembic" },
     { name = "boto3" },
     { name = "calm-core" },
+    { name = "calm-dspy" },
     { name = "calm-materials" },
     { name = "casbin" },
     { name = "casbin-async-sqlalchemy-adapter" },
@@ -395,6 +396,7 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.17.2" },
     { name = "boto3", specifier = ">=1.43.75" },
     { name = "calm-core", editable = "../../packages/calm-core" },
+    { name = "calm-dspy", editable = "../../packages/calm-dspy" },
     { name = "calm-materials", editable = "../../packages/calm-materials" },
     { name = "casbin", specifier = ">=1.43.0" },
     { name = "casbin-async-sqlalchemy-adapter", specifier = ">=1.17.0" },
@@ -627,7 +629,6 @@ name = "calm-core"
 version = "0.1.0"
 source = { editable = "../../packages/calm-core" }
 dependencies = [
-    { name = "dspy" },
     { name = "jsonschema" },
     { name = "lxml" },
     { name = "pydantic" },
@@ -637,12 +638,38 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "dspy", specifier = "==3.3.0" },
     { name = "jsonschema", specifier = ">=4.25.1" },
     { name = "lxml", specifier = ">=6.1.2" },
     { name = "pydantic", specifier = ">=2.12" },
     { name = "pyyaml", specifier = ">=6.0.3" },
     { name = "typing-extensions", specifier = ">=4.15" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "import-linter", specifier = ">=2.0" },
+    { name = "lxml-stubs", specifier = ">=0.5.1" },
+    { name = "mypy", specifier = ">=1.18" },
+    { name = "pytest", specifier = ">=8.4" },
+    { name = "pytest-asyncio", specifier = ">=1.2" },
+    { name = "ruff", specifier = ">=0.14" },
+    { name = "types-jsonschema", specifier = ">=4.26.0.20260518" },
+    { name = "types-pyyaml", specifier = ">=6.0.12.20261113" },
+]
+
+[[package]]
+name = "calm-dspy"
+version = "0.1.0"
+source = { editable = "../../packages/calm-dspy" }
+dependencies = [
+    { name = "calm-core" },
+    { name = "dspy" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "calm-core", editable = "../../packages/calm-core" },
+    { name = "dspy", specifier = "==3.3.0" },
 ]
 
 [package.metadata.requires-dev]

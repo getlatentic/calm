@@ -16,19 +16,19 @@ from calm.revision_note.domain.section.assembly import (
 from calm.revision_note.domain.section.schemas import (
     ReviewPackSection,
 )
-from calm.revision_note.dspy.compose_section import (  # noqa: E501
-    COMPOSITION_MAX_ITERATIONS,
-)
-from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
-    ContractMode,
-)
-from calm.revision_note.dspy.tools.section_draft import (  # noqa: E501
-    SectionDraft,
-)
-from calm.revision_note.dspy.tracing import record
 from calm.revision_note.request.schemas import (
     ReviewPackRequest,
     SectionGenerationUnit,
+)
+from calm.revision_note.tools.section_draft import (  # noqa: E501
+    SectionDraft,
+)
+from calm.revision_note.tracing import record
+from calm_dspy.revision_note.compose_section import (  # noqa: E501
+    COMPOSITION_MAX_ITERATIONS,
+)
+from calm_dspy.revision_note.contracts.write_section import (  # noqa: E501
+    ContractMode,
 )
 from langchain_core.runnables import RunnableConfig
 

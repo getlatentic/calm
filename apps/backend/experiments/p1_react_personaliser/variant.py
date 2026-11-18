@@ -13,16 +13,16 @@ import dspy
 from calm.revision_note.domain.section.schemas import (
     ReviewPackSection,
 )
-from calm.revision_note.dspy.contracts.personalise_section import (  # noqa: E501
-    SectionPersonalisation,
-)
-from calm.revision_note.dspy.personalise_section import (  # noqa: E501
-    PersonaliseSection,
-)
 from calm.revision_note.request.schemas import (
     ObjectiveLearnerState,
     PersonalisedReviewPackRequest,
     SectionGenerationUnit,
+)
+from calm_dspy.revision_note.contracts.personalise_section import (  # noqa: E501
+    SectionPersonalisation,
+)
+from calm_dspy.revision_note.personalise_section import (  # noqa: E501
+    PersonaliseSection,
 )
 
 from app.infra.dspy_lm import build_dspy_lm

@@ -32,9 +32,6 @@ from calm.lesson_plan.session_plan_view import SessionPlanView
 from calm.revision_note.domain.section.schemas import (
     ReviewPackSection,
 )
-from calm.revision_note.dspy.personalise_section import (  # noqa: E501
-    PersonaliseSection,
-)
 from calm.revision_note.learner_state_input import (
     to_session_signals,
     to_spec_objective_state,
@@ -43,6 +40,9 @@ from calm.revision_note.request.personalised.builder import (  # noqa: E501
     PersonalisedReviewPackRequestBuilder,
 )
 from calm.revision_note.request.sources import resolve_lesson_sources
+from calm_dspy.revision_note.personalise_section import (  # noqa: E501
+    PersonaliseSection,
+)
 from sqlalchemy import select
 
 import app.db.metadata  # noqa: F401  (register ORM models for standalone use)

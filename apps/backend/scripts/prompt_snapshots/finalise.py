@@ -9,10 +9,10 @@ from __future__ import annotations
 import asyncio
 
 from calm.revision_note.domain.pipeline import ReviewPackPipeline
-from calm.revision_note.programs import section_collaborators
 from calm.revision_note.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )
+from calm_dspy.revision_note.programs import section_collaborators
 
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for

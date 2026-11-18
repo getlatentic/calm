@@ -116,7 +116,7 @@ def test_production_policies_match_the_study_treatments_that_were_rated() -> Non
 
 
 def test_the_class_note_sends_the_teachers_drawings_as_part_1_did() -> None:
-    from calm.revision_note.programs import base_note_generator, section_collaborators
+    from calm_dspy.revision_note.programs import base_note_generator, section_collaborators
 
     generator = base_note_generator(section_collaborators(object()))  # type: ignore[arg-type]
 

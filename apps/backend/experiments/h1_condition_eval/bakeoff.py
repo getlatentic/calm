@@ -27,12 +27,6 @@ from pathlib import Path
 from typing import Any
 
 from calm.lesson_plan.session_plan_view import SessionPlanView
-from calm.revision_note.dspy.critique_sections import (  # noqa: E501
-    CritiqueSections,
-)
-from calm.revision_note.dspy.repair_section import (
-    RepairGeneratedSection,
-)
 from calm.revision_note.generate_base import (
     GenerateBaseReviewPack,
 )
@@ -44,6 +38,12 @@ from calm.revision_note.request.sources import (
 )
 from calm.revision_note.revision.finalise_pack import (
     FinaliseReviewPack,
+)
+from calm_dspy.revision_note.critique_sections import (  # noqa: E501
+    CritiqueSections,
+)
+from calm_dspy.revision_note.repair_section import (
+    RepairGeneratedSection,
 )
 from dotenv import load_dotenv
 from dspy.utils.exceptions import AdapterParseError

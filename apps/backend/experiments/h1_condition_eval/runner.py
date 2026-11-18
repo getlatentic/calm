@@ -15,11 +15,11 @@ import argparse
 import asyncio
 from typing import get_args
 
-from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
-    ContractMode,
-)
 from calm.revision_note.request.evidence import (
     FigureSource,
+)
+from calm_dspy.revision_note.contracts.write_section import (  # noqa: E501
+    ContractMode,
 )
 
 from app.domains.experiments.review_pack_study.conditions.variants import CONTEXT_VARIANTS
