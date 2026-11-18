@@ -89,10 +89,6 @@ async def sign_in_with_google(db: AsyncSession, identity: GoogleIdentity) -> Sig
     return SignedIn(user=user, session_token=token, created=created)
 
 
-async def user_for_session_token(db: AsyncSession, token: str) -> User | None:
-    return await store.user_for_session(db, store.hash_token(token), utc_now())
-
-
 async def sign_out(db: AsyncSession, token: str) -> None:
     await store.end_session(db, store.hash_token(token))
     await db.commit()

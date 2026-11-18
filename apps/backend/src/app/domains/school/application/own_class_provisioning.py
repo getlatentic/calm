@@ -88,7 +88,7 @@ def _copy_term(term: TermClassSubject, classroom: Class) -> TermClassSubject:
     return copied
 
 
-async def provision_own_class(db: AsyncSession, teacher: User) -> list[TeacherWorkspace]:
+async def provision_own_class(db: AsyncSession, teacher: User) -> None:
     """A school, a class and a workspace per term for ``teacher``, flushed, not committed."""
     template_school, template_class, terms = await _template(db)
     school = _own_school(teacher, template_school)
@@ -101,7 +101,6 @@ async def provision_own_class(db: AsyncSession, teacher: User) -> list[TeacherWo
     )
     db.add(classroom)
     await db.flush()
-    workspaces = []
     for term in terms:
         copied = _copy_term(term, classroom)
         db.add(copied)
@@ -112,6 +111,4 @@ async def provision_own_class(db: AsyncSession, teacher: User) -> list[TeacherWo
             is_primary=term.term == FIRST_TERM,
         )
         db.add(workspace)
-        workspaces.append(workspace)
     await db.flush()
-    return workspaces

@@ -20,7 +20,7 @@ _TABLE = "sign_in_sessions"
 
 def upgrade() -> None:
     from app.db.coltypes import UUID
-    from app.db.migration_utils import has_table
+    from app.db.migration_utils import column_collation, has_table
 
     if has_table(_TABLE):
         return
@@ -36,6 +36,8 @@ def upgrade() -> None:
         sa.Column("token_hash", sa.String(64), nullable=False),
         sa.Column("created_at", sa.DateTime(), nullable=False),
         sa.Column("expires_at", sa.DateTime(), nullable=False),
+        mysql_charset="utf8mb4",
+        mysql_collate=column_collation("users", "id"),
     )
     op.create_index("ix_sign_in_sessions_user_id", _TABLE, ["user_id"])
     op.create_index("ix_sign_in_sessions_token_hash", _TABLE, ["token_hash"], unique=True)
