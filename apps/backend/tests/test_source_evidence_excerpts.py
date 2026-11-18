@@ -18,14 +18,12 @@ from calm.revision_note.request.base.builder import (
 from calm.revision_note.request.sources import (
     LessonSource,
     LessonSources,
-)
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.lesson_sources import (
     resolve_lesson_sources,
 )
+from calm.sources import reference_record_id
+
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
-from app.domains.expert_content.application.excerpt_resolver import reference_record_id
 from app.shared.experiment_enums import Hypothesis
 
 _CITATION = "Chapter 2: Highest common factor and lowest common multiple (ch02-b029)"
@@ -59,7 +57,7 @@ def _plan(references: list[str]) -> SessionPlanView:
 
 
 class _FakeExcerpts:
-    """``ExcerptsPort`` stand-in — resolves the one reference that has a record."""
+    """``Excerpts`` stand-in — resolves the one reference that has a record."""
 
     async def excerpts_for(self, references: Sequence[str]) -> dict[str, str]:
         assert list(references) == [_CITATION, "Teacher handout"]

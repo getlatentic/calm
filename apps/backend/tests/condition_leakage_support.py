@@ -38,6 +38,7 @@ from calm.revision_note.domain.section.schemas import (
     ReviewPackBlock,
     ReviewPackSection,
 )
+from calm.revision_note.programs import SectionCollaborators
 from calm.revision_note.request.schemas import (
     ObjectiveLearnerState,
     ReviewPackRequest,
@@ -56,10 +57,6 @@ from calm.revision_note.section_generation import (
 )
 from calm.revision_note.validation.schemas import (
     CheckResult,
-)
-
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
-    SectionCollaborators,
 )
 
 # Context classes a canary token can belong to.

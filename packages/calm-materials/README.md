@@ -4,8 +4,9 @@ The learning materials that ship with CALM, as plugins: the class test, the slid
 
 ```bash
 uv add calm-materials
-calm-materials             # serve the checks over stdio
-calm-materials --port 8100 # or over streamable HTTP
+calm-materials serve             # serve the checks over stdio
+calm-materials serve --port 8100 # or over streamable HTTP
+calm-materials check draft.json  # a draft's faults, one per line
 ```
 
 ```python

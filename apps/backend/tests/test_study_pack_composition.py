@@ -6,6 +6,7 @@ import inspect
 
 import dspy
 import pytest
+from calm.revision_note import programs
 from calm.revision_note.domain.pipeline import ReviewPackPipeline
 from calm.revision_note.domain.section.evidence import (
     clear_unit_fields,
@@ -106,7 +107,7 @@ def test_live_composition_wires_each_collaborator_once(
         ("personaliser", "PersonaliseSection"),
         ("critic", "CritiqueSections"),
     ):
-        monkeypatch.setattr(deps_module, attribute, _stub(name))
+        monkeypatch.setattr(programs, attribute, _stub(name))
 
     collaborators = deps_module.live_section_collaborators()
     condition_packs = deps_module.build_base_review_pack_generator(collaborators)
