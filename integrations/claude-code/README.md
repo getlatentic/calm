@@ -28,7 +28,7 @@ A teacher can write and revise lesson content from Claude Code. Claude supplies 
    export LPCG_ACCESS_CODE=<your access code>
    ```
 
-   The server is `https://lpcg-staging-api.tosinamuda.com/api/mcp`. For another instance, set
+   The server is `https://calm-staging-api.getlatentic.com/api/mcp`. For another instance, set
    `LPCG_MCP_URL` to its `/api/mcp` address. For a server on your own machine, use
    `http://localhost:8000/mcp`.
 
