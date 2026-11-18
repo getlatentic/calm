@@ -20,7 +20,7 @@ import json
 from html import escape
 from pathlib import Path
 
-from calm.revision_note.dspy.prompt_projection import (  # noqa: E501
+from calm_dspy.revision_note.prompt_projection import (  # noqa: E501
     prompt_state,
 )
 

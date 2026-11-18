@@ -8,36 +8,36 @@ from pathlib import Path
 
 import dspy
 import pytest
-from calm.revision_note.dspy.compose_section import (
-    ComposeSection,
-)
-from calm.revision_note.dspy.critique_sections import (  # noqa: E501
-    CritiqueSections,
-)
-from calm.revision_note.dspy.edit_section import (
-    EditSection,
-)
-from calm.revision_note.dspy.generate_section import (  # noqa: E501
-    GenerateSection,
-)
-from calm.revision_note.dspy.generate_section_from_sources import (  # noqa: E501
-    GenerateSectionFromSources,
-)
-from calm.revision_note.dspy.personalise_section import (  # noqa: E501
-    PersonaliseSection,
-)
-from calm.revision_note.dspy.repair_section import (
-    RepairGeneratedSection,
-)
-from calm.revision_note.dspy.revise_review_pack import (  # noqa: E501
-    ReviseReviewPack,
-)
 from calm.revision_note.generation_roles import (
     BaseReviewPackGenerator,
     ReviewPackPersonaliser,
 )
 from calm.revision_note.request.schemas import (
     SectionGenerationUnit,
+)
+from calm_dspy.revision_note.compose_section import (
+    ComposeSection,
+)
+from calm_dspy.revision_note.critique_sections import (  # noqa: E501
+    CritiqueSections,
+)
+from calm_dspy.revision_note.edit_section import (
+    EditSection,
+)
+from calm_dspy.revision_note.generate_section import (  # noqa: E501
+    GenerateSection,
+)
+from calm_dspy.revision_note.generate_section_from_sources import (  # noqa: E501
+    GenerateSectionFromSources,
+)
+from calm_dspy.revision_note.personalise_section import (  # noqa: E501
+    PersonaliseSection,
+)
+from calm_dspy.revision_note.repair_section import (
+    RepairGeneratedSection,
+)
+from calm_dspy.revision_note.revise_review_pack import (  # noqa: E501
+    ReviseReviewPack,
 )
 
 from app.domains.artefacts.types.post_class_review_pack.application.materialisation import (

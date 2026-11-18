@@ -57,7 +57,7 @@ from pathlib import Path
 from typing import cast
 
 from calm.json_types import JsonObject
-from calm.lesson_plan.dspy.kc_compression import (
+from calm.lesson_plan.planning.kc_compression import (
     LessonStructure,
 )
 from calm.lesson_plan.precompute.types import (

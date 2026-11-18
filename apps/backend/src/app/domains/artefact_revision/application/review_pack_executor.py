@@ -36,11 +36,11 @@ if TYPE_CHECKING:
     from calm.revision_note.domain.section.schemas import (
         ReviewPackSection,
     )
-    from calm.revision_note.dspy.revise_review_pack import (  # noqa: E501
-        ReviewPackRevisionResult,
-    )
     from calm.revision_note.request.schemas import (
         LessonContextForGeneration,
+    )
+    from calm_dspy.revision_note.revise_review_pack import (  # noqa: E501
+        ReviewPackRevisionResult,
     )
 
     from app.domains.artefacts.types.post_class_review_pack.application.revision.revised_pack_checks import (  # noqa: E501
@@ -87,7 +87,7 @@ class RevisionChecks(Protocol):
 
 
 def _live_reviser() -> ReviewPackRevision:
-    from calm.revision_note.dspy.revise_review_pack import (  # noqa: E501
+    from calm_dspy.revision_note.revise_review_pack import (  # noqa: E501
         ReviseReviewPack,
     )
 

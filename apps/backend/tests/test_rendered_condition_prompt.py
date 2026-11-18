@@ -23,17 +23,17 @@ import re
 import dspy
 import pytest
 from calm.lesson_plan.session_plan_view import SessionPlanView
-from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
-    signature_for,
-)
-from calm.revision_note.dspy.prompt_projection import (  # noqa: E501
-    leveled_inputs,
-)
 from calm.revision_note.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )
 from calm.revision_note.request.sources import (
     LessonSources,
+)
+from calm_dspy.revision_note.contracts.write_section import (  # noqa: E501
+    signature_for,
+)
+from calm_dspy.revision_note.prompt_projection import (  # noqa: E501
+    leveled_inputs,
 )
 
 from app.domains.experiments.domain.types import ConditionCode

@@ -22,16 +22,6 @@ from calm.revision_note.domain.section.schemas import (
     ReviewPackBlock,
     ReviewPackSection,
 )
-from calm.revision_note.dspy.contracts.personalise_section import (  # noqa: E501
-    SectionPersonalisation,
-)
-from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
-    WriteSection,
-)
-from calm.revision_note.dspy.prompt_projection import (  # noqa: E501
-    personalise_inputs,
-    shared_inputs,
-)
 from calm.revision_note.learner_state_input import (
     to_session_signals,
     to_spec_objective_state,
@@ -47,6 +37,16 @@ from calm.revision_note.request.schemas import (
     LessonContextForGeneration,
     PersonalisedReviewPackRequest,
     SectionGenerationUnit,
+)
+from calm_dspy.revision_note.contracts.personalise_section import (  # noqa: E501
+    SectionPersonalisation,
+)
+from calm_dspy.revision_note.contracts.write_section import (  # noqa: E501
+    WriteSection,
+)
+from calm_dspy.revision_note.prompt_projection import (  # noqa: E501
+    personalise_inputs,
+    shared_inputs,
 )
 
 from app.domains.experiments.domain.types import ConditionCode

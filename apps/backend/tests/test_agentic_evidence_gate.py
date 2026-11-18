@@ -12,12 +12,6 @@ from pathlib import Path
 import dspy
 import pytest
 from calm.revision_note.domain.section.schemas import DraftSection
-from calm.revision_note.dspy.generate_section_from_sources import (  # noqa: E501
-    GenerateSectionFromSources,
-)
-from calm.revision_note.dspy.tools.source_reading import (  # noqa: E501
-    reading_tools,
-)
 from calm.revision_note.request.artefact import (
     revision_pack_spec,
 )
@@ -28,6 +22,12 @@ from calm.revision_note.request.schemas import (
     BaseReviewPackRequest,
     LessonContextForGeneration,
     SectionGenerationUnit,
+)
+from calm.revision_note.tools.source_reading import (  # noqa: E501
+    reading_tools,
+)
+from calm_dspy.revision_note.generate_section_from_sources import (  # noqa: E501
+    GenerateSectionFromSources,
 )
 from recording_lm import RecordingLM
 

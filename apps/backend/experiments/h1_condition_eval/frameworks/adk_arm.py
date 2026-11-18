@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from calm.revision_note.dspy.tools.section_draft import (  # noqa: E501
+from calm.revision_note.tools.section_draft import (  # noqa: E501
     SectionDraft,
     composition_tools,
 )

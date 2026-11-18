@@ -24,9 +24,6 @@ from calm.revision_note.domain.section.schemas import (
     ReviewPackPracticeItem,
     ReviewPackSection,
 )
-from calm.revision_note.dspy.revise_review_pack import (  # noqa: E501
-    ReviewPackRevisionResult,
-)
 from calm.revision_note.manifest_adapter import (
     review_pack_manifest_to_sections,
     sections_to_review_pack_manifest,
@@ -41,6 +38,9 @@ from calm.revision_note.validation.schemas import (
     ValidationResult,
 )
 from calm.specification.types import ArtefactReviewStatus, ArtefactScope
+from calm_dspy.revision_note.revise_review_pack import (  # noqa: E501
+    ReviewPackRevisionResult,
+)
 from condition_leakage_support import (
     PLAN_ONLY,
     ROGUE,

@@ -9,8 +9,8 @@ from typing import cast
 import pytest
 import sqlalchemy as sa
 from calm.json_types import JsonObject
-from calm.lesson_plan.generation import GeneratedLessonPlan
 from calm.lesson_plan.session_plan import SessionPlan
+from calm_dspy.lesson_plan.generation import GeneratedLessonPlan
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession

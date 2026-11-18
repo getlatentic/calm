@@ -1,0 +1,94 @@
+[project]
+name = "calm-dspy"
+version = "0.1.0"
+description = "CALM's DSPy programs: the lesson plan, lesson note and revision note, each given its model"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "calm-core",
+    "dspy==3.3.0",
+]
+
+[project.entry-points."calm.commands"]
+dspy = "calm_dspy.cli:add_commands"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4",
+    "mypy>=1.18",
+    "ruff>=0.14",
+    "import-linter>=2.0",
+    "pytest-asyncio>=1.2",
+    "lxml-stubs>=0.5.1",
+    "types-jsonschema>=4.26.0.20260518",
+    "types-pyyaml>=6.0.12.20261113",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/calm_dspy"]
+
+[tool.uv.sources]
+calm-core = { path = "../calm-core", editable = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "B", "BLE", "UP", "ANN", "C901", "PLR0912", "PLR0915", "D"]
+ignore = [
+    "ANN401",
+    # Docstring quality, not coverage.
+    "D100", "D101", "D102", "D103", "D104", "D107",
+    "D203", "D213",
+    # `str, Enum` stays: StrEnum changes what str() and format() give for a member.
+    "UP042",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests are read as specifications; full annotation is not asked of them.
+"tests/**" = ["ANN", "BLE", "C901", "D", "PLR0912", "PLR0915"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+packages = ["calm_dspy"]
+mypy_path = "src"
+# DSPy ships no types, and its Module and Signature are made to be subclassed.
+disallow_subclassing_any = false
+
+[[tool.mypy.overrides]]
+module = ["dspy.*", "litellm.*"]
+ignore_missing_imports = true
+
+# These annotations reach the model: DSPy renders signature fields and tool arguments
+# from them, and pydantic renders the plan schema the model writes. `dict` and
+# `dict[str, Any]` render differently, so a change here is a prompt change.
+[[tool.mypy.overrides]]
+module = ["calm_dspy.revision_note.*"]
+disallow_any_generics = false
+
+[tool.importlinter]
+root_package = "calm_dspy"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "the DSPy programs run without the product"
+type = "forbidden"
+source_modules = ["calm_dspy"]
+forbidden_modules = ["app", "sqlalchemy", "fastapi", "casbin", "starlette", "calm_materials"]

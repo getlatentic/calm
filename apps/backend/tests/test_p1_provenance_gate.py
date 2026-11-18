@@ -12,13 +12,6 @@ from calm.revision_note.domain.section.schemas import (
     ReviewPackBlock,
     ReviewPackSection,
 )
-from calm.revision_note.dspy.contracts.critique_sections import (  # noqa: E501
-    ContentFinding,
-)
-from calm.revision_note.dspy.critique_sections import (  # noqa: E501
-    CONTENT_CHECKS,
-    _as_check_result,
-)
 from calm.revision_note.request.artefact import (
     revision_pack_spec,
 )
@@ -41,6 +34,13 @@ from calm.revision_note.validation.schemas import (
 )
 from calm.revision_note.validation.structural import (
     ReviewPackStructuralValidator,
+)
+from calm_dspy.revision_note.contracts.critique_sections import (  # noqa: E501
+    ContentFinding,
+)
+from calm_dspy.revision_note.critique_sections import (  # noqa: E501
+    CONTENT_CHECKS,
+    _as_check_result,
 )
 from condition_leakage_support import EchoModel
 

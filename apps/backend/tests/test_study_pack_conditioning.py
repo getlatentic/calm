@@ -31,21 +31,6 @@ from calm.revision_note.domain.section.schemas import (
     ReviewPackPracticeItem,
     ReviewPackSection,
 )
-from calm.revision_note.dspy.contracts.repair_section import (  # noqa: E501
-    RepairSection,
-)
-from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
-    WriteGroundedSection,
-    WriteGroundedSectionFromSources,
-    WriteObjectiveSection,
-    WriteSection,
-)
-from calm.revision_note.dspy.critique_sections import (  # noqa: E501
-    CONTENT_CHECKS,
-)
-from calm.revision_note.dspy.prompt_projection import (  # noqa: E501
-    prompt_lesson,
-)
 from calm.revision_note.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )
@@ -60,6 +45,21 @@ from calm.revision_note.request.sources import (
 )
 from calm.revision_note.validation.structural import (
     ReviewPackStructuralValidator,
+)
+from calm_dspy.revision_note.contracts.repair_section import (  # noqa: E501
+    RepairSection,
+)
+from calm_dspy.revision_note.contracts.write_section import (  # noqa: E501
+    WriteGroundedSection,
+    WriteGroundedSectionFromSources,
+    WriteObjectiveSection,
+    WriteSection,
+)
+from calm_dspy.revision_note.critique_sections import (  # noqa: E501
+    CONTENT_CHECKS,
+)
+from calm_dspy.revision_note.prompt_projection import (  # noqa: E501
+    prompt_lesson,
 )
 
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis

@@ -1,0 +1,46 @@
+# calm-dspy
+
+CALM's DSPy programs: the lesson plan, the lesson note and the revision note the study evaluated, and each learner's revision note adapted from the class's. Each program is given its language model; none reads one from global settings.
+
+```bash
+uv add calm-dspy
+```
+
+From a shell, a lesson goes from files to its plan, its class materials and each learner's note:
+
+```bash
+calm plan --lesson lesson.json --curriculum curriculum.json --textbook textbook.jsonl \
+  --model openai/gpt-4o-mini --out plan.json
+calm materials plan.json --textbook textbook.jsonl --model openai/gpt-4o-mini --out materials/
+calm notes plan.json materials/ --class-test class-test.json --answers answers.csv \
+  --textbook textbook.jsonl --model openai/gpt-4o-mini --out notes/
+```
+
+`tests/lesson/` holds one lesson's input files.
+
+- `calm materials` writes `lesson-note.json`, then `revision-note.json` grounded in it (`--expert textbook` grounds it in the textbook alone). `--log calls.jsonl` writes every model call.
+- `calm notes` grades each learner's answers against the class test, scores them by objective into the learner's state, and adapts the class revision note to it: `notes/<learner>.json`, with the learner's band per objective. `class-test.json` lists each item's objective, stem, options, correct option and the misconception each wrong option shows; `answers.csv` has the columns `student_id`, `item_id` and `selected_option`.
+- A textbook is one JSON record per line, with a `record_id` and its text in `content` (or `prompt_text`). A plan cites a record as `"<title> (<record-id>)"`. The plan's staged pipeline reads a record by its `record_type`: `definition`, `exposition`, `summary` or `note` for concepts, `worked_example` for modelling, `exercise_block` or `exercise_item` for practice. `--grounding curriculum_only` drafts the plan in one call from the curriculum and the records.
+- `calm draft concept-maps --describe "a concept map of each objective" --model openai/gpt-4o-mini` drafts a new material's plugin; the plugin loader reads every draft back and its problems go to the model again.
+
+In Python:
+
+```python
+from pathlib import Path
+
+import dspy
+from calm.generation_log import GenerationLog, JsonLinesSink
+from calm.lesson_plan.settings import LessonPlanSettings
+from calm_dspy.lesson_plan.generation import LessonGenerationService
+from calm_dspy.log_recorder import GenerationLogRecorder
+
+recorder = GenerationLogRecorder(GenerationLog(JsonLinesSink(Path("calls.jsonl"))))
+dspy.configure(callbacks=[recorder])
+generator = LessonGenerationService(
+    lm=dspy.LM("openai/gpt-4o-mini"),
+    settings=LessonPlanSettings(diagnostics_dir=Path("logs")),
+)
+plan = await generator.generate(scope, curriculum, textbook_records)
+```
+
+Design: [docs/core-library.md](../../docs/core-library.md).

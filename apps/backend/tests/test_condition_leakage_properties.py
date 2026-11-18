@@ -24,22 +24,22 @@ from calm.revision_note.domain.section.schemas import (
     ReviewPackBlock,
     ReviewPackSection,
 )
-from calm.revision_note.dspy.contracts.personalise_section import (  # noqa: E501
-    SectionPersonalisation,
-)
-from calm.revision_note.dspy.contracts.repair_section import (  # noqa: E501
-    RepairSection,
-)
-from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
-    WriteSection,
-)
-from calm.revision_note.dspy.prompt_projection import (  # noqa: E501
-    shared_inputs,
-)
 from calm.revision_note.request.schemas import (
     ObjectiveLearnerState,
     ReviewPackRequest,
     SectionGenerationUnit,
+)
+from calm_dspy.revision_note.contracts.personalise_section import (  # noqa: E501
+    SectionPersonalisation,
+)
+from calm_dspy.revision_note.contracts.repair_section import (  # noqa: E501
+    RepairSection,
+)
+from calm_dspy.revision_note.contracts.write_section import (  # noqa: E501
+    WriteSection,
+)
+from calm_dspy.revision_note.prompt_projection import (  # noqa: E501
+    shared_inputs,
 )
 from condition_canaries import (
     CANARY_CLASSES,

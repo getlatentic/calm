@@ -9,43 +9,6 @@ from calm.revision_note.domain.pipeline import (
     CURRENT_PIPELINE,
     ReviewPackPipeline,
 )
-from calm.revision_note.dspy.compose_section import (
-    COMPOSITION_INSTRUCTIONS,
-    COMPOSITION_MAX_ITERATIONS,
-)
-from calm.revision_note.dspy.contracts.critique_sections import (  # noqa: E501
-    critique_contract,
-)
-from calm.revision_note.dspy.contracts.edit_section import (  # noqa: E501
-    ResolveSectionFindings,
-)
-from calm.revision_note.dspy.contracts.repair_section import (  # noqa: E501
-    RepairSection,
-)
-from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
-    WriteGroundedSection,
-    WriteGroundedSectionFromSources,
-    WriteObjectiveSection,
-    WriteSection,
-    WriteSectionFromSources,
-)
-from calm.revision_note.dspy.critique_sections import (  # noqa: E501
-    learner_view,
-)
-from calm.revision_note.dspy.edit_section import (
-    DEFAULT_EDITING_LOOP,
-    editing_tools,
-)
-from calm.revision_note.dspy.prompt_projection import (  # noqa: E501
-    prompt_unit,
-)
-from calm.revision_note.dspy.tools.section_draft import (  # noqa: E501
-    SectionDraft,
-    composition_tools,
-)
-from calm.revision_note.dspy.tools.source_reading import (  # noqa: E501
-    reading_tools,
-)
 from calm.revision_note.request.artefact import (
     revision_pack_spec,
 )
@@ -61,6 +24,43 @@ from calm.revision_note.request.schemas import (
 from calm.revision_note.request.source_content import (
     block_text,
     drawings_as_references,
+)
+from calm.revision_note.tools.section_draft import (  # noqa: E501
+    SectionDraft,
+    composition_tools,
+)
+from calm.revision_note.tools.source_reading import (  # noqa: E501
+    reading_tools,
+)
+from calm_dspy.revision_note.compose_section import (
+    COMPOSITION_INSTRUCTIONS,
+    COMPOSITION_MAX_ITERATIONS,
+)
+from calm_dspy.revision_note.contracts.critique_sections import (  # noqa: E501
+    critique_contract,
+)
+from calm_dspy.revision_note.contracts.edit_section import (  # noqa: E501
+    ResolveSectionFindings,
+)
+from calm_dspy.revision_note.contracts.repair_section import (  # noqa: E501
+    RepairSection,
+)
+from calm_dspy.revision_note.contracts.write_section import (  # noqa: E501
+    WriteGroundedSection,
+    WriteGroundedSectionFromSources,
+    WriteObjectiveSection,
+    WriteSection,
+    WriteSectionFromSources,
+)
+from calm_dspy.revision_note.critique_sections import (  # noqa: E501
+    learner_view,
+)
+from calm_dspy.revision_note.edit_section import (
+    DEFAULT_EDITING_LOOP,
+    editing_tools,
+)
+from calm_dspy.revision_note.prompt_projection import (  # noqa: E501
+    prompt_unit,
 )
 
 from app.domains.experiments.review_pack_study.conditions.variants import profiles_for_variant

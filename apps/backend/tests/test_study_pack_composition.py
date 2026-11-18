@@ -6,19 +6,9 @@ import inspect
 
 import dspy
 import pytest
-from calm.revision_note import programs
 from calm.revision_note.domain.pipeline import ReviewPackPipeline
 from calm.revision_note.domain.section.evidence import (
     clear_unit_fields,
-)
-from calm.revision_note.dspy.critique_sections import (  # noqa: E501
-    CritiqueSections,
-)
-from calm.revision_note.dspy.generate_section import (  # noqa: E501
-    GenerateSection,
-)
-from calm.revision_note.dspy.personalise_section import (  # noqa: E501
-    PersonaliseSection,
 )
 from calm.revision_note.generate_base import (
     GenerateBaseReviewPack,
@@ -37,6 +27,16 @@ from calm.revision_note.section_generation import (
     SectionGenerator,
     SectionPersonaliser,
     SectionReviser,
+)
+from calm_dspy.revision_note import programs
+from calm_dspy.revision_note.critique_sections import (  # noqa: E501
+    CritiqueSections,
+)
+from calm_dspy.revision_note.generate_section import (  # noqa: E501
+    GenerateSection,
+)
+from calm_dspy.revision_note.personalise_section import (  # noqa: E501
+    PersonaliseSection,
 )
 
 from app.domains.artefacts.types.post_class_review_pack.infrastructure import (

@@ -1,9 +1,9 @@
 """``calm``: the framework from a shell.
 
-calm plan       a lesson's scope, curriculum and textbook  -> plan.json
-calm materials  plan.json and the textbook                 -> lesson-note.json, revision-note.json
-calm notes      the materials and the class test's answers -> notes/<learner>.json
 calm plugin     make and check material plugins
+
+An installed package adds its own commands through the ``calm.commands`` entry point group:
+calm-dspy adds ``plan``, ``materials``, ``notes`` and ``draft``.
 """
 
 from __future__ import annotations
@@ -11,20 +11,21 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Sequence
+from importlib.metadata import entry_points
 
-from calm.cli.lesson_commands import add_lesson_commands
-from calm.cli.notes_command import add_notes_command
 from calm.cli.plugin_commands import add_plugin_commands
 from calm.plugins.scaffold import ScaffoldError
 from calm.sources import SourceError
+
+COMMANDS_GROUP = "calm.commands"
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="calm", description="The CALM framework.")
     commands = parser.add_subparsers(required=True, metavar="command")
-    add_lesson_commands(commands)
-    add_notes_command(commands)
     add_plugin_commands(commands)
+    for entry in sorted(entry_points(group=COMMANDS_GROUP), key=lambda e: e.name):
+        entry.load()(commands)
     args = parser.parse_args(argv)
     try:
         return int(args.run(args))

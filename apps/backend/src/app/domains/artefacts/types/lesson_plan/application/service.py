@@ -7,9 +7,6 @@ from typing import Protocol
 
 from calm.generation_log import log_context
 from calm.json_types import JsonObject
-from calm.lesson_plan.generation import (
-    GeneratedLessonPlan,
-)
 from calm.lesson_plan.lesson_document import as_document, violations
 from calm.lesson_plan.normalizers import (
     normalize_session_plan_payload,
@@ -22,6 +19,9 @@ from calm.lesson_plan.session_plan import (
 from calm.specification.specification import specification_ref
 from calm.specification.types import ArtefactType
 from calm.text.readers import reader_for
+from calm_dspy.lesson_plan.generation import (
+    GeneratedLessonPlan,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.application.specifications import ContentSpecifications

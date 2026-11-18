@@ -17,9 +17,6 @@ from typing import cast
 
 import dspy
 from calm.lesson_plan.session_plan_view import SessionPlanView
-from calm.revision_note.dspy.compose_section import (
-    ComposeSection,
-)
 from calm.revision_note.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )
@@ -28,6 +25,9 @@ from calm.revision_note.request.schemas import (
 )
 from calm.revision_note.request.sources import (
     LessonSources,
+)
+from calm_dspy.revision_note.compose_section import (
+    ComposeSection,
 )
 
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis

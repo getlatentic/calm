@@ -33,21 +33,6 @@ from calm.lesson_plan.session_plan_view import SessionPlanView
 from calm.revision_note.domain.section.schemas import (
     ReviewPackSection,
 )
-from calm.revision_note.dspy.contracts.personalise_section import (  # noqa: E501
-    SectionPersonalisation,
-)
-from calm.revision_note.dspy.critique_sections import (  # noqa: E501
-    CritiqueSections,
-)
-from calm.revision_note.dspy.generate_section import (  # noqa: E501
-    GenerateSection,
-)
-from calm.revision_note.dspy.personalise_section import (  # noqa: E501
-    PersonaliseSection,
-)
-from calm.revision_note.dspy.repair_section import (
-    RepairGeneratedSection,
-)
 from calm.revision_note.learner_state_input import (
     to_session_signals,
     to_spec_objective_state,
@@ -61,6 +46,21 @@ from calm.revision_note.request.sources import (
 )
 from calm.revision_note.revision.finalise_pack import (
     FinaliseReviewPack,
+)
+from calm_dspy.revision_note.contracts.personalise_section import (  # noqa: E501
+    SectionPersonalisation,
+)
+from calm_dspy.revision_note.critique_sections import (  # noqa: E501
+    CritiqueSections,
+)
+from calm_dspy.revision_note.generate_section import (  # noqa: E501
+    GenerateSection,
+)
+from calm_dspy.revision_note.personalise_section import (  # noqa: E501
+    PersonaliseSection,
+)
+from calm_dspy.revision_note.repair_section import (
+    RepairGeneratedSection,
 )
 
 import app.db.metadata  # noqa: F401  (DSPy generation imports pull ORM models)
