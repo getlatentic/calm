@@ -5,9 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol
 
+from calm.plugins.content_types import Level
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.content.domain.types import Level
 
 
 @dataclass(frozen=True)

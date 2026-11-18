@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+from calm.plugins.content_types import Level
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,7 +14,6 @@ from app.domains.content.domain.generators import (
     GeneratorStatus,
     SchemaSource,
 )
-from app.domains.content.domain.types import Level
 from app.domains.content.infrastructure.models import ContentTypeGeneratorRecord
 
 

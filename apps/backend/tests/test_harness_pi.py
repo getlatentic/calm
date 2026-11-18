@@ -14,9 +14,9 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 import pytest
+from calm.plugins.skills import Skill, SkillFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.content.domain.skills import Skill, SkillFile
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError

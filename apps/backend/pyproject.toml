@@ -44,6 +44,7 @@ dependencies = [
     "python-pptx>=1.0.2",
     "pyjwt[crypto]>=2.10",
     "calm-core",
+    "calm-materials",
 ]
 
 [dependency-groups]
@@ -246,7 +247,7 @@ skips = ["B311", "B406"]
 # confidence high and curate an allowlist (vulture_allowlist.py) over time. ---
 [tool.vulture]
 # The core is scanned with the app: code used across the line is not dead.
-paths = ["src/app", "../../packages/calm-core/src/calm"]
+paths = ["src/app", "../../packages/calm-core/src/calm", "../../packages/calm-materials/src/calm_materials"]
 min_confidence = 80
 ignore_decorators = ["@app.*", "@router.*", "@field_validator", "@model_validator", "@abstractmethod"]
 ignore_names = ["settings_cls", "env_settings", "dotenv_settings", "file_secret_settings",
@@ -667,3 +668,4 @@ ignore_imports = [
 
 [tool.uv.sources]
 calm-core = { path = "../../packages/calm-core", editable = true }
+calm-materials = { path = "../../packages/calm-materials", editable = true }

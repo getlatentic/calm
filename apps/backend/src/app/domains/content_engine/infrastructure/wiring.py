@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from calm.rules import RULES
+from calm.plugins.content_types import BuiltIn
+from calm_materials.additions import ADDERS
+from calm_materials.checks import CHECKS
 from mcp.server import MCPServer
 
 from app.domains.artefacts.lesson_note.infrastructure.repository import SqlAlchemyLessonNotes
@@ -14,12 +16,11 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring im
 from app.domains.assessments.application.item_reader import DspyItemReader
 from app.domains.assessments.infrastructure.lesson_notes import ApprovedLessonNoteText
 from app.domains.assessments.infrastructure.repository import ClassTestMaterials
-from app.domains.content.domain.types import BuiltIn
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
-from app.domains.content_engine.additions import ADDERS
 from app.domains.content_engine.application.content_destination import ContentDestination
 from app.domains.content_engine.application.draft_tools import DraftTools
 from app.domains.content_engine.application.drafting import DraftingService
+from app.domains.content_engine.application.lesson_context import LessonContext
 from app.domains.content_engine.application.lesson_note_destination import LessonNoteDestination
 from app.domains.content_engine.application.plan_destination import PlanDestination
 from app.domains.content_engine.application.plan_review import PLAN_CHECK_TOOL, PlanReview
@@ -53,7 +54,7 @@ def build_draft_tools() -> DraftTools:
     return DraftTools(
         SqlAlchemyDrafts(),
         SqlAlchemyLessons(),
-        RULES,
+        CHECKS,
         ADDERS,
         {SECOND_READING_TOOL: reading.faults, PLAN_CHECK_TOOL: plan.faults},
     )
@@ -78,9 +79,11 @@ def build_drafting_service(own_mcp_server: Callable[[], MCPServer]) -> DraftingS
             BuiltIn.CLASS_TEST.value: ClassTestDestination(ClassTestMaterials()),
         },
         engine_destination=ContentDestination(
-            content, plugin_tool_additions(tool_caller(own_mcp_server))
+            content, plugin_tool_additions(LessonContext(lessons), tool_caller(own_mcp_server))
         ),
-        scripted_check=plugin_tool_check(catalogue, tool_caller(own_mcp_server)),
+        scripted_check=plugin_tool_check(
+            catalogue, LessonContext(lessons), tool_caller(own_mcp_server)
+        ),
         drawings=TexDrawings(),
         learners=LessonLearners(learner_pack),
         learner_destinations={

@@ -18,6 +18,9 @@ from calm.generation_log import log_context
 from calm.generation_log.spend import Spend, metered
 from calm.json_types import JsonObject, JsonValue
 from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.plugins.content_types import Audience, ContentTypeDefinition
+from calm.plugins.content_types import Engine as TypeEngine
+from calm.plugins.reader import folder_digest, read_plugins
 from calm.text.llm_markup import reader_ready
 from mcp import Client
 from mcp.server import MCPServer
@@ -28,12 +31,9 @@ from app.db.concluded_record import is_concluded
 from app.db.session import engine as db_engine
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.content.application.plugins import PluginInstaller
-from app.domains.content.domain.types import Audience, ContentTypeDefinition
-from app.domains.content.domain.types import Engine as TypeEngine
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.wiring import build_content_service
-from app.domains.content.plugins.reader import folder_digest, read_plugins
 from app.domains.content.plugins.shipped import SHIPPED_DIR
 from app.domains.content_engine.application.content_destination import ContentDestination
 from app.domains.content_engine.application.drafting import DraftingService

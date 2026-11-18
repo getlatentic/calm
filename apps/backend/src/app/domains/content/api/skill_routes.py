@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from typing import NoReturn
 
+from calm.plugins.skills import Skill, SkillError, SkillFile
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
 from app.domains.content.application.errors import ContentError
-from app.domains.content.domain.skills import Skill, SkillError, SkillFile
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.shared.auth import Actor
 from app.shared.authz import requires

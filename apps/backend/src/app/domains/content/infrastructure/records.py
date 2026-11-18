@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from calm.json_types import JsonObject
+from calm.plugins.content_types import BuiltIn, Level
 from calm.specification.types import ArtefactReviewStatus, ArtefactType
 from sqlalchemy import ColumnElement, Select, and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,7 +23,6 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pa
 )
 from app.domains.assessments.models.student_item_response import StudentItemResponse
 from app.domains.content.application.records import ContentRecord
-from app.domains.content.domain.types import BuiltIn, Level
 from app.domains.content.infrastructure.lesson_plans import LessonPlanRecords
 from app.domains.content.infrastructure.models import ContentTypeRecord
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from calm.json_types import JsonObject
+from calm.plugins.content_types import BuiltIn, ContentTypeDefinition, Engine, Level
 from calm.revision_note.domain.expert_sources import ExpertSources
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,7 +21,6 @@ from app.domains.content.domain.generators import (
     GeneratorBinding,
     GeneratorKind,
 )
-from app.domains.content.domain.types import BuiltIn, ContentTypeDefinition, Engine, Level
 from app.shared.concluded import ConcludedLessonError
 
 

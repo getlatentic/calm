@@ -6,8 +6,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from calm.json_types import JsonObject
-
-from app.domains.content.domain.types import Level
+from calm.plugins.content_types import Level
 
 
 class GeneratorKind(str, Enum):

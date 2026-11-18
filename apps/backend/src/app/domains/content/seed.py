@@ -6,13 +6,14 @@ import json
 from functools import cache
 from pathlib import Path
 
+from calm.plugins.content_types import Audience, ContentTypeDefinition, Engine, Level
+
 from app.domains.content.domain.generators import (
     GeneratorBinding,
     GeneratorKind,
     GeneratorStatus,
     SchemaSource,
 )
-from app.domains.content.domain.types import Audience, ContentTypeDefinition, Engine, Level
 
 SEED_PATH = Path(__file__).with_name("seed.json")
 
