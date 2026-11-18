@@ -38,12 +38,15 @@ async def _run(command: str, target: str, *, if_installed: bool = False) -> int:
     from app.db.session import AsyncSessionLocal, engine  # noqa: PLC0415
     from app.domains.content.application.errors import ContentError  # noqa: PLC0415
     from app.domains.content.application.plugins import PluginInstaller  # noqa: PLC0415
+    from app.domains.content.domain.plugins import PluginRevision  # noqa: PLC0415
     from app.domains.content.infrastructure.catalogue import (  # noqa: PLC0415
         build_content_catalogue,
     )
     from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins  # noqa: PLC0415
 
-    installer = PluginInstaller(build_content_catalogue(), SqlAlchemyPlugins())
+    store = SqlAlchemyPlugins()
+    installer = PluginInstaller(build_content_catalogue(), store)
+    before: dict[str, PluginRevision | None] = {}
     try:
         async with AsyncSessionLocal() as db:
             if command == "list":
@@ -65,10 +68,16 @@ async def _run(command: str, target: str, *, if_installed: bool = False) -> int:
                 act = {"install": installer.install, "update": installer.update}.get(
                     command, installer.sync
                 )
+                before = {plugin.name: await store.latest(db, plugin.name) for plugin in plugins}
                 done = [await act(db, plugin, digest, _BY) for plugin in plugins]
             await db.commit()
         for one in done:
-            print(f"{one.name}: {one.status.value}, revision {one.revision}, type {one.type_slug}")
+            was = before.get(one.name)
+            changed = was is None or was.revision != one.revision
+            print(
+                f"{one.name}: {one.status.value}, revision {one.revision}, type {one.type_slug}, "
+                + ("changed" if changed else "unchanged")
+            )
         return 0
     except ContentError as error:
         print(f"error: {error.detail}")
