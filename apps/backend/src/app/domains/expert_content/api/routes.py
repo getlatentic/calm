@@ -13,8 +13,6 @@ from app.domains.expert_content.application.errors import ExpertContentApplicati
 from app.domains.expert_content.application.textbook_record_service import (
     TextbookRecordApplicationService,
 )
-from app.shared.auth import Actor
-from app.shared.authz import requires
 
 router = APIRouter(prefix="/artefacts/textbook-records", tags=["expert-content"])
 
@@ -26,10 +24,9 @@ def _raise_http_error(error: ExpertContentApplicationError) -> NoReturn:
 @router.get("/{record_id}", response_model=TextbookRecordResponse)
 async def get_textbook_record(
     record_id: str,
-    _actor: Actor = Depends(requires(obj="pack:*", act="read")),
     db: AsyncSession = Depends(get_db),
 ) -> TextbookRecordResponse:
-    """Return one source textbook record's content by its record id (e.g. ch02-b005)."""
+    """One record of the open textbook by its id (e.g. ch02-b005). The textbook is public."""
     service = TextbookRecordApplicationService()
     try:
         return await service.get_record_response(db=db, record_id=record_id)

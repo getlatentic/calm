@@ -12,7 +12,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 HTTP_METHODS = frozenset({"get", "post", "put", "patch", "delete", "websocket"})
-AUTHENTICATION_DEPENDENCIES = frozenset({"requires", "get_actor"})
+AUTHENTICATION_DEPENDENCIES = frozenset(
+    {"requires", "get_actor", "reads_experiment", "reads_lesson", "reads_lessons"}
+)
 
 EXPERIMENTS_API = Path("src/app/domains/experiments/api")
 EXPERIMENTS = "app.domains.experiments"

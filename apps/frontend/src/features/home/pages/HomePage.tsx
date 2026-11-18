@@ -5,12 +5,11 @@ import { useRouter } from "@/shared/router";
 
 import { AlignmentThread } from "../components/AlignmentThread";
 import { Hero } from "../components/landing/Hero";
-import { LandingFooter } from "../components/landing/LandingFooter";
-import { LandingNav } from "../components/landing/LandingNav";
-import { OpenData } from "../components/landing/OpenData";
-import { Section } from "../components/landing/Section";
+import { SiteFooter } from "@/shared/components/site/SiteFooter";
+import { SiteHeader } from "@/shared/components/site/SiteHeader";
+import { Section } from "@/shared/components/site/Section";
 import { TeacherAndLearner } from "../components/landing/TeacherAndLearner";
-import { TheStudy } from "../components/landing/TheStudy";
+import { StudyTeaser } from "../components/landing/StudyTeaser";
 
 /** The front door (``/``): what CALM does, how it was tested, and how to start. */
 export default function HomePage() {
@@ -23,21 +22,16 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-(--bg)">
-      <LandingNav />
+      <SiteHeader />
       <main>
         <Hero onSignedIn={() => router.push("/research")} />
-        <Section
-          id="how-it-works"
-          title="One objective, from the plan to each learner"
-          lede="The curriculum objective a lesson teaches is carried into everything made from it."
-        >
+        <Section id="how-it-works" title="One objective, from the plan to each learner">
           <AlignmentThread />
         </Section>
         <TeacherAndLearner />
-        <TheStudy />
-        <OpenData />
+        <StudyTeaser />
       </main>
-      <LandingFooter />
+      <SiteFooter />
     </div>
   );
 }

@@ -9,10 +9,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from app.domains.experiments.api.deps import study_record_query
+from app.domains.experiments.api.published_study_access import reads_experiment
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.study_record import StudyRecordQuery
 from app.shared.auth import Actor, get_actor
 from app.shared.authz import requires
+from app.shared.json_types import JsonObject
 from app.shared.schema_base import UtcDatetime
 
 router = APIRouter(prefix="/experiments", tags=["experiments"])
@@ -163,10 +165,32 @@ async def get_rater_schedule(
     return RaterScheduleResponse.model_validate(asdict(schedule))
 
 
+class LessonNoteResponse(BaseModel):
+    manifest: JsonObject
+
+
+@router.get("/{experiment_id}/notes/{artefact_id}", response_model=LessonNoteResponse)
+async def get_experiment_note(
+    experiment_id: str,
+    artefact_id: str,
+    _actor: Actor = Depends(reads_experiment(obj="experiment:*", act="read")),
+    actor: Actor = Depends(get_actor),
+    query: StudyRecordQuery = Depends(study_record_query),
+) -> LessonNoteResponse:
+    """One revision note written for the experiment's lesson, as it is read."""
+    try:
+        manifest = await query.note(
+            actor=actor, experiment_id=experiment_id, artefact_id=artefact_id
+        )
+    except ExperimentApplicationError as error:
+        _raise_http_error(error)
+    return LessonNoteResponse(manifest=manifest)
+
+
 @router.get("/{experiment_id}/study-results", response_model=StudyResultsResponse)
 async def get_study_results(
     experiment_id: str,
-    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
+    _actor: Actor = Depends(reads_experiment(obj="experiment:*", act="read")),
     actor: Actor = Depends(get_actor),
     query: StudyRecordQuery = Depends(study_record_query),
 ) -> StudyResultsResponse:

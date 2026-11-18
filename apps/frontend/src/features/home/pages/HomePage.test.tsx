@@ -23,20 +23,19 @@ vi.mock("@/shared/auth/googleSignIn", () => ({
 
 afterEach(cleanup);
 
-it("says what CALM is and offers Google sign-in and the open data", () => {
+it("offers Google sign-in and the study", () => {
   render(<HomePage />);
 
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
     "Aligned with the curriculum. Approved by the teacher.",
   );
   expect(screen.getByRole("button", { name: /Sign in with Google/ })).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Explore the open data" }).getAttribute("href")).toBe(
-    "https://huggingface.co/collections/tosinamuda/calm-datasets",
-  );
+  const studyLinks = screen.getAllByRole("link", { name: "Explore the study" });
+  expect(studyLinks.map((link) => link.getAttribute("href"))).toEqual(["/study", "/study"]);
   expect(screen.queryByText(/access code/i)).toBeNull();
 });
 
-it("shows how one objective is carried, what the teacher approves, the study and the data", () => {
+it("shows how one objective is carried, what the teacher approves and the study", () => {
   render(<HomePage />);
 
   const thread = screen.getByRole("figure", { name: /One objective in every material/ });
@@ -47,18 +46,7 @@ it("shows how one objective is carried, what the teacher approves, the study and
     "One objective, from the plan to each learner",
     "You stay the teacher",
     "Built and tested in a Nigerian classroom",
-    "The study's data is open",
   ]) {
     expect(screen.getByRole("heading", { level: 2, name: heading })).toBeTruthy();
   }
-  const datasets = screen
-    .getAllByRole("link")
-    .map((link) => link.getAttribute("href"))
-    .filter((href) => href?.startsWith("https://huggingface.co/datasets/"));
-  expect(datasets).toEqual([
-    "https://huggingface.co/datasets/tosinamuda/ng-jss1-math-curriculum",
-    "https://huggingface.co/datasets/tosinamuda/ng-jss1-math-textbook-linkage",
-    "https://huggingface.co/datasets/tosinamuda/ng-jss1-math-lesson-plans",
-    "https://huggingface.co/datasets/tosinamuda/ng-jss1-math-alignment-ratings",
-  ]);
 });

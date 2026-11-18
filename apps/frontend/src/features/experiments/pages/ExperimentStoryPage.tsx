@@ -61,6 +61,8 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
     .flatMap((execution) => execution.focal_cases ?? [])
     .find((item) => item.learner_id === band?.learner_id);
   const hasClasswork = (classwork?.questions.length ?? 0) > 0;
+  const classNote =
+    comparison.data?.h1.find((pack) => pack.condition_code === "C3")?.manifest ?? null;
 
   const curriculum = story.data?.curriculum;
   const place = [
@@ -132,7 +134,7 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
       : {
           title: "Class note",
           subtitle: "The class revision note every learner starts from",
-          body: <JourneyPack manifest={band?.base ?? null} />,
+          body: <JourneyPack manifest={band?.base ?? classNote} />,
         },
     {
       title: "Ratings",

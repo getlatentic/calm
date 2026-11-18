@@ -31,10 +31,6 @@ export default function SignInPage() {
             {google.error}
           </p>
         ) : null}
-        <p className="text-sm leading-relaxed text-(--ink-2)">
-          New to CALM? Signing in makes you a teacher account with a JSS1 Mathematics class to
-          start from.
-        </p>
       </div>
     </main>
   );

@@ -10,8 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
 from app.domains.assessments.infrastructure.study_classwork import SqlAlchemyStudyClasswork
+from app.domains.experiments.api.published_study_access import reads_lesson
 from app.shared.auth import Actor
-from app.shared.authz import requires
 
 router = APIRouter(prefix="/assessments/study-classwork", tags=["assessments"])
 
@@ -48,7 +48,7 @@ class LearnerClassworkResponse(BaseModel):
 async def learner_classwork(
     plan_version_id: str = Query(..., min_length=1),
     student_id: str = Query(..., min_length=1),
-    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
+    _actor: Actor = Depends(reads_lesson(obj="experiment:*", act="read")),
     db: AsyncSession = Depends(get_db),
 ) -> LearnerClassworkResponse:
     """The lesson's classwork questions, and the learner's marked script if they sat it."""
