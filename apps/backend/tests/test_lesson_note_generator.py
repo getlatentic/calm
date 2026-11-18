@@ -18,11 +18,10 @@ from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.review import LifecycleApprover
-from app.domains.content.infrastructure.wiring import content_kinds
+from app.domains.content.infrastructure.wiring import build_content_drafting, content_kinds
 from app.domains.content.plugins.reader import folder_digest
 from app.domains.content.plugins.shipped import SHIPPED_DIR
 from app.domains.content_engine.infrastructure.engine import EngineIncompleteError, Request
-from app.domains.content_engine.infrastructure.wiring import build_drafting_service
 from tests.content_engine_support import PLAN, ScriptedWriter, engine_over, seed_lesson
 from tests.plugin_folder import read_plugin
 from tests.test_content_api import _Generator, _Revisions
@@ -176,7 +175,7 @@ async def test_the_note_is_draftable_only_while_a_plugin_is_its_default(db: Asyn
     await _installed(db)
     catalogue = build_content_catalogue()
     note = await catalogue.type(db, NOTE)
-    drafting = build_drafting_service()
+    drafting = build_content_drafting()
 
     assert not await drafting.drafts(db, note)
     await catalogue.make_default(db, NOTE, Level.CLASS, "lesson-note-writer", "Researcher")

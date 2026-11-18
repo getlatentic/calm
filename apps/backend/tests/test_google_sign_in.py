@@ -22,16 +22,19 @@ from app.domains.teaching.models import TeacherWorkspace
 from app.domains.teaching.models.syllabus import LessonPeriod, SchemeOfWork
 from app.domains.users.api import sign_in_routes
 from app.domains.users.application import google_sign_in
-from app.domains.users.application.google_sign_in import sign_in_with_google, sign_out
-from app.domains.users.infrastructure.firebase_tokens import (
-    GoogleIdentity,
-    InvalidGoogleTokenError,
-)
+from app.domains.users.application.google_sign_in import SignedIn, sign_in_with_google, sign_out
+from app.domains.users.application.sign_in_accounts import GoogleIdentity
+from app.domains.users.infrastructure.firebase_tokens import InvalidGoogleTokenError
+from app.domains.users.infrastructure.sign_in_store import SqlAlchemySignInAccounts
 from app.domains.users.models import SignInSession, User
 from app.shared.auth import ROLE_ANONYMOUS, actor_for_session
 from app.shared.time import utc_now
 
 ADA = GoogleIdentity(uid="google-ada", email="ada@example.org", name="Ada Obi")
+
+
+async def _sign_in(db: AsyncSession) -> SignedIn:
+    return await sign_in_with_google(db, SqlAlchemySignInAccounts(db), ADA)
 
 
 @pytest.fixture(autouse=True)
@@ -105,9 +108,9 @@ async def test_a_new_person_becomes_a_teacher_with_a_copy_of_the_jss1_class(
 ) -> None:
     await _template(db)
 
-    signed_in = await sign_in_with_google(db, ADA)
+    signed_in = await _sign_in(db)
 
-    user = signed_in.user
+    user = await db.get(User, signed_in.user_id)
     assert signed_in.created and user.role == "teacher" and user.auth_id == "google|google-ada"
     assert grants == [(user.id, "teacher")]
     workspaces = list(
@@ -138,16 +141,16 @@ async def test_signing_in_again_reaches_the_same_account_and_keeps_both_sessions
     db: AsyncSession,
 ) -> None:
     await _template(db)
-    first = await sign_in_with_google(db, ADA)
+    first = await _sign_in(db)
 
-    second = await sign_in_with_google(db, ADA)
+    second = await _sign_in(db)
 
-    assert not second.created and second.user.id == first.user.id
+    assert not second.created and second.user_id == first.user_id
     assert second.session_token != first.session_token
     schools = list(await db.scalars(select(School)))
     assert len(schools) == 2
     for token in (first.session_token, second.session_token):
-        assert (await actor_for_session(db, token)).teacher_id == first.user.id
+        assert (await actor_for_session(db, token)).teacher_id == first.user_id
 
 
 @pytest.mark.asyncio
@@ -161,9 +164,9 @@ async def test_a_verified_email_that_already_has_an_account_signs_in_to_it(
     db.add(researcher)
     await db.commit()
 
-    signed_in = await sign_in_with_google(db, ADA)
+    signed_in = await _sign_in(db)
 
-    assert not signed_in.created and signed_in.user.id == researcher.id
+    assert not signed_in.created and signed_in.user_id == researcher.id
     assert (await actor_for_session(db, signed_in.session_token)).role == "research_manager"
     assert len(list(await db.scalars(select(School)))) == 1
 
@@ -171,13 +174,13 @@ async def test_a_verified_email_that_already_has_an_account_signs_in_to_it(
 @pytest.mark.asyncio
 async def test_a_session_ends_when_signed_out_or_expired(db: AsyncSession) -> None:
     await _template(db)
-    out = await sign_in_with_google(db, ADA)
-    old = await sign_in_with_google(db, ADA)
+    out = await _sign_in(db)
+    old = await _sign_in(db)
 
-    await sign_out(db, out.session_token)
+    await sign_out(db, SqlAlchemySignInAccounts(db), out.session_token)
     await db.execute(
         update(SignInSession)
-        .where(SignInSession.user_id == old.user.id)
+        .where(SignInSession.user_id == old.user_id)
         .values(expires_at=utc_now() - timedelta(minutes=1))
     )
     await db.commit()
@@ -191,7 +194,7 @@ async def test_no_account_is_left_behind_when_the_curriculum_is_not_seeded(
     db: AsyncSession,
 ) -> None:
     with pytest.raises(TemplateClassMissingError):
-        await sign_in_with_google(db, ADA)
+        await _sign_in(db)
 
     assert list(await db.scalars(select(User))) == []
 

@@ -37,10 +37,13 @@ const BAND_LABEL: Record<string, string> = {
 export default function ExperimentStoryPage({ experimentId }: { experimentId: string }) {
   const experimentQuery = useExperiment(experimentId);
   const comparison = useExperimentComparison(experimentId);
-  const ratings = useExperimentRatings(experimentId);
-  const statistics = useExperimentStatistics(experimentId);
   const planVersionId = experimentQuery.data?.plan_version_id ?? null;
-  const studyTally = useStudyRatingsTally(planVersionId ? [planVersionId] : []).data?.[0];
+  const tally = useStudyRatingsTally(planVersionId ? [planVersionId] : []);
+  const studyTally = tally.data?.[0];
+  // A lesson rated in the study shows the study's ratings; only others read the live ones.
+  const liveRatingsOf = tally.isSuccess && !studyTally ? experimentId : null;
+  const ratings = useExperimentRatings(liveRatingsOf);
+  const statistics = useExperimentStatistics(liveRatingsOf);
   const story = useExperimentStory(experimentId);
   const diagnostic = useDiagnosticQuestions(planVersionId ?? undefined);
 

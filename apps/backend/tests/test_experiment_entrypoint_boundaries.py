@@ -61,7 +61,7 @@ CENSUS: dict[str, str] = {
     "get_rater_schedule": "StudyRecordQuery.schedule",
     "get_experiment_note": "StudyRecordQuery.note",
     "get_study_results": "StudyRecordQuery.results",
-    "list_study_stories": "PublishedStudyReader.lessons",
+    "list_study_stories": "list_published_lessons",
     "get_study_wide_results": "StudyRecordQuery.study_results",
     "get_transcripts": "StudyRecordQuery.transcripts",
     "get_study_design": "StudyRecordQuery.design",

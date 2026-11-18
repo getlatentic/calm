@@ -114,7 +114,8 @@ class PluginInstaller:
     ) -> None:
         definition = await self._catalogue.type(db, latest.type_slug)
         new = plugin.definition
-        assert new is not None
+        if new is None:
+            raise ValueError(f"plugin {plugin.name} defines no type to compare")
         if (new.slug, new.label, new.audience, new.made_from_a_plan_version) != (
             definition.slug,
             definition.label,
@@ -136,7 +137,8 @@ class PluginInstaller:
         slug = plugin.slug
         fields = await self._fields(db, plugin, set())
         binding = await self._catalogue.add_generator(db, slug, plugin.name, fields, by)
-        assert binding.spec_revision is not None
+        if binding.spec_revision is None:
+            raise ValueError(f"the generator for {slug} was added without a specification")
         return await self._record(
             db, plugin, digest, binding.spec_revision, PluginStatus.INSTALLED, by
         )

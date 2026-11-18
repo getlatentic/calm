@@ -59,18 +59,7 @@ def build_draft_tools() -> DraftTools:
     )
 
 
-def _own_mcp_server() -> MCPServer:
-    """The app's own MCP server, which a plugin's link to ``/mcp`` reaches inside this process."""
-    from app.domains.content.infrastructure.wiring import (  # noqa: PLC0415  # imports this module
-        build_content_mcp_server,
-    )
-
-    return build_content_mcp_server()
-
-
-def build_drafting_service(
-    own_mcp_server: Callable[[], MCPServer] = _own_mcp_server,
-) -> DraftingService:
+def build_drafting_service(own_mcp_server: Callable[[], MCPServer]) -> DraftingService:
     """``own_mcp_server`` is the server a plugin's link to ``/mcp`` reaches inside this process."""
     content, planning = SqlAlchemyEngineContent(), LessonPlanning()
     catalogue = build_content_catalogue()

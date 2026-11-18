@@ -18,6 +18,7 @@ from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.domain.types import Audience, BuiltIn, Engine, Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
+from app.domains.content.infrastructure.wiring import build_content_drafting
 from app.domains.content_engine.domain.draft import DraftError
 from app.domains.content_engine.infrastructure.engine import (
     READ_FIRST,
@@ -27,7 +28,6 @@ from app.domains.content_engine.infrastructure.engine import (
 )
 from app.domains.content_engine.infrastructure.engine import Engine as ContentEngine
 from app.domains.content_engine.infrastructure.generator import EngineGenerator
-from app.domains.content_engine.infrastructure.wiring import build_drafting_service
 from app.domains.content_engine.infrastructure.writer import EngineWriter, WriterStoppedError
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.content_engine.mcp.viewer import VIEWER_URI
@@ -354,7 +354,7 @@ async def test_a_draft_belongs_to_whoever_started_it(db) -> None:  # type: ignor
     draft_id = json.loads(started.content[0].text)["draft_id"]  # type: ignore[union-attr]
 
     with pytest.raises(DraftError, match="no draft"):
-        await build_drafting_service().read(db, draft_id=draft_id, by="code|someone-else")
+        await build_content_drafting().read(db, draft_id=draft_id, by="code|someone-else")
 
 
 async def test_the_viewer_tool_is_bound_to_its_page_and_returns_the_content(db) -> None:  # type: ignore[no-untyped-def]

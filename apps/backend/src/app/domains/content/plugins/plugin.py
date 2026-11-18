@@ -36,5 +36,6 @@ class Plugin:
         """The type the plugin adds, or the one it implements."""
         if self.definition is not None:
             return self.definition.slug
-        assert self.implements is not None
+        if self.implements is None:
+            raise ValueError(f"plugin {self.name} neither defines nor implements a type")
         return self.implements

@@ -18,7 +18,6 @@ from app.domains.evaluation.domain.study_instrument import (
     SCALE,
     Criterion,
 )
-from app.domains.experiments.api.published_study_access import reads_lessons
 from app.shared.auth import Actor
 from app.shared.authz import requires
 
@@ -119,11 +118,13 @@ async def study_instrument() -> InstrumentResponse:
 @router.get("/tally", response_model=list[StudyRatingsTallyResponse])
 async def study_ratings_tally(
     plan_version_id: list[str] = Query(..., min_length=1),
-    _actor: Actor = Depends(reads_lessons(obj="experiment:*", act="read")),
     reader: StudyRatingsReader = Depends(study_ratings_reader),
     db: AsyncSession = Depends(get_db),
 ) -> list[StudyRatingsTallyResponse]:
-    """How many study ratings each lesson's notes hold; a lesson with none is left out."""
+    """How many study ratings each lesson's notes hold; a lesson with none is left out.
+
+    Open: these are counts of the concluded study's ratings, which are published.
+    """
     tallies = await reader.tally(db, plan_version_id)
     return [StudyRatingsTallyResponse(**asdict(tally)) for tally in tallies]
 
