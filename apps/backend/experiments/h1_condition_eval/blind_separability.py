@@ -34,8 +34,7 @@ from pathlib import Path
 from typing import Literal
 
 import dspy
-
-from app.infra.dspy_lm import build_dspy_lm
+from calm_dspy.models.lm import build_dspy_lm
 
 RUN_LABEL = "c0c3-worksheet"
 COMPARISONS = (("C0", "C1"), ("C0", "C3"))

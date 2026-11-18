@@ -18,14 +18,13 @@ from calm.revision_note.request.schemas import (
     PersonalisedReviewPackRequest,
     SectionGenerationUnit,
 )
+from calm_dspy.models.lm import build_dspy_lm
 from calm_dspy.revision_note.contracts.personalise_section import (  # noqa: E501
     SectionPersonalisation,
 )
 from calm_dspy.revision_note.personalise_section import (  # noqa: E501
     PersonaliseSection,
 )
-
-from app.infra.dspy_lm import build_dspy_lm
 
 # v2 ordering (2026-06-11): v1 led with source verification and the model's
 # reasoning budget followed — it generalised away from the learner's actual

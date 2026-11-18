@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 import dspy
+from calm_dspy.models.lm import build_dspy_lm, sampling_settings
 
 from app.config import CONFIG
 from app.domains.content_engine.infrastructure.checker import PartChecker
@@ -35,7 +36,6 @@ from app.domains.content_engine.infrastructure.harness.pi import PiChecker, PiWr
 from app.domains.content_engine.infrastructure.harness.pi_agent import PiModel
 from app.domains.content_engine.infrastructure.writer import EngineWriter
 from app.domains.generation_log.infrastructure.event_sink import database_generation_log
-from app.infra.dspy_lm import build_dspy_lm, sampling_settings
 
 
 class EngineLoop(str, Enum):

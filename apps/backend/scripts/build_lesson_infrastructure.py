@@ -59,9 +59,9 @@ def _load_runtime_dependencies() -> RuntimeDependencies:
         render_infrastructure_quality_report,
     )
     from calm_dspy.lesson_plan.precompute_pipeline import InfrastructurePlanningPipeline
+    from calm_dspy.models.lm import active_model_name
 
     from app.config import CONFIG
-    from app.infra.dspy_lm import active_model_name
     from scripts.textbook_corpus_lib import (
         CURRICULUM_PATH,
         SCHEME_PATH,

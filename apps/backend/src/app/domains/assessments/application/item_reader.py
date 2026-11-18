@@ -11,8 +11,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 import dspy
-
-from app.infra.dspy_lm import build_dspy_lm
+from calm_dspy.models.lm import build_dspy_lm
 
 
 @dataclass(frozen=True)

@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.infra.dspy_lm import build_dspy_lm
+from calm_dspy.models.lm import build_dspy_lm
 
 NO_LITELLM_CACHE = {"no-cache": True, "no-store": True}
 """What dspy sends litellm on every call. Its own cache sits a layer above, and a replayed

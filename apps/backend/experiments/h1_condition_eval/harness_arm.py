@@ -36,6 +36,7 @@ from calm.revision_note.request.schemas import (
 from calm.revision_note.request.sources import (
     LessonSources,
 )
+from calm_dspy.models.lm import configured_model, custom_endpoint
 from calm_dspy.revision_note.prompt_projection import (  # noqa: E501
     prompt_lesson,
     prompt_unit,
@@ -45,7 +46,6 @@ from lxml import etree
 
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.review_pack_study.conditions.variants import profiles_for_variant
-from app.infra.dspy_lm import configured_model, custom_endpoint
 from experiments.h1_condition_eval.config import RUNS_DIR
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.sections_document import (

@@ -23,11 +23,11 @@ import os
 from pathlib import Path
 
 from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm_dspy.models.lm import build_dspy_lm, custom_endpoint
 
 from app.db.metadata import target_metadata
 from app.db.session import engine as db_engine
 from app.domains.content_engine.infrastructure.harness.choice import EngineLoop, SkillsMode
-from app.infra.dspy_lm import build_dspy_lm, custom_endpoint
 from experiments.lesson_note_engine.engine_arm import engine_notes
 from experiments.lesson_note_engine.run import _plan
 from experiments.lesson_note_engine.trace_summary import summary
@@ -81,8 +81,9 @@ if __name__ == "__main__":
     from app.environment import prepare_environment
 
     prepare_environment()
+    from calm_dspy.models.lm import set_sampling_override
+
     from app.dspy_setup import configure_dspy
-    from app.infra.dspy_lm import set_sampling_override
 
     configure_dspy()
     # A cached reply replays an earlier sample, so a repeated run would look reproducible.

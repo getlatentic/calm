@@ -23,6 +23,13 @@ from calm.revision_note.request.sources import (
 from calm.revision_note.revision.finalise_pack import (
     FinaliseReviewPack,
 )
+from calm_dspy.models.lm import (
+    build_dspy_lm,
+    set_model_override,
+    set_responses_api,
+    set_sampling_override,
+    transport_for,
+)
 from calm_dspy.revision_note.critique_sections import (  # noqa: E501
     CritiqueSections,
 )
@@ -38,13 +45,6 @@ from dspy.utils.exceptions import AdapterParseError
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.review_pack_study.conditions.policies import ConditionProfile
 from app.domains.experiments.review_pack_study.conditions.variants import profiles_for_variant
-from app.infra.dspy_lm import (
-    build_dspy_lm,
-    set_model_override,
-    set_responses_api,
-    set_sampling_override,
-    transport_for,
-)
 from experiments.h1_condition_eval.cell_store import read_cell, write_cell
 from experiments.h1_condition_eval.config import H1_EVAL_CONDITIONS, RUNS_DIR, RunConfig
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH

@@ -2,10 +2,7 @@
 
 from __future__ import annotations
 
-from langchain_openai import ChatOpenAI
-from pydantic import SecretStr
-
-from app.infra.dspy_lm import (
+from calm_dspy.models.lm import (
     LLM_RATE_LIMIT_RETRIES,
     LLM_REQUEST_TIMEOUT_SECONDS,
     active_model_name,
@@ -13,6 +10,8 @@ from app.infra.dspy_lm import (
     sampling_settings,
     wire_format,
 )
+from langchain_openai import ChatOpenAI
+from pydantic import SecretStr
 
 
 class UnsupportedGeneratorError(RuntimeError):

@@ -16,10 +16,10 @@ from typing import Literal
 
 import dspy
 from calm.generation_log import log_context
+from calm_dspy.models.lm import build_dspy_lm
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.domains.assessments.domain.option_order import placed
-from app.infra.dspy_lm import build_dspy_lm
 
 logger = logging.getLogger(__name__)
 

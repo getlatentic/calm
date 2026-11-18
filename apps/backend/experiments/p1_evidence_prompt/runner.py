@@ -40,6 +40,7 @@ from calm.revision_note.request.personalised.builder import (  # noqa: E501
     PersonalisedReviewPackRequestBuilder,
 )
 from calm.revision_note.request.sources import resolve_lesson_sources
+from calm_dspy.models.lm import active_model_name, build_dspy_lm
 from calm_dspy.revision_note.personalise_section import (  # noqa: E501
     PersonaliseSection,
 )
@@ -55,7 +56,6 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentFocalCase,
 )
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
-from app.infra.dspy_lm import active_model_name, build_dspy_lm
 from app.shared.experiment_enums import Hypothesis
 from experiments.p1_evidence_prompt.evidence import (
     evidence_states_for_learner,

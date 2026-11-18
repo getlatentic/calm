@@ -11,6 +11,7 @@ from calm.revision_note.generate_base import GenerateBaseReviewPack
 from calm.revision_note.personalise import PersonaliseReviewPack
 from calm.revision_note.revision.finalise_pack import FinaliseReviewPack
 from calm.revision_note.validation.structural import ReviewPackStructuralValidator
+from calm_dspy.models.lm import build_dspy_lm
 from calm_dspy.revision_note.programs import (
     SectionCollaborators,
     base_note_generator,
@@ -18,8 +19,6 @@ from calm_dspy.revision_note.programs import (
     learner_note_personaliser,
     section_collaborators,
 )
-
-from app.infra.dspy_lm import build_dspy_lm
 
 
 def live_section_collaborators(
