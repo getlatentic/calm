@@ -147,7 +147,7 @@
     PYTHONPATH: "."
   loop: "{{ content_plugins }}"
   register: plugin_sync
-  changed_when: "plugin_sync.stdout is search('revision 1,') or plugin_sync.stdout is search('revision [2-9]')"
+  changed_when: "plugin_sync.stdout is search(', changed$', multiline=True)"
 
 # A plugin that left packages/calm-materials/src/calm_materials/plugins/ stops offering its type; content already made stays readable.
 # remove --if-installed does nothing where it was never installed or is already removed.

@@ -52,9 +52,9 @@ def test_sync_installs_the_plugin_in_a_process_of_its_own_and_changes_nothing_th
         listed = _run(database, "list")
 
     assert first.returncode == 0, first.stderr
-    assert "installed, revision 1" in first.stdout
+    assert first.stdout.strip().endswith("installed, revision 1, type cli-sync-check, changed")
     assert second.returncode == 0, second.stderr
-    assert "revision 1" in second.stdout
+    assert second.stdout.strip().endswith("revision 1, type cli-sync-check, unchanged")
     assert "cli-sync-check 1.0.0 r1" in listed.stdout
 
 
