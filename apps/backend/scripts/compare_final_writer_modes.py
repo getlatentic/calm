@@ -28,9 +28,27 @@ from sqlalchemy import select
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # apps/backend root
 
+from calm.lesson_plan.dspy.evidence_plan import (
+    build_supported_evidence_plan,
+)
+from calm.lesson_plan.dspy.kc_compression import (
+    build_lesson_structure_from_kcs,
+)
+from calm.lesson_plan.dspy.modules.generator import (
+    LessonGenerationArtifacts,
+)
+from calm.lesson_plan.dspy.textbook_support import (
+    normalize_candidate_kcs_for_support,
+)
+from calm.lesson_plan.generation import (
+    LessonGenerationService,
+)
 from calm.lesson_plan.generation_inputs import (
     PreparedGenerationInputs,
     prepare_generation_inputs,
+)
+from calm.lesson_plan.precompute import (
+    KCPlanningResult,
 )
 from calm.lesson_plan.session_plan import (
     CandidateKC,
@@ -38,31 +56,14 @@ from calm.lesson_plan.session_plan import (
     StepEvidencePlan,
 )
 from calm.lesson_plan.textbook import textbook_record_id
-
-import app.db.metadata  # noqa: F401
-from app.db.session import AsyncSessionLocal
-from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
-from app.domains.artefacts.types.lesson_plan.drafting.application.precompute import (
-    KCPlanningResult,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (
-    LessonGenerationService,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.evidence_plan import (
-    build_supported_evidence_plan,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.kc_compression import (
-    build_lesson_structure_from_kcs,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.generator import (
-    LessonGenerationArtifacts,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.textbook_support import (
-    normalize_candidate_kcs_for_support,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.validation.service import (
+from calm.lesson_plan.validation.service import (
     validate_session_plan,
 )
+
+import app.db.metadata  # noqa: F401
+from app.config import CONFIG
+from app.db.session import AsyncSessionLocal
+from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     build_session_context,
 )
@@ -137,6 +138,12 @@ def _ensure_lm_configured() -> None:
     if getattr(dspy.settings, "lm", None) is not None:
         return
     dspy.configure(lm=dspy.LM(model=os.getenv("DSPY_MODEL", "openrouter/openai/gpt-oss-120b")))
+
+
+def _generator(mode: str) -> LessonGenerationService:
+    """The backend's generator with ``mode`` as its final writer, on the model configured here."""
+    settings = CONFIG.lesson_plan.generation.model_copy(update={"final_writer_mode": mode})
+    return LessonGenerationService(lm=dspy.settings.lm, settings=settings)
 
 
 @dataclass
@@ -767,7 +774,7 @@ def _build_final_writer_scaffold(
 ) -> FinalWriterScaffold:
     session_payload = _session_payload(session_context)
     curriculum_payload = _curriculum_payload(session_context)
-    generator = LessonGenerationService(final_writer_mode="predict")
+    generator = _generator("predict")
     inputs = prepare_generation_inputs(
         session_context=session_payload,
         curriculum_context=curriculum_payload,
@@ -837,7 +844,7 @@ async def _run_end_to_end_mode(
     mode: str,
     evidence_strategy: str,
 ) -> tuple[ModeRunSummary, dict[str, Any] | None]:
-    generator = LessonGenerationService(final_writer_mode=mode)
+    generator = _generator(mode)
     started_at = perf_counter()
     try:
         result = await generator.generate(
@@ -890,7 +897,7 @@ async def _run_final_writer_only_mode(
     mode: str,
     scaffold: FinalWriterScaffold,
 ) -> tuple[ModeRunSummary, dict[str, Any] | None]:
-    generator = LessonGenerationService(final_writer_mode=mode)
+    generator = _generator(mode)
     draft_builder = generator.generation_program.draft_builder
 
     started_at = perf_counter()

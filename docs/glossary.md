@@ -151,7 +151,7 @@ Detail: [revision-note-generation.md](revision-note-generation.md), [architectur
 | **Request builder** | Turns the lesson plan, the policy and the learner state into the request the DSPy modules read. | `BaseReviewPackRequestBuilder`, `PersonalisedReviewPackRequestBuilder` |
 | **Validator** | The checks after generation, then repair. Structural checks: objective coverage, scope compliance, source references present and valid, objective preservation, checkable practice, explanation present, no added objectives. Prose checks by an LLM critic: content grounding, internal consistency, learner-facing register. | `ReviewPackStructuralValidator`, `SectionCritic`, `ValidationCheck` |
 | **Generation pipeline** | The dated version of the generation code that wrote a note. | `calm/revision_note/domain/pipeline.py` |
-| **GEPA** | A DSPy prompt optimiser. Its checkpoint drives the DSPy lesson-plan program. The content engine does not read it. It is separate from the C0–C4 ablation. | `lesson_plan/drafting/infrastructure/dspy/optimized/whole_lesson_gepa_nolinkage.json` |
+| **GEPA** | A DSPy prompt optimiser. Its checkpoint drives the DSPy lesson-plan program. The content engine does not read it. It is separate from the C0–C4 ablation. | `calm/lesson_plan/dspy/optimized/whole_lesson_gepa_nolinkage.json` (calm-core) |
 
 `Policy` has two senses:
 

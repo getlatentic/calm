@@ -23,6 +23,12 @@ from dataclasses import dataclass, field
 
 import dspy
 from calm.json_types import JsonObject
+from calm.lesson_plan.dspy.evidence_plan import (
+    summarize_evidence_bundle,
+)
+from calm.lesson_plan.dspy.textbook_support import (
+    select_textbook_records,
+)
 from calm.lesson_plan.generation_inputs import (
     PreparedGenerationInputs,
 )
@@ -33,13 +39,6 @@ from calm.lesson_plan.session_plan import (
     LessonPlanObjective,
     PlannerPlanStep,
     StepEvidencePlan,
-)
-
-from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.evidence_plan import (
-    summarize_evidence_bundle,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.textbook_support import (
-    select_textbook_records,
 )
 
 from .reasoning import REACT_MAX_ITERS, build_reasoning_module, normalize_reasoning

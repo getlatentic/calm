@@ -6,9 +6,9 @@ import copy
 from pathlib import Path
 
 import pytest
+from calm.lesson_plan.lesson_document import as_document, violations
+from calm.lesson_plan.plan_requirements import unmet
 
-from app.domains.artefacts.types.lesson_plan.domain.lesson_document import as_document, violations
-from app.domains.artefacts.types.lesson_plan.domain.plan_requirements import unmet
 from experiments.h1_condition_eval.lesson_document import load
 from experiments.h1_condition_eval.lesson_plan_projection import plan
 

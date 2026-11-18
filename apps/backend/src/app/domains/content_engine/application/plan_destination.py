@@ -10,16 +10,16 @@ from __future__ import annotations
 
 from calm.drafts.draft import Draft, DraftError
 from calm.json_types import JsonObject
-from calm.specification.parts import Unit
-from calm.specification.specification import ContentSpecification
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.artefacts.types.lesson_plan.domain.plan_sections import (
+from calm.lesson_plan.plan_sections import (
     AssembledPlan,
     ObjectiveSection,
     assemble_plan,
     issue_lines,
 )
+from calm.specification.parts import Unit
+from calm.specification.specification import ContentSpecification
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.domains.content_engine.application.planning_ports import Planning, PlanRefusedError
 
 

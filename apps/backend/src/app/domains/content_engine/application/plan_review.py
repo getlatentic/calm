@@ -6,10 +6,10 @@ import json
 
 from calm.drafts.draft import Draft
 from calm.drafts.lesson import LESSON_UNIT_ID
+from calm.lesson_plan.plan_sections import issue_lines
 from calm.text.rounding_text import wrong_roundings
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.types.lesson_plan.domain.plan_sections import issue_lines
 from app.domains.content_engine.application.plan_destination import assembled, session_of
 from app.domains.content_engine.application.planning_ports import Planning
 

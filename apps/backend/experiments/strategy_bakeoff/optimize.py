@@ -30,14 +30,14 @@ from pathlib import Path
 from statistics import mean
 
 import dspy
-
-import app.db.metadata  # noqa: F401  (register ORM models for standalone use)
-from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.assembly import (
+from calm.lesson_plan.generation.assembly import (
     SessionPlanAssembler,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.semantic_validation import (  # noqa: E501
+from calm.lesson_plan.generation.semantic_validation import (  # noqa: E501
     SemanticPlanValidator,
 )
+
+import app.db.metadata  # noqa: F401  (register ORM models for standalone use)
 from experiments.working_records import working_input
 
 from .backends import build_scored_service
@@ -104,7 +104,7 @@ def _gepa_metric(gold, pred, trace=None, pred_name=None, pred_trace=None):
 
 async def _build_examples(rows: list[dict]) -> list[dspy.Example]:
     """Build dspy.Examples (signature inputs + request for scoring) for subtopics."""
-    service = build_scored_service("monolithic", reasoning="cot")
+    service = build_scored_service("monolithic", lm=dspy.settings.lm, reasoning="cot")
     examples: list[dspy.Example] = []
     for row in rows:
         payloads = await _payloads_for(row["lesson_period_id"])

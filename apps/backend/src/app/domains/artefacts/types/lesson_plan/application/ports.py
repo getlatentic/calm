@@ -3,14 +3,13 @@ from __future__ import annotations
 from typing import Protocol
 
 from calm.json_types import JsonObject
-from calm.specification.specification import ArtefactSpec
-
-from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.types import (
+from calm.lesson_plan.generation.types import (
     GeneratedLessonPlan,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_service import (
+from calm.lesson_plan.validation.validator_service import (
     SessionPlanValidationResult,
 )
+from calm.specification.specification import ArtefactSpec
 
 
 class LessonPlanGeneratorPort(Protocol):
