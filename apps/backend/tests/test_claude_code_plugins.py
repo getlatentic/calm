@@ -8,8 +8,7 @@ from typing import Any
 
 import pytest
 from calm.plugins.reader import read_plugins
-
-from app.domains.content.plugins.shipped import SHIPPED_DIR
+from calm_materials import SHIPPED_DIR
 
 ROOT = Path(__file__).resolve().parents[3]
 MARKETPLACE = ROOT / ".claude-plugin/marketplace.json"

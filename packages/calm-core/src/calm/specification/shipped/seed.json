@@ -84,7 +84,7 @@
     },
     {
       "kind": "lesson_plan",
-      "revision": 7,
+      "revision": 8,
       "material": "the lesson plan for one lesson: the objectives it teaches and the steps that teach them",
       "audience": "the teacher who will teach this lesson to the class",
       "levels": [
@@ -478,6 +478,9 @@
           "tools": [],
           "checks": [
             "check_lesson_plan"
+          ],
+          "saves": [
+            "save_lesson_plan"
           ]
         }
       ]

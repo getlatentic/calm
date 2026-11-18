@@ -9,6 +9,7 @@ from calm.revision_note.manifest_adapter import (
     review_pack_manifest_to_sections,
 )
 from calm.revision_note.schemas import PostClassReviewPack
+from calm_materials import SHIPPED_DIR
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,7 +23,6 @@ from app.domains.content.domain.generators import GeneratorKind
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.wiring import build_content_service
-from app.domains.content.plugins.shipped import SHIPPED_DIR
 from app.domains.content_engine.infrastructure.engine import EngineIncompleteError, Request
 from app.domains.learners.models import LearnerProfile
 from tests.content_engine_support import PLAN, ScriptedWriter, engine_over

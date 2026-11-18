@@ -26,6 +26,7 @@ from app.domains.content_engine.application.comments import CommentDesk
 from app.domains.content_engine.application.draft_tools import DraftTools
 from app.domains.content_engine.application.draft_view import DraftView
 from app.domains.content_engine.application.drafting import DraftingService, LessonRef
+from app.domains.content_engine.application.save_tools import SaveTools
 from app.domains.content_engine.files import BUILDERS
 from app.domains.content_engine.mcp.caller import Caller, caller, permit, permit_planning
 from app.domains.content_engine.mcp.comment_tools import add_comment_tools
@@ -38,6 +39,7 @@ from app.domains.content_engine.mcp.discovery_tools import add_discovery_tools
 from app.domains.content_engine.mcp.draft_tools import add_draft_tools
 from app.domains.content_engine.mcp.file_tools import add_file_tools
 from app.domains.content_engine.mcp.refusals import Sessions, a_part, refusing
+from app.domains.content_engine.mcp.save_tools import add_save_tools
 from app.domains.content_engine.mcp.skill_resources import add_skill_resources
 from app.domains.content_engine.mcp.viewer import content_viewer
 from app.domains.content_engine.mcp.views import Payload, as_payload, content_json, type_json
@@ -79,12 +81,14 @@ def build_content_mcp(
     comments: CommentDesk | None = None,
     content_files: ContentFiles | None = None,
     tools: DraftTools | None = None,
+    saves: SaveTools | None = None,
 ) -> MCPServer:
     """The server, over services built per call so each call opens only what it uses.
 
     With ``comments``, a client can comment on content and read the conversation about it.
     With ``content_files``, a client can take content whose type has a file as that file.
     With ``tools``, a plugin can have its type's drafts checked and finished by the tools it lists.
+    With ``saves``, a plugin can name the tool that stores its finished drafts.
     """
     viewer = content_viewer(
         lambda content_id, ctx: _read_content(
@@ -106,6 +110,8 @@ def build_content_mcp(
     add_file_tools(server, content, sessions, BUILDERS)
     if tools is not None:
         add_draft_tools(server, tools, sessions)
+    if saves is not None:
+        add_save_tools(server, saves, sessions)
     return server
 
 

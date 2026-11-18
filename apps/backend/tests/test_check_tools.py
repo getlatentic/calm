@@ -106,14 +106,14 @@ async def test_a_spec_that_lists_no_check_has_no_faults() -> None:
 @pytest.mark.parametrize(
     ("record", "told"),
     [
-        ({"server": "lpcg", "url": "/mcp", "tools": ["x"]}, "checks, adds and files only"),
+        ({"server": "lpcg", "url": "/mcp", "tools": ["x"]}, "checks, adds, saves and files only"),
         (
             {"server": "lpcg", "url": "/mcp", "tools": [], "secret": "TOKEN"},
-            "checks, adds and files only",
+            "checks, adds, saves and files only",
         ),
         (
             {"server": "lpcg", "url": "/../mcp", "tools": [], "checks": ["c"]},
-            "checks, adds and files only",
+            "checks, adds, saves and files only",
         ),
         ({"server": "lpcg", "url": "/mcp", "tools": []}, "list each tool"),
         ({"server": "s", "url": "http://example.org/mcp", "checks": ["c"]}, "reached over https"),

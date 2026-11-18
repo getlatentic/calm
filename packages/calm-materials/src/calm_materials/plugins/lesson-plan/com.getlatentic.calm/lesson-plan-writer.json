@@ -390,5 +390,10 @@
     "lpcg": [
       "check_lesson_plan"
     ]
+  },
+  "saves": {
+    "lpcg": [
+      "save_lesson_plan"
+    ]
   }
 }
