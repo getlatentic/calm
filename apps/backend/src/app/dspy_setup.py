@@ -6,18 +6,18 @@ import logging
 
 import dspy
 from calm.generation_log import GenerationLogRecorder
-
-from app.config import CONFIG
-from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (
+from calm.lesson_plan.generation import (
     DspyStatusLogger,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.status import (
+from calm.lesson_plan.generation.status import (
     DspyStatusMessageProvider,
 )
+
+from app.config import CONFIG
 from app.domains.generation_log.infrastructure.event_sink import database_generation_log
 from app.infra.dspy_lm import build_dspy_lm
 
-_STATUS_LOGGER = "app.domains.artefacts.types.lesson_plan.drafting.application.runtime.status"
+_STATUS_LOGGER = "calm.lesson_plan.generation.status"
 
 
 def configure_dspy() -> None:

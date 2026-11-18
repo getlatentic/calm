@@ -11,6 +11,10 @@ from calm.json_types import JsonObject
 from calm.lesson_plan.normalizers import (
     normalize_session_plan_payload,
 )
+from calm.lesson_plan.plan_sections import (
+    carry_figures,
+    split_plan,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.application.errors import PlanValidationError
@@ -19,10 +23,6 @@ from app.domains.artefacts.types.lesson_plan.application.payload_builder import 
     SessionContextPayloadBuilder,
 )
 from app.domains.artefacts.types.lesson_plan.deps import lesson_plan_service
-from app.domains.artefacts.types.lesson_plan.domain.plan_sections import (
-    carry_figures,
-    split_plan,
-)
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     build_session_context,
     get_plan_row,

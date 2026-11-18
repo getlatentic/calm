@@ -18,13 +18,13 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from calm.json_types import JsonObject
+from calm.lesson_plan.objective_ids import performance_objective_id
 
 from app.domains.artefacts.types.lesson_plan.application.schemas import (
     CurriculumScope,
     SessionScope,
     ValidationScope,
 )
-from app.domains.artefacts.types.lesson_plan.domain.objective_ids import performance_objective_id
 from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
 
 

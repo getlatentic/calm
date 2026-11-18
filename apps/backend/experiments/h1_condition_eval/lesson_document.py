@@ -26,9 +26,8 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+from calm.lesson_plan.lesson_document import violations
 from lxml import etree
-
-from app.domains.artefacts.types.lesson_plan.domain.lesson_document import violations
 
 HERE = Path(__file__).parent
 

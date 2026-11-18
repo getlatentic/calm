@@ -12,6 +12,12 @@ from pathlib import Path
 
 import pytest
 from calm.json_types import JsonObject
+from calm.lesson_plan.plan_sections import (
+    ObjectiveSection,
+    assemble_plan,
+    carry_figures,
+    split_plan,
+)
 from calm.specification.shipped.seed import seed_specification
 from mcp import Client
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,12 +25,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import AsyncSessionLocal
 from app.domains.artefact_revision.application.chat_feed import ChatFeed
 from app.domains.artefacts.types.lesson_plan.application.manual_check import check_manual_plan
-from app.domains.artefacts.types.lesson_plan.domain.plan_sections import (
-    ObjectiveSection,
-    assemble_plan,
-    carry_figures,
-    split_plan,
-)
 from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.domain.types import Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue

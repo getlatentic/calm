@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from calm.lesson_plan.settings import LessonPlanSettings
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic_settings import (
     BaseSettings,
@@ -58,32 +59,19 @@ TEXTBOOK_IMAGES_DIR = BACKEND_DIR / "dataset/processed/textbook/images"
 
 
 class LessonPlanConfig(BaseModel):
-    """Lesson-plan generation tunables."""
+    """Lesson-plan generation: the core's settings, with this backend's working folders."""
 
     model_config = ConfigDict(frozen=True)
 
-    final_writer_mode: str = "chain_of_thought"
-    evidence_selection_strategy: str = "cached"
-    # Bounded in-loop self-correction (refine) attempts, shared by both layers.
-    max_refine_attempts: int = 3
-    # One markdown log per plan generation, for reading a generation back.
-    diagnostics_dir: Path = BACKEND_DIR / ".diagnostics" / "lesson-plans"
-    # Planning infrastructure precomputed per subtopic (docs/lesson-plan-infrastructure-cache.md).
-    infrastructure_cache_dir: Path = BACKEND_DIR / ".cache" / "lesson-plan-infrastructure"
-    # Observability toggles (were LESSON_PLAN_DSPY_STATUS / LESSON_PLAN_RLM_VERBOSE).
+    generation: LessonPlanSettings = Field(
+        default_factory=lambda: LessonPlanSettings(
+            diagnostics_dir=BACKEND_DIR / ".diagnostics" / "lesson-plans",
+            # docs/lesson-plan-infrastructure-cache.md
+            infrastructure_cache_dir=BACKEND_DIR / ".cache" / "lesson-plan-infrastructure",
+        )
+    )
     dspy_status_logging: bool = True
     rlm_verbose: bool = True
-    # No-linkage (monolithic) layer: load the GEPA-optimized program instead of
-    # the default un-optimized one. Enabled after manual review on the no-linkage
-    # JSS1-maths stratum (n=3): the *cleaned* GEPA artifact is 3/3 clean (vs 2/3
-    # baseline) and adds worked-examples + gradual release on 3/3 (vs 1/3) at
-    # comparable cost. The raw GEPA artifact's grounded "worksheet" hallucination
-    # was removed first (see whole_lesson_gepa_nolinkage.json). Expert eval is the
-    # final arbiter; flip back to False to compare against baseline.
-    use_optimized_program: bool = True
-    # None -> the no-linkage-safe artifact bundled next to the monolithic module
-    # (infrastructure/dspy/optimized/whole_lesson_gepa_nolinkage.json).
-    optimized_program_path: str | None = None
 
 
 class ResearchDefaultsConfig(BaseModel):

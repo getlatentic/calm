@@ -7,15 +7,15 @@ import json
 import os
 from pathlib import Path
 
+from calm.lesson_plan.validation.service import (
+    validate_session_plan,
+)
 from dotenv import load_dotenv
 from sqlalchemy import text
 
 from app.db.session import AsyncSessionLocal
-from app.domains.artefacts.types.lesson_plan.drafting.deps import (
+from app.domains.artefacts.types.lesson_plan.infrastructure.generator import (
     get_lesson_generation_service,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.validation.service import (
-    validate_session_plan,
 )
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     build_session_context,

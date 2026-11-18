@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+from calm.lesson_plan.objective_ids import performance_objective_id
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.types.lesson_plan.domain.objective_ids import performance_objective_id
 from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
 from app.domains.curriculum.models.curriculum import CurriculumPerformanceObjective
 

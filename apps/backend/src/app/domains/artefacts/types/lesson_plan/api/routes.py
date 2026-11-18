@@ -42,7 +42,7 @@ from app.domains.artefacts.types.lesson_plan.deps import (
     get_content_specifications,
     lesson_plan_service,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.deps import (
+from app.domains.artefacts.types.lesson_plan.infrastructure.generator import (
     get_lesson_generation_service,
     get_session_plan_validator,
 )
@@ -59,10 +59,10 @@ from app.shared.auth import ROLE_TEACHER, Actor
 from app.shared.authz import requires
 
 if TYPE_CHECKING:
-    from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (
+    from calm.lesson_plan.generation import (
         LessonGenerationService,
     )
-    from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_service import (
+    from calm.lesson_plan.validation.validator_service import (
         SessionPlanValidatorService,
     )
 

@@ -228,7 +228,9 @@ def _build_services(
     for backend in backends:
         for reasoning in reasonings:
             try:
-                services[(backend, reasoning)] = build_scored_service(backend, reasoning=reasoning)
+                services[(backend, reasoning)] = build_scored_service(
+                    backend, lm=dspy.settings.lm, reasoning=reasoning
+                )
             except (NotImplementedError, ValueError) as exc:
                 # e.g. staged+rlm / staged+react are out of scope; record, don't crash.
                 skipped.append({"backend": backend, "reasoning": reasoning, "reason": str(exc)})

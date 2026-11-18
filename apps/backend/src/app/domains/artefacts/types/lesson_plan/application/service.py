@@ -7,9 +7,14 @@ from typing import Protocol
 
 from calm.generation_log import log_context
 from calm.json_types import JsonObject
+from calm.lesson_plan.generation import (
+    GeneratedLessonPlan,
+)
+from calm.lesson_plan.lesson_document import as_document, violations
 from calm.lesson_plan.normalizers import (
     normalize_session_plan_payload,
 )
+from calm.lesson_plan.plan_requirements import unmet
 from calm.lesson_plan.session_plan import (
     READING_A_STORED_PLAN,
     SessionPlan,
@@ -49,11 +54,6 @@ from app.domains.artefacts.types.lesson_plan.application.plan_reuse import (
 from app.domains.artefacts.types.lesson_plan.application.ports import (
     LessonPlanGeneratorPort,
     SessionPlanValidatorPort,
-)
-from app.domains.artefacts.types.lesson_plan.domain.lesson_document import as_document, violations
-from app.domains.artefacts.types.lesson_plan.domain.plan_requirements import unmet
-from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (
-    GeneratedLessonPlan,
 )
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     approve_plan_version,
