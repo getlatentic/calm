@@ -9,14 +9,13 @@ rest of a block inside out.
 from __future__ import annotations
 
 import pytest
-
-from app.shared.llm_markup import (
+from calm.text.llm_markup import (
     close_unclosed_math,
     count_bare_math,
     delimit_bare_math,
     reader_ready,
 )
-from app.shared.llm_text import decode_llm_json_escapes, strip_json_residue
+from calm.text.llm_text import decode_llm_json_escapes, strip_json_residue
 
 
 class TestBareCommandsInProse:

@@ -15,8 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import dspy
-
-from app.shared.json_types import JsonObject
+from calm.json_types import JsonObject
 
 from ....domain.generation_inputs import PreparedGenerationInputs
 from ....schemas.session_plan import (

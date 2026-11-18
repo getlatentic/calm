@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from calm.json_types import JsonObject
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.errors import ArtefactRevisionError
@@ -21,7 +22,6 @@ from app.domains.assessments.application.service import (
     AssessmentApplicationService,
 )
 from app.domains.content.application.errors import ContentError
-from app.shared.json_types import JsonObject
 
 
 class LifecycleApprover:

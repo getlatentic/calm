@@ -11,9 +11,10 @@ from __future__ import annotations
 import re
 from datetime import datetime
 
+from calm.json_types import JsonObject
+from calm.specification.types import ArtefactScope, ArtefactType
 from pydantic import TypeAdapter
 
-from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
     ContentBlock,
     ExplanationBlock,
@@ -33,7 +34,6 @@ from app.domains.artefacts.types.post_class_review_pack.schemas import (
     PostClassReviewPack,
     ReviewPackStep,
 )
-from app.shared.json_types import JsonObject
 
 
 def review_pack_manifest_to_sections(pack: PostClassReviewPack) -> list[ReviewPackSection]:

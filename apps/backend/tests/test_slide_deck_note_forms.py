@@ -2,19 +2,20 @@
 
 from __future__ import annotations
 
-from app.domains.content_engine.rules.slide_deck.coverage import (
+from calm.rules.slide_deck.coverage import (
     uncovered_examples,
     unreadable_examples,
 )
-from app.domains.content_engine.rules.slide_deck.note_examples import (
+from calm.rules.slide_deck.note_examples import (
     has_unreadable_examples,
     worked_examples,
     worked_text,
 )
-from app.domains.content_engine.rules.slide_deck.working import (
+from calm.rules.slide_deck.working import (
     crowded_slides,
     missing_working,
 )
+
 from tests.slide_deck_support import deck, slide
 
 #: A note in the form notes were first written in, as the lesson note of "Fractions - 1" has it.

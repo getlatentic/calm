@@ -8,9 +8,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from calm.json_types import JsonObject
+
 from app.config import CONFIG
 from app.shared.experiment_enums import Hypothesis
-from app.shared.json_types import JsonObject
 
 # Shown beside the rubric on every rating surface — the LLM packet, the worksheet,
 # the platform drawer — and recorded in each judge pass's header. The reference

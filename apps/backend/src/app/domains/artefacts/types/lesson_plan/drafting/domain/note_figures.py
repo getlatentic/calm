@@ -16,7 +16,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from app.shared.tikz_figures import FIGURE
+from calm.text.tikz_figures import FIGURE
 
 # The note's own caption line: "**fig-01.** Line AB, with a point P marked above it."
 # It runs from the label to the blank line before the drawing.

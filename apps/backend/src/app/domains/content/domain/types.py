@@ -6,8 +6,8 @@ import re
 from dataclasses import dataclass
 from enum import Enum
 
-from app.domains.artefacts.core.domain.specification import ContentSpecification
-from app.domains.artefacts.core.domain.types import ArtefactScope
+from calm.specification.specification import ContentSpecification
+from calm.specification.types import ArtefactScope
 
 _SLUG = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
 

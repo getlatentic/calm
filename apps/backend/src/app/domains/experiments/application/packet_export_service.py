@@ -22,6 +22,8 @@ from __future__ import annotations
 
 import uuid
 
+from calm.learners.state import misconception_codes_for_snapshot
+
 from app.domains.evaluation.infrastructure.models import EvaluationPacket
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.packet_export_store import PacketExportStore
@@ -35,7 +37,6 @@ from app.domains.experiments.review_pack_study.conditions.profiles import (
     h1_main_condition_codes,
     profile_for,
 )
-from app.domains.learner_state.domain.models import misconception_codes_for_snapshot
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.time import utc_now
 

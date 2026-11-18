@@ -8,13 +8,13 @@ import json
 from pathlib import Path
 
 import pytest
-
-from app.domains.artefacts.core.domain.registry import ContentRegistry
-from app.domains.artefacts.core.domain.specification import (
+from calm.specification.registry import ContentRegistry
+from calm.specification.specification import (
     ContentSpecification,
     specification_ref,
 )
-from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
+from calm.specification.types import ArtefactScope, ArtefactType
+
 from app.domains.artefacts.specifications.seed import seed_specification, seed_specifications
 from app.domains.artefacts.types.post_class_review_pack.application.request.artefact import (
     revision_pack_spec,

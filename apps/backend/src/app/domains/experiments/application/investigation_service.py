@@ -12,6 +12,7 @@ import uuid
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Protocol
 
+from calm.json_types import JsonObject
 from pydantic import BaseModel
 
 from app.domains.experiments.application.errors import ExperimentApplicationError
@@ -20,7 +21,6 @@ from app.domains.experiments.domain.study_release import STUDY_INVESTIGATION_ID
 from app.domains.experiments.domain.types import ExperimentLifecycleStatus, InvestigationStatus
 from app.domains.experiments.infrastructure.models import Experiment, Investigation
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
 if TYPE_CHECKING:

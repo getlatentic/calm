@@ -11,11 +11,12 @@ from __future__ import annotations
 import re
 from typing import cast
 
+from calm.json_types import JsonObject
+
 from app.domains.artefacts.types.lesson_plan.drafting.domain.normalizers import (
     GroundedImage,
     build_grounded_figure_blocks,
 )
-from app.shared.json_types import JsonObject
 
 from .validators import _ENV_ALT, block_list
 

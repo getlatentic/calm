@@ -18,6 +18,9 @@ import asyncio
 import json
 from pathlib import Path
 
+from calm.learners.building import LearnerStateService
+from calm.learners.state import AnswerEvidence, LearnerState
+from calm.lesson_plan.session_plan_view import SessionPlanView
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -37,10 +40,7 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentExecution,
     ExperimentFocalCase,
 )
-from app.domains.learner_state.application.service import LearnerStateService
-from app.domains.learner_state.domain.models import AnswerEvidence, LearnerState
 from app.domains.learners.models import LearnerProfile
-from app.shared.session_plan_view import SessionPlanView
 
 EVAL_SET_PATH = Path(__file__).parent / "eval_set.json"
 

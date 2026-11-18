@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 
-from app.shared.json_types import JsonObject
+from calm.json_types import JsonObject
 
 _ARRAY = re.compile(r"\\begin\{array\}.*?\\end\{array\}", re.DOTALL)
 _IMAGE_MD = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")

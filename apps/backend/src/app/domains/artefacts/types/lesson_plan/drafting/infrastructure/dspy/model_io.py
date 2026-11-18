@@ -11,9 +11,8 @@ import json
 from collections.abc import Mapping
 from typing import TypeVar, cast
 
+from calm.json_types import JsonObject
 from pydantic import BaseModel
-
-from app.shared.json_types import JsonObject
 
 ModelT = TypeVar("ModelT", bound=BaseModel)
 

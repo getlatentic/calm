@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from typing import cast
 
 import pytest
+from calm.json_types import JsonObject
 
 from app.domains.artefacts.types.lesson_plan.drafting.application.precompute import KCPlanningResult
 from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (
@@ -40,7 +41,6 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
     VisualBlock,
     WorkedExampleBlock,
 )
-from app.shared.json_types import JsonObject
 
 
 def _json_object(value: object) -> JsonObject:

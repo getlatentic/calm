@@ -10,9 +10,8 @@ from __future__ import annotations
 import re
 from typing import Literal
 
+from calm.text.llm_markup import reader_ready
 from pydantic import BaseModel, ConfigDict, Field
-
-from app.shared.llm_markup import reader_ready
 
 #: Where a lesson note came from: written by the teacher, carried by a study's record, drafted by
 #: the app, or copied from the note of another plan. Only an approved note is ever read as the

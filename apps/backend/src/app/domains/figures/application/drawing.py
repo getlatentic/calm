@@ -11,11 +11,11 @@ import asyncio
 from collections.abc import Callable
 
 from anyio import to_thread
+from calm.text.tikz_svg import tikz_available, tikz_to_svg
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.figures.infrastructure.models import Figure, FigureState
-from app.shared.tikz_svg import tikz_available, tikz_to_svg
 from app.shared.time import utc_now
 
 _DRAWING_AT_ONCE = asyncio.Semaphore(2)

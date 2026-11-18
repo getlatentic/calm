@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
+from calm.json_types import JsonObject
+
 from app.domains.evaluation.application.study_results import LessonResults, StudyResults
 from app.domains.experiments.application.authorization import (
     ExperimentAccessReader,
@@ -18,7 +20,6 @@ from app.domains.experiments.application.authorization import (
 )
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.shared.auth import Actor
-from app.shared.json_types import JsonObject
 
 
 @dataclass(frozen=True)

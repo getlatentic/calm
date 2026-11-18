@@ -3,16 +3,16 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Sequence
 
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.artefacts.core.application.ports import Approval
-from app.domains.artefacts.core.domain.made_from import made_from_of
-from app.domains.artefacts.core.domain.types import (
+from calm.specification.made_from import made_from_of
+from calm.specification.types import (
     ArtefactReviewStatus,
     ArtefactScope,
     ArtefactType,
 )
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.artefacts.core.application.ports import Approval
 from app.domains.artefacts.core.infrastructure.models import (
     Artefact,
     ArtefactPlan,

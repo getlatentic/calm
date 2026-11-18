@@ -184,10 +184,11 @@ def test_her_own_questions_win_where_a_step_has_both() -> None:
     — "solve some questions independently" against four listed questions — so appending
     it would send a contentless task and say nothing the block has not.
     """
+    from calm.lesson_plan.session_plan_view import SessionPlanStepView
+
     from app.domains.artefacts.types.post_class_review_pack.application.request.units import (
         SectionGenerationUnitProjector,
     )
-    from app.shared.session_plan_view import SessionPlanStepView
 
     step = SessionPlanStepView(
         step_id="step-x",

@@ -5,6 +5,8 @@ import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
+from calm.json_types import JsonObject
+
 from app.domains.experiments.application.execution_lifecycle import (
     claim_execution,
     finalize_execution,
@@ -37,7 +39,6 @@ from app.domains.experiments.review_pack_study.wiring import (
     build_h1_experiment,
     build_h2_experiment,
 )
-from app.shared.json_types import JsonObject
 
 logger = logging.getLogger(__name__)
 

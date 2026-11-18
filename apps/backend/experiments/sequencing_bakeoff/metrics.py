@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from app.shared.json_types import JsonObject
+from calm.json_types import JsonObject
+
 from experiments.content_repair.validators import block_list, validate_step
 
 

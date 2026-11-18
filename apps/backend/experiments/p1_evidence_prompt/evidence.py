@@ -9,16 +9,16 @@ production ``SurveyScale`` validator applies to bucket-era submissions
 
 from __future__ import annotations
 
+from calm.learners.state import (
+    LearnerState,
+    ObjectiveLearnerState,
+    humanise_misconception_code,
+)
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.assessments.models.student_item_response import StudentItemResponse
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
-from app.domains.learner_state.domain.models import (
-    LearnerState,
-    ObjectiveLearnerState,
-    humanise_misconception_code,
-)
 from experiments.p1_evidence_prompt.requests_v2 import (
     AnswerEvidenceItem,
     ObjectiveLearnerEvidence,

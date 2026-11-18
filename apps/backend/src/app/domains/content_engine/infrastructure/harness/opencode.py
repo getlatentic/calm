@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
+from calm.json_types import JsonObject, JsonValue
 from mcp import Client
 
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
@@ -49,7 +50,6 @@ from app.domains.content_engine.infrastructure.harness.workspace import (
 )
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError
 from app.domains.generation_log.application.recorder import Generation, GenerationLog, current_tags
-from app.shared.json_types import JsonObject, JsonValue
 
 
 def _entries(value: JsonValue | None) -> list[JsonObject]:

@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from calm.json_types import JsonObject
+
 from app.domains.artefacts.types.lesson_plan.drafting.validation.service import (
     validate_session_plan,
     validate_session_plan_context,
@@ -10,7 +12,6 @@ from app.domains.artefacts.types.lesson_plan.drafting.validation.types import (
     ContextMismatch,
     ValidationIssue,
 )
-from app.shared.json_types import JsonObject
 
 
 @dataclass(frozen=True)

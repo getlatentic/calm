@@ -5,9 +5,9 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+from calm.json_types import JsonObject
 from mcp import Client
 
-from app.shared.json_types import JsonObject
 from tests.content_engine_support import part
 
 

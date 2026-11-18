@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import pytest
+from calm.drafts.lesson import LessonUnit
+from calm.specification.parts import Unit
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.parts import Unit
 from app.domains.content_engine.application.plan_outline import outline_of
-from app.domains.content_engine.domain.lesson import LessonUnit
 from app.domains.content_engine.infrastructure.models import ContentDraftRecord
 from app.domains.content_engine.infrastructure.plan_progress import drafting_outline
 

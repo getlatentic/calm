@@ -13,9 +13,9 @@ import logging
 from typing import Literal
 
 import dspy
+from calm.specification.specification import ArtefactSpec
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.domains.artefacts.core.domain.specification import ArtefactSpec
 from app.infra.dspy_lm import build_dspy_lm
 
 

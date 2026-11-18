@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 import pytest
+from calm.lesson_plan.session_plan_view import SessionPlanView
 
 from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
     BaseReviewPackRequestBuilder,
@@ -26,7 +27,6 @@ from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from app.domains.expert_content.application.excerpt_resolver import reference_record_id
 from app.shared.experiment_enums import Hypothesis
-from app.shared.session_plan_view import SessionPlanView
 
 _CITATION = "Chapter 2: Highest common factor and lowest common multiple (ch02-b029)"
 

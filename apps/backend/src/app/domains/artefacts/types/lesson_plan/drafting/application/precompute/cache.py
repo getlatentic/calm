@@ -56,6 +56,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import cast
 
+from calm.json_types import JsonObject
+
 from app.config import CONFIG
 from app.domains.artefacts.types.lesson_plan.drafting.application.precompute.types import (
     CacheMetadata,
@@ -75,7 +77,6 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
     LessonPlanObjective,
     StepEvidencePlan,
 )
-from app.shared.json_types import JsonObject
 
 INFRASTRUCTURE_VERSION = "v2"
 

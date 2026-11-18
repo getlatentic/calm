@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from calm.json_types import JsonObject
 from sqlalchemy.exc import IntegrityError
 
 from app.domains.evaluation.application.errors import EvaluationApplicationError
@@ -23,7 +24,6 @@ from app.domains.evaluation.application.result_schemas import RatingImportResult
 from app.domains.evaluation.domain.records import RaterIdentity
 from app.domains.evaluation.infrastructure.models import EvaluationRating
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
 

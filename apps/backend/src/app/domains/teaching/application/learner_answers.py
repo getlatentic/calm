@@ -5,12 +5,12 @@ from __future__ import annotations
 import uuid
 from typing import Literal
 
+from calm.json_objects import is_json_object
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.teaching.application.sequence_service import TeachingSequenceApplicationError
 from app.domains.teaching.infrastructure.study_results_repository import StudyResultsRepository
 from app.domains.teaching.schemas import LearnerAnswerResponse, LearnerAnswersResponse
-from app.shared.json_objects import is_json_object
 
 Source = Literal["answers", "marked_work", "missed_only", "none"]
 

@@ -10,6 +10,8 @@ import re
 import uuid
 from typing import Protocol
 
+from calm.json_types import JsonObject
+
 from app.config import CONFIG
 from app.domains.evaluation.application.assignment_scope import AssignmentScope
 from app.domains.evaluation.application.audit_ports import AuditPresentationData
@@ -32,7 +34,6 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationAuditRating,
 )
 from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
-from app.shared.json_types import JsonObject
 from app.shared.time import as_utc
 
 

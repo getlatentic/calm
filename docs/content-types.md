@@ -304,7 +304,7 @@ A lesson plan version records its generator in `run_metadata.generator`, and a p
 | Part | Path |
 | --- | --- |
 | Types, specs and generators | `apps/backend/src/app/domains/content/` (`domain/generators.py`, `infrastructure/generator_store.py`) |
-| The part schema | `apps/backend/src/app/domains/artefacts/core/domain/parts.py`, `part_fields.py`, `part_check.py` |
+| The part schema | `packages/calm-core/src/calm/specification/parts.py`, `part_fields.py`, `part_check.py` |
 | Drafts and the engine | `apps/backend/src/app/domains/content_engine/` |
 | The MCP server | `apps/backend/src/app/domains/content_engine/mcp/server.py` |
 | Where a finished draft is saved | `apps/backend/src/app/domains/content_engine/application/content_destination.py`, `plan_destination.py` |

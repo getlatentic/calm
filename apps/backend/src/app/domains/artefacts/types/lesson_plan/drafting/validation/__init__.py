@@ -1,3 +1,5 @@
+from calm.json_types import JsonObject
+
 from app.domains.artefacts.types.lesson_plan.drafting.validation.service import (
     validate_session_plan,
     validate_session_plan_context,
@@ -10,7 +12,6 @@ from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_servi
     SessionPlanValidationResult,
     SessionPlanValidatorService,
 )
-from app.shared.json_types import JsonObject
 
 __all__ = [
     "ContextMismatch",

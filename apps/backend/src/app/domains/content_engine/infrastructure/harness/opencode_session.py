@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import httpx
+from calm.json_types import JsonObject
 
 from app.domains.content_engine.infrastructure.harness.opencode_feed import Feed
 from app.domains.content_engine.infrastructure.harness.opencode_home import (
@@ -23,7 +24,6 @@ from app.domains.content_engine.infrastructure.harness.opencode_home import (
 )
 from app.domains.content_engine.infrastructure.tap import current_tap
 from app.infra.llm_models import recorded
-from app.shared.json_types import JsonObject
 
 _LOG = logging.getLogger(__name__)
 

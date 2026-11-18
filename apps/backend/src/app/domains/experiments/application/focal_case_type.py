@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from calm.learners.state import LearnerState
+
 from app.domains.experiments.domain import FocalCaseType
-from app.domains.learner_state.domain.models import LearnerState
 
 # A focal case carries one summary label for grouping and the rater/report surfaces;
 # the per-objective bands in the learner-state snapshot are what actually drive P1.

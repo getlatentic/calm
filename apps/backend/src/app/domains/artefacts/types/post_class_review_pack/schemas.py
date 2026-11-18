@@ -3,12 +3,12 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
+from calm.json_types import JsonObject
+from calm.learners.state import ObjectiveLearnerState
+from calm.specification.types import ArtefactScope, ArtefactType
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import ContentBlock
-from app.domains.learner_state.domain.models import ObjectiveLearnerState
-from app.shared.json_types import JsonObject
 
 ReviewPackBlock = ContentBlock
 

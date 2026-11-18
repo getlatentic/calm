@@ -6,11 +6,11 @@ import json
 from functools import cache
 from pathlib import Path
 
-from app.domains.artefacts.core.domain.part_fields import PartField
-from app.domains.artefacts.core.domain.parts import Unit
-from app.domains.artefacts.core.domain.specification import ContentSpecification
-from app.domains.artefacts.core.domain.types import ArtefactScope
-from app.shared.json_types import JsonValue
+from calm.json_types import JsonValue
+from calm.specification.part_fields import PartField
+from calm.specification.parts import Unit
+from calm.specification.specification import ContentSpecification
+from calm.specification.types import ArtefactScope
 
 #: Types that accept a plugin's generator. A type is added here with the destination that
 #: stores what a generator writes and the test that holds a generator to it.

@@ -4,8 +4,7 @@ from dataclasses import dataclass
 from typing import TypedDict
 
 import dspy
-
-from app.shared.json_types import JsonObject
+from calm.json_types import JsonObject
 
 from ....schemas.session_plan import AssessmentItem, CandidateKC
 from ..signatures.assessment_design import DesignAssessmentSignature

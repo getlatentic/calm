@@ -15,11 +15,11 @@ from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime
 
+from calm.json_types import JsonObject
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.models.revision import ChatEvent, RevisionThread
-from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
 Sessions = Callable[[], AbstractAsyncContextManager[AsyncSession]]

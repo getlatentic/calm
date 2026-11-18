@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from calm.json_types import JsonObject
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ResourceError
@@ -12,7 +13,6 @@ from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content_engine.mcp.caller import caller, permit
 from app.domains.content_engine.mcp.refusals import Sessions, refusing
 from app.domains.content_engine.mcp.views import Payload, as_payload
-from app.shared.json_types import JsonObject
 
 
 def add_skill_resources(

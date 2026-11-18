@@ -4,10 +4,10 @@ import uuid
 from datetime import date
 from typing import Literal
 
+from calm.json_types import JsonObject
+from calm.learners.state import ObjectiveBand
 from pydantic import BaseModel, Field
 
-from app.domains.learner_state.domain.models import ObjectiveBand
-from app.shared.json_types import JsonObject
 from app.shared.schema_base import StrictRequest, UtcDatetime
 
 

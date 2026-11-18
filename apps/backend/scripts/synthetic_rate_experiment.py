@@ -16,6 +16,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from calm.json_types import JsonObject  # noqa: E402
+
 import app.db.metadata  # noqa: E402,F401  (load ORM models in order — dodges the import cycle)
 from app.db.session import AsyncSessionLocal
 from app.domains.evaluation.application.synthetic_rater import (  # noqa: E402
@@ -25,7 +27,6 @@ from app.domains.evaluation.application.synthetic_rater import (  # noqa: E402
 from app.domains.evaluation.infrastructure.sqlalchemy_evaluation_store import (  # noqa: E402
     SqlAlchemyEvaluationStore,
 )
-from app.shared.json_types import JsonObject  # noqa: E402
 
 
 def _personas(result: JsonObject) -> list[str]:

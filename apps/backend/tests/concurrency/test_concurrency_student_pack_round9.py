@@ -15,12 +15,12 @@ Independent committing sessions per "process" (see this package's conftest).
 from __future__ import annotations
 
 import pytest
+from calm.specification.types import ArtefactReviewStatus
 from sqlalchemy import text
 
 from app.domains.artefacts.core.application.service import (
     ArtefactApplicationError,
 )
-from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.domains.artefacts.core.infrastructure.wiring import (

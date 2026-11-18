@@ -7,7 +7,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from app.domains.artefacts.core.domain.specification import ContentSpecification
+from calm.specification.specification import ContentSpecification
+
 from app.domains.content.plugins.manifest import NAMESPACE
 from app.domains.content.plugins.plugin import Plugin
 from app.domains.content.plugins.problems import Problem

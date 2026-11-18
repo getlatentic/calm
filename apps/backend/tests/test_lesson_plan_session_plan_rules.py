@@ -8,12 +8,13 @@ persisting more than the allowed number of objectives.
 
 from __future__ import annotations
 
+from calm.json_types import JsonObject
+
 from app.domains.artefacts.types.lesson_plan.drafting.validation.session_plan_rules import (
     MAX_LESSON_OBJECTIVES,
     validate_lesson_objective_step_alignment,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.validation.types import ValidationIssue
-from app.shared.json_types import JsonObject
 
 
 def _plan_with_objectives(count: int) -> JsonObject:

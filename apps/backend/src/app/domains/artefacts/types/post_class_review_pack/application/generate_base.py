@@ -2,7 +2,9 @@
 
 import asyncio
 
-from app.domains.artefacts.core.domain.specification import ContentSpecification
+from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.specification.specification import ContentSpecification
+
 from app.domains.artefacts.types.post_class_review_pack.application.prompt_provenance import (  # noqa: E501
     capture_prompt_provenance,
 )
@@ -27,7 +29,6 @@ from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_
 from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
     ReviewPackGenerationPolicy,
 )
-from app.shared.session_plan_view import SessionPlanView
 
 
 class GenerateBaseReviewPack:

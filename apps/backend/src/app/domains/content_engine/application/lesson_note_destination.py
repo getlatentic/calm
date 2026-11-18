@@ -2,21 +2,21 @@
 
 from __future__ import annotations
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.artefacts.core.domain.part_markdown import part_as_markdown
-from app.domains.artefacts.core.domain.parts import PartSchema
-from app.domains.artefacts.core.domain.specification import (
+from calm.drafts.draft import Draft, DraftError
+from calm.json_types import JsonObject
+from calm.specification.part_markdown import part_as_markdown
+from calm.specification.parts import PartSchema
+from calm.specification.specification import (
     ContentSpecification,
     specification_ref,
 )
+from calm.text.llm_markup import reader_ready
+from calm.text.note_text import without_record_ids
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.domains.artefacts.lesson_note.application.store import LessonNotes
 from app.domains.artefacts.lesson_note.domain.note import LessonNote, NoteSection
 from app.domains.content_engine.application.held_checks import held_checks_record
-from app.domains.content_engine.domain.draft import Draft, DraftError
-from app.shared.json_types import JsonObject
-from app.shared.llm_markup import reader_ready
-from app.shared.note_text import without_record_ids
 
 HELD_CHECKS = (
     "note_substance",

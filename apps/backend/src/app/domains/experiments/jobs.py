@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from calm.json_types import JsonObject
+
 from app.db.session import AsyncSessionLocal
 from app.domains.content.infrastructure.wiring import build_plan_generator
 from app.domains.experiments.application.errors import ExperimentApplicationError
@@ -10,7 +12,6 @@ from app.domains.experiments.infrastructure.repository import ExperimentReposito
 from app.domains.experiments.infrastructure.sqlalchemy_experiment_store import (
     SqlAlchemyExperimentStore,
 )
-from app.shared.json_types import JsonObject
 
 
 async def draft_experiment_plan(experiment_id: str) -> JsonObject:

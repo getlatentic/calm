@@ -25,6 +25,7 @@ from io import BytesIO
 from typing import cast
 from xml.sax.saxutils import escape
 
+from calm.json_types import JsonObject
 from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -55,7 +56,6 @@ from app.domains.evaluation.application.pdf_fonts import (
     FONT_REGULAR,
     ensure_fonts_registered,
 )
-from app.shared.json_types import JsonObject
 
 _CRITERIA = (
     ("Source relevance", "Cited source is about the same concept/objective as the excerpt."),

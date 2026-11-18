@@ -5,9 +5,10 @@ from __future__ import annotations
 import asyncio
 
 import dspy
+from calm.lesson_plan.session_plan_view import LessonPlanObjectiveView
+from calm.specification.specification import ArtefactSpec
+from calm.specification.types import ArtefactScope, ArtefactType
 
-from app.domains.artefacts.core.domain.specification import ArtefactSpec
-from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 from app.domains.artefacts.specifications.seed import seed_specification
 from app.domains.assessments.application.diagnostic_generator import (
     DiagnosticMCQItem,
@@ -17,7 +18,6 @@ from app.domains.assessments.application.diagnostic_service import (
     ClassTestLesson,
     DiagnosticGenerationService,
 )
-from app.shared.session_plan_view import LessonPlanObjectiveView
 
 
 class _RecordingGenerator:

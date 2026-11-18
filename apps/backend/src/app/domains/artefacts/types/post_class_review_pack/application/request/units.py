@@ -1,13 +1,14 @@
 """Project lesson objectives or steps into condition-specific generation units."""
 
-from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import ExpertSources
-from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
-    ReviewPackGenerationPolicy,
-)
-from app.shared.session_plan_view import (
+from calm.lesson_plan.session_plan_view import (
     LessonPlanObjectiveView,
     SessionPlanStepView,
     SessionPlanView,
+)
+
+from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import ExpertSources
+from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
+    ReviewPackGenerationPolicy,
 )
 
 from .evidence import SourceEvidenceProjector

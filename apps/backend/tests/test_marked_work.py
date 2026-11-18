@@ -7,12 +7,12 @@ The marks are the study's own for Week 9, simplification of algebraic expression
 from __future__ import annotations
 
 import pytest
+from calm.json_types import JsonObject
+from calm.learners.building import LearnerStateService
 from pydantic import ValidationError
 
 from app.domains.assessments.application.marked_work import marked_work_results
 from app.domains.assessments.onbehalf_schemas import MarkedWork, OnBehalfResponseRequest
-from app.domains.learner_state.application.service import LearnerStateService
-from app.shared.json_types import JsonObject
 
 OBJECTIVE = "lo-t2w09-01"
 

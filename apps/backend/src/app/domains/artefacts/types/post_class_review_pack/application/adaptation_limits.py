@@ -11,13 +11,14 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from calm.json_types import JsonObject
+
 from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     ObjectiveLearnerState,
 )
 from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
     ReviewPackSection,
 )
-from app.shared.json_types import JsonObject
 
 #: The fields of a learner's part that each dimension of adaptation covers.
 _FIELDS = {

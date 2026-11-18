@@ -14,9 +14,9 @@ from functools import cache
 from typing import Literal
 
 import dspy
+from calm.specification.specification import ArtefactSpec
 from pydantic.fields import FieldInfo
 
-from app.domains.artefacts.core.domain.specification import ArtefactSpec
 from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     GenerationPolicyContext,
 )

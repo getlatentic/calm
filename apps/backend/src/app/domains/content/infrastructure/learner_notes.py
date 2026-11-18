@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from sqlalchemy import update
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.artefacts.core.domain.types import (
+from calm.specification.types import (
     ArtefactReviewStatus,
     ArtefactScope,
     ArtefactType,
 )
+from sqlalchemy import update
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.shared.time import utc_now
 

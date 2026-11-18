@@ -6,16 +6,16 @@ from collections.abc import AsyncIterator
 
 import pytest
 import pytest_asyncio
+from calm.specification.types import ArtefactReviewStatus
+from calm.text.tikz_figures import drawings_in, figure_id
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import delete, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
-from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.figures.application.drawing import figure_svg
 from app.domains.figures.infrastructure.models import Figure, FigureState
-from app.shared.tikz_figures import drawings_in, figure_id
 from migrations.data.figure_registry import register_stored_drawings
 
 #: Shared with the browser's test (apps/frontend/src/shared/utils/figures.test.ts): both must

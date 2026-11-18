@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from calm.lesson_plan.session_plan_view import SessionPlanView
+
 from app.config import BACKEND_DIR
 from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
     BaseReviewPackRequestBuilder,
@@ -15,7 +17,6 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.sour
 )
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.review_pack_study.conditions.variants import profiles_for_variant
-from app.shared.session_plan_view import SessionPlanView
 from experiments.dataset_lock import MIRROR
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.note_editorial import clean_plan

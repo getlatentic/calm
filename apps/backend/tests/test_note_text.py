@@ -5,12 +5,12 @@ from __future__ import annotations
 import asyncio
 
 import pytest
+from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.text.llm_text import decode_llm_json_escapes
+from calm.text.note_text import corrects_itself, states_false_size_rule, without_record_ids
 
 from app.domains.artefacts.lesson_note.application.draft import DraftLessonNote
 from app.domains.artefacts.lesson_note.domain.note import NoteStepDraft
-from app.shared.llm_text import decode_llm_json_escapes
-from app.shared.note_text import corrects_itself, states_false_size_rule, without_record_ids
-from app.shared.session_plan_view import SessionPlanView
 from tests.test_lesson_note import LESSON_NOTE, SESSION_PLAN
 
 

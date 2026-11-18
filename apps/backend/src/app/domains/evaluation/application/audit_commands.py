@@ -7,6 +7,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Protocol
 
+from calm.json_types import JsonObject
+from calm.lesson_plan.session_plan_view import SessionPlanView
+
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.evaluation.application import source_audit_builder
 from app.domains.evaluation.application.audit_ports import (
@@ -30,8 +33,6 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentExecution,
 )
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_types import JsonObject
-from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import as_utc, utc_now
 
 

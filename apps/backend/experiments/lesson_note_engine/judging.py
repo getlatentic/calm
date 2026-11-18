@@ -18,7 +18,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from app.shared.json_types import JsonObject
+from calm.json_types import JsonObject
 
 HERE = Path(__file__).parent
 SOURCES = ("teacher", "current", "engine")

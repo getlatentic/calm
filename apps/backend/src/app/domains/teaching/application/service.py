@@ -3,6 +3,7 @@ from __future__ import annotations
 import uuid
 from typing import cast
 
+from calm.json_types import JsonObject
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.teaching.application.sequence_service import TeachingSequenceApplicationError
@@ -34,7 +35,6 @@ from app.domains.teaching.schemas import (
     LessonReviewsResponse,
     TeachingWorkspaceResponse,
 )
-from app.shared.json_types import JsonObject
 
 _WEAKEST_FIRST = ("remediate", "reinforce", "extend")
 

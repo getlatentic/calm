@@ -1,6 +1,6 @@
 # Learner Model
 
-The learner model turns one student's class test and survey into a state per lesson objective. Personalization reads that state to adapt the class revision note into the student's own revision note. The `learner_state` and `assessments` domains hold it.
+The learner model turns one student's class test and survey into a state per lesson objective. Personalization reads that state to adapt the class revision note into the student's own revision note. `calm.learners` (in `packages/calm-core`) and the `assessments` domain hold it.
 
 Terms: [glossary.md](glossary.md).
 
@@ -127,8 +127,8 @@ approved class revision note ─────────────────
 
 | Concern | Path |
 |---|---|
-| State models | `apps/backend/src/app/domains/learner_state/domain/models.py` |
-| Band thresholds, state building | `apps/backend/src/app/domains/learner_state/application/service.py` |
+| State models | `packages/calm-core/src/calm/learners/state.py` |
+| Band thresholds, state building | `packages/calm-core/src/calm/learners/building.py` |
 | Scoring and survey levels | `apps/backend/src/app/domains/assessments/application/scoring.py` |
 | State as the model reads it | `apps/backend/src/app/domains/artefacts/types/post_class_review_pack/application/learner_state_input.py` |
 | Personalization instructions | `apps/backend/src/app/domains/artefacts/types/post_class_review_pack/infrastructure/dspy/contracts/personalise_section.py` |

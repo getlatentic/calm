@@ -20,6 +20,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from calm.lesson_plan.session_plan_view import SessionPlanView
+
 from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )
@@ -38,7 +40,6 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.gene
 )
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
-from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.config import RUNS_DIR
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from scripts.prompt_snapshots.arms import _UncallableLM

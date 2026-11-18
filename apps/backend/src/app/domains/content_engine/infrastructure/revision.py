@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from calm.drafts.turn import TurnStoppedError
+from calm.json_types import JsonObject
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,7 +21,6 @@ from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.errors import ContentError
 from app.domains.content.domain.types import Engine as BuildEngine
 from app.domains.content_engine.application.drafting_ports import ContentReader
-from app.domains.content_engine.domain.turn import TurnStoppedError
 from app.domains.content_engine.infrastructure.chat import ThreadTap
 from app.domains.content_engine.infrastructure.engine import (
     Built,
@@ -34,7 +35,6 @@ from app.domains.content_engine.infrastructure.live import (
 )
 from app.domains.content_engine.infrastructure.tap import AgentChatEvent, Tap
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError
-from app.shared.json_types import JsonObject
 from app.shared.keyed_locks import KeyedLocks
 
 #: One chat works on a content at a time: each turn starts from the version the last one made.

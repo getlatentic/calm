@@ -27,6 +27,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import dspy
+from calm.learners.state import LearnerState, SessionSurvey
+from calm.lesson_plan.session_plan_view import SessionPlanView
 from sqlalchemy import select
 
 import app.db.metadata  # noqa: F401  (register ORM models for standalone use)
@@ -55,10 +57,8 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentFocalCase,
 )
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
-from app.domains.learner_state.domain.models import LearnerState, SessionSurvey
 from app.infra.dspy_lm import active_model_name, build_dspy_lm
 from app.shared.experiment_enums import Hypothesis
-from app.shared.session_plan_view import SessionPlanView
 from experiments.p1_evidence_prompt.evidence import (
     evidence_states_for_learner,
     load_answer_evidence,

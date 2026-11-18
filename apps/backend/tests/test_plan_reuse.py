@@ -9,13 +9,13 @@ import json
 from pathlib import Path
 
 import pytest
+from calm.json_types import JsonObject
 
 from app.domains.artefacts.types.lesson_plan.application.errors import PlanValidationError
 from app.domains.artefacts.types.lesson_plan.application.plan_reuse import (
     canonical_content,
     map_curriculum,
 )
-from app.shared.json_types import JsonObject
 
 STUDY_PLAN: JsonObject = json.loads(
     (Path(__file__).parent / "fixtures" / "study_t2_w09_plan.json").read_text()

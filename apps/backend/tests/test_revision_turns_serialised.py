@@ -5,11 +5,11 @@ from __future__ import annotations
 import asyncio
 
 import pytest
+from calm.json_types import JsonObject
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
 from app.domains.artefact_revision.application.service import ArtefactRevisionService
-from app.shared.json_types import JsonObject
 
 pytestmark = pytest.mark.asyncio
 

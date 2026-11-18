@@ -15,6 +15,7 @@ from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from contextlib import AsyncExitStack, asynccontextmanager
 from dataclasses import dataclass
 
+from calm.specification.mcp_refs import McpServerRef
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 from mcp.server import Server, ServerRequestContext
@@ -28,8 +29,6 @@ from mcp.types import (
     ReadResourceResult,
     TextContent,
 )
-
-from app.domains.artefacts.core.domain.mcp_refs import McpServerRef
 
 #: The tools of the engine's own server a writer is offered. Starting and submitting drafts is
 #: the engine's job.

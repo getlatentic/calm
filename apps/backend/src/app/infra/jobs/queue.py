@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from calm.json_types import JsonValue
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,7 +10,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.infra.jobs.kinds import KINDS
 from app.infra.jobs.models import UNFINISHED, Job, JobState
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_types import JsonValue
 from app.shared.time import utc_now
 
 

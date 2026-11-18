@@ -22,6 +22,7 @@ import re
 
 import dspy
 import pytest
+from calm.lesson_plan.session_plan_view import SessionPlanView
 
 from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
     BaseReviewPackRequestBuilder,
@@ -37,7 +38,6 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prom
 )
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
-from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from tests.fetched_data import skip_module_without_fetched_inputs
 

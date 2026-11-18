@@ -17,6 +17,7 @@ import uuid
 from collections.abc import Callable
 
 import dspy
+from calm.json_types import JsonObject
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,7 +28,6 @@ from app.domains.assessments.schemas import ExitAssessmentAnswer, ExitAssessment
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.learners.models.learner import LearnerProfile
 from app.infra.dspy_lm import build_dspy_lm
-from app.shared.json_types import JsonObject
 
 logger = logging.getLogger(__name__)
 

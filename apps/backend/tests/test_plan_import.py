@@ -11,6 +11,7 @@ import io
 import json
 
 import pytest
+from calm.json_types import JsonObject
 from dspy.utils import DummyLM
 from mcp import Client
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -33,7 +34,6 @@ from app.domains.content_engine.infrastructure.engine import (
     Writer,
 )
 from app.domains.content_engine.infrastructure.writer import EngineWriter, text_of
-from app.shared.json_types import JsonObject
 from tests.plan_import_support import (
     CONTEXT,
     DOCUMENT,

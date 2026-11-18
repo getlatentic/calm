@@ -14,7 +14,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from app.shared.session_plan_view import SessionPlanView
+from calm.lesson_plan.session_plan_view import SessionPlanView
 
 from .assemble import build, load_outputs, load_plans
 from .lesson_report import lesson_html, scoreboard_html

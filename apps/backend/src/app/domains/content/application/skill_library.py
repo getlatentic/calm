@@ -5,9 +5,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Protocol
 
+from calm.specification.skill_refs import SkillRef
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.skill_refs import SkillRef
 from app.domains.content.application.errors import ContentError
 from app.domains.content.domain.skills import Skill
 

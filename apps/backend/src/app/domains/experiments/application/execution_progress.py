@@ -6,10 +6,11 @@ import logging
 import uuid
 from typing import Protocol
 
+from calm.json_types import JsonObject
+
 from app.domains.experiments.application.synthetic_progress import publish_synthetic_progress
 from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
 from app.domains.experiments.review_pack_study.progress import ProgressSink
-from app.shared.json_types import JsonObject
 
 logger = logging.getLogger(__name__)
 

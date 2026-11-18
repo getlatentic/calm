@@ -1,10 +1,11 @@
+from calm.specification.registry import ContentRegistry
+from calm.specification.specification import ContentSpecification
+from calm.specification.types import ArtefactScope, ArtefactType
+
 from app.domains.artefacts.core.application.service import (
     ArtefactApplicationError,
     ArtefactApplicationService,
 )
-from app.domains.artefacts.core.domain.registry import ContentRegistry
-from app.domains.artefacts.core.domain.specification import ContentSpecification
-from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 from app.domains.artefacts.core.infrastructure.models import (
     Artefact,
     ArtefactPlan,

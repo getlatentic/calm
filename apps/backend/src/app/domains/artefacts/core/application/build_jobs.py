@@ -3,10 +3,10 @@ from __future__ import annotations
 from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass
 
+from calm.specification.types import ArtefactReviewStatus
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.application.service import ArtefactApplicationService
-from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
 from app.domains.artefacts.core.infrastructure.models import Artefact
 
 

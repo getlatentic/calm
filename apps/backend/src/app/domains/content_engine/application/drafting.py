@@ -11,9 +11,20 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from calm.drafts.draft import Draft, DraftError, parts_of
+from calm.drafts.lesson import (
+    LESSON_UNIT_ID,
+    LessonFrame,
+    LessonUnit,
+    LessonUnitsError,
+    lesson_material,
+    lesson_units,
+)
+from calm.drafts.locate import Place, locate
+from calm.json_types import JsonObject
+from calm.specification.specification import ContentSpecification
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.errors import ContentError
 from app.domains.content.domain.generators import GeneratorKind
@@ -29,17 +40,6 @@ from app.domains.content_engine.application.drafting_ports import (
     Lessons,
 )
 from app.domains.content_engine.application.planning_ports import Planning
-from app.domains.content_engine.domain.draft import Draft, DraftError, parts_of
-from app.domains.content_engine.domain.lesson import (
-    LESSON_UNIT_ID,
-    LessonFrame,
-    LessonUnit,
-    LessonUnitsError,
-    lesson_material,
-    lesson_units,
-)
-from app.domains.content_engine.domain.locate import Place, locate
-from app.shared.json_types import JsonObject
 from app.shared.readers import reader_for
 
 

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from html import escape
 
-from app.shared.session_plan_view import SessionPlanView
+from calm.lesson_plan.session_plan_view import SessionPlanView
 
 from .assemble import ConditionTrace
 from .render import CSS, _fields, _section_html

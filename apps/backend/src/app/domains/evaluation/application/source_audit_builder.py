@@ -15,12 +15,13 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 
+from calm.json_types import JsonObject
+
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
     ExplanationBlock,
     VisualBlock,
 )
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
-from app.shared.json_types import JsonObject
 
 AUDIT_CONDITIONS = ("C2", "C3", "C4")
 AUDIT_SAMPLE_CAP = 45

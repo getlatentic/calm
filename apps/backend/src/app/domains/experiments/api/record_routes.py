@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import asdict
 from typing import NoReturn
 
+from calm.json_types import JsonObject
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
@@ -14,7 +15,6 @@ from app.domains.experiments.application.errors import ExperimentApplicationErro
 from app.domains.experiments.application.study_record import StudyRecordQuery
 from app.shared.auth import Actor, get_actor
 from app.shared.authz import requires
-from app.shared.json_types import JsonObject
 from app.shared.schema_base import UtcDatetime
 
 router = APIRouter(prefix="/experiments", tags=["experiments"])

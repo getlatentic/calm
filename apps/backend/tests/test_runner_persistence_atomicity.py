@@ -21,6 +21,7 @@ import uuid
 from typing import Any
 
 import pytest
+from calm.lesson_plan.session_plan_view import SessionPlanView
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 
@@ -75,7 +76,6 @@ from app.domains.experiments.review_pack_study.conditions.study_design import (
 from app.domains.experiments.review_pack_study.h1.execution import H1ExperimentInput
 from app.domains.experiments.review_pack_study.run import ExperimentRun, LessonUnderStudy
 from app.shared.ids import PublicIdPrefix
-from app.shared.session_plan_view import SessionPlanView
 
 pytestmark = pytest.mark.asyncio
 

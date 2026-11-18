@@ -3,10 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import dspy
+from calm.json_types import JsonObject
 from dspy import Prediction
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-
-from app.shared.json_types import JsonObject
 
 from ....application.precompute.types import ObjectiveContext
 from ....domain.textbook import textbook_record_id

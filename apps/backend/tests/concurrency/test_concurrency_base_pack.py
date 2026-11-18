@@ -17,9 +17,9 @@ from __future__ import annotations
 import uuid
 
 import pytest
+from calm.specification.types import ArtefactScope, ArtefactType
 from sqlalchemy import text
 
-from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pack import (
     the_lessons_class_pack,

@@ -1,8 +1,9 @@
 """Resolve the sources named by a frozen lesson plan."""
 
+from calm.lesson_plan.session_plan_view import SessionPlanView
+
 from app.domains.expert_content.application.excerpt_resolver import reference_record_id
 from app.domains.expert_content.application.excerpts_port import ExcerptsPort
-from app.shared.session_plan_view import SessionPlanView
 
 from .sources import LessonSource, LessonSources
 

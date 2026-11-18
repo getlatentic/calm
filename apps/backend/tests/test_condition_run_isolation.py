@@ -30,8 +30,8 @@ from types import SimpleNamespace, TracebackType
 from typing import Any, cast
 
 import pytest
+from calm.specification.types import ArtefactScope
 
-from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.domains.artefacts.types.post_class_review_pack.application.generate_base import (
     GenerateBaseReviewPack,
 )

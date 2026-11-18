@@ -13,6 +13,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
+from calm.json_types import JsonObject, JsonValue
 from pydantic import ValidationError
 
 from app.domains.artefacts.types.lesson_plan.application.errors import PlanValidationError
@@ -23,7 +24,6 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
     READING_A_STORED_PLAN,
     SessionPlan,
 )
-from app.shared.json_types import JsonObject, JsonValue
 
 
 class SavedPlan(Protocol):

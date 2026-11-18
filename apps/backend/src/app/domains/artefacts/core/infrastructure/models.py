@@ -3,13 +3,13 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
+from calm.specification.types import ArtefactPlanStatus, ArtefactReviewStatus
 from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 from app.db.coltypes import JSON, UUID
 from app.db.enums import status_enum
-from app.domains.artefacts.core.domain.types import ArtefactPlanStatus, ArtefactReviewStatus
 
 ARTEFACT_TYPE_DB_COLUMN_NAME = "artefact_kind"
 

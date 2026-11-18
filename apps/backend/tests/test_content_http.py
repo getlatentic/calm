@@ -15,6 +15,7 @@ from dataclasses import dataclass
 import casbin
 import pytest
 import pytest_asyncio
+from calm.specification.specification import ArtefactSpec
 from casbin.persist.adapters.string_adapter import StringAdapter
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import func, select, text, update
@@ -24,7 +25,6 @@ from app.domains.artefact_revision.application.lesson_note_executor import (
     LessonNoteRevisionExecutor,
 )
 from app.domains.artefact_revision.application.service import ArtefactRevisionService
-from app.domains.artefacts.core.domain.specification import ArtefactSpec
 from app.domains.artefacts.core.infrastructure.specifications import (
     SqlAlchemyContentSpecifications,
 )

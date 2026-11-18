@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Protocol
 
-from app.shared.json_types import JsonObject
+from calm.json_types import JsonObject
 
 
 class EventSummaryReader(Protocol):

@@ -6,12 +6,13 @@ import uuid
 from datetime import datetime
 from typing import Protocol
 
+from calm.json_types import JsonObject
+
 from app.domains.experiments.domain.types import (
     ExecutionStatus,
     ExperimentLifecycleStatus,
     Hypothesis,
 )
-from app.shared.json_types import JsonObject
 
 
 class ExperimentAdministrationRecord(Protocol):

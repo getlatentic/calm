@@ -12,13 +12,13 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 
 import httpx
+from calm.json_types import JsonObject
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import Response, StreamingResponse
 from starlette.routing import Route
 
 from app.domains.content_engine.infrastructure.harness.local_server import served_locally
-from app.shared.json_types import JsonObject
 
 #: The headers a call needs upstream; the rest belong to the hop to the proxy.
 _FORWARDED = ("authorization", "content-type", "accept")

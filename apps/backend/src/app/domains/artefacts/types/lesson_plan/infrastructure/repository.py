@@ -5,11 +5,12 @@ from datetime import datetime, timezone
 from typing import cast as typing_cast
 
 import sqlalchemy as sa
+from calm.json_types import JsonObject, JsonValue
+from calm.specification.types import ArtefactScope, ArtefactType
 from sqlalchemy import case, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.domain.types import (
     PlanVersionInfo,
@@ -42,7 +43,6 @@ from app.domains.expert_content.models import (
 from app.domains.school.models.subject_offerings import TermClassSubject
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_types import JsonObject, JsonValue
 
 PlanVersionRow = tuple[
     PlanVersion,

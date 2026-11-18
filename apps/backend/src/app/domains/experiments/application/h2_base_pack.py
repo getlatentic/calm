@@ -16,9 +16,9 @@ from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import Protocol
 
+from calm.specification.types import ArtefactReviewStatus
 from pydantic import ValidationError
 
-from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
 from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
     review_pack_manifest_to_sections,
 )

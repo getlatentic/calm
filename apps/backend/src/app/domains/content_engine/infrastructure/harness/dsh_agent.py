@@ -19,12 +19,13 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
+from calm.json_types import JsonObject
+
 from app.domains.content_engine.infrastructure.harness.acp import AcpAgent, launched
 from app.domains.content_engine.infrastructure.harness.workspace import (
     WorkspaceSkill,
     write_skills,
 )
-from app.shared.json_types import JsonObject
 
 #: The release the adapter was traced on: ``npm i -g @deepseek-ai/dsh@0.1.5-rc.3``.
 DSH_VERSION = "0.1.5-rc.3"

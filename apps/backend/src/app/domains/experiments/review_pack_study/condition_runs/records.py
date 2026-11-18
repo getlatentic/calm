@@ -10,7 +10,9 @@ import uuid
 from dataclasses import dataclass, field
 from typing import ClassVar
 
-from app.domains.artefacts.core.domain.types import ArtefactScope
+from calm.json_types import JsonObject
+from calm.specification.types import ArtefactScope
+
 from app.domains.artefacts.types.post_class_review_pack.application.request.evidence import (
     reads_lesson_note,
 )
@@ -18,7 +20,6 @@ from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_
     GeneratedReviewPack,
 )
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.shared.json_types import JsonObject
 
 from ..conditions.policies import ConditionProfile
 from ..conditions.profiles import profile_for

@@ -7,6 +7,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
+from calm.lesson_plan.session_plan_view import SessionPlanView
+
 from app.domains.evaluation.application.errors import EvaluationApplicationError
 from app.domains.evaluation.application.packet_ports import PacketExperimentContext
 
@@ -20,7 +22,6 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationRater,
 )
 from app.domains.experiments.application.experiment_context_service import ExperimentContext
-from app.shared.session_plan_view import SessionPlanView
 
 if TYPE_CHECKING:
     from app.domains.experiments.infrastructure.models import (
