@@ -32,6 +32,7 @@ from calm.revision_note.tools.section_draft import (  # noqa: E501
 from calm.revision_note.tools.source_reading import (  # noqa: E501
     reading_tools,
 )
+from calm_dspy.models.lm import active_model_name, sampling_settings
 from calm_dspy.revision_note.compose_section import (
     COMPOSITION_INSTRUCTIONS,
     COMPOSITION_MAX_ITERATIONS,
@@ -64,7 +65,6 @@ from calm_dspy.revision_note.prompt_projection import (  # noqa: E501
 )
 
 from app.domains.experiments.review_pack_study.conditions.variants import profiles_for_variant
-from app.infra.dspy_lm import active_model_name, sampling_settings
 from experiments.h1_condition_eval.config import H1_EVAL_CONDITIONS, RUNS_DIR
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.note_editorial import CLEAN_DIR

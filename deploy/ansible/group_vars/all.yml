@@ -82,11 +82,11 @@ db_port: 3306
 
 
 # ── LLM provider ─────────────────────────────────────────────────────────────
-# The generator's key on Bedrock mantle (HOSTS in src/app/infra/llm_models.py).
+# The generator's key on Bedrock mantle (HOSTS in packages/calm-dspy/src/calm_dspy/models/records.py).
 # The models themselves are set in code. Vault it.
 bedrock_mantle_api_key: CHANGE_ME
 
-# The engine's key on DeepSeek's own platform (HOSTS in src/app/infra/llm_models.py). The plugin
+# The engine's key on DeepSeek's own platform (HOSTS in packages/calm-dspy/src/calm_dspy/models/records.py). The plugin
 # writers run on DeepSeek V4 Flash. Vault it.
 deepseek_api_key: CHANGE_ME
 download_link_secret: CHANGE_ME

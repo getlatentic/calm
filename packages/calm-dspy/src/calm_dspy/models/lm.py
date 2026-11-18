@@ -1,11 +1,10 @@
-"""Build the shared DSPy LM: one model, one endpoint, one set of quirks.
+"""Build a DSPy LM for a model with what its record says: endpoint, key and quirks.
 
-Centralised so the API process (``app.dspy_setup``), each job's process
-(``app.infra.jobs.process``) and the experiments construct identical LMs instead of
-drifting ``dspy.LM(...)`` call sites.
+The app, its jobs, the study's harnesses and the ``calm`` commands build their models
+here, so none drifts into its own ``dspy.LM(...)`` call.
 
 Which model each role runs, where it is served, and what it cannot be sent are declared
-in ``app.infra.llm_models`` — in code, because they are experimental conditions and a
+in ``calm_dspy.models.records``: in code, because they are experimental conditions and a
 gitignored ``.env`` cannot record what a run used. The environment holds secrets only.
 """
 
@@ -16,7 +15,7 @@ from typing import Any
 
 import dspy
 
-from app.infra.llm_models import for_role, host_of, recorded
+from calm_dspy.models.records import for_role, host_of, recorded
 
 # Per-LLM-call wall-clock cap (seconds). litellm's default is 6000s (100 min), so without
 # this one hung provider request would hold a job's slot for that long, and a multi-call
@@ -195,14 +194,21 @@ def _declare_native_tools(model: str) -> None:
 
 
 def build_dspy_lm() -> dspy.LM:
-    """The process-wide DSPy LM (model + provider routing + per-call timeout)."""
-    model = active_model_name()
+    """The generator role's LM: its model, or the one a harness arm overrides it with."""
+    return lm_for(active_model_name())
+
+
+def lm_for(model: str, role: str = "generator") -> dspy.LM:
+    """An LM for *model*, called through its record's endpoint, with its quirks applied.
+
+    *role* names the environment overrides a one-off may set for its endpoint.
+    """
     _declare_native_tools(model)
     kwargs: dict[str, Any] = {
         "timeout": LLM_REQUEST_TIMEOUT_SECONDS,
         "num_retries": LLM_RATE_LIMIT_RETRIES,
     }
-    kwargs.update(custom_endpoint("generator", model))
+    kwargs.update(custom_endpoint(role, model))
     known = recorded(model)
     if known and known.speaks_responses_api and _USE_RESPONSES_API:
         # No output ceiling here, and that is a decision with a measurement behind it.

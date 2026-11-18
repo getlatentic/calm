@@ -40,18 +40,18 @@ from pathlib import Path
 from typing import Any
 
 import dspy
-from dotenv import load_dotenv
-from pydantic import BaseModel, Field
-
-from app.domains.evaluation.application.constants import H1_RUBRIC
-from app.infra.dspy_lm import (
+from calm_dspy.models.lm import (
     LLM_RATE_LIMIT_RETRIES,
     LLM_REQUEST_TIMEOUT_SECONDS,
     active_model_name,
     configured_model,
     custom_endpoint,
 )
-from app.infra.llm_models import model_family
+from calm_dspy.models.records import model_family
+from dotenv import load_dotenv
+from pydantic import BaseModel, Field
+
+from app.domains.evaluation.application.constants import H1_RUBRIC
 from experiments.h1_condition_eval.collect_judgments import DIMENSIONS, collect
 from experiments.h1_condition_eval.rater_packets import build, rating_protocol
 

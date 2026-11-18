@@ -87,11 +87,10 @@ class RevisionChecks(Protocol):
 
 
 def _live_reviser() -> ReviewPackRevision:
+    from calm_dspy.models.lm import build_dspy_lm
     from calm_dspy.revision_note.revise_review_pack import (  # noqa: E501
         ReviseReviewPack,
     )
-
-    from app.infra.dspy_lm import build_dspy_lm
 
     return ReviseReviewPack(lm=build_dspy_lm())
 

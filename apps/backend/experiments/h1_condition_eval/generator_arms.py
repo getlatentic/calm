@@ -9,6 +9,7 @@ import dspy
 from calm.revision_note.tools.source_reading import (  # noqa: E501
     evidence_toolset,
 )
+from calm_dspy.models.lm import build_dspy_lm
 from calm_dspy.revision_note.compose_section import (
     ComposeSection,
 )
@@ -23,7 +24,6 @@ from calm_dspy.revision_note.generate_section_from_sources import (  # noqa: E50
 )
 
 from app.domains.experiments.review_pack_study.conditions.policies import ConditionProfile
-from app.infra.dspy_lm import build_dspy_lm
 from experiments.h1_condition_eval.frameworks.adk_arm import AdkComposeSection
 from experiments.h1_condition_eval.frameworks.composer import FrameworkComposer
 from experiments.h1_condition_eval.frameworks.deepagents_arm import DeepAgentsComposeSection

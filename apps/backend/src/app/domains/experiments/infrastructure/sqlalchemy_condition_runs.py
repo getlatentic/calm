@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Sequence
 
+from calm_dspy.models.lm import active_model_name
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,7 +22,6 @@ from app.domains.experiments.review_pack_study.condition_runs.records import (
     CompletedConditionRun,
     FailedConditionRun,
 )
-from app.infra.dspy_lm import active_model_name
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.time import utc_now
 

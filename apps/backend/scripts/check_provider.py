@@ -17,15 +17,14 @@ from __future__ import annotations
 import sys
 
 import dspy
-from dotenv import load_dotenv
-from pydantic import BaseModel
-
-from app.infra.dspy_lm import (
+from calm_dspy.models.lm import (
     build_dspy_lm,
     configured_model,
     set_model_override,
     set_sampling_override,
 )
+from dotenv import load_dotenv
+from pydantic import BaseModel
 
 REACT_TURNS = 3
 
