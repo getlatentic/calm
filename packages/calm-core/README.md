@@ -20,7 +20,11 @@ From a shell, a lesson goes from files to its plan and its class materials:
 calm plan --lesson lesson.json --curriculum curriculum.json --textbook textbook.jsonl \
   --model openai/gpt-4o-mini --out plan.json
 calm materials plan.json --textbook textbook.jsonl --model openai/gpt-4o-mini --out materials/
+calm notes plan.json materials/ --class-test class-test.json --answers answers.csv \
+  --textbook textbook.jsonl --model openai/gpt-4o-mini --out notes/
 ```
+
+`calm notes` grades each learner's answers against the class test, scores them by objective into the learner's state, and adapts the class revision note to it: `notes/<learner>.json`, with the learner's band per objective. `class-test.json` lists each item's objective, stem, options, correct option and the misconception each wrong option shows; `answers.csv` has the columns `student_id`, `item_id` and `selected_option`.
 
 `calm materials` writes `lesson-note.json`, then `revision-note.json` grounded in it (`--expert textbook` grounds it in the textbook alone). `--log calls.jsonl` writes every model call. `packages/calm-core/tests/lesson/` holds one lesson's three input files.
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from calm.learners.answers import ExitAssessmentAnswer
 from pydantic import ValidationError
 from sqlalchemy import func, select, text
 
@@ -20,7 +21,6 @@ from app.domains.assessments.onbehalf_schemas import (
     ManualObjectiveScore,
     OnBehalfResponseRequest,
 )
-from app.domains.assessments.schemas import ExitAssessmentAnswer
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.learners.models import LearnerProfile
 

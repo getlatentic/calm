@@ -11,14 +11,14 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from calm.json_types import JsonObject
-
-from app.domains.assessments.application.scoring import score_objective_diagnostic
-from app.domains.assessments.onbehalf_schemas import MarkedWork
-from app.domains.assessments.schemas import (
+from calm.learners.answers import (
     ExitAssessmentItemResponse,
     ExitAssessmentObjectiveSurvey,
     ExitAssessmentSessionSurvey,
 )
+from calm.learners.scoring import score_objective_diagnostic
+
+from app.domains.assessments.onbehalf_schemas import MarkedWork
 
 
 def marked_work_results(

@@ -17,6 +17,8 @@ to an approximate percentage, and evidence stays empty.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from calm.learners.state import (
     AnswerEvidence,
     LearnerState,
@@ -31,7 +33,7 @@ from calm.revision_note.request.schemas import (
     ObjectiveLearnerState as SpecObjectiveLearnerState,
 )
 
-# Production legacy coercion (assessments.schemas._coerce_survey_scale).
+# The legacy survey buckets, as `calm.learners.answers` reads them onto the 1-5 scale.
 _BUCKET_TO_SCORE = {"low": 2, "medium": 3, "high": 4}
 
 # The anchor labels of the post-class survey — the exact wording the student
@@ -125,4 +127,27 @@ def to_session_signals(learner_state: LearnerState) -> SessionSignals | None:
     return SessionSignals(
         interest=_scale_phrase(survey.interest, _INTEREST_LABELS),
         end_of_lesson_feeling=_scale_phrase(survey.affect, _FEELING_LABELS),
+    )
+
+
+@dataclass(frozen=True)
+class LearnerInputs:
+    states: dict[str, SpecObjectiveLearnerState]
+    signals: SessionSignals | None
+    #: The learner's band per objective (remediate / reinforce / extend).
+    bands: dict[str, str]
+    #: How many of the learner's questions were marked for each objective.
+    marked_questions: dict[str, int]
+
+
+def learner_inputs_from(state: LearnerState) -> LearnerInputs:
+    """What a learner's revision note is adapted from: their state, objective by objective."""
+    objectives = state.objective_states
+    return LearnerInputs(
+        states={item.lesson_objective_id: to_spec_objective_state(item) for item in objectives},
+        signals=to_session_signals(state),
+        bands={item.lesson_objective_id: item.band for item in objectives},
+        marked_questions={
+            item.lesson_objective_id: item.questions_total or 0 for item in objectives
+        },
     )

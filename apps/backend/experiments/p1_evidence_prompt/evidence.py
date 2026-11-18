@@ -24,7 +24,7 @@ from experiments.p1_evidence_prompt.requests_v2 import (
     ObjectiveLearnerEvidence,
 )
 
-# Production legacy coercion (assessments.schemas._coerce_survey_scale).
+# Production legacy coercion (calm.learners.answers, the survey scale).
 _BUCKET_TO_SCORE = {"low": 2, "medium": 3, "high": 4}
 
 
