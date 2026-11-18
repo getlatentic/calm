@@ -63,13 +63,13 @@ from calm_dspy.revision_note.personalise_section import (  # noqa: E501
 from calm_dspy.revision_note.repair_section import (
     RepairGeneratedSection,
 )
+from calm_study.design.conditions.profiles import profile_for
+from calm_study.design.enums import Hypothesis
+from calm_study.design.types import ConditionCode
+from calm_study.run_folders import add_run_arguments, open_run
 
 import app.db.metadata  # noqa: F401  (DSPy generation imports pull ORM models)
-from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
-from app.shared.experiment_enums import Hypothesis
 from experiments.p1_prompt_eval.dataset import EVAL_SET_PATH
-from experiments.run_folders import add_run_arguments, open_run
 
 RUNS_DIR = Path(__file__).parent / "runs"
 

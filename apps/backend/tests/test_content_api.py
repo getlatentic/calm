@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 import pytest
 from calm.plugins.content_types import BuiltIn, Level
 from calm.specification.types import ArtefactReviewStatus
+from calm_study.design.types import ExperimentLifecycleStatus
 from fastapi.routing import APIRoute
 from sqlalchemy import select, text
 
@@ -25,7 +26,6 @@ from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.review import LifecycleApprover
 from app.domains.content.infrastructure.wiring import content_kinds
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
-from app.domains.experiments.domain.types import ExperimentLifecycleStatus
 from app.domains.experiments.infrastructure.models import Experiment
 from migrations.data.content_registry_seed import (
     seed_content_generators,
@@ -422,7 +422,8 @@ async def test_a_spec_revision_is_added_as_the_next_and_an_invalid_one_is_refuse
 async def test_research_condition_runs_are_not_a_lessons_content_but_c4_is(db) -> None:
     import uuid
 
-    from app.domains.experiments.domain.types import ConditionRunStatus
+    from calm_study.design.types import ConditionRunStatus
+
     from app.domains.experiments.infrastructure.models import ExperimentConditionRun
 
     await _seed(db)

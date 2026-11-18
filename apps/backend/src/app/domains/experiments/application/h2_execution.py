@@ -24,6 +24,7 @@ from calm.revision_note.learner_state_input import (
 )
 from calm.revision_note.request.sources import resolve_lesson_sources
 from calm.sources import Excerpts
+from calm_study.design.types import ConditionedInputsMissingError
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.assessments.models import ExitTicketSubmission
@@ -38,7 +39,6 @@ from app.domains.experiments.application.focal_case_records import (
 from app.domains.experiments.application.focal_learner_selection import select_focal_learners
 from app.domains.experiments.application.h2_base_pack import approved_h2_base
 from app.domains.experiments.application.store import ExperimentStore
-from app.domains.experiments.domain.types import ConditionedInputsMissingError
 from app.domains.experiments.infrastructure.models import (
     Experiment,
     ExperimentConditionRun,

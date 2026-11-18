@@ -8,6 +8,7 @@ from collections.abc import AsyncIterator
 import pytest
 import pytest_asyncio
 from calm.specification.types import ArtefactScope, ArtefactType
+from calm_study.design.types import InvestigationStatus
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,7 +19,6 @@ from app.domains.experiments.application.authorization import ExperimentAuthoriz
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.published_study import list_published_lessons
 from app.domains.experiments.domain.study_release import STUDY_INVESTIGATION_ID
-from app.domains.experiments.domain.types import InvestigationStatus
 from app.domains.experiments.infrastructure.models import Experiment, Investigation
 from app.domains.experiments.infrastructure.published_study import SqlAlchemyPublishedStudy
 from app.domains.school.models.subject_offerings import TermClassSubject

@@ -8,14 +8,13 @@ next sheet in the same study, not a new instrument.
 
 from __future__ import annotations
 
+from calm_study.design.identity import STUDY_TITLE
 from docx.enum.table import WD_ALIGN_VERTICAL, WD_ROW_HEIGHT_RULE
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Mm, Pt, RGBColor
 from docx.text.paragraph import Paragraph
-
-from app.config import CONFIG
 
 from .forms import (
     BOX,
@@ -71,7 +70,7 @@ INSTRUCTION_RED = "C00000"
 GRID_GREY = "CFCFCF"
 FILL = "F2F2F2"
 HEADINGS = {"Heading 1": 18, "Heading 2": 14, "Heading 3": 11.5, "Heading 4": 10.5, "Heading 5": 10}
-SMALL_PRINT = (CONFIG.study_title,)
+SMALL_PRINT = (STUDY_TITLE,)
 _BOOKMARK_TAGS = {qn("w:bookmarkStart"), qn("w:bookmarkEnd")}
 
 

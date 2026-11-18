@@ -361,7 +361,7 @@ async def download_review_pack_pdf(
     """Render the pack to PDF (WeasyPrint), matching the lesson-plan/audit exports."""
     import re as _re
 
-    from app.domains.evaluation.application.worksheet_html.pack_renderer import render_pack_pdf
+    from calm_study.worksheets.html.pack_renderer import render_pack_pdf
 
     manager = build_lifecycle_manager()
     try:

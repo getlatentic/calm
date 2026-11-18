@@ -9,6 +9,8 @@ from __future__ import annotations
 import hashlib
 from collections import defaultdict
 
+from calm_study.design.enums import Hypothesis
+
 from app.domains.evaluation.application.assignment_scope import AssignmentScope
 
 # WeasyPrint is the active renderer for the expert rater packs (HTML/CSS -> PDF):
@@ -32,7 +34,6 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationPacket,
     EvaluationRating,
 )
-from app.shared.experiment_enums import Hypothesis
 
 
 async def list_packet_queue(

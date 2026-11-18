@@ -2,8 +2,9 @@
 
 from dataclasses import dataclass
 
+from calm_study.design.types import ExecutionErrorCategory, ExecutionStatus
+
 from app.domains.experiments.application.execution_errors import classify_execution_error
-from app.domains.experiments.domain.types import ExecutionErrorCategory, ExecutionStatus
 from app.domains.experiments.review_pack_study.h1.outcomes import (
     AllConditionsGenerated,
     H1Verdict,

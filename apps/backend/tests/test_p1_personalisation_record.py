@@ -30,16 +30,16 @@ from calm.revision_note.request.schemas import (
     ReviewPackRequest,
     SectionGenerationUnit,
 )
+from calm_study.design.conditions.profiles import profile_for
+from calm_study.design.types import ConditionCode, Hypothesis
 
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
     build_base_review_pack_generator,
     build_review_pack_personaliser,
 )
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.infrastructure.generated_review_pack_record import (
     generated_pack_record,
 )
-from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from tests.condition_leakage_support import (
     CanaryPlan,
     EchoModel,

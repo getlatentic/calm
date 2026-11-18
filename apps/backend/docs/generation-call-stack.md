@@ -12,7 +12,8 @@ Path legend:
 
 | Path starts with | Relative to |
 | --- | --- |
-| `src/app/`, `experiments/h1_condition_eval/`, `tests/` | `apps/backend/` |
+| `src/app/`, `tests/` | `apps/backend/` |
+| `calm_study/` | `packages/calm-study/src/` |
 | `application/`, `infrastructure/`, `domain/` | `src/app/domains/artefacts/types/post_class_review_pack/` |
 | anything else | `src/app/domains/` |
 
@@ -106,7 +107,7 @@ run_h1_execution(...)                                experiments/application/h1_
 - The outer loop is sequential, and the inner loop (below) gathers the units of one condition.
 - `conditions_to_generate()` and `conditions_to_fork()` read `generated_by` on each profile. C4 has `generated_by=ConditionCode.C3`.
 - Each condition returns a `Result`, so one failure keeps the other packs (`AllConditionsGenerated | SomeConditionsFailed`).
-- The harness (`experiments/h1_condition_eval/execution.py`) uses no job. It gathers all (lesson, condition) cells behind `asyncio.Semaphore(6)`.
+- The harness (`calm_study/h1_condition_eval/execution.py`) uses no job. It gathers all (lesson, condition) cells behind `asyncio.Semaphore(6)`.
 
 ### The path all four conditions take
 
@@ -299,7 +300,7 @@ generate_student_pack(generation_id)                 assessments/jobs.py
 | Question | File |
 | --- | --- |
 | What a condition is | `experiments/review_pack_study/conditions/profiles.py` |
-| What reached the prompt | `experiments/h1_condition_eval/dump_inputs.py`, which writes it per condition |
+| What reached the prompt | `calm_study/h1_condition_eval/dump_inputs.py`, which writes it per condition |
 | Which signature a run used | `infrastructure/dspy/prompt_fingerprint.py`, and the provenance of the run |
 | Product model wiring | `infrastructure/generation_wiring.py` |
 | Experiment wiring | `experiments/review_pack_study/wiring.py` |

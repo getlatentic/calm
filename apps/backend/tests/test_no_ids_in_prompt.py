@@ -33,11 +33,11 @@ from calm_dspy.revision_note.prompt_projection import (  # noqa: E501
     prompt_lesson,
     prompt_unit,
 )
+from calm_study.design.conditions.profiles import H1_CONDITION_PROFILES
+from calm_study.design.types import ConditionCode
+from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
+from calm_study.h1_condition_eval.dump_inputs import _dump_lesson_json
 
-from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
-from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
-from experiments.h1_condition_eval.dump_inputs import _dump_lesson_json
 from tests.fetched_data import skip_module_without_fetched_inputs
 
 skip_module_without_fetched_inputs()

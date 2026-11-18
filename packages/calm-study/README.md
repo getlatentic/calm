@@ -1,0 +1,27 @@
+# calm-study
+
+The CALM study as a package: its design, the worksheets its raters read, and the two harnesses that replicate it from the published dataset.
+
+- `calm_study.design`: the conditions (C0 to C4 for Part 1, P0 and P1 for Part 2), their profiles and policies, the hypotheses, the rubrics with the terms raters read, and the study's identity on rater materials
+- `calm_study.analysis`: the agreement and effect statistics
+- `calm_study.worksheets`: the H1 and H2 worksheets, the audit and delivery packs, as HTML and PDF
+- `calm_study.h1_condition_eval`: Part 1, C0 to C3 over the frozen lesson set, and the judge
+- `calm_study.h2_personalisation_eval`: Part 2, P0 and P1 for each transcribed learner
+
+```bash
+uv add calm-study               # the harness-comparison arms need calm-study[frameworks]
+```
+
+The study's inputs are in the gated `ng-jss1-math-lesson-plans` and `ng-jss1-math-alignment-ratings` datasets on the Hugging Face Hub. The harnesses read them, and write each run, in `experiments/<harness>/` under the folder a run starts in; in this repository that is `apps/backend/experiments`, which `scripts/fetch_datasets.py --experiments` fills.
+
+```bash
+cd apps/backend
+uv run python -m calm_study.h1_condition_eval.runner --label replication
+uv run python -m calm_study.h2_personalisation_eval.runner --label replication
+```
+
+Each run writes its own folder under `experiments/<harness>/runs/`; see `apps/backend/experiments/README.md`. The models each role runs are in `calm_dspy.models.records`.
+
+`make quality` in this folder runs the package's lint, strict types, import contract and tests. The tests read no fetched data; the ones that do are in the app's suite, which runs where the data is.
+
+Design: [docs/core-library.md](../../docs/core-library.md).

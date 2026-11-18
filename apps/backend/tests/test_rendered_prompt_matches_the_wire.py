@@ -29,6 +29,7 @@ from calm.revision_note.request.base.builder import (
 from calm.revision_note.request.personalised.builder import (  # noqa: E501
     PersonalisedReviewPackRequestBuilder,
 )
+from calm_dspy.models.recording import RecordingLM, completion
 from calm_dspy.revision_note.contracts.write_section import (  # noqa: E501
     ContractMode,
 )
@@ -38,10 +39,9 @@ from calm_dspy.revision_note.generate_section import (  # noqa: E501
 from calm_dspy.revision_note.personalise_section import (  # noqa: E501
     PersonaliseSection,
 )
-from recording_lm import RecordingLM, completion
+from calm_study.design.conditions.profiles import profile_for
+from calm_study.design.types import ConditionCode, Hypothesis
 
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from scripts.prompt_snapshots import fixture
 
 

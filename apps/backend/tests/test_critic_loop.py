@@ -33,6 +33,7 @@ from calm.revision_note.revision.finalise_pack import (
 from calm.revision_note.validation.schemas import (
     ValidationResult,
 )
+from calm_dspy.models.recording import RecordingLM
 from calm_dspy.revision_note.contracts.critique_sections import (  # noqa: E501
     ContentFinding,
 )
@@ -42,14 +43,12 @@ from calm_dspy.revision_note.critique_sections import (  # noqa: E501
     _as_check_result,
     learner_view,
 )
-from condition_leakage_support import EchoModel
-from recording_lm import RecordingLM
-
-from app.domains.experiments.review_pack_study.conditions.profiles import (
+from calm_study.design.conditions.profiles import (
     ConditionProfile,
     ContextPolicy,
     ValidationPolicy,
 )
+from condition_leakage_support import EchoModel
 
 _OBJECTIVE = "lop01"
 

@@ -12,6 +12,7 @@ import dspy
 from calm.json_types import JsonObject
 from calm.lesson_plan.session_plan_view import SessionPlanStepView, SessionPlanView
 from calm_dspy.models.lm import build_dspy_lm
+from calm_study.run_folders import add_run_arguments, open_run
 from sqlalchemy import select
 
 from app.db.session import AsyncSessionLocal
@@ -27,7 +28,6 @@ from experiments.lesson_note_engine.engine_arm import (
 )
 from experiments.lesson_note_engine.review import blinded
 from experiments.lesson_note_engine.teacher_arm import teacher_notes
-from experiments.run_folders import add_run_arguments, open_run
 from experiments.working_records import working_input
 
 HERE = Path(__file__).parent

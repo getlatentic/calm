@@ -3,6 +3,12 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
+from calm_study.design.types import (
+    ConditionRunStatus,
+    ExecutionStatus,
+    ExperimentLifecycleStatus,
+    InvestigationStatus,
+)
 from sqlalchemy import (
     Boolean,
     DateTime,
@@ -18,12 +24,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base
 from app.db.coltypes import JSON, UUID
 from app.db.enums import status_enum
-from app.domains.experiments.domain.types import (
-    ConditionRunStatus,
-    ExecutionStatus,
-    ExperimentLifecycleStatus,
-    InvestigationStatus,
-)
 from app.shared.time import utc_now
 
 

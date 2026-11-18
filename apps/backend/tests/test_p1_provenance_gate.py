@@ -42,11 +42,10 @@ from calm_dspy.revision_note.critique_sections import (  # noqa: E501
     CONTENT_CHECKS,
     _as_check_result,
 )
+from calm_study.design.conditions.profiles import profile_for
+from calm_study.design.enums import Hypothesis
+from calm_study.design.types import ConditionCode
 from condition_leakage_support import EchoModel
-
-from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
-from app.shared.experiment_enums import Hypothesis
 
 # Every provenance leak observed in a real run: the first four grew the retired
 # pattern, the last three are what it missed.

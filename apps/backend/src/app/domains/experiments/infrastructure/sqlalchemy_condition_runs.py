@@ -6,16 +6,16 @@ import uuid
 from collections.abc import Sequence
 
 from calm_dspy.models.lm import active_model_name
+from calm_study.design.types import (
+    ConditionCode,
+    ConditionRunStatus,
+)
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.post_class_review_pack.application.materialisation import (
     ReviewPackArtefactWriter,
     ReviewPackMaterialisation,
-)
-from app.domains.experiments.domain.types import (
-    ConditionCode,
-    ConditionRunStatus,
 )
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
 from app.domains.experiments.review_pack_study.condition_runs.records import (

@@ -8,11 +8,12 @@ from calm.revision_note.domain.generated_review_pack import (
 from calm.revision_note.generation_roles import (
     BaseReviewPackGenerator,
 )
+from calm_study.design.conditions.profiles import profile_for
+from calm_study.design.types import ConditionCode, Hypothesis
 from returns.pipeline import is_successful
 from returns.result import Failure, Result, Success
 
 from app.domains.experiments.application.store import ExperimentStoreFactory
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 
 from ..condition_runs.records import (
     ClassLevelSubject,
@@ -21,7 +22,6 @@ from ..condition_runs.records import (
     recorded_grounding,
 )
 from ..condition_runs.store import record_condition_runs
-from ..conditions.profiles import profile_for
 from ..progress import report_generated, report_generation_failed
 from ..run import ExperimentRun
 from .execution import H1ExperimentInput

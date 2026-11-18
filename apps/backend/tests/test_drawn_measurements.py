@@ -16,8 +16,8 @@ from calm.revision_note.request.source_content import (
     drawings_as_references,
     drawn_labels,
 )
+from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
 
-from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from tests.fetched_data import skip_module_without_fetched_inputs
 
 skip_module_without_fetched_inputs()

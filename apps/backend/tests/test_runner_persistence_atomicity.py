@@ -44,6 +44,15 @@ from calm.revision_note.request.schemas import (
 from calm.revision_note.request.sources import (
     LessonSources,
 )
+from calm_study.design.conditions.profiles import profile_for
+from calm_study.design.conditions.study_design import (
+    PILOT_ONE_LESSON_CONFIG,
+)
+from calm_study.design.types import (
+    ConditionCode,
+    ConditionRunStatus,
+    Hypothesis,
+)
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 
@@ -52,11 +61,6 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.condition
     SqlAlchemyReviewPackArtefactWriter,
 )
 from app.domains.experiments.application.condition_retry import regenerate_failed_condition
-from app.domains.experiments.domain.types import (
-    ConditionCode,
-    ConditionRunStatus,
-    Hypothesis,
-)
 from app.domains.experiments.infrastructure import sqlalchemy_condition_runs as runs_module
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
 from app.domains.experiments.infrastructure.sqlalchemy_condition_runs import (
@@ -68,10 +72,6 @@ from app.domains.experiments.infrastructure.sqlalchemy_experiment_store import (
 from app.domains.experiments.review_pack_study.condition_runs.records import (
     ClassLevelSubject,
     CompletedConditionRun,
-)
-from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
-from app.domains.experiments.review_pack_study.conditions.study_design import (
-    PILOT_ONE_LESSON_CONFIG,
 )
 from app.domains.experiments.review_pack_study.h1.execution import H1ExperimentInput
 from app.domains.experiments.review_pack_study.run import ExperimentRun, LessonUnderStudy

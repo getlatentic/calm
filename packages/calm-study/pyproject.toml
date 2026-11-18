@@ -1,0 +1,121 @@
+[project]
+name = "calm-study"
+version = "0.1.0"
+description = "The CALM study: its design, its rater worksheets, and the H1 and H2 harnesses that replicate it from the published data"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "calm-core",
+    "calm-dspy",
+    "dspy==3.3.0",
+    "jinja2>=3.1.6",
+    "krippendorff>=0.8.2",
+    "litellm>=1.82.6",
+    "lxml>=6.1.2",
+    "markdown>=3.10.2",
+    "markupsafe>=3.0",
+    "matplotlib>=3.10.9",
+    "numpy>=2.0",
+    "openpyxl>=3.1.5",
+    "pydantic>=2.12",
+    "pymdown-extensions>=10.0",
+    "python-dotenv>=1.1.1",
+    "reportlab>=4.4.10",
+    "scipy>=1.15.3",
+    "weasyprint>=69.0",
+]
+
+[project.optional-dependencies]
+# The harness-comparison arms of H1; the study's own runs use none of them.
+frameworks = [
+    "deepagents>=0.7.7",
+    "google-adk>=2.7.1",
+    "langchain-core>=1.0",
+    "langgraph>=1.2.11",
+    "deepseek-harness-sdk>=0.1.0rc7",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4",
+    "mypy>=1.18",
+    "ruff>=0.14",
+    "import-linter>=2.0",
+    "pytest-asyncio>=1.2",
+    "lxml-stubs>=0.5.1",
+    "types-jsonschema>=4.26.0.20260518",
+    "types-pyyaml>=6.0.12.20261113",
+    "calm-study[frameworks]",
+    "types-openpyxl>=3.1.5.20261017",
+    "types-reportlab>=5.1.0.20261104",
+    "types-markdown>=3.11.3.20261108",
+    "scipy-stubs>=1.17.1.5",
+    "hypothesis>=6.165.2",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/calm_study"]
+
+[tool.uv.sources]
+calm-core = { path = "../calm-core", editable = true }
+calm-dspy = { path = "../calm-dspy", editable = true }
+calm-study = { workspace = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+# The checker the harness arm copies into each agent workspace, verbatim: it is the
+# stimulus a replication must hand the agent unchanged, not this package's code.
+extend-exclude = ["src/calm_study/h1_condition_eval/dsh-harness"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "B", "BLE", "UP", "ANN", "C901", "PLR0912", "PLR0915", "D"]
+ignore = [
+    "ANN401",
+    # Docstring quality, not coverage.
+    "D100", "D101", "D102", "D103", "D104", "D107",
+    "D203", "D213",
+    # `str, Enum` stays: StrEnum changes what str() and format() give for a member.
+    "UP042",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests are read as specifications; full annotation is not asked of them.
+"tests/**" = ["ANN", "BLE", "C901", "D", "PLR0912", "PLR0915"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+packages = ["calm_study"]
+mypy_path = "src"
+# DSPy ships no types, and its Module and Signature are made to be subclassed.
+disallow_subclassing_any = false
+
+[[tool.mypy.overrides]]
+module = ["dspy.*", "litellm.*", "weasyprint.*", "deepseek_harness.*"]
+ignore_missing_imports = true
+
+[tool.importlinter]
+root_package = "calm_study"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "the study runs without the product"
+type = "forbidden"
+source_modules = ["calm_study"]
+forbidden_modules = ["app", "sqlalchemy", "fastapi", "casbin", "starlette", "calm_materials"]

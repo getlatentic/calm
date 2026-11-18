@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from calm.json_types import JsonObject
+from calm_study.design.enums import Hypothesis
 
 from app.domains.evaluation.application.errors import EvaluationApplicationError
 from app.domains.evaluation.application.rating_metrics import is_synthetic, mean_score
@@ -18,7 +19,6 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentConditionRun,
     ExperimentExecution,
 )
-from app.shared.experiment_enums import Hypothesis
 
 
 class RatingsSummaryData(Protocol):

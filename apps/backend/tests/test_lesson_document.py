@@ -26,13 +26,13 @@ from calm.lesson_plan.session_plan_view import SessionPlanStepView, SessionPlanV
 from calm.revision_note.request.units import (
     SectionGenerationUnitProjector,
 )
+from calm_study.h1_condition_eval import lesson_selections as select
+from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
+from calm_study.h1_condition_eval.lesson_delivery import conditions_reaching, measure
+from calm_study.h1_condition_eval.lesson_document import LessonError, load
+from calm_study.h1_condition_eval.lesson_plan_projection import plan
 from lxml import etree
 
-from experiments.h1_condition_eval import lesson_selections as select
-from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
-from experiments.h1_condition_eval.lesson_delivery import conditions_reaching, measure
-from experiments.h1_condition_eval.lesson_document import LessonError, load
-from experiments.h1_condition_eval.lesson_plan_projection import plan
 from tests.fetched_data import skip_module_without_fetched_inputs
 from tests.thesis_data import requires_thesis_folder
 
@@ -204,7 +204,7 @@ def test_a_preamble_no_section_claims_is_refused():
     No sibling heading is absorbed here, so the covers-every-character check is the
     only thing standing between her opening paragraph and nothing reading it.
     """
-    from experiments.h1_condition_eval.lesson_document import _regions
+    from calm_study.h1_condition_eval.lesson_document import _regions
 
     note = "Statistics is the study of data.\n\n#### Meaning of Data\n\nData are facts.\n"
     assert _regions(note, [None, "Meaning of Data"], "probe") == [
@@ -238,11 +238,11 @@ def test_the_conditions_a_role_reaches_are_derived_from_the_profile_registry(les
     Computed here from the flag each channel reads, so if this and ``lesson_delivery``
     ever disagree it is because one of them started holding its own copy.
     """
-    from app.domains.experiments.domain.types import Hypothesis
-    from app.domains.experiments.review_pack_study.conditions.profiles import (
+    from calm_study.design.conditions.profiles import (
         h1_main_condition_codes,
         profile_for,
     )
+    from calm_study.design.types import Hypothesis
 
     def codes_where(flag):
         return {
@@ -349,7 +349,7 @@ def test_no_lesson_copies_her_prose_into_the_document(lesson):
 
 @pytest.mark.parametrize("lesson", LESSONS)
 def test_what_migrating_this_lesson_changed(corpus, frozen_plans, lesson):
-    from experiments.h1_condition_eval.lesson_plan_projection import (
+    from calm_study.h1_condition_eval.lesson_plan_projection import (
         _differences,
         _labels_by_step,
         _step_index,
@@ -437,14 +437,13 @@ def test_freezing_from_the_documents_feeds_every_condition_the_same_request():
     from calm_dspy.revision_note.prompt_projection import (  # noqa: E501
         prompt_evidence,
     )
-
-    from app.domains.experiments.domain.types import Hypothesis
-    from app.domains.experiments.review_pack_study.conditions.profiles import (
+    from calm_study.design.conditions.profiles import (
         h1_main_condition_codes,
         profile_for,
     )
-    from experiments.h1_condition_eval.dataset import from_documents
-    from experiments.h1_condition_eval.note_editorial import clean_plan
+    from calm_study.design.types import Hypothesis
+    from calm_study.h1_condition_eval.dataset import from_documents
+    from calm_study.h1_condition_eval.note_editorial import clean_plan
 
     builder = BaseReviewPackRequestBuilder()
 
@@ -499,8 +498,8 @@ def test_freezing_from_the_documents_does_not_disarm_the_additions_guard():
     against it compares a file with itself, and the guard sees nothing. The transcription
     is carried forward as ``note_frozen`` so it keeps seeing what it saw.
     """
-    from experiments.h1_condition_eval.dataset import from_documents, from_transcripts
-    from experiments.h1_condition_eval.note_editorial import additions, note_path
+    from calm_study.h1_condition_eval.dataset import from_documents, from_transcripts
+    from calm_study.h1_condition_eval.note_editorial import additions, note_path
 
     def visible(payload) -> int:
         return sum(
@@ -591,9 +590,8 @@ def _unit_for(lesson_id: str, step_id: str, code, figures="source"):
     from calm.revision_note.request.schemas import (
         SectionGenerationUnit,
     )
-
-    from app.domains.experiments.domain.types import Hypothesis
-    from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
+    from calm_study.design.conditions.profiles import profile_for
+    from calm_study.design.types import Hypothesis
 
     view = SessionPlanView.model_validate(plan(load(_path(lesson_id))))
     step = next(s for s in view.steps if s.step_id == step_id)
@@ -614,8 +612,7 @@ def test_a_region_is_addressable_by_name_not_by_line():
     from calm.revision_note.tools import (
         source_reading,
     )
-
-    from app.domains.experiments.domain.types import ConditionCode
+    from calm_study.design.types import ConditionCode
 
     listed, read = source_reading.reading_tools(
         _unit_for("t3-w05", "step-t3w05-02", ConditionCode.C2)
@@ -632,9 +629,8 @@ def test_a_plan_that_declares_no_regions_still_reads_by_line():
     from calm.revision_note.request.evidence import (
         SourceEvidenceProjector,
     )
-
-    from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-    from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
+    from calm_study.design.conditions.profiles import profile_for
+    from calm_study.design.types import ConditionCode, Hypothesis
 
     step = SessionPlanStepView(
         step_id="s1", step_kind="core", note="one\n\ntwo\n\nthree", blocks=[]
@@ -651,7 +647,7 @@ def test_a_region_cannot_leak_a_drawing_the_whole_note_withheld():
     Under ``figures="reference"`` a drawing reaches the model as a label, never as
     TikZ. A region that skipped that treatment would be a way round it.
     """
-    from app.domains.experiments.domain.types import ConditionCode
+    from calm_study.design.types import ConditionCode
 
     unit = _unit_for("t3-w05", "step-t3w05-02", ConditionCode.C2, figures="reference")
     item = unit.source_evidence[0]
@@ -663,7 +659,7 @@ def test_a_region_cannot_leak_a_drawing_the_whole_note_withheld():
 
 def test_no_region_reaches_a_condition_that_gets_no_evidence():
     """Regions travel on the evidence item, so they inherit its gate. Asserted, not assumed."""
-    from app.domains.experiments.domain.types import ConditionCode
+    from calm_study.design.types import ConditionCode
 
     for code in (ConditionCode.C0, ConditionCode.C1):
         assert _unit_for("t3-w05", "step-t3w05-02", code).source_evidence == []

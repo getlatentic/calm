@@ -4,10 +4,7 @@ import uuid
 from typing import Literal
 
 from calm.json_types import JsonObject
-from pydantic import BaseModel, Field, model_validator
-
-from app.domains.experiments.application.result_schemas import ExperimentResultSummary
-from app.domains.experiments.domain.types import (
+from calm_study.design.types import (
     ConditionCode,
     ConditionRunStatus,
     ExecutionStatus,
@@ -16,6 +13,9 @@ from app.domains.experiments.domain.types import (
     Hypothesis,
     PacketStatus,
 )
+from pydantic import BaseModel, Field, model_validator
+
+from app.domains.experiments.application.result_schemas import ExperimentResultSummary
 from app.shared.schema_base import StrictRequest, UtcDatetime
 
 

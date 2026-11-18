@@ -9,6 +9,11 @@ from calm.specification.types import (
     ArtefactReviewStatus,
     ArtefactType,
 )
+from calm_study.design.types import (
+    ExecutionErrorCategory,
+    ExecutionStatus,
+    Hypothesis,
+)
 from sqlalchemy import and_, case, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
@@ -41,11 +46,6 @@ from app.domains.experiments.application.lesson_notes import LessonNoteState
 from app.domains.experiments.domain.records import (
     ExperimentAdministrationRecord,
     ExperimentPlanBindingRecord,
-)
-from app.domains.experiments.domain.types import (
-    ExecutionErrorCategory,
-    ExecutionStatus,
-    Hypothesis,
 )
 from app.domains.experiments.infrastructure.models import (
     Experiment,

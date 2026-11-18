@@ -12,19 +12,19 @@ from calm.learners.state import humanise_misconception_code
 from calm.lesson_plan.session_plan_view import SessionPlanView
 from calm.revision_note.schemas import PostClassReviewPack
 
-from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.evaluation.application.lesson_reference import (
-    lesson_reference,
-    reference_sheet,
-)
-from app.domains.evaluation.infrastructure.models import EvaluationPacket, EvaluationRating
-
 # WeasyPrint is the active renderer for the expert rater packs (HTML/CSS -> PDF):
 # it renders reading-note / excerpt markdown natively and carries full Unicode, so
 # no ``■`` missing-glyph boxes. The reportlab modules (``audit_pack_pdf``,
 # ``h1_worksheet_pdf``) are kept in place as a fallback; ``H1_MAJOR_ISSUE_FLAGS``
 # still lives in (and is imported from) ``h1_worksheet_pdf`` as its source of truth.
-from app.shared.experiment_enums import FocalCaseType, Hypothesis
+from calm_study.design.enums import FocalCaseType, Hypothesis
+from calm_study.design.lesson_reference import (
+    lesson_reference,
+    reference_sheet,
+)
+
+from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.evaluation.infrastructure.models import EvaluationPacket, EvaluationRating
 
 
 def _stripped_text_or_none(value: object) -> str | None:

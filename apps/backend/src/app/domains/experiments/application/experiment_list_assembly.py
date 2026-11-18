@@ -18,6 +18,8 @@ import uuid
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, TypeAlias
 
+from calm_study.design.types import ConditionCode
+
 from app.domains.experiments.application.experiment_context_service import (
     ExperimentContext,
     ExperimentFocalLearnerCandidate,
@@ -26,7 +28,6 @@ from app.domains.experiments.application.h2_base_pack import first_draw_c3_run
 from app.domains.experiments.application.lesson_notes import LessonNoteState
 from app.domains.experiments.application.loaded_experiment import LoadedExperiment
 from app.domains.experiments.domain import Hypothesis
-from app.domains.experiments.domain.types import ConditionCode
 
 if TYPE_CHECKING:
     from app.domains.artefacts.core.infrastructure.models import Artefact

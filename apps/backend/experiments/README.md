@@ -1,13 +1,13 @@
 # Experiments
 
-The research harnesses of the CALM study. Run each one from `apps/backend`, with the command in its module docstring.
+The research harnesses of the CALM study and the data they read. Run each one from `apps/backend`, with the command in its module docstring. The study's own harnesses, Part 1 and Part 2, are the `calm-study` package ([`packages/calm-study`](../../../packages/calm-study)); their folders here hold their inputs and runs.
 
 | Package | Harness |
 | --- | --- |
 | `content_repair` | A `dspy.ReAct` agent that repairs lesson-step content, scored by a separate deterministic gate |
 | `dataset_export` | Builds the four LPCG datasets for publication |
-| `h1_condition_eval` | Runs C0 to C3 over the frozen lesson set: the study's Part 1 |
-| `h2_personalisation_eval` | Runs P0 and P1 for each transcribed learner: the study's Part 2 |
+| `h1_condition_eval` | The inputs and runs of `calm_study.h1_condition_eval`, which runs C0 to C3 over the frozen lesson set: the study's Part 1 |
+| `h2_personalisation_eval` | The inputs and runs of `calm_study.h2_personalisation_eval`, which runs P0 and P1 for each transcribed learner: the study's Part 2 |
 | `human_rating` | Builds the evaluation set that each human rater gets |
 | `lesson_note_engine` | Compares the lesson note's own generator with the content engine over a frozen lesson set, blinded for review |
 | `p1_cot_v2_rules` | A `ChainOfThought` arm with the ReAct-v2 rules and no tool |
@@ -19,7 +19,7 @@ The research harnesses of the CALM study. Run each one from `apps/backend`, with
 | `strategy_bakeoff` | Compares lesson-plan generation strategies under a pre-registered protocol |
 | `study_import` | Imports the published study into the app as a concluded, read-only study |
 
-[`run_folders.py`](run_folders.py) names the run folders.
+`calm_study.run_folders` names the run folders.
 
 ## Fetched inputs
 
@@ -40,7 +40,7 @@ The dataset export and the tools that read the private originals find them in th
 mkdir -p ~/.config/lpcg && echo "<path to the thesis folder>" > ~/.config/lpcg/thesis-folder
 ```
 
-A tool that needs the folder stops and says so when the setting is missing ([`thesis_folder.py`](thesis_folder.py)). The app, the seed and the fetch do not read it, and the five tests that read the private originals skip without it.
+A tool that needs the folder stops and says so when the setting is missing (`calm_study.thesis_folder`). The app, the seed and the fetch do not read it, and the five tests that read the private originals skip without it.
 
 ## Working records
 
