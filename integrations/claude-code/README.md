@@ -1,4 +1,4 @@
-# Plan-to-Tutor in Claude Code
+# CALM in Claude Code
 
 A teacher can write and revise lesson content from Claude Code. Claude supplies the model. The
 `lpcg` MCP server supplies the tools, and the plugins supply the skills.
@@ -34,7 +34,7 @@ A teacher can write and revise lesson content from Claude Code. Claude supplies 
 
 ## Use
 
-Ask in plain words, such as "Use Plan-to-Tutor to write the slide deck for my lesson on types of
+Ask in plain words, such as "Use CALM to write the slide deck for my lesson on types of
 nouns." Claude finds the lesson, writes the draft part by part, and saves it for your review. You
 approve it in the app. A slide deck needs the lesson's approved plan and note first.
 

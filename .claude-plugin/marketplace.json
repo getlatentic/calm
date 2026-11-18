@@ -3,12 +3,12 @@
   "owner": {
     "name": "Tosin Amuda"
   },
-  "description": "Write and revise lesson plans, notes, class tests, revision notes and slides for your own classes with Plan-to-Tutor.",
+  "description": "Write and revise lesson plans, notes, class tests, revision notes and slides for your own classes with CALM.",
   "plugins": [
     {
       "name": "lpcg",
       "source": "./integrations/codex/lpcg",
-      "description": "Plan-to-Tutor: find your lessons, then write and revise lesson plans, notes and tests for them with the content engine's tools.",
+      "description": "CALM: find your lessons, then write and revise lesson plans, notes and tests for them with the content engine's tools.",
       "category": "productivity"
     },
     {

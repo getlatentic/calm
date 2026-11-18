@@ -78,7 +78,7 @@ def render_source_audit_pack_pdf(detail: Mapping[str, object]) -> bytes:
         topMargin=16 * mm,
         bottomMargin=15 * mm,
         title="Source-Grounding Audit Pack",
-        author="Plan-to-Tutor",
+        author="CALM",
         pageCompression=0,
     )
     styles = _styles()

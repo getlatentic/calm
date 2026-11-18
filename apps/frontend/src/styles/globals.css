@@ -870,3 +870,24 @@ body {
   max-width: 100%;
   height: auto;
 }
+
+/* The home page's objective thread draws once, left to right. */
+@keyframes calm-thread-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.calm-thread-segment {
+  transform-origin: left center;
+  animation: calm-thread-draw 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calm-thread-segment {
+    animation: none;
+  }
+}

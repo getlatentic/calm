@@ -1,5 +1,5 @@
 [Unit]
-Description=Nightly Plan-to-Tutor MySQL backup{{ '' if deploy_env == 'production' else ' (' ~ deploy_env ~ ')' }}
+Description=Nightly CALM MySQL backup{{ '' if deploy_env == 'production' else ' (' ~ deploy_env ~ ')' }}
 
 [Timer]
 OnCalendar={{ db_backup_schedule }}

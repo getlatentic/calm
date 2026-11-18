@@ -1,5 +1,6 @@
 import { Link } from "@/shared/router";
 import { usePathname } from "@/shared/router";
+import { BRAND } from "@/shared/brand/brand";
 
 const STUDENT_NAV = [{ href: "/research/student/pack-runner", title: "Pack Runner" }];
 
@@ -40,7 +41,7 @@ export function AppHeader() {
             className="font-(family-name:--font-display) text-base font-semibold tracking-[-0.01em] text-(--ink) no-underline"
             href="/"
           >
-            Plan-to-Tutor
+            {BRAND.name}
           </Link>
         </div>
         <nav className="flex flex-wrap items-center gap-6 text-sm" aria-label="Primary">

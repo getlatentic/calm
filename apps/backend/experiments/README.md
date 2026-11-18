@@ -1,6 +1,6 @@
 # Experiments
 
-The research harnesses of the Plan-to-Tutor study. Run each one from `apps/backend`, with the command in its module docstring.
+The research harnesses of the CALM study. Run each one from `apps/backend`, with the command in its module docstring.
 
 | Package | Harness |
 | --- | --- |

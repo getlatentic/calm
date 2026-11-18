@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Plan-to-Tutor — Refined design standard</title>
+<title>CALM — Refined design standard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif&display=swap" rel="stylesheet">
@@ -287,7 +287,7 @@ footer .note{color:var(--ink-2);font-size:13px}
 <header class="topbar">
   <div class="wrap row between center" style="height:60px">
     <div class="row center gap16">
-      <div class="brand">Plan-to-Tutor <small>DESIGN STANDARD</small></div>
+      <div class="brand">CALM <small>DESIGN STANDARD</small></div>
       <select class="select wsswitch" id="topws" aria-label="Workspace" style="display:none">
         <option>JSS1 · Mathematics · Third Term</option>
         <option>JSS1 · English · Third Term</option>
@@ -685,7 +685,7 @@ footer .note{color:var(--ink-2);font-size:13px}
         <div class="stepcard"><div class="label">Step 5</div><div class="sc-t">Create baseline</div></div>
       </div>
       <div class="scope mt24" style="max-width:none">
-        <div class="field"><label>Step 1 · School</label><select class="select"><option>Select school</option><option>Plan-to-Tutor Research School</option><option>Lagos Model Secondary</option></select></div>
+        <div class="field"><label>Step 1 · School</label><select class="select"><option>Select school</option><option>CALM Research School</option><option>Lagos Model Secondary</option></select></div>
         <div class="field"><label>Step 2 · Workspace</label><select class="select"><option>Select workspace</option><option>JSS1 · Mathematics · First Term</option></select></div>
         <div class="field"><label>Step 3 · Lesson</label><select class="select"><option>Select lesson</option><option>Millions and billions</option><option>LCM / HCF</option></select></div>
         <div class="field"><label>Step 4 · Approved version</label><select class="select"><option>Select approved version</option><option>LPV-68daee4d… (03 Jun 2026)</option></select></div>
@@ -711,7 +711,7 @@ footer .note{color:var(--ink-2);font-size:13px}
     <div style="padding:22px 0 4px"><h1 class="d1" style="font-size:38px">School setup</h1><p class="lede">Schools, the classes and subjects they run, and the learner counts behind each workspace.</p></div>
     <table class="tbl mt24"><thead><tr><th>School</th><th>Classes</th><th>Subjects</th><th style="text-align:right">Learners</th></tr></thead>
       <tbody>
-        <tr><td class="nm">Plan-to-Tutor Research School</td><td>JSS1–JSS3</td><td>Maths · English · Basic Science</td><td style="text-align:right">42</td></tr>
+        <tr><td class="nm">CALM Research School</td><td>JSS1–JSS3</td><td>Maths · English · Basic Science</td><td style="text-align:right">42</td></tr>
         <tr><td class="nm">Lagos Model Secondary</td><td>JSS1–SS3</td><td>English · Maths</td><td style="text-align:right">20</td></tr>
       </tbody></table>
     <div class="mt20"><button class="btn btn-secondary">Add school</button></div>
@@ -786,7 +786,7 @@ footer .note{color:var(--ink-2);font-size:13px}
         <div class="eyebrow">Pre-test (synthetic) — dry run</div>
         <p class="muted tiny mt8">A teacher-in-the-loop rehearsal with synthetic students and expert-teacher raters. Independent of the real focal learners and raters.</p>
         <div class="run-sec">Lesson context</div>
-        <div class="run-step"><span class="run-num">1</span><div><b>Lesson context (subtopic)</b><div class="muted tiny">Plan-to-Tutor Research School · JSS1 · Mathematics · First Term — Week 1 Session 1: Millions and billions</div></div></div>
+        <div class="run-step"><span class="run-num">1</span><div><b>Lesson context (subtopic)</b><div class="muted tiny">CALM Research School · JSS1 · Mathematics · First Term — Week 1 Session 1: Millions and billions</div></div></div>
         <div class="run-sec">Generate &amp; validate · H1</div>
         <div class="run-step"><span class="run-num">2</span><span class="run-pill">Generate study packs — C0–C3 (Run H1)</span></div>
         <div class="run-step"><span class="run-num">3</span><span class="run-pill">Synthetic teacher reviews C3 → C4</span></div>
@@ -1010,10 +1010,10 @@ footer .note{color:var(--ink-2);font-size:13px}
 
   /* ===== Research workspace ===== */
   const EXPS=[
-    {id:'e1',code:'EXP-PTRS-JSS1-MATH-T1-001',title:'JSS1 Mathematics Week 1 Session 1: Millions and billions',sub:'JSS1 Mathematics · Week 1 Session 1 · Millions and billions',school:'Plan-to-Tutor Research School',scope:'JSS1 · Mathematics · First Term',h1:'ready',h2:'blocked',status:'succeeded',tag:'Rehearsed'},
-    {id:'e2',code:'EXP-PTRS-JSS1-MATH-T1-002',title:'JSS1 Mathematics Week 3: LCM / HCF',sub:'JSS1 Mathematics · Week 3 · LCM / HCF',school:'Plan-to-Tutor Research School',scope:'JSS1 · Mathematics · First Term',h1:'ready',h2:'ready',status:'running',tag:'Live'},
+    {id:'e1',code:'EXP-PTRS-JSS1-MATH-T1-001',title:'JSS1 Mathematics Week 1 Session 1: Millions and billions',sub:'JSS1 Mathematics · Week 1 Session 1 · Millions and billions',school:'CALM Research School',scope:'JSS1 · Mathematics · First Term',h1:'ready',h2:'blocked',status:'succeeded',tag:'Rehearsed'},
+    {id:'e2',code:'EXP-PTRS-JSS1-MATH-T1-002',title:'JSS1 Mathematics Week 3: LCM / HCF',sub:'JSS1 Mathematics · Week 3 · LCM / HCF',school:'CALM Research School',scope:'JSS1 · Mathematics · First Term',h1:'ready',h2:'ready',status:'running',tag:'Live'},
     {id:'e3',code:'EXP-LMS-JSS2-ENG-T1-004',title:'JSS2 English Week 2: Comprehension',sub:'JSS2 English · Week 2 · Comprehension',school:'Lagos Model Secondary',scope:'JSS2 · English · First Term',h1:'blocked',h2:'blocked',status:'draft',tag:'Synthetic'},
-    {id:'e4',code:'EXP-PTRS-JSS1-BSC-T2-001',title:'JSS1 Basic Science Week 5: States of matter',sub:'JSS1 Basic Science · Week 5 · States of matter',school:'Plan-to-Tutor Research School',scope:'JSS1 · Basic Science · Second Term',h1:'ready',h2:'ready',status:'succeeded',tag:'Live'}
+    {id:'e4',code:'EXP-PTRS-JSS1-BSC-T2-001',title:'JSS1 Basic Science Week 5: States of matter',sub:'JSS1 Basic Science · Week 5 · States of matter',school:'CALM Research School',scope:'JSS1 · Basic Science · Second Term',h1:'ready',h2:'ready',status:'succeeded',tag:'Live'}
   ];
   const statusChip={succeeded:'chip-success',running:'chip-warning',draft:'chip-neutral',failed:'chip-danger'};
   const tagChip={Rehearsed:'chip-warning',Live:'chip-info',Synthetic:'chip-accent'};

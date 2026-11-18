@@ -1,4 +1,4 @@
-# LPCG: Lesson-Plan-Grounded, Personalised Content Generation
+# CALM: Curriculum-Aligned Learning Material
 
 A research platform that makes revision material from a teacher's lesson plan.
 Blinded expert raters then evaluate the material.
@@ -9,7 +9,7 @@ Blinded expert raters then evaluate the material.
 4. A researcher runs the same generation as the H1 and H2 experiments.
 5. Raters score the output blind.
 
-Live: frontend <https://calm-97x.pages.dev> · API <https://calm-api.getlatentic.com/api>
+Live: frontend <https://calm.getlatentic.com> · API <https://calm-api.getlatentic.com/api>
 
 ## Install
 
