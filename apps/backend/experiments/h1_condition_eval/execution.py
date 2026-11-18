@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import dspy
+from calm.lesson_plan.session_plan_view import SessionPlanView
 from dotenv import load_dotenv
 from dspy.utils.exceptions import AdapterParseError
 
@@ -44,7 +45,6 @@ from app.infra.dspy_lm import (
     set_sampling_override,
     transport_for,
 )
-from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.cell_store import read_cell, write_cell
 from experiments.h1_condition_eval.config import H1_EVAL_CONDITIONS, RUNS_DIR, RunConfig
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH

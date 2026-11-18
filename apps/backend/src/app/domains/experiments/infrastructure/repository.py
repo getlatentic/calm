@@ -5,14 +5,14 @@ from collections import defaultdict
 from collections.abc import Sequence
 from typing import cast
 
+from calm.specification.types import (
+    ArtefactReviewStatus,
+    ArtefactType,
+)
 from sqlalchemy import and_, case, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
-from app.domains.artefacts.core.domain.types import (
-    ArtefactReviewStatus,
-    ArtefactType,
-)
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (

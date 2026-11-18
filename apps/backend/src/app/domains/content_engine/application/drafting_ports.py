@@ -5,12 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol
 
+from calm.drafts.draft import Draft
+from calm.json_types import JsonObject
+from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.specification.specification import ContentSpecification
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.artefacts.core.domain.specification import ContentSpecification
-from app.domains.content_engine.domain.draft import Draft
-from app.shared.json_types import JsonObject
-from app.shared.session_plan_view import SessionPlanView
 
 
 class Drafts(Protocol):

@@ -15,7 +15,8 @@ from __future__ import annotations
 import uuid
 from typing import Protocol
 
-from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
+from calm.specification.types import ArtefactReviewStatus
+
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.experiments.domain import ConditionCode, Hypothesis
 from app.domains.experiments.infrastructure.models import (

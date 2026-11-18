@@ -22,7 +22,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from app.shared.session_plan_view import SessionPlanStepView, SessionPlanView
+from calm.lesson_plan.session_plan_view import SessionPlanStepView, SessionPlanView
+
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 
 HERE = Path(__file__).resolve().parent

@@ -1,5 +1,6 @@
 """Run and record one complete H1 experiment execution."""
 
+from calm.json_types import JsonObject
 from returns.pipeline import is_successful
 from returns.result import Failure, Result, Success
 
@@ -12,7 +13,6 @@ from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_
 from app.domains.experiments.application.store import ExperimentStoreFactory
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.generation_log.application.recorder import log_context
-from app.shared.json_types import JsonObject
 
 from ..condition_runs.records import (
     ClassLevelSubject,

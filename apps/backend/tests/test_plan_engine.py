@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 
 import pytest
+from calm.json_types import JsonObject
 from mcp import Client
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -37,7 +38,6 @@ from app.domains.content_engine.infrastructure.engine import (
     Writer,
 )
 from app.domains.content_engine.infrastructure.plan_generator import PlanDraftError, PlanGenerator
-from app.shared.json_types import JsonObject
 from tests.plan_import_support import (
     CONTEXT,
     DOCUMENT,

@@ -12,8 +12,8 @@ from __future__ import annotations
 import uuid
 
 import pytest
+from calm.specification.types import ArtefactScope
 
-from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.condition_runs.records import (
     ClassLevelSubject,

@@ -20,6 +20,7 @@ import time
 from collections.abc import Awaitable, Callable
 from datetime import timedelta
 
+from calm.json_types import JsonObject
 from sqlalchemy import Update, update
 
 from app.config import CONFIG, JobsConfig
@@ -28,7 +29,6 @@ from app.infra.jobs.claims import ClaimedJob
 from app.infra.jobs.kinds import JobKind
 from app.infra.jobs.models import Job, JobState
 from app.infra.worker_async import run_in_worker
-from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
 logger = logging.getLogger(__name__)

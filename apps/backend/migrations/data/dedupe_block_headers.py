@@ -28,9 +28,9 @@ from copy import deepcopy
 from typing import cast
 
 import sqlalchemy as sa
+from calm.json_types import JsonObject
 
 from app.db.config import get_sync_database_url
-from app.shared.json_types import JsonObject
 
 _GENERIC_LABELS = (
     "**Worked example**\n\n",

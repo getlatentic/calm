@@ -9,11 +9,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from app.domains.artefacts.core.domain.types import (
+from calm.specification.types import (
     ArtefactReviewStatus,
     ArtefactScope,
     ArtefactType,
 )
+
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.lesson_note.domain.note import LessonNote, NoteSection
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus

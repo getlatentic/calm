@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from calm.json_types import JsonObject
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
@@ -18,7 +19,6 @@ from app.domains.content_engine.application.comments import Comment, CommentDesk
 from app.domains.content_engine.mcp.caller import APP, caller, permit
 from app.domains.content_engine.mcp.refusals import Sessions, refusing
 from app.domains.content_engine.mcp.views import Payload
-from app.shared.json_types import JsonObject
 
 #: What a comment, and the text it points at, may hold.
 MAX_COMMENT = 4000

@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import httpx
+from calm.json_types import JsonObject
 
 from app.config import BACKEND_DIR
 from app.domains.content_engine.infrastructure.harness.opencode_session import (
@@ -33,7 +34,6 @@ from app.domains.content_engine.infrastructure.harness.workspace import (
     WorkspaceSkill,
     write_skills,
 )
-from app.shared.json_types import JsonObject
 
 #: The OpenCode release the adapter was traced on: ``npm i -g opencode-ai@1.18.32``.
 OPENCODE_VERSION = "1.18.32"

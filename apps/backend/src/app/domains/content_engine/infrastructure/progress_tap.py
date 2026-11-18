@@ -10,9 +10,10 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 
+from calm.json_types import JsonObject
+
 from app.domains.content_engine.infrastructure.tap import AgentChatEvent
 from app.infra import progress
-from app.shared.json_types import JsonObject
 
 #: The events the chat page draws: what the agent says and thinks, and the tools it uses.
 SHOWN = frozenset({"agent_text", "thinking", "tool"})

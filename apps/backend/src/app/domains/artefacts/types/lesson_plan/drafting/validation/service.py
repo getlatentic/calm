@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from calm.json_types import JsonObject
+
 from app.domains.artefacts.types.lesson_plan.domain.schema import schema_issues
 from app.domains.artefacts.types.lesson_plan.drafting.validation.session_plan_rules import (
     validate_lesson_objective_step_alignment,
@@ -8,7 +10,6 @@ from app.domains.artefacts.types.lesson_plan.drafting.validation.types import (
     ContextMismatch,
     ValidationIssue,
 )
-from app.shared.json_types import JsonObject
 
 
 def validate_session_plan(session_plan: JsonObject) -> list[ValidationIssue]:

@@ -13,7 +13,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Protocol
 
-from app.shared.json_types import JsonObject
+from calm.json_types import JsonObject
 
 #: Kept in the chat's transcript; the page replays it. The rest is only for a page that is
 #: watching: the text so far, and whether the agent is busy.

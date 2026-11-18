@@ -9,6 +9,8 @@ from __future__ import annotations
 import json
 
 import pytest
+from calm.drafts.draft import DraftError
+from calm.text.tikz_svg import tikz_available
 from dspy.utils import DummyLM
 from mcp import Client
 from mcp.shared.exceptions import MCPError
@@ -19,7 +21,6 @@ from app.domains.content.domain.types import Audience, BuiltIn, Engine, Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.wiring import build_content_drafting
-from app.domains.content_engine.domain.draft import DraftError
 from app.domains.content_engine.infrastructure.engine import (
     READ_FIRST,
     EngineIncompleteError,
@@ -31,7 +32,6 @@ from app.domains.content_engine.infrastructure.generator import EngineGenerator
 from app.domains.content_engine.infrastructure.writer import EngineWriter, WriterStoppedError
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.content_engine.mcp.viewer import VIEWER_URI
-from app.shared.tikz_svg import tikz_available
 from tests.content_engine_support import (
     NOTE_S1,
     PLAN,

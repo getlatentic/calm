@@ -22,6 +22,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 import dspy
+from calm.json_types import JsonObject
 
 from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs import (
     PreparedGenerationInputs,
@@ -40,7 +41,6 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
     PlannerPlanStep,
     StepEvidencePlan,
 )
-from app.shared.json_types import JsonObject
 
 from .reasoning import REACT_MAX_ITERS, build_reasoning_module, normalize_reasoning
 

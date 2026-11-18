@@ -6,8 +6,8 @@ import json
 from functools import cache
 from pathlib import Path
 
-from app.domains.artefacts.core.domain.registry import ContentRegistry
-from app.domains.artefacts.core.domain.specification import ContentSpecification
+from calm.specification.registry import ContentRegistry
+from calm.specification.specification import ContentSpecification
 
 SEED_PATH = Path(__file__).with_name("seed.json")
 

@@ -12,8 +12,8 @@ import re
 from dataclasses import dataclass
 
 import dspy
+from calm.json_types import JsonObject
 
-from app.shared.json_types import JsonObject
 from experiments.content_repair.validators import block_list
 
 _ARRAY_MATH = re.compile(r"\$\$\s*\\begin\{array\}.*?\\end\{array\}\s*\$\$", re.DOTALL)

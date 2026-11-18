@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from calm.json_types import JsonObject
+
 from app.domains.assessments.application.scoring import score_objective_diagnostic
 from app.domains.assessments.onbehalf_schemas import MarkedWork
 from app.domains.assessments.schemas import (
@@ -17,7 +19,6 @@ from app.domains.assessments.schemas import (
     ExitAssessmentObjectiveSurvey,
     ExitAssessmentSessionSurvey,
 )
-from app.shared.json_types import JsonObject
 
 
 def marked_work_results(

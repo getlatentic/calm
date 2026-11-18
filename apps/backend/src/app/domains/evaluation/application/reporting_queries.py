@@ -10,6 +10,8 @@ import math
 import uuid
 from collections import defaultdict
 
+from calm.json_types import JsonObject, JsonValue
+
 from app.domains.evaluation.application import statistics as st
 from app.domains.evaluation.application.constants import H1_RUBRIC
 from app.domains.evaluation.application.rating_metrics import (
@@ -18,7 +20,6 @@ from app.domains.evaluation.application.rating_metrics import (
 )
 from app.domains.evaluation.infrastructure.models import EvaluationRating
 from app.shared.experiment_enums import Hypothesis
-from app.shared.json_types import JsonObject, JsonValue
 
 
 def _contrast(treatment: list[float], baseline: list[float]) -> JsonObject | None:

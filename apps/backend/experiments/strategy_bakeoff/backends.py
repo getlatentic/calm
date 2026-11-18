@@ -28,6 +28,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Protocol
 
+from calm.json_types import JsonObject
+
 from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs import (
     PreparedGenerationInputs,
     prepare_generation_inputs,
@@ -35,7 +37,6 @@ from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs i
 from app.domains.artefacts.types.lesson_plan.drafting.domain.textbook import (
     normalize_textbook_records,
 )
-from app.shared.json_types import JsonObject
 
 from .generation import ScoredGeneration, ScoredLessonGenerationService
 from .monolithic_signature import MonolithicLessonGenerationModule

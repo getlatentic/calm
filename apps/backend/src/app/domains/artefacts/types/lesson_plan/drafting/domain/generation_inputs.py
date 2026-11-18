@@ -4,16 +4,16 @@ import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
+from calm.json_types import JsonObject
+from calm.specification.specification import ArtefactSpec
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.domains.artefacts.core.domain.specification import ArtefactSpec
 from app.domains.artefacts.types.lesson_plan.drafting.domain.textbook import (
     normalize_textbook_records,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
     CurriculumObjectiveRef,
 )
-from app.shared.json_types import JsonObject
 
 
 def _stripped_str_list(value: object) -> list[str]:

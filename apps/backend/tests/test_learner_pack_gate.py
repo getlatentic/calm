@@ -5,10 +5,10 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
+from calm.specification.types import ArtefactReviewStatus
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.core.infrastructure.wiring import build_artefact_service
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus

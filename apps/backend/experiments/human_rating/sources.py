@@ -16,7 +16,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from app.shared.llm_text import is_math_run, split_math_runs
+from calm.text.llm_text import is_math_run, split_math_runs
+
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.rater_packets import _reader_ready
 from experiments.h2_personalisation_eval.learner_states import _named, states_for

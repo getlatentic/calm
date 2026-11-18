@@ -11,6 +11,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+from calm.json_types import JsonObject
 from mcp.server import MCPServer
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -40,7 +41,6 @@ from app.domains.content_engine.infrastructure.drawings import TexDrawings
 from app.domains.content_engine.infrastructure.lessons import SqlAlchemyLessons
 from app.domains.content_engine.infrastructure.tool_calls import tool_caller
 from app.domains.content_engine.mcp.server import build_content_mcp
-from app.shared.json_types import JsonObject
 from migrations.data.content_registry_seed import seed_content_registry
 
 LESSON = "00000000-0000-0000-0000-000000000901"

@@ -9,10 +9,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from calm.specification.types import ArtefactReviewStatus
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
 from app.domains.artefacts.core.infrastructure.wiring import build_lifecycle_manager
 from app.domains.artefacts.types.lesson_plan.application.ownership import (
     teacher_owns_plan_version,

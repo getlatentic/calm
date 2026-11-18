@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from app.shared.json_types import JsonObject
+from calm.json_types import JsonObject
 
 #: The most events of an agent's work one read returns.
 MAX_LINES = 300

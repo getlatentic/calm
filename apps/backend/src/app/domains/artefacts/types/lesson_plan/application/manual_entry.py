@@ -9,8 +9,9 @@ manual-edit "force identity" rule, applied to a brand-new plan.
 
 from __future__ import annotations
 
+from calm.json_types import JsonObject
+
 from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
-from app.shared.json_types import JsonObject
 
 
 def assemble_manual_session_plan(

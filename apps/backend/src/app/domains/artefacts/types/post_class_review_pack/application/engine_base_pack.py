@@ -5,10 +5,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from calm.json_types import JsonObject
+from calm.specification.specification import ContentSpecification, specification_ref
+from calm.specification.types import ArtefactReviewStatus, ArtefactScope
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.specification import ContentSpecification, specification_ref
-from app.domains.artefacts.core.domain.types import ArtefactReviewStatus, ArtefactScope
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import get_plan_row
 from app.domains.artefacts.types.post_class_review_pack.application.grounding import (
@@ -51,7 +52,6 @@ from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas i
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pack import (
     the_lessons_class_pack,
 )
-from app.shared.json_types import JsonObject
 
 
 class EngineBasePackError(Exception):

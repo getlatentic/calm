@@ -8,6 +8,7 @@ model may answer again.
 
 from __future__ import annotations
 
+from calm.json_types import JsonObject
 from mcp import Client
 from mcp.types import Tool
 
@@ -41,7 +42,6 @@ from app.domains.content_engine.infrastructure.harness.workspace import (
 )
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError
 from app.domains.generation_log.application.recorder import Generation, GenerationLog, current_tags
-from app.shared.json_types import JsonObject
 
 #: The checker's answer tool: the Verdict schema, called once.
 VERDICT_TOOL = Tool(

@@ -12,20 +12,23 @@ from __future__ import annotations
 
 from typing import TypedDict
 
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.artefacts.core.application.specifications import ContentSpecifications
-from app.domains.artefacts.core.domain.made_from import MADE_FROM, made_from
-from app.domains.artefacts.core.domain.specification import (
+from calm.json_types import JsonObject
+from calm.learners.building import LearnerStateService
+from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.specification.made_from import MADE_FROM, made_from
+from calm.specification.specification import (
     ContentSpecification,
     specification_ref,
 )
-from app.domains.artefacts.core.domain.types import (
+from calm.specification.types import (
     ArtefactReviewStatus,
     ArtefactScope,
     ArtefactType,
 )
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.artefacts.core.application.specifications import ContentSpecifications
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import get_plan_row
 from app.domains.artefacts.types.post_class_review_pack.application.errors import (
@@ -83,9 +86,6 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pa
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.generation_log.application.recorder import log_context
-from app.domains.learner_state.application.service import LearnerStateService
-from app.shared.json_types import JsonObject
-from app.shared.session_plan_view import SessionPlanView
 
 
 class MissingPackStudent(TypedDict):

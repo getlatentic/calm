@@ -20,12 +20,13 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 
+from calm.json_types import JsonObject
+
 from app.domains.artefacts.types.lesson_plan.drafting.domain.textbook import textbook_record_id
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.model_io import (
     to_record_object,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import CandidateKC
-from app.shared.json_types import JsonObject
 
 CONCEPT_SUPPORT_TYPES = {"definition", "exposition", "summary", "note"}
 MODELING_FALLBACK_TYPES = {"exercise_item"}

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from calm.json_types import JsonObject, JsonValue
 from pydantic import ValidationError
 from pydantic_core import ErrorDetails
 
@@ -27,7 +28,6 @@ from app.domains.artefacts.types.lesson_plan.drafting.validation.service import 
     validate_session_plan,
     validate_session_plan_context,
 )
-from app.shared.json_types import JsonObject, JsonValue
 
 
 @dataclass(frozen=True)

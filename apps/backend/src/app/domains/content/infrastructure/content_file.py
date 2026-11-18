@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+from calm.specification.specification import ContentSpecification
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.records import ContentRecord

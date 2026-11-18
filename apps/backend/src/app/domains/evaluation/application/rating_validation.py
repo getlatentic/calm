@@ -16,6 +16,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Protocol, cast
 
+from calm.json_types import JsonObject
+from calm.lesson_plan.session_plan_view import SessionPlanView
 from pydantic import ValidationError
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
@@ -26,8 +28,6 @@ from app.domains.evaluation.application.packet_payloads import PacketDetailPaylo
 from app.domains.evaluation.application.packet_runtime import PacketRuntimeContext
 from app.domains.evaluation.application.peer_ports import PackArtefactsPort
 from app.domains.evaluation.infrastructure.models import EvaluationPacket
-from app.shared.json_types import JsonObject
-from app.shared.session_plan_view import SessionPlanView
 
 
 class SessionPlanRuntime(Protocol):

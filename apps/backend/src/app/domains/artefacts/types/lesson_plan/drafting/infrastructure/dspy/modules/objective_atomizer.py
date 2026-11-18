@@ -3,10 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import dspy
+from calm.json_types import JsonObject
 from dspy import Prediction
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-
-from app.shared.json_types import JsonObject
 
 from ....domain.bloom import extract_primary_verb, infer_bloom_level
 from ....schemas.session_plan import AtomicObjective

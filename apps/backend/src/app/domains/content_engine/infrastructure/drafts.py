@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
+from calm.drafts.draft import Draft, DraftStatus
+from calm.drafts.lesson import LessonUnit
+from calm.specification.parts import Unit
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.parts import Unit
-from app.domains.content_engine.domain.draft import Draft, DraftStatus
-from app.domains.content_engine.domain.lesson import LessonUnit
 from app.domains.content_engine.infrastructure.models import ContentDraftRecord
 from app.shared.ids import PublicIdPrefix, new_public_id
 

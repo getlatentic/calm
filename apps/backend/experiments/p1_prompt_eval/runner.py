@@ -28,6 +28,8 @@ import json
 from pathlib import Path
 
 import dspy
+from calm.learners.state import LearnerState
+from calm.lesson_plan.session_plan_view import SessionPlanView
 
 import app.db.metadata  # noqa: F401  (DSPy generation imports pull ORM models)
 from app.domains.artefacts.types.post_class_review_pack.application.learner_state_input import (
@@ -64,10 +66,8 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.repa
 )
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
-from app.domains.learner_state.domain.models import LearnerState
 from app.infra.dspy_lm import build_dspy_lm
 from app.shared.experiment_enums import Hypothesis
-from app.shared.session_plan_view import SessionPlanView
 from experiments.p1_prompt_eval.dataset import EVAL_SET_PATH
 from experiments.run_folders import add_run_arguments, open_run
 

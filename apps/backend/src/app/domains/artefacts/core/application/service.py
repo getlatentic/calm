@@ -4,6 +4,12 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from calm.specification.types import (
+    DEFAULT_ARTEFACT_TYPE,
+    ArtefactReviewStatus,
+    ArtefactScope,
+    ArtefactType,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.application.ports import (
@@ -11,12 +17,6 @@ from app.domains.artefacts.core.application.ports import (
     ArtefactReadPort,
     ContentApprovals,
     ReviewPackExportPort,
-)
-from app.domains.artefacts.core.domain.types import (
-    DEFAULT_ARTEFACT_TYPE,
-    ArtefactReviewStatus,
-    ArtefactScope,
-    ArtefactType,
 )
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.shared.time import utc_now

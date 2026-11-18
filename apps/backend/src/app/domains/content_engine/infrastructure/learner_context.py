@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from calm.drafts.draft import DraftError
+from calm.json_types import JsonObject, JsonValue
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.post_class_review_pack.application.adaptation_parameters import (
@@ -18,8 +20,6 @@ from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy
 from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
     ReviewPackSection,
 )
-from app.domains.content_engine.domain.draft import DraftError
-from app.shared.json_types import JsonObject, JsonValue
 
 
 def _section(section: ReviewPackSection) -> JsonObject:

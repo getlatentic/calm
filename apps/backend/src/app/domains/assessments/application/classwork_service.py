@@ -13,6 +13,7 @@ import asyncio
 import logging
 from collections.abc import Sequence
 
+from calm.lesson_plan.session_plan_view import SessionPlanView
 from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -41,7 +42,6 @@ from app.domains.assessments.infrastructure.repository import (
     ClassTestMaterials,
 )
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
-from app.shared.session_plan_view import SessionPlanView
 
 logger = logging.getLogger(__name__)
 

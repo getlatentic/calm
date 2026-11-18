@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import cast
 
-from app.shared.json_types import JsonObject
+from calm.json_types import JsonObject
 
 
 def _dict_list(value: object) -> list[JsonObject]:

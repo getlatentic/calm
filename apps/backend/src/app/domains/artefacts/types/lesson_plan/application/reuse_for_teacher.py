@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 
+from calm.json_types import JsonObject
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.application.errors import (
@@ -18,7 +19,6 @@ from app.domains.artefacts.types.lesson_plan.application.service import (
     LessonPlanApplicationService,
 )
 from app.shared.auth import ROLE_TEACHER, Actor
-from app.shared.json_types import JsonObject
 
 
 async def _owns(db: AsyncSession, actor: Actor, lesson_period_id: uuid.UUID) -> bool:

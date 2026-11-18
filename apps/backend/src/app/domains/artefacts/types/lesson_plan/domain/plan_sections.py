@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-from app.shared.json_types import JsonObject, JsonValue
+from calm.json_types import JsonObject, JsonValue
 
 #: The fields of the lesson's own part that the plan carries as they are.
 LESSON_FIELDS = (

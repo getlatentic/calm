@@ -7,9 +7,9 @@ from dataclasses import dataclass
 from typing import Literal
 
 import dspy
+from calm.json_types import JsonObject
 from pydantic import BaseModel
 
-from app.shared.json_types import JsonObject
 from experiments.sequencing_bakeoff.manifest import Asset, manifest_text, resolve
 
 _OBJECTIVE = "Explain the concept of a million using the powers-of-ten table and counting charts."

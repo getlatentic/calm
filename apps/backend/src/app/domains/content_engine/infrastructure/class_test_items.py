@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from calm.json_types import JsonObject
+
 from app.domains.assessments.application.diagnostic_generator import DiagnosticMCQItem
-from app.shared.json_types import JsonObject
 
 _LETTERS = ("A", "B", "C", "D")
 

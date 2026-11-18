@@ -15,6 +15,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, TypeAlias, cast
 
 if TYPE_CHECKING:
+    from calm.json_types import JsonObject
+
     from app.domains.artefacts.types.lesson_plan.drafting.application.precompute import (
         InfrastructurePlanningPipeline,
         PlanningQualityRow,
@@ -23,7 +25,6 @@ if TYPE_CHECKING:
     from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
         CurriculumObjectiveRef,
     )
-    from app.shared.json_types import JsonObject
 else:
     JsonObject: TypeAlias = dict[str, object]
 

@@ -9,10 +9,10 @@ from pathlib import Path
 from typing import Any, cast
 
 import sqlalchemy as sa
+from calm.json_types import JsonObject, JsonValue
 from pydantic import ValidationError
 
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import SessionPlan
-from app.shared.json_types import JsonObject, JsonValue
 
 ShapeFamily = str
 

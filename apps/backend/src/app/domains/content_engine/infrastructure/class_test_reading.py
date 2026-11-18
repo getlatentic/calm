@@ -9,6 +9,9 @@ import asyncio
 import json
 from collections.abc import Callable, Sequence
 
+from calm.drafts.draft import Draft
+from calm.json_types import JsonValue
+from calm.lesson_plan.session_plan_view import SessionPlanView
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.assessments.application.diagnostic_generator import DiagnosticMCQItem
@@ -21,10 +24,7 @@ from app.domains.assessments.application.item_reader import (
     ItemToRead,
     reads_as_keyed,
 )
-from app.domains.content_engine.domain.draft import Draft
 from app.domains.content_engine.infrastructure.class_test_items import item_of, questions_of
-from app.shared.json_types import JsonValue
-from app.shared.session_plan_view import SessionPlanView
 
 #: What the reader said of a question, so a question is read once however often the draft is
 #: checked. It is bounded: a long-running app holds the latest reads.

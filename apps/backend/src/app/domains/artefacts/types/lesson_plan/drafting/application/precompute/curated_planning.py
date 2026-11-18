@@ -35,7 +35,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from app.shared.json_types import JsonObject
+from calm.json_types import JsonObject
 
 from ...schemas.session_plan import (
     AssessmentItem,

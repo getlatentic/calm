@@ -16,8 +16,9 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from calm.text.tikz_svg import tikz_to_svg
+
 from app.shared.native_libs import ensure_native_lib_path
-from app.shared.tikz_svg import tikz_to_svg
 
 CACHE = Path(__file__).resolve().parent / ".figures"
 WIDTH = 1100  #: pixels rendered, for a drawing that stays sharp when printed

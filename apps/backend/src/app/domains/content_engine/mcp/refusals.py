@@ -7,11 +7,11 @@ from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
 from typing import TypeVar
 
+from calm.drafts.draft import DraftError
 from mcp.server.mcpserver.exceptions import ToolError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.application.errors import ContentError
-from app.domains.content_engine.domain.draft import DraftError
 from app.domains.content_engine.mcp.caller import PermissionRefusedError
 from app.domains.content_engine.mcp.views import Payload
 

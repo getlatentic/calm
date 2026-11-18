@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from calm.json_types import JsonObject
+
 from app.domains.content_engine.infrastructure.harness.brief import (
     NATIVE_SKILLS_WRITER_PROMPT,
     WRITER_PROMPT,
     entry_skill,
     writer_message,
 )
-from app.shared.json_types import JsonObject
 
 _DRAFT: JsonObject = {
     "draft_id": "CDR-1",

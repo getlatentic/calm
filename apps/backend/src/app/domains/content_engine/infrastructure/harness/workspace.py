@@ -16,12 +16,12 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from calm.json_types import JsonObject
 from mcp import Client
 
 from app.domains.content.domain.skills import SkillFile, split_skill_markdown
 from app.domains.content_engine.infrastructure.engine import resource_json
 from app.domains.content_engine.infrastructure.harness.plugin_skills import plugin_skill_files
-from app.shared.json_types import JsonObject
 
 #: Where OpenCode and DeepSeek Harness look for a project's skills, from the folder they start in.
 SKILLS_DIR = Path(".agents") / "skills"

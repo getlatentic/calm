@@ -21,6 +21,7 @@ import uuid
 from collections.abc import Callable, Sequence
 from typing import Protocol
 
+from calm.json_types import JsonObject
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.evaluation.application.identity_ports import RaterRegistrationStore
@@ -33,7 +34,6 @@ from app.domains.experiments.application.packet_export_service import (
 from app.domains.experiments.application.packet_export_store import PacketExportStore
 from app.domains.experiments.application.service import ExperimentApplicationService
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
-from app.shared.json_types import JsonObject
 
 ProgressFn = Callable[[JsonObject], None]
 

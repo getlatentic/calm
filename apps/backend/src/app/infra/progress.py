@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timedelta
 
+from calm.json_types import JsonObject
 from sqlalchemy import BigInteger, String, delete, func, insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
@@ -18,7 +19,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base
 from app.db.coltypes import JSON, MICROSECOND_DATETIME
 from app.db.session import sync_engine
-from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
 logger = logging.getLogger(__name__)

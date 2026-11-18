@@ -7,6 +7,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
+from calm.json_types import JsonObject
+from calm.learners.state import humanise_misconception_code
+from calm.lesson_plan.session_plan_view import SessionPlanView
+
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.evaluation.application.lesson_reference import (
@@ -14,7 +18,6 @@ from app.domains.evaluation.application.lesson_reference import (
     reference_sheet,
 )
 from app.domains.evaluation.infrastructure.models import EvaluationPacket, EvaluationRating
-from app.domains.learner_state.domain.models import humanise_misconception_code
 
 # WeasyPrint is the active renderer for the expert rater packs (HTML/CSS -> PDF):
 # it renders reading-note / excerpt markdown natively and carries full Unicode, so
@@ -22,8 +25,6 @@ from app.domains.learner_state.domain.models import humanise_misconception_code
 # ``h1_worksheet_pdf``) are kept in place as a fallback; ``H1_MAJOR_ISSUE_FLAGS``
 # still lives in (and is imported from) ``h1_worksheet_pdf`` as its source of truth.
 from app.shared.experiment_enums import FocalCaseType, Hypothesis
-from app.shared.json_types import JsonObject
-from app.shared.session_plan_view import SessionPlanView
 
 
 def _stripped_text_or_none(value: object) -> str | None:

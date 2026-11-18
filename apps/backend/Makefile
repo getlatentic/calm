@@ -16,9 +16,13 @@
 #   imports   import-linter — dependency DIRECTION (pylint finds cycles, not
 #             direction); contracts in [tool.importlinter]
 
-.PHONY: quality lint imports format complexity metrics types coverage security deadcode pylint
+.PHONY: quality core lint imports format complexity metrics types coverage security deadcode pylint
 
-quality: lint imports complexity types coverage security deadcode pylint
+quality: core lint imports complexity types coverage security deadcode pylint
+
+# The framework library this app is built on: its own lint, types, contract and tests.
+core:
+	$(MAKE) -C ../../packages/calm-core quality
 
 lint:
 	uv run ruff check .

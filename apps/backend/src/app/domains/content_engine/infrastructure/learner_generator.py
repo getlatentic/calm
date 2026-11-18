@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import uuid
 
+from calm.drafts.draft import DraftError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.post_class_review_pack.application.engine_learner_pack import (
     EngineLearnerPack,
 )
 from app.domains.content.domain.generators import GeneratorBinding
-from app.domains.content_engine.domain.draft import DraftError
 from app.domains.content_engine.infrastructure.chat import HeldTap
 from app.domains.content_engine.infrastructure.engine import Engine, Request
 from app.domains.content_engine.infrastructure.learner_context import LessonLearners

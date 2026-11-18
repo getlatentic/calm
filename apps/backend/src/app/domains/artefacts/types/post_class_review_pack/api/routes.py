@@ -2,6 +2,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Literal, NoReturn
 
+from calm.specification.types import (
+    ArtefactReviewStatus,
+    ArtefactScope,
+    ArtefactType,
+)
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,11 +26,6 @@ from app.domains.artefacts.core.application.build_jobs import (
     ArtefactLifecycleError,
 )
 from app.domains.artefacts.core.application.service import ArtefactApplicationError
-from app.domains.artefacts.core.domain.types import (
-    ArtefactReviewStatus,
-    ArtefactScope,
-    ArtefactType,
-)
 
 if TYPE_CHECKING:
     # Type-annotation-only — see ``api ↛ models`` rule.

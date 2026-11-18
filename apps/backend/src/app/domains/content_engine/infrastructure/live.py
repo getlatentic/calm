@@ -18,7 +18,8 @@ from dataclasses import dataclass, field
 from time import monotonic
 from typing import Protocol
 
-from app.domains.content_engine.domain.turn import TurnStoppedError
+from calm.drafts.turn import TurnStoppedError
+
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
 from app.domains.content_engine.infrastructure.engine import (
     Built,

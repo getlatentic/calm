@@ -2,17 +2,17 @@
 
 from __future__ import annotations
 
+from calm.drafts.draft import Draft, DraftError
+from calm.json_types import JsonObject
+from calm.specification.specification import ContentSpecification
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.artefacts.types.post_class_review_pack.application.engine_base_pack import (
     EngineBasePackError,
 )
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring import (
     build_engine_base_pack,
 )
-from app.domains.content_engine.domain.draft import Draft, DraftError
-from app.shared.json_types import JsonObject
 
 
 class RevisionNoteDestination:

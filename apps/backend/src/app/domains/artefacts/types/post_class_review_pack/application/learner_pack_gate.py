@@ -12,9 +12,9 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Protocol
 
+from calm.specification.types import ArtefactScope, ArtefactType
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 from app.domains.artefacts.types.post_class_review_pack.application.generation_job_service import (
     StudentPackGenerationJobService,
 )

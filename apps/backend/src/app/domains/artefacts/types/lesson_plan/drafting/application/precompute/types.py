@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from hashlib import sha256
 
+from calm.json_types import JsonObject
 from pydantic import BaseModel
 
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.kc_compression import (
@@ -20,7 +21,6 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
     PlannerPlanStep,
     StepEvidencePlan,
 )
-from app.shared.json_types import JsonObject
 
 _SLUG_RE = re.compile(r"[^a-z0-9]+")
 

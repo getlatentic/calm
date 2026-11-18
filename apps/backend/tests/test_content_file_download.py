@@ -11,12 +11,13 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from calm.json_types import JsonObject
+from calm.specification.mcp_refs import McpServerRef
 from fastapi import HTTPException
 from pptx import Presentation
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.domains.content.api.routes as content_routes
-from app.domains.artefacts.core.domain.mcp_refs import McpServerRef
 from app.domains.content.api.file_routes import download_content_file
 from app.domains.content.api.routes import get_content
 from app.domains.content.application.errors import ContentError
@@ -28,7 +29,6 @@ from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.plugins.reader import folder_digest
 from app.domains.content_engine.infrastructure.engine import Request
 from app.shared.auth import Actor
-from app.shared.json_types import JsonObject
 from tests.content_engine_support import PLAN, ScriptedWriter, engine_over, seed_lesson, server_over
 from tests.plugin_folder import read_plugin
 from tests.test_slide_deck_plugin import PLUGIN, SLIDE, _installed

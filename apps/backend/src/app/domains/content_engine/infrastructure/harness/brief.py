@@ -11,13 +11,13 @@ import json
 import re
 
 import dspy
+from calm.json_types import JsonObject
 from pydantic import BaseModel, Field, ValidationError
 from pydantic.fields import FieldInfo
 
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError, CheckPart
 from app.domains.content_engine.infrastructure.tools import WRITER_TOOLS
 from app.domains.content_engine.infrastructure.writer import WriteContent
-from app.shared.json_types import JsonObject
 
 
 def _desc(field: FieldInfo) -> str:

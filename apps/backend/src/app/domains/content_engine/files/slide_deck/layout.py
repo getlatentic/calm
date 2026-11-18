@@ -7,10 +7,9 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from calm.json_types import JsonObject, JsonValue
 from pptx.dml.color import RGBColor
 from pptx.util import Emu, Inches, Length, Pt
-
-from app.shared.json_types import JsonObject, JsonValue
 
 #: The file beside this one that says how slides are laid out.
 LAYOUT_FILE = "powerpoint.json"

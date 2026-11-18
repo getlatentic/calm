@@ -18,11 +18,12 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 
+from calm.json_types import JsonObject
+
 from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs import (
     LessonCurriculumContext,
     TextbookRecordPayload,
 )
-from app.shared.json_types import JsonObject
 
 from ...schemas.session_plan import CandidateKC, LessonPlanObjective, StepEvidencePlan
 from .semantic_validation import SemanticPlanValidator

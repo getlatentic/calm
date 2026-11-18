@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any
 
 import dspy
+from calm.lesson_plan.session_plan_view import SessionPlanView
 
 from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
     BaseReviewPackRequestBuilder,
@@ -45,7 +46,6 @@ from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.review_pack_study.conditions.policies import ConditionProfile
 from app.domains.experiments.review_pack_study.conditions.variants import profiles_for_variant
 from app.infra.dspy_lm import build_dspy_lm
-from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 
 HERE = Path(__file__).resolve().parent

@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 import pytest
+from calm.json_types import JsonObject
 from mcp import Client
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,7 +30,6 @@ from app.domains.content_engine.infrastructure.writer import WriterStoppedError,
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.content_engine.mcp.server import build_content_mcp
 from app.domains.content_engine.mcp.viewer import _VIEWER_HTML
-from app.shared.json_types import JsonObject
 from tests.content_engine_support import (
     PLAN,
     TYPE,

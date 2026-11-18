@@ -4,7 +4,7 @@ import uuid
 from dataclasses import dataclass, field
 from enum import Enum
 
-from app.shared.json_types import JsonObject
+from calm.json_types import JsonObject
 
 
 class PlanVersionStatus(str, Enum):

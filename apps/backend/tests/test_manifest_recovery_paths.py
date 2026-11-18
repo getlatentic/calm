@@ -18,6 +18,8 @@ import re
 from datetime import datetime, timezone
 
 import pytest
+from calm.json_types import JsonObject
+from calm.specification.types import ArtefactReviewStatus, ArtefactScope
 from condition_leakage_support import (
     PLAN_ONLY,
     ROGUE,
@@ -33,7 +35,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.artefact_revision.application.review_pack_executor import (
     ReviewPackRevisionExecutor,
 )
-from app.domains.artefacts.core.domain.types import ArtefactReviewStatus, ArtefactScope
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
     review_pack_manifest_to_sections,
@@ -65,7 +66,6 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.generatio
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
-from app.shared.json_types import JsonObject
 
 _CREATED_AT = datetime(2026, 8, 11, tzinfo=timezone.utc)
 

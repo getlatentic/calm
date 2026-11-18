@@ -16,6 +16,7 @@ import os
 
 import dspy
 import pytest
+from calm.lesson_plan.session_plan_view import SessionPlanView
 from condition_canaries import (
     CANARY_CLASSES,
     STEP_PROSE_GATES,
@@ -66,7 +67,6 @@ from app.domains.experiments.review_pack_study.conditions.profiles import (
     ContextPolicy,
     profile_for,
 )
-from app.shared.session_plan_view import SessionPlanView
 
 # Deterministic in CI: a fixed seed, and no per-example deadline (a cold import
 # of the dspy adapter would otherwise flake the first example). A fuzz campaign

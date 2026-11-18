@@ -17,10 +17,11 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
+from calm.json_types import JsonObject
+
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.kc_compression import (
     build_lesson_structure_from_kcs,
 )
-from app.shared.json_types import JsonObject
 
 from .curated_planning import CuratedPlanningArtifacts
 from .types import KCPlanningResult, derive_scope_keys

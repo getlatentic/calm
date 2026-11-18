@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 import pytest
+from calm.json_types import JsonObject
 from mcp import Client
 from mcp.server import MCPServer
 
@@ -21,7 +22,6 @@ from app.domains.content_engine.infrastructure.harness.opencode_home import (
     remembered_session,
 )
 from app.domains.content_engine.infrastructure.harness.opencode_server import Model
-from app.shared.json_types import JsonObject
 from tests.harness_script import message_text
 from tests.openai_stub import answer, stub_model, tool_call
 

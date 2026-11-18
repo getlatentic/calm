@@ -11,6 +11,8 @@ import uuid
 from collections.abc import Callable
 
 import pytest
+from calm.json_types import JsonObject
+from calm.specification.types import ArtefactReviewStatus, ArtefactScope
 from condition_leakage_support import SilentCritic
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,7 +22,6 @@ from app.domains.artefact_revision.application.executor import RevisionExecution
 from app.domains.artefact_revision.application.review_pack_executor import (
     ReviewPackRevisionExecutor,
 )
-from app.domains.artefacts.core.domain.types import ArtefactReviewStatus, ArtefactScope
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
@@ -66,7 +67,6 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_no
 )
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.learners.models import LearnerProfile
-from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
 PLAN = "LPV-RVC"

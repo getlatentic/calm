@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+from calm.specification.made_from import made_from_of
+from calm.specification.types import ArtefactScope, ArtefactType
 from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.made_from import made_from_of
-from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pack import (
     the_lessons_approved_class_pack,

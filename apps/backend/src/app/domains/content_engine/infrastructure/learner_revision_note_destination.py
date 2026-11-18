@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from calm.drafts.draft import Draft, DraftError
+from calm.json_types import JsonObject
+from calm.specification.specification import ContentSpecification
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.artefacts.types.post_class_review_pack.application.adaptation_limits import (
     adaptation_faults,
 )
@@ -16,8 +18,6 @@ from app.domains.artefacts.types.post_class_review_pack.application.learner_part
     pinned,
 )
 from app.domains.content.domain.generator_contract import LEARNER_ADAPTABLE
-from app.domains.content_engine.domain.draft import Draft, DraftError
-from app.shared.json_types import JsonObject
 
 
 class LearnerRevisionNoteDestination:

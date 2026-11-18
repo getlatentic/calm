@@ -41,6 +41,8 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 
+from calm.lesson_plan.session_plan_view import SessionPlanView
+
 from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )
@@ -53,7 +55,6 @@ from app.domains.experiments.review_pack_study.conditions.profiles import (
     h1_main_condition_codes,
     profile_for,
 )
-from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.lesson_document import Lesson, Section, load
 from experiments.h1_condition_eval.lesson_plan_projection import plan
 

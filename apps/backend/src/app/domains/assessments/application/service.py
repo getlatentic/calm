@@ -6,6 +6,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
+from calm.json_types import JsonObject
+from calm.lesson_plan.session_plan_view import SessionPlanView
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -36,8 +38,6 @@ from app.domains.assessments.schemas import (
     ExitTicketSubmissionCreateRequest,
 )
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_types import JsonObject
-from app.shared.session_plan_view import SessionPlanView
 
 
 # Not frozen: Python sets __traceback__ on an exception as it passes through a context manager.

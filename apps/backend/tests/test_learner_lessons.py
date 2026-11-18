@@ -1,7 +1,8 @@
 import uuid
 from datetime import datetime
 
-from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
+from calm.specification.types import ArtefactReviewStatus
+
 from app.domains.teaching.domain.learner_lessons import (
     ClassTestTaken,
     LessonNote,

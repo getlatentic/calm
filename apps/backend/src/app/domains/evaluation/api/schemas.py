@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import uuid
 
+from calm.json_types import JsonObject
 from pydantic import BaseModel, Field
 
 from app.shared.experiment_enums import FocalCaseType, Hypothesis, PacketStatus
-from app.shared.json_types import JsonObject
 from app.shared.schema_base import AuditScore, LikertScore, StrictRequest, UtcDatetime
 
 

@@ -13,6 +13,7 @@ from dataclasses import replace
 from typing import get_args
 
 import pytest
+from calm.lesson_plan.session_plan_view import SessionPlanView
 
 from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
     BaseReviewPackRequestBuilder,
@@ -71,7 +72,6 @@ from app.domains.experiments.review_pack_study.conditions.study_design import (
     PILOT_ONE_LESSON_CONFIG,
     PUBLICATION_CONFIG,
 )
-from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from tests.fetched_data import requires_fetched_inputs
 
@@ -414,7 +414,8 @@ def test_h1_registry_is_consistent_and_includes_c4() -> None:
 def test_artefact_adapter_produces_valid_review_pack_manifest() -> None:
     from datetime import datetime, timezone
 
-    from app.domains.artefacts.core.domain.types import ArtefactScope
+    from calm.specification.types import ArtefactScope
+
     from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
         sections_to_review_pack_manifest,
     )

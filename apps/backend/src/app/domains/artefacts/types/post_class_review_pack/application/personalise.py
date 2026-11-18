@@ -4,7 +4,9 @@ import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from app.domains.artefacts.core.domain.specification import ContentSpecification
+from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.specification.specification import ContentSpecification
+
 from app.domains.artefacts.types.post_class_review_pack.application.prompt_provenance import (  # noqa: E501
     capture_prompt_provenance,
 )
@@ -45,7 +47,6 @@ from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas i
 from app.domains.artefacts.types.post_class_review_pack.domain.section.unit_index import (
     SectionUnitIndex,
 )
-from app.shared.session_plan_view import SessionPlanView
 
 logger = logging.getLogger(__name__)
 

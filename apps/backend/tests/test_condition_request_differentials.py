@@ -12,6 +12,7 @@ from __future__ import annotations
 import os
 import re
 
+from calm.lesson_plan.session_plan_view import SessionPlanView
 from condition_canaries import CANARY_CLASSES, request_probe
 from condition_plan_inputs import build_request, h1_profiles, session_plans
 from hypothesis import given, settings
@@ -28,7 +29,6 @@ from app.domains.experiments.review_pack_study.conditions.profiles import (
     ConditionProfile,
     profile_for,
 )
-from app.shared.session_plan_view import SessionPlanView
 
 _EXAMPLES = int(os.environ.get("LEAKAGE_EXAMPLES", "30"))
 DIFFERENTIALS = settings(max_examples=_EXAMPLES, deadline=None, derandomize=_EXAMPLES <= 30)

@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import pytest
+from calm.specification.made_from import made_from
+from calm.specification.types import ArtefactReviewStatus, ArtefactType
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.made_from import made_from
-from app.domains.artefacts.core.domain.types import ArtefactReviewStatus, ArtefactType
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.core.infrastructure.wiring import build_artefact_service
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.learner_pack_readiness import (  # noqa: E501

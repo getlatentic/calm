@@ -11,7 +11,9 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from app.domains.artefacts.core.domain.types import ArtefactScope
+from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.specification.types import ArtefactScope
+
 from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
     sections_to_review_pack_manifest,
 )
@@ -36,7 +38,6 @@ from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas i
 )
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
-from app.shared.session_plan_view import SessionPlanView
 
 FIGURE_URL = "https://example.org/figures/004.png"
 

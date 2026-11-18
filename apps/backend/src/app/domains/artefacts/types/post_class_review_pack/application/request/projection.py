@@ -2,11 +2,12 @@
 
 from typing import TypedDict
 
-from app.domains.artefacts.core.domain.specification import ArtefactSpec, ContentSpecification
+from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.specification.specification import ArtefactSpec, ContentSpecification
+
 from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
     ReviewPackGenerationPolicy,
 )
-from app.shared.session_plan_view import SessionPlanView
 
 from .artefact import revision_pack_spec
 from .evidence import FigureSource, SourceEvidenceProjector

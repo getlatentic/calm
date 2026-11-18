@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from calm.json_types import JsonObject
 from sqlalchemy.exc import IntegrityError
 
 from app.domains.experiments.application.errors import ExperimentApplicationError
@@ -11,7 +12,6 @@ from app.domains.experiments.application.launch_ports import ExecutionLaunchStor
 from app.domains.experiments.domain import ExecutionStatus, Hypothesis
 from app.domains.experiments.infrastructure.models import ExperimentExecution
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
 
