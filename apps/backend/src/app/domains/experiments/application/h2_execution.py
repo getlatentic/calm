@@ -22,11 +22,10 @@ from calm.revision_note.learner_state_input import (
     to_session_signals,
     to_spec_objective_state,
 )
+from calm.revision_note.request.sources import resolve_lesson_sources
+from calm.sources import Excerpts
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.types.post_class_review_pack.application.request.lesson_sources import (
-    resolve_lesson_sources,
-)
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.experiments.application.conditioned_plan import (
     SessionPlanReader,
@@ -54,7 +53,6 @@ from app.domains.experiments.review_pack_study.h2.experiment import H2Experiment
 from app.domains.experiments.review_pack_study.h2.outcomes import H2Verdict
 from app.domains.experiments.review_pack_study.progress import ProgressSink, watch_generation
 from app.domains.experiments.review_pack_study.run import ExperimentRun, LessonUnderStudy
-from app.domains.expert_content.application.excerpts_port import ExcerptsPort
 from app.domains.learners.models import LearnerProfile
 from app.domains.teaching.models import TeacherWorkspace
 
@@ -96,7 +94,7 @@ class H2Inputs:
 async def run_h2_execution(
     *,
     store: ExperimentStore,
-    excerpts: ExcerptsPort,
+    excerpts: Excerpts,
     execution: ExperimentExecution,
     runner: H2Experiment,
     on_progress: ProgressSink | None = None,
@@ -158,7 +156,7 @@ async def validated_h2_inputs(
 
 async def load_h2_experiment(
     *,
-    excerpts: ExcerptsPort,
+    excerpts: Excerpts,
     execution: ExperimentExecution,
     inputs: H2Inputs,
     base_pack: ApprovedBasePack,

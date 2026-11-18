@@ -1,4 +1,4 @@
-"""``calm``: the framework from a shell.
+"""``calm plugin``: make a new material's plugin folder, and check one.
 
 calm plugin new <name> [--into DIR] [--describe TEXT --model ID]
 calm plugin validate <folder>
@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 import sys
-from collections.abc import Sequence
 from pathlib import Path
 
 from calm.plugins.problems import errors_in
@@ -16,18 +15,7 @@ from calm.plugins.reader import read_plugins
 from calm.plugins.scaffold import NewMaterial, ScaffoldError, placeholder, write_plugin
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    args = _parser().parse_args(argv)
-    try:
-        return int(args.run(args))
-    except ScaffoldError as error:
-        print(f"calm: {error}", file=sys.stderr)
-        return 2
-
-
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="calm", description="The CALM framework.")
-    commands = parser.add_subparsers(required=True, metavar="command")
+def add_plugin_commands(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     plugin = commands.add_parser("plugin", help="make and check material plugins")
     actions = plugin.add_subparsers(required=True, metavar="action")
 
@@ -41,7 +29,6 @@ def _parser() -> argparse.ArgumentParser:
     validate = actions.add_parser("validate", help="report what a plugin folder gets wrong")
     validate.add_argument("folder", type=Path)
     validate.set_defaults(run=_validate)
-    return parser
 
 
 def _new(args: argparse.Namespace) -> int:
@@ -67,16 +54,10 @@ def _material(args: argparse.Namespace) -> tuple[NewMaterial | None, list[str]]:
         return placeholder(args.name), []
     if args.model is None:
         raise ScaffoldError("--describe needs --model: the model that drafts the plugin")
-    import dspy  # noqa: PLC0415  (only drafting needs a model)
-    import litellm  # noqa: PLC0415
-
+    from calm.cli.models import language_model  # noqa: PLC0415  (only drafting needs a model)
     from calm.plugins.drafting import MaterialDrafter  # noqa: PLC0415
 
-    # LiteLLM's aiohttp transport closes its sessions when the interpreter is torn down, after
-    # aiohttp's own module has gone, and prints a traceback. A command's few calls use httpx.
-    litellm.disable_aiohttp_transport = True
-
-    drafted = MaterialDrafter(lm=dspy.LM(args.model)).draft(args.name, args.describe)
+    drafted = MaterialDrafter(lm=language_model(args.model)).draft(args.name, args.describe)
     return drafted.new, drafted.problems
 
 
@@ -94,7 +75,3 @@ def _report(problems: list[str]) -> None:
     print("The draft still has these problems; fix them by hand:", file=sys.stderr)
     for problem in problems:
         print(f"  {problem}", file=sys.stderr)
-
-
-if __name__ == "__main__":
-    sys.exit(main())

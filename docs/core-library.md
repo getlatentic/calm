@@ -94,10 +94,10 @@ faults = check(materials, plan)
 The package also installs a command:
 
 ```text
-calm plan       curriculum + lesson scope   -> plan.json
-calm materials  plan.json + sources/        -> materials/*.json
-calm notes      materials/ + answers.csv    -> notes/<learner>.json
-calm check      any of the above            -> faults, one per line
+calm plan             lesson scope + curriculum + textbook  -> plan.json
+calm materials        plan.json + textbook                  -> lesson-note.json, revision-note.json
+calm notes            materials/ + class-test answers        -> notes/<learner>.json
+calm-materials check  a draft                               -> faults, one per line
 ```
 
 ## 6. How the app uses it
@@ -115,7 +115,7 @@ apps/frontend  depends on @calm/react
 
 - An import-linter contract: `calm` imports nothing from `app`, `sqlalchemy`, `fastapi` or `casbin`. It runs in `make quality`.
 - The core has its own tests. They run with no database.
-- A test runs `calm plan`, `calm materials`, `calm notes` and `calm check` on one lesson from files, with a scripted model. It runs on every change.
+- A test runs `calm plan` and `calm materials` on one lesson from files, replaying a recording of a real model, so every prompt and parser runs. A changed prompt has no recording and fails. It runs on every change.
 - `@calm/react` imports no router, query client or API client. A figure's URL is a prop.
 
 ## 8. Order of work
@@ -128,9 +128,10 @@ Each step is its own pull request. The app stays green after each one.
 4. Command, files and plugins, in three pull requests.
    - Done: `calm-materials`. The shipped plugins and the library plugin, the four material checks, the slide-deck cover and an MCP server that serves them (`calm-materials`, over stdio or HTTP). The plugin format and loader are `calm.plugins` in the core; `calm.rules` keeps the checks any material can use. Every check tool is given `{draft_id, draft, source}` and every adding tool `{draft_id, plan}`, so a server outside the app can check a draft. The namespace is `com.getlatentic.calm`. `calm plugin new` writes a new material's folder, by hand or drafted by a model from a description, and `calm plugin validate` checks one.
    - Done: saving tools. A plugin names the tool that stores its finished drafts in `saves`; the app's `/mcp` serves `save_lesson_plan`, `save_lesson_note`, `save_revision_note`, `save_learner_revision_note` and `save_class_test`, and the drafting service keeps no map by kind. The two reviews that read app data are check tools.
-   - The file-backed `Sources` and `Drafts`, the `calm` command, and the end-to-end test.
+   - Done: command and files. `calm.sources` reads a textbook from JSON Lines and answers the passage a plan cites; the revision note's pipeline is composed in `calm.revision_note.programs`; `calm plan` and `calm materials` run a lesson from files; `calm-materials check` runs a draft's checks. A test runs one lesson from files through both commands on a recording of a real model.
+   - `calm notes`: score a class test's answers into learner state in the core, and write each learner's revision note.
 5. `calm-dspy`. Move the DSPy programs, the engine's DSPy writer, the DSPy log recorder and the plugin drafter out of `calm-core`.
 6. `calm-study`. Move the study design and the harness out of `app.domains.experiments`, `app.domains.evaluation` and `apps/backend/experiments`, reading the dataset files. A test reruns one lesson per hypothesis from those files with a scripted model.
-7. The engine. Move the agent loop that fills a draft part by part, with its tools, behind `Drafts` and `Sources`. The catalogue and auth stay in the app.
+7. The engine. Move the agent loop that fills a draft part by part, with its tools, behind `Drafts` (in memory in the core) and `Sources`. The catalogue and auth stay in the app.
 8. `@calm/react`. Move the renderers (rich text, figures, lesson note, slides, class test, revision note, section compare, the alignment thread) into `packages/calm-react`.
 9. Product. Workspaces, invites, setup and plugins per workspace are built in the app, on the core.

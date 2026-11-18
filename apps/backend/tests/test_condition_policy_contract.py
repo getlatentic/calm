@@ -116,12 +116,9 @@ def test_production_policies_match_the_study_treatments_that_were_rated() -> Non
 
 
 def test_the_class_note_sends_the_teachers_drawings_as_part_1_did() -> None:
-    from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (  # noqa: E501
-        build_base_review_pack_generator,
-        section_collaborators,
-    )
+    from calm.revision_note.programs import base_note_generator, section_collaborators
 
-    generator = build_base_review_pack_generator(section_collaborators(object()))  # type: ignore[arg-type]
+    generator = base_note_generator(section_collaborators(object()))  # type: ignore[arg-type]
 
     assert generator._request_builder._figures == "source"
 
