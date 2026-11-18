@@ -1,4 +1,4 @@
-# Plan-to-Tutor in Codex
+# CALM in Codex
 
 A teacher can write and revise lesson content from Codex. Codex supplies the model. The `lpcg`
 MCP server supplies the tools, and the plugins supply the skills.

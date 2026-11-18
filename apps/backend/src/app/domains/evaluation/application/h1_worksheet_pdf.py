@@ -132,7 +132,7 @@ def render_h1_packet_worksheet_pdf(detail: Mapping[str, object]) -> bytes:
         topMargin=16 * mm,
         bottomMargin=15 * mm,
         title="Revision-Note Review Worksheet",
-        author="Plan-to-Tutor",
+        author="CALM",
         pageCompression=0,
     )
     styles = _styles()

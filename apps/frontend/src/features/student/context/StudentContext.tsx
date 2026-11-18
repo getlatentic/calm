@@ -6,9 +6,9 @@ import {
   ReactNode,
 } from "react";
 import { apiFetch } from "@/shared/api/client";
-import { clearAuthCode } from "@/shared/lib/auth";
 import { useRefreshAuthMe } from "@/shared/hooks/useAuthMe";
 import { LearnerProfile } from "@/features/learners/types";
+import { signOut as endSession } from "@/shared/auth/signOut";
 
 interface StudentContextType {
   studentId: string | null;
@@ -101,8 +101,7 @@ export function StudentProvider({ children }: { children: ReactNode }) {
   // first student's workspace.
   const logout = () => {
     localStorage.removeItem("plan_to_tutor_student_id");
-    clearAuthCode();
-    refreshAuthMe();
+    void endSession().finally(refreshAuthMe);
     setStudentId(null);
     setStudent(null);
     setError(null);

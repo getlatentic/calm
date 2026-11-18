@@ -2,6 +2,7 @@ import type { RouteObject } from "react-router";
 import { Navigate, Outlet } from "react-router";
 
 import HomePage from "@/features/home/pages/HomePage";
+import SignInPage from "@/features/home/pages/SignInPage";
 import { ResearchShell } from "@/shared/components/layouts/ResearchShell";
 
 import {
@@ -31,6 +32,7 @@ export const routes: RouteObject[] = [
     children: [
       { path: "/", element: <HomePage /> },
       { path: "/home", element: <HomePage /> },
+      { path: "/sign-in", element: <SignInPage /> },
       { path: "/lesson-plan", element: <NavigateWithSearch to="/research/teacher/lesson-plan" /> },
       {
         path: "/lesson-plan/new",

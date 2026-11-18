@@ -1,8 +1,9 @@
 import { useState } from "react";
 
 import { useExperiments } from "@/features/experiments/hooks/useExperiments";
-import { Badge } from "@/shared/components/ui/Badge";
+import { useAuthMe } from "@/shared/hooks/useAuthMe";
 
+import { RoleCell } from "../components/RoleCell";
 import { useUsers } from "../hooks/useUsers";
 import { ONBOARDABLE_ROLES, OnboardableRole, UserSummary } from "../types";
 import { CreateUserForm } from "./CreateUserForm";
@@ -35,8 +36,8 @@ export function UsersPage() {
           </p>
           <h1 className="text-2xl font-semibold text-(--ink)">Manage users</h1>
           <p className="text-sm text-(--muted)">
-            Every researcher, teacher, rater, student and admin identity. New users
-            arrive with a login code; raters automatically get an evaluation profile.
+            Every researcher, teacher, rater, student and admin. Change a staff member&apos;s
+            role here; raters and students keep theirs.
           </p>
         </div>
         <button
@@ -128,6 +129,8 @@ function ExperimentFilter({
 }
 
 function UserTable({ users }: { users: UserSummary[] }) {
+  const { data: me } = useAuthMe();
+  const currentUserId = me?.teacher_id ?? null;
   return (
     <div className="overflow-x-auto border border-(--line) bg-(--surface)">
       <table className="w-full text-left text-sm">
@@ -135,13 +138,13 @@ function UserTable({ users }: { users: UserSummary[] }) {
           <tr>
             <th className="px-4 py-3">Name</th>
             <th className="px-4 py-3">Email</th>
-            <th className="px-4 py-3">Code</th>
+            <th className="px-4 py-3">Sign-in</th>
             <th className="px-4 py-3">Role</th>
           </tr>
         </thead>
         <tbody>
           {users.map((user) => (
-            <UserRow key={user.id} user={user} />
+            <UserRow key={user.id} user={user} currentUserId={currentUserId} />
           ))}
         </tbody>
       </table>
@@ -151,7 +154,7 @@ function UserTable({ users }: { users: UserSummary[] }) {
 
 /** One user row. The role-linked id (EVR / STU) appears as muted subtext under
  *  the role badge — a reference handle, not a link. */
-function UserRow({ user }: { user: UserSummary }) {
+function UserRow({ user, currentUserId }: { user: UserSummary; currentUserId: string | null }) {
   const profileId = user.rater_id ?? user.student_id ?? null;
   return (
     <tr className="border-b border-(--line) last:border-b-0 align-top">
@@ -162,12 +165,10 @@ function UserRow({ user }: { user: UserSummary }) {
         {user.email ?? "—"}
       </td>
       <td className="px-4 py-3 font-mono text-xs text-(--ink-2)">
-        {extractCode(user.auth_id)}
+        {signInLabel(user.auth_id)}
       </td>
       <td className="px-4 py-3">
-        <Badge variant={user.role === "research_manager" ? "accent" : "outline"}>
-          {user.role}
-        </Badge>
+        <RoleCell user={user} currentUserId={currentUserId} />
         {profileId ? (
           <div className="mt-1 font-mono text-[11px] text-(--muted)">
             {profileId}
@@ -178,11 +179,11 @@ function UserRow({ user }: { user: UserSummary }) {
   );
 }
 
-/** ``auth_id`` is shaped ``code|<value>`` for the login-code provider; surface
- *  just the value as the user-facing code, or fall back to the raw id. */
-function extractCode(authId: string): string {
-  const idx = authId.indexOf("|");
-  return idx >= 0 ? authId.slice(idx + 1) : authId;
+/** How the user signs in: Google, or the access code an older account still has. */
+function signInLabel(authId: string): string {
+  const [provider, value] = authId.split("|", 2);
+  if (provider === "google") return "Google";
+  return provider === "code" && value ? `code: ${value}` : authId;
 }
 
 // Re-export the onboardable roles enum constant so the form's import is local.

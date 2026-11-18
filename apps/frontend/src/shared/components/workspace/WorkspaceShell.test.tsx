@@ -13,7 +13,7 @@ function renderShell() {
   return render(
     <MemoryRouter initialEntries={["/lessons"]}>
       <WorkspaceShell
-        top={<span>Plan-to-Tutor</span>}
+        top={<span>CALM</span>}
         sidebar={<Link href="/learners">Learners</Link>}
       >
         <p>The page</p>
@@ -49,7 +49,7 @@ it("closes the menu when the teacher opens a page from it", () => {
 it("has no Menu button when there is no sidebar", () => {
   render(
     <MemoryRouter>
-      <WorkspaceShell top={<span>Plan-to-Tutor</span>}>
+      <WorkspaceShell top={<span>CALM</span>}>
         <p>The page</p>
       </WorkspaceShell>
     </MemoryRouter>,

@@ -35,9 +35,9 @@ DEBT_ROW = re.compile(r"^\|\s*`(?P<key>[a-z_]+)`\s*\|\s*\d+\s*\|[^|]*\|(?P<gap>[
 
 # Debt still carried, and the ceiling each may not exceed. Lower these; never raise them.
 DEBT_CEILINGS = {
-    "port_suffixed_names": 8,
-    "port_suffixed_references": 67,
-    "port_suffixed_files": 25,
+    "port_suffixed_names": 7,
+    "port_suffixed_references": 63,
+    "port_suffixed_files": 23,
     "persistence_suffixed_protocols": 1,
     "domain_wide_port_modules": 2,
     "application_to_infrastructure_exemptions": 111,

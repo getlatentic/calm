@@ -1,7 +1,7 @@
 """Who is calling a tool, and whether they may.
 
-An outside client names its caller with an access code, as the app does: the
-``x-teacher-code`` header or ``Authorization: Bearer <code>``. The app's own writer runs in
+An outside client names its caller as the app does: an access code in ``x-teacher-code``, or
+``Authorization: Bearer`` with a sign-in session or an access code. The app's own writer runs in
 this process after the app has already authorised the request that started it, so it calls
 as the app and is not checked again.
 """
@@ -21,7 +21,7 @@ from app.domains.artefacts.types.lesson_plan.application.ownership import (
     teacher_owns_lesson_period,
     teacher_owns_plan_version,
 )
-from app.shared.auth import ROLE_TEACHER, Actor, actor_for_code
+from app.shared.auth import ROLE_TEACHER, Actor, actor_for_credentials
 from app.shared.authz import enforce
 
 #: What the app's own writer records as having made its drafts.
@@ -58,14 +58,9 @@ def as_the_app(for_teacher: str | None = None) -> Iterator[None]:
         _in_process.reset(token)
 
 
-def _code(headers: Mapping[str, str] | None) -> str | None:
-    if not headers:
-        return None
-    lowered = {name.lower(): value for name, value in headers.items()}
-    if lowered.get("x-teacher-code"):
-        return lowered["x-teacher-code"]
-    scheme, _, token = lowered.get("authorization", "").partition(" ")
-    return token.strip() if scheme.lower() == "bearer" and token.strip() else None
+def _credentials(headers: Mapping[str, str] | None) -> tuple[str | None, str | None]:
+    lowered = {name.lower(): value for name, value in (headers or {}).items()}
+    return lowered.get("x-teacher-code") or None, lowered.get("authorization") or None
 
 
 async def caller(db: AsyncSession, headers: Mapping[str, str] | None) -> Caller:
@@ -73,7 +68,8 @@ async def caller(db: AsyncSession, headers: Mapping[str, str] | None) -> Caller:
     for_teacher = _in_process.get()
     if for_teacher is not None:
         return Caller(by=APP, actor=None, author=for_teacher or None)
-    actor = await actor_for_code(db, _code(headers))
+    code, authorization = _credentials(headers)
+    actor = await actor_for_credentials(db, code=code, authorization=authorization)
     author = str(actor.teacher_id) if actor.teacher_id is not None else None
     return Caller(by=actor.auth_id, actor=actor, author=author)
 

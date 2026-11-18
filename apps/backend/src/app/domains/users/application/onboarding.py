@@ -85,7 +85,7 @@ class UserOnboardingStore(Protocol):
     async def rollback(self) -> None: ...
 
 
-class RoleGrantPort(Protocol):
+class RoleGrants(Protocol):
     async def grant(self, *, user_id: uuid.UUID, user_role: str) -> None: ...
 
     async def revoke(self, *, user_id: uuid.UUID, user_role: str) -> None: ...
@@ -95,7 +95,7 @@ async def onboard_user(
     command: UserOnboardingCommand,
     *,
     store: UserOnboardingStore,
-    role_grants: RoleGrantPort,
+    role_grants: RoleGrants,
 ) -> OnboardedUser:
     """Persist a login and its role profile, then make its policy grant durable."""
     code = command.code.strip()

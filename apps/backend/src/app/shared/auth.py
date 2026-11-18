@@ -1,9 +1,9 @@
-"""Code-identity RBAC primitives.
+"""Who is calling, and the role-based checks on it.
 
-Identity is carried by the ``x-teacher-code`` header. A code ``X`` resolves to a
-``Teacher`` row via ``auth_id = "code|X"``; the teacher's ``role`` column drives
-authorization. There is intentionally no login/session layer — this is a
-research prototype whose identities are short codes.
+A caller is identified one of two ways. Someone who signed in with Google sends
+``Authorization: Bearer <session token>``, which resolves through ``sign_in_sessions``.
+A study participant sends an access code in ``x-teacher-code``, which resolves to the user
+whose ``auth_id`` is ``code|<code>``. The user's ``role`` column drives authorization.
 """
 
 from __future__ import annotations
@@ -16,6 +16,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
 from app.domains.users.application.service import UserApplicationService
+from app.domains.users.infrastructure import sign_in_store
+from app.domains.users.models import User
+from app.shared.time import utc_now
 
 ROLE_RESEARCH_MANAGER = "research_manager"
 ROLE_TEACHER = "teacher"
@@ -45,16 +48,56 @@ class Actor:
         return self.full_name or self.email or self.auth_id.removeprefix("code|")
 
 
+def bearer_token(authorization: str | None) -> str | None:
+    """The token in an ``Authorization: Bearer <token>`` header, if it is one."""
+    scheme, _, token = (authorization or "").partition(" ")
+    return (token.strip() or None) if scheme.lower() == "bearer" else None
+
+
+async def actor_for_credentials(
+    db: AsyncSession, *, code: str | None, authorization: str | None
+) -> Actor:
+    """The caller a request's credentials name.
+
+    A bearer token is a sign-in session, or else an access code: the Claude Code and Codex
+    plugins send their access code that way. ``x-teacher-code`` is always an access code.
+    No credential, an unknown one or an ended session yields an anonymous actor rather than
+    a privileged default, so gated routes fail closed.
+    """
+    token = bearer_token(authorization)
+    if token:
+        actor = await actor_for_session(db, token)
+        if actor.role != ROLE_ANONYMOUS:
+            return actor
+        return await actor_for_code(db, token)
+    return await actor_for_code(db, code)
+
+
 async def get_actor(
     x_teacher_code: str | None = Header(default=None, alias="x-teacher-code"),
+    authorization: str | None = Header(default=None),
     db: AsyncSession = Depends(get_db),
 ) -> Actor:
-    """Resolve the caller from the ``x-teacher-code`` header.
+    """Resolve the caller from the request's credentials (``actor_for_credentials``)."""
+    return await actor_for_credentials(db, code=x_teacher_code, authorization=authorization)
 
-    A missing header (or an unknown code) yields an anonymous actor rather than
-    silently defaulting to a privileged identity, so gated routes fail closed.
-    """
-    return await actor_for_code(db, x_teacher_code)
+
+def _actor_for(user: User) -> Actor:
+    return Actor(
+        role=user.role,
+        auth_id=user.auth_id,
+        teacher_id=user.id,
+        email=user.email,
+        full_name=getattr(user, "full_name", None),
+    )
+
+
+async def actor_for_session(db: AsyncSession, token: str) -> Actor:
+    """The caller a session token names; anonymous once the session has ended."""
+    user = await sign_in_store.user_for_session(db, sign_in_store.hash_token(token), utc_now())
+    if user is None:
+        return Actor(role=ROLE_ANONYMOUS, auth_id="anonymous")
+    return _actor_for(user)
 
 
 async def actor_for_code(db: AsyncSession, code: str | None) -> Actor:
@@ -66,14 +109,7 @@ async def actor_for_code(db: AsyncSession, code: str | None) -> Actor:
     user = await UserApplicationService().get_user_by_auth_id(db=db, auth_id=auth_id)
     if not user:
         return Actor(role=ROLE_ANONYMOUS, auth_id=auth_id)
-
-    return Actor(
-        role=user.role,
-        auth_id=user.auth_id,
-        teacher_id=user.id,
-        email=user.email,
-        full_name=getattr(user, "full_name", None),
-    )
+    return _actor_for(user)
 
 
 async def require_research_manager(actor: Actor = Depends(get_actor)) -> Actor:

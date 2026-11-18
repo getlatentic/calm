@@ -14,7 +14,7 @@ from app.domains.experiments.infrastructure.repository import ExperimentReposito
 from app.domains.learners.infrastructure.repository import LearnerRepository
 from app.domains.users.api.deps import role_grants, user_onboarding_store
 from app.domains.users.application.onboarding import (
-    RoleGrantPort,
+    RoleGrants,
     UserOnboardingCommand,
     UserOnboardingError,
     UserOnboardingStore,
@@ -186,7 +186,7 @@ async def list_users(
 async def create_user(
     payload: UserCreateRequest,
     store: UserOnboardingStore = Depends(user_onboarding_store),
-    grants: RoleGrantPort = Depends(role_grants),
+    grants: RoleGrants = Depends(role_grants),
     _actor: Actor = Depends(requires(obj="auth/user:*", act="create")),
 ) -> UserSummaryResponse:
     """Onboard a user with role-driven side effects.

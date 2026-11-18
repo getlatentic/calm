@@ -1,6 +1,6 @@
 ---
 name: drafting-lesson-content
-description: Use when a teacher asks to write, create, draft, revise or change a lesson plan, lesson note, class test, revision note or slide deck for one of their own lessons with the Plan-to-Tutor (lpcg) tools. It covers finding the lesson, opening a draft, writing it one part at a time, and saving it for the teacher to review.
+description: Use when a teacher asks to write, create, draft, revise or change a lesson plan, lesson note, class test, revision note or slide deck for one of their own lessons with the CALM (lpcg) tools. It covers finding the lesson, opening a draft, writing it one part at a time, and saving it for the teacher to review.
 ---
 The `lpcg` MCP server writes lesson content for a teacher's own classes. You write a draft one
 part at a time with its tools, and the teacher approves it in the app. Nothing you do reaches a

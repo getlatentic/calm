@@ -1,6 +1,6 @@
 # Architecture
 
-How Plan-to-Tutor is built. Terms: [glossary.md](glossary.md); [prototype and study, harness and DSPy](glossary.md#o-words-that-name-more-than-one-thing) say what overlaps. Tables: [data-model.md](data-model.md). Revision-note generation: [revision-note-generation.md](revision-note-generation.md).
+How CALM is built. Terms: [glossary.md](glossary.md); [prototype and study, harness and DSPy](glossary.md#o-words-that-name-more-than-one-thing) say what overlaps. Tables: [data-model.md](data-model.md). Revision-note generation: [revision-note-generation.md](revision-note-generation.md).
 
 ## 1. System
 

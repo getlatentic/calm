@@ -1,5 +1,5 @@
 ---
-- name: Plan-to-Tutor API server (Ubuntu)
+- name: CALM API server (Ubuntu)
   hosts: app
   become: true
   vars_files:

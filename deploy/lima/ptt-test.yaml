@@ -1,4 +1,4 @@
-# Lima VM for a dress rehearsal of the Plan-to-Tutor Ansible playbook: both
+# Lima VM for a dress rehearsal of the CALM Ansible playbook: both
 # instances (greencloud and greencloud-staging) deploy to this one VM.
 #
 # Usage:
