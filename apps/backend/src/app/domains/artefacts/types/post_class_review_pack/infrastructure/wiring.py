@@ -11,6 +11,7 @@ from calm.revision_note.domain.pipeline import (
     CURRENT_PIPELINE,
     ReviewPackPipeline,
 )
+from calm.revision_note.programs import class_note_requests
 
 from app.domains.artefacts.core.infrastructure.specifications import (
     SqlAlchemyContentSpecifications,
@@ -41,7 +42,6 @@ from app.domains.artefacts.types.post_class_review_pack.application.student_pack
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
     build_base_review_pack_generator,
     build_review_pack_personaliser,
-    class_note_requests,
     live_finalise,
     live_section_collaborators,
 )

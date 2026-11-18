@@ -1,34 +1,22 @@
-"""Resolve lesson-plan reference citations to the real textbook passages.
+"""The textbook passages behind lesson-plan citations, read from ``textbook_records``.
 
-Plan references are citation strings ending in a record id, e.g.
-``"Chapter 2: Highest common factor and lowest common multiple (ch02-b029)"``.
-Until 2026-06-11 the study-pack pipeline passed that STRING as the "evidence
-excerpt" — so the model was told to ground claims in a chapter title. The
-actual passage lives in ``textbook_records``; this resolver fetches it so
-``SourceEvidenceItem.excerpt`` can carry real content.
+A plan cites a record as ``"<title> (<record-id>)"``; a material grounded in the plan quotes the
+record's passage, not its title.
 """
 
 from __future__ import annotations
 
-import re
 from collections.abc import Sequence
 
+from calm.sources import reference_record_id
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.expert_content.models.textbook import TextbookRecord
 
-_RECORD_ID_SUFFIX = re.compile(r"\(([\w-]+)\)\s*$")
-
-
-def reference_record_id(reference: str) -> str | None:
-    """The trailing ``(record-id)`` of a citation string, if present."""
-    match = _RECORD_ID_SUFFIX.search(reference or "")
-    return match.group(1) if match else None
-
 
 class SqlAlchemyExcerpts:
-    """``ExcerptsPort`` over one session; the caller owns the transaction."""
+    """``Excerpts`` over one session; the caller owns the transaction."""
 
     def __init__(self, db: AsyncSession) -> None:
         self._db = db

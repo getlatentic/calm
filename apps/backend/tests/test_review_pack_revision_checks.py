@@ -27,6 +27,7 @@ from calm.revision_note.dspy.revise_review_pack import (  # noqa: E501
 from calm.revision_note.manifest_adapter import (
     sections_to_review_pack_manifest,
 )
+from calm.revision_note.programs import class_note_requests
 from calm.revision_note.request.schemas import (
     LessonContextForGeneration,
     ReviewPackRequest,
@@ -58,9 +59,6 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 from app.domains.artefacts.types.post_class_review_pack.application.pack_inputs import PackInputs
 from app.domains.artefacts.types.post_class_review_pack.application.revision.revised_pack_checks import (  # noqa: E501
     RevisedPackChecks,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
-    class_note_requests,
 )
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_notes import (
     SqlAlchemyApprovedLessonNotes,

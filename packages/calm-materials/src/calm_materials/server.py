@@ -7,9 +7,6 @@ A host that keeps no drafts of its own runs this server. Each check tool takes t
 
 from __future__ import annotations
 
-import argparse
-from collections.abc import Sequence
-
 from calm.json_types import JsonObject
 from calm.lesson_plan.session_plan_view import SessionPlanView
 from calm.rules import Rule
@@ -48,15 +45,3 @@ def _add_adder(server: MCPServer, name: str, adder: Adder) -> None:
     def additions(plan: JsonObject | None = None) -> JsonObject:
         view = SessionPlanView.model_validate(plan) if plan is not None else None
         return {"additions": adder(view)}
-
-
-def main(argv: Sequence[str] | None = None) -> None:
-    """``calm-materials``: serve the tools over stdio, or over streamable HTTP with ``--port``."""
-    parser = argparse.ArgumentParser(prog="calm-materials", description=main.__doc__)
-    parser.add_argument("--port", type=int, help="serve over streamable HTTP on this port")
-    args = parser.parse_args(argv)
-    server = materials_server()
-    if args.port is None:
-        server.run("stdio")
-    else:
-        server.run("streamable-http", port=args.port)

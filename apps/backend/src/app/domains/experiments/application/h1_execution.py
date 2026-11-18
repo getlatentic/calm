@@ -11,9 +11,9 @@ from __future__ import annotations
 import uuid
 from typing import Protocol
 
-from app.domains.artefacts.types.post_class_review_pack.application.request.lesson_sources import (
-    resolve_lesson_sources,
-)
+from calm.revision_note.request.sources import resolve_lesson_sources
+from calm.sources import Excerpts
+
 from app.domains.experiments.application.conditioned_plan import (
     SessionPlanReader,
     validated_session_plan,
@@ -27,7 +27,6 @@ from app.domains.experiments.review_pack_study.h1.experiment import H1Experiment
 from app.domains.experiments.review_pack_study.h1.outcomes import H1Verdict
 from app.domains.experiments.review_pack_study.progress import ProgressSink, watch_generation
 from app.domains.experiments.review_pack_study.run import ExperimentRun, LessonUnderStudy
-from app.domains.expert_content.application.excerpts_port import ExcerptsPort
 
 
 class H1InputReader(SessionPlanReader, Protocol):
@@ -39,7 +38,7 @@ class H1InputReader(SessionPlanReader, Protocol):
 async def run_h1_execution(
     *,
     store: ExperimentStore,
-    excerpts: ExcerptsPort,
+    excerpts: Excerpts,
     execution: ExperimentExecution,
     study_config: StudyDesignConfig,
     runner: H1Experiment,
@@ -60,7 +59,7 @@ async def run_h1_execution(
 async def load_h1_experiment(
     *,
     experiments: H1InputReader,
-    excerpts: ExcerptsPort,
+    excerpts: Excerpts,
     execution: ExperimentExecution,
     study_config: StudyDesignConfig,
 ) -> H1ExperimentInput:

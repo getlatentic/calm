@@ -10,7 +10,7 @@ dependencies = [
 ]
 
 [project.scripts]
-calm-materials = "calm_materials.server:main"
+calm-materials = "calm_materials.cli:main"
 
 [dependency-groups]
 dev = [

@@ -42,13 +42,11 @@ from calm.revision_note.learner_state_input import (
 from calm.revision_note.request.personalised.builder import (  # noqa: E501
     PersonalisedReviewPackRequestBuilder,
 )
+from calm.revision_note.request.sources import resolve_lesson_sources
 from sqlalchemy import select
 
 import app.db.metadata  # noqa: F401  (register ORM models for standalone use)
 from app.db.session import AsyncSessionLocal
-from app.domains.artefacts.types.post_class_review_pack.application.request.lesson_sources import (
-    resolve_lesson_sources,
-)
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.infrastructure.models import (
     Experiment,

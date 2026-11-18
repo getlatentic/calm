@@ -1,0 +1,11 @@
+{
+  "curriculum_objectives": [
+    {"curriculum_objective_id": "cur_obj01", "objective_text": "add two fractions that have the same denominator"},
+    {"curriculum_objective_id": "cur_obj02", "objective_text": "write the sum of two fractions in its lowest terms"}
+  ],
+  "teacher_activities": ["Shows a strip cut into equal parts and shades parts of it"],
+  "student_activities": ["Shade strips and write the fraction each shading shows"],
+  "instructional_materials": ["Paper strips", "Coloured pencils"],
+  "entry_behaviour": ["Pupils can name a fraction from a shaded shape"],
+  "evaluation_guide": ["Pupils add two fractions with the same denominator and simplify the answer"]
+}

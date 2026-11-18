@@ -21,15 +21,13 @@ from pathlib import Path
 from calm.learners.building import LearnerStateService
 from calm.learners.state import AnswerEvidence, LearnerState
 from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.revision_note.request.sources import resolve_lesson_sources
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.db.metadata  # noqa: F401  (register ORM models for standalone use)
 from app.db.session import AsyncSessionLocal
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
-from app.domains.artefacts.types.post_class_review_pack.application.request.lesson_sources import (
-    resolve_lesson_sources,
-)
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.assessments.models.student_item_response import StudentItemResponse
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem

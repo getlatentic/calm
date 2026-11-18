@@ -13,6 +13,7 @@ from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
+from calm.sources import Excerpts
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import AsyncSessionLocal
@@ -22,7 +23,6 @@ from app.domains.experiments.infrastructure.sqlalchemy_experiment_store import (
     SqlAlchemyExperimentStore,
 )
 from app.domains.expert_content.application.excerpt_resolver import SqlAlchemyExcerpts
-from app.domains.expert_content.application.excerpts_port import ExcerptsPort
 
 
 @dataclass(frozen=True)
@@ -30,7 +30,7 @@ class ExecutionContext:
     """The collaborators one execution is conducted through."""
 
     store: ExperimentStore
-    excerpts: ExcerptsPort
+    excerpts: Excerpts
 
 
 @dataclass(frozen=True)
@@ -38,7 +38,7 @@ class ConditionRetryContext:
     """The collaborators one condition retry is conducted through."""
 
     store: ExperimentStore
-    excerpts: ExcerptsPort
+    excerpts: Excerpts
     condition_runs: FailedConditionRunRecovery
 
 
