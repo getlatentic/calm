@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Protocol
 
 from calm.json_types import JsonObject
+from calm.plugins.content_types import Level
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.application.ports import Approval, ContentApprovals
@@ -21,7 +22,6 @@ from app.domains.content.application.records import (
     ContentRecords,
 )
 from app.domains.content.application.review import Approver, ClassTestRelease
-from app.domains.content.domain.types import Level
 
 APPROVED = "approved"
 REJECTED = "rejected"

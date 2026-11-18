@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from calm.json_types import JsonObject
+from calm.plugins.content_types import Level
 
 from app.db.session import AsyncSessionLocal
 from app.domains.content.application.generation import GenerationChoices
-from app.domains.content.domain.types import Level
 from app.domains.content.infrastructure.wiring import build_content_service
 
 

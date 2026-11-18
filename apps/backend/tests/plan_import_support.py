@@ -13,6 +13,7 @@ from pathlib import Path
 
 from calm.json_types import JsonObject
 from calm.lesson_plan.plan_sections import split_plan
+from calm.plugins.content_types import BuiltIn
 from mcp.server import MCPServer
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,12 +22,12 @@ from app.domains.artefacts.types.lesson_plan.application.payload_builder import 
     SessionContextPayloadBuilder,
 )
 from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
-from app.domains.content.domain.types import BuiltIn
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.wiring import build_content_files, build_content_service
 from app.domains.content_engine.application.content_destination import ContentDestination
 from app.domains.content_engine.application.draft_tools import DraftTools
 from app.domains.content_engine.application.drafting import DraftingService
+from app.domains.content_engine.application.lesson_context import LessonContext
 from app.domains.content_engine.application.plan_destination import PlanDestination
 from app.domains.content_engine.application.plan_review import PLAN_CHECK_TOOL, PlanReview
 from app.domains.content_engine.application.planning_ports import (
@@ -154,16 +155,19 @@ async def seed_types(db: AsyncSession) -> None:
 
 def drafting_over(db: AsyncSession, planning: InMemoryPlanning) -> DraftingService:
     content, catalogue = SqlAlchemyEngineContent(), build_content_catalogue()
+    lessons = SqlAlchemyLessons()
     return DraftingService(
         catalogue=catalogue,
         drafts=SqlAlchemyDrafts(),
-        lessons=SqlAlchemyLessons(),
+        lessons=lessons,
         planning=planning,
         content=content,
         destinations={PLAN_TYPE: PlanDestination(planning)},
         engine_destination=ContentDestination(content),
         drawings=TexDrawings(),
-        scripted_check=plugin_tool_check(catalogue, tool_caller(lambda: plan_server(db, planning))),
+        scripted_check=plugin_tool_check(
+            catalogue, LessonContext(lessons), tool_caller(lambda: plan_server(db, planning))
+        ),
     )
 
 

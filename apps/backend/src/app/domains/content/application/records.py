@@ -7,9 +7,8 @@ from datetime import datetime
 from typing import Protocol
 
 from calm.json_types import JsonObject
+from calm.plugins.content_types import Level
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.content.domain.types import Level
 
 
 @dataclass(frozen=True)

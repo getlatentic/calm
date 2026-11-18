@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from app.domains.content.plugins.reader import folder_digest, read_files
+from calm.plugins.reader import folder_digest, read_files
 
 
 def test_a_bytecode_cache_and_a_hidden_file_are_not_part_of_the_plugin(tmp_path: Path) -> None:

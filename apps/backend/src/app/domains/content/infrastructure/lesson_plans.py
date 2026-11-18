@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
+from calm.plugins.content_types import BuiltIn, Level
 from calm.specification.types import ArtefactType
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,7 +23,6 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
 )
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.records import ContentRecord
-from app.domains.content.domain.types import BuiltIn, Level
 from app.domains.experiments.domain.types import ExperimentLifecycleStatus
 from app.domains.experiments.infrastructure.models import Experiment
 

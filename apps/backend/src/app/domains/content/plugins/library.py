@@ -1,6 +1,6 @@
 """The plugin library: plugins the app has on hand but does not install until someone adds one.
 
-The folders under the backend's ``plugin-library/``. They are apart from ``plugins/``, which a
+The folders of ``calm_materials.LIBRARY_DIR``. They are apart from the shipped plugins, which a
 deploy installs, so a plugin here stays out until a teacher adds it.
 """
 
@@ -9,12 +9,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from app.config import BACKEND_DIR
-from app.domains.content.plugins.plugin import Plugin
-from app.domains.content.plugins.problems import errors_in
-from app.domains.content.plugins.reader import folder_digest, read_plugins
-
-LIBRARY_DIR = BACKEND_DIR / "plugin-library"
+from calm.plugins.plugin import Plugin
+from calm.plugins.problems import errors_in
+from calm.plugins.reader import folder_digest, read_plugins
+from calm_materials import LIBRARY_DIR
 
 
 @dataclass(frozen=True)

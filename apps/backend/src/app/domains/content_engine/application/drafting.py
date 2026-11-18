@@ -22,6 +22,7 @@ from calm.drafts.lesson import (
 )
 from calm.drafts.locate import Place, locate
 from calm.json_types import JsonObject
+from calm.plugins.content_types import ContentTypeDefinition, Engine, Level
 from calm.specification.specification import ContentSpecification
 from calm.text.readers import reader_for
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,7 +30,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.errors import ContentError
 from app.domains.content.domain.generators import GeneratorKind
-from app.domains.content.domain.types import ContentTypeDefinition, Engine, Level
 from app.domains.content_engine.application.content_destination import Check
 from app.domains.content_engine.application.draft_view import DraftView
 from app.domains.content_engine.application.drafting_ports import (

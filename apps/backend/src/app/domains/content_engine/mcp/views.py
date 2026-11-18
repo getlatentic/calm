@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from calm.json_types import JsonObject
+from calm.plugins.content_types import ContentTypeDefinition
 from calm.specification.specification import ContentSpecification
 
 from app.domains.content.application.records import ContentItem
-from app.domains.content.domain.types import ContentTypeDefinition
 
 #: JSON as an MCP client's schema shows it: a plain object. ``JsonObject`` is recursive,
 #: and a self-referencing schema sends DSPy's ``$ref`` resolver into endless recursion.

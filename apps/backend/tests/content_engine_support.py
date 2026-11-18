@@ -7,6 +7,8 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from calm.json_types import JsonObject, JsonValue
+from calm.plugins.content_types import Audience
+from calm.plugins.skills import Skill
 from calm.specification.types import ArtefactReviewStatus, ArtefactScope
 from mcp import Client
 from mcp.server import MCPServer
@@ -16,8 +18,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
-from app.domains.content.domain.skills import Skill
-from app.domains.content.domain.types import Audience
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.wiring import build_content_files, build_content_service
 from app.domains.content_engine.infrastructure.engine import Engine, Externals

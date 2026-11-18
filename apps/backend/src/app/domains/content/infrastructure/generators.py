@@ -5,6 +5,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import TypeVar
 
+from calm.plugins.content_types import BuiltIn, Level
 from calm.revision_note.domain.expert_sources import ExpertSources
 from calm.revision_note.domain.pipeline import (
     CURRENT_PIPELINE,
@@ -27,7 +28,6 @@ from app.domains.assessments.application.service import (
 from app.domains.assessments.infrastructure.wiring import build_diagnostic_service
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.generation import GenerationChoices
-from app.domains.content.domain.types import BuiltIn, Level
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 
 E = TypeVar("E", bound=Enum)

@@ -41,4 +41,14 @@ recorder = GenerationLogRecorder(GenerationLog(JsonLinesSink(Path("calls.jsonl")
 dspy.configure(lm=dspy.LM("openai/gpt-4o-mini"), callbacks=[recorder])
 ```
 
+A new material is a plugin folder. The `calm` command writes one, with every field to fill in marked, or drafts it from a description with a model:
+
+```bash
+calm plugin new concept-maps
+calm plugin new concept-maps --describe "a concept map of each objective" --model openai/gpt-4o-mini
+calm plugin validate concept-maps
+```
+
+See [docs/artefact-plugins.md](../../docs/artefact-plugins.md).
+
 Design: [docs/core-library.md](../../docs/core-library.md).

@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import replace
 
+from calm.plugins.content_types import Audience, ContentTypeDefinition, Engine, Level
+from calm.plugins.skills import Skill
 from calm.specification.specification import ContentSpecification
 from calm.specification.types import ArtefactScope
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,8 +25,6 @@ from app.domains.content.domain.generators import (
     SchemaSource,
 )
 from app.domains.content.domain.plugins import PluginFiles
-from app.domains.content.domain.skills import Skill
-from app.domains.content.domain.types import Audience, ContentTypeDefinition, Engine, Level
 
 
 class ContentCatalogue:

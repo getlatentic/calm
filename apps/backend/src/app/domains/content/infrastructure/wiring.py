@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+from calm.plugins.content_types import BuiltIn
 from mcp.server import MCPServer
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,7 +26,6 @@ from app.domains.content.application.kinds import (
 from app.domains.content.application.note_reuse import NoteReuse
 from app.domains.content.application.records import ContentRecords
 from app.domains.content.application.service import ContentService
-from app.domains.content.domain.types import BuiltIn
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.content_file import content_file, offers_file
 from app.domains.content.infrastructure.download_links import (
