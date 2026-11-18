@@ -9,7 +9,7 @@ Blinded expert raters then evaluate the material.
 4. A researcher runs the same generation as the H1 and H2 experiments.
 5. Raters score the output blind.
 
-Live: frontend <https://lpcg.pages.dev> · API <https://lpcg-api.tosinamuda.com/api>
+Live: frontend <https://calm-97x.pages.dev> · API <https://calm-api.getlatentic.com/api>
 
 ## Install
 

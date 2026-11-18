@@ -15,8 +15,8 @@
  *   - makes the slide deck and leaves it pending, so the demo can approve it.
  *
  *   CYPRESS_EXPERIMENT_ID=EXP-... \
- *   CYPRESS_API_URL=https://lpcg-staging-api.tosinamuda.com/api \
- *   CYPRESS_BASE_URL=https://lpcg-staging.tosinamuda.com \
+ *   CYPRESS_API_URL=https://calm-staging-api.getlatentic.com/api \
+ *   CYPRESS_BASE_URL=https://calm-staging.getlatentic.com \
  *   npx cypress run --browser electron --spec cypress/e2e/demo_lesson.cy.ts
  *
  * Each step looks at the lesson first and does only what is not done, so a run that stopped can be

@@ -29,15 +29,15 @@ Each instance is a host in the inventory, and both hosts point at the same serve
 | `api_service` | `ptt-api` | `ptt-api-staging` |
 | `backend_port` | 8010 | 8011 |
 | `db_name`, `db_user` | `lpcg` | `lpcg_staging` |
-| `server_name` | `lpcg-api.tosinamuda.com` | `lpcg-staging-api.tosinamuda.com` |
+| `server_name` | `calm-api.getlatentic.com` | `calm-staging-api.getlatentic.com` |
 | `nginx_site` | `plan-to-tutor` | `plan-to-tutor-staging` |
-| TLS certificate | `/etc/letsencrypt/live/lpcg-api.tosinamuda.com/` | `/etc/letsencrypt/live/lpcg-staging-api.tosinamuda.com/` |
+| TLS certificate | `/etc/letsencrypt/live/calm-api.getlatentic.com/` | `/etc/letsencrypt/live/calm-staging-api.getlatentic.com/` |
 | `db_backup_unit` | `db-backup`, at 02:30 | `ptt-db-backup-staging`, at 02:45 |
 | Dumps | `/opt/lpcg/backups/mysql` | `/opt/lpcg-staging/backups/mysql` |
 | `.env` | `/opt/lpcg/apps/backend/.env` | `/opt/lpcg-staging/apps/backend/.env` |
 | Logs | `journalctl -u ptt-api` | `journalctl -u ptt-api-staging` |
 | Vault | `greencloud.vault.yml` | `greencloud-staging.vault.yml` |
-| Frontend | `https://lpcg.tosinamuda.com` | `https://lpcg-staging.tosinamuda.com` |
+| Frontend | `https://calm.getlatentic.com` | `https://calm-staging.getlatentic.com` |
 
 [`host_vars/greencloud.yml`](host_vars/greencloud.yml) and [`host_vars/greencloud-staging.yml`](host_vars/greencloud-staging.yml) set these names.
 The defaults in [`group_vars/all.yml`](group_vars/all.yml) give the production unit, vhost and backup names. `host_vars/greencloud.yml` sets the production `app_root`, `db_name`, `db_user`, `backend_port` and `server_name`.
@@ -89,7 +89,7 @@ ansible-vault view greencloud-staging.vault.yml --vault-password-file ~/.config/
 db_password: "..."            # openssl rand -hex 24
 bedrock_mantle_api_key: "..."
 hf_token: "..."
-cors_allowed_origins: "https://*.lpcg.pages.dev"
+cors_allowed_origins: "https://*.calm-97x.pages.dev"
 certbot_email: "..."          # the Let's Encrypt account address
 ```
 
@@ -160,7 +160,7 @@ On the first run, add `-e run_seeds=true`.
 
 ### Release to production
 
-1. Deploy `main` to staging, and test it on `https://lpcg-staging.tosinamuda.com`.
+1. Deploy `main` to staging, and test it on `https://calm-staging.getlatentic.com`.
 2. Tag the commit and push the tag:
 
    ```bash
@@ -184,7 +184,7 @@ On the first run, add `-e run_seeds=true`.
    git push origin "$TAG^{commit}:refs/heads/release"
    ```
 
-5. Do a check of `https://lpcg.pages.dev` and `https://lpcg-api.tosinamuda.com/api/health`.
+5. Do a check of `https://calm-97x.pages.dev` and `https://calm-api.getlatentic.com/api/health`.
 6. Run `git switch main`.
 
 ### Roll back production
@@ -263,7 +263,7 @@ ssh <server> "cd <app_root>/apps/backend && sudo -u <app_user> PYTHONPATH=. /usr
 sudo systemctl status ptt-api ptt-api-staging nginx
 sudo systemctl restart ptt-api-staging     # the API and its jobs
 sudo journalctl -u ptt-api-staging -f      # API and job logs
-curl https://lpcg-staging-api.tosinamuda.com/api/health
+curl https://calm-staging-api.getlatentic.com/api/health
 ```
 
 A stop or restart stops the running jobs and queues them again.
@@ -296,8 +296,8 @@ The frontend calls the API from a different origin.
 
 | Instance | `cors_allowed_origins` |
 | --- | --- |
-| Production | `https://lpcg.pages.dev` |
-| Staging | `https://lpcg-staging.tosinamuda.com, https://lpcg-staging.pages.dev, https://*.lpcg.pages.dev` |
+| Production | `https://calm-97x.pages.dev` |
+| Staging | `https://calm-staging.getlatentic.com, https://calm-staging.pages.dev, https://*.calm-97x.pages.dev` |
 
 ## Frontend
 
@@ -306,8 +306,8 @@ A custom domain on a Pages project serves that project's production branch, so s
 
 | Project | Production branch | Custom domain | `VITE_API_BASE_URL` |
 | --- | --- | --- | --- |
-| `lpcg` | `release` | `lpcg.tosinamuda.com` | `https://lpcg-api.tosinamuda.com/api` |
-| `lpcg-staging` | `main` | `lpcg-staging.tosinamuda.com` | `https://lpcg-staging-api.tosinamuda.com/api` |
+| `calm` | `release` | `calm.getlatentic.com` | `https://calm-api.getlatentic.com/api` |
+| `calm-staging` | `main` | `calm-staging.getlatentic.com` | `https://calm-staging-api.getlatentic.com/api` |
 
 Pages cannot build a tag, so production builds the `release` branch, and the release step moves `release` to the tag.
 Staging builds every merge to `main`.
@@ -327,7 +327,7 @@ To build by hand:
 
 ```bash
 # From the repository root
-VITE_API_BASE_URL="https://lpcg-staging-api.tosinamuda.com/api" npm run build:frontend
+VITE_API_BASE_URL="https://calm-staging-api.getlatentic.com/api" npm run build:frontend
 wrangler pages deploy apps/frontend/dist --project-name lpcg --branch main
 ```
 
@@ -380,8 +380,8 @@ cd deploy/ansible
 ansible-playbook -i .lima/inventory.ini site.yml -l greencloud-staging -e enable_tls=false
 ansible-playbook -i .lima/inventory.ini site.yml -l greencloud -e enable_tls=false -e release_tag=<a tag>
 
-curl -H "Host: lpcg-staging-api.tosinamuda.com" http://localhost:8443/api/health
-curl -H "Host: lpcg-api.tosinamuda.com" http://localhost:8443/api/health
+curl -H "Host: calm-staging-api.getlatentic.com" http://localhost:8443/api/health
+curl -H "Host: calm-api.getlatentic.com" http://localhost:8443/api/health
 
 limactl stop ptt-test
 limactl delete ptt-test                     # the next start builds a new VM
