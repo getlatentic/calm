@@ -7,9 +7,9 @@ from functools import lru_cache
 import dspy
 from calm.lesson_plan.validation.validator_service import SessionPlanValidatorService
 from calm_dspy.lesson_plan.generation import DspyStatusLogger, LessonGenerationService
+from calm_dspy.models.lm import active_model_name, build_dspy_lm
 
 from app.config import CONFIG
-from app.infra.dspy_lm import active_model_name, build_dspy_lm
 
 
 def _progress_log() -> DspyStatusLogger | None:

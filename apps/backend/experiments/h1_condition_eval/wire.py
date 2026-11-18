@@ -38,6 +38,7 @@ from calm.revision_note.request.base.builder import (
 from calm.revision_note.request.sources import (
     LessonSources,
 )
+from calm_dspy.models.lm import build_dspy_lm
 from calm_dspy.revision_note.compose_section import (
     ComposeSection,
 )
@@ -45,7 +46,6 @@ from calm_dspy.revision_note.compose_section import (
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.review_pack_study.conditions.policies import ConditionProfile
 from app.domains.experiments.review_pack_study.conditions.variants import profiles_for_variant
-from app.infra.dspy_lm import build_dspy_lm
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 
 HERE = Path(__file__).resolve().parent

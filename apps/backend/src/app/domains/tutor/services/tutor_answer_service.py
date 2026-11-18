@@ -4,11 +4,11 @@ import json
 
 import dspy
 from calm.json_types import JsonObject
+from calm_dspy.models.lm import build_dspy_lm
 from pydantic import BaseModel, Field, ValidationError
 
 from app.domains.tutor.dspy.modules.tutor import TutorModule
 from app.domains.tutor.schemas import TutorQueryResponse
-from app.infra.dspy_lm import build_dspy_lm
 from app.shared.review_pack_view import ReviewPackManifestView, ReviewPackStepView
 
 

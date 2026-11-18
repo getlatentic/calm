@@ -22,6 +22,7 @@ from calm.revision_note.request.base.builder import (
 from calm.revision_note.request.sources import (
     LessonSources,
 )
+from calm_dspy.models.lm import active_model_name, build_dspy_lm, set_model_override
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.condition_run_artefact import (  # noqa: E501  # noqa: E501
@@ -37,7 +38,6 @@ from app.domains.experiments.review_pack_study.condition_runs.records import (
     CompletedConditionRun,
 )
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
-from app.infra.dspy_lm import active_model_name, build_dspy_lm, set_model_override
 
 _ARM_MODEL = "openrouter/some-arm/model-under-test"
 
@@ -104,6 +104,6 @@ def test_provenance_falls_back_to_the_configured_model() -> None:
     The assignment lives in ``llm_models.ROLES`` rather than in the environment, so a run
     records what the repository says it used — a gitignored file cannot be provenance.
     """
-    from app.infra.llm_models import for_role
+    from calm_dspy.models.records import for_role
 
     assert active_model_name() == for_role("generator")

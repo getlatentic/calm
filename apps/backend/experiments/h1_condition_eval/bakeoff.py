@@ -39,6 +39,7 @@ from calm.revision_note.request.sources import (
 from calm.revision_note.revision.finalise_pack import (
     FinaliseReviewPack,
 )
+from calm_dspy.models.lm import build_dspy_lm, set_sampling_override
 from calm_dspy.revision_note.critique_sections import (  # noqa: E501
     CritiqueSections,
 )
@@ -49,7 +50,6 @@ from dotenv import load_dotenv
 from dspy.utils.exceptions import AdapterParseError
 
 from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
-from app.infra.dspy_lm import build_dspy_lm, set_sampling_override
 from experiments.h1_condition_eval.generator_arms import GENERATOR_ARMS, harness_for
 from experiments.h1_condition_eval.metrics import score
 from experiments.h1_condition_eval.selection_set import (

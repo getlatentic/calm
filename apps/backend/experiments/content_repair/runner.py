@@ -21,8 +21,7 @@ from typing import cast
 
 import dspy
 from calm.json_types import JsonObject
-
-from app.infra.dspy_lm import active_model_name
+from calm_dspy.models.lm import active_model_name
 
 from .agent import RepairSession, build_agent
 from .validators import block_list, validate_step

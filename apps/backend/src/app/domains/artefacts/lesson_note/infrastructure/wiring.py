@@ -4,13 +4,13 @@ from calm.lesson_note.draft import DraftLessonNote
 from calm_dspy.lesson_note.write_note_step import (
     DSPyNoteStepWriter,
 )
+from calm_dspy.models.lm import build_dspy_lm
 
 from app.domains.artefacts.core.infrastructure.specifications import (
     SqlAlchemyContentSpecifications,
 )
 from app.domains.artefacts.lesson_note.application.service import LessonNoteService
 from app.domains.artefacts.lesson_note.infrastructure.repository import SqlAlchemyLessonNotes
-from app.infra.dspy_lm import build_dspy_lm
 
 
 def build_lesson_note_service() -> LessonNoteService:

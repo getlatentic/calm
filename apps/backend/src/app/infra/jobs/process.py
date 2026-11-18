@@ -74,9 +74,9 @@ def _prepare_process() -> None:
 
     import dspy
     from calm_dspy.log_recorder import GenerationLogRecorder
+    from calm_dspy.models.lm import build_dspy_lm
 
     import app.db.metadata  # noqa: F401  (registers every ORM model; mappers need them all)
-    from app.infra.dspy_lm import build_dspy_lm
 
     callbacks = [GenerationLogRecorder(database_generation_log())] if CONFIG.log_model_calls else []
     dspy.configure(lm=build_dspy_lm(), callbacks=callbacks)

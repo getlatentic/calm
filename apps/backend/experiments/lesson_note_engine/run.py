@@ -11,13 +11,13 @@ from pathlib import Path
 import dspy
 from calm.json_types import JsonObject
 from calm.lesson_plan.session_plan_view import SessionPlanStepView, SessionPlanView
+from calm_dspy.models.lm import build_dspy_lm
 from sqlalchemy import select
 
 from app.db.session import AsyncSessionLocal
 from app.db.session import engine as db_engine
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.content_engine.infrastructure.harness.choice import EngineLoop, SkillsMode
-from app.infra.dspy_lm import build_dspy_lm
 from experiments.lesson_note_engine.current_arm import current_notes
 from experiments.lesson_note_engine.engine_arm import (
     GENERATOR,
@@ -149,8 +149,9 @@ if __name__ == "__main__":
     from app.environment import prepare_environment
 
     prepare_environment()
+    from calm_dspy.models.lm import set_sampling_override
+
     from app.dspy_setup import configure_dspy
-    from app.infra.dspy_lm import set_sampling_override
 
     configure_dspy()
     # A cached reply replays an earlier sample, so a repeated run would look reproducible.

@@ -1,7 +1,7 @@
 """Global application config (non-secret tunables).
 
 Secrets stay in the environment (API keys, DB credentials — the LLM keys are
-named in app/infra/llm_models.py, DB creds via app/db/config.py). Everything else —
+named in calm_dspy/models/records.py, DB creds via app/db/config.py). Everything else —
 model name, generation modes, loop bounds, paths — lives here in code so the
 environment stays small and config is discoverable in one place.
 
@@ -129,7 +129,7 @@ class SignInConfig(BaseModel):
 class AppConfig(_NoEnvSettings):
     """Top-level non-secret application config."""
 
-    # The model each role runs is declared in app/infra/llm_models.ROLES, not here:
+    # The model each role runs is declared in calm_dspy.models.records.ROLES, not here:
     # it is an experimental condition, and it must be one fact rather than a default
     # that call sites can reach around. Build LMs with dspy_lm.build_dspy_lm().
     # Display name of the single source textbook the corpus was ingested from.

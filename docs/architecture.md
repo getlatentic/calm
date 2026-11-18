@@ -111,7 +111,7 @@ ExperimentExecution ─< EvaluationPacket (blinded) ─> rater ─> EvaluationRa
 ## 6. LLM calls
 
 - DSPy makes every LLM call of the study pipelines. The DSPy programs and their signatures live in calm-dspy, for example `packages/calm-dspy/src/calm_dspy/lesson_plan/signatures/`. The content engine's writer runs in an agent harness. OpenCode is the default (`content_engine/infrastructure/harness/choice.py`).
-- `src/app/infra/llm_models.py` assigns a model to each role:
+- `packages/calm-dspy/src/calm_dspy/models/records.py` assigns a model to each role:
 
   | Role | Model | Host |
   |---|---|---|
@@ -119,7 +119,7 @@ ExperimentExecution ─< EvaluationPacket (blinded) ─> rater ─> EvaluationRa
   | `judge` | `claude-sonnet-4.6` | Bedrock runtime |
   | `engine` | `deepseek-v4-flash` | DeepSeek API (OpenAI wire format) |
 
-- `src/app/infra/dspy_lm.py` builds the one shared LM. The API process and each job process use it.
+- `packages/calm-dspy/src/calm_dspy/models/lm.py` builds the one shared LM. The API process and each job process use it.
 - The DSPy lesson-plan program loads the GEPA checkpoint `whole_lesson_gepa_nolinkage.json` from `.../dspy/optimized/`. The content engine does not read it.
 - `GenerationLogRecorder` writes each call to `generation_events`. `DspyStatusLogger` logs progress. `src/app/config.py` switches each one on.
 
@@ -184,7 +184,7 @@ Code: `src/app/infra/jobs/`.
 | All routes | `src/app/router.py` |
 | Startup and job runner | `src/app/lifespan.py`, `src/app/infra/jobs/` |
 | Live progress | `src/app/infra/progress.py` |
-| Models per role | `src/app/infra/llm_models.py` |
+| Models per role | `packages/calm-dspy/src/calm_dspy/models/records.py` |
 | ORM registry | `src/app/db/metadata.py` |
 | Content engine and MCP server | `src/app/domains/content_engine/`, `src/app/domains/content/infrastructure/wiring.py` |
 | Lesson-plan drafting | `src/app/domains/content_engine/infrastructure/plan_generator.py` |

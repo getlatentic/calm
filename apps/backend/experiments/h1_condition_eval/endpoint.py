@@ -25,10 +25,9 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from calm_dspy.models.lm import custom_endpoint
+from calm_dspy.models.records import HOSTS, hosted_at
 from dotenv import load_dotenv
-
-from app.infra.dspy_lm import custom_endpoint
-from app.infra.llm_models import HOSTS, hosted_at
 
 HERE = Path(__file__).parent
 

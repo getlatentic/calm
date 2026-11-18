@@ -12,9 +12,8 @@ from __future__ import annotations
 import logging
 
 import dspy
+from calm_dspy.models.lm import build_dspy_lm
 from pydantic import BaseModel, ConfigDict, Field
-
-from app.infra.dspy_lm import build_dspy_lm
 
 
 class DerivedMisconceptions(BaseModel):

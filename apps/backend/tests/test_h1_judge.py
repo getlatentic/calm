@@ -114,7 +114,8 @@ def test_the_same_model_through_two_providers_is_refused():
     times: it fused a snapshot date into a version number, and it read `sonnet-4-5` as a
     subset of `sonnet-5`. A declared table cannot be wrong in a way nobody can see.
     """
-    from app.infra.llm_models import MODELS, model_family
+    from calm_dspy.models.records import MODELS, model_family
+
     from experiments.h1_condition_eval.judge import _same_model
 
     sonnet5 = sorted(MODELS["claude-sonnet-5"].ids)
@@ -134,7 +135,7 @@ def test_the_same_model_through_two_providers_is_refused():
 
 def test_no_model_id_is_claimed_by_two_families():
     """A duplicate id would make the guard answer differently depending on dict order."""
-    from app.infra.llm_models import MODELS
+    from calm_dspy.models.records import MODELS
 
     seen: dict[str, str] = {}
     for family, model in MODELS.items():
@@ -164,7 +165,7 @@ def test_the_judge_endpoint_comes_from_its_own_model(monkeypatch):
     mantle, which has both a URL and a bearer key. Inheriting either from the other would
     send one role's credential to the other's host.
     """
-    from app.infra.dspy_lm import custom_endpoint
+    from calm_dspy.models.lm import custom_endpoint
 
     generator, judge = custom_endpoint("generator"), custom_endpoint("judge")
     assert generator["api_base"].endswith("/v1") and generator["api_key"]
@@ -178,7 +179,7 @@ def test_provider_and_model_compose_into_the_litellm_name(monkeypatch):
     model id — it is the front of it. A model already carrying a prefix is taken as-is,
     so both styles work and neither can contradict itself.
     """
-    from app.infra.dspy_lm import active_model_name, configured_model
+    from calm_dspy.models.lm import active_model_name, configured_model
 
     monkeypatch.setenv("GENERATOR_MODEL", "openai.gpt-oss-120b-1:0")
     monkeypatch.setenv("GENERATOR_PROVIDER", "openai")
@@ -193,7 +194,7 @@ def test_provider_and_model_compose_into_the_litellm_name(monkeypatch):
 
 def test_a_model_without_its_provider_is_refused(monkeypatch):
     """Silently guessing the wire format is how a run reaches the wrong endpoint."""
-    from app.infra.dspy_lm import configured_model
+    from calm_dspy.models.lm import configured_model
 
     monkeypatch.setenv("JUDGE_MODEL", "us.anthropic.claude-sonnet-5")
     monkeypatch.delenv("JUDGE_PROVIDER", raising=False)
@@ -213,8 +214,8 @@ def test_a_models_quirk_is_declared_not_inferred_from_its_name(monkeypatch) -> N
     that check stop firing, the param came back, and the first call of the frozen run
     would have failed. A quirk belongs to the model, not to the spelling of its name.
     """
-    from app.infra.dspy_lm import build_dspy_lm, set_model_override
-    from app.infra.llm_models import MODELS
+    from calm_dspy.models.lm import build_dspy_lm, set_model_override
+    from calm_dspy.models.records import MODELS
 
     assert MODELS["deepseek-v4-flash"].drops_response_format
     assert MODELS["gpt-oss-120b"].drops_response_format

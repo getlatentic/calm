@@ -10,9 +10,9 @@ import importlib
 import inspect
 
 import pytest
+from calm_dspy.models.lm import LLM_REQUEST_TIMEOUT_SECONDS, build_dspy_lm
 
 from app.config import CONFIG
-from app.infra.dspy_lm import LLM_REQUEST_TIMEOUT_SECONDS, build_dspy_lm
 from app.infra.jobs.kinds import (
     AUTHOR_EXPERIMENT_PLAN,
     DURABLE_RUNS,

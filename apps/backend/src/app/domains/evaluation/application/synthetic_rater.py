@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, cast
 
 import dspy
 from calm.json_types import JsonObject
+from calm_dspy.models.lm import build_dspy_lm
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,7 +31,6 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationRating,
 )
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
-from app.infra.dspy_lm import build_dspy_lm
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.time import utc_now
 

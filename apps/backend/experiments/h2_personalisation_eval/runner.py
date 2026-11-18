@@ -35,6 +35,7 @@ from calm.revision_note.domain.section.schemas import (
 from calm.revision_note.request.sources import (
     LessonSources,
 )
+from calm_dspy.models.lm import set_model_override, set_sampling_override, transport_for
 from dotenv import load_dotenv
 
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
@@ -42,7 +43,6 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.generatio
 )
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
-from app.infra.dspy_lm import set_model_override, set_sampling_override, transport_for
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.note_editorial import clean_plan
 from experiments.h2_personalisation_eval.learner_states import states_for

@@ -24,13 +24,13 @@ from calm.revision_note.request.schemas import (
 from calm.revision_note.tools.section_draft import (  # noqa: E501
     SectionDraft,
 )
+from calm_dspy.models.lm import build_dspy_lm, set_sampling_override
 from calm_dspy.revision_note.compose_section import (
     ComposeSection,
 )
 
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
-from app.infra.dspy_lm import build_dspy_lm, set_sampling_override
 from experiments.h1_condition_eval.frameworks.adk_arm import AdkComposeSection
 from experiments.h1_condition_eval.frameworks.brief import composed_brief
 from experiments.h1_condition_eval.frameworks.chat_model import _as_message
@@ -209,7 +209,8 @@ def test_deepseek_can_still_run_the_framework_arms(monkeypatch) -> None:
     could never run on a deepseek generation. It is therefore off by default and turned
     on by the arms that can use it.
     """
-    from app.infra.dspy_lm import build_dspy_lm, set_model_override, set_responses_api
+    from calm_dspy.models.lm import build_dspy_lm, set_model_override, set_responses_api
+
     from experiments.h1_condition_eval.frameworks.provider import litellm_request
 
     # DeepSeek reached through its own OpenAI-compatible endpoint, which is how it is

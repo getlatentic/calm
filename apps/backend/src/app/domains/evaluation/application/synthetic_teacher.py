@@ -18,6 +18,7 @@ from typing import cast
 import dspy
 from calm.json_types import JsonObject
 from calm.specification.types import ArtefactReviewStatus
+from calm_dspy.models.lm import build_dspy_lm
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,7 +29,6 @@ from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.core.infrastructure.wiring import build_artefact_service
 from app.domains.evaluation.application.synthetic_rater import _pack_text
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
-from app.infra.dspy_lm import build_dspy_lm
 
 REVIEW_PACK_ARTEFACT_TYPE = "post_class_review_pack"
 SYNTHETIC_REVIEWER = "Synthetic Teacher"

@@ -16,6 +16,7 @@ from pathlib import Path
 
 import httpx
 from calm.json_types import JsonObject
+from calm_dspy.models.records import recorded
 
 from app.domains.content_engine.infrastructure.harness.opencode_feed import Feed
 from app.domains.content_engine.infrastructure.harness.opencode_home import (
@@ -23,7 +24,6 @@ from app.domains.content_engine.infrastructure.harness.opencode_home import (
     remembered_session,
 )
 from app.domains.content_engine.infrastructure.tap import current_tap
-from app.infra.llm_models import recorded
 
 _LOG = logging.getLogger(__name__)
 

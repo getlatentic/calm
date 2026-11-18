@@ -98,7 +98,7 @@ with DeepSeekHarness(
     result = harness.run(task, session_id=...)
 ```
 
-`conn` comes from `app.infra.dspy_lm.custom_endpoint("generator")`, so the
+`conn` comes from `calm_dspy.models.lm.custom_endpoint("generator")`, so the
 harness and the DSPy path resolve the same endpoint from the same declaration
 and cannot drift.
 
