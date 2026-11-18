@@ -18,13 +18,14 @@ from collections.abc import Callable
 
 import dspy
 from calm.json_types import JsonObject
+from calm.learners.answers import ExitAssessmentAnswer
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.assessments.application.service import AssessmentApplicationService
 from app.domains.assessments.models import ExitTicketSubmission
-from app.domains.assessments.schemas import ExitAssessmentAnswer, ExitAssessmentSubmitRequest
+from app.domains.assessments.schemas import ExitAssessmentSubmitRequest
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.learners.models.learner import LearnerProfile
 from app.infra.dspy_lm import build_dspy_lm

@@ -11,13 +11,12 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
-
-from app.domains.assessments.schemas import (
+from calm.learners.answers import (
     ExitAssessmentAnswer,
     ExitAssessmentObjectiveSurvey,
     ExitAssessmentSessionSurvey,
 )
+from pydantic import BaseModel, Field, model_validator
 
 
 class ManualObjectiveScore(BaseModel):

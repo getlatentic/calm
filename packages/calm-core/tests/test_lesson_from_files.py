@@ -1,4 +1,4 @@
-"""One lesson goes from files to its plan, its lesson note and its revision note, from a shell.
+"""One lesson goes from files to its plan, its class materials and each learner's note.
 
 The model is a recording of a real one (``lesson/recorded_calls.json``), so every prompt and
 parser the programs use runs as it would. A changed prompt has no recorded answer and fails;
@@ -53,7 +53,7 @@ def _read(path: Path) -> JsonObject:
     return value
 
 
-def test_a_lesson_goes_from_files_to_its_plan_and_class_materials(
+def test_a_lesson_goes_from_files_to_its_plan_class_materials_and_learner_notes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, recorded: ReplayLM
 ) -> None:
     monkeypatch.chdir(tmp_path)
@@ -66,8 +66,12 @@ def test_a_lesson_goes_from_files_to_its_plan_and_class_materials(
          "--grounding", "curriculum_only", "--out", str(plan_file)]
     )  # fmt: skip
     written = main(["materials", str(plan_file), *textbook, "--out", str(materials)])
+    adapted = main(
+        ["notes", str(plan_file), str(materials), "--class-test", str(LESSON / "class-test.json"),
+         "--answers", str(LESSON / "answers.csv"), *textbook, "--out", str(tmp_path / "notes")]
+    )  # fmt: skip
 
-    assert (planned, written) == (0, 0)
+    assert (planned, written, adapted) == (0, 0, 0)
     plan = _read(plan_file)
     objectives = plan["lesson_plan_objectives"]
     assert isinstance(objectives, list)
@@ -83,4 +87,8 @@ def test_a_lesson_goes_from_files_to_its_plan_and_class_materials(
     assert isinstance(sections, list) and sections
     validation = revision_note["validation"]
     assert isinstance(validation, dict) and validation["passed"] is True
+    notes = tmp_path / "notes"
+    learners = {name: _read(notes / f"{name}.json") for name in ("learner-a", "learner-b")}
+    assert all(note["sections"] for note in learners.values())
+    assert learners["learner-a"]["bands"] != learners["learner-b"]["bands"]
     assert recorded.calls > 0

@@ -7,6 +7,17 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from calm.json_types import JsonObject
+from calm.learners.answers import (
+    ClassTestItem,
+    ExitAssessmentAnswer,
+    ExitAssessmentObjectiveSurvey,
+    ExitAssessmentSessionSurvey,
+    grade_answers,
+)
+from calm.learners.scoring import (
+    attach_survey_to_results,
+    score_objective_diagnostic,
+)
 from calm.lesson_plan.session_plan_view import SessionPlanView
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,21 +29,13 @@ from app.domains.assessments.application.diagnostic_service import (
     DiagnosticGenerationError,
     DiagnosticGenerationService,
 )
-from app.domains.assessments.application.scoring import (
-    attach_survey_to_results,
-    score_objective_diagnostic,
-)
 from app.domains.assessments.infrastructure.repository import AssessmentRepository
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.assessments.models.student_item_response import StudentItemResponse
 from app.domains.assessments.schemas import (
     AssessmentStatusResponse,
-    ExitAssessmentAnswer,
-    ExitAssessmentItemResponse,
     ExitAssessmentObjectiveQuestions,
-    ExitAssessmentObjectiveSurvey,
     ExitAssessmentQuestionsResponse,
-    ExitAssessmentSessionSurvey,
     ExitAssessmentSubmitRequest,
     ExitAssessmentSurveyAttachRequest,
     ExitTicketSubmissionCreateRequest,
@@ -249,37 +252,33 @@ class AssessmentApplicationService:
         results the personalisation pipeline consumes, then persisted. ``entered_by``
         + ``provenance_attachment_id`` are set for on-behalf entry (NULL for self-submit).
         """
-        items = await self.repository.get_exit_ticket_items(db, plan_version_id)
-        items_by_id = {str(item.id): item for item in items}
-
-        responses: list[ExitAssessmentItemResponse] = []
-        for answer in answers:
-            item = items_by_id.get(answer.item_id)
-            if item is None or not item.lesson_objective_id:
-                continue
-            is_correct = answer.selected_option == item.correct_option
-            misconception = None
-            if not is_correct and isinstance(item.option_misconceptions, dict):
-                misconception = item.option_misconceptions.get(answer.selected_option)
-            responses.append(
-                ExitAssessmentItemResponse(
-                    lesson_objective_id=item.lesson_objective_id,
-                    item_id=answer.item_id,
-                    is_correct=is_correct,
-                    misconception_code=misconception,
-                    stem=item.stem,
-                    options=item.options if isinstance(item.options, dict) else None,
-                    correct_option=item.correct_option,
-                    chosen_option=answer.selected_option,
-                )
+        rows = {
+            str(item.id): item
+            for item in await self.repository.get_exit_ticket_items(db, plan_version_id)
+        }
+        items = {
+            item_id: ClassTestItem(
+                item_id=item_id,
+                lesson_objective_id=row.lesson_objective_id,
+                stem=row.stem,
+                options=row.options if isinstance(row.options, dict) else None,
+                correct_option=row.correct_option,
+                option_misconceptions=row.option_misconceptions
+                if isinstance(row.option_misconceptions, dict)
+                else {},
             )
+            for item_id, row in rows.items()
+            if row.lesson_objective_id and row.correct_option
+        }
+        responses = grade_answers(items, answers)
+        for response in responses:
             db.add(
                 StudentItemResponse(
-                    item_id=item.id,
+                    item_id=rows[str(response.item_id)].id,
                     student_id=student_id,
-                    choice=answer.selected_option,
-                    is_correct=is_correct,
-                    score=1.0 if is_correct else 0.0,
+                    choice=response.chosen_option,
+                    is_correct=response.is_correct,
+                    score=1.0 if response.is_correct else 0.0,
                 )
             )
         if not responses:

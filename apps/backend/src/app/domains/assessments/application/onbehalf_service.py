@@ -11,15 +11,15 @@ misconception). The entering account is stamped as ``entered_by``.
 from __future__ import annotations
 
 from calm.json_types import JsonObject
-from calm.lesson_plan.session_plan_view import SessionPlanView
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.assessments.application.marked_work import marked_work_results
-from app.domains.assessments.application.scoring import (
+from calm.learners.scoring import (
     ObjectiveDiagnosticResults,
     ScoredObjectiveDiagnostic,
     SessionSurveyResult,
 )
+from calm.lesson_plan.session_plan_view import SessionPlanView
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.assessments.application.marked_work import marked_work_results
 from app.domains.assessments.application.service import (
     AssessmentApplicationError,
     AssessmentApplicationService,
