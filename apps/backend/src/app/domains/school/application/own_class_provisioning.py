@@ -7,6 +7,8 @@ teacher's own, so their class, learners and materials stay apart from every othe
 
 from __future__ import annotations
 
+import uuid
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -20,7 +22,6 @@ from app.domains.teaching.domain import (
 )
 from app.domains.teaching.models import TeacherWorkspace
 from app.domains.teaching.models.syllabus import LessonPeriod, SchemeOfWork
-from app.domains.users.models import User
 
 #: The term a new teacher opens first.
 FIRST_TERM = "First Term"
@@ -54,12 +55,12 @@ async def _template(db: AsyncSession) -> tuple[School, Class, list[TermClassSubj
     return school, classroom, terms
 
 
-def _own_school(teacher: User, template: School) -> School:
-    tag = teacher.id.hex[:8]
-    name = f"{teacher.full_name or teacher.email.split('@')[0]}'s classes"[:118]
+def _own_school(teacher_id: uuid.UUID, teacher_name: str, template: School) -> School:
+    tag = teacher_id.hex[:8]
+    name = f"{teacher_name}'s classes"[:118]
     return School(
         name=f"{name} ({tag})",
-        code=f"{OWN_SCHOOL_CODE_PREFIX}{teacher.id.hex[:16]}",
+        code=f"{OWN_SCHOOL_CODE_PREFIX}{teacher_id.hex[:16]}",
         default_academic_year=template.default_academic_year,
         current_term=template.current_term,
     )
@@ -88,10 +89,12 @@ def _copy_term(term: TermClassSubject, classroom: Class) -> TermClassSubject:
     return copied
 
 
-async def provision_own_class(db: AsyncSession, teacher: User) -> None:
+async def provision_own_class(
+    db: AsyncSession, *, teacher_id: uuid.UUID, teacher_name: str
+) -> None:
     """A school, a class and a workspace per term for ``teacher``, flushed, not committed."""
     template_school, template_class, terms = await _template(db)
-    school = _own_school(teacher, template_school)
+    school = _own_school(teacher_id, teacher_name, template_school)
     db.add(school)
     await db.flush()
     classroom = Class(
@@ -106,7 +109,7 @@ async def provision_own_class(db: AsyncSession, teacher: User) -> None:
         db.add(copied)
         await db.flush()
         workspace = TeacherWorkspace(
-            teacher_id=teacher.id,
+            teacher_id=teacher_id,
             term_class_subject_id=copied.id,
             is_primary=term.term == FIRST_TERM,
         )

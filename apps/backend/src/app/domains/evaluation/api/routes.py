@@ -160,7 +160,6 @@ from app.domains.evaluation.application.worksheet_queries import (
     generate_h2_worksheet,
 )
 from app.domains.evaluation.domain.records import AssignmentRecord
-from app.domains.experiments.api.published_study_access import reads_experiment
 from app.shared.auth import Actor
 from app.shared.authz import requires
 from app.shared.experiment_enums import Hypothesis
@@ -432,7 +431,7 @@ async def save_h2_rating(
 async def experiment_ratings_summary(
     experiment_id: str,
     dependencies: RatingsSummaryDependencies = Depends(ratings_summary_dependencies),
-    _actor: Actor = Depends(reads_experiment(obj="experiment:*", act="read")),
+    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
 ) -> ExperimentRatingsSummary:
     """Rater-rating progress for a study (research results dashboard)."""
     try:
@@ -445,7 +444,7 @@ async def experiment_ratings_summary(
 async def experiment_statistics(
     experiment_id: str,
     dependencies: ExperimentStatisticsDependencies = Depends(experiment_statistics_dependencies),
-    _actor: Actor = Depends(reads_experiment(obj="experiment:*", act="read")),
+    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
 ) -> ExperimentStatistics:
     """H1/H2 hypothesis tests + inter-rater reliability for the results dashboard."""
     try:

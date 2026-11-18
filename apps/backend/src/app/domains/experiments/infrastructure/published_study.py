@@ -7,13 +7,9 @@ from collections.abc import Sequence
 from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.experiments.application.published_study import PublishedLesson
+from app.domains.experiments.application.published_study import PublishedExperiment
 from app.domains.experiments.domain.study_release import STUDY_INVESTIGATION_ID
 from app.domains.experiments.infrastructure.models import Experiment, Investigation
-from app.domains.school.models.subject_offerings import TermClassSubject
-from app.domains.teaching.domain import canonical_term_sort_key
-from app.domains.teaching.models import TeacherWorkspace
-from app.domains.teaching.models.syllabus import LessonPeriod, SchemeOfWork
 
 
 def _published() -> Select[tuple[Experiment]]:
@@ -25,10 +21,6 @@ def _published() -> Select[tuple[Experiment]]:
             Experiment.is_sandbox.is_(False),
         )
     )
-
-
-def _teaching_order(lesson: PublishedLesson) -> tuple[int, str, int]:
-    return (*canonical_term_sort_key(lesson.term), lesson.week or 0)
 
 
 class SqlAlchemyPublishedStudy:
@@ -50,28 +42,11 @@ class SqlAlchemyPublishedStudy:
         )
         return (await self._db.scalar(query)) == len(wanted)
 
-    async def lessons(self) -> list[PublishedLesson]:
-        query = (
-            _published()
-            .with_only_columns(
-                Experiment.experiment_id,
-                LessonPeriod.title,
-                TermClassSubject.term,
-                SchemeOfWork.week_number,
-            )
-            .outerjoin(LessonPeriod, LessonPeriod.id == Experiment.lesson_period_id)
-            .outerjoin(SchemeOfWork, SchemeOfWork.id == LessonPeriod.scheme_of_work_id)
-            .join(TeacherWorkspace, TeacherWorkspace.id == Experiment.teacher_workspace_id)
-            .join(TermClassSubject, TermClassSubject.id == TeacherWorkspace.term_class_subject_id)
+    async def experiments(self) -> list[PublishedExperiment]:
+        query = _published().with_only_columns(
+            Experiment.experiment_id, Experiment.lesson_period_id
         )
-        rows = (await self._db.execute(query)).all()
-        lessons = [
-            PublishedLesson(
-                experiment_id=experiment_id,
-                lesson_title=title or experiment_id,
-                term=term,
-                week=week,
-            )
-            for experiment_id, title, term, week in rows
+        return [
+            PublishedExperiment(experiment_id=experiment_id, lesson_period_id=lesson_period_id)
+            for experiment_id, lesson_period_id in (await self._db.execute(query)).all()
         ]
-        return sorted(lessons, key=_teaching_order)

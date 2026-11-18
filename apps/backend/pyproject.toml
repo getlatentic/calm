@@ -145,7 +145,6 @@ extend-immutable-calls = [
     "app.shared.authz.requires",
     "app.domains.experiments.api.published_study_access.reads_experiment",
     "app.domains.experiments.api.published_study_access.reads_lesson",
-    "app.domains.experiments.api.published_study_access.reads_lessons",
     "fastapi.File",
     "fastapi.Security",
 ]

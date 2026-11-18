@@ -22,7 +22,7 @@ from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.content_file import content_file, offers_file
 from app.domains.content.infrastructure.download_links import (
     LIFETIME_SECONDS,
-    SECRET_VARIABLE,
+    SIGNING_KEY_ENV,
     is_valid,
     issue,
 )
@@ -69,7 +69,7 @@ def test_a_link_is_not_valid_for_other_content_or_another_time_or_without_a_secr
 async def test_the_holder_of_a_link_downloads_the_deck_without_signing_in(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv(SECRET_VARIABLE, SECRET)
+    monkeypatch.setenv(SIGNING_KEY_ENV, SECRET)
     content_id = await _a_deck(db)
     expires, signature = issue(SECRET, content_id, time.time())
 
@@ -83,7 +83,7 @@ async def test_the_holder_of_a_link_downloads_the_deck_without_signing_in(
 async def test_a_link_for_other_content_or_one_that_has_ended_is_refused(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv(SECRET_VARIABLE, SECRET)
+    monkeypatch.setenv(SIGNING_KEY_ENV, SECRET)
     content_id = await _a_deck(db)
     expires, signature = issue(SECRET, "another-content", time.time())
     ended, ended_signature = issue(SECRET, content_id, 1.0)
@@ -147,7 +147,7 @@ async def test_a_client_reads_the_deck_as_a_binary_resource(db: AsyncSession) ->
 async def test_a_client_asks_for_a_link_that_downloads_the_same_deck(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv(SECRET_VARIABLE, SECRET)
+    monkeypatch.setenv(SIGNING_KEY_ENV, SECRET)
     content_id = await _a_deck(db)
 
     async with _client(db) as client:
@@ -188,7 +188,7 @@ async def test_content_that_is_not_a_deck_is_not_offered_as_one(db: AsyncSession
 async def test_a_caller_who_has_not_signed_in_is_given_neither_the_file_nor_a_link(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv(SECRET_VARIABLE, SECRET)
+    monkeypatch.setenv(SIGNING_KEY_ENV, SECRET)
     content_id = await _a_deck(db)
 
     async with _client(db, signed_in=False) as client:
@@ -203,7 +203,7 @@ async def test_a_caller_who_has_not_signed_in_is_given_neither_the_file_nor_a_li
 async def test_submitting_a_deck_hands_back_its_download(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv(SECRET_VARIABLE, SECRET)
+    monkeypatch.setenv(SIGNING_KEY_ENV, SECRET)
     await _installed(db)
     async with _client(db) as client:
         started = await client.call_tool(

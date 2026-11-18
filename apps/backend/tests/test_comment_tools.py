@@ -19,13 +19,12 @@ from app.domains.artefact_revision.models.revision import RevisionThread, Revisi
 from app.domains.content.application.errors import ContentError
 from app.domains.content.infrastructure import wiring
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
-from app.domains.content.infrastructure.wiring import build_content_service
+from app.domains.content.infrastructure.wiring import build_content_drafting, build_content_service
 from app.domains.content_engine.application.comments import CommentDesk
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.engine import Engine, Request
 from app.domains.content_engine.infrastructure.live import LiveConversations
 from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
-from app.domains.content_engine.infrastructure.wiring import build_drafting_service
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError, text_of
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.content_engine.mcp.server import build_content_mcp
@@ -93,7 +92,7 @@ async def _server(db: AsyncSession, reviser: _Reviser) -> AsyncIterator[tuple[Cl
 
     desk = CommentDesk(lambda: reviser, same_session)
     server = build_content_mcp(
-        drafting=build_drafting_service,
+        drafting=build_content_drafting,
         content=build_content_service,
         catalogue=build_content_catalogue,
         sessions=same_session,
@@ -250,7 +249,7 @@ async def test_a_caller_who_has_not_signed_in_is_refused(db: AsyncSession) -> No
 
     desk = CommentDesk(lambda: _Reviser(), same_session)
     server = build_content_mcp(
-        drafting=build_drafting_service,
+        drafting=build_content_drafting,
         content=build_content_service,
         catalogue=build_content_catalogue,
         sessions=same_session,
@@ -286,7 +285,7 @@ async def test_comments_reach_one_kept_agent_and_each_saves_the_next_version(
 
     desk = CommentDesk(build_content_service, same_session)
     server = build_content_mcp(
-        drafting=build_drafting_service,
+        drafting=build_content_drafting,
         content=build_content_service,
         catalogue=build_content_catalogue,
         sessions=same_session,

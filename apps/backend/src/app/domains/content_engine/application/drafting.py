@@ -233,7 +233,8 @@ class DraftingService:
         self, db: AsyncSession, units: tuple[LessonUnit, ...], plan_version_id: str, student_id: str
     ) -> tuple[LessonUnit, ...]:
         """The units the learner's marked work is enough to adapt; the rest stay as they are."""
-        assert self._learners is not None
+        if self._learners is None:
+            raise RuntimeError("adapting to a learner needs the learners reader")
         adapted = set(await self._learners.adapted(db, plan_version_id, student_id))
         kept = tuple(unit for unit in units if unit.unit_id in adapted)
         if not kept:

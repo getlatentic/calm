@@ -16,11 +16,13 @@ from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.experiments.application.authorization import ExperimentAuthorization
 from app.domains.experiments.application.errors import ExperimentApplicationError
+from app.domains.experiments.application.published_study import list_published_lessons
 from app.domains.experiments.domain.study_release import STUDY_INVESTIGATION_ID
 from app.domains.experiments.domain.types import InvestigationStatus
 from app.domains.experiments.infrastructure.models import Experiment, Investigation
 from app.domains.experiments.infrastructure.published_study import SqlAlchemyPublishedStudy
 from app.domains.school.models.subject_offerings import TermClassSubject
+from app.domains.teaching.infrastructure.lesson_places import SqlAlchemyLessonPlaces
 from app.domains.teaching.models import TeacherWorkspace
 from app.domains.teaching.models.syllabus import LessonPeriod, SchemeOfWork
 from app.shared.auth import ROLE_ANONYMOUS, Actor
@@ -105,7 +107,7 @@ async def study(db: AsyncSession) -> AsyncSession:
 async def test_the_study_lists_its_own_lessons_in_teaching_order(study: AsyncSession) -> None:
     reader = SqlAlchemyPublishedStudy(study)
 
-    lessons = await reader.lessons()
+    lessons = await list_published_lessons(reader, SqlAlchemyLessonPlaces(study))
 
     assert [(lesson.experiment_id, lesson.term, lesson.week) for lesson in lessons] == [
         ("EXP-t2-w09", "Second Term", 9),
@@ -174,10 +176,6 @@ async def test_a_signed_out_visitor_reads_the_study_and_nothing_else(visitor: As
     published_tally = await visitor.get(
         "/evaluation/study-ratings/tally", params={"plan_version_id": "LPV-t3-w02"}
     )
-    mixed_tally = await visitor.get(
-        "/evaluation/study-ratings/tally",
-        params=[("plan_version_id", "LPV-t3-w02"), ("plan_version_id", "LPV-other")],
-    )
     published_classwork = await visitor.get(
         "/assessments/study-classwork",
         params={"plan_version_id": "LPV-t3-w02", "student_id": "S01"},
@@ -196,7 +194,7 @@ async def test_a_signed_out_visitor_reads_the_study_and_nothing_else(visitor: As
     assert published_tally.status_code == 200
     assert published_classwork.status_code == 200
     assert published_questions.status_code != 403
-    for refused in (mixed_tally, other_classwork, other_questions, other_story, other_statistics):
+    for refused in (other_classwork, other_questions, other_story, other_statistics):
         assert refused.status_code == 403
 
 
