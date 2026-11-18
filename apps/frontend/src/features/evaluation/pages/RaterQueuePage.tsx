@@ -32,7 +32,7 @@ export function RaterQueuePage({ hypothesis }: RaterQueuePageProps) {
         <p className="text-sm text-[color:var(--muted)]">Loading your queue…</p>
       ) : !session ? (
         <p className="text-sm text-[color:var(--muted)]">
-          You need a rater access code to view this queue.
+          Sign in with your rater account to view this queue.
         </p>
       ) : (
         <Card padding="lg" className="space-y-4">

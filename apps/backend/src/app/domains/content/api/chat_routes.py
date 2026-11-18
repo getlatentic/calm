@@ -25,7 +25,7 @@ from app.domains.content.infrastructure.wiring import (
     build_content_service,
 )
 from app.domains.content_engine.application.comments import Comment
-from app.shared.auth import ROLE_TEACHER, Actor, actor_for_code
+from app.shared.auth import ROLE_TEACHER, Actor, actor_for_credentials
 from app.shared.authz import enforce, requires
 from app.shared.json_types import JsonObject
 
@@ -199,6 +199,7 @@ async def follow_chat(
     chat_id: str,
     after: int = 0,
     x_teacher_code: str | None = Header(default=None, alias="x-teacher-code"),
+    authorization: str | None = Header(default=None),
 ) -> StreamingResponse:
     """The chat as a server-sent stream, from the event after ``after``, until the page leaves.
 
@@ -206,7 +207,7 @@ async def follow_chat(
     page that stays open holds no database connection.
     """
     async with AsyncSessionLocal() as db:
-        actor = await actor_for_code(db, x_teacher_code)
+        actor = await actor_for_credentials(db, code=x_teacher_code, authorization=authorization)
         await enforce(actor, obj="content:*", act="read", db=db)
         await _owned(actor, db, content_id)
         try:

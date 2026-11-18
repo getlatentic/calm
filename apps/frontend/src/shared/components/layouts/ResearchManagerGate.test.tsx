@@ -1,40 +1,64 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { ResearchManagerGate } from "./ResearchManagerGate";
 
-const auth = vi.hoisted(() => ({ role: "anonymous" }));
+const auth = vi.hoisted(() => ({ role: "anonymous", isError: false }));
 
 vi.mock("@/shared/hooks/useAuthMe", () => ({
   useAuthMe: () => ({
-    data: { role: auth.role },
+    data: auth.isError ? undefined : { role: auth.role },
     isLoading: false,
     isFetching: false,
-    isError: false,
-    error: null,
+    isError: auth.isError,
+    error: auth.isError ? new TypeError("Failed to fetch") : null,
     refetch: vi.fn(),
   }),
-  useRefreshAuthMe: () => vi.fn(),
 }));
-vi.mock("@/shared/lib/auth", () => ({ setAuthCode: vi.fn() }));
 
-afterEach(cleanup);
-
-it("does not keep a signed-in code in the box after sign-out", () => {
-  const gate = () => (
-    <ResearchManagerGate>
-      <p>workspace</p>
-    </ResearchManagerGate>
-  );
-  const { rerender } = render(gate());
-  fireEvent.change(screen.getByLabelText("Access code"), { target: { value: "uncle-tosin" } });
-
-  auth.role = "research_manager";
-  rerender(gate());
-  expect(screen.getByText("workspace")).toBeTruthy();
+afterEach(() => {
+  cleanup();
   auth.role = "anonymous";
-  rerender(gate());
+  auth.isError = false;
+});
 
-  expect((screen.getByLabelText("Access code") as HTMLInputElement).value).toBe("");
+function renderGate() {
+  return render(
+    <MemoryRouter initialEntries={["/research"]}>
+      <Routes>
+        <Route
+          path="/research"
+          element={
+            <ResearchManagerGate>
+              <p>workspace</p>
+            </ResearchManagerGate>
+          }
+        />
+        <Route path="/sign-in" element={<p>sign-in page</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+it("lets a signed-in person into the workspace", () => {
+  auth.role = "teacher";
+  renderGate();
+
+  expect(screen.getByText("workspace")).toBeTruthy();
+});
+
+it("sends a signed-out visitor to sign in", () => {
+  renderGate();
+
+  expect(screen.getByText("sign-in page")).toBeTruthy();
+});
+
+it("says the service is unreachable instead of asking to sign in again", () => {
+  auth.isError = true;
+  renderGate();
+
+  expect(screen.getByText("We can't reach the service")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
 });

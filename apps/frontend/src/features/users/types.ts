@@ -39,3 +39,12 @@ export type PickableLearner = {
   class_name: string | null;
   code: string | null;
 };
+
+/** The roles user management can change between. Raters and students keep theirs. */
+export const STAFF_ROLES = ["teacher", "research_manager", "admin"] as const;
+export type StaffRole = (typeof STAFF_ROLES)[number];
+export const STAFF_ROLE_LABELS: Record<StaffRole, string> = {
+  teacher: "Teacher",
+  research_manager: "Research manager",
+  admin: "Admin",
+};

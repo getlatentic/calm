@@ -1,6 +1,6 @@
 # Docs
 
-How Plan-to-Tutor works now.
+How CALM works now.
 
 ## The system
 

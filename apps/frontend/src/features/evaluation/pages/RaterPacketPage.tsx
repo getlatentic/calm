@@ -68,7 +68,7 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
     return (
       <main className="mx-auto flex min-h-screen w-full max-w-3xl items-center justify-center px-6 py-10">
         <p className="text-sm text-[color:var(--muted)]">
-          You need a rater access code to review this note.
+          Sign in with your rater account to review this note.
         </p>
       </main>
     );

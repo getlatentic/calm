@@ -1,7 +1,7 @@
 {
   "name": "plan-to-tutor",
   "interface": {
-    "displayName": "Plan-to-Tutor"
+    "displayName": "CALM"
   },
   "plugins": [
     {

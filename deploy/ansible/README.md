@@ -1,6 +1,6 @@
-# Plan-to-Tutor API server (Ansible)
+# CALM API server (Ansible)
 
-This playbook sets up the Plan-to-Tutor backend API on Ubuntu 24.04.
+This playbook sets up the CALM backend API on Ubuntu 24.04.
 One server can run more than one instance of the API.
 
 - One systemd unit per instance serves the API and runs the background jobs from the MySQL `jobs` table.

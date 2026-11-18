@@ -22,7 +22,12 @@ _NEW = "uq_revision_thread_type_subject_slot"
 
 def upgrade() -> None:
     from app.db.coltypes import JSON, UUID
-    from app.db.migration_utils import has_column, has_table, has_unique_constraint
+    from app.db.migration_utils import (
+        column_collation,
+        has_column,
+        has_table,
+        has_unique_constraint,
+    )
 
     # Idempotent: 0001's create_all already builds the current shape on a fresh DB (see
     # migration_utils).
@@ -39,19 +44,7 @@ def upgrade() -> None:
     if has_unique_constraint(_THREADS, _OLD):
         op.drop_constraint(_OLD, _THREADS, type_="unique")
     if not has_table("chat_events"):
-        # A foreign key needs the referenced column's collation, which a released database
-        # sets on the table itself, so it is read, not assumed.
-        collation = (
-            op.get_bind()
-            .execute(
-                sa.text(
-                    "SELECT collation_name FROM information_schema.columns "
-                    "WHERE table_schema = DATABASE() AND table_name = :table AND column_name = 'id'"
-                ),
-                {"table": _THREADS},
-            )
-            .scalar()
-        )
+        collation = column_collation(_THREADS, "id")
         op.create_table(
             "chat_events",
             sa.Column("seq", sa.BigInteger(), primary_key=True, autoincrement=True),
