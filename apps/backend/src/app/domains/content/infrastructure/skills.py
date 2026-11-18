@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+from calm.plugins.skills import Skill, SkillFile
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.content.domain.skills import Skill, SkillFile
 from app.domains.content.infrastructure.models import ContentSkillRecord
 
 

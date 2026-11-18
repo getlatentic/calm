@@ -7,13 +7,13 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from calm.plugins.manifest import NAMESPACE
+from calm.plugins.plugin import Plugin
+from calm.plugins.problems import Problem
+from calm.plugins.reader import read_plugins
+from calm.plugins.standard import MCP_SCHEMA, PLUGIN_SCHEMA
 from calm.specification.specification import ContentSpecification
 
-from app.domains.content.plugins.manifest import NAMESPACE
-from app.domains.content.plugins.plugin import Plugin
-from app.domains.content.plugins.problems import Problem
-from app.domains.content.plugins.reader import read_plugins
-from app.domains.content.plugins.standard import MCP_SCHEMA, PLUGIN_SCHEMA
 from tests.content_engine_support import PARTS
 
 SKILL_MD = """---

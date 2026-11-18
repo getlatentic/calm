@@ -6,11 +6,12 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 
+import calm.plugins
 import jsonschema
 import pytest
+from calm.plugins.problems import Severity, errors_in
 
 from app.domains.content.plugins.__main__ import main
-from app.domains.content.plugins.problems import Severity, errors_in
 from tests.plugin_folder import (
     artefact_record,
     read_plugin,
@@ -20,7 +21,7 @@ from tests.plugin_folder import (
 )
 
 SCHEMA = json.loads(
-    Path("src/app/domains/content/plugins/artefact.schema.json").read_text(encoding="utf-8")
+    (Path(calm.plugins.__file__).parent / "artefact.schema.json").read_text(encoding="utf-8")
 )
 
 
@@ -59,7 +60,7 @@ def _bad_name(folder: Path) -> None:
 
 
 def _no_artefact(folder: Path) -> None:
-    (folder / "com.tosinamuda.lpcg" / "artefact.json").unlink()
+    (folder / "com.getlatentic.calm" / "artefact.json").unlink()
 
 
 def _no_extension(folder: Path) -> None:
@@ -68,15 +69,15 @@ def _no_extension(folder: Path) -> None:
 
 def _artefact_path_that_climbs(folder: Path) -> None:
     def change(record: dict) -> None:
-        record["extensions"]["com.tosinamuda.lpcg"]["artefacts"] = ["./../outside.json"]
+        record["extensions"]["com.getlatentic.calm"]["artefacts"] = ["./../outside.json"]
 
     rewrite(folder / "plugin.json", change)
 
 
 def _artefact_path_without_dot_slash(folder: Path) -> None:
     def change(record: dict) -> None:
-        record["extensions"]["com.tosinamuda.lpcg"]["artefacts"] = [
-            "com.tosinamuda.lpcg/artefact.json"
+        record["extensions"]["com.getlatentic.calm"]["artefacts"] = [
+            "com.getlatentic.calm/artefact.json"
         ]
 
     rewrite(folder / "plugin.json", change)
@@ -180,11 +181,11 @@ def _learner_level_spec(folder: Path) -> None:
         (_bad_schema, "plugin.json", "$schema"),
         (_unknown_manifest_field, "plugin.json", "Additional properties are not allowed"),
         (_bad_name, "plugin.json", "name: "),
-        (_no_artefact, "com.tosinamuda.lpcg/artefact.json", "add the file"),
+        (_no_artefact, "com.getlatentic.calm/artefact.json", "add the file"),
         (_no_extension, "plugin.json", "lists the artefact files"),
         (_artefact_path_that_climbs, "plugin.json", "stays inside the plugin"),
         (_artefact_path_without_dot_slash, "plugin.json", "lists the artefact files"),
-        (_unknown_artefact_key, "com.tosinamuda.lpcg/artefact.json", "not a field"),
+        (_unknown_artefact_key, "com.getlatentic.calm/artefact.json", "not a field"),
         (_missing_skill_file, "skills/checking-worked-answers/SKILL.md", "add SKILL.md"),
         (_skill_without_front_matter, "skills/checking-worked-answers/SKILL.md", "front matter"),
         (
@@ -195,12 +196,12 @@ def _learner_level_spec(folder: Path) -> None:
         (_skill_with_a_long_description, "skills/checking-worked-answers/SKILL.md", "at most 1024"),
         (
             _skill_folder_with_double_hyphen,
-            "com.tosinamuda.lpcg/artefact.json",
+            "com.getlatentic.calm/artefact.json",
             "folder of lowercase words",
         ),
         (
             _skill_folder_ending_in_a_hyphen,
-            "com.tosinamuda.lpcg/artefact.json",
+            "com.getlatentic.calm/artefact.json",
             "folder of lowercase words",
         ),
         (
@@ -210,7 +211,7 @@ def _learner_level_spec(folder: Path) -> None:
         ),
         (
             _skill_folder_that_climbs,
-            "com.tosinamuda.lpcg/artefact.json",
+            "com.getlatentic.calm/artefact.json",
             "folder of lowercase words",
         ),
         (_stdio_server_that_is_listed, "mcp.json", "streamable-http servers only"),
@@ -223,9 +224,9 @@ def _learner_level_spec(folder: Path) -> None:
             "mcp.json",
             "no artefact file lists the tools of maths",
         ),
-        (_server_not_in_mcp_json, "com.tosinamuda.lpcg/artefact.json", "other"),
-        (_spec_without_parts, "com.tosinamuda.lpcg/artefact.json", "spec:"),
-        (_learner_level_spec, "com.tosinamuda.lpcg/artefact.json", "spec:"),
+        (_server_not_in_mcp_json, "com.getlatentic.calm/artefact.json", "other"),
+        (_spec_without_parts, "com.getlatentic.calm/artefact.json", "spec:"),
+        (_learner_level_spec, "com.getlatentic.calm/artefact.json", "spec:"),
     ],
 )
 def test_each_fault_is_named_with_its_file_and_stops_the_plugin(
@@ -261,7 +262,7 @@ def test_the_plugin_keeps_its_files_as_text_and_leaves_out_hidden_ones(tmp_path:
 
     assert problems == [] and plugin is not None
     assert sorted(plugin.files) == [
-        "com.tosinamuda.lpcg/artefact.json",
+        "com.getlatentic.calm/artefact.json",
         "mcp.json",
         "plugin.json",
         "skills/checking-worked-answers/SKILL.md",

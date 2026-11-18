@@ -10,6 +10,7 @@ import json
 
 import pytest
 from calm.drafts.draft import DraftError
+from calm.plugins.content_types import Audience, BuiltIn, Engine, Level
 from calm.text.tikz_svg import tikz_available
 from dspy.utils import DummyLM
 from mcp import Client
@@ -17,7 +18,6 @@ from mcp.shared.exceptions import MCPError
 
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.generation import GenerationChoices
-from app.domains.content.domain.types import Audience, BuiltIn, Engine, Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.wiring import build_content_drafting

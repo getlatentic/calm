@@ -18,9 +18,9 @@ import asyncio
 import sys
 from pathlib import Path
 
-from app.domains.content.plugins.plugin import Plugin
-from app.domains.content.plugins.problems import errors_in
-from app.domains.content.plugins.reader import folder_digest, read_plugins
+from calm.plugins.plugin import Plugin
+from calm.plugins.problems import errors_in
+from calm.plugins.reader import folder_digest, read_plugins
 
 _BY = "shell"
 

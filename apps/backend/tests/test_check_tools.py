@@ -10,7 +10,9 @@ from typing import Any
 
 import pytest
 from calm.json_types import JsonObject
+from calm.plugins.reader import folder_digest
 from calm.specification.mcp_refs import McpServerRef
+from calm_materials.additions import ADDERS
 from mcp import Client
 from pptx import Presentation
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,8 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
-from app.domains.content.plugins.reader import folder_digest
-from app.domains.content_engine.additions import ADDERS
+from app.domains.content_engine.application.lesson_context import LessonContext
 from app.domains.content_engine.application.plugin_tools import (
     ToolAnswerError,
     plugin_tool_additions,
@@ -43,11 +44,21 @@ class _Catalogue:
 
 
 def _draft() -> Any:
-    return SimpleNamespace(type="slide-deck", spec_revision=3, draft_id="D-1")
+    return SimpleNamespace(
+        type="slide-deck",
+        spec_revision=3,
+        draft_id="D-1",
+        plan_version_id=None,
+        sections=lambda: [{"part": {"title": "A"}}],
+    )
+
+
+#: A lesson with no plan: its tools are told so.
+_NO_LESSON = LessonContext(None)  # type: ignore[arg-type]
 
 
 @pytest.mark.asyncio
-async def test_a_check_tool_is_called_with_the_drafts_id() -> None:
+async def test_a_check_tool_is_given_the_draft_its_id_and_its_source() -> None:
     seen: list[tuple[str, str, JsonObject]] = []
 
     async def call(ref: McpServerRef, tool: str, arguments: JsonObject) -> JsonObject:
@@ -56,12 +67,13 @@ async def test_a_check_tool_is_called_with_the_drafts_id() -> None:
 
     own = McpServerRef("lpcg", "/mcp", (), checks=("check_a", "check_b"))
     elsewhere = McpServerRef("other", "https://checks.example.org/mcp", ("read",), checks=("c",))
-    check = plugin_tool_check(_Catalogue(own, elsewhere), call)  # type: ignore[arg-type]
+    check = plugin_tool_check(_Catalogue(own, elsewhere), _NO_LESSON, call)  # type: ignore[arg-type]
 
     faults = await check(None, _draft())  # type: ignore[arg-type]
 
     assert faults == ["fault of check_a"]
-    assert seen == [("lpcg", "check_a", {"draft_id": "D-1"})]
+    draft = {"type": "slide-deck", "sections": [{"part": {"title": "A"}}]}
+    assert seen == [("lpcg", "check_a", {"draft_id": "D-1", "draft": draft, "source": None})]
 
 
 @pytest.mark.asyncio
@@ -73,7 +85,7 @@ async def test_the_checks_are_called_in_order_until_one_finds_a_fault() -> None:
         return {"faults": ["too long"] if tool == "check_b" else []}
 
     own = McpServerRef("lpcg", "/mcp", (), checks=("check_a", "check_b", "reads_with_a_model"))
-    check = plugin_tool_check(_Catalogue(own), call)  # type: ignore[arg-type]
+    check = plugin_tool_check(_Catalogue(own), _NO_LESSON, call)  # type: ignore[arg-type]
 
     assert await check(None, _draft()) == ["too long"]  # type: ignore[arg-type]
     assert seen == ["check_a", "check_b"]
@@ -86,7 +98,7 @@ async def test_a_spec_that_lists_no_check_has_no_faults() -> None:
 
     only_writer_tools = McpServerRef("other", "https://checks.example.org/mcp", ("read",))
 
-    check = plugin_tool_check(_Catalogue(only_writer_tools), call)  # type: ignore[arg-type]
+    check = plugin_tool_check(_Catalogue(only_writer_tools), _NO_LESSON, call)  # type: ignore[arg-type]
 
     assert await check(None, _draft()) == []  # type: ignore[arg-type]
 
@@ -221,7 +233,7 @@ async def test_a_check_tool_that_answers_something_else_stops_the_draft() -> Non
         return {"faults": "none"}
 
     ref = McpServerRef("lpcg", "/mcp", (), checks=("check_a",))
-    check = plugin_tool_check(_Catalogue(ref), call)  # type: ignore[arg-type]
+    check = plugin_tool_check(_Catalogue(ref), _NO_LESSON, call)  # type: ignore[arg-type]
 
     with pytest.raises(ToolAnswerError, match="one string for each fault"):
         await check(None, _draft())  # type: ignore[arg-type]
@@ -230,14 +242,16 @@ async def test_a_check_tool_that_answers_something_else_stops_the_draft() -> Non
 @pytest.mark.asyncio
 async def test_the_fields_every_adding_tool_answers_are_added_in_order() -> None:
     async def call(ref: McpServerRef, tool: str, arguments: JsonObject) -> JsonObject:
-        return {"additions": {tool: arguments["draft_id"], "shared": tool}}
+        return {
+            "additions": {tool: arguments["draft_id"], "plan": arguments["plan"], "shared": tool}
+        }
 
     ref = McpServerRef("lpcg", "/mcp", (), adds=("first", "second"))
     spec = SimpleNamespace(mcp=(ref,))
 
-    added = await plugin_tool_additions(call)(_draft(), spec)  # type: ignore[arg-type]
+    added = await plugin_tool_additions(_NO_LESSON, call)(None, _draft(), spec)  # type: ignore[arg-type]
 
-    assert added == {"first": "D-1", "second": "D-1", "shared": "second"}
+    assert added == {"first": "D-1", "second": "D-1", "plan": None, "shared": "second"}
 
 
 @pytest.mark.asyncio

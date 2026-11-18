@@ -5,9 +5,9 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path, PurePosixPath
 
-from app.domains.content.plugins.plugin import Plugin
-from app.domains.content.plugins.problems import PluginError, Problem, errors_in
-from app.domains.content.plugins.reader import folder_digest, read_plugins
+from calm.plugins.plugin import Plugin
+from calm.plugins.problems import PluginError, Problem, errors_in
+from calm.plugins.reader import folder_digest, read_plugins
 
 MAX_FILES = 200
 MAX_BYTES = 1_000_000

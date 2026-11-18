@@ -113,7 +113,7 @@ These variables have defaults that you can change in `host_vars/<host>.yml`:
 | `seed_experiments` | `true` | With `run_seeds`, also fetch the experiment data and import the MSc study |
 | `retired_units` | the four Celery units | The units that the deploy stops and deletes. Set `[]` on a second instance. |
 | `manage_app_user`, `manage_default_site` | `true` | Whether the play creates the user and disables the nginx default site |
-| `content_plugins` | the folders in `apps/backend/plugins/` | The plugins that each deploy installs or updates |
+| `content_plugins` | the folders in `packages/calm-materials/src/calm_materials/plugins/` | The plugins that each deploy installs or updates |
 | `retired_plugins` | set in `group_vars/all.yml` | The plugins that each deploy removes |
 | `opencode_version`, `opencode_prefix` | set in `group_vars/all.yml` | The pinned OpenCode release and its install folder |
 | `db_backup_schedule` | `*-*-* 02:30:00` | The systemd `OnCalendar` time of the backup |
@@ -226,7 +226,7 @@ The roles in [`site.yml`](site.yml) run in this order:
    uv run python scripts/seed_all.py --no-migrate --experiments  # only with run_seeds=true; --experiments with seed_experiments=true
    uv run python -m scripts.seed_content_specifications          # adds new specification revisions
    uv run python -m scripts.seed_casbin_policies                 # adds new authorisation rows
-   uv run python -m app.domains.content.plugins sync plugins/<folder>                      # installs or updates each plugin in content_plugins
+   uv run python -m app.domains.content.plugins sync ../../packages/calm-materials/src/calm_materials/plugins/<folder>  # installs or updates each plugin in content_plugins
    uv run python -m app.domains.content.plugins remove --if-installed <name>               # removes each plugin in retired_plugins
    uv run python -m migrations.data.requeue_unfinished_work      # gives each unfinished generation a job
    ```

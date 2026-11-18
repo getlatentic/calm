@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import NoReturn
 
+from calm.plugins.problems import PluginError
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,7 +16,6 @@ from app.domains.content.domain.plugins import PluginRevision
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.plugins.library import in_library, library_plugin
-from app.domains.content.plugins.problems import PluginError
 from app.domains.content.plugins.shipped import shipped_names
 from app.domains.content.plugins.upload import plugins_from_files
 from app.shared.auth import Actor

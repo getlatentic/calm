@@ -17,7 +17,7 @@ from app.domains.content_engine.application.drafting_ports import ContentStore
 #: What a finished draft must satisfy to be saved, as the lines it still needs to fix.
 Check = Callable[[AsyncSession, Draft], Awaitable[list[str]]]
 #: The fields a type's plugin adds to its saved content, such as a deck's cover.
-Additions = Callable[[Draft, ContentSpecification], Awaitable[JsonObject]]
+Additions = Callable[[AsyncSession, Draft, ContentSpecification], Awaitable[JsonObject]]
 
 
 class ContentDestination:
@@ -47,7 +47,7 @@ class ContentDestination:
             "sections": draft.sections(),
         }
         if self._additions is not None:
-            manifest = {**manifest, **await self._additions(draft, spec)}
+            manifest = {**manifest, **await self._additions(db, draft, spec)}
         if draft.saved_as is not None:
             await self._content.replace(db, draft.saved_as, manifest)
             return draft.saved_as

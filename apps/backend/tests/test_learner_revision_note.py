@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import pytest
+from calm.plugins.content_types import BuiltIn, Level
+from calm.plugins.reader import folder_digest
 from calm.revision_note.manifest_adapter import (
     review_pack_manifest_to_sections,
 )
@@ -17,11 +19,9 @@ from app.domains.content.application.errors import ContentError
 from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.domain.generators import GeneratorKind
-from app.domains.content.domain.types import BuiltIn, Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.wiring import build_content_service
-from app.domains.content.plugins.reader import folder_digest
 from app.domains.content.plugins.shipped import SHIPPED_DIR
 from app.domains.content_engine.infrastructure.engine import EngineIncompleteError, Request
 from app.domains.learners.models import LearnerProfile

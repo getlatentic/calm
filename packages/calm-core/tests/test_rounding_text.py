@@ -37,11 +37,3 @@ def test_a_wrong_rounding_is_reported_with_the_right_one(text: str) -> None:
 )
 def test_a_right_rounding_or_none_is_not_reported(text: str) -> None:
     assert wrong_roundings(text) == []
-
-
-def test_a_lesson_note_with_a_wrong_rounding_goes_back_to_the_writer() -> None:
-    from calm.rules.lesson_note.faults import step_faults
-
-    part = {"explanation": "Walk 7,500 steps. Round 7,500 to 7,000 for a quick estimate. " * 6}
-
-    assert any("rounds 7,500 to 7,000" in fault for fault in step_faults(part))

@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from calm.plugins.reader import folder_digest
 from mcp import Client
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,7 +14,6 @@ from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.domain.plugins import PluginRevision, PluginStatus
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
-from app.domains.content.plugins.reader import folder_digest
 from app.domains.content_engine.mcp.caller import as_the_app
 from tests.content_engine_support import PLAN, seed_lesson, server_over
 from tests.plugin_folder import read_plugin, rewrite, rewrite_artefact, write_plugin

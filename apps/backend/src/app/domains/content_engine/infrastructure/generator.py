@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import uuid
 
+from calm.plugins.content_types import Level
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.chat_feed import ChatFeed
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.generation import GenerationChoices
-from app.domains.content.domain.types import Level
 from app.domains.content.progress import generation_channel
 from app.domains.content_engine.infrastructure.chat import HeldTap
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError

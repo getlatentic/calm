@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from calm.plugins.content_types import BuiltIn, Level
 from calm.revision_note.domain.pipeline import CURRENT_PIPELINE
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -10,7 +11,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.application.errors import ContentError
 from app.domains.content.domain.generators import GeneratorKind, GeneratorStatus, SchemaSource
-from app.domains.content.domain.types import BuiltIn, Level
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.models import ContentTypeGeneratorRecord
 from app.domains.content.seed import seed_generators
