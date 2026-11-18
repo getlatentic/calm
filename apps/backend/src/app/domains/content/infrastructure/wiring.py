@@ -66,6 +66,7 @@ from app.domains.content_engine.infrastructure.tools import Source, mounted
 from app.domains.content_engine.infrastructure.wiring import (
     build_draft_tools,
     build_drafting_service,
+    build_save_tools,
 )
 from app.domains.content_engine.mcp.content_file import ContentFiles
 from app.domains.content_engine.mcp.server import build_content_mcp
@@ -132,6 +133,7 @@ def build_content_mcp_server() -> MCPServer:
         sessions=AsyncSessionLocal,
         comments=COMMENT_DESK,
         tools=build_draft_tools(),
+        saves=build_save_tools(),
         content_files=build_content_files(),
     )
 

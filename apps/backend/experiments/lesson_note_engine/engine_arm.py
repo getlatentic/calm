@@ -14,6 +14,7 @@ from pathlib import Path
 from time import perf_counter
 
 import dspy
+from calm.drafts.draft import DraftError
 from calm.generation_log import log_context
 from calm.generation_log.spend import Spend, metered
 from calm.json_types import JsonObject, JsonValue
@@ -21,7 +22,9 @@ from calm.lesson_plan.session_plan_view import SessionPlanView
 from calm.plugins.content_types import Audience, ContentTypeDefinition
 from calm.plugins.content_types import Engine as TypeEngine
 from calm.plugins.reader import folder_digest, read_plugins
+from calm.specification.mcp_refs import McpServerRef
 from calm.text.llm_markup import reader_ready
+from calm_materials import SHIPPED_DIR
 from mcp import Client
 from mcp.server import MCPServer
 from sqlalchemy import select, text
@@ -34,7 +37,6 @@ from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.wiring import build_content_service
-from app.domains.content.plugins.shipped import SHIPPED_DIR
 from app.domains.content_engine.application.content_destination import ContentDestination
 from app.domains.content_engine.application.drafting import DraftingService
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
@@ -106,6 +108,11 @@ async def _rolled_back() -> AsyncIterator[AsyncSession]:
             await outer.rollback()
 
 
+def _no_saving_tool(ref: McpServerRef, tool: str) -> ContentDestination:
+    """The arm drafts engine types only, which are saved as content."""
+    raise DraftError(f"the arm has no saving tool {ref.name}.{tool}")
+
+
 def _server(db: AsyncSession, *, blocks: bool) -> MCPServer:
     @asynccontextmanager
     async def same_session() -> AsyncIterator[AsyncSession]:
@@ -119,8 +126,8 @@ def _server(db: AsyncSession, *, blocks: bool) -> MCPServer:
             lessons=PlanOnlyLessons(blocks=blocks),
             planning=LessonPlanning(),
             content=content,
-            destinations={},
-            engine_destination=ContentDestination(content),
+            as_content=ContentDestination(content),
+            saved_by=_no_saving_tool,
             drawings=TexDrawings(),
         )
 

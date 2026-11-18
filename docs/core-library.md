@@ -52,9 +52,9 @@ A plugin uses its server for three things:
 |---|---|---|
 | Checks | `checks: {server: [tool, ...]}` | `{"lpcg": ["check_class_test", "class_test_second_reading"]}` |
 | Fields added when the draft is saved | the plugin's additions tool | the slide deck's cover |
-| What happens after the draft is saved | `on_save: {server: tool}` | the class test writes its items for diagnostics |
+| Where the finished draft is stored, when not as content | `saves: {server: [tool]}` | `save_class_test` writes the items grading reads |
 
-A finished draft is saved the same way for every plugin; its `on_save` tool does the rest. The lesson-plan schema is in the core because every other material is made from a plan; the lesson-plan plugin is how the engine drafts one.
+A finished draft is stored as content unless its plugin names a saving tool. The lesson-plan schema is in the core because every other material is made from a plan; the lesson-plan plugin is how the engine drafts one.
 
 A tool that only reads the draft and the plan runs on the `calm-materials` server. A tool that reads or writes the product's data is served by the app's own `/mcp`, and a plugin names both servers in its `mcp.json`:
 
@@ -63,7 +63,8 @@ A tool that only reads the draft and the plan runs on the `calm-materials` serve
 | `check_class_test`, `check_lesson_note`, `check_revision_note`, `check_slide_deck` | `calm-materials` | read only the draft |
 | `class_test_second_reading` | `calm-materials`, with a model key | asks a model to answer each item |
 | `check_lesson_plan` | the app | reads the lesson's planning data |
-| `on_save` for the lesson note, revision note and class test | the app | write `lesson_notes`, the revision-note pack and the class-test items |
+| `check_revision_note_pack`, `check_learner_revision_note` | the app | read the revision-note pack and the learner's marked work |
+| `save_lesson_plan`, `save_lesson_note`, `save_revision_note`, `save_learner_revision_note`, `save_class_test` | the app | write plan versions, `lesson_notes`, the revision-note pack and the class-test items |
 
 The app draws the bundled kinds with their own React components. Any other plugin is drawn by its server's MCP App (`show_content`), or from its specification's parts when the server has no page for it.
 
@@ -126,7 +127,7 @@ Each step is its own pull request. The app stays green after each one.
 3. Done. The lesson-plan program is `calm.lesson_plan`: the generator, its precompute and cache, its DSPy modules, its validation, and the lesson grammar and schema. `LessonGenerationService` is given its model and `LessonPlanSettings`; the app passes its own model, folders and progress log.
 4. Command, files and plugins, in three pull requests.
    - Done: `calm-materials`. The shipped plugins and the library plugin, the four material checks, the slide-deck cover and an MCP server that serves them (`calm-materials`, over stdio or HTTP). The plugin format and loader are `calm.plugins` in the core; `calm.rules` keeps the checks any material can use. Every check tool is given `{draft_id, draft, source}` and every adding tool `{draft_id, plan}`, so a server outside the app can check a draft. The namespace is `com.getlatentic.calm`. `calm plugin new` writes a new material's folder, by hand or drafted by a model from a description, and `calm plugin validate` checks one.
-   - The app's saves for the lesson note, revision note and class test become `on_save` tools on its `/mcp`.
+   - Done: saving tools. A plugin names the tool that stores its finished drafts in `saves`; the app's `/mcp` serves `save_lesson_plan`, `save_lesson_note`, `save_revision_note`, `save_learner_revision_note` and `save_class_test`, and the drafting service keeps no map by kind. The two reviews that read app data are check tools.
    - The file-backed `Sources` and `Drafts`, the `calm` command, and the end-to-end test.
 5. `calm-dspy`. Move the DSPy programs, the engine's DSPy writer, the DSPy log recorder and the plugin drafter out of `calm-core`.
 6. `calm-study`. Move the study design and the harness out of `app.domains.experiments`, `app.domains.evaluation` and `apps/backend/experiments`, reading the dataset files. A test reruns one lesson per hypothesis from those files with a scripted model.

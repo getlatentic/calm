@@ -2,13 +2,14 @@
 
 Every type is drafted the same way: one checked part per unit, then submitted. A type differs
 only in what it is made from, the schema of each part, and where the finished draft is
-saved, which its destination decides. Every refusal is a ``DraftError`` whose message tells
-the writer what to do instead, because the writer is often a model that can act on it.
+saved: by the saving tool its spec names, else as content. Every refusal is a ``DraftError``
+whose message tells the writer what to do instead, because the writer is often a model that
+can act on it.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from calm.drafts.draft import Draft, DraftError, parts_of
@@ -23,6 +24,7 @@ from calm.drafts.lesson import (
 from calm.drafts.locate import Place, locate
 from calm.json_types import JsonObject
 from calm.plugins.content_types import ContentTypeDefinition, Engine, Level
+from calm.specification.mcp_refs import McpServerRef
 from calm.specification.specification import ContentSpecification
 from calm.text.readers import reader_for
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -41,6 +43,9 @@ from app.domains.content_engine.application.drafting_ports import (
     Lessons,
 )
 from app.domains.content_engine.application.planning_ports import Planning
+
+#: Where a draft goes when its spec names a saving tool: that tool of that server.
+SavedBy = Callable[[McpServerRef, str], Destination]
 
 
 @dataclass(frozen=True)
@@ -84,29 +89,28 @@ class DraftingService:
         lessons: Lessons,
         planning: Planning,
         content: ContentStore,
-        destinations: Mapping[str, Destination],
-        engine_destination: Destination,
+        as_content: Destination,
+        saved_by: SavedBy,
         drawings: Drawings,
         learners: Learners | None = None,
-        learner_destinations: Mapping[str, Destination] | None = None,
         scripted_check: Check | None = None,
     ) -> None:
-        """``destinations`` saves the built-in types drafted by slug; engine types use the other.
+        """Store each draft by the saving tool its spec names, else as content.
 
-        ``learner_destinations`` saves the types drafted for one learner, and ``learners`` says
-        what the writer may read about that learner. ``scripted_check`` finds the faults that
-        the draft's plugin has its own scripts for, whatever the type.
+        ``saved_by`` makes the destination for a saving tool, and ``as_content`` stores the
+        draft of an engine type whose spec names none. ``learners`` says what the writer may
+        read about one learner. ``scripted_check`` finds the faults the draft's plugin has tools
+        for, whatever the type.
         """
         self._catalogue = catalogue
         self._drafts = drafts
         self._lessons = lessons
         self._planning = planning
         self._content = content
-        self._destinations = destinations
-        self._engine_destination = engine_destination
+        self._as_content = as_content
+        self._saved_by = saved_by
         self._drawings = drawings
         self._learners = learners
-        self._learner_destinations = learner_destinations or {}
         self._scripted_check = scripted_check
 
     async def start(
@@ -143,6 +147,7 @@ class DraftingService:
             raise DraftError(str(error)) from error
         if spec.unit is None:
             raise DraftError(f"{spec.kind} has no part schema, so it is not drafted")
+        await self._destination(db, definition, spec, _level_of(lesson))
         if lesson.student_id is not None and lesson.plan_version_id is not None:
             units = await self._adaptable_units(
                 db, units, lesson.plan_version_id, lesson.student_id
@@ -206,7 +211,7 @@ class DraftingService:
     async def preview(self, db: AsyncSession, *, draft_id: str, by: str) -> DraftPreview:
         """What the draft would save as from the parts written so far, and what stops it."""
         draft = await self._own_draft(db, draft_id, by, for_update=False)
-        content = (await self._destination_of(db, draft)).preview(draft)
+        content = await (await self._destination_of(db, draft)).preview(db, draft)
         return DraftPreview(draft, content, await self._issues(db, draft))
 
     async def submit(self, db: AsyncSession, *, draft_id: str, by: str) -> str:
@@ -268,19 +273,16 @@ class DraftingService:
         }
 
     async def _issues(self, db: AsyncSession, draft: Draft) -> list[str]:
-        """What stops a finished draft being saved: drawings that will not draw, then the rest.
+        """What stops a finished draft being saved.
 
-        The plugin's own scripts are cheap and exact, so the destination's review, which may
-        call a model, reads a draft only when the scripts find nothing.
+        Drawings that will not draw, then the faults its plugin's check tools find.
         """
         if draft.missing():
             return []
         spec = await self._draft_spec(db, draft)
         drawings = await self._drawing_issues(draft, spec)
         scripted = await self._scripted_check(db, draft) if self._scripted_check else []
-        if scripted:
-            return [*drawings, *scripted]
-        return [*drawings, *await (await self._destination_of(db, draft)).issues(db, draft)]
+        return [*drawings, *scripted]
 
     async def _drawing_issues(self, draft: Draft, spec: ContentSpecification) -> list[str]:
         found: list[str] = []
@@ -304,7 +306,6 @@ class DraftingService:
             definition = await self._catalogue.type(db, slug)
         except ContentError as error:
             raise DraftError(f"there is no content type {slug!r}") from error
-        self._destination(definition)
         if await self._catalogue.retired(db, slug):
             raise DraftError(f"the plugin that added {slug!r} has been removed")
         return definition
@@ -312,31 +313,50 @@ class DraftingService:
     async def drafts(self, db: AsyncSession, definition: ContentTypeDefinition) -> bool:
         """Whether a new draft of the type can be started with these tools now.
 
-        The type needs a destination, and its default generator must be the engine's: a native
-        pipeline default makes the type's content itself. A type whose plugin was removed is not
-        offered.
+        Its default generator must be the engine's, since a native pipeline default makes the
+        type's content itself, and a finished draft needs somewhere to be saved. A type whose
+        plugin was removed is not offered.
         """
         if await self._catalogue.retired(db, definition.slug):
             return False
         try:
-            self._destination(definition)
             binding = await self._catalogue.generator(db, definition, Level.CLASS)
+            if binding.harness is not GeneratorKind.ENGINE:
+                return False
+            spec = await self._spec(db, definition, None)
+            await self._destination(db, definition, spec, Level.CLASS)
         except (DraftError, ContentError):
             return False
-        return binding.harness is GeneratorKind.ENGINE
+        return True
 
-    def _destination(self, definition: ContentTypeDefinition) -> Destination:
-        if definition.engine is Engine.MCP:
-            return self._engine_destination
-        destination = self._destinations.get(definition.slug)
-        if destination is None:
-            raise DraftError(f"{definition.slug} has a generator of its own and is not drafted")
-        return destination
+    async def _destination(
+        self,
+        db: AsyncSession,
+        definition: ContentTypeDefinition,
+        spec: ContentSpecification,
+        level: Level,
+    ) -> Destination:
+        """The saving tool the spec names; as content for an engine type's class draft.
+
+        Where a built-in type's content is kept belongs to the type, so a draft whose spec names
+        no saving tool, such as one begun before its plugin named one, is saved by the tool the
+        type's current specs name.
+        """
+        found = spec.save_tool()
+        if found is None and definition.engine is not Engine.MCP:
+            found = await self._type_save_tool(db, definition, level)
+        if found is not None:
+            return self._saved_by(*found)
+        if definition.engine is Engine.MCP and level is Level.CLASS:
+            return self._as_content
+        if level is Level.LEARNER:
+            raise DraftError(f"{definition.slug} is not written for one learner")
+        raise DraftError(f"{definition.slug} has a generator of its own and is not drafted")
 
     async def _destination_of(self, db: AsyncSession, draft: Draft) -> Destination:
-        if draft.student_id is not None:
-            return self._learner_destinations[draft.type]
-        return self._destination(await self._draftable(db, draft.type))
+        definition = await self._draftable(db, draft.type)
+        spec = await self._draft_spec(db, draft)
+        return await self._destination(db, definition, spec, _level_of(_ref(draft)))
 
     @staticmethod
     def _refuse_wrong_lesson(definition: ContentTypeDefinition, lesson: LessonRef) -> None:
@@ -352,7 +372,7 @@ class DraftingService:
     ) -> None:
         if lesson.student_id is None:
             return
-        if definition.slug not in self._learner_destinations or self._learners is None:
+        if self._learners is None:
             raise DraftError(f"{definition.slug} is not written for one learner")
         if lesson.plan_version_id is None or lesson.session_id is not None:
             raise DraftError("content for one learner is made from a plan version: give it")
@@ -373,6 +393,22 @@ class DraftingService:
             return await self._catalogue.revision(db, definition.slug, revision)
         except ContentError as error:
             raise DraftError(error.detail) from error
+
+    async def _type_save_tool(
+        self, db: AsyncSession, definition: ContentTypeDefinition, level: Level
+    ) -> tuple[McpServerRef, str] | None:
+        """The saving tool the type's current specs name.
+
+        The type's own spec for a class draft, else its default generator's at the draft's level.
+        """
+        if level is Level.CLASS:
+            try:
+                own = (await self._catalogue.current(db, definition.slug)).save_tool()
+            except ContentError:
+                own = None
+            if own is not None:
+                return own
+        return (await self._spec(db, definition, None, level)).save_tool()
 
     async def _draft_spec(self, db: AsyncSession, draft: Draft) -> ContentSpecification:
         return await self._spec(

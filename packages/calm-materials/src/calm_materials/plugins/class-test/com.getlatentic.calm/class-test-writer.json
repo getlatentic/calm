@@ -115,5 +115,10 @@
       "check_class_test",
       "class_test_second_reading"
     ]
+  },
+  "saves": {
+    "lpcg": [
+      "save_class_test"
+    ]
   }
 }

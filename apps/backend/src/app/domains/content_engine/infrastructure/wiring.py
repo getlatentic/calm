@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from calm.plugins.content_types import BuiltIn
 from calm_materials.additions import ADDERS
 from calm_materials.checks import CHECKS
 from mcp.server import MCPServer
@@ -28,6 +27,7 @@ from app.domains.content_engine.application.plugin_tools import (
     plugin_tool_additions,
     plugin_tool_check,
 )
+from app.domains.content_engine.application.save_tools import SaveTools
 from app.domains.content_engine.infrastructure.class_test_destination import ClassTestDestination
 from app.domains.content_engine.infrastructure.class_test_reading import (
     SECOND_READING_TOOL,
@@ -46,6 +46,7 @@ from app.domains.content_engine.infrastructure.revision_note_destination import 
     RevisionNoteDestination,
 )
 from app.domains.content_engine.infrastructure.tool_calls import tool_caller
+from app.domains.content_engine.infrastructure.tool_destination import ToolDestination
 
 
 def build_draft_tools() -> DraftTools:
@@ -56,7 +57,32 @@ def build_draft_tools() -> DraftTools:
         SqlAlchemyLessons(),
         CHECKS,
         ADDERS,
-        {SECOND_READING_TOOL: reading.faults, PLAN_CHECK_TOOL: plan.faults},
+        {
+            SECOND_READING_TOOL: reading.faults,
+            PLAN_CHECK_TOOL: plan.faults,
+            "check_revision_note_pack": RevisionNoteDestination().faults,
+            "check_learner_revision_note": LearnerRevisionNoteDestination(
+                build_engine_learner_pack()
+            ).faults,
+        },
+    )
+
+
+def build_save_tools() -> SaveTools:
+    """The saving tools a plugin names: each stores a finished draft where the app keeps it."""
+    catalogue = build_content_catalogue()
+    return SaveTools(
+        SqlAlchemyDrafts(),
+        catalogue.revision,
+        {
+            "save_lesson_plan": PlanDestination(LessonPlanning()),
+            "save_lesson_note": LessonNoteDestination(SqlAlchemyLessonNotes()),
+            "save_revision_note": RevisionNoteDestination(),
+            "save_learner_revision_note": LearnerRevisionNoteDestination(
+                build_engine_learner_pack()
+            ),
+            "save_class_test": ClassTestDestination(ClassTestMaterials()),
+        },
     )
 
 
@@ -64,29 +90,17 @@ def build_drafting_service(own_mcp_server: Callable[[], MCPServer]) -> DraftingS
     """``own_mcp_server`` is the server a plugin's link to ``/mcp`` reaches inside this process."""
     content, planning = SqlAlchemyEngineContent(), LessonPlanning()
     catalogue = build_content_catalogue()
-    learner_pack = build_engine_learner_pack()
     lessons = SqlAlchemyLessons()
+    call = tool_caller(own_mcp_server)
     return DraftingService(
         catalogue=catalogue,
         drafts=SqlAlchemyDrafts(),
         lessons=lessons,
         planning=planning,
         content=content,
-        destinations={
-            BuiltIn.LESSON_PLAN.value: PlanDestination(planning),
-            BuiltIn.LESSON_NOTE.value: LessonNoteDestination(SqlAlchemyLessonNotes()),
-            BuiltIn.REVISION_NOTE.value: RevisionNoteDestination(),
-            BuiltIn.CLASS_TEST.value: ClassTestDestination(ClassTestMaterials()),
-        },
-        engine_destination=ContentDestination(
-            content, plugin_tool_additions(LessonContext(lessons), tool_caller(own_mcp_server))
-        ),
-        scripted_check=plugin_tool_check(
-            catalogue, LessonContext(lessons), tool_caller(own_mcp_server)
-        ),
+        as_content=ContentDestination(content, plugin_tool_additions(LessonContext(lessons), call)),
+        saved_by=lambda ref, tool: ToolDestination(call, ref, tool),
+        scripted_check=plugin_tool_check(catalogue, LessonContext(lessons), call),
         drawings=TexDrawings(),
-        learners=LessonLearners(learner_pack),
-        learner_destinations={
-            BuiltIn.REVISION_NOTE.value: LearnerRevisionNoteDestination(learner_pack)
-        },
+        learners=LessonLearners(build_engine_learner_pack()),
     )
