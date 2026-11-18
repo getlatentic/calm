@@ -20,14 +20,14 @@ from calm.revision_note.domain.pipeline import (
     CURRENT_PIPELINE,
     ReviewPackPipeline,
 )
-from calm.revision_note.dspy.compose_section import (  # noqa: E501
-    ComposeSection,
-)
-from calm.revision_note.programs import section_collaborators
 from calm.revision_note.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )
 from calm.specification.specification import ContentSpecification
+from calm_dspy.revision_note.compose_section import (  # noqa: E501
+    ComposeSection,
+)
+from calm_dspy.revision_note.programs import section_collaborators
 
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for

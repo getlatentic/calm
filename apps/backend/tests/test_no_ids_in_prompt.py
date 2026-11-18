@@ -19,11 +19,6 @@ from calm.revision_note.domain.section.schemas import (
     ReviewPackBlock,
     ReviewPackSection,
 )
-from calm.revision_note.dspy.prompt_projection import (  # noqa: E501
-    RECORD_KEYS,
-    prompt_lesson,
-    prompt_unit,
-)
 from calm.revision_note.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )
@@ -32,6 +27,11 @@ from calm.revision_note.request.evidence import (
 )
 from calm.revision_note.request.sources import (
     LessonSources,
+)
+from calm_dspy.revision_note.prompt_projection import (  # noqa: E501
+    RECORD_KEYS,
+    prompt_lesson,
+    prompt_unit,
 )
 
 from app.domains.experiments.domain.types import ConditionCode

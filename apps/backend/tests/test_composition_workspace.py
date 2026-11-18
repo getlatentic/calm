@@ -6,25 +6,6 @@ the level has none, and tools that can only build a well-formed section.
 
 from __future__ import annotations
 
-from calm.revision_note.dspy.compose_section import (
-    ComposeSection,
-    composition_contract,
-)
-from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
-    WriteGroundedSection,
-    WriteObjectiveSection,
-)
-from calm.revision_note.dspy.prompt_projection import (  # noqa: E501
-    prompt_evidence,
-)
-from calm.revision_note.dspy.tools.section_draft import (  # noqa: E501
-    SectionDraft,
-    composition_tools,
-    handle,
-)
-from calm.revision_note.dspy.tools.source_reading import (  # noqa: E501
-    evidence_toolset,
-)
 from calm.revision_note.request.artefact import (
     revision_pack_spec,
 )
@@ -34,6 +15,25 @@ from calm.revision_note.request.schemas import (
     LessonContextForGeneration,
     SectionGenerationUnit,
     SourceEvidenceItem,
+)
+from calm.revision_note.tools.section_draft import (  # noqa: E501
+    SectionDraft,
+    composition_tools,
+    handle,
+)
+from calm.revision_note.tools.source_reading import (  # noqa: E501
+    evidence_toolset,
+)
+from calm_dspy.revision_note.compose_section import (
+    ComposeSection,
+    composition_contract,
+)
+from calm_dspy.revision_note.contracts.write_section import (  # noqa: E501
+    WriteGroundedSection,
+    WriteObjectiveSection,
+)
+from calm_dspy.revision_note.prompt_projection import (  # noqa: E501
+    prompt_evidence,
 )
 from recording_lm import RecordingLM
 

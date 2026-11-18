@@ -13,15 +13,6 @@ from calm.revision_note.domain.section.schemas import (
     ReviewPackBlock,
     ReviewPackSection,
 )
-from calm.revision_note.dspy.contracts.critique_sections import (  # noqa: E501
-    ContentFinding,
-)
-from calm.revision_note.dspy.critique_sections import (  # noqa: E501
-    CONTENT_CHECKS,
-    CritiqueSections,
-    _as_check_result,
-    learner_view,
-)
 from calm.revision_note.request.artefact import (
     revision_pack_spec,
 )
@@ -41,6 +32,15 @@ from calm.revision_note.revision.finalise_pack import (
 )
 from calm.revision_note.validation.schemas import (
     ValidationResult,
+)
+from calm_dspy.revision_note.contracts.critique_sections import (  # noqa: E501
+    ContentFinding,
+)
+from calm_dspy.revision_note.critique_sections import (  # noqa: E501
+    CONTENT_CHECKS,
+    CritiqueSections,
+    _as_check_result,
+    learner_view,
 )
 from condition_leakage_support import EchoModel
 from recording_lm import RecordingLM
@@ -261,7 +261,7 @@ async def test_a_profile_without_content_checks_costs_no_llm_call() -> None:
 def test_findings_quoting_absent_text_are_dropped() -> None:
     """A finding whose quote is not in the learner view is about text the
     learner never sees - hallucinated, or aimed at serialization."""
-    from calm.revision_note.dspy.critique_sections import (  # noqa: E501
+    from calm_dspy.revision_note.critique_sections import (  # noqa: E501
         learner_view,
     )
 

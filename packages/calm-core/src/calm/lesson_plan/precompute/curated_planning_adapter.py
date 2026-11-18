@@ -18,7 +18,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 
 from calm.json_types import JsonObject
-from calm.lesson_plan.dspy.kc_compression import (
+from calm.lesson_plan.planning.kc_compression import (
     build_lesson_structure_from_kcs,
 )
 from calm.lesson_plan.precompute.curated_planning import CuratedPlanningArtifacts

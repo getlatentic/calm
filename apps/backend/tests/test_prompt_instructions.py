@@ -17,23 +17,23 @@ import pytest
 from calm.revision_note.domain.section.schemas import (
     ReviewPackSection,
 )
-from calm.revision_note.dspy.contracts.personalise_section import (  # noqa: E501
+from calm.revision_note.request.schemas import (
+    ObjectiveLearnerState,
+)
+from calm_dspy.revision_note.contracts.personalise_section import (  # noqa: E501
     SectionPersonalisation,
 )
-from calm.revision_note.dspy.contracts.repair_section import (  # noqa: E501
+from calm_dspy.revision_note.contracts.repair_section import (  # noqa: E501
     RepairSection,
 )
-from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
+from calm_dspy.revision_note.contracts.write_section import (  # noqa: E501
     WriteSection,
     signature_for,
 )
-from calm.revision_note.dspy.prompt_projection import (  # noqa: E501
+from calm_dspy.revision_note.prompt_projection import (  # noqa: E501
     personalise_inputs,
     repair_inputs,
     shared_inputs,
-)
-from calm.revision_note.request.schemas import (
-    ObjectiveLearnerState,
 )
 from condition_plan_inputs import build_request, example_plan
 

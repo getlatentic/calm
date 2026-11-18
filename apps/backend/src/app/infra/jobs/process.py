@@ -73,7 +73,7 @@ def _prepare_process() -> None:
     reset_litellm_logging_worker()
 
     import dspy
-    from calm.generation_log import GenerationLogRecorder
+    from calm_dspy.log_recorder import GenerationLogRecorder
 
     import app.db.metadata  # noqa: F401  (registers every ORM model; mappers need them all)
     from app.infra.dspy_lm import build_dspy_lm

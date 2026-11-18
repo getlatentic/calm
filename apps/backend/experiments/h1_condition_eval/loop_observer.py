@@ -22,7 +22,7 @@ import logging
 from collections import Counter
 from typing import Any
 
-from calm.dspy_agent_loop import COMPLETED
+from calm_dspy.agent_loop import COMPLETED
 from dspy.utils.callback import BaseCallback
 
 

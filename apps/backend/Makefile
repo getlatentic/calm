@@ -24,6 +24,7 @@ quality: core lint imports complexity types coverage security deadcode pylint
 core:
 	$(MAKE) -C ../../packages/calm-core quality
 	$(MAKE) -C ../../packages/calm-materials quality
+	$(MAKE) -C ../../packages/calm-dspy quality
 
 lint:
 	uv run ruff check .

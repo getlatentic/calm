@@ -428,14 +428,14 @@ def test_freezing_from_the_documents_feeds_every_condition_the_same_request():
     condition: what the runner feeds is the plan with ``clean_plan`` applied, and that
     request is identical either way, for six lessons across C0-C3.
     """
-    from calm.revision_note.dspy.prompt_projection import (  # noqa: E501
-        prompt_evidence,
-    )
     from calm.revision_note.request.base.builder import (  # noqa: E501
         BaseReviewPackRequestBuilder,
     )
     from calm.revision_note.request.sources import (
         LessonSources,
+    )
+    from calm_dspy.revision_note.prompt_projection import (  # noqa: E501
+        prompt_evidence,
     )
 
     from app.domains.experiments.domain.types import Hypothesis
@@ -611,7 +611,7 @@ def test_a_region_is_addressable_by_name_not_by_line():
     A line number over a markdown blob moves the moment anyone edits a word above it.
     A region id does not, which is the whole reason the note has declared parts.
     """
-    from calm.revision_note.dspy.tools import (
+    from calm.revision_note.tools import (
         source_reading,
     )
 

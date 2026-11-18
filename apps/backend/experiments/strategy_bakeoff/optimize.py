@@ -30,10 +30,10 @@ from pathlib import Path
 from statistics import mean
 
 import dspy
-from calm.lesson_plan.generation.assembly import (
+from calm_dspy.lesson_plan.generation.assembly import (
     SessionPlanAssembler,
 )
-from calm.lesson_plan.generation.semantic_validation import (  # noqa: E501
+from calm_dspy.lesson_plan.generation.semantic_validation import (  # noqa: E501
     SemanticPlanValidator,
 )
 

@@ -25,5 +25,5 @@ class LessonPlanSettings(BaseModel):
     # added worked examples and gradual release on 3/3 against 1/3, at comparable cost.
     # The raw artifact's grounded "worksheet" hallucination was removed first.
     use_optimized_program: bool = True
-    #: ``None`` loads the no-linkage-safe artifact shipped in ``calm.lesson_plan.dspy.optimized``.
+    #: ``None`` loads the no-linkage-safe artifact calm-dspy ships in ``lesson_plan/optimized``.
     optimized_program_path: str | None = None

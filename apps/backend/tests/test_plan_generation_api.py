@@ -2,11 +2,11 @@ import asyncio
 from contextlib import asynccontextmanager
 
 import pytest
-from calm.lesson_plan.generation import GeneratedLessonPlan
 from calm.lesson_plan.validation.validator_service import (
     SessionPlanValidationResult,
 )
 from calm.specification.shipped.seed import seed_specification
+from calm_dspy.lesson_plan.generation import GeneratedLessonPlan
 from fastapi.testclient import TestClient
 
 from app.db.deps import get_db

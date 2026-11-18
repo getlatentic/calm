@@ -38,7 +38,6 @@ from calm.revision_note.domain.section.schemas import (
     ReviewPackBlock,
     ReviewPackSection,
 )
-from calm.revision_note.programs import SectionCollaborators
 from calm.revision_note.request.schemas import (
     ObjectiveLearnerState,
     ReviewPackRequest,
@@ -58,6 +57,7 @@ from calm.revision_note.section_generation import (
 from calm.revision_note.validation.schemas import (
     CheckResult,
 )
+from calm_dspy.revision_note.programs import SectionCollaborators
 
 # Context classes a canary token can belong to.
 OBJECTIVE = "OBJ"  # lesson objective text — every condition may use it

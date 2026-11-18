@@ -6,8 +6,8 @@ from typing import Any
 
 import dspy
 import pytest
-from calm.generation_log import GenerationLogRecorder
 from calm.generation_log.spend import billed, metered
+from calm_dspy.log_recorder import GenerationLogRecorder
 from dspy.utils import DummyLM
 from dspy.utils.usage_tracker import track_usage
 from sqlalchemy.ext.asyncio import AsyncSession

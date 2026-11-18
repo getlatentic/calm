@@ -10,8 +10,8 @@ import asyncio
 from collections.abc import Callable
 
 import dspy
-from calm.dspy_agent_loop import COMPLETED, run_agent_loop, termination_of
 from calm.json_types import JsonObject
+from calm_dspy.agent_loop import COMPLETED, run_agent_loop, termination_of
 from dspy.adapters.types.tool import convert_input_schema_to_tool_args
 from mcp import Client
 from mcp.types import TextContent, Tool

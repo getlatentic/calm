@@ -31,21 +31,6 @@ from calm.revision_note.domain.section.schemas import (
     ReviewPackSection,
     RevisedSection,
 )
-from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
-    ContractMode,
-)
-from calm.revision_note.dspy.generate_section import (  # noqa: E501
-    GenerateSection,
-)
-from calm.revision_note.dspy.personalise_section import (  # noqa: E501
-    PersonaliseSection,
-)
-from calm.revision_note.dspy.prompt_projection import (  # noqa: E501
-    RECORD_KEYS,
-)
-from calm.revision_note.dspy.repair_section import (
-    RepairGeneratedSection,
-)
 from calm.revision_note.prompt_provenance import (  # noqa: E501
     capture_prompt_provenance,
 )
@@ -54,6 +39,21 @@ from calm.revision_note.request.schemas import (
     ObjectiveLearnerState,
     ReviewPackRequest,
     SessionSignals,
+)
+from calm_dspy.revision_note.contracts.write_section import (  # noqa: E501
+    ContractMode,
+)
+from calm_dspy.revision_note.generate_section import (  # noqa: E501
+    GenerateSection,
+)
+from calm_dspy.revision_note.personalise_section import (  # noqa: E501
+    PersonaliseSection,
+)
+from calm_dspy.revision_note.prompt_projection import (  # noqa: E501
+    RECORD_KEYS,
+)
+from calm_dspy.revision_note.repair_section import (
+    RepairGeneratedSection,
 )
 from condition_canaries import (
     CANARY_CLASSES,
