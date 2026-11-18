@@ -15,6 +15,7 @@ from calm.revision_note.request.schemas import (
 )
 from calm.revision_note.request.sources import (
     LessonSources,
+    resolve_lesson_sources,
 )
 from calm.specification.shipped.seed import seed_specification
 from calm.specification.specification import ContentSpecification
@@ -32,9 +33,6 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 from app.domains.artefacts.types.post_class_review_pack.application.grounding import (
     ApprovedLessonNotes,
     Grounding,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.lesson_sources import (
-    resolve_lesson_sources,
 )
 from app.domains.expert_content.application.excerpt_resolver import SqlAlchemyExcerpts
 from app.shared.ids import PublicIdPrefix, new_public_id

@@ -23,14 +23,12 @@ from calm.revision_note.domain.pipeline import (
 from calm.revision_note.dspy.compose_section import (  # noqa: E501
     ComposeSection,
 )
+from calm.revision_note.programs import section_collaborators
 from calm.revision_note.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )
 from calm.specification.specification import ContentSpecification
 
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
-    section_collaborators,
-)
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from scripts.prompt_snapshots import fixture

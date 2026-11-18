@@ -14,6 +14,18 @@ from calm.rules import RULES
 faults = RULES["check_lesson_note"]({"draft": {"type": "lesson-note", "sections": sections}})
 ```
 
+From a shell, a lesson goes from files to its plan and its class materials:
+
+```bash
+calm plan --lesson lesson.json --curriculum curriculum.json --textbook textbook.jsonl \
+  --model openai/gpt-4o-mini --out plan.json
+calm materials plan.json --textbook textbook.jsonl --model openai/gpt-4o-mini --out materials/
+```
+
+`calm materials` writes `lesson-note.json`, then `revision-note.json` grounded in it (`--expert textbook` grounds it in the textbook alone). `--log calls.jsonl` writes every model call. `packages/calm-core/tests/lesson/` holds one lesson's three input files.
+
+A textbook is one JSON record per line, with a `record_id` and its text in `content` (or `prompt_text`). A plan cites a record as `"<title> (<record-id>)"`. The plan's staged pipeline reads a record by its `record_type`: `definition`, `exposition`, `summary` or `note` for concepts, `worked_example` for modelling, `exercise_block` or `exercise_item` for practice. `--grounding curriculum_only` drafts the plan in one call from the curriculum and the records.
+
 A lesson plan is generated from the lesson's scope, its curriculum (with the objectives) and textbook records:
 
 ```python

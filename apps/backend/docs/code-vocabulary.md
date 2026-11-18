@@ -278,11 +278,11 @@ Debt — what the vocabulary has not finished:
 | --- | --- | --- | --- |
 | `application_signatures_returning_orm` | 275 | public application callables naming an ORM type in their return annotation — a floor, not a total | application callables return application records |
 | `application_to_infrastructure_exemptions` | 93 | `application/` importing `infrastructure/` | bind the remaining leaf-domain services to stores |
-| `port_suffixed_references` | 61 | references to `Port`-suffixed names | drop the `Port` suffix |
-| `port_suffixed_files` | 22 | files holding those references | drop the `Port` suffix |
+| `port_suffixed_references` | 47 | references to `Port`-suffixed names | drop the `Port` suffix |
 | `duplicated_reader_signatures` | 15 | read signatures repeated across 3+ readers in one domain | share the repeated read signatures |
+| `port_suffixed_files` | 15 | files holding those references | drop the `Port` suffix |
 | `application_to_transport_exemptions` | 11 | `application/` importing `api/` | give the read-side services their own application records |
-| `port_suffixed_names` | 7 | classes still carrying the `Port` suffix | drop the `Port` suffix |
+| `port_suffixed_names` | 6 | classes still carrying the `Port` suffix | drop the `Port` suffix |
 | `artefact_types_under_a_sorting_dir` | 2 | artefact kinds filed under `artefacts/types/` rather than named directly | name each artefact kind directly |
 | `domain_wide_port_modules` | 2 | port modules named bare `ports.py` | name each port module for its capability |
 | `persistence_suffixed_protocols` | 1 | `UserOnboardingPersistence` | name the protocol for what it does |
