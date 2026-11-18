@@ -26,7 +26,7 @@ MCP server supplies the tools, and the plugins supply the skills.
 
    ```bash
    export LPCG_ACCESS_CODE=<your access code>
-   codex mcp add lpcg --url https://lpcg-staging-api.tosinamuda.com/api/mcp --bearer-token-env-var LPCG_ACCESS_CODE
+   codex mcp add lpcg --url https://calm-staging-api.getlatentic.com/api/mcp --bearer-token-env-var LPCG_ACCESS_CODE
    ```
 
    For a server on your own machine, use `--url http://localhost:8000/mcp`.

@@ -18,7 +18,7 @@ manage_default_site: false # leave the existing default + other vhosts alone
 deploy_env: production
 backend_port: 8010 # :8000 is taken by review-recommender-agent
 
-server_name: lpcg-api.tosinamuda.com
+server_name: calm-api.getlatentic.com
 api_public_port: 443 # clean public URL + survives school firewalls
 enable_tls: true # certbot --webroot; works through the Cloudflare proxy; certbot_email is in the vault
 
