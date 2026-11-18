@@ -1,18 +1,18 @@
 """Run and record one complete H1 experiment execution."""
 
+from calm.generation_log import log_context
 from calm.json_types import JsonObject
+from calm.revision_note.domain.generated_review_pack import (
+    GeneratedReviewPack,
+)
+from calm.revision_note.generation_roles import (
+    BaseReviewPackGenerator,
+)
 from returns.pipeline import is_successful
 from returns.result import Failure, Result, Success
 
-from app.domains.artefacts.types.post_class_review_pack.application.generation_roles import (
-    BaseReviewPackGenerator,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_pack import (
-    GeneratedReviewPack,
-)
 from app.domains.experiments.application.store import ExperimentStoreFactory
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.generation_log.application.recorder import log_context
 
 from ..condition_runs.records import (
     ClassLevelSubject,

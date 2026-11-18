@@ -12,25 +12,25 @@ from __future__ import annotations
 import random
 
 import pytest
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+from calm.revision_note.domain.generated_review_pack import (
+    GeneratedReviewPack,
+)
+from calm.revision_note.domain.generation_policy import (
+    PERSONALISED_REVIEW_PACK_POLICY,
+    ReviewPackGenerationPolicy,
+)
+from calm.revision_note.domain.section.personalisation import (
+    PersonalisationOutcome,
+)
+from calm.revision_note.domain.section.schemas import (
+    ReviewPackSection,
+)
+from calm.revision_note.request.schemas import (
     ObjectiveLearnerState,
     ReviewPackRequest,
     SectionGenerationUnit,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_pack import (
-    GeneratedReviewPack,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
-    PERSONALISED_REVIEW_PACK_POLICY,
-    ReviewPackGenerationPolicy,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.personalisation import (
-    PersonalisationOutcome,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    ReviewPackSection,
-)
+
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
     build_base_review_pack_generator,
     build_review_pack_personaliser,

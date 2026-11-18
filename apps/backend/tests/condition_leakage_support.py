@@ -28,36 +28,36 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from calm.lesson_plan.session_plan_view import SessionPlanView
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+from calm.revision_note.domain.generation_policy import (
+    ValidationCheck,
+)
+from calm.revision_note.domain.section.assembly import (
+    normalise_section,
+)
+from calm.revision_note.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackSection,
+)
+from calm.revision_note.request.schemas import (
     ObjectiveLearnerState,
     ReviewPackRequest,
     SectionGenerationUnit,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+from calm.revision_note.request.sources import (
     LessonSource,
     LessonSources,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.section_generation import (
+from calm.revision_note.section_generation import (
     SectionCritic,
     SectionGenerator,
     SectionPersonaliser,
     SectionRepairer,
     SectionReviser,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.validation.schemas import (
+from calm.revision_note.validation.schemas import (
     CheckResult,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
-    ValidationCheck,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.assembly import (
-    normalise_section,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    ReviewPackBlock,
-    ReviewPackSection,
-)
+
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
     SectionCollaborators,
 )

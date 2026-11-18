@@ -5,6 +5,9 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
+from calm.revision_note.errors import (
+    StudentPackGenerationError,
+)
 from calm.specification.types import ArtefactReviewStatus
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,9 +17,6 @@ from app.domains.artefacts.core.infrastructure.wiring import build_artefact_serv
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.artefacts.types.post_class_review_pack.application import student_pack_service
-from app.domains.artefacts.types.post_class_review_pack.application.errors import (
-    StudentPackGenerationError,
-)
 from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (
     StudentPackGenerationService,
 )

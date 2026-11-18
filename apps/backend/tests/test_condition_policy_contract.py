@@ -10,22 +10,22 @@ whose instruction belongs to a different condition is still a broken condition.
 from __future__ import annotations
 
 import pytest
-from pydantic import ValidationError
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.artefact import (
-    learner_setting,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.policy import (
-    build_generation_policy,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
-    LessonContextForGeneration,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
+from calm.revision_note.domain.generation_policy import (
     BASE_REVIEW_PACK_POLICY,
     PERSONALISED_REVIEW_PACK_POLICY,
     as_the_study_ran_it,
 )
+from calm.revision_note.request.artefact import (
+    learner_setting,
+)
+from calm.revision_note.request.policy import (
+    build_generation_policy,
+)
+from calm.revision_note.request.schemas import (
+    LessonContextForGeneration,
+)
+from pydantic import ValidationError
+
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import (
     ConditionProfile,

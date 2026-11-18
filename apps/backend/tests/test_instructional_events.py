@@ -10,11 +10,11 @@ from __future__ import annotations
 import json
 
 import pytest
-
-from app.domains.artefacts.types.lesson_plan.drafting.domain.instructional_events import (
+from calm.lesson_plan.instructional_events import (
     event_of,
     instructional_events,
 )
+
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from tests.fetched_data import skip_module_without_fetched_inputs
 

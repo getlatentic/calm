@@ -36,7 +36,7 @@ from app.domains.content_engine.infrastructure.harness.brief import (
 from app.domains.content_engine.infrastructure.harness.pi import PiChecker, PiWriter
 from app.domains.content_engine.infrastructure.harness.pi_agent import PiModel
 from app.domains.content_engine.infrastructure.tools import Source, mounted
-from app.domains.generation_log.application.recorder import GenerationLog
+from tests.captured_log import captured_log
 from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over
 from tests.external_server import external_server
 from tests.harness_script import (
@@ -57,14 +57,6 @@ pytestmark = [
 ]
 
 
-class CapturingLog(GenerationLog):
-    def __init__(self) -> None:
-        self.events: list[dict[str, Any]] = []
-
-    def _persist(self, **fields: Any) -> None:
-        self.events.append(fields)
-
-
 def _system(body: dict[str, Any]) -> str:
     return "\n".join(str(m["content"]) for m in body["messages"] if m["role"] == "system")
 
@@ -75,7 +67,7 @@ def _tools(body: dict[str, Any]) -> list[str]:
 
 async def test_pi_writes_and_checks_a_draft_through_the_engine(db: AsyncSession) -> None:
     await seed_lesson(db)
-    log = CapturingLog()
+    log, captured = captured_log()
     with stub_model(engine_script()) as (stub, base_url):
         model = PiModel("stub-model", base_url, "k")
         engine = Engine(
@@ -97,7 +89,7 @@ async def test_pi_writes_and_checks_a_draft_through_the_engine(db: AsyncSession)
     ]
     assert _tools(checks[0]) == ["mcp__answer__give_verdict"]
     assert "examples: is required" in tool_replies(writes)[0]
-    assert [event["token_usage"]["input_tokens"] for event in log.events] == [120] * 6
+    assert [event["token_usage"]["input_tokens"] for event in captured.events] == [120] * 6
 
 
 async def test_a_checker_that_never_answers_stops_rather_than_passing() -> None:
@@ -198,7 +190,7 @@ async def test_native_skills_are_files_pi_lists_and_reads_not_text_in_the_brief(
     db: AsyncSession,
 ) -> None:
     await seed_lesson(db, skills=("show-the-working",))
-    log = CapturingLog()
+    log, captured = captured_log()
     with stub_model(reads_skill_first()) as (stub, base_url):
         model = PiModel("stub-model", base_url, "k")
         engine = Engine(
@@ -225,7 +217,9 @@ async def test_native_skills_are_files_pi_lists_and_reads_not_text_in_the_brief(
     loaded = [text for text in tool_replies(writes) if "Work every example line by line" in text]
     assert loaded
     workspaces = [
-        event["request"]["workspace"] for event in log.events if "workspace" in event["request"]
+        event["request"]["workspace"]
+        for event in captured.events
+        if "workspace" in event["request"]
     ]
     assert workspaces
     assert set(workspaces[0]["skills"]) == {"show-the-working"}

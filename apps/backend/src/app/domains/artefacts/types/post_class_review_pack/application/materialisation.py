@@ -4,9 +4,8 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from calm.json_types import JsonObject
+from calm.revision_note.domain.generated_review_pack import GeneratedReviewPack
 from calm.specification.types import ArtefactScope
-
-from ..domain.generated_review_pack import GeneratedReviewPack
 
 
 @dataclass(frozen=True)

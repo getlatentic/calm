@@ -6,6 +6,8 @@ from typing import Any
 
 import dspy
 import pytest
+from calm.generation_log import GenerationLogRecorder
+from calm.generation_log.spend import billed, metered
 from dspy.utils import DummyLM
 from dspy.utils.usage_tracker import track_usage
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,8 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.content_engine.infrastructure.checker import PartChecker
 from app.domains.content_engine.infrastructure.engine import Engine, Request
 from app.domains.content_engine.infrastructure.writer import EngineWriter
-from app.domains.generation_log.application.recorder import GenerationLogRecorder
-from app.domains.generation_log.application.spend import billed, metered
+from tests.captured_log import captured_log
 from tests.content_engine_support import PLAN, TYPE, part, seed_lesson, server_over
 
 SPENT = {"prompt_tokens": 120, "completion_tokens": 30, "total_tokens": 150}
@@ -35,32 +36,25 @@ class MeteredLM(DummyLM):
         return response
 
 
-class CapturingRecorder(GenerationLogRecorder):
-    """The recorder, with what it would persist kept in memory."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.events: list[dict[str, Any]] = []
-
-    def _persist(self, **fields: Any) -> None:
-        self.events.append(fields)
-
-
 def test_a_call_is_recorded_with_its_tokens() -> None:
-    recorder = CapturingRecorder()
+    log, captured = captured_log()
+    recorder = GenerationLogRecorder(log)
     predict = dspy.Predict("question -> answer")
 
     with dspy.context(lm=MeteredLM([{"answer": "4"}]), callbacks=[recorder]):
         predict(question="2 + 2?")
 
-    assert [event["token_usage"] for event in recorder.events] == [SPENT]
+    assert [event["token_usage"] for event in captured.events] == [SPENT]
 
 
 def test_a_tracker_counting_the_calls_around_it_still_counts_them() -> None:
     lm = MeteredLM([{"answer": "4"}, {"answer": "6"}])
     predict = dspy.Predict("question -> answer")
 
-    with dspy.context(lm=lm, callbacks=[CapturingRecorder()]), track_usage() as outer:
+    with (
+        dspy.context(lm=lm, callbacks=[GenerationLogRecorder(captured_log()[0])]),
+        track_usage() as outer,
+    ):
         predict(question="2 + 2?")
         predict(question="3 + 3?")
 
@@ -94,17 +88,18 @@ async def test_every_writer_and_checker_call_of_a_draft_is_recorded_with_its_tok
     db: AsyncSession,
 ) -> None:
     await seed_lesson(db)
-    recorder = CapturingRecorder()
+    log, captured = captured_log()
+    recorder = GenerationLogRecorder(log)
     checker_lm = MeteredLM([{"reasoning": "Both are right.", "errors": []}] * 2, name="checker")
     engine = Engine(lambda: server_over(db), _MeteredWriter, lambda: PartChecker(checker_lm))
 
     with dspy.context(callbacks=[recorder]), metered() as spend:
         await engine.build(Request(type=TYPE, plan_version_id=PLAN))
 
-    models = [event["model"] for event in recorder.events]
+    models = [event["model"] for event in captured.events]
     assert models == ["writer"] * 3 + ["checker"] * 2
-    assert all(event["token_usage"] == SPENT for event in recorder.events)
-    assert {event["kind"] for event in recorder.events} == {"engine_content"}
+    assert all(event["token_usage"] == SPENT for event in captured.events)
+    assert {event["kind"] for event in captured.events} == {"engine_content"}
     assert (spend.calls, spend.prompt_tokens, spend.completion_tokens) == (5, 600, 150)
 
 

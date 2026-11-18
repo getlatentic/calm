@@ -17,6 +17,50 @@ from typing import cast
 
 import pytest
 from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.revision_note.domain.generation_policy import (
+    ReviewPackGenerationPolicy,
+)
+from calm.revision_note.domain.section.assembly import (
+    assemble_section,
+)
+from calm.revision_note.domain.section.evidence import (
+    section_cited_refs,
+)
+from calm.revision_note.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackSection,
+)
+from calm.revision_note.generate_base import (
+    GenerateBaseReviewPack,
+)
+from calm.revision_note.personalise import (
+    PersonaliseReviewPack,
+)
+from calm.revision_note.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from calm.revision_note.request.personalised.builder import (  # noqa: E501
+    PersonalisedReviewPackRequestBuilder,
+)
+from calm.revision_note.request.schemas import (
+    ObjectiveLearnerState,
+    ReviewPackRequest,
+    SectionGenerationUnit,
+)
+from calm.revision_note.request.sources import (
+    LessonSources,
+)
+from calm.revision_note.revision.finalise_pack import (
+    FinaliseReviewPack,
+)
+from calm.revision_note.section_generation import (
+    SectionReviser,
+)
+from calm.revision_note.validation.structural import (
+    CheckResult,
+    ReviewPackStructuralValidator,
+    ValidationResult,
+)
 from condition_leakage_support import (
     EchoModel,
     SilentCritic,
@@ -24,50 +68,6 @@ from condition_leakage_support import (
     stand_in_collaborators,
 )
 
-from app.domains.artefacts.types.post_class_review_pack.application.generate_base import (
-    GenerateBaseReviewPack,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.personalise import (
-    PersonaliseReviewPack,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
-    BaseReviewPackRequestBuilder,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.personalised.builder import (  # noqa: E501
-    PersonalisedReviewPackRequestBuilder,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
-    ObjectiveLearnerState,
-    ReviewPackRequest,
-    SectionGenerationUnit,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
-    LessonSources,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.revision.finalise_pack import (
-    FinaliseReviewPack,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.section_generation import (
-    SectionReviser,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.validation.structural import (
-    CheckResult,
-    ReviewPackStructuralValidator,
-    ValidationResult,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
-    ReviewPackGenerationPolicy,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.assembly import (
-    assemble_section,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.evidence import (
-    section_cited_refs,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    ReviewPackBlock,
-    ReviewPackSection,
-)
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
     build_base_review_pack_generator,
     build_review_pack_personaliser,

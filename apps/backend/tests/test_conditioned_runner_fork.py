@@ -14,19 +14,19 @@ from types import TracebackType
 
 import pytest
 from calm.lesson_plan.session_plan_view import SessionPlanView
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
-    BaseReviewPackRequestBuilder,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
-    LessonSources,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_pack import (
+from calm.revision_note.domain.generated_review_pack import (
     GeneratedReviewPack,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
+from calm.revision_note.domain.generation_policy import (
     ReviewPackGenerationPolicy,
 )
+from calm.revision_note.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from calm.revision_note.request.sources import (
+    LessonSources,
+)
+
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.condition_runs.records import (
     CompletedConditionRun,

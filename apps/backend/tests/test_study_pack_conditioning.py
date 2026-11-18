@@ -14,54 +14,54 @@ from typing import get_args
 
 import pytest
 from calm.lesson_plan.session_plan_view import SessionPlanView
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
-    BaseReviewPackRequestBuilder,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.evidence import (
-    EVIDENCE_LABEL,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.policy import (
-    instruction_summary,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
-    LessonSources,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.validation.structural import (
-    ReviewPackStructuralValidator,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import (
+from calm.revision_note.domain.expert_sources import (
     ExpertSources,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
+from calm.revision_note.domain.generation_policy import (
     PROSE_CHECKS,
     STRUCTURAL_CHECKS,
     ValidationCheck,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.section.assembly import (
+from calm.revision_note.domain.section.assembly import (
     section_from_draft,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+from calm.revision_note.domain.section.schemas import (
     DraftSection,
     ReviewPackBlock,
     ReviewPackPracticeItem,
     ReviewPackSection,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.repair_section import (  # noqa: E501
+from calm.revision_note.dspy.contracts.repair_section import (  # noqa: E501
     RepairSection,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
+from calm.revision_note.dspy.contracts.write_section import (  # noqa: E501
     WriteGroundedSection,
     WriteGroundedSectionFromSources,
     WriteObjectiveSection,
     WriteSection,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.critique_sections import (  # noqa: E501
+from calm.revision_note.dspy.critique_sections import (  # noqa: E501
     CONTENT_CHECKS,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
+from calm.revision_note.dspy.prompt_projection import (  # noqa: E501
     prompt_lesson,
 )
+from calm.revision_note.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from calm.revision_note.request.evidence import (
+    EVIDENCE_LABEL,
+)
+from calm.revision_note.request.policy import (
+    instruction_summary,
+)
+from calm.revision_note.request.sources import (
+    LessonSources,
+)
+from calm.revision_note.validation.structural import (
+    ReviewPackStructuralValidator,
+)
+
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import (
     H1_CONDITION_PROFILES,
@@ -414,15 +414,14 @@ def test_h1_registry_is_consistent_and_includes_c4() -> None:
 def test_artefact_adapter_produces_valid_review_pack_manifest() -> None:
     from datetime import datetime, timezone
 
-    from calm.specification.types import ArtefactScope
-
-    from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
+    from calm.revision_note.manifest_adapter import (
         sections_to_review_pack_manifest,
     )
-    from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    from calm.revision_note.request.schemas import (
         LessonContextForGeneration,
     )
-    from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
+    from calm.revision_note.schemas import PostClassReviewPack
+    from calm.specification.types import ArtefactScope
 
     manifest = sections_to_review_pack_manifest(
         sections=_good_sections(),

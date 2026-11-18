@@ -21,7 +21,7 @@ import re
 from dataclasses import dataclass
 from enum import Enum
 
-from app.domains.artefacts.types.post_class_review_pack.application.request.source_content import (
+from calm.revision_note.request.source_content import (
     REVIEW_MARKUP,
 )
 

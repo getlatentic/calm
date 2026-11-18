@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
+from calm.lesson_note.domain.note import LessonNote
 from calm.specification.types import ArtefactReviewStatus, ArtefactType
 from sqlalchemy import select
 
 from app.db.session import AsyncSessionLocal
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.lesson_note.domain.note import LessonNote
 
 #: Where a note the teacher wrote is recorded as coming from.
 TEACHER_ORIGINS = ("teacher", "study_record")

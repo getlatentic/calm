@@ -11,16 +11,16 @@ from __future__ import annotations
 
 from typing import Any
 
+from calm.revision_note.dspy.tools.section_draft import (  # noqa: E501
+    SectionDraft,
+    composition_tools,
+)
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from langgraph.errors import GraphRecursionError
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
 
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tools.section_draft import (  # noqa: E501
-    SectionDraft,
-    composition_tools,
-)
 from experiments.h1_condition_eval.frameworks.chat_model import LiteLLMChatModel
 from experiments.h1_condition_eval.frameworks.composer import (
     ITERATION_LIMIT,

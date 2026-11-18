@@ -24,20 +24,12 @@ from app.domains.content_engine.infrastructure.harness.deep_agents import (
     DeepAgentsWriter,
 )
 from app.domains.content_engine.mcp.caller import as_the_app
+from tests.captured_log import captured_log
 from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over
 from tests.harness_script import SUMMARY, engine_script, tool_replies
 from tests.openai_stub import USAGE, answer, stub_model, tool_call
 
 pytestmark = pytest.mark.asyncio
-
-
-class CapturingLog(ChatModelLog):
-    def __init__(self) -> None:
-        super().__init__("openai/stub")
-        self.events: list[dict[str, Any]] = []
-
-    def _persist(self, **fields: Any) -> None:
-        self.events.append(fields)
 
 
 def _model(base_url: str) -> ChatOpenAI:
@@ -67,7 +59,8 @@ def _system(body: dict[str, Any]) -> object:
 
 async def test_deep_agents_writes_and_checks_a_draft_through_the_engine(db: AsyncSession) -> None:
     await seed_lesson(db)
-    log = CapturingLog()
+    generation_log, captured = captured_log()
+    log = ChatModelLog("openai/stub", generation_log)
     with stub_model(engine_script()) as (stub, base_url):
         engine = Engine(
             lambda: server_over(db),
@@ -85,7 +78,7 @@ async def test_deep_agents_writes_and_checks_a_draft_through_the_engine(db: Asyn
     assert (len(writes), len(checks), len(stub.requests)) == (4, 2, 6)
     assert tool_replies(writes)[0].startswith("ERROR: Error executing tool add_part")
     assert "examples: is required" in tool_replies(writes)[0]
-    assert [event["token_usage"] for event in log.events] == [USAGE] * 6
+    assert [event["token_usage"] for event in captured.events] == [USAGE] * 6
 
 
 async def test_the_model_is_offered_exactly_the_writers_tools_with_their_schemas(

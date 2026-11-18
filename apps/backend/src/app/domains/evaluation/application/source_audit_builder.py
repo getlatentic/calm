@@ -16,12 +16,11 @@ import re
 from collections.abc import Mapping, Sequence
 
 from calm.json_types import JsonObject
-
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
+from calm.lesson_plan.session_plan import (
     ExplanationBlock,
     VisualBlock,
 )
-from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
+from calm.revision_note.schemas import PostClassReviewPack
 
 AUDIT_CONDITIONS = ("C2", "C3", "C4")
 AUDIT_SAMPLE_CAP = 45

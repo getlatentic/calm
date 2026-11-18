@@ -5,12 +5,12 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+from calm.revision_note.domain.section.schemas import (
+    ReviewPackSection,
+)
+from calm.revision_note.request.schemas import (
     ObjectiveLearnerState,
     SessionSignals,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    ReviewPackSection,
 )
 
 from ..run import ExperimentRun, LessonUnderStudy

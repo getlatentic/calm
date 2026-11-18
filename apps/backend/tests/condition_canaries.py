@@ -19,9 +19,10 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+from calm.revision_note.request.schemas import (
     ReviewPackRequest,
 )
+
 from app.domains.experiments.review_pack_study.conditions.profiles import ConditionProfile
 
 # Canary token per plan slice. No token may contain another (pinned by a test),

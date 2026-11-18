@@ -2,12 +2,12 @@
 
 from dataclasses import dataclass
 
+from calm.revision_note.domain.generated_review_pack import (
+    GeneratedReviewPack,
+)
 from returns.pipeline import is_successful
 from returns.result import Result
 
-from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_pack import (
-    GeneratedReviewPack,
-)
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 
 from ..conditions.profiles import condition_codes

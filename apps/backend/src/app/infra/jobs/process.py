@@ -25,6 +25,7 @@ from sqlalchemy import Update, update
 
 from app.config import CONFIG, JobsConfig
 from app.db.session import sync_engine
+from app.domains.generation_log.infrastructure.event_sink import database_generation_log
 from app.infra.jobs.claims import ClaimedJob
 from app.infra.jobs.kinds import JobKind
 from app.infra.jobs.models import Job, JobState
@@ -72,12 +73,12 @@ def _prepare_process() -> None:
     reset_litellm_logging_worker()
 
     import dspy
+    from calm.generation_log import GenerationLogRecorder
 
     import app.db.metadata  # noqa: F401  (registers every ORM model; mappers need them all)
-    from app.domains.generation_log.application import GenerationLogRecorder
     from app.infra.dspy_lm import build_dspy_lm
 
-    callbacks = [GenerationLogRecorder()] if CONFIG.log_model_calls else []
+    callbacks = [GenerationLogRecorder(database_generation_log())] if CONFIG.log_model_calls else []
     dspy.configure(lm=build_dspy_lm(), callbacks=callbacks)
 
 

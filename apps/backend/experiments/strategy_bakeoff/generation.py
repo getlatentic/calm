@@ -24,14 +24,14 @@ from datetime import datetime, timezone
 from time import perf_counter
 
 from calm.json_types import JsonObject
-
-from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.service import (
-    LessonGenerationService,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs import (
+from calm.lesson_plan.generation_inputs import (
     PreparedGenerationInputs,
     build_run_metadata,
     prepare_generation_inputs,
+)
+
+from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.service import (
+    LessonGenerationService,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.generator import (
     LessonGenerationArtifacts,

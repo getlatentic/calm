@@ -8,40 +8,40 @@ from pathlib import Path
 
 import dspy
 import pytest
-
-from app.domains.artefacts.types.post_class_review_pack.application.generation_roles import (
+from calm.revision_note.dspy.compose_section import (
+    ComposeSection,
+)
+from calm.revision_note.dspy.critique_sections import (  # noqa: E501
+    CritiqueSections,
+)
+from calm.revision_note.dspy.edit_section import (
+    EditSection,
+)
+from calm.revision_note.dspy.generate_section import (  # noqa: E501
+    GenerateSection,
+)
+from calm.revision_note.dspy.generate_section_from_sources import (  # noqa: E501
+    GenerateSectionFromSources,
+)
+from calm.revision_note.dspy.personalise_section import (  # noqa: E501
+    PersonaliseSection,
+)
+from calm.revision_note.dspy.repair_section import (
+    RepairGeneratedSection,
+)
+from calm.revision_note.dspy.revise_review_pack import (  # noqa: E501
+    ReviseReviewPack,
+)
+from calm.revision_note.generation_roles import (
     BaseReviewPackGenerator,
     ReviewPackPersonaliser,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.materialisation import (
-    ReviewPackArtefactWriter,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+from calm.revision_note.request.schemas import (
     SectionGenerationUnit,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.compose_section import (
-    ComposeSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.critique_sections import (  # noqa: E501
-    CritiqueSections,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.edit_section import (
-    EditSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.generate_section import (  # noqa: E501
-    GenerateSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.generate_section_from_sources import (  # noqa: E501
-    GenerateSectionFromSources,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.personalise_section import (  # noqa: E501
-    PersonaliseSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.repair_section import (
-    RepairGeneratedSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.revise_review_pack import (  # noqa: E501
-    ReviseReviewPack,
+
+from app.domains.artefacts.types.post_class_review_pack.application.materialisation import (
+    ReviewPackArtefactWriter,
 )
 from app.domains.experiments.application.store import ExperimentStore, ExperimentStoreFactory
 from app.domains.experiments.review_pack_study.condition_runs.store import ConditionRuns

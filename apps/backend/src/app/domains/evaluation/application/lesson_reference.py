@@ -26,8 +26,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from calm.lesson_plan.session_plan_view import SessionPlanStepView, SessionPlanView
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.source_content import (
+from calm.revision_note.request.source_content import (
     question_as_asked,
 )
 

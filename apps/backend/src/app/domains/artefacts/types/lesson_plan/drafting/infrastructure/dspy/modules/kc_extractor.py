@@ -4,12 +4,12 @@ from dataclasses import dataclass
 
 import dspy
 from calm.json_types import JsonObject
+from calm.lesson_plan.session_plan import CandidateKC, CandidateKCPlan
+from calm.lesson_plan.textbook import textbook_record_id
 from dspy import Prediction
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ....application.precompute.types import ObjectiveContext
-from ....domain.textbook import textbook_record_id
-from ....schemas.session_plan import CandidateKC, CandidateKCPlan
 from ..signatures.kc_extraction import ExtractKCsSignature
 
 _VALID_KC_TYPES = {"concept", "procedure", "representation"}

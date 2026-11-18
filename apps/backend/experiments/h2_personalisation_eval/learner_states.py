@@ -21,11 +21,11 @@ remediate < 0.50 <= reinforce < 0.75 <= extend.
 from __future__ import annotations
 
 from calm.learners.state import humanise_misconception_code
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+from calm.revision_note.request.schemas import (
     AnswerEvidenceItem,
     ObjectiveLearnerState,
 )
+
 from experiments.h2_personalisation_eval.students import Classwork, StudentScript
 
 #: The most working the evidence field carries per question. Long chains flatten badly

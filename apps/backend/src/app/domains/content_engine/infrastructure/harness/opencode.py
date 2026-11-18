@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
+from calm.generation_log import Generation, GenerationLog, current_tags
 from calm.json_types import JsonObject, JsonValue
 from mcp import Client
 
@@ -49,7 +50,6 @@ from app.domains.content_engine.infrastructure.harness.workspace import (
     without_skills,
 )
 from app.domains.content_engine.infrastructure.writer import WriterStoppedError
-from app.domains.generation_log.application.recorder import Generation, GenerationLog, current_tags
 
 
 def _entries(value: JsonValue | None) -> list[JsonObject]:

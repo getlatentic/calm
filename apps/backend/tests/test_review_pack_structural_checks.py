@@ -2,19 +2,20 @@
 
 from __future__ import annotations
 
-from app.domains.artefacts.types.post_class_review_pack.application.validation.structural import (
-    ReviewPackStructuralValidator,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
+from calm.revision_note.domain.generation_policy import (
     BASE_REVIEW_PACK_POLICY,
     MIN_EXPLANATION_CHARS,
     PERSONALISED_REVIEW_PACK_POLICY,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+from calm.revision_note.domain.section.schemas import (
     ReviewPackBlock,
     ReviewPackPracticeItem,
     ReviewPackSection,
 )
+from calm.revision_note.validation.structural import (
+    ReviewPackStructuralValidator,
+)
+
 from tests.test_study_pack_conditioning import BUILDER, SESSION_PLAN, LessonSources
 
 REQUEST = BUILDER.build(

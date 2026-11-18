@@ -7,34 +7,34 @@ from typing import Any
 
 import dspy
 from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.revision_note.dspy import tracing
+from calm.revision_note.dspy.critique_sections import (  # noqa: E501
+    CritiqueSections,
+)
+from calm.revision_note.dspy.edit_section import (
+    EditSection,
+)
+from calm.revision_note.dspy.repair_section import (
+    RepairGeneratedSection,
+)
+from calm.revision_note.generate_base import (
+    GenerateBaseReviewPack,
+)
+from calm.revision_note.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from calm.revision_note.request.evidence import (
+    FigureSource,
+)
+from calm.revision_note.request.sources import (
+    LessonSources,
+)
+from calm.revision_note.revision.finalise_pack import (
+    FinaliseReviewPack,
+)
 from dotenv import load_dotenv
 from dspy.utils.exceptions import AdapterParseError
 
-from app.domains.artefacts.types.post_class_review_pack.application.generate_base import (
-    GenerateBaseReviewPack,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
-    BaseReviewPackRequestBuilder,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.evidence import (
-    FigureSource,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
-    LessonSources,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.revision.finalise_pack import (
-    FinaliseReviewPack,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy import tracing
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.critique_sections import (  # noqa: E501
-    CritiqueSections,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.edit_section import (
-    EditSection,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.repair_section import (
-    RepairGeneratedSection,
-)
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.review_pack_study.conditions.policies import ConditionProfile
 from app.domains.experiments.review_pack_study.conditions.variants import profiles_for_variant

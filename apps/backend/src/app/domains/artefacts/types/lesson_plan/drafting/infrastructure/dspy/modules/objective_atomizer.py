@@ -4,11 +4,11 @@ from dataclasses import dataclass
 
 import dspy
 from calm.json_types import JsonObject
+from calm.lesson_plan.bloom import extract_primary_verb, infer_bloom_level
+from calm.lesson_plan.session_plan import AtomicObjective
 from dspy import Prediction
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from ....domain.bloom import extract_primary_verb, infer_bloom_level
-from ....schemas.session_plan import AtomicObjective
 from ..signatures.objective_atomization import AtomizeObjectiveSignature
 
 

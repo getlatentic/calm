@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tools.source_reading import (  # noqa: E501
+from calm.revision_note.dspy.tools.source_reading import (  # noqa: E501
     Toolset,
     numbered,
 )

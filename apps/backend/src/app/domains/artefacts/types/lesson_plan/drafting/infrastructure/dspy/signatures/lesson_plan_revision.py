@@ -10,8 +10,7 @@ version. ``prior_violations`` is the self-correction channel on retry.
 from __future__ import annotations
 
 import dspy
-
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import SessionPlan
+from calm.lesson_plan.session_plan import SessionPlan
 
 
 class ReviseLessonPlanSignature(dspy.Signature):

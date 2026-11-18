@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import re
 
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prepared_call import (
+from calm.revision_note.dspy.prepared_call import (
     PreparedCall,
 )
 

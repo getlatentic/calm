@@ -34,7 +34,7 @@ from app.domains.content_engine.infrastructure.harness.opencode_session import M
 from app.domains.content_engine.infrastructure.harness.pi import PiChecker, PiWriter
 from app.domains.content_engine.infrastructure.harness.pi_agent import PiModel
 from app.domains.content_engine.infrastructure.writer import EngineWriter
-from app.domains.generation_log.application.recorder import GenerationLog
+from app.domains.generation_log.infrastructure.event_sink import database_generation_log
 from app.infra.dspy_lm import build_dspy_lm, sampling_settings
 
 
@@ -83,7 +83,11 @@ def _dspy(lm: dspy.BaseLM | None) -> Loop:
 def _deep_agents() -> Loop:
     def log() -> list[ChatModelLog]:
         model = generator_chat_model().model_name
-        return [ChatModelLog(f"openai/{model}")] if CONFIG.log_model_calls else []
+        return (
+            [ChatModelLog(f"openai/{model}", database_generation_log())]
+            if CONFIG.log_model_calls
+            else []
+        )
 
     return Loop(
         lambda: DeepAgentsWriter(generator_chat_model(), log()),
@@ -95,7 +99,7 @@ def _opencode(skills: SkillsMode) -> Loop:
     def model() -> Model:
         return Model(*generator_route())
 
-    log = GenerationLog() if CONFIG.log_model_calls else None
+    log = database_generation_log() if CONFIG.log_model_calls else None
     temperature = sampling_settings().get("temperature")
     heat = float(temperature) if isinstance(temperature, (int, float)) else None
     native = skills is SkillsMode.NATIVE
@@ -109,7 +113,7 @@ def _dsh(skills: SkillsMode) -> Loop:
     def model() -> DshModel:
         return DshModel(*generator_route())
 
-    log = GenerationLog() if CONFIG.log_model_calls else None
+    log = database_generation_log() if CONFIG.log_model_calls else None
     native = skills is SkillsMode.NATIVE
     return Loop(
         lambda: DshWriter(model(), log, native_skills=native), lambda: DshChecker(model(), log)
@@ -120,7 +124,7 @@ def _pi(skills: SkillsMode) -> Loop:
     def model() -> PiModel:
         return PiModel(*generator_route())
 
-    log = GenerationLog() if CONFIG.log_model_calls else None
+    log = database_generation_log() if CONFIG.log_model_calls else None
     native = skills is SkillsMode.NATIVE
     return Loop(
         lambda: PiWriter(model(), log, native_skills=native), lambda: PiChecker(model(), log)

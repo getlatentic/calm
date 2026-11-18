@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from calm.lesson_note.domain.note import LessonNote
 from calm.lesson_plan.session_plan_view import SessionPlanView
 from calm.specification.types import ArtefactReviewStatus, ArtefactType
 from sqlalchemy import select
@@ -9,7 +10,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.concluded_record import is_concluded
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.lesson_note.domain.note import LessonNote
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 
 

@@ -7,12 +7,7 @@ from dataclasses import dataclass, field
 from hashlib import sha256
 
 from calm.json_types import JsonObject
-from pydantic import BaseModel
-
-from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.kc_compression import (
-    LessonStructure,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
+from calm.lesson_plan.session_plan import (
     AssessmentItem,
     AtomicObjective,
     CandidateKC,
@@ -20,6 +15,11 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
     GlobalStepSet,
     PlannerPlanStep,
     StepEvidencePlan,
+)
+from pydantic import BaseModel
+
+from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.kc_compression import (
+    LessonStructure,
 )
 
 _SLUG_RE = re.compile(r"[^a-z0-9]+")

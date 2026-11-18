@@ -10,13 +10,13 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import dspy
-
-from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs import (
+from calm.lesson_plan.generation_inputs import (
     LessonCurriculumContext,
     LessonGenerationSession,
     PreparedGenerationInputs,
     build_scope_context,
 )
+
 from experiments.strategy_bakeoff.optimize import (
     _gepa_metric,
     _signature_inputs,

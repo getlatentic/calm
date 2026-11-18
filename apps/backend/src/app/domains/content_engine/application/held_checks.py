@@ -5,8 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from calm.json_types import JsonObject
-
-from app.domains.artefacts.types.post_class_review_pack.application.review_record import (
+from calm.revision_note.review_record import (
     ReviewedCheck,
     ReviewRecord,
 )

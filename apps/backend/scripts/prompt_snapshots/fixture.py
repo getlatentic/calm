@@ -20,19 +20,18 @@ every field some condition gates on and nothing a condition would not read:
 from __future__ import annotations
 
 from calm.lesson_plan.session_plan_view import SessionPlanView
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+from calm.revision_note.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackPracticeItem,
+    ReviewPackSection,
+)
+from calm.revision_note.request.schemas import (
     AnswerEvidenceItem,
     ObjectiveLearnerState,
     SessionSignals,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+from calm.revision_note.request.sources import (
     LessonSources,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    ReviewPackBlock,
-    ReviewPackPracticeItem,
-    ReviewPackSection,
 )
 
 FIRST_OBJECTIVE_ID = "obj-perimeter-rectangle"

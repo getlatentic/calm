@@ -12,9 +12,42 @@ from __future__ import annotations
 
 from typing import TypedDict
 
+from calm.generation_log import log_context
 from calm.json_types import JsonObject
 from calm.learners.building import LearnerStateService
 from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.revision_note.domain.expert_sources import ExpertSources
+from calm.revision_note.domain.generated_review_pack import (
+    GeneratedReviewPack,
+)
+from calm.revision_note.domain.generation_policy import (
+    BASE_REVIEW_PACK_POLICY,
+    PERSONALISED_REVIEW_PACK_POLICY,
+)
+from calm.revision_note.domain.pipeline import (
+    CURRENT_PIPELINE,
+    ReviewPackPipeline,
+)
+from calm.revision_note.domain.section.schemas import (
+    ReviewPackSection,
+)
+from calm.revision_note.errors import (
+    StudentPackGenerationError,
+)
+from calm.revision_note.generation_roles import (
+    BaseReviewPackGenerator,
+    ReviewPackPersonaliser,
+)
+from calm.revision_note.manifest_adapter import (
+    review_pack_manifest_to_sections,
+)
+from calm.revision_note.request.sources import (
+    LessonSources,
+)
+from calm.revision_note.review_record import (
+    review_record,
+)
+from calm.revision_note.schemas import PostClassReviewPack
 from calm.specification.made_from import MADE_FROM, made_from
 from calm.specification.specification import (
     ContentSpecification,
@@ -31,13 +64,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.artefacts.core.application.specifications import ContentSpecifications
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import get_plan_row
-from app.domains.artefacts.types.post_class_review_pack.application.errors import (
-    StudentPackGenerationError,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.generation_roles import (
-    BaseReviewPackGenerator,
-    ReviewPackPersonaliser,
-)
 from app.domains.artefacts.types.post_class_review_pack.application.grounding import (
     ApprovedLessonNotes,
     Grounding,
@@ -50,42 +76,16 @@ from app.domains.artefacts.types.post_class_review_pack.application.learner_inpu
 from app.domains.artefacts.types.post_class_review_pack.application.learner_names import (
     learner_names,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
-    review_pack_manifest_to_sections,
-)
 from app.domains.artefacts.types.post_class_review_pack.application.pack_inputs import (
     PackInputs,
     base_pack_id,
     materialise_pack,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
-    LessonSources,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.review_record import (
-    review_record,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import ExpertSources
-from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_pack import (
-    GeneratedReviewPack,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
-    BASE_REVIEW_PACK_POLICY,
-    PERSONALISED_REVIEW_PACK_POLICY,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
-    CURRENT_PIPELINE,
-    ReviewPackPipeline,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    ReviewPackSection,
-)
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pack import (
     the_lessons_approved_class_pack,
     the_lessons_class_pack,
 )
-from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.assessments.models import ExitTicketSubmission
-from app.domains.generation_log.application.recorder import log_context
 
 
 class MissingPackStudent(TypedDict):

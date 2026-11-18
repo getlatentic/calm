@@ -4,15 +4,14 @@ import hashlib
 import re
 from typing import Any
 
-from calm.text.llm_html import count_html_tags
-from calm.text.llm_markup import count_bare_math
-
-from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_pack import (
+from calm.revision_note.domain.generated_review_pack import (
     GeneratedReviewPack,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+from calm.revision_note.domain.section.schemas import (
     WRITTEN_PRACTICE_FIELDS,
 )
+from calm.text.llm_html import count_html_tags
+from calm.text.llm_markup import count_bare_math
 
 _INLINE_REF = re.compile(r"REF[-‐-―−\s]*\d+", re.IGNORECASE)
 _EATEN_COMMAND = re.compile(r"[\t\b\f][a-zA-Z]")

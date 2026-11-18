@@ -15,10 +15,10 @@ import shutil
 from pathlib import Path
 
 import pytest
-
-from app.domains.artefacts.types.post_class_review_pack.application.request.lesson_note_input import (  # noqa: E501
+from calm.revision_note.request.lesson_note_input import (  # noqa: E501
     with_lesson_note,
 )
+
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.note_editorial import CLEAN_DIR
 from experiments.study_import.dataset import (

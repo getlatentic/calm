@@ -12,11 +12,7 @@ from types import SimpleNamespace
 from typing import cast
 
 import pytest
-
-from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (
-    LessonGenerationService,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs import (
+from calm.lesson_plan.generation_inputs import (
     COLD_START_RECORD_ID,
     LessonCurriculumContext,
     LessonGenerationSession,
@@ -24,18 +20,22 @@ from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs i
     build_scope_context,
     prepare_generation_inputs,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.whole_lesson_generator import (  # noqa: E501
-    WholeLessonArtifacts,
-    WholeLessonGenerationModule,
-    _WholeLessonKCPlan,
-    adapt_whole_plan_prediction,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
+from calm.lesson_plan.session_plan import (
     CandidateKC,
     GlobalStepSet,
     LessonPlanObjective,
     PlannerPlanStep,
     StepEvidencePlan,
+)
+
+from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (
+    LessonGenerationService,
+)
+from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.whole_lesson_generator import (  # noqa: E501
+    WholeLessonArtifacts,
+    WholeLessonGenerationModule,
+    _WholeLessonKCPlan,
+    adapt_whole_plan_prediction,
 )
 
 _SESSION_CTX = {

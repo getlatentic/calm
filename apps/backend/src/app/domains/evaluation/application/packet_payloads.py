@@ -10,9 +10,9 @@ from typing import TYPE_CHECKING, cast
 from calm.json_types import JsonObject
 from calm.learners.state import humanise_misconception_code
 from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.revision_note.schemas import PostClassReviewPack
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.evaluation.application.lesson_reference import (
     lesson_reference,
     reference_sheet,

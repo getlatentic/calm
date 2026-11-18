@@ -10,9 +10,8 @@ from typing import Any, cast
 
 import sqlalchemy as sa
 from calm.json_types import JsonObject, JsonValue
+from calm.lesson_plan.session_plan import SessionPlan
 from pydantic import ValidationError
-
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import SessionPlan
 
 ShapeFamily = str
 

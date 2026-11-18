@@ -9,14 +9,14 @@ and an arm that stripped it back to a bare tool loop would be measuring langgrap
 
 from __future__ import annotations
 
+from calm.revision_note.dspy.tools.section_draft import (  # noqa: E501
+    SectionDraft,
+    composition_tools,
+)
 from deepagents import create_deep_agent
 from langchain_core.messages import HumanMessage
 from langgraph.errors import GraphRecursionError
 
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tools.section_draft import (  # noqa: E501
-    SectionDraft,
-    composition_tools,
-)
 from experiments.h1_condition_eval.frameworks.chat_model import LiteLLMChatModel
 from experiments.h1_condition_eval.frameworks.composer import (
     ITERATION_LIMIT,

@@ -1,23 +1,23 @@
 """Run and record one complete H2 experiment execution."""
 
+from calm.generation_log import log_context
+from calm.revision_note.domain.generated_review_pack import (
+    GeneratedReviewPack,
+)
+from calm.revision_note.domain.section.schemas import (
+    ReviewPackSection,
+)
+from calm.revision_note.generation_roles import (
+    ReviewPackPersonaliser,
+)
+from calm.revision_note.personalise import (
+    build_personalised_review_pack_request,
+)
 from returns.pipeline import is_successful
 from returns.result import Failure, Result, Success
 
-from app.domains.artefacts.types.post_class_review_pack.application.generation_roles import (
-    ReviewPackPersonaliser,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.personalise import (
-    build_personalised_review_pack_request,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_pack import (
-    GeneratedReviewPack,
-)
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    ReviewPackSection,
-)
 from app.domains.experiments.application.store import ExperimentStoreFactory
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.generation_log.application.recorder import log_context
 
 from ..condition_runs.records import (
     CompletedConditionRun,

@@ -5,9 +5,11 @@ from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
 from typing import Protocol
 
-from app.domains.artefacts.types.post_class_review_pack.application.generate_base import (
+from calm.generation_log import log_context
+from calm.revision_note.generate_base import (
     GenerateBaseReviewPack,
 )
+
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
     build_base_review_pack_generator,
 )
@@ -34,7 +36,6 @@ from app.domains.experiments.review_pack_study.conditions.study_design import (
     PILOT_ONE_LESSON_CONFIG,
 )
 from app.domains.experiments.review_pack_study.h1.execution import H1ExperimentInput
-from app.domains.generation_log.application.recorder import log_context
 
 logger = logging.getLogger(__name__)
 

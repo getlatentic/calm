@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.personalise_section import (  # noqa: E501
+from calm.revision_note.dspy.contracts.personalise_section import (  # noqa: E501
     SectionPersonalisation,
 )
 

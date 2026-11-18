@@ -7,9 +7,9 @@ import asyncio
 import pytest
 from calm.lesson_plan.session_plan_view import LessonPlanObjectiveView
 from calm.rules.item_checks import is_sound, says_what_it_asks
+from calm.specification.shipped.seed import seed_specification
 from calm.specification.types import ArtefactType
 
-from app.domains.artefacts.specifications.seed import seed_specification
 from app.domains.assessments.application.diagnostic_generator import DiagnosticMCQItem
 from app.domains.assessments.application.diagnostic_service import (
     ClassTestLesson,

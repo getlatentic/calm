@@ -24,12 +24,12 @@ from pathlib import Path
 from typing import Any
 
 from calm.lesson_plan.session_plan_view import SessionPlanView
+from calm.revision_note.domain.section.schemas import (
+    WRITTEN_PRACTICE_FIELDS,
+)
 from calm.text.item_numbering import marks_a_numbered_run, under_supplied_number
 from calm.text.llm_markup import reader_ready
 
-from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
-    WRITTEN_PRACTICE_FIELDS,
-)
 from app.domains.evaluation.application.constants import H1_ALIGNMENT_GUIDANCE, H1_RUBRIC
 from app.domains.evaluation.application.lesson_reference import (
     LessonReference,

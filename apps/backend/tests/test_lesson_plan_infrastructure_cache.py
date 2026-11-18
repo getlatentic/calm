@@ -20,6 +20,15 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from calm.lesson_plan.session_plan import (
+    AssessmentItem,
+    AtomicObjective,
+    CandidateKC,
+    CandidateKCPlan,
+    CoreStepBlueprint,
+    LessonPlanObjective,
+    StepEvidencePlan,
+)
 
 from app.domains.artefacts.types.lesson_plan.drafting.application.precompute.cache import (
     INFRASTRUCTURE_VERSION,
@@ -31,15 +40,6 @@ from app.domains.artefacts.types.lesson_plan.drafting.application.precompute.typ
 )
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.kc_compression import (
     LessonStructure,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
-    AssessmentItem,
-    AtomicObjective,
-    CandidateKC,
-    CandidateKCPlan,
-    CoreStepBlueprint,
-    LessonPlanObjective,
-    StepEvidencePlan,
 )
 
 _SUBTOPIC_ID = "jss1-math-percentages-meaning"
