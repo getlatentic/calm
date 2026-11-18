@@ -44,19 +44,19 @@ from calm_dspy.models.lm import active_model_name, build_dspy_lm
 from calm_dspy.revision_note.personalise_section import (  # noqa: E501
     PersonaliseSection,
 )
+from calm_study.design.conditions.profiles import profile_for
+from calm_study.design.enums import Hypothesis
+from calm_study.design.types import ConditionCode
 from sqlalchemy import select
 
 import app.db.metadata  # noqa: F401  (register ORM models for standalone use)
 from app.db.session import AsyncSessionLocal
-from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.infrastructure.models import (
     Experiment,
     ExperimentConditionRun,
     ExperimentExecution,
     ExperimentFocalCase,
 )
-from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
-from app.shared.experiment_enums import Hypothesis
 from experiments.p1_evidence_prompt.evidence import (
     evidence_states_for_learner,
     load_answer_evidence,

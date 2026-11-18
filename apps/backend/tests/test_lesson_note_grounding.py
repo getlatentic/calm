@@ -11,6 +11,8 @@ from calm.revision_note.request.evidence import (
     SourceEvidenceProjector,
     reads_lesson_note,
 )
+from calm_study.design.conditions.profiles import profile_for
+from calm_study.design.types import ConditionCode, Hypothesis
 
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.post_class_review_pack.application.grounding import (
@@ -20,9 +22,7 @@ from app.domains.experiments.application.conditioned_plan import validated_sessi
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.experiment_views.readiness import readiness_response
 from app.domains.experiments.application.service import ExperimentApplicationService
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.condition_runs.records import recorded_grounding
-from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from app.shared.auth import ROLE_RESEARCH_MANAGER, Actor
 
 PLAN = {

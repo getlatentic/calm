@@ -8,9 +8,8 @@ from pathlib import Path
 import pytest
 from calm.lesson_plan.lesson_document import as_document, violations
 from calm.lesson_plan.plan_requirements import unmet
-
-from experiments.h1_condition_eval.lesson_document import load
-from experiments.h1_condition_eval.lesson_plan_projection import plan
+from calm_study.h1_condition_eval.lesson_document import load
+from calm_study.h1_condition_eval.lesson_plan_projection import plan
 
 LESSONS = Path(__file__).parent.parent / "experiments/h1_condition_eval/lessons"
 #: Every lesson the study observed ran for one 40-minute period.

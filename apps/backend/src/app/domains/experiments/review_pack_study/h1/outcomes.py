@@ -5,10 +5,9 @@ from dataclasses import dataclass
 from calm.revision_note.domain.generated_review_pack import (
     GeneratedReviewPack,
 )
+from calm_study.design.types import ConditionCode
 from returns.pipeline import is_successful
 from returns.result import Result
-
-from app.domains.experiments.domain.types import ConditionCode
 
 ConditionPacks = dict[ConditionCode, Result[GeneratedReviewPack, str]]
 

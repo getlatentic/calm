@@ -13,8 +13,8 @@ import uuid
 
 import pytest
 from calm.specification.types import ArtefactScope
+from calm_study.design.types import ConditionCode, Hypothesis
 
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.condition_runs.records import (
     ClassLevelSubject,
     CompletedConditionRun,

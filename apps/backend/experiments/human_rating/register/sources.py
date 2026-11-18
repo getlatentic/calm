@@ -11,8 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import openpyxl
-
-from experiments.thesis_folder import thesis_folder
+from calm_study.thesis_folder import thesis_folder
 
 #: Each source's place under the thesis folder.
 WORKBOOK = "Dataset/report/Lesson_Plan_Study_Raw_to_Charts.xlsx"

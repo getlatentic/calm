@@ -61,18 +61,18 @@ from calm_dspy.revision_note.critique_sections import (  # noqa: E501
 from calm_dspy.revision_note.prompt_projection import (  # noqa: E501
     prompt_lesson,
 )
-
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.review_pack_study.conditions.profiles import (
+from calm_study.design.conditions.profiles import (
     H1_CONDITION_PROFILES,
     H2_CONDITION_PROFILES,
     profile_for,
 )
-from app.domains.experiments.review_pack_study.conditions.study_design import (
+from calm_study.design.conditions.study_design import (
     PILOT_ONE_LESSON_CONFIG,
     PUBLICATION_CONFIG,
 )
-from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
+from calm_study.design.types import ConditionCode, Hypothesis
+from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
+
 from tests.fetched_data import requires_fetched_inputs
 
 SESSION_PLAN_DICT = {

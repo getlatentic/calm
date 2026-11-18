@@ -16,15 +16,15 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-
-from app.domains.experiments.application import conditioned_execution as worker
-from app.domains.experiments.application import execution_progress
-from app.domains.experiments.domain.types import (
+from calm_study.design.types import (
     ConditionCode,
     ExecutionErrorCategory,
     ExecutionStatus,
     Hypothesis,
 )
+
+from app.domains.experiments.application import conditioned_execution as worker
+from app.domains.experiments.application import execution_progress
 from app.domains.experiments.review_pack_study.h1.outcomes import (
     AllConditionsGenerated,
     ConditionFailure,

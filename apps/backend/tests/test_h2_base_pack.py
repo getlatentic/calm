@@ -9,13 +9,13 @@ from types import SimpleNamespace
 
 import pytest
 from calm.specification.types import ArtefactReviewStatus
+from calm_study.design.types import ConditionedInputsMissingError
 
 from app.domains.experiments.application.h2_base_pack import (
     H2_BASE_PACK_ID_PREFIX,
     approved_h2_base,
     first_draw_c3_artefact,
 )
-from app.domains.experiments.domain.types import ConditionedInputsMissingError
 
 _START = datetime(2026, 8, 25, tzinfo=timezone.utc)
 _MANIFEST = {

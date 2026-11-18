@@ -85,12 +85,12 @@ def test_a_stored_plan_is_read_as_kept_though_a_new_one_must_carry_every_block()
         READING_A_STORED_PLAN,
         SessionPlan,
     )
+    from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
     from pydantic import ValidationError
 
     from app.domains.artefacts.types.lesson_plan.application.service import (
         normalize_session_plan_payload,
     )
-    from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
     from experiments.study_import.dataset import LESSON_NOTE_FIELDS
 
     [plan] = [

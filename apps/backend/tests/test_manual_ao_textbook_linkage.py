@@ -39,6 +39,12 @@ REVIEW_AUDIT_MANIFEST_PATH = REVIEW_AUDIT_DIR / "manifest.json"
 PILOT_SUBTOPIC_ID = "jss1-math-fractions-conversion-of-fractions-to-decimals-and-vice-versa"
 PILOT_ROW_PATH = MANUAL_LINKAGE_DIR / f"{PILOT_SUBTOPIC_ID}.json"
 
+if not ATOMIC_OBJECTIVES_PATH.is_file():
+    pytest.skip(
+        f"reads the processed curriculum, which is not in the repository: {ATOMIC_OBJECTIVES_PATH}",
+        allow_module_level=True,
+    )
+
 
 def _all_curriculum_subtopic_ids() -> list[str]:
     ids: list[str] = []

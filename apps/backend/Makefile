@@ -25,6 +25,7 @@ core:
 	$(MAKE) -C ../../packages/calm-core quality
 	$(MAKE) -C ../../packages/calm-materials quality
 	$(MAKE) -C ../../packages/calm-dspy quality
+	$(MAKE) -C ../../packages/calm-study quality
 
 lint:
 	uv run ruff check .

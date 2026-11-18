@@ -14,8 +14,8 @@ from calm.lesson_plan.instructional_events import (
     event_of,
     instructional_events,
 )
+from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
 
-from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from tests.fetched_data import skip_module_without_fetched_inputs
 
 skip_module_without_fetched_inputs()

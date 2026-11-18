@@ -16,10 +16,10 @@ from __future__ import annotations
 
 import pytest
 from calm.text.item_numbering import under_supplied_number
-
-from app.domains.evaluation.application.worksheet_html.lesson_plan_renderer import (
+from calm_study.worksheets.html.lesson_plan_renderer import (
     render_lesson_plan_html,
 )
+
 from tests.fetched_data import requires_fetched_inputs
 from tests.worksheet_pdf_support import worksheet_text
 
@@ -247,7 +247,7 @@ def test_the_blinded_markdown_packet_reads_the_way_the_worksheet_does() -> None:
     The packet numbers its own practice list, so it carries the confound the worksheet
     carried: the prompt's number stacking on the one the list supplies.
     """
-    from experiments.h1_condition_eval.rater_packets import _candidate
+    from calm_study.h1_condition_eval.rater_packets import _candidate
 
     packet = "\n".join(
         _candidate(
@@ -286,8 +286,7 @@ def test_an_answer_keeps_the_labels_its_question_used() -> None:
     was wrong with either half alone; a learner just had to count to pair them.
     """
     from calm.text.item_numbering import marks_a_numbered_run
-
-    from experiments.h1_condition_eval.rater_packets import _numbered_here
+    from calm_study.h1_condition_eval.rater_packets import _numbered_here
 
     question = (
         "Answer the following questions:\n"
@@ -321,10 +320,9 @@ def test_the_reference_sheet_shows_a_figure_as_a_reference_not_as_tikz() -> None
 
     from calm.lesson_plan.session_plan_view import SessionPlanView
     from calm.text.llm_markup import count_bare_math
-
-    from app.domains.evaluation.application.lesson_reference import lesson_reference
-    from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
-    from experiments.h1_condition_eval.rater_packets import _plan_reference
+    from calm_study.design.lesson_reference import lesson_reference
+    from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
+    from calm_study.h1_condition_eval.rater_packets import _plan_reference
 
     plans = {c["lesson"]: c["plan"] for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
 

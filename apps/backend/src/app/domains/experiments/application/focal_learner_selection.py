@@ -5,8 +5,9 @@ from __future__ import annotations
 from typing import Protocol
 from uuid import UUID
 
+from calm_study.design.types import ConditionedInputsMissingError
+
 from app.domains.assessments.models import ExitTicketSubmission
-from app.domains.experiments.domain.types import ConditionedInputsMissingError
 from app.domains.experiments.infrastructure.models import Experiment
 from app.domains.learners.models import LearnerProfile
 from app.domains.teaching.models import TeacherWorkspace

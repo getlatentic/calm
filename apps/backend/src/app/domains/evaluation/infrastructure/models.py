@@ -3,6 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
+from calm_study.design.enums import PacketStatus
 from sqlalchemy import (
     Boolean,
     DateTime,
@@ -20,7 +21,6 @@ from app.db.base import Base
 from app.db.coltypes import JSON, UUID
 from app.db.enums import status_enum
 from app.domains.evaluation.domain.types import AuditItemStatus
-from app.shared.experiment_enums import PacketStatus
 from app.shared.time import utc_now
 
 

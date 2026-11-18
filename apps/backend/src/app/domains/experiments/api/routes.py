@@ -4,6 +4,7 @@ import uuid
 from typing import NoReturn
 
 from calm.json_types import JsonObject
+from calm_study.design.types import Hypothesis
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -123,7 +124,6 @@ from app.domains.experiments.application.synthetic_progress import synthetic_cha
 from app.domains.experiments.application.workflow_query import (
     ExperimentWorkflowQuery,
 )
-from app.domains.experiments.domain.types import Hypothesis
 from app.domains.jobs.api.schemas import JobAccepted
 from app.infra.jobs.deps import job_queue
 from app.infra.jobs.kinds import (

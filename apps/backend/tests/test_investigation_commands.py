@@ -8,14 +8,14 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from calm_study.design.types import (
+    ExperimentLifecycleStatus,
+    InvestigationStatus,
+)
 
 from app.domains.experiments.application.investigation_service import (
     create_investigation,
     end_investigation,
-)
-from app.domains.experiments.domain.types import (
-    ExperimentLifecycleStatus,
-    InvestigationStatus,
 )
 
 

@@ -13,15 +13,15 @@ from typing import Protocol
 
 from calm.revision_note.request.sources import resolve_lesson_sources
 from calm.sources import Excerpts
+from calm_study.design.conditions.study_design import StudyDesignConfig
+from calm_study.design.types import ConditionedInputsMissingError
 
 from app.domains.experiments.application.conditioned_plan import (
     SessionPlanReader,
     validated_session_plan,
 )
 from app.domains.experiments.application.store import ExperimentStore
-from app.domains.experiments.domain.types import ConditionedInputsMissingError
 from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
-from app.domains.experiments.review_pack_study.conditions.study_design import StudyDesignConfig
 from app.domains.experiments.review_pack_study.h1.execution import H1ExperimentInput
 from app.domains.experiments.review_pack_study.h1.experiment import H1Experiment
 from app.domains.experiments.review_pack_study.h1.outcomes import H1Verdict

@@ -345,7 +345,7 @@ async def download_lesson_plan_pdf(
     service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
 ) -> Response:
     """Render the lesson plan to PDF (WeasyPrint), matching the pack/audit exports."""
-    from app.domains.evaluation.application.worksheet_html.lesson_plan_renderer import (
+    from calm_study.worksheets.html.lesson_plan_renderer import (
         render_lesson_plan_pdf,
     )
 

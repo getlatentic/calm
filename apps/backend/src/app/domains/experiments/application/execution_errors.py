@@ -9,12 +9,11 @@ it directly instead of pattern-matching ``error_message``.
 
 from __future__ import annotations
 
-from sqlalchemy.exc import DBAPIError
-
-from app.domains.experiments.domain.types import (
+from calm_study.design.types import (
     ConditionedInputsMissingError,
     ExecutionErrorCategory,
 )
+from sqlalchemy.exc import DBAPIError
 
 
 def classify_execution_error(exc: BaseException) -> ExecutionErrorCategory:

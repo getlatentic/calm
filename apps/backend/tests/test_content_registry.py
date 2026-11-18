@@ -236,10 +236,11 @@ async def test_a_later_revision_becomes_current_and_the_first_stays_readable(db)
 @pytest.mark.asyncio
 async def test_the_served_prompt_from_the_stored_specification_is_the_committed_one(db) -> None:
     """Injecting the stored pack specification sends, byte for byte, the pinned prompt."""
+    from calm_study.design.types import ConditionCode
+
     from app.domains.artefacts.core.infrastructure.specifications import (
         SqlAlchemyContentSpecifications,
     )
-    from app.domains.experiments.domain.types import ConditionCode
     from scripts.prompt_snapshots import SERVED_DIR
     from scripts.prompt_snapshots.render import served_snapshot_text, snapshot_name
     from scripts.prompt_snapshots.served import served_arm

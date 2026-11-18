@@ -20,13 +20,13 @@ import pytest
 from calm.revision_note.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )
+from calm_dspy.models.recording import RecordingLM
 from calm_dspy.revision_note.generate_section import (  # noqa: E501
     GenerateSection,
 )
-from recording_lm import RecordingLM
+from calm_study.design.conditions.profiles import profile_for
+from calm_study.design.types import ConditionCode, Hypothesis
 
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from scripts.prompt_snapshots import fixture
 from scripts.prompt_snapshots.arms import base_arm, every_arm, personalisation_arm
 from scripts.prompt_snapshots.evidence import (

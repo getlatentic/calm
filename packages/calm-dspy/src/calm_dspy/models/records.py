@@ -101,7 +101,7 @@ class Model:
 
 MODELS: dict[str, Model] = {
     # Every ``call_as`` below is a literal id the endpoint returned to
-    # ``experiments.h1_condition_eval.endpoint``, not a guess. Guessing produced
+    # ``calm_study.h1_condition_eval.endpoint``, not a guess. Guessing produced
     # "us.anthropic.claude-sonnet-5" and "openai.gpt-oss-120b-1:0" — the AWS console
     # spellings — and mantle serves neither. ``endpoint --check`` re-verifies.
     #

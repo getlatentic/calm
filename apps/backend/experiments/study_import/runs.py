@@ -41,11 +41,9 @@ from calm.revision_note.request.sources import (
     LessonSources,
 )
 from calm.specification.types import ArtefactReviewStatus, ArtefactScope
-
-from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.experiments.domain import FocalCaseType
-from app.domains.experiments.domain.study_release import STUDY_INVESTIGATION_ID
-from app.domains.experiments.domain.types import (
+from calm_study.design.conditions.profiles import profile_for
+from calm_study.design.conditions.variants import profiles_for_variant
+from calm_study.design.types import (
     ConditionCode,
     ConditionRunStatus,
     ExecutionStatus,
@@ -53,6 +51,10 @@ from app.domains.experiments.domain.types import (
     Hypothesis,
     InvestigationStatus,
 )
+
+from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.experiments.domain import FocalCaseType
+from app.domains.experiments.domain.study_release import STUDY_INVESTIGATION_ID
 from app.domains.experiments.infrastructure.models import (
     Experiment,
     ExperimentConditionRun,
@@ -60,8 +62,6 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentFocalCase,
     Investigation,
 )
-from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
-from app.domains.experiments.review_pack_study.conditions.variants import profiles_for_variant
 from app.shared.time import utc_now
 from experiments.study_import.lessons import ImportedLesson, learner_id
 

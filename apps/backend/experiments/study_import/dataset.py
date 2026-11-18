@@ -22,10 +22,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from calm_study.h2_personalisation_eval.students import Classwork, parse
 from lxml import etree
 from openpyxl import load_workbook
 
-from experiments.h2_personalisation_eval.students import Classwork, parse
 from experiments.study_import.documents import ReturnedDocument, read_document
 from experiments.study_import.transcripts import (
     LEARNER_SCRIPT,

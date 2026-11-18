@@ -26,9 +26,9 @@ from calm.revision_note.request.sources import (
 from calm_dspy.revision_note.generate_section import (  # noqa: E501
     GenerateSection,
 )
+from calm_study.design.conditions.profiles import profile_for
+from calm_study.design.types import ConditionCode, Hypothesis
 
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from scripts.prompt_snapshots.arms import _UncallableLM
 from scripts.prompt_snapshots.cohort_audit import CONTEXT_FIELDS, MANIPULATION_KEYS, frozen_lessons
 from scripts.prompt_snapshots.note_tasks import NoteTask, task_lines

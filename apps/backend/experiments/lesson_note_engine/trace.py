@@ -24,6 +24,7 @@ from pathlib import Path
 
 from calm.lesson_plan.session_plan_view import SessionPlanView
 from calm_dspy.models.lm import build_dspy_lm, custom_endpoint
+from calm_study.run_folders import open_run
 
 from app.db.metadata import target_metadata
 from app.db.session import engine as db_engine
@@ -32,7 +33,6 @@ from experiments.lesson_note_engine.engine_arm import engine_notes
 from experiments.lesson_note_engine.run import _plan
 from experiments.lesson_note_engine.trace_summary import summary
 from experiments.lesson_note_engine.wire import Exchange, recording
-from experiments.run_folders import open_run
 from tests.content_engine_support import PLAN, SESSION_PLAN, seed_lesson
 
 HERE = Path(__file__).parent

@@ -11,8 +11,8 @@ so placement belongs to the renderer, and this is what says the renderer does it
 from __future__ import annotations
 
 import pytest
+from calm_study.worksheets.html.renderer import render_h1_worksheet_html
 
-from app.domains.evaluation.application.worksheet_html.renderer import render_h1_worksheet_html
 from tests.worksheet_pdf_support import worksheet_text
 
 DETAIL = {
@@ -88,7 +88,7 @@ def test_display_math_that_runs_on_from_prose_still_typesets() -> None:
     self-check material a learner has no way to correct (issue #131). The fix is to give
     the block the blank line markdown needs, not to widen a regex over the output.
     """
-    from app.domains.evaluation.application.worksheet_html.renderer import _render_markdown
+    from calm_study.worksheets.html.renderer import _render_markdown
 
     run_on = "A hexagon has 6 equal sides. If each is 4 cm, then\n\\[P = 6 \\times 4 = 24.\\]"
     html = str(_render_markdown(run_on))

@@ -11,15 +11,15 @@ import uuid
 from collections import defaultdict
 
 from calm.json_types import JsonObject, JsonValue
+from calm_study.analysis import statistics as st
+from calm_study.design.enums import Hypothesis
+from calm_study.design.rubrics import H1_RUBRIC
 
-from app.domains.evaluation.application import statistics as st
-from app.domains.evaluation.application.constants import H1_RUBRIC
 from app.domains.evaluation.application.rating_metrics import (
     h2_pack_section_means,
     mean_score,
 )
 from app.domains.evaluation.infrastructure.models import EvaluationRating
-from app.shared.experiment_enums import Hypothesis
 
 
 def _contrast(treatment: list[float], baseline: list[float]) -> JsonObject | None:

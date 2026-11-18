@@ -20,7 +20,7 @@ or reads neither.
 ## 2. Run one candidate, not two
 
 ```bash
-uv run python -m experiments.h1_condition_eval.runner \
+uv run python -m calm_study.h1_condition_eval.runner \
     --label <what-changed> \
     --notes "one sentence: what this change is meant to move"
 ```

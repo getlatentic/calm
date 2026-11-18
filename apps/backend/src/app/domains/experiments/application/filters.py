@@ -31,9 +31,8 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from calm_study.design.types import Hypothesis
 from pydantic import BaseModel, ConfigDict, Field
-
-from app.domains.experiments.domain.types import Hypothesis
 
 
 class ExperimentListFilters(BaseModel):

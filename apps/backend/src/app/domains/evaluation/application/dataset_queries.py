@@ -6,6 +6,8 @@ import uuid
 from collections.abc import Sequence
 from typing import Protocol
 
+from calm_study.design.enums import Hypothesis
+
 from app.domains.evaluation.application.errors import EvaluationApplicationError
 from app.domains.evaluation.application.export_schemas import (
     ExperimentDataset,
@@ -32,7 +34,6 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentConditionRun,
     ExperimentExecution,
 )
-from app.shared.experiment_enums import Hypothesis
 
 
 async def export_experiment_dataset(

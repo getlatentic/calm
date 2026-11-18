@@ -7,14 +7,14 @@ import json
 import shutil
 from pathlib import Path
 
+from calm_study.h1_condition_eval.dataset import EVAL_SET_PATH
+from calm_study.h1_condition_eval.note_editorial import CLEAN_DIR
 from docx import Document
 from openpyxl import Workbook
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.school.models.core import GradeLevel, Subject
 from app.domains.school.models.structure import Course
-from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
-from experiments.h1_condition_eval.note_editorial import CLEAN_DIR
 from experiments.study_import.dataset import LESSON_PLANS, RATINGS
 
 PART_1 = Path("experiments/h1_condition_eval/runs/c0c3-prism-objective/run.json")

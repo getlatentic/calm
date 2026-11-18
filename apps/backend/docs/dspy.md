@@ -72,7 +72,7 @@ Built-in modules in use:
 | `dspy.ChainOfThought` | Most single calls | the modules above, and `lesson_plan/drafting/infrastructure/dspy/modules/` |
 | `dspy.ReActV2` | Section composition through native tool calls | `ComposeSection`, wired in `generation_wiring.py` |
 | `dspy.Predict` | The lesson-plan final writer when `final_writer_mode="predict"` | `lesson_plan/drafting/infrastructure/dspy/modules/generator.py` |
-| `dspy.ReAct` | Harness arms `compose`, `compose-read`, `agentic`, `agentic-file`, `agentic-notebook` | `experiments/h1_condition_eval/generator_arms.py` |
+| `dspy.ReAct` | Harness arms `compose`, `compose-read`, `agentic`, `agentic-file`, `agentic-notebook` | `calm_study.h1_condition_eval.generator_arms` |
 | `dspy.RLM`, `dspy.BestOfN` | Strategy bake-off only | `experiments/strategy_bakeoff/` |
 
 ## LM, adapter and callbacks

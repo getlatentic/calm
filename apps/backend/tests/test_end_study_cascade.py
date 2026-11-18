@@ -11,14 +11,14 @@ from __future__ import annotations
 import uuid
 
 import pytest
+from calm_study.design.types import (
+    ExperimentLifecycleStatus,
+    InvestigationStatus,
+)
 from sqlalchemy import text
 
 from app.domains.experiments.application.investigation_service import (
     end_investigation,
-)
-from app.domains.experiments.domain.types import (
-    ExperimentLifecycleStatus,
-    InvestigationStatus,
 )
 from app.domains.experiments.infrastructure.models import Experiment, Investigation
 from app.domains.experiments.infrastructure.sqlalchemy_experiment_store import (

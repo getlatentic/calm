@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.config import CONFIG
+from calm_study.design.identity import INSTITUTION_NAME, STUDY_TITLE
 
 from . import reference
 from .forms import key_value_table, objectives_table
@@ -30,9 +30,9 @@ def cover(
     extra: list[str] = (),
 ) -> list[str]:
     lines = [
-        f"**{CONFIG.institution_name.upper()}**",
+        f"**{INSTITUTION_NAME.upper()}**",
         "",
-        CONFIG.study_title,
+        STUDY_TITLE,
         "",
         RULE,
         "",

@@ -12,12 +12,13 @@ from types import SimpleNamespace
 from typing import Any
 from uuid import uuid4
 
-from app.domains.evaluation.application import statistics as st
+from calm_study.analysis import statistics as st
+from calm_study.design.enums import Hypothesis
+
 from app.domains.evaluation.application.dataset_queries import _h2_rows
 from app.domains.evaluation.application.export_schemas import RatingRowBase
 from app.domains.evaluation.application.rating_metrics import h2_pack_section_means
 from app.domains.evaluation.application.reporting_queries import _build_h2_paired
-from app.shared.experiment_enums import Hypothesis
 
 
 def _pack(fit: int, *, section_score: float, misconception: int | None = 3) -> dict[str, object]:

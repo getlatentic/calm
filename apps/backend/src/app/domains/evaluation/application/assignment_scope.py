@@ -24,10 +24,11 @@ import uuid
 from collections.abc import Sequence
 from typing import Protocol
 
+from calm_study.design.enums import Hypothesis
+
 from app.domains.evaluation.application.assignment_commands import HYPOTHESIS_AUDIT
 from app.domains.evaluation.infrastructure.models import EvaluationPacket, RaterAssignment
 from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
-from app.shared.experiment_enums import Hypothesis
 
 
 class AssignmentReader(Protocol):
