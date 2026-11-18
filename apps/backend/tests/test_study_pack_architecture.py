@@ -92,7 +92,6 @@ def test_experiment_study_contains_only_study_behaviour() -> None:
     assert {path.name for path in STUDY_ROOT.iterdir() if path.name != "__pycache__"} == {
         "__init__.py",
         "condition_runs",
-        "conditions",
         "h1",
         "h2",
         "progress.py",
