@@ -13,10 +13,12 @@ This is the bridge from the student-facing exit assessment to ObjectiveLearnerSt
 from __future__ import annotations
 
 from collections import Counter, OrderedDict
+from dataclasses import dataclass, field
 
 from pydantic import BaseModel, Field
 
-from app.domains.assessments.schemas import (
+from calm.json_types import JsonObject
+from calm.learners.answers import (
     ExitAssessmentItemResponse,
     ExitAssessmentObjectiveSurvey,
     ExitAssessmentSessionSurvey,
@@ -98,6 +100,17 @@ class ObjectiveDiagnosticResults(BaseModel):
     session: SessionSurveyResult | None = None
 
 
+@dataclass
+class _ObjectiveTally:
+    """One objective's answers so far: how many were right, and what the wrong ones showed."""
+
+    score: int = 0
+    max_score: int = 0
+    misconceptions: list[str] = field(default_factory=list)
+    whys: dict[str, str] = field(default_factory=dict)
+    evidence: list[AnswerEvidenceResult] = field(default_factory=list)
+
+
 def score_objective_diagnostic(
     item_responses: list[ExitAssessmentItemResponse],
     survey: list[ExitAssessmentObjectiveSurvey] | None = None,
@@ -106,25 +119,22 @@ def score_objective_diagnostic(
     """Aggregate item responses by objective into the diagnostic results shape."""
     survey_by_objective = {entry.lesson_objective_id: entry for entry in (survey or [])}
 
-    aggregates: OrderedDict[str, dict] = OrderedDict()
+    aggregates: OrderedDict[str, _ObjectiveTally] = OrderedDict()
     for response in item_responses:
-        agg = aggregates.setdefault(
-            response.lesson_objective_id,
-            {"score": 0, "max_score": 0, "misconceptions": [], "whys": {}, "evidence": []},
-        )
-        agg["max_score"] += 1
+        agg = aggregates.setdefault(response.lesson_objective_id, _ObjectiveTally())
+        agg.max_score += 1
         if response.is_correct:
-            agg["score"] += 1
+            agg.score += 1
             continue
         if response.misconception_code:
             # A missed item's flagged misconception is the diagnostic signal.
-            agg["misconceptions"].append(response.misconception_code)
+            agg.misconceptions.append(response.misconception_code)
             if response.misconception_why:
-                agg["whys"].setdefault(response.misconception_code, response.misconception_why)
+                agg.whys.setdefault(response.misconception_code, response.misconception_why)
         if response.stem:
             # Option-level evidence: the question + chosen distractor (spec:
             # evidence items are the WRONG answers).
-            agg["evidence"].append(
+            agg.evidence.append(
                 AnswerEvidenceResult(
                     stem=response.stem,
                     options=response.options or {},
@@ -138,24 +148,26 @@ def score_objective_diagnostic(
     for objective_id, agg in aggregates.items():
         survey_entry = survey_by_objective.get(objective_id)
         # Only surface a misconception when the objective is not fully mastered.
-        surfaces_misconception = bool(agg["misconceptions"]) and agg["score"] < agg["max_score"]
+        surfaces_misconception = bool(agg.misconceptions) and agg.score < agg.max_score
         misconception_code = (
-            _modal_misconception(agg["misconceptions"]) if surfaces_misconception else None
+            _modal_misconception(agg.misconceptions) if surfaces_misconception else None
         )
         confidence_score = survey_entry.confidence if survey_entry else None
         difficulty_score = survey_entry.perceived_difficulty if survey_entry else None
         objectives.append(
             ScoredObjectiveDiagnostic(
                 lesson_objective_id=objective_id,
-                score=agg["score"],
-                max_score=agg["max_score"],
+                score=agg.score,
+                max_score=agg.max_score,
                 confidence=_scale_bucket(confidence_score),
                 perceived_difficulty=_scale_bucket(difficulty_score),
                 confidence_score=confidence_score,
                 difficulty_score=difficulty_score,
                 misconception_code=misconception_code,
-                misconception_description=agg["whys"].get(misconception_code),
-                evidence=agg["evidence"],
+                misconception_description=agg.whys.get(misconception_code)
+                if misconception_code
+                else None,
+                evidence=agg.evidence,
             )
         )
 
@@ -169,10 +181,10 @@ def score_objective_diagnostic(
 
 
 def attach_survey_to_results(
-    results: dict,
+    results: JsonObject,
     survey: list[ExitAssessmentObjectiveSurvey],
     session_survey: ExitAssessmentSessionSurvey | None,
-) -> dict:
+) -> JsonObject:
     """Merge a post-class survey into already-graded diagnostic results.
 
     Step 2 of the two-step student flow: answers were graded first (the survey
