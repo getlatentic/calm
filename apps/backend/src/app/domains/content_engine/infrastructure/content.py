@@ -18,8 +18,11 @@ from app.shared.ids import PublicIdPrefix, new_public_id
 
 
 class SqlAlchemyEngineContent:
-    async def get(self, db: AsyncSession, content_id: str) -> StoredContent | None:
-        artefact = await db.scalar(select(Artefact).where(Artefact.artefact_id == content_id))
+    def __init__(self, db: AsyncSession) -> None:
+        self._db = db
+
+    async def get(self, content_id: str) -> StoredContent | None:
+        artefact = await self._db.scalar(select(Artefact).where(Artefact.artefact_id == content_id))
         if artefact is None:
             return None
         recorded = (artefact.artefact_refs or {}).get("specification")
@@ -34,7 +37,6 @@ class SqlAlchemyEngineContent:
 
     async def add(
         self,
-        db: AsyncSession,
         *,
         kind: str,
         plan_version_id: str,
@@ -50,12 +52,12 @@ class SqlAlchemyEngineContent:
             artefact_refs=refs,
             review_status=ArtefactReviewStatus.PENDING,
         )
-        db.add(artefact)
-        await db.flush()
+        self._db.add(artefact)
+        await self._db.flush()
         return artefact.artefact_id
 
-    async def replace(self, db: AsyncSession, content_id: str, manifest: JsonObject) -> None:
-        artefact = await db.scalar(
+    async def replace(self, content_id: str, manifest: JsonObject) -> None:
+        artefact = await self._db.scalar(
             select(Artefact)
             .where(Artefact.artefact_id == content_id)
             .with_for_update()
@@ -68,14 +70,17 @@ class SqlAlchemyEngineContent:
         artefact.manifest = manifest
         artefact.review_status = ArtefactReviewStatus.PENDING
         artefact.version = artefact.version + 1
-        await db.flush()
+        await self._db.flush()
 
 
 class SqlAlchemyPlanContent:
     """Lesson plans read as content: the plan's latest version, for the lesson period it is for."""
 
-    async def get(self, db: AsyncSession, content_id: str) -> StoredContent | None:
-        row = await get_plan_row(db, plan_or_version_id=content_id)
+    def __init__(self, db: AsyncSession) -> None:
+        self._db = db
+
+    async def get(self, content_id: str) -> StoredContent | None:
+        row = await get_plan_row(self._db, plan_or_version_id=content_id)
         if row is None or row[1].lesson_period_id is None:
             return None
         version, plan = row

@@ -92,7 +92,7 @@ async def _server(db: AsyncSession, reviser: _Reviser) -> AsyncIterator[tuple[Cl
 
     desk = CommentDesk(lambda: reviser, same_session)
     server = build_content_mcp(
-        drafting=build_content_drafting,
+        drafting=build_content_drafting(),
         content=build_content_service,
         catalogue=build_content_catalogue,
         sessions=same_session,
@@ -249,7 +249,7 @@ async def test_a_caller_who_has_not_signed_in_is_refused(db: AsyncSession) -> No
 
     desk = CommentDesk(lambda: _Reviser(), same_session)
     server = build_content_mcp(
-        drafting=build_content_drafting,
+        drafting=build_content_drafting(),
         content=build_content_service,
         catalogue=build_content_catalogue,
         sessions=same_session,
@@ -276,7 +276,7 @@ async def test_comments_reach_one_kept_agent_and_each_saves_the_next_version(
     monkeypatch.setattr(
         wiring,
         "build_engine_revision_executor",
-        lambda: EngineRevisionExecutor(engine, SqlAlchemyEngineContent(), catalogue, live),
+        lambda: EngineRevisionExecutor(engine, SqlAlchemyEngineContent, catalogue, live),
     )
 
     @asynccontextmanager
@@ -285,7 +285,7 @@ async def test_comments_reach_one_kept_agent_and_each_saves_the_next_version(
 
     desk = CommentDesk(build_content_service, same_session)
     server = build_content_mcp(
-        drafting=build_content_drafting,
+        drafting=build_content_drafting(),
         content=build_content_service,
         catalogue=build_content_catalogue,
         sessions=same_session,

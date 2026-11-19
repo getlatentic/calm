@@ -59,12 +59,15 @@ async def plan_of(db: AsyncSession, plan_version_id: str) -> SessionPlanView | N
 class SecondReading:
     """Reads the questions of a stored class-test draft with a reader made on first use."""
 
-    def __init__(self, reader: Callable[[], ItemReader], lesson_notes: ApprovedLessonNotes) -> None:
+    def __init__(
+        self, db: AsyncSession, reader: Callable[[], ItemReader], lesson_notes: ApprovedLessonNotes
+    ) -> None:
+        self._db = db
         self._make_reader = reader
         self._reader: ItemReader | None = None
         self._lesson_notes = lesson_notes
 
-    async def faults(self, db: AsyncSession, draft: Draft) -> list[str]:
+    async def faults(self, draft: Draft) -> list[str]:
         """What a second reader finds against the keys of the draft's questions."""
         if draft.plan_version_id is None:
             return []
@@ -75,15 +78,13 @@ class SecondReading:
         ]
         if not readable:
             return []
-        return await self.problems(db, draft.plan_version_id, readable)
+        return await self.problems(draft.plan_version_id, readable)
 
-    async def problems(
-        self, db: AsyncSession, plan_version_id: str, questions: Sequence[Question]
-    ) -> list[str]:
+    async def problems(self, plan_version_id: str, questions: Sequence[Question]) -> list[str]:
         """What each question's second reading says against its key; empty where it agrees."""
         unread = [q for q in questions if q.key(plan_version_id) not in _READ]
         if unread:
-            await self._read(db, plan_version_id, unread)
+            await self._read(plan_version_id, unread)
         found: list[str] = []
         for question in questions:
             read = _READ.get(question.key(plan_version_id))
@@ -95,13 +96,11 @@ class SecondReading:
                 )
         return found
 
-    async def _read(
-        self, db: AsyncSession, plan_version_id: str, questions: Sequence[Question]
-    ) -> None:
-        plan = await plan_of(db, plan_version_id)
+    async def _read(self, plan_version_id: str, questions: Sequence[Question]) -> None:
+        plan = await plan_of(self._db, plan_version_id)
         if plan is None:
             return
-        taught = await self._taught(db, plan_version_id, plan)
+        taught = await self._taught(plan_version_id, plan)
         objectives = {
             o.lesson_objective_id: o.objective_text or "" for o in plan.lesson_plan_objectives
         }
@@ -127,8 +126,8 @@ class SecondReading:
         for question, read in zip(questions, reads, strict=True):
             _READ[question.key(plan_version_id)] = frozenset(read)
 
-    async def _taught(self, db: AsyncSession, plan_version_id: str, plan: SessionPlanView) -> str:
-        note = await self._lesson_notes.text(db, plan_version_id)
+    async def _taught(self, plan_version_id: str, plan: SessionPlanView) -> str:
+        note = await self._lesson_notes.text(self._db, plan_version_id)
         if note:
             return note
         steps: list[JsonValue] = [

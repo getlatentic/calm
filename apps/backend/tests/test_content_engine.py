@@ -354,7 +354,7 @@ async def test_a_draft_belongs_to_whoever_started_it(db) -> None:  # type: ignor
     draft_id = json.loads(started.content[0].text)["draft_id"]  # type: ignore[union-attr]
 
     with pytest.raises(DraftError, match="no draft"):
-        await build_content_drafting().read(db, draft_id=draft_id, by="code|someone-else")
+        await build_content_drafting()(db).read(draft_id=draft_id, by="code|someone-else")
 
 
 async def test_the_viewer_tool_is_bound_to_its_page_and_returns_the_content(db) -> None:  # type: ignore[no-untyped-def]
