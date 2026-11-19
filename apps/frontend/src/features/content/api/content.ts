@@ -8,8 +8,11 @@ const CONTENT = "/content";
 const id = (contentId: string) => `${CONTENT}/${encodeURIComponent(contentId)}`;
 
 /** Every content type with its current spec. */
-export const listContentTypes = (): Promise<ContentTypeInfo[]> =>
-  apiFetch<ContentTypeInfo[]>(`${CONTENT}/types`);
+/** Every type; with a workspace, only those its classes can make. */
+export const listContentTypes = (workspaceId?: string | null): Promise<ContentTypeInfo[]> =>
+  apiFetch<ContentTypeInfo[]>(
+    workspaceId ? `${CONTENT}/types?workspace=${encodeURIComponent(workspaceId)}` : `${CONTENT}/types`,
+  );
 
 /** Make a generator the one new content of the type is made with. */
 export const setDefaultGenerator = (

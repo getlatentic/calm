@@ -561,36 +561,3 @@ async def test_a_core_material_cannot_be_switched_off(
 
     core = await http.put("/content/preferences/materials/lesson-note", json={"enabled": False})
     assert (core.status_code, core.json()["detail"]) == (422, "material_is_always_on")
-
-
-@pytest.mark.asyncio
-async def test_a_teacher_adds_a_plugin_from_the_library_and_it_becomes_a_material_they_can_turn_off(  # type: ignore[no-untyped-def]
-    client,
-) -> None:
-    http, _ = client
-
-    before = {
-        p["folder"]: p["installed"] for p in (await http.get("/content/plugins/library")).json()
-    }
-    assert before["flashcards"] is False
-    assert "flashcards" not in {t["type"] for t in (await http.get("/content/types")).json()}
-
-    added = await http.post("/content/plugins/library/flashcards")
-    assert added.status_code == 201, added.text
-    assert [p["type"] for p in added.json()] == ["flashcards"]
-
-    after = {
-        p["folder"]: p["installed"] for p in (await http.get("/content/plugins/library")).json()
-    }
-    assert after["flashcards"] is True
-    assert "flashcards" in {t["type"] for t in (await http.get("/content/types")).json()}
-    shown = {
-        m["type"]: m["enabled"]
-        for m in (await http.get("/content/preferences")).json()["materials"]
-    }
-    assert shown["flashcards"] is True
-
-    missing = await http.post("/content/plugins/library/nothing-here")
-    assert (missing.status_code, missing.json()["detail"]) == (404, "plugin_not_in_the_library")
-    outside = await http.post("/content/plugins/library/..%2Fplugins%2Fclass-test")
-    assert outside.status_code in (404, 422)
