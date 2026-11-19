@@ -44,7 +44,8 @@ export async function apiFetch<T>(
   options?: RequestInit
 ): Promise<T> {
   const response = await apiRequest(path, options);
-
+  // A 204 has no body to parse: the request did what it asked, and answers nothing.
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 

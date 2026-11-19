@@ -28,6 +28,7 @@ from app.domains.school.models.structure import Class, Course
 from app.domains.school.models.subject_offerings import TermClassSubject
 from app.domains.teaching.models.syllabus import LessonPeriod, SchemeOfWork
 from app.domains.teaching.models.workspace import TeacherWorkspace
+from app.shared.workspace_membership import still_a_member
 
 #: The most lessons one search returns.
 MOST_LESSONS = 25
@@ -64,7 +65,7 @@ async def _lessons_of(db: AsyncSession, teacher_id: object, query: str | None) -
         .join(Class, Class.id == TermClassSubject.class_id)
         .outerjoin(CurriculumSubtopic, CurriculumSubtopic.subtopic_id == LessonPeriod.subtopic_id)
         .outerjoin(plan, plan.c.lesson_period_id == LessonPeriod.id)
-        .where(TeacherWorkspace.teacher_id == teacher_id)
+        .where(TeacherWorkspace.teacher_id == teacher_id, still_a_member())
         .order_by(TermClassSubject.year, TermClassSubject.term, SchemeOfWork.week_number)
     )
     wanted = (query or "").casefold().split()

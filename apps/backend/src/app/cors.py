@@ -63,3 +63,10 @@ def build_cors_origin_regex(raw_origins: str) -> str:
         *(origin_pattern_to_regex(pattern) for pattern in parse_origin_patterns(raw_origins)),
     ]
     return "|".join(f"({alternative})" for alternative in alternatives)
+
+
+def allowed_origin(origin: str | None, raw_origins: str) -> str | None:
+    """``origin`` when it is one the API answers, else None: a link may be built on it."""
+    if not origin:
+        return None
+    return origin if re.fullmatch(build_cors_origin_regex(raw_origins), origin) else None

@@ -28,6 +28,7 @@ sys.path.append(str(Path(__file__).resolve().parents[1]))
 
 from app.db.default_school import ensure_default_school
 from app.db.metadata import target_metadata  # noqa: F401
+from app.domains.school.application.membership_rows import ensure_member_of_offering
 from app.shared.ids import PublicIdPrefix, new_public_id
 from experiments.dataset_lock import PROCESSED
 
@@ -825,6 +826,9 @@ async def seed_jss1(db: AsyncSession) -> None:
         if term_class_subject is None:
             continue
 
+        await ensure_member_of_offering(
+            db, term_class_subject_id=term_class_subject.id, user_id=teacher.id
+        )
         workspace = await db.scalar(
             select(TeacherWorkspace).where(
                 TeacherWorkspace.teacher_id == teacher.id,
