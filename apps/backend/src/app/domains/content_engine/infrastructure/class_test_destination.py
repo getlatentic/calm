@@ -38,26 +38,25 @@ def _held(spec: ContentSpecification) -> tuple[str, ...]:
 class ClassTestDestination:
     """The questions are stored as the pipeline stores them, so grading reads them unchanged."""
 
-    def __init__(self, materials: ClassTestMaterialRecords) -> None:
+    def __init__(self, db: AsyncSession, materials: ClassTestMaterialRecords) -> None:
+        self._db = db
         self._materials = materials
 
-    async def preview(self, db: AsyncSession, draft: Draft) -> JsonObject:
+    async def preview(self, draft: Draft) -> JsonObject:
         return {"content_type": draft.type, "sections": draft.sections()}
 
-    async def save(
-        self, db: AsyncSession, draft: Draft, spec: ContentSpecification, generator: JsonObject
-    ) -> str:
+    async def save(self, draft: Draft, spec: ContentSpecification, generator: JsonObject) -> str:
         plan_version_id = draft.plan_version_id
         if plan_version_id is None:
             raise DraftError("a class test is made from a plan version")
         if draft.saved_as is not None:
             raise DraftError("a class test is revised in its chat, not drafted again")
-        row = (await db.execute(SUBTOPIC_SQL, {"version_id": plan_version_id})).first()
+        row = (await self._db.execute(SUBTOPIC_SQL, {"version_id": plan_version_id})).first()
         if row is None or not row[0]:
             raise DraftError("the plan version has no subtopic")
         raw = json.loads(row[1]) if isinstance(row[1], str) else row[1]
         plan = SessionPlanView.model_validate(raw)
-        payloads = await self._payloads(db, draft, plan_version_id, str(row[0]), plan)
+        payloads = await self._payloads(draft, plan_version_id, str(row[0]), plan)
         refs: JsonObject = {
             **specification_ref(spec),
             "origin": "generated",
@@ -67,22 +66,21 @@ class ClassTestDestination:
         }
 
         async def persist() -> str:
-            await db.execute(
+            await self._db.execute(
                 delete(ExitTicketItem).where(ExitTicketItem.plan_version_id == plan_version_id)
             )
-            db.add_all([ExitTicketItem(**payload) for payload in payloads])
+            self._db.add_all([ExitTicketItem(**payload) for payload in payloads])
             record = await self._materials.ensure(
-                db, plan_version_id=plan_version_id, source="generated"
+                self._db, plan_version_id=plan_version_id, source="generated"
             )
             record.artefact_refs = {**(record.artefact_refs or {}), **refs}
-            await db.commit()
+            await self._db.commit()
             return str(record.artefact_id)
 
-        return await run_with_deadlock_retry(db, persist)
+        return await run_with_deadlock_retry(self._db, persist)
 
     async def _payloads(
         self,
-        db: AsyncSession,
         draft: Draft,
         plan_version_id: str,
         subtopic_id: str,

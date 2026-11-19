@@ -410,9 +410,9 @@ async def test_a_draft_begun_before_its_plugin_named_a_saving_tool_is_saved_by_t
     await _installed(db, monkeypatch, _Reader({"A"}))
     catalogue = build_content_catalogue()
     installer = PluginInstaller(catalogue, SqlAlchemyPlugins())
-    drafting = wiring.build_drafting_service(lambda: server_over(db))
+    drafting = wiring.build_drafting_service(lambda: server_over(db))(db)
     started = await drafting.start(
-        db, type=TEST, lesson=LessonRef(plan_version_id=PLAN), created_by="app"
+        type=TEST, lesson=LessonRef(plan_version_id=PLAN), created_by="app"
     )
     draft_id = started.draft.draft_id
     older_revision = await _install(installer, db, _without_saving(tmp_path / "older"))
@@ -424,9 +424,9 @@ async def test_a_draft_begun_before_its_plugin_named_a_saving_tool_is_saved_by_t
     )
     await _install(installer, db, WRITER)
     part = {"questions": [_question("What is 1/4 + 2/4?"), _question("What is 1/8 + 2/8?")]}
-    await drafting.put(db, draft_id=draft_id, unit_id="lop01", part=part, replace=False, by="app")
+    await drafting.put(draft_id=draft_id, unit_id="lop01", part=part, replace=False, by="app")
 
-    saved = await drafting.submit(db, draft_id=draft_id, by="app")
+    saved = await drafting.submit(draft_id=draft_id, by="app")
 
     stored = select(ExitTicketItem.stem).where(ExitTicketItem.plan_version_id == PLAN)
     assert saved and sorted((await db.scalars(stored)).all()) == [

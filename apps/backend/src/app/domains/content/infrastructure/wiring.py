@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 
 from calm.plugins.content_types import BuiltIn
@@ -120,14 +120,14 @@ def build_content_files() -> ContentFiles:
     )
 
 
-def build_content_drafting() -> DraftingService:
+def build_content_drafting() -> Callable[[AsyncSession], DraftingService]:
     """Drafting whose plugins reach the app's own MCP server through a link to ``/mcp``."""
     return build_drafting_service(build_content_mcp_server)
 
 
 def build_content_mcp_server() -> MCPServer:
     return build_content_mcp(
-        drafting=build_content_drafting,
+        drafting=build_content_drafting(),
         content=build_content_service,
         catalogue=build_content_catalogue,
         sessions=AsyncSessionLocal,
@@ -156,7 +156,7 @@ def build_content_engine() -> Engine:
 def build_engine_learner_generator() -> EngineLearnerGenerator:
     """Writes a learner note with the engine; the writer model opens when it writes."""
     pack = build_engine_learner_pack()
-    return EngineLearnerGenerator(build_content_engine(), pack, LessonLearners(pack))
+    return EngineLearnerGenerator(build_content_engine(), pack, lambda db: LessonLearners(db, pack))
 
 
 #: The conversations kept open between a thread's revision turns, for as long as the app runs.
@@ -169,7 +169,7 @@ def build_engine_revision_executor() -> EngineRevisionExecutor:
     """Revises content the engine built. Its model opens only when it writes."""
     return EngineRevisionExecutor(
         build_content_engine(),
-        SqlAlchemyEngineContent(),
+        SqlAlchemyEngineContent,
         build_content_catalogue(),
         LIVE_CONVERSATIONS,
         CHAT_FEED,
@@ -180,7 +180,7 @@ def build_plan_revision_executor() -> EngineRevisionExecutor:
     """Revises a lesson plan, which the engine drafts. Its model opens only when it writes."""
     return EngineRevisionExecutor(
         build_content_engine(),
-        SqlAlchemyPlanContent(),
+        SqlAlchemyPlanContent,
         build_content_catalogue(),
         LIVE_CONVERSATIONS,
         CHAT_FEED,

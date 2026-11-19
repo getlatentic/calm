@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Callable
 
 from calm.drafts.draft import DraftError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,16 +12,21 @@ from app.domains.artefacts.types.post_class_review_pack.application.engine_learn
     EngineLearnerPack,
 )
 from app.domains.content.domain.generators import GeneratorBinding
+from app.domains.content_engine.application.drafting_ports import Learners
 from app.domains.content_engine.infrastructure.chat import HeldTap
 from app.domains.content_engine.infrastructure.engine import Engine, Request
-from app.domains.content_engine.infrastructure.learner_context import LessonLearners
 from app.domains.content_engine.infrastructure.tap import tapping
 
 REVISION_NOTE = "revision-note"
 
 
 class EngineLearnerGenerator:
-    def __init__(self, engine: Engine, packs: EngineLearnerPack, learners: LessonLearners) -> None:
+    def __init__(
+        self,
+        engine: Engine,
+        packs: EngineLearnerPack,
+        learners: Callable[[AsyncSession], Learners],
+    ) -> None:
         self._engine = engine
         self._packs = packs
         self._learners = learners
@@ -39,7 +45,7 @@ class EngineLearnerGenerator:
         note as it stands and no agent runs.
         """
         try:
-            adapted = await self._learners.adapted(db, plan_version_id, student_id)
+            adapted = await self._learners(db).adapted(plan_version_id, student_id)
         except DraftError as error:
             raise LookupError(str(error)) from error
         if not adapted:

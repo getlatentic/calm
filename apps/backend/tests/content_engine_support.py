@@ -156,7 +156,7 @@ def server_over(db: AsyncSession) -> MCPServer:
         yield db
 
     return build_content_mcp(
-        drafting=lambda: build_drafting_service(lambda: server_over(db)),
+        drafting=build_drafting_service(lambda: server_over(db)),
         content=build_content_service,
         catalogue=build_content_catalogue,
         sessions=same_session,

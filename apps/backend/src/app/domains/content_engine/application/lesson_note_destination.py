@@ -44,15 +44,14 @@ def _sections(draft: Draft, schema: PartSchema) -> list[NoteSection]:
 class LessonNoteDestination:
     """The note is stored as every lesson note is, so what reads notes reads this one."""
 
-    def __init__(self, notes: LessonNotes) -> None:
+    def __init__(self, notes: LessonNotes, db: AsyncSession) -> None:
         self._notes = notes
+        self._db = db
 
-    async def preview(self, db: AsyncSession, draft: Draft) -> JsonObject:
+    async def preview(self, draft: Draft) -> JsonObject:
         return {"content_type": draft.type, "sections": draft.sections()}
 
-    async def save(
-        self, db: AsyncSession, draft: Draft, spec: ContentSpecification, generator: JsonObject
-    ) -> str:
+    async def save(self, draft: Draft, spec: ContentSpecification, generator: JsonObject) -> str:
         if draft.plan_version_id is None or spec.parts is None:
             raise DraftError("a lesson note is made from a plan version")
         if draft.saved_as is not None:
@@ -61,7 +60,7 @@ class LessonNoteDestination:
             plan_version_id=draft.plan_version_id, sections=_sections(draft, spec.parts)
         )
         stored = await self._notes.add(
-            db,
+            self._db,
             note,
             {
                 **specification_ref(spec),
@@ -71,5 +70,5 @@ class LessonNoteDestination:
                 "review": held_checks_record(HELD_CHECKS),
             },
         )
-        await db.commit()
+        await self._db.commit()
         return stored.artefact_id

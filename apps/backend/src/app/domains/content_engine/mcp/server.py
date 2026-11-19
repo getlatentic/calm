@@ -23,10 +23,8 @@ from app.domains.content.application.errors import ContentError
 from app.domains.content.application.records import ContentItem
 from app.domains.content.application.service import ContentService
 from app.domains.content_engine.application.comments import CommentDesk
-from app.domains.content_engine.application.draft_tools import DraftTools
 from app.domains.content_engine.application.draft_view import DraftView
 from app.domains.content_engine.application.drafting import DraftingService, LessonRef
-from app.domains.content_engine.application.save_tools import SaveTools
 from app.domains.content_engine.files import BUILDERS
 from app.domains.content_engine.mcp.caller import Caller, caller, permit, permit_planning
 from app.domains.content_engine.mcp.comment_tools import add_comment_tools
@@ -36,10 +34,10 @@ from app.domains.content_engine.mcp.content_file import (
     download_of,
 )
 from app.domains.content_engine.mcp.discovery_tools import add_discovery_tools
-from app.domains.content_engine.mcp.draft_tools import add_draft_tools
+from app.domains.content_engine.mcp.draft_tools import DraftToolSet, add_draft_tools
 from app.domains.content_engine.mcp.file_tools import add_file_tools
 from app.domains.content_engine.mcp.refusals import Sessions, a_part, refusing
-from app.domains.content_engine.mcp.save_tools import add_save_tools
+from app.domains.content_engine.mcp.save_tools import SaveToolSet, add_save_tools
 from app.domains.content_engine.mcp.skill_resources import add_skill_resources
 from app.domains.content_engine.mcp.viewer import content_viewer
 from app.domains.content_engine.mcp.views import Payload, as_payload, content_json, type_json
@@ -74,14 +72,14 @@ async def _signed_in(db: AsyncSession, ctx: Context) -> Caller:
 
 def build_content_mcp(
     *,
-    drafting: Callable[[], DraftingService],
+    drafting: Callable[[AsyncSession], DraftingService],
     content: Callable[[], ContentService],
     catalogue: Callable[[], ContentCatalogue],
     sessions: Sessions,
     comments: CommentDesk | None = None,
     content_files: ContentFiles | None = None,
-    tools: DraftTools | None = None,
-    saves: SaveTools | None = None,
+    tools: DraftToolSet | None = None,
+    saves: SaveToolSet | None = None,
 ) -> MCPServer:
     """The server, over services built per call so each call opens only what it uses.
 
@@ -144,7 +142,7 @@ def _lesson_of(view: DraftView) -> LessonRef:
 
 def _add_tools(
     server: MCPServer,
-    drafting: Callable[[], DraftingService],
+    drafting: Callable[[AsyncSession], DraftingService],
     content: Callable[[], ContentService],
     sessions: Sessions,
     content_files: ContentFiles | None,
@@ -176,8 +174,7 @@ def _add_tools(
             signed_in = await _signed_in(db, ctx)
             await _permit_lesson(db, signed_in, lesson)
             view = await refusing(
-                drafting().start(
-                    db,
+                drafting(db).start(
                     type=type,
                     lesson=lesson,
                     created_by=signed_in.by,
@@ -196,8 +193,7 @@ def _add_tools(
         async with sessions() as db:
             signed_in = await _signed_in(db, ctx)
             stored = await refusing(
-                drafting().put(
-                    db,
+                drafting(db).put(
                     draft_id=draft_id,
                     unit_id=unit_id,
                     part=part,
@@ -238,7 +234,7 @@ def _add_tools(
         """
         async with sessions() as db:
             signed_in = await _signed_in(db, ctx)
-            view = await refusing(drafting().read(db, draft_id=draft_id, by=signed_in.by))
+            view = await refusing(drafting(db).read(draft_id=draft_id, by=signed_in.by))
             whole = as_payload(view.as_json())
             if fields is None:
                 return whole
@@ -259,7 +255,7 @@ def _add_tools(
         async with sessions() as db:
             signed_in = await _signed_in(db, ctx)
             found = await refusing(
-                drafting().locate(db, draft_id=draft_id, text=text, by=signed_in.by)
+                drafting(db).locate(draft_id=draft_id, text=text, by=signed_in.by)
             )
             return {
                 "count": len(found),
@@ -282,10 +278,10 @@ def _add_tools(
         """
         async with sessions() as db:
             signed_in = await _signed_in(db, ctx)
-            service = drafting()
-            view = await refusing(service.read(db, draft_id=draft_id, by=signed_in.by))
+            service = drafting(db)
+            view = await refusing(service.read(draft_id=draft_id, by=signed_in.by))
             await _permit_lesson(db, signed_in, _lesson_of(view))
-            saved_as = await refusing(service.submit(db, draft_id=draft_id, by=signed_in.by))
+            saved_as = await refusing(service.submit(draft_id=draft_id, by=signed_in.by))
             saved: Payload = {
                 "type": view.draft.type,
                 "saved_as": saved_as,
@@ -300,7 +296,7 @@ def _add_tools(
 def _add_resources(
     server: MCPServer,
     *,
-    drafting: Callable[[], DraftingService],
+    drafting: Callable[[AsyncSession], DraftingService],
     content: Callable[[], ContentService],
     catalogue: Callable[[], ContentCatalogue],
     sessions: Sessions,
@@ -334,7 +330,7 @@ def _add_resources(
             await refusing(
                 permit(db, signed_in, "read", plan_version_id=plan_version_id), ResourceError
             )
-            return as_payload(await refusing(drafting().lesson(db, plan_version_id), ResourceError))
+            return as_payload(await refusing(drafting(db).lesson(plan_version_id), ResourceError))
 
     @server.resource("learner://{draft_id}", mime_type="application/json")
     async def learner(draft_id: str, ctx: Context) -> Payload:
@@ -343,7 +339,7 @@ def _add_resources(
             signed_in = await _signed_in(db, ctx)
             return as_payload(
                 await refusing(
-                    drafting().learner(db, draft_id=draft_id, by=signed_in.by), ResourceError
+                    drafting(db).learner(draft_id=draft_id, by=signed_in.by), ResourceError
                 )
             )
 
@@ -353,9 +349,7 @@ def _add_resources(
         async with sessions() as db:
             signed_in = await _signed_in(db, ctx)
             await refusing(permit_planning(db, signed_in, session_id), ResourceError)
-            return as_payload(
-                await refusing(drafting().lesson_period(db, session_id), ResourceError)
-            )
+            return as_payload(await refusing(drafting(db).lesson_period(session_id), ResourceError))
 
     @server.resource("content://{content_id}", mime_type="application/json")
     async def content_item(content_id: str, ctx: Context) -> Payload:
@@ -398,12 +392,15 @@ async def _read_content(
 
 
 async def _read_draft(
-    drafting: Callable[[], DraftingService], sessions: Sessions, draft_id: str, ctx: Context
+    drafting: Callable[[AsyncSession], DraftingService],
+    sessions: Sessions,
+    draft_id: str,
+    ctx: Context,
 ) -> Payload:
     """A draft as the viewer draws its type, as it would save so far; only its writer sees it."""
     async with sessions() as db:
         signed_in = await _signed_in(db, ctx)
-        preview = await refusing(drafting().preview(db, draft_id=draft_id, by=signed_in.by))
+        preview = await refusing(drafting(db).preview(draft_id=draft_id, by=signed_in.by))
         return {
             "content_id": preview.draft.draft_id,
             "type": preview.draft.type,
