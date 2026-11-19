@@ -13,11 +13,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.content_engine.mcp.discovery_tools import MOST_LESSONS, _lessons_of
 from app.domains.curriculum.models.curriculum import CurriculumSubtopic
-from app.domains.school.models.structure import Class, Course
+from app.domains.school.models.structure import Course
 from app.domains.school.models.subject_offerings import TermClassSubject
 from app.domains.teaching.models.syllabus import LessonPeriod, SchemeOfWork
 from app.domains.teaching.models.workspace import TeacherWorkspace
 from tests.content_engine_support import PLAN, TYPE, part, seed_lesson, server_over
+from tests.membership_support import class_with_teacher
 
 pytestmark = pytest.mark.asyncio
 
@@ -34,7 +35,7 @@ async def _teach(db: AsyncSession, teacher_id: uuid.UUID, topics: list[str]) -> 
                 subject_id=uuid.uuid4(),
                 grade_level_id=uuid.uuid4(),
             ),
-            Class(id=class_id, name="JSS1A", school_id=uuid.uuid4(), grade_level_id=uuid.uuid4()),
+            *class_with_teacher(class_id, teacher_id, "JSS1A"),
             TermClassSubject(
                 id=tcs_id, course_id=course_id, class_id=class_id, term="First Term", year="2026"
             ),

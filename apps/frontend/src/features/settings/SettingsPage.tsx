@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { WorkspacesSection } from "@/features/workspaces/WorkspacesSection";
 import { Button } from "@/shared/components/ui/Button";
 
 import type { Material } from "./api";
@@ -88,6 +89,8 @@ export function SettingsPage() {
         <h1 className="text-2xl font-semibold text-(--ink)">Settings</h1>
         <p className="text-xs text-(--ink-2)">These apply to you alone.</p>
       </header>
+
+      <WorkspacesSection />
 
       {isLoading ? <p className="text-sm text-(--ink-2)">Loading…</p> : null}
       {isError ? (

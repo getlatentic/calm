@@ -14,6 +14,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
 from app.domains.school.application.own_class_provisioning import TemplateClassMissingError
+from app.domains.school.domain.membership import WorkspaceRole
+from app.domains.school.models import SchoolMember
 from app.domains.school.models.core import GradeLevel, Subject
 from app.domains.school.models.structure import Class, Course, School
 from app.domains.school.models.subject_offerings import TermClassSubject
@@ -132,6 +134,10 @@ async def test_a_new_person_becomes_a_teacher_with_a_copy_of_the_jss1_class(
     assert own_class.name == "JSS1"
     assert own_school.name.startswith("Ada Obi's classes")
     assert own_school.code.startswith("T-")
+    members = list(
+        await db.scalars(select(SchoolMember).where(SchoolMember.school_id == own_school.id))
+    )
+    assert [(m.user_id, m.role) for m in members] == [(user.id, WorkspaceRole.OWNER)]
     actor = await actor_for_session(db, signed_in.session_token)
     assert (actor.role, actor.teacher_id) == ("teacher", user.id)
 
