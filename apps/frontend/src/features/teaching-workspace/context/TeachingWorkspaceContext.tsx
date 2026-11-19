@@ -8,7 +8,7 @@ import {
 } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/shared/api/client";
-import { getCredential, TEACHER_AUTH_CHANGED_EVENT } from "@/shared/lib/auth";
+import { getCredential, AUTH_CHANGED_EVENT } from "@/shared/lib/auth";
 import type { TeachingWorkspace } from "@/features/teaching-workspace/types";
 import { readLastWorkspace, rememberWorkspace } from "../lib/lastClass";
 
@@ -44,14 +44,14 @@ export function TeachingWorkspaceProvider({
     syncTeacherCode();
     window.addEventListener("storage", syncTeacherCode);
     window.addEventListener(
-      TEACHER_AUTH_CHANGED_EVENT,
+      AUTH_CHANGED_EVENT,
       syncTeacherCode as EventListener,
     );
 
     return () => {
       window.removeEventListener("storage", syncTeacherCode);
       window.removeEventListener(
-        TEACHER_AUTH_CHANGED_EVENT,
+        AUTH_CHANGED_EVENT,
         syncTeacherCode as EventListener,
       );
     };

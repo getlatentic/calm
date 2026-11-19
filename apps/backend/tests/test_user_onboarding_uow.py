@@ -146,3 +146,37 @@ async def test_student_profile_is_validated_before_user_is_staged() -> None:
         )
 
     assert store.events == ["check_learner"]
+
+
+@pytest.mark.asyncio
+async def test_staff_without_a_code_are_found_by_their_google_email() -> None:
+    store = FakeOnboardingStore()
+    staged: dict[str, object] = {}
+
+    async def stage_user(**values: object) -> OnboardedUser:
+        staged.update(values)
+        return store.user
+
+    store.stage_user = stage_user  # type: ignore[method-assign]
+    command = UserOnboardingCommand(
+        code=None, email=" Ada@Example.org ", full_name="Ada", role="research_manager"
+    )
+
+    await onboard_user(command, store=store, role_grants=FakeRoleGrants(store.events))
+
+    assert staged["auth_id"] == "email|ada@example.org"
+    assert staged["email"] == "Ada@Example.org"
+
+
+@pytest.mark.asyncio
+async def test_a_student_login_still_needs_a_code() -> None:
+    store = FakeOnboardingStore()
+    command = UserOnboardingCommand(
+        code=None, email="s@example.org", full_name="S", role="student", student_id="LRN-1"
+    )
+
+    with pytest.raises(UserOnboardingError) as refused:
+        await onboard_user(command, store=store, role_grants=FakeRoleGrants(store.events))
+
+    assert refused.value.status_code == 422
+    assert store.events == []

@@ -21,7 +21,9 @@ class UserOnboardingError(Exception):
 
 @dataclass(frozen=True)
 class UserOnboardingCommand:
-    code: str
+    #: An access code, for a study account or a plugin; none for a person who signs in with
+    #: Google, whose account is found by its email.
+    code: str | None
     email: str
     full_name: str | None
     role: str
@@ -98,14 +100,17 @@ async def onboard_user(
     role_grants: RoleGrants,
 ) -> OnboardedUser:
     """Persist a login and its role profile, then make its policy grant durable."""
-    code = command.code.strip()
-    auth_id = f"code|{code}"
+    code = (command.code or "").strip()
     email = command.email.strip()
     full_name = (command.full_name or "").strip() or None
+    if command.role == ROLE_STUDENT and not code:
+        raise UserOnboardingError(422, "a student login needs a code; teachers add learners")
+    auth_id = f"code|{code}" if code else f"email|{email.lower()}"
 
     learner = await _validated_learner_target(command, store.onboarding)
     if await store.onboarding.user_exists(auth_id=auth_id, email=email):
-        raise UserOnboardingError(409, f"login code '{code}' is taken")
+        taken = f"login code '{code}'" if code else f"an account for {email}"
+        raise UserOnboardingError(409, f"{taken} is taken")
 
     try:
         user = await store.onboarding.stage_user(
@@ -181,6 +186,6 @@ async def _stage_role_profile(
         await store.stage_learner_login(
             student_id=learner.student_id,
             user_id=user.id,
-            code=command.code.strip(),
+            code=user.auth_id.removeprefix("code|"),
         )
     return None
