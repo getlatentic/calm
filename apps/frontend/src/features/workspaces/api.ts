@@ -55,3 +55,25 @@ export const acceptInvite = (token: string) =>
   apiFetch<{ workspace_id: string }>(`/invites/${encodeURIComponent(token)}/accept`, {
     method: "POST",
   });
+
+/** A library plugin, and whether the workspace has added it. */
+export type WorkspacePlugin = {
+  folder: string;
+  description: string;
+  version: string;
+  /** The materials it adds, by label. */
+  adds: string[];
+  added: boolean;
+};
+
+export type WorkspacePlugins = { plugins: WorkspacePlugin[]; can_change: boolean };
+
+const pluginsOf = (id: string) => `/workspaces/${id}/plugins`;
+
+export const getWorkspacePlugins = (id: string) => apiFetch<WorkspacePlugins>(pluginsOf(id));
+
+export const addWorkspacePlugin = (id: string, folder: string) =>
+  apiFetch<WorkspacePlugins>(`${pluginsOf(id)}/${encodeURIComponent(folder)}`, { method: "PUT" });
+
+export const removeWorkspacePlugin = (id: string, folder: string) =>
+  apiFetch<WorkspacePlugins>(`${pluginsOf(id)}/${encodeURIComponent(folder)}`, { method: "DELETE" });

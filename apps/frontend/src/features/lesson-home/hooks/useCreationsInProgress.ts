@@ -5,7 +5,7 @@ import {
   contentGenerationSubject,
 } from "@/features/content/api/content";
 import {
-  useContentTypes,
+  useClassContentTypes,
   useLessonContent,
 } from "@/features/content/hooks/useContent";
 import { currentContent } from "@/features/content/status";
@@ -33,7 +33,7 @@ export type Creation = {
 export function useCreationsInProgress(
   planVersionId: string | null,
 ): Creation[] {
-  const types = materialsToMake(useContentTypes().data ?? []);
+  const types = materialsToMake(useClassContentTypes().data ?? []);
   const made = useLessonContent(planVersionId).data ?? [];
   const jobs = useQueries({
     queries: types.map((info) => {

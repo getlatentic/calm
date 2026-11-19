@@ -20,6 +20,7 @@ import {
 } from "../api/content";
 import { ContentTypeSlug, Level } from "@calm/react";
 import { ExpertSources } from "@/features/content/types";
+import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 
 const keys = {
   types: ["contentTypes"] as const,
@@ -34,8 +35,18 @@ const keys = {
     ["content", "approvals", contentId] as const,
 };
 
-export function useContentTypes() {
-  return useQuery({ queryKey: keys.types, queryFn: listContentTypes });
+/** The content types; given a class's workspace, only those its classes can make. */
+export function useContentTypes(workspaceId?: string | null) {
+  return useQuery({
+    queryKey: [...keys.types, workspaceId ?? "every"],
+    queryFn: () => listContentTypes(workspaceId),
+  });
+}
+
+/** The content types the open class can make: its workspace's plugins decide the optional ones. */
+export function useClassContentTypes() {
+  const { currentWorkspace } = useTeachingWorkspace();
+  return useContentTypes(currentWorkspace?.school_id);
 }
 
 /** Switching the default changes what the types list says, so it is read again. */

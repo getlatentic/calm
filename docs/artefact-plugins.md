@@ -168,7 +168,9 @@ The lesson plan, lesson note, class test and revision note are built-in types: t
 
 ## Plugin library
 
-The `packages/calm-materials/src/calm_materials/library/` folder holds plugins that the app has but does not install. `flashcards` is one. A deploy does not install them. A teacher adds one from **Settings** (`/teacher/settings`). `GET /content/plugins/library` lists each folder and says if it is installed. `POST /content/plugins/library/{folder}` installs it.
+The `packages/calm-materials/src/calm_materials/library/` folder holds plugins that the app has but does not install. `flashcards` is one. A deploy does not install them.
+
+A library plugin is added per workspace. The owner adds or removes it in **Settings** (`/research/teacher/settings`), in their workspace's panel; a teacher in the workspace sees which plugins it has. The first time any workspace adds a plugin, the app registers what it makes. A class can make a library material only when its workspace has added the plugin: `GET /content/types?workspace={id}` leaves the others out, and `POST /content` refuses them with 409 `material_not_added_to_the_workspace`. Removing a plugin stops new materials; what was made stays. Built-in and shipped materials are in every workspace.
 
 A plugin that leaves `packages/calm-materials/src/calm_materials/plugins/` is listed in `retired_plugins` in the same file. Each deploy runs `remove --if-installed` for it, which stops new drafts of its type and leaves content already made readable.
 
@@ -239,8 +241,9 @@ The API has the same operations. A body carries the plugin folder as `files`, a 
 | `POST /content/plugins` | Installs a plugin. |
 | `PUT /content/plugins/{name}` | Updates it. |
 | `DELETE /content/plugins/{name}` | Removes it. |
-| `GET /content/plugins/library` | Lists the plugins in `packages/calm-materials/src/calm_materials/library/`. |
-| `POST /content/plugins/library/{folder}` | Installs a plugin from the library. |
+| `GET /workspaces/{id}/plugins` | Lists the library plugins, each saying if the workspace added it. Members only. |
+| `PUT /workspaces/{id}/plugins/{folder}` | Adds a library plugin to the workspace. Owner only. |
+| `DELETE /workspaces/{id}/plugins/{folder}` | Removes it from the workspace. Owner only. |
 
 - Install and update need the permission to revise content types.
 - Install refuses a plugin name or a type slug that is in use, and writes nothing then.

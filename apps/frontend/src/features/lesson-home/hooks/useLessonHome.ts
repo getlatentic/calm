@@ -1,7 +1,7 @@
 import { useQueries } from "@tanstack/react-query";
 
 import { findContent } from "@/features/content/api/content";
-import { useContentTypes } from "@/features/content/hooks/useContent";
+import { useClassContentTypes } from "@/features/content/hooks/useContent";
 import { useSchemeOfWork } from "@/features/curriculum/hooks/useSchemeOfWork";
 import { usePendingStudentNotes } from "@/features/experiments/hooks/usePendingStudentNotes";
 import { useStudentNotesMade } from "@/features/experiments/hooks/useStudentNotesMade";
@@ -23,7 +23,7 @@ export function useLessonHome(lessonPeriodId: string) {
   const { currentWorkspace } = useTeachingWorkspace();
   const scheme = useSchemeOfWork(currentWorkspace?.term_class_subject_id);
   const plans = useSessionPlans(lessonPeriodId);
-  const types = useContentTypes();
+  const types = useClassContentTypes();
   const approved = approvedVersionOf(plans.data ?? []);
   const planVersionId = approved?.version_id ?? null;
   // Materials stay with the version they were made from, so every version that was ever approved
