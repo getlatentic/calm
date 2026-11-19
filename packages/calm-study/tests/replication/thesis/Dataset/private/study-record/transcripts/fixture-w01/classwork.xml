@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Invented classwork for the replication test: two learners, no real pupil's work. -->
+<classwork lesson="fixture-w01" assessed-set="step-fx01-04" set-source="evaluation_step">
+  <question n="1" objective="lo-fx01-01">
+    <text>Find the perimeter of a rectangle 10 cm by 6 cm.</text>
+    <answer source="derived">$32$ cm</answer>
+  </question>
+  <question n="2" objective="lo-fx01-01">
+    <text>Find the perimeter of a rectangle 9 cm by 5 cm.</text>
+    <answer source="derived">$28$ cm</answer>
+  </question>
+  <question n="3" objective="lo-fx01-02">
+    <text>Find the perimeter of a square of side 9 m.</text>
+    <answer source="derived">$36$ m</answer>
+  </question>
+  <question n="4" objective="lo-fx01-02">
+    <text>Find the perimeter of a square of side 8 cm.</text>
+    <answer source="derived">$32$ cm</answer>
+  </question>
+  <student id="learner-a" src="learner-a.md" sha256="0000000000000000000000000000000000000000000000000000000000000001" teacher-total="2/4" capture-complete="true">
+    <response n="1" mark="incorrect" uncertain="false">
+      <working>$10 + 6 = 16$ cm</working>
+      <misconception code="adds_one_length_and_breadth" source="researcher">added one length and one breadth instead of going all the way round</misconception>
+    </response>
+    <response n="2" mark="incorrect" uncertain="false">
+      <working>$9 + 5 = 14$ cm</working>
+      <misconception code="adds_one_length_and_breadth" source="researcher">added one length and one breadth instead of going all the way round</misconception>
+    </response>
+    <response n="3" mark="correct" uncertain="false">
+      <working>$4 \times 9 = 36$ m</working>
+    </response>
+    <response n="4" mark="correct" uncertain="false">
+      <working>$4 \times 8 = 32$ cm</working>
+    </response>
+  </student>
+  <student id="learner-b" src="learner-b.md" sha256="0000000000000000000000000000000000000000000000000000000000000002" teacher-total="3/4" capture-complete="true">
+    <response n="1" mark="correct" uncertain="false">
+      <working>$2 \times (10 + 6) = 32$ cm</working>
+    </response>
+    <response n="2" mark="correct" uncertain="false">
+      <working>$2 \times (9 + 5) = 28$ cm</working>
+    </response>
+    <response n="3" mark="incorrect" uncertain="false">
+      <working>$9 \times 9 = 81$ m</working>
+      <misconception code="finds_area_not_perimeter" source="researcher">multiplied side by side, which gives the area</misconception>
+    </response>
+    <response n="4" mark="correct" uncertain="false">
+      <working>$4 \times 8 = 32$ cm</working>
+    </response>
+  </student>
+</classwork>

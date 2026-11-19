@@ -1,0 +1,212 @@
+{
+ "cases": [
+  {
+   "lesson": "fixture-w01",
+   "source_path": "fixture/fixture-w01/session-plan.json",
+   "plan_sha256": "cf9ff61bb86e0e67",
+   "objectives": 2,
+   "core_steps": 2,
+   "note_chars": 1170,
+   "plan": {
+    "plan_id": "fixture-w01-field",
+    "session_id": "fixture-fixture-w01",
+    "subject": "Mathematics",
+    "track": "core",
+    "grade": "JSS1",
+    "term": "Second Term",
+    "week": 1,
+    "topic": "Perimeter",
+    "subtopic": "Perimeter of rectangles and squares",
+    "curriculum_objectives": [
+     {
+      "curriculum_objective_id": "fixture-perimeter-rectangle-po01",
+      "objective_text": "Find the perimeter of a rectangle",
+      "objective_order": 1
+     },
+     {
+      "curriculum_objective_id": "fixture-perimeter-square-po01",
+      "objective_text": "Find the perimeter of a square",
+      "objective_order": 2
+     }
+    ],
+    "lesson_plan_objectives": [
+     {
+      "lesson_objective_id": "lo-fx01-01",
+      "objective_text": "find the perimeter of a rectangle",
+      "objective_order": 1,
+      "curriculum_objective_id": "fixture-perimeter-rectangle-po01",
+      "curriculum_objective_text": "Find the perimeter of a rectangle",
+      "kc_type": "procedure",
+      "kc_focus": "find the perimeter of a rectangle"
+     },
+     {
+      "lesson_objective_id": "lo-fx01-02",
+      "objective_text": "find the perimeter of a square",
+      "objective_order": 2,
+      "curriculum_objective_id": "fixture-perimeter-square-po01",
+      "curriculum_objective_text": "Find the perimeter of a square",
+      "kc_type": "procedure",
+      "kc_focus": "find the perimeter of a square"
+     }
+    ],
+    "steps": [
+     {
+      "step_id": "step-fx01-01",
+      "step_kind": "intro",
+      "title": "Step 0 — intro: what a perimeter is",
+      "content": "Teacher asks the students to walk round the edge of the classroom and recalls that the distance round a shape is its perimeter.",
+      "estimated_minutes": 5,
+      "activities": [],
+      "note": "1. Measuring length in cm and m\n2. Adding lengths",
+      "note_file": "notes/step-fx01-01.md",
+      "blocks": []
+     },
+     {
+      "step_id": "step-fx01-02",
+      "step_kind": "core",
+      "title": "Step 1 — perimeter of a rectangle",
+      "content": "Teacher shows that a rectangle has two lengths and two breadths, works an example on the board, and students solve the activity.",
+      "estimated_minutes": 10,
+      "activities": [
+       {
+        "who": "teacher",
+        "what": "works examples on the board"
+       },
+       {
+        "who": "student",
+        "what": "copy the worked examples into their notes",
+        "sets_work": false
+       },
+       {
+        "who": "student",
+        "what": "solve the activity questions independently",
+        "sets_work": true
+       }
+      ],
+      "note": "#### Example 1. Find the perimeter of a rectangle 7 cm long and 4 cm wide.\n\n**Solution**\n\nPerimeter $= 2 \\times (l + b)$\n\n$= 2 \\times (7 + 4)$\n\n$= 2 \\times 11$\n\n$= 22$ cm\n\n#### Activity. Find the perimeter of each rectangle\n\n1. length 9 cm, breadth 5 cm\n2. length 12 m, breadth 3 m",
+      "note_file": "notes/step-fx01-02.md",
+      "blocks": [
+       {
+        "id": "step-fx01-02:b0",
+        "type": "explanation",
+        "content": "Teacher shows that a rectangle has two lengths and two breadths, works an example on the board, and students solve the activity."
+       },
+       {
+        "id": "step-fx01-02:b1",
+        "type": "worked_example",
+        "problem": "Example 1. Find the perimeter of a rectangle 7 cm long and 4 cm wide.",
+        "steps": [
+         {
+          "label": "Solution",
+          "content": "Perimeter $= 2 \\times (l + b)$\n\n$= 2 \\times (7 + 4)$\n\n$= 2 \\times 11$\n\n$= 22$ cm"
+         }
+        ],
+        "final_answer": "$= 22$ cm"
+       },
+       {
+        "id": "step-fx01-02:b2",
+        "type": "practice",
+        "question": "1. length 9 cm, breadth 5 cm\n2. length 12 m, breadth 3 m",
+        "answer": ""
+       }
+      ],
+      "lesson_objective_id": "lo-fx01-01",
+      "kc_type": "procedure",
+      "instructional_type": "explain_example_practice"
+     },
+     {
+      "step_id": "step-fx01-03",
+      "step_kind": "core",
+      "title": "Step 2 — perimeter of a square",
+      "content": "Teacher shows that a square has four equal sides, works an example on the board, and students solve the activity.",
+      "estimated_minutes": 10,
+      "activities": [
+       {
+        "who": "teacher",
+        "what": "works examples on the board"
+       },
+       {
+        "who": "student",
+        "what": "copy the worked examples into their notes",
+        "sets_work": false
+       },
+       {
+        "who": "student",
+        "what": "solve the activity questions independently",
+        "sets_work": true
+       }
+      ],
+      "note": "#### Example 1. Find the perimeter of a square of side 6 cm.\n\n**Solution**\n\nPerimeter $= 4 \\times s$\n\n$= 4 \\times 6$\n\n$= 24$ cm\n\n#### Activity. Find the perimeter of each square\n\n1. side 8 cm\n2. side 15 m",
+      "note_file": "notes/step-fx01-03.md",
+      "blocks": [
+       {
+        "id": "step-fx01-03:b0",
+        "type": "explanation",
+        "content": "Teacher shows that a square has four equal sides, works an example on the board, and students solve the activity."
+       },
+       {
+        "id": "step-fx01-03:b1",
+        "type": "worked_example",
+        "problem": "Example 1. Find the perimeter of a square of side 6 cm.",
+        "steps": [
+         {
+          "label": "Solution",
+          "content": "Perimeter $= 4 \\times s$\n\n$= 4 \\times 6$\n\n$= 24$ cm"
+         }
+        ],
+        "final_answer": "$= 24$ cm"
+       },
+       {
+        "id": "step-fx01-03:b2",
+        "type": "practice",
+        "question": "1. side 8 cm\n2. side 15 m",
+        "answer": ""
+       }
+      ],
+      "lesson_objective_id": "lo-fx01-02",
+      "kc_type": "procedure",
+      "instructional_type": "explain_example_practice"
+     },
+     {
+      "step_id": "step-fx01-04",
+      "step_kind": "evaluation",
+      "instructional_type": "check",
+      "title": "Evaluation",
+      "content": "1. Find the perimeter of a rectangle 10 cm by 6 cm.\n\n2. Find the perimeter of a square of side 9 m.",
+      "estimated_minutes": 5,
+      "activities": [],
+      "blocks": [
+       {
+        "id": "step-fx01-04:q1",
+        "type": "practice",
+        "question": "Find the perimeter of a rectangle 10 cm by 6 cm.",
+        "answer": "",
+        "lesson_objective_id": "lo-fx01-01"
+       },
+       {
+        "id": "step-fx01-04:q2",
+        "type": "practice",
+        "question": "Find the perimeter of a square of side 9 m.",
+        "answer": "",
+        "lesson_objective_id": "lo-fx01-02"
+       }
+      ]
+     }
+    ],
+    "entry_behaviour": [
+     "Measuring length in cm and m",
+     "Adding lengths"
+    ],
+    "instructional_materials": [
+     "Ruler",
+     "Chart of rectangles and squares"
+    ],
+    "references": [
+     "A JSS1 mathematics textbook"
+    ],
+    "misconceptions": [],
+    "assessments": []
+   }
+  }
+ ]
+}

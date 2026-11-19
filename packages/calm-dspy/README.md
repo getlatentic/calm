@@ -43,4 +43,14 @@ generator = LessonGenerationService(
 plan = await generator.generate(scope, curriculum, textbook_records)
 ```
 
+To run a program with no provider, record its calls once and replay them. `ReplayLM` stands in for the LM it is given, with that LM's model name and capabilities, so the requests are the ones the real LM gets. A request has one answer, so byte-identical requests from concurrent work replay the same way they recorded. A call that failed while recording replays as `RecordedCallError`. A request the cassette has no answer for raises `UnrecordedCallError` and is written to `<cassette>.missed.json`:
+
+```python
+from calm_dspy.models.replay import Cassette, ReplayLM
+
+real = dspy.LM("openai/gpt-4o-mini")
+recorder = ReplayLM(real, Cassette(Path("calls.json"), recording=True))  # calls the model
+replayer = ReplayLM(real, Cassette(Path("calls.json")))  # answers from calls.json
+```
+
 Design: [docs/core-library.md](../../docs/core-library.md).
