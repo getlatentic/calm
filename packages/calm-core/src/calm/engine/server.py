@@ -18,6 +18,7 @@ from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ResourceError, ToolError
 
 from calm.drafts.draft import DraftError
+from calm.engine.drafting.ports import ContentReader
 from calm.engine.drafting.service import DraftingService, LessonRef
 from calm.engine.drafting.view import DraftView
 from calm.json_types import JsonObject
@@ -265,3 +266,24 @@ def _add_lesson_resources(server: MCPServer, desks: Desks) -> None:
             return as_payload(
                 await refusing(desk.drafting.lesson_period(session_id), ResourceError)
             )
+
+
+def add_content_resource(server: MCPServer, content: ContentReader) -> None:
+    """``content://{content_id}``: saved content, as the engine reads it back.
+
+    For a run whose content is kept by the program itself rather than by the app.
+    """
+
+    @server.resource("content://{content_id}", mime_type="application/json")
+    async def content_item(content_id: str) -> Payload:
+        """Saved content: its type and plan version, and the content as it was saved."""
+        stored = await content.get(content_id)
+        if stored is None:
+            raise ResourceError(f"there is no content {content_id!r}")
+        return {
+            "content_id": stored.content_id,
+            "kind": stored.kind,
+            "plan_version_id": stored.plan_version_id,
+            "version": None,
+            "content": stored.manifest,
+        }

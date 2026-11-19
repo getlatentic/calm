@@ -94,6 +94,20 @@ def test_a_call_that_failed_when_recorded_fails_again(tmp_path: Path) -> None:
     assert replayed.missed == 0
 
 
+def test_a_recorded_answer_keeps_the_order_the_model_wrote_its_fields_in(tmp_path: Path) -> None:
+    """A tool's error can quote its arguments, so their order reaches the next request."""
+    path = tmp_path / "calls.json"
+    request = dspy.LMRequest.from_call(model="m", messages=[{"role": "user", "content": "Q?"}])
+    response = dspy.LMResponse.from_text("A", model="m").model_copy(
+        update={"metadata": {"zeta": 1, "alpha": 2}}
+    )
+    Cassette(path, recording=True).keep(request, response)
+
+    replayed = Cassette(path).answer(request)
+
+    assert list(replayed.metadata) == ["zeta", "alpha"]
+
+
 class ToolCaller(RecordingLM):
     @property
     def supports_function_calling(self) -> bool:

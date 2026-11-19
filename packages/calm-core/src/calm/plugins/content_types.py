@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from enum import Enum
+from functools import cache
+from pathlib import Path
 
 from calm.specification.specification import ContentSpecification
 from calm.specification.types import ArtefactScope
@@ -92,3 +95,24 @@ class Level(str, Enum):
     @classmethod
     def of(cls, scope: str) -> Level:
         return Level.CLASS if scope == ArtefactScope.CLASS_LEVEL.value else Level.LEARNER
+
+
+BUILT_IN_TYPES_PATH = Path(__file__).with_name("built_in_types.json")
+
+
+@cache
+def built_in_types() -> tuple[ContentTypeDefinition, ...]:
+    """The framework's own types, positioned in the order their file lists them."""
+    records = json.loads(BUILT_IN_TYPES_PATH.read_text(encoding="utf-8"))["types"]
+    return tuple(
+        ContentTypeDefinition(
+            slug=record["slug"],
+            kind=record["kind"],
+            label=record["label"],
+            audience=Audience(record["audience"]),
+            engine=Engine(record["engine"]),
+            made_from_a_plan_version=bool(record["made_from_a_plan_version"]),
+            position=position,
+        )
+        for position, record in enumerate(records, start=1)
+    )
