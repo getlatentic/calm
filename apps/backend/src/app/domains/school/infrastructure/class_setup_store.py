@@ -8,7 +8,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.domains.school.application.class_setup_ports import Curriculum
+from app.domains.school.application.class_setup_ports import ClassRecord, Curriculum
 from app.domains.school.domain.membership import WorkspaceRole
 from app.domains.school.models import Class, Course, School, SchoolMember, TermClassSubject
 from app.domains.teaching.domain import CANONICAL_SCHOOL_CODE
@@ -70,13 +70,12 @@ class SqlAlchemyClassSetup:
         whole_year = [course for course, covered in by_course.items() if covered == taught]
         if not whole_year:
             return []
-        named = await self._db.execute(
-            select(Course.id, Course.name).where(Course.id.in_(whole_year))
+        courses = await self._db.execute(
+            select(Course.id, Course.name, Course.grade_level_id).where(Course.id.in_(whole_year))
         )
-        names = dict(named.tuples().all())
         ordered = tuple(sorted(taught, key=_term_key))
         return sorted(
-            (Curriculum(course, names.get(course, ""), ordered) for course in whole_year),
+            (Curriculum(course, name, ordered, grade) for course, name, grade in courses.tuples()),
             key=lambda curriculum: curriculum.name,
         )
 
@@ -94,29 +93,41 @@ class SqlAlchemyClassSetup:
         )
         return found is not None
 
+    async def class_in(self, school_id: uuid.UUID, class_id: uuid.UUID) -> ClassRecord | None:
+        classroom = await self._db.scalar(
+            select(Class).where(Class.id == class_id, Class.school_id == school_id)
+        )
+        if classroom is None:
+            return None
+        courses = await self._db.scalars(
+            select(TermClassSubject.course_id).where(TermClassSubject.class_id == class_id)
+        )
+        return ClassRecord(
+            classroom.id, classroom.name, classroom.grade_level_id, frozenset(courses)
+        )
+
     async def add_class(
-        self,
-        *,
-        school_id: uuid.UUID,
-        curriculum: Curriculum,
-        name: str,
-        current_term: str,
-        primary_for: uuid.UUID,
+        self, *, school_id: uuid.UUID, name: str, grade_level_id: uuid.UUID
     ) -> uuid.UUID:
-        course = await self._db.get(Course, curriculum.course_id)
-        if course is None:
-            raise LookupError(f"there is no course {curriculum.course_id}")
-        classroom = Class(name=name, school_id=school_id, grade_level_id=course.grade_level_id)
+        classroom = Class(name=name, school_id=school_id, grade_level_id=grade_level_id)
         self._db.add(classroom)
         await self._db.flush()
-        members = list(
-            await self._db.scalars(
-                select(SchoolMember.user_id).where(SchoolMember.school_id == school_id)
-            )
-        )
+        return classroom.id
+
+    async def add_subject(
+        self,
+        *,
+        class_id: uuid.UUID,
+        curriculum: Curriculum,
+        current_term: str,
+        teacher: uuid.UUID,
+    ) -> uuid.UUID:
+        classroom = await self._db.get(Class, class_id)
+        if classroom is None:
+            raise LookupError(f"there is no class {class_id}")
         await self._db.execute(
             update(TeacherWorkspace)
-            .where(TeacherWorkspace.teacher_id == primary_for)
+            .where(TeacherWorkspace.teacher_id == teacher)
             .values(is_primary=False)
         )
         opened: uuid.UUID | None = None
@@ -126,22 +137,23 @@ class SqlAlchemyClassSetup:
             copied = _copy(template, classroom)
             self._db.add(copied)
             await self._db.flush()
-            for member in members:
-                primary = member == primary_for and template.term == current_term
-                workspace = TeacherWorkspace(
-                    teacher_id=member, term_class_subject_id=copied.id, is_primary=primary
-                )
-                self._db.add(workspace)
-                await self._db.flush()
-                if primary:
-                    opened = workspace.id
-        school = await self._db.get(School, school_id)
-        if school is not None:
-            school.current_term = current_term
-        await self._db.flush()
+            primary = template.term == current_term
+            workspace = TeacherWorkspace(
+                teacher_id=teacher, term_class_subject_id=copied.id, is_primary=primary
+            )
+            self._db.add(workspace)
+            await self._db.flush()
+            if primary:
+                opened = workspace.id
         if opened is None:
             raise LookupError(f"{curriculum.name} has no {current_term} to open")
         return opened
+
+    async def set_current_term(self, school_id: uuid.UUID, term: str) -> None:
+        school = await self._db.get(School, school_id)
+        if school is not None:
+            school.current_term = term
+        await self._db.flush()
 
     async def commit(self) -> None:
         await self._db.commit()

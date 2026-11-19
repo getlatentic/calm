@@ -9,7 +9,11 @@ import {
   removeMember,
   removeWorkspacePlugin,
   revokeInvite,
+  getTeaching,
+  setTeaching,
+  type Assignment,
   type WorkspacePlugins,
+  type WorkspaceTeaching,
 } from "./api";
 
 const MINE = ["workspaces"] as const;
@@ -45,4 +49,21 @@ export function useWorkspacePlugins(id: string) {
     onSuccess: saved,
   });
   return { plugins: query.data, change };
+}
+
+export const teachingKey = (id: string) => ["workspace", id, "teaching"] as const;
+
+/** A workspace's classes and who teaches each subject, with the owner's way to change it. */
+export function useWorkspaceTeaching(id: string) {
+  const queryClient = useQueryClient();
+  const query = useQuery({ queryKey: teachingKey(id), queryFn: () => getTeaching(id), enabled: Boolean(id) });
+  const assign = useMutation({
+    mutationFn: (change: Assignment) => setTeaching(id, change),
+    onSuccess: (answer: WorkspaceTeaching) => {
+      queryClient.setQueryData(teachingKey(id), answer);
+      // What each teacher teaches decides the classes they open.
+      void queryClient.invalidateQueries({ queryKey: ["teaching", "workspaces"] });
+    },
+  });
+  return { teaching: query.data, assign };
 }

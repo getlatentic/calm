@@ -37,7 +37,7 @@ from app.shared.auth import (
     Actor,
     get_actor,
 )
-from app.shared.workspace_membership import still_a_member
+from app.shared.teaching_access import still_teaches
 
 MODEL_PATH = str(Path(__file__).with_name("auth_model.conf"))
 
@@ -154,7 +154,7 @@ async def user_owns_workspace(
         select(TeacherWorkspace.id).where(
             TeacherWorkspace.teacher_id == user_id,
             TeacherWorkspace.id == workspace_id,
-            still_a_member(),
+            still_teaches(),
         )
     )
     return result.scalar_one_or_none() is not None

@@ -11,7 +11,7 @@ from sqlalchemy.orm import joinedload
 from app.domains.school.models.core import AcademicYear, Term
 from app.domains.school.models.subject_offerings import TermClassSubject
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork, TeacherWorkspace
-from app.shared.workspace_membership import still_a_member
+from app.shared.teaching_access import still_teaches
 
 
 @dataclass(frozen=True)
@@ -42,7 +42,7 @@ class TeachingSequenceRepository:
             select(TeacherWorkspace.id).where(
                 TeacherWorkspace.teacher_id == teacher_id,
                 TeacherWorkspace.term_class_subject_id == term_class_subject_id,
-                still_a_member(),
+                still_teaches(),
             )
         )
         return found.first() is not None

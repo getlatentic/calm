@@ -5,6 +5,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 
 import type { InviteSent, WorkspaceSummary } from "./api";
+import { WorkspaceClassList } from "./WorkspaceClassList";
 import { WorkspacePluginList } from "./WorkspacePluginList";
 import { useMyWorkspaces, useWorkspace } from "./useWorkspaces";
 
@@ -116,6 +117,7 @@ function WorkspacePanel({ summary }: { summary: WorkspaceSummary }) {
           ))}
         </ul>
       ) : null}
+      <WorkspaceClassList workspaceId={summary.id} members={workspace?.members ?? []} />
       <WorkspacePluginList workspaceId={summary.id} />
     </article>
   );

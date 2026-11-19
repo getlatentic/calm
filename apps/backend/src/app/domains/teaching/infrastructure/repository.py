@@ -10,7 +10,7 @@ from sqlalchemy.orm import joinedload
 from app.domains.school.models.structure import Class, Course
 from app.domains.school.models.subject_offerings import TermClassSubject
 from app.domains.teaching.models import TeacherWorkspace
-from app.shared.workspace_membership import still_a_member
+from app.shared.teaching_access import still_teaches
 
 
 class TeachingRepository:
@@ -19,7 +19,7 @@ class TeachingRepository:
     ) -> Sequence[TeacherWorkspace]:
         stmt = (
             select(TeacherWorkspace)
-            .where(TeacherWorkspace.teacher_id == teacher_id, still_a_member())
+            .where(TeacherWorkspace.teacher_id == teacher_id, still_teaches())
             .options(
                 joinedload(TeacherWorkspace.term_class_subject)
                 .joinedload(TermClassSubject.course)

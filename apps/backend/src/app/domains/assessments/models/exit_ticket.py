@@ -1,5 +1,7 @@
 """Exit-ticket submission model for learner-state evidence."""
 
+from __future__ import annotations
+
 import uuid
 from datetime import datetime
 

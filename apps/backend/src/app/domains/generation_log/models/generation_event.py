@@ -1,5 +1,7 @@
 """The generation-log table: one row per recorded LLM generation call."""
 
+from __future__ import annotations
+
 import uuid
 from datetime import datetime
 

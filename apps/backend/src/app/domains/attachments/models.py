@@ -5,6 +5,8 @@ opaque handle (its UUID is the public id) so downloads go through an auth-gated
 route, never a guessable filesystem path.
 """
 
+from __future__ import annotations
+
 import uuid
 from datetime import datetime
 
