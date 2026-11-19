@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 
 import { Link } from "@/shared/router";
 
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
 
 import type { OnBehalfRequest } from "../api/onBehalf";
 import type { WorkedQuestion } from "../lib/markedWork";
@@ -79,22 +79,22 @@ export default function OnBehalfEntryPage({
       </header>
 
       {loading ? (
-        <Card padding="lg">
+        <Card size="lg">
           <p className="text-sm text-(--muted)">Loading the class…</p>
         </Card>
       ) : context.isError || !context.data ? (
-        <Card padding="lg">
+        <Card size="lg">
           <p className="text-sm text-(--danger-ink)">Could not load this lesson&apos;s classwork.</p>
         </Card>
       ) : (
         <>
           {savedFor ? (
-            <Card padding="md" className="border border-(--accent)/40 bg-(--accent-soft)/40">
+            <Card className="border border-(--accent)/40 bg-(--accent-soft)/40">
               <p className="text-sm text-(--accent-deep)">Saved {savedFor}&apos;s responses.</p>
             </Card>
           ) : null}
 
-          <Card variant="glass" padding="lg" className="space-y-3">
+          <Card size="lg" className="space-y-3">
             <label className="block space-y-1">
               <span className={labelClass}>Student</span>
               <select
@@ -120,7 +120,7 @@ export default function OnBehalfEntryPage({
           </Card>
 
           {selected ? (
-            <Card variant="glass" padding="lg">
+            <Card size="lg">
               <ResponseEntryForm
                 key={selected.student_id}
                 studentName={selected.full_name}
@@ -138,7 +138,7 @@ export default function OnBehalfEntryPage({
               ) : null}
             </Card>
           ) : available.length === 0 && learners.length > 0 ? (
-            <Card padding="lg">
+            <Card size="lg">
               <p className="text-sm text-(--ink)">All students recorded. </p>
               <Link
                 href={`/research/teacher/experiment-plans/${experimentId}`}

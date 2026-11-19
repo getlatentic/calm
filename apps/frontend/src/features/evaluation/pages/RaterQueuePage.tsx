@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
 
 import { RaterQueueTable } from "../components/RaterQueueTable";
 import { useEvaluationQueue } from "../hooks/useEvaluation";
@@ -35,7 +35,7 @@ export function RaterQueuePage({ hypothesis }: RaterQueuePageProps) {
           Sign in with your rater account to view this queue.
         </p>
       ) : (
-        <Card padding="lg" className="space-y-4">
+        <Card size="lg" className="space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">

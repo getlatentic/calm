@@ -1,4 +1,11 @@
-/** Pick one of many options from a labelled dropdown: on one line, or stacked in a narrow column. */
+import { useId } from "react";
+
+import { cn } from "@/shared/lib/utils";
+
+import { Label } from "./label";
+import { OptionSelect, type Option } from "./option-select";
+
+/** Pick one of many options from a labelled select: on one line, or stacked in a narrow column. */
 export function Picker({
   label,
   options,
@@ -7,31 +14,24 @@ export function Picker({
   stacked = false,
 }: {
   label: string;
-  options: { value: string; label: string }[];
+  options: readonly Option[];
   value: string | undefined;
   onChange: (value: string) => void;
   stacked?: boolean;
 }) {
+  const id = useId();
   return (
-    <label
-      className={
-        stacked ? "flex flex-col gap-1.5 text-sm" : "inline-flex items-center gap-3 text-sm"
-      }
-    >
-      <span className="text-(--muted)">{label}</span>
-      <select
+    <div className={stacked ? "flex flex-col gap-1.5 text-sm" : "inline-flex items-center gap-3 text-sm"}>
+      <Label htmlFor={id} className="font-normal text-ink-2">
+        {label}
+      </Label>
+      <OptionSelect
+        id={id}
+        options={options}
         value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className={`h-9 border border-(--line-2) bg-(--surface) px-3 text-(--ink) outline-none focus:border-(--ink) ${
-          stacked ? "w-full" : "min-w-56"
-        }`}
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
+        onValueChange={onChange}
+        className={cn(stacked ? "w-full" : "w-auto min-w-56")}
+      />
+    </div>
   );
 }

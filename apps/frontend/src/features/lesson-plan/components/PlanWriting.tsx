@@ -1,5 +1,5 @@
 import { Elapsed } from "@/features/content-chat/LiveWork";
-import { Button, buttonClass } from "@/shared/components/ui/Button";
+import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { Link } from "@/shared/router";
 
 import type { PlanOutline } from "../hooks/useDraftingProgress";
@@ -107,7 +107,7 @@ export function PlanFailed({
         <Button onClick={onRetry}>Try again</Button>
         <Link
           href={writePlanPath(lessonPeriodId)}
-          className={buttonClass({ variant: "ghost" })}
+          className={buttonVariants({ variant: "ghost" })}
         >
           Write it by hand instead
         </Link>

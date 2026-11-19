@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
-import { Button } from "@/shared/components/ui/Button";
-import { Card } from "@/shared/components/ui/Card";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
 
 import { ExperimentFocalLearnerOption } from "../lib/experiments";
 
@@ -49,7 +49,7 @@ export function ExperimentFocalLearnerPicker({
   });
 
   return (
-    <Card variant="glass" padding="lg" className="space-y-4">
+    <Card size="lg" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">

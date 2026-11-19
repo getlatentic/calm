@@ -1,6 +1,6 @@
 import { Controller, useForm, useWatch } from "react-hook-form";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 
 import { CompactScoreField } from "./CompactScoreField";
 import { SourceAuditItemDetail, SourceAuditRatingSaveRequest } from "../types";

@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import { useMyWorkspaces } from "@/features/workspaces/useWorkspaces";
 import { errorDetail } from "@/shared/api/errors";
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 import { useRouter } from "@/shared/router";
 
 import { addClass, getCurricula, type Curriculum } from "./api";

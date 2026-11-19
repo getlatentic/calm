@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 
 import { errorDetail } from "@/shared/api/errors";
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 
 import type { InviteSent, WorkspaceSummary } from "./api";
 import { WorkspacePluginList } from "./WorkspacePluginList";

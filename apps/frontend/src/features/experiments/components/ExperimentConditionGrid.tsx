@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
 
 import { ExperimentConditionRun } from "../lib/experiments";
 import { conditionErrorSummary } from "../services/executionError";
@@ -77,7 +77,7 @@ export function ExperimentConditionGrid({
 
   if (uniqueRuns.length === 0) {
     return (
-      <Card padding="lg">
+      <Card size="lg">
         <p className="text-sm text-[color:var(--muted)]">
           No condition runs yet — generate C0–C4 to populate this.
         </p>

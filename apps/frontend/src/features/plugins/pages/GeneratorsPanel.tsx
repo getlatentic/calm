@@ -5,8 +5,8 @@ import {
   useSetDefaultGenerator,
 } from "@/features/content/hooks/useContent";
 import type { ContentTypeInfo, GeneratorInfo } from "@/features/content/types";
-import { Badge } from "@/shared/components/ui/Badge";
-import { Button } from "@/shared/components/ui/Button";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
 
 import { problemsOf } from "../lib/problems";
 

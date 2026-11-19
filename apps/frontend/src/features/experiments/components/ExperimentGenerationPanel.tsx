@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/Button";
-import { Card } from "@/shared/components/ui/Card";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
 
 import {
   ExperimentExecution,
@@ -100,7 +100,7 @@ export function ExperimentGenerationPanel({
     // (personalisation) is researcher-triggered here.
     const teacherOwned = hypothesis === "H1";
     return (
-      <Card padding="lg" className="space-y-3">
+      <Card size="lg" className="space-y-3">
         <Header
           hypothesis={hypothesis}
           state={teacherOwned ? "Awaiting the teacher" : "Not generated yet"}
@@ -122,7 +122,7 @@ export function ExperimentGenerationPanel({
   }
 
   return (
-    <Card padding="lg" className="space-y-3">
+    <Card size="lg" className="space-y-3">
       <Header
         hypothesis={hypothesis}
         state={

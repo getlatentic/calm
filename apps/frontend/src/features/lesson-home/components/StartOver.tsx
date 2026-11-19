@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
-import { buttonClass } from "@/shared/components/ui/Button";
+import { buttonVariants } from "@/shared/components/ui/button";
 
 import { previewStartOver, startOver } from "../api/startOver";
 import { summariseStartOver } from "../lib/startOver";
@@ -78,7 +78,7 @@ export function StartOver({ lessonPeriodId }: { lessonPeriodId: string }) {
             type="button"
             disabled={clear.isPending}
             onClick={() => clear.mutate()}
-            className={buttonClass({ variant: "danger", size: "sm" })}
+            className={buttonVariants({ variant: "destructive", size: "sm" })}
           >
             {clear.isPending ? "Clearing…" : "Clear this lesson"}
           </button>
@@ -86,7 +86,7 @@ export function StartOver({ lessonPeriodId }: { lessonPeriodId: string }) {
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className={buttonClass({ variant: "secondary", size: "sm" })}
+          className={buttonVariants({ variant: "secondary", size: "sm" })}
         >
           Cancel
         </button>

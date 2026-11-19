@@ -8,7 +8,7 @@ import { useStudySources } from "@/features/class-evidence/hooks/useStudyResults
 import { PlanSourcePicker } from "@/features/lesson-plan/components/PlanSourcePicker";
 import { ThisLesson } from "@/features/lesson-plan/components/ThisLesson";
 import type { PlanSource } from "@/features/lesson-plan/api/reusePlan";
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 import { Link, useRouter } from "@/shared/router";
 
 import { useLessonHome } from "../hooks/useLessonHome";

@@ -7,7 +7,7 @@ import {
 } from "@/features/mcp-app/viewMessage";
 
 import { ContentConversation } from "@/features/content-chat/ContentChat";
-import { Button, buttonClass } from "@/shared/components/ui/Button";
+import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { Status, StatusMark } from "@/shared/components/ui/StatusMark";
 import { ReasonAction } from "@/shared/components/workspace/ReasonAction";
 import {
@@ -250,7 +250,7 @@ export function PlanPage({ planId }: { planId: string }) {
             {sessionId ? (
               <Link
                 href={lessonHomeHref(sessionId)}
-                className={buttonClass({ variant: "secondary", size: "sm" })}
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
               >
                 Make the class materials
               </Link>
@@ -282,7 +282,7 @@ export function PlanPage({ planId }: { planId: string }) {
             {sessionId ? (
               <Link
                 href={lessonHomeHref(sessionId)}
-                className={buttonClass({ variant: "secondary", size: "sm" })}
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
               >
                 Open lesson
               </Link>

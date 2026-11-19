@@ -1,6 +1,6 @@
 import { useRouter } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 
 import { useGenerateContent } from "@/features/content/hooks/useContent";
 import { parseGenerateError } from "@/features/lesson-plan/lib/generateError";

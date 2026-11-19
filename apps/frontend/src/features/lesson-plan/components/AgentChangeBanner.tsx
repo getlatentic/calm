@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 
 import type { PlanDiff } from "../lib/planDiff";
 import { PlanDiffView } from "./PlanDiffView";

@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
 import { TabBar } from "@/shared/components/ui/TabBar";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 
@@ -50,17 +50,17 @@ export function TeacherExperimentPlansPage({ view }: { view: (typeof TABS)[numbe
       />
 
       {me.data && !teacherId ? (
-        <Card padding="lg">
+        <Card size="lg">
           <p className="text-sm text-(--muted)">
             Sign in with a teacher code to see your lessons.
           </p>
         </Card>
       ) : isLoading || me.isLoading ? (
-        <Card padding="lg">
+        <Card size="lg">
           <p className="text-sm text-(--muted)">Loading your lessons…</p>
         </Card>
       ) : shown.length === 0 ? (
-        <Card padding="lg">
+        <Card size="lg">
           <h3 className="font-semibold text-(--ink)">
             {view === "all" ? "No lessons yet" : "You're all caught up"}
           </h3>
@@ -78,8 +78,7 @@ export function TeacherExperimentPlansPage({ view }: { view: (typeof TABS)[numbe
               href={`/research/teacher/experiment-plans/${experiment.experiment_id}`}
               className="block"
             >
-              <Card
-                padding="lg"
+              <Card size="lg"
                 className="flex items-center justify-between gap-4 transition hover:border-(--accent)/50"
               >
                 <div className="min-w-0">

@@ -1,4 +1,4 @@
-import { buttonClass } from "@/shared/components/ui/Button";
+import { buttonVariants } from "@/shared/components/ui/button";
 import {
   RightPanel,
   type NeedsItem,
@@ -23,7 +23,7 @@ export function LearnersPanel({
             actions: (
               <Link
                 href="/research/teacher/pack-reviews"
-                className={buttonClass({ variant: "secondary", size: "sm" })}
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
               >
                 Review
               </Link>

@@ -1,7 +1,7 @@
 import { Link } from "@/shared/router";
 import { useMemo } from "react";
 
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
 import { Section } from "@/shared/components/ui/Section";
 
 import { ExperimentConditionGrid } from "../components/ExperimentConditionGrid";
@@ -94,7 +94,7 @@ export function ExperimentHypothesisLabPage({
   if (experimentQuery.isError || !experiment) {
     return (
       <main className="w-full py-8">
-        <Card padding="lg">
+        <Card size="lg">
           <h1 className="text-2xl font-semibold text-[color:var(--ink)]">Experiment not found</h1>
           <p className="mt-2 text-sm text-[color:var(--muted)]">
             We could not load the requested {hypothesis} lab.

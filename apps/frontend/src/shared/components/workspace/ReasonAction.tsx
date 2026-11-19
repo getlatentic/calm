@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 
 const MIN_REASON = 3;
 

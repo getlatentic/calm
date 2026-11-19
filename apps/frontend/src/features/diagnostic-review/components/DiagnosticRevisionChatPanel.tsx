@@ -1,8 +1,8 @@
 import { useState } from "react";
 
 import { RevisionSummary } from "@calm/react";
-import { Badge } from "@/shared/components/ui/Badge";
-import { Button } from "@/shared/components/ui/Button";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
 
 import { DiagnosticRevisionTurn } from "../types";
 

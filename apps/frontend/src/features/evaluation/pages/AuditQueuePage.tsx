@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
 
 import { SourceAuditQueueItem } from "../types";
 import { useAuditQueue } from "../hooks/useEvaluation";
@@ -76,7 +76,7 @@ export function AuditQueuePage() {
           Sign in with your rater account to view this queue.
         </p>
       ) : (
-        <Card padding="lg" className="space-y-4">
+        <Card size="lg" className="space-y-4">
           <p className="text-sm text-[color:var(--muted)]">
             {pending} of {items.length} audit items still need a score.
           </p>

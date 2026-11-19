@@ -7,7 +7,7 @@ import { useLearnerName } from "@/features/learners/hooks/useLearnerName";
 import { LessonPlanComparePanel } from "@/features/pack-review/components/LessonPlanComparePanel";
 import { MissingPackPanel } from "@/features/pack-review/components/MissingPackPanel";
 import { useReviewLessonPlan } from "@/features/pack-review/hooks/useReviewLessonPlan";
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 import { Status } from "@/shared/components/ui/StatusMark";
 import { RightPanel } from "@/shared/components/workspace/RightPanel";
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";

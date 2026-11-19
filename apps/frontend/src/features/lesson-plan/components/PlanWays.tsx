@@ -1,4 +1,4 @@
-import { Button, buttonClass } from "@/shared/components/ui/Button";
+import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { Link } from "@/shared/router";
 
 import { importPlanPath, reusePlanPath, writePlanPath } from "../lib/planPaths";
@@ -31,7 +31,7 @@ export function PlanWays({
   lessonPeriodId: string;
   onGenerate: () => void;
 }) {
-  const quiet = buttonClass({ variant: "secondary" });
+  const quiet = buttonVariants({ variant: "secondary" });
   return (
     <ul className="border border-(--line) bg-(--surface)">
       <Way

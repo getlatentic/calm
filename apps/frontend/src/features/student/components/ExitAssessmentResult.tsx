@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 
 import type { ExitAssessmentObjective } from "@/features/student/api/exitAssessment";
 
@@ -46,7 +46,7 @@ export function ExitAssessmentSubmittedPanel({
       </p>
       <div className="mt-4">
         <Link href="/research/student">
-          <Button variant="primary">Back to my lessons</Button>
+          <Button>Back to my lessons</Button>
         </Link>
       </div>
     </div>

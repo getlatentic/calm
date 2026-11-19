@@ -1,4 +1,4 @@
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
 
 import { SchoolSetupCatalog, SchoolSetupWorkspace } from "../types";
 import { AddTeacherForm } from "./AddTeacherForm";
@@ -28,7 +28,7 @@ export function SchoolWorkspacesTab({
   onCreate,
 }: SchoolWorkspacesTabProps) {
   return (
-    <Card variant="glass" padding="lg" className="space-y-5">
+    <Card size="lg" className="space-y-5">
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
           Classes &amp; teachers

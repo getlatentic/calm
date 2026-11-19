@@ -1,6 +1,6 @@
 import { useSearchParams } from "@/shared/router";
 
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
 
 import { useResearchLearnerDirectory } from "../hooks/useResearchLearnerDirectory";
 
@@ -48,7 +48,7 @@ export function ResearchLearnerDirectoryPage() {
       </header>
 
       {experimentContextQuery.data && (
-        <Card variant="glass" padding="lg" className="space-y-2">
+        <Card size="lg" className="space-y-2">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
             Opened from experiment
           </p>
@@ -61,7 +61,7 @@ export function ResearchLearnerDirectoryPage() {
         </Card>
       )}
 
-      <Card variant="glass" padding="lg" className="space-y-4">
+      <Card size="lg" className="space-y-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
             Filters
@@ -125,7 +125,7 @@ export function ResearchLearnerDirectoryPage() {
         </div>
       </Card>
 
-      <Card padding="lg" className="space-y-4">
+      <Card size="lg" className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">

@@ -5,8 +5,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
-import { Button } from "@/shared/components/ui/Button";
-import { Card } from "@/shared/components/ui/Card";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
 
 import {
   useCreateExperiment,
@@ -185,7 +185,7 @@ export function NewExperimentPage() {
           : null;
         const stepOffset = prefilledInvestigationId ? 1 : 0;
         return (
-      <Card variant="glass" padding="lg" className="space-y-5">
+      <Card size="lg" className="space-y-5">
         <div className={`grid gap-3 ${stepCols}`}>
           {steps.map((step, index) => (
             <div

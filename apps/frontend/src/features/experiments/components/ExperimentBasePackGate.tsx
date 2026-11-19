@@ -1,7 +1,7 @@
 import { Link } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/Button";
-import { Card } from "@/shared/components/ui/Card";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
 
 import { useCreateReviewNote, useFollowExecution } from "../hooks/useExperiments";
 import type { ExperimentSummary } from "../lib/experiments";
@@ -38,7 +38,7 @@ export function ExperimentBasePackGate({ experiment }: { experiment: ExperimentS
   // teacher's explicit create / re-create step.
   if (!readiness.base_pack_ready && (!buildStarted || buildFailed)) {
     return (
-      <Card padding="lg" className="space-y-3 border border-(--warning-ink)/30 bg-(--warning-tint)/30">
+      <Card size="lg" className="space-y-3 border border-(--warning-ink)/30 bg-(--warning-tint)/30">
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--warning-ink)">
           Class revision note · {buildFailed ? "needs another try" : "ready to create"}
         </p>
@@ -67,7 +67,7 @@ export function ExperimentBasePackGate({ experiment }: { experiment: ExperimentS
   // Build running but the note isn't ready yet.
   if (!readiness.base_pack_ready || !readiness.base_pack_artefact_id) {
     return (
-      <Card padding="lg" className="space-y-2 border border-(--line) bg-(--surface)">
+      <Card size="lg" className="space-y-2 border border-(--line) bg-(--surface)">
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--muted)">
           Class revision note · preparing
         </p>
@@ -82,7 +82,7 @@ export function ExperimentBasePackGate({ experiment }: { experiment: ExperimentS
   const reviewHref = `/research/teacher/pack-reviews/${readiness.base_pack_artefact_id}`;
 
   return (
-    <Card padding="lg" className="space-y-3 border border-(--warning-ink)/30 bg-(--warning-tint)/30">
+    <Card size="lg" className="space-y-3 border border-(--warning-ink)/30 bg-(--warning-tint)/30">
       <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--warning-ink)">
         Class revision note · awaiting you
       </p>

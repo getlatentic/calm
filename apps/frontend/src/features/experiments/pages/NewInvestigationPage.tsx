@@ -3,8 +3,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { Button } from "@/shared/components/ui/Button";
-import { Card } from "@/shared/components/ui/Card";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
 
 import { useCreateInvestigation } from "../hooks/useInvestigations";
 
@@ -48,7 +48,7 @@ export default function NewInvestigationPage() {
       </p>
 
       <form onSubmit={submit} className="mt-6 space-y-6">
-        <Card padding="lg" className="space-y-4">
+        <Card size="lg" className="space-y-4">
           <label className="block space-y-1">
             <span className="text-sm font-semibold text-(--ink)">Study name</span>
             <input

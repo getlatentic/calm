@@ -6,7 +6,7 @@ import { useTeachingWorkspace } from "@/features/teaching-workspace/context/Teac
 import { useLessonReviews } from "@/features/teaching-workspace/hooks/useLessonReviews";
 import { useWorkspaceLessons } from "@/features/teaching-workspace/hooks/useWorkspaceLessons";
 import { formatClassLabel } from "@/features/teaching-workspace/lib/labels";
-import { buttonClass } from "@/shared/components/ui/Button";
+import { buttonVariants } from "@/shared/components/ui/button";
 import {
   RightPanel,
   type NeedsItem,
@@ -172,7 +172,7 @@ export function ClassLandingPage() {
             actions: (
               <Link
                 href="/research/teacher/pack-reviews"
-                className={buttonClass({ variant: "secondary", size: "sm" })}
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
               >
                 Review
               </Link>
@@ -237,7 +237,7 @@ export function ClassLandingPage() {
             <button
               type="button"
               onClick={goToThisWeek}
-              className={buttonClass({ variant: "secondary", size: "sm" })}
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
             >
               Go to this week
             </button>
@@ -261,7 +261,7 @@ export function ClassLandingPage() {
             </div>
             <Link
               href={`/research/teacher/lessons/${waitingMost.id}`}
-              className={buttonClass({ variant: "primary", size: "sm" })}
+              className={buttonVariants({ size: "sm" })}
             >
               {waitingMost.action}
             </Link>
@@ -279,7 +279,7 @@ export function ClassLandingPage() {
             </div>
             <Link
               href={`/research/teacher/lessons/${toStart.id}`}
-              className={buttonClass({ variant: "primary", size: "sm" })}
+              className={buttonVariants({ size: "sm" })}
             >
               Start planning
             </Link>

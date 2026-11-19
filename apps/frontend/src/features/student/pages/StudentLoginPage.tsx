@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useStudentAuth } from "../context/StudentContext";
-import { Button } from "@/shared/components/ui/Button";
-import { Card } from "@/shared/components/ui/Card";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
 
 export default function StudentLoginPage() {
   const { login, error, isLoading } = useStudentAuth();

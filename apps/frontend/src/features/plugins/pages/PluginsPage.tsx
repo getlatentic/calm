@@ -1,8 +1,8 @@
 import { useState } from "react";
 
 import { useContentTypes } from "@/features/content/hooks/useContent";
-import { Badge } from "@/shared/components/ui/Badge";
-import { Button } from "@/shared/components/ui/Button";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
 import { TabBar } from "@/shared/components/ui/TabBar";
 
 import {
@@ -51,7 +51,7 @@ export function PluginsPage({ tab }: { tab: (typeof TABS)[number]["tab"] }) {
         </div>
         <FolderPicker
           label="Add a plugin"
-          variant="primary"
+          variant="default"
           busy={install.isPending}
           onFiles={(files) => {
             setProblems([]);
@@ -236,8 +236,7 @@ function PluginRow({
           {confirming ? (
             <>
               <Button
-                size="sm"
-                variant="danger"
+                size="sm" variant="destructive"
                 isLoading={remove.isPending}
                 onClick={() => {
                   onProblems([]);

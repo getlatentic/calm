@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
 import { Part2Review } from "@/features/study-review/Part2Review";
 
 import { useExperiment } from "../hooks/useExperiments";
@@ -32,7 +32,7 @@ export function LearnerPackComparePage({
   }
   if (!execution || !focalCase) {
     return (
-      <Card padding="lg" className="space-y-2">
+      <Card size="lg" className="space-y-2">
         <p className="text-sm text-(--muted)">
           This learner is not a focal learner of this experiment.
         </p>
@@ -70,7 +70,7 @@ export function LearnerPackComparePage({
           states={states}
         />
       ) : (
-        <Card padding="lg">
+        <Card size="lg">
           <p className="text-sm text-(--muted)">
             This learner&apos;s two notes were not both made.
           </p>

@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { LiveWork } from "@/features/content-chat/LiveWork";
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 
 import { failureLine } from "../failure";
 import { useGenerationProgress } from "../hooks/useGenerationProgress";

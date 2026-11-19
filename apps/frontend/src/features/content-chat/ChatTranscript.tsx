@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { McpAppView } from "@/features/mcp-app/McpAppView";
 import { RevisionSummary } from "@calm/react";
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 
 import { StepsCard } from "./StepsCard";
 import { blocksOf, type Block } from "./steps";

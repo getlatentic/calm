@@ -1,7 +1,7 @@
 import { Link } from "@/shared/router";
 import { useEffect, useMemo, useState } from "react";
 
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
 
 import { researcherSetupFieldClass } from "../constants";
 import {
@@ -32,7 +32,7 @@ export function SchoolLearnersTab({ schoolId }: SchoolLearnersTabProps) {
   }, [classes, selectedClassId]);
 
   return (
-    <Card variant="glass" padding="lg" className="space-y-5">
+    <Card size="lg" className="space-y-5">
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
           Learners

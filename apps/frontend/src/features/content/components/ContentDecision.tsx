@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 import type { NeedsItem } from "@/shared/components/workspace/RightPanel";
 import { ReasonAction } from "@/shared/components/workspace/ReasonAction";
 

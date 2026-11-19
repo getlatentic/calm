@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Modal } from "@/shared/components/ui/Modal";
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 import { useSyllabusMutations } from "../hooks/useSyllabusMutations";
 
 interface EditWeekModalProps {
