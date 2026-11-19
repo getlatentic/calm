@@ -15,6 +15,7 @@ from typing import Any
 
 import dspy
 
+from calm_dspy.models.forced_tool_choice import ThinkingOffWhenForcedLM
 from calm_dspy.models.records import for_role, host_of, recorded
 
 # Per-LLM-call wall-clock cap (seconds). litellm's default is 6000s (100 min), so without
@@ -187,6 +188,7 @@ def _declare_native_tools(model: str) -> None:
     entry = {
         "supports_function_calling": True,
         "supports_response_schema": True,
+        "supports_reasoning": known.takes_reasoning_effort,
         "litellm_provider": "openai",
         "mode": "chat",
     }
@@ -236,6 +238,8 @@ def lm_for(model: str, role: str = "generator") -> dspy.LM:
         # `/responses` accepts and enforces both.
         kwargs["additional_drop_params"] = ["response_format"]
     kwargs.update(_SAMPLING_OVERRIDE)
+    if known and known.forced_tool_choice_needs_thinking_off:
+        return ThinkingOffWhenForcedLM(model=model, **kwargs)
     return dspy.LM(model=model, **kwargs)
 
 

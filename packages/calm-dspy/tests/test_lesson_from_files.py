@@ -16,25 +16,23 @@ import dspy
 import pytest
 from calm.cli import main
 from calm.json_types import JsonObject
-from replay_lm import RECORD_HINT, ReplayLM
 
 from calm_dspy.cli import models as command_models
+from calm_dspy.models.replay import Cassette, ReplayLM
 
 LESSON = Path(__file__).parent / "lesson"
 CASSETTE = LESSON / "recorded_calls.json"
 
 
 @pytest.fixture
-def recorded(monkeypatch: pytest.MonkeyPatch) -> ReplayLM:
+def recorded(monkeypatch: pytest.MonkeyPatch) -> Cassette:
     record = os.environ.get("CALM_RECORD")
-    if record:
-        model = ReplayLM(CASSETTE, recording=_live(record))
-    elif CASSETTE.exists():
-        model = ReplayLM(CASSETTE)
-    else:
-        pytest.fail(f"{CASSETTE.name} is missing; {RECORD_HINT}")
+    if not record and not CASSETTE.exists():
+        pytest.fail(f"{CASSETTE.name} is missing; record it as this module's docstring says")
+    cassette = Cassette(CASSETTE, recording=bool(record))
+    model = ReplayLM(_live(record) if record else dspy.LM("recorded"), cassette)
     monkeypatch.setattr(command_models.dspy, "LM", lambda name: model)
-    return model
+    return cassette
 
 
 def _live(record: str) -> dspy.LM:
@@ -54,7 +52,7 @@ def _read(path: Path) -> JsonObject:
 
 
 def test_a_lesson_goes_from_files_to_its_plan_class_materials_and_learner_notes(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, recorded: ReplayLM
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, recorded: Cassette
 ) -> None:
     monkeypatch.chdir(tmp_path)
     plan_file, materials = tmp_path / "plan.json", tmp_path / "materials"
@@ -91,4 +89,5 @@ def test_a_lesson_goes_from_files_to_its_plan_class_materials_and_learner_notes(
     learners = {name: _read(notes / f"{name}.json") for name in ("learner-a", "learner-b")}
     assert all(note["sections"] for note in learners.values())
     assert learners["learner-a"]["bands"] != learners["learner-b"]["bands"]
-    assert recorded.calls > 0
+    assert recorded.size > 0
+    assert recorded.missed == 0
