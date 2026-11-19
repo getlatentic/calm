@@ -20,7 +20,15 @@ from app.db.deps import get_db
 from app.domains.school.application.workspace_ports import InviteEmail
 from app.domains.school.domain.membership import WorkspaceRole
 from app.domains.school.infrastructure import invite_mailer
-from app.domains.school.models import Class, School, SchoolInvite, SchoolMember, TermClassSubject
+from app.domains.school.models import (
+    Class,
+    Course,
+    School,
+    SchoolInvite,
+    SchoolMember,
+    TermClassSubject,
+)
+from app.domains.school.models.core import GradeLevel, Subject
 from app.domains.teaching.models import TeacherWorkspace
 from app.domains.users.models import User
 from app.main import app
@@ -85,8 +93,15 @@ async def world(db: AsyncSession) -> dict[str, object]:
     classroom = Class(name="JSS1", school_id=school.id, grade_level_id=uuid.uuid4())
     db.add(classroom)
     await db.flush()
+    grade = GradeLevel(name=f"JSS1-{uuid.uuid4().hex[:6]}", sequence=1)
+    subject = Subject(name="Mathematics", code=f"M{uuid.uuid4().hex[:6]}", category="Science")
+    db.add_all([grade, subject])
+    await db.flush()
+    course = Course(name="JSS1 Mathematics", subject_id=subject.id, grade_level_id=grade.id)
+    db.add(course)
+    await db.flush()
     offering = TermClassSubject(
-        course_id=uuid.uuid4(), class_id=classroom.id, term="First Term", year="2026"
+        course_id=course.id, class_id=classroom.id, term="First Term", year="2026"
     )
     db.add(offering)
     await db.flush()
@@ -97,7 +112,13 @@ async def world(db: AsyncSession) -> dict[str, object]:
         ]
     )
     await db.commit()
-    return {"owner": owner, "invitee": invitee, "stranger": stranger, "school": school.id}
+    return {
+        "owner": owner,
+        "invitee": invitee,
+        "stranger": stranger,
+        "school": school.id,
+        "teach": f"/workspaces/{school.id}/classes/{classroom.id}/subjects/{course.id}/teachers",
+    }
 
 
 @pytest_asyncio.fixture
@@ -132,7 +153,7 @@ def _token(link: object) -> str:
 
 
 @pytest.mark.asyncio
-async def test_an_invited_teacher_joins_with_every_class_and_sees_the_workspace(
+async def test_an_invited_teacher_joins_teaching_nothing_until_the_owner_assigns_a_subject(
     client: tuple[AsyncClient, list[Actor]], world: dict[str, object], sent: _Sent, db: AsyncSession
 ) -> None:
     http, caller = client
@@ -153,16 +174,28 @@ async def test_an_invited_teacher_joins_with_every_class_and_sees_the_workspace(
     assert accepted.status_code == 200, accepted.text
     mine = (await http.get("/workspaces")).json()
     assert [(w["id"], w["role"]) for w in mine] == [(str(world["school"]), "teacher")]
-    classes = list(
-        await db.scalars(
-            select(TeacherWorkspace.id).where(TeacherWorkspace.teacher_id == invitee.id)
-        )  # type: ignore[attr-defined]
-    )
-    assert len(classes) == 1
-    assert await user_owns_workspace(user_id=invitee.id, workspace_id=classes[0], db=db)  # type: ignore[attr-defined]
+    assert (await http.get("/teaching/workspaces")).json() == [], "no subject until assigned"
     view = (await http.get(f"/workspaces/{world['school']}")).json()
     assert [m["role"] for m in view["members"]] == ["owner", "teacher"]
     assert view["invites"] == [], "a teacher does not see the owner's invitations"
+    refused = await http.put(f"{world['teach']}/{invitee.id}")  # type: ignore[attr-defined]
+    assert refused.status_code == 403, "a teacher does not assign subjects"
+
+    caller[0] = _actor(world["owner"])  # type: ignore[arg-type]
+    assigned = (await http.put(f"{world['teach']}/{invitee.id}")).json()  # type: ignore[attr-defined]
+
+    [subject] = assigned["classes"][0]["subjects"]
+    assert sorted(t["name"] for t in subject["teachers"]) == ["Ada Owner", "Bisi Teacher"]
+    [class_workspace] = list(
+        await db.scalars(
+            select(TeacherWorkspace.id).where(TeacherWorkspace.teacher_id == invitee.id)  # type: ignore[attr-defined]
+        )
+    )
+    assert await user_owns_workspace(user_id=invitee.id, workspace_id=class_workspace, db=db)  # type: ignore[attr-defined]
+    caller[0] = _actor(invitee)  # type: ignore[arg-type]
+    assert [w["id"] for w in (await http.get("/teaching/workspaces")).json()] == [
+        str(class_workspace)
+    ]
 
 
 @pytest.mark.asyncio
@@ -235,12 +268,13 @@ async def test_a_removed_teacher_reaches_none_of_the_workspaces_classes(
     invited = await _invite(http, world["school"], invitee.email)  # type: ignore[attr-defined]
     caller[0] = _actor(invitee)  # type: ignore[arg-type]
     await http.post(f"/invites/{_token(invited['link'])}/accept")
+    caller[0] = _actor(world["owner"])  # type: ignore[arg-type]
+    await http.put(f"{world['teach']}/{invitee.id}")  # type: ignore[attr-defined]
     [class_workspace] = list(
         await db.scalars(
-            select(TeacherWorkspace.id).where(TeacherWorkspace.teacher_id == invitee.id)
-        )  # type: ignore[attr-defined]
+            select(TeacherWorkspace.id).where(TeacherWorkspace.teacher_id == invitee.id)  # type: ignore[attr-defined]
+        )
     )
-    caller[0] = _actor(world["owner"])  # type: ignore[arg-type]
 
     removed = await http.delete(f"/workspaces/{world['school']}/members/{invitee.id}")  # type: ignore[attr-defined]
     owner_stays = await http.delete(f"/workspaces/{world['school']}/members/{world['owner'].id}")  # type: ignore[attr-defined]
@@ -250,6 +284,9 @@ async def test_a_removed_teacher_reaches_none_of_the_workspaces_classes(
     assert not await user_owns_workspace(user_id=invitee.id, workspace_id=class_workspace, db=db)  # type: ignore[attr-defined]
     caller[0] = _actor(invitee)  # type: ignore[arg-type]
     assert (await http.get("/teaching/workspaces")).json() == []
+    kept = await db.get(TeacherWorkspace, class_workspace)
+    await db.refresh(kept)
+    assert kept is not None and kept.assigned is False, "their history stays, unassigned"
 
 
 @pytest.mark.asyncio

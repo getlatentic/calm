@@ -1,5 +1,7 @@
 """The revision conversation: one thread per artefact, append-only turns."""
 
+from __future__ import annotations
+
 import uuid
 from datetime import datetime
 

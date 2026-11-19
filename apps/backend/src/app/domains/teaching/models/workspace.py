@@ -40,6 +40,9 @@ class TeacherWorkspace(Base):
         index=True,
     )
     is_primary: Mapped[bool] = mapped_column(Boolean, default=False)
+    #: The workspace's owner has the teacher on this subject of the class. Unassigned, the row
+    #: stays for the teacher's history and lets them in nowhere.
+    assigned: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
     settings: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")

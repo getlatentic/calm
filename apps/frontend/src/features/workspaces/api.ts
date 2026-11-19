@@ -77,3 +77,27 @@ export const addWorkspacePlugin = (id: string, folder: string) =>
 
 export const removeWorkspacePlugin = (id: string, folder: string) =>
   apiFetch<WorkspacePlugins>(`${pluginsOf(id)}/${encodeURIComponent(folder)}`, { method: "DELETE" });
+
+export type SubjectTeacher = { user_id: string; name: string };
+
+export type ClassSubject = { course_id: string; name: string; teachers: SubjectTeacher[] };
+
+export type WorkspaceClass = {
+  class_id: string;
+  name: string;
+  grade_level_id: string;
+  subjects: ClassSubject[];
+};
+
+/** A workspace's classes and who teaches each subject; its owner assigns the teachers. */
+export type WorkspaceTeaching = { classes: WorkspaceClass[]; can_change: boolean };
+
+export const getTeaching = (id: string) => apiFetch<WorkspaceTeaching>(`/workspaces/${id}/teaching`);
+
+export type Assignment = { classId: string; courseId: string; userId: string; teaches: boolean };
+
+export const setTeaching = (id: string, { classId, courseId, userId, teaches }: Assignment) =>
+  apiFetch<WorkspaceTeaching>(
+    `/workspaces/${id}/classes/${classId}/subjects/${courseId}/teachers/${userId}`,
+    { method: teaches ? "PUT" : "DELETE" },
+  );

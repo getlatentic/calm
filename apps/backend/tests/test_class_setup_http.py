@@ -51,18 +51,22 @@ def _weeks(term: str, count: int) -> list[SchemeOfWork]:
 
 
 async def _template(db: AsyncSession) -> dict[str, uuid.UUID]:
-    """The template school: Mathematics for two terms, Basic Science for only the first."""
-    grade = GradeLevel(name="JSS1", sequence=1)
+    """The template school: JSS1 Mathematics and English and JSS2 Mathematics for two terms,
+    JSS1 Basic Science for only the first."""
+    grade, grade2 = GradeLevel(name="JSS1", sequence=1), GradeLevel(name="JSS2", sequence=2)
     maths = Subject(name="Mathematics", code="MATH", category="Science")
     science = Subject(name="Basic Science", code="BSC", category="Science")
-    db.add_all([grade, maths, science])
+    english_subject = Subject(name="English", code="ENG", category="Language")
+    db.add_all([grade, grade2, maths, science, english_subject])
     await db.flush()
     mathematics = Course(name="JSS1 Mathematics", subject_id=maths.id, grade_level_id=grade.id)
     basic_science = Course(
         name="JSS1 Basic Science", subject_id=science.id, grade_level_id=grade.id
     )
+    english = Course(name="JSS1 English", subject_id=english_subject.id, grade_level_id=grade.id)
+    jss2_maths = Course(name="JSS2 Mathematics", subject_id=maths.id, grade_level_id=grade2.id)
     school = School(name="Research School", code=CANONICAL_SCHOOL_CODE)
-    db.add_all([mathematics, basic_science, school])
+    db.add_all([mathematics, basic_science, english, jss2_maths, school])
     await db.flush()
     classroom = Class(name="JSS1", school_id=school.id, grade_level_id=grade.id)
     db.add(classroom)
@@ -71,12 +75,22 @@ async def _template(db: AsyncSession) -> dict[str, uuid.UUID]:
         (mathematics, "First Term", 2),
         (mathematics, "Second Term", 1),
         (basic_science, "First Term", 1),
+        (english, "First Term", 1),
+        (english, "Second Term", 1),
+        (jss2_maths, "First Term", 1),
+        (jss2_maths, "Second Term", 1),
     ):
         tcs = TermClassSubject(course_id=course.id, class_id=classroom.id, term=term, year="2026")
         tcs.weeks = _weeks(term, weeks)
         db.add(tcs)
     await db.commit()
-    return {"mathematics": mathematics.id, "basic_science": basic_science.id}
+    return {
+        "mathematics": mathematics.id,
+        "basic_science": basic_science.id,
+        "english": english.id,
+        "jss2_maths": jss2_maths.id,
+        "jss1": grade.id,
+    }
 
 
 def _actor(user: User) -> Actor:
@@ -161,17 +175,18 @@ async def test_only_a_curriculum_that_covers_the_whole_year_is_offered(
     offered = await http.get("/curricula")
 
     assert offered.status_code == 200
-    assert offered.json() == [
-        {
-            "course_id": str(world["mathematics"]),
-            "name": "JSS1 Mathematics",
-            "terms": ["First Term", "Second Term"],
-        }
+    assert [(c["name"], c["terms"]) for c in offered.json()] == [
+        ("JSS1 English", ["First Term", "Second Term"]),
+        ("JSS1 Mathematics", ["First Term", "Second Term"]),
+        ("JSS2 Mathematics", ["First Term", "Second Term"]),
     ]
+    assert {c["name"]: c["grade_level_id"] for c in offered.json()}["JSS1 English"] == str(
+        world["jss1"]
+    )
 
 
 @pytest.mark.asyncio
-async def test_the_owner_sets_up_a_class_every_member_teaches_opened_on_the_current_term(
+async def test_the_owner_sets_up_a_class_they_teach_opened_on_the_current_term(
     client: tuple[AsyncClient, list[Actor]], world: dict[str, object], db: AsyncSession
 ) -> None:
     http, caller = client
@@ -198,9 +213,7 @@ async def test_the_owner_sets_up_a_class_every_member_teaches_opened_on_the_curr
     assert school.current_term == "Second Term"
 
     caller[0] = _actor(world["bisi"])  # type: ignore[arg-type]
-    taught = (await http.get("/teaching/workspaces")).json()
-    assert sorted(w["term"] for w in taught) == ["First Term", "Second Term"]
-    assert not any(w["is_primary"] for w in taught), "the class opens for the one who set it up"
+    assert (await http.get("/teaching/workspaces")).json() == [], "a member waits to be assigned"
 
 
 @pytest.mark.asyncio
@@ -249,4 +262,85 @@ async def test_a_class_is_refused_for_a_teacher_a_wrong_curriculum_term_or_name(
         "term not covered": 422,
         "blank name": 422,
         "not the owner": 403,
+    }
+
+
+async def _add_subject(
+    http: AsyncClient, world: dict[str, object], class_id: str, **change: object
+):
+    body = {"course_id": str(world["english"]), "term": "First Term"}
+    return await http.post(
+        f"/workspaces/{world['workspace']}/classes/{class_id}/subjects", json=body | change
+    )
+
+
+async def _class_id(http: AsyncClient, world: dict[str, object]) -> str:
+    teaching = (await http.get(f"/workspaces/{world['workspace']}/teaching")).json()
+    return str(teaching["classes"][0]["class_id"])
+
+
+@pytest.mark.asyncio
+async def test_a_class_takes_another_subject_and_the_owner_assigns_its_teacher(
+    client: tuple[AsyncClient, list[Actor]], world: dict[str, object]
+) -> None:
+    http, caller = client
+    await _set_up(http, world)
+    class_id = await _class_id(http, world)
+
+    added = await _add_subject(http, world, class_id)
+
+    assert added.status_code == 200, added.text
+    teaching = (await http.get(f"/workspaces/{world['workspace']}/teaching")).json()
+    [gold] = teaching["classes"]
+    assert [(s["name"], [t["name"] for t in s["teachers"]]) for s in gold["subjects"]] == [
+        ("JSS1 English", ["Ada Obi"]),
+        ("JSS1 Mathematics", ["Ada Obi"]),
+    ]
+    english = next(s for s in gold["subjects"] if s["name"] == "JSS1 English")
+    bisi = world["bisi"].id  # type: ignore[attr-defined]
+    teacher = (
+        f"/workspaces/{world['workspace']}/classes/{class_id}"
+        f"/subjects/{english['course_id']}/teachers"
+    )
+    await http.put(f"{teacher}/{bisi}")
+    await http.delete(f"{teacher}/{world['ada'].id}")  # type: ignore[attr-defined]
+
+    caller[0] = _actor(world["bisi"])  # type: ignore[arg-type]
+    taught = (await http.get("/teaching/workspaces")).json()
+    assert {(w["class_name"], w["subject_name"]) for w in taught} == {("JSS1 Gold", "English")}
+    caller[0] = _actor(world["ada"])  # type: ignore[arg-type]
+    mine = (await http.get("/teaching/workspaces")).json()
+    assert {w["subject_name"] for w in mine} == {"Mathematics"}, "Ada no longer teaches English"
+
+
+@pytest.mark.asyncio
+async def test_a_subject_is_refused_twice_for_another_grade_or_by_a_teacher(
+    client: tuple[AsyncClient, list[Actor]], world: dict[str, object]
+) -> None:
+    http, caller = client
+    await _set_up(http, world)
+    class_id = await _class_id(http, world)
+
+    refused = {
+        "taught already": await _add_subject(
+            http, world, class_id, course_id=str(world["mathematics"])
+        ),
+        "another grade": await _add_subject(
+            http, world, class_id, course_id=str(world["jss2_maths"])
+        ),
+        "no such class": await _add_subject(http, world, str(uuid.uuid4())),
+    }
+    caller[0] = _actor(world["bisi"])  # type: ignore[arg-type]
+    refused["not the owner"] = await _add_subject(http, world, class_id)
+    refused["teacher assigns"] = await http.put(
+        f"/workspaces/{world['workspace']}/classes/{class_id}/subjects/"
+        f"{world['mathematics']}/teachers/{world['bisi'].id}"  # type: ignore[attr-defined]
+    )
+
+    assert {why: r.status_code for why, r in refused.items()} == {
+        "taught already": 409,
+        "another grade": 422,
+        "no such class": 404,
+        "not the owner": 403,
+        "teacher assigns": 403,
     }

@@ -17,6 +17,17 @@ class Curriculum:
     name: str
     #: The terms its scheme of work covers, in the order they are taught.
     terms: tuple[str, ...]
+    #: The grade it is taught to; a class takes only its own grade's curricula.
+    grade_level_id: uuid.UUID
+
+
+@dataclass(frozen=True)
+class ClassRecord:
+    class_id: uuid.UUID
+    name: str
+    grade_level_id: uuid.UUID
+    #: The curricula the class is taught already.
+    course_ids: frozenset[uuid.UUID]
 
 
 class ClassSetupStore(Protocol):
@@ -28,21 +39,28 @@ class ClassSetupStore(Protocol):
 
     async def has_class(self, school_id: uuid.UUID, name: str) -> bool: ...
 
+    async def class_in(self, school_id: uuid.UUID, class_id: uuid.UUID) -> ClassRecord | None: ...
+
     async def add_class(
+        self, *, school_id: uuid.UUID, name: str, grade_level_id: uuid.UUID
+    ) -> uuid.UUID: ...
+
+    async def add_subject(
         self,
         *,
-        school_id: uuid.UUID,
+        class_id: uuid.UUID,
         curriculum: Curriculum,
-        name: str,
         current_term: str,
-        primary_for: uuid.UUID,
+        teacher: uuid.UUID,
     ) -> uuid.UUID:
-        """The class with the curriculum's scheme of work for each term, taught by every member.
+        """The curriculum's scheme of work for each term, taught by ``teacher`` alone.
 
-        ``primary_for`` opens on the current term, in place of any class they opened before.
+        ``teacher`` opens on the current term, in place of any class they opened before.
         Answers that teacher's class workspace for it.
         """
         ...
+
+    async def set_current_term(self, school_id: uuid.UUID, term: str) -> None: ...
 
     async def commit(self) -> None: ...
 
