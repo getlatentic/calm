@@ -16,7 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
-from app.domains.school.application.own_class_provisioning import provision_own_class
+from app.domains.school.application.personal_workspace import create_personal_workspace
 from app.domains.users.application.session_tokens import hash_token
 from app.domains.users.application.sign_in_accounts import (
     ROLE_TEACHER,
@@ -47,14 +47,14 @@ async def _create_teacher(
         auth_id=_auth_id(identity), email=identity.email, full_name=identity.name
     )
     try:
-        await provision_own_class(
+        await create_personal_workspace(
             db,
             teacher_id=account.user_id,
             teacher_name=identity.name or identity.email.split("@")[0],
         )
         await db.commit()
     except Exception:
-        # Nothing of a half-made account stays: no user without a class to teach.
+        # Nothing of a half-made account stays: no user without a workspace of their own.
         await db.rollback()
         raise
     await grant_role_to_user(user_id=account.user_id, user_role=ROLE_TEACHER)

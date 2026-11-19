@@ -2,6 +2,7 @@ import { Link } from "@/shared/router";
 import { usePathname, useRouter } from "@/shared/router";
 import type { ReactNode } from "react";
 
+import { NeedsAClass } from "@/features/class-setup/NeedsAClass";
 import { TeacherShell } from "@/features/teaching-workspace/components/TeacherShell";
 import { hasPanel } from "@/features/teaching-workspace/lib/pagesWithPanel";
 import { ResearchManagerGate } from "@/shared/components/layouts/ResearchManagerGate";
@@ -126,7 +127,9 @@ export function ResearchShell({ children }: ResearchShellProps) {
         }
       >
         <ResearchManagerGate>
-          <ResearchRoleGuard>{children}</ResearchRoleGuard>
+          <ResearchRoleGuard>
+            <NeedsAClass>{children}</NeedsAClass>
+          </ResearchRoleGuard>
         </ResearchManagerGate>
       </TeacherShell>
     );

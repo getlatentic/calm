@@ -23,6 +23,7 @@ The frontend screens, by role. The code is in `apps/frontend/src/`: `routes/` fo
 
 - `/` is the landing page. A teacher signs in at `/sign-in` with Google, through Graspy's Firebase project, and the API opens a session. The first sign-in makes the person a teacher with a workspace of their own.
 - Study participants, raters and researchers sign in with the access code they were given.
+- `/research/teacher/setup` sets up a class. A teacher with no class goes there first: they pick a curriculum, name the class and pick the term they teach now. The class then opens on its lessons.
 - `/invites/:token` is an invitation into a workspace: the person signs in with the Google account it names, and joins.
 - A signed-in user goes to `/research`. That page shows the home for the user's role.
 - `ResearchRoleGuard` stops a user from opening a page that belongs to another role. The backend enforces the same rules.

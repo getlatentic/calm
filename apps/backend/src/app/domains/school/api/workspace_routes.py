@@ -16,9 +16,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.cors import allowed_origin
 from app.db.deps import get_db
-from app.domains.school.application import workspaces
+from app.domains.school.application import class_setup, workspaces
 from app.domains.school.application.errors import SchoolApplicationError
 from app.domains.school.application.workspace_ports import InviteRecord
+from app.domains.school.infrastructure.class_setup_store import SqlAlchemyClassSetup
 from app.domains.school.infrastructure.invite_mailer import CloudflareInviteMailer
 from app.domains.school.infrastructure.workspace_store import SqlAlchemyWorkspaceStore
 from app.shared.auth import Actor, get_actor
@@ -78,8 +79,30 @@ class InviteAcceptedResponse(BaseModel):
     workspace_id: uuid.UUID
 
 
+class CurriculumResponse(BaseModel):
+    course_id: uuid.UUID
+    name: str
+    terms: list[str]
+
+
+class ClassSetupRequest(StrictRequest):
+    course_id: uuid.UUID
+    name: str = Field(min_length=1, max_length=class_setup.NAME_LIMIT)
+    term: str = Field(min_length=1, max_length=50)
+
+
+class ClassSetupResponse(BaseModel):
+    """The caller's class workspace for the term they teach now, to open the class on."""
+
+    teaching_workspace_id: uuid.UUID
+
+
 def _store(db: AsyncSession = Depends(get_db)) -> SqlAlchemyWorkspaceStore:
     return SqlAlchemyWorkspaceStore(db)
+
+
+def _class_setup(db: AsyncSession = Depends(get_db)) -> SqlAlchemyClassSetup:
+    return SqlAlchemyClassSetup(db)
 
 
 def _person(actor: Actor) -> workspaces.Person:
@@ -227,3 +250,37 @@ async def accept_invite(
     except SchoolApplicationError as error:
         raise _refusal(error) from error
     return InviteAcceptedResponse(workspace_id=joined)
+
+
+@router.get("/curricula", response_model=list[CurriculumResponse])
+async def curricula(
+    actor: Actor = Depends(get_actor), store: SqlAlchemyClassSetup = Depends(_class_setup)
+) -> list[CurriculumResponse]:
+    """The curricula a class can be set up from, each with the terms it covers."""
+    _person(actor)
+    return [
+        CurriculumResponse(course_id=c.course_id, name=c.name, terms=list(c.terms))
+        for c in await store.curricula()
+    ]
+
+
+@router.post("/workspaces/{workspace_id}/classes", response_model=ClassSetupResponse)
+async def add_class(
+    workspace_id: uuid.UUID,
+    payload: ClassSetupRequest,
+    actor: Actor = Depends(get_actor),
+    store: SqlAlchemyClassSetup = Depends(_class_setup),
+) -> ClassSetupResponse:
+    """Set up a class from a curriculum in the caller's workspace, opened on the current term."""
+    try:
+        opened = await class_setup.add_class(
+            store,
+            school_id=workspace_id,
+            caller=_person(actor),
+            course_id=payload.course_id,
+            name=payload.name,
+            current_term=payload.term,
+        )
+    except SchoolApplicationError as error:
+        raise _refusal(error) from error
+    return ClassSetupResponse(teaching_workspace_id=opened)

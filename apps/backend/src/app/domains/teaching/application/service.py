@@ -61,11 +61,7 @@ class TeachingWorkspaceApplicationService:
         # No identity, no workspaces: never a privileged default identity.
         if teacher_id is None:
             return []
-        workspaces = await self.repository.list_workspaces_for_teacher(
-            db,
-            teacher_id,
-            canonical_only=True,
-        )
+        workspaces = await self.repository.list_workspaces_for_teacher(db, teacher_id)
         responses = [
             TeachingWorkspaceResponse(
                 id=workspace.id,
