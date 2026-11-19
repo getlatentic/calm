@@ -102,6 +102,7 @@ ExitTicketItem ─< StudentItemResponse ─> (LearnerProfile, LessonDelivery)
 | Table | Model | Domain | Key columns |
 |---|---|---|---|
 | `student_profiles` | `LearnerProfile` | learners | `student_id`, `code`, `class_id`, `user_id`, `language_level`, `pace_preference`, `time_budget_minutes` |
+| `learner_sign_ins` | `LearnerSignIn` | learners | `user_id`, `username` (the student ID), `password_hash` (salted scrypt), `must_change`, `failed_attempts`, `locked_until` |
 | `exit_ticket_items` | `ExitTicketItem` | curriculum | `plan_version_id`, `lesson_objective_id`, `stem`, `options`, `correct_option`, `option_misconceptions` |
 | `exit_ticket_submissions` | `ExitTicketSubmission` | assessments | `diagnostic_id`, `student_id`, `plan_version_id`, `results`, `entered_by`, `provenance_attachment_id`, `survey_pending` |
 | `student_item_responses` | `StudentItemResponse` | assessments | `item_id`, `student_id`, `lesson_delivery_id`, `choice`, `is_correct`, `score` |

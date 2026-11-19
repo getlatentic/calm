@@ -22,16 +22,16 @@ export default function StudentLoginPage() {
           <div className="mb-4 text-xs font-semibold uppercase tracking-wider text-(--accent)">
             Student Portal
           </div>
-          <h1 className="text-2xl font-bold text-(--ink)">Welcome back</h1>
+          <h1 className="text-2xl font-bold text-(--ink)">Open a learner's portal</h1>
           <p className="text-(--muted) text-sm mt-2">
-            Enter your student code to access your lessons.
+            See the portal as a learner does. Learners sign in at /student.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-2">
             <Label htmlFor="code" className="text-(--ink-2)">
-              Student Code
+              Learner ID
             </Label>
             <Input
               id="code"
@@ -59,9 +59,6 @@ export default function StudentLoginPage() {
           </Button>
         </form>
 
-        <p className="mt-8 text-center text-xs text-(--muted)">
-          Don&apos;t have a code? Ask your teacher.
-        </p>
       </Card>
     </main>
   );

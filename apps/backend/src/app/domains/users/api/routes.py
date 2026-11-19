@@ -54,6 +54,8 @@ class AuthMeResponse(BaseModel):
     # Public scope ids — populated per-role; everyone else gets None.
     rater_id: str | None = None
     student_id: str | None = None
+    #: A learner still on their starting password changes it before anything else.
+    password_change_required: bool = False
 
 
 @router.get("/me", response_model=AuthMeResponse)
@@ -80,6 +82,7 @@ async def get_me(
         is_research_manager=actor.is_research_manager,
         rater_id=rater_id,
         student_id=student_id,
+        password_change_required=actor.password_change_required,
     )
 
 

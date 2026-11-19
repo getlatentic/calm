@@ -10,6 +10,7 @@ import { TeacherExperimentPlansPage } from "@/features/experiments/pages/Teacher
 import { useExperimentSummary } from "@/features/experiments/hooks/useExperiments";
 import { TeacherLessonPrepPage } from "@/features/experiments/pages/TeacherLessonPrepPage";
 import { NewLearnerPage } from "@/features/learners/pages/NewStudentPage";
+import { SignInCardsPage } from "@/features/learners/pages/SignInCardsPage";
 import { LearnerDetailPage } from "@/features/learners/pages/StudentDetailPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { LearnerListPage } from "@/features/learners/pages/StudentListPage";
@@ -201,6 +202,7 @@ export const teacherRoutes: RouteObject[] = [
   { path: "teacher/settings", element: <SettingsPage /> },
   { path: "teacher/learners", element: <LearnerListPage /> },
   { path: "teacher/learners/new", element: <NewLearnerPage /> },
+  { path: "teacher/learners/sign-in-cards", element: <SignInCardsPage /> },
   { path: "teacher/learners/:learnerId", element: <LearnerDetailRoute /> },
   { path: "teacher/lessons", element: <ClassLandingPage /> },
   { path: "teacher/lessons/:lessonPeriodId", element: <LessonHomeRoute /> },

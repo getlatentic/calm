@@ -31,6 +31,7 @@ from app.domains.expert_content.api import textbook_images
 from app.domains.figures.api import routes as figures
 from app.domains.jobs.api import routes as jobs
 from app.domains.learners.api import routes as learners
+from app.domains.learners.api import sign_in_routes as learner_sign_in
 from app.domains.ops.api import routes as ops
 from app.domains.school.api import class_routes, workspace_routes
 from app.domains.school.api import routes as school
@@ -74,6 +75,7 @@ _DOMAIN_ROUTERS: tuple[APIRouter, ...] = (
     published_study.router,
     jobs.router,
     learners.router,
+    learner_sign_in.router,
     ops.router,
     school.router,
     workspace_routes.router,

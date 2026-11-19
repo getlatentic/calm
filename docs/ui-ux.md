@@ -25,6 +25,7 @@ The frontend screens, by role. The code is in `apps/frontend/src/`: `routes/` fo
 ## Sign-in and roles
 
 - `/` is the landing page. A teacher signs in at `/sign-in` with Google, through Graspy's Firebase project, and the API opens a session. The first sign-in makes the person a teacher with a workspace of their own.
+- A learner signs in at `/student` with the student ID and password on the card their teacher gave them. The first sign-in asks for a new password, and nothing else opens until it is set.
 - Study participants, raters and researchers sign in with the access code they were given.
 - `/research/teacher/setup` sets up a class. A teacher with no class goes there first: they pick a curriculum, name the class and pick the term they teach now. The class then opens on its lessons.
 - `/invites/:token` is an invitation into a workspace: the person signs in with the Google account it names, and joins.
@@ -93,6 +94,7 @@ make plan ─▶ approve plan ─▶ class materials (lesson note, slides, revis
 
 | Task | Route |
 |---|---|
+| Sign in with my student ID | `/student` |
 | See my lessons, by subject | `/research/student` |
 | See one lesson's stages: test, survey, revision note | `/research/student/lesson/:planVersionId` |
 | Take the class test, then the survey | `/research/student/exit-assessment` |
