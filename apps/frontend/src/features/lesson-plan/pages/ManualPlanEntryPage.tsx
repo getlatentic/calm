@@ -7,7 +7,9 @@ import { planPath } from "../lib/planPaths";
 import { AttachmentField } from "@/shared/components/ui/AttachmentField";
 import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
+import { Input } from "@/shared/components/ui/input";
 import { RichContentEditor } from "@/shared/components/ui/RichContentEditor";
+import { Textarea } from "@/shared/components/ui/textarea";
 
 import { ImportFromDocument } from "../components/ImportFromDocument";
 import { ManualObjectiveCard } from "../components/ManualObjectiveCard";
@@ -26,8 +28,6 @@ import {
   type ManualPlanDraft,
 } from "../manualDraft";
 
-const fieldClass =
-  "w-full border border-(--line-2) bg-(--surface) px-3 py-2 text-sm text-(--ink) outline-none focus:border-(--accent)";
 const labelClass =
   "text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)";
 
@@ -190,8 +190,7 @@ export default function ManualPlanEntryPage({
 
           <Card size="lg" className="space-y-3">
             <p className={labelClass}>Introduction</p>
-            <input
-              className={fieldClass}
+            <Input
               value={draft.intro.title}
               placeholder="Intro title"
               onChange={(event) =>
@@ -246,9 +245,8 @@ export default function ManualPlanEntryPage({
 
           <Card size="lg" className="space-y-2">
             <span className={labelClass}>Evaluation summary</span>
-            <textarea
+            <Textarea
               rows={2}
-              className={fieldClass}
               value={draft.evaluationSummary}
               onChange={(event) =>
                 patch({ evaluationSummary: event.target.value })

@@ -3,6 +3,8 @@ import { useSchemeOfWork } from "../hooks/useSchemeOfWork";
 import { useCoursePlanStatuses } from "../hooks/useCoursePlanStatuses";
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 
+import { Button } from "@/shared/components/ui/button";
+
 import { lessonPeriodSubtitle } from "../lib/lessonPeriodLabels";
 
 interface SyllabusBrowserProps {
@@ -142,16 +144,18 @@ export const SyllabusBrowser = ({
                         {week.title}
                       </h4>
                       {isEditable && onEditWeek && (
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
                           data-testid="week-edit-btn"
-                          className="edit-btn opacity-0 group-hover/header:opacity-100 p-1 hover:bg-muted/50 rounded transition-opacity"
+                          className="edit-btn size-auto opacity-0 group-hover/header:opacity-100 p-1 rounded transition-opacity"
                           onClick={(e) => {
                             e.stopPropagation();
                             onEditWeek(week.id, week.title || "");
                           }}
                         >
                           <PencilIcon className="w-3.5 h-3.5 text-muted-foreground" />
-                        </button>
+                        </Button>
                       )}
                     </div>
                     {!isExpanded && (
@@ -269,8 +273,10 @@ export const SyllabusBrowser = ({
                         {isEditable && (
                           <div className="absolute right-2 top-2 opacity-0 group-hover/item:opacity-100 flex items-center gap-1 bg-(--surface) backdrop-blur rounded-md border p-0.5 transition-opacity">
                             {onEditDay && (
-                              <button
-                                className="action-btn p-1.5 hover:bg-muted rounded text-muted-foreground hover:text-foreground"
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                className="action-btn size-auto p-1.5 rounded text-muted-foreground hover:text-foreground"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   onEditDay({
@@ -281,11 +287,13 @@ export const SyllabusBrowser = ({
                                 }}
                               >
                                 <PencilIcon className="size-3" />
-                              </button>
+                              </Button>
                             )}
                             {onDeleteDay && (
-                              <button
-                                className="action-btn p-1.5 hover:bg-red-50 rounded text-muted-foreground hover:text-red-600"
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                className="action-btn size-auto p-1.5 hover:bg-red-50 rounded text-muted-foreground hover:text-red-600"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   if (
@@ -298,7 +306,7 @@ export const SyllabusBrowser = ({
                                 }}
                               >
                                 <TrashIcon className="size-3" />
-                              </button>
+                              </Button>
                             )}
                           </div>
                         )}
@@ -308,13 +316,14 @@ export const SyllabusBrowser = ({
 
                   {/* Add Day Button */}
                   {isEditable && onAddDay && (
-                    <button
-                      className="w-full flex items-center justify-center gap-2 p-2 mt-2 text-xs font-medium text-muted-foreground border border-dashed rounded-lg hover:bg-muted/30 hover:text-foreground hover:border-border transition-colors group/add"
+                    <Button
+                      variant="ghost"
+                      className="w-full h-auto gap-2 p-2 mt-2 text-xs font-medium text-muted-foreground border border-dashed border-line-2 rounded-lg hover:bg-muted/30 hover:text-foreground hover:border-border transition-colors group/add"
                       onClick={() => onAddDay(week.id, week.week_number)}
                     >
                       <PlusIcon className="size-3 group-hover/add:text-accent" />
                       Add Session to Week {week.week_number}
-                    </button>
+                    </Button>
                   )}
                 </div>
               )}

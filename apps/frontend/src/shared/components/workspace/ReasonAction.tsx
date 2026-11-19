@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from "react";
 
 import { Button } from "@/shared/components/ui/button";
+import { Label } from "@/shared/components/ui/label";
+import { Textarea } from "@/shared/components/ui/textarea";
 
 const MIN_REASON = 3;
 
@@ -34,18 +36,14 @@ export function ReasonAction({
   }
   return (
     <div className="w-full space-y-2">
-      <label
-        htmlFor="decision-reason"
-        className="text-sm font-semibold text-(--ink)"
-      >
+      <Label htmlFor="decision-reason" className="font-semibold text-(--ink)">
         Why? Your reason is kept with it.
-      </label>
-      <textarea
+      </Label>
+      <Textarea
         id="decision-reason"
         rows={2}
         value={reason}
         onChange={(event) => setReason(event.target.value)}
-        className="w-full border border-(--line) p-2 text-sm outline-none focus:border-(--accent)"
       />
       {note ? <p className="text-xs text-(--ink-2)">{note}</p> : null}
       {error ? <p className="text-xs text-(--danger-ink)">{error}</p> : null}

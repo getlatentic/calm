@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { Choices } from "@/shared/components/ui/Choices";
+import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import { SectionCompare } from "@calm/react";
 import { LearnerStateTable } from "@/features/experiments/components/LearnerStateTable";
 import { StoryLessonPlan } from "@/features/experiments/components/StoryLessonPlan";
@@ -51,11 +51,21 @@ export function GroundingStep({ record, draw }: { record: LessonRecord; draw: nu
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3 text-sm">
-        <Choices
-          options={others.map((condition) => ({ value: condition, label: condition }))}
-          value={left}
-          onChange={setLeft}
-        />
+        <ToggleGroup
+          aria-label="Condition"
+          size="sm"
+          spacing={1}
+          value={[left]}
+          onValueChange={(next) => {
+            if (next[0]) setLeft(next[0]);
+          }}
+        >
+          {others.map((condition) => (
+            <ToggleGroupItem key={condition} value={condition}>
+              {condition}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
         <span className="text-(--muted)">beside C3</span>
       </div>
       <SectionCompare

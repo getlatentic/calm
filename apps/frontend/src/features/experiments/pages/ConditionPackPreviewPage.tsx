@@ -1,7 +1,8 @@
 import { Link, usePathname, useRouter, useSearchParams } from "@/shared/router";
 
-import { Choices } from "@/shared/components/ui/Choices";
+import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
+import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import { Part1Review } from "@/features/study-review/Part1Review";
 import { usePackManifest } from "@/features/study-review/usePackManifest";
 
@@ -141,27 +142,34 @@ export function ConditionPackPreviewPage({
             {code} · class revision note
           </h2>
           {draws.length > 1 ? (
-            <div className="flex items-center gap-2" role="group" aria-label="Draw">
+            <div className="flex items-center gap-2">
               <span className="text-sm text-(--muted)">Draw</span>
-              <Choices
-                options={draws.map((each) => ({
-                  value: String(each.attempt),
-                  label: String(each.attempt),
-                }))}
-                value={String(draw?.attempt)}
-                onChange={(attempt) => router.replace(`${pathname}?draw=${attempt}`)}
-              />
+              <ToggleGroup
+                aria-label="Draw"
+                size="sm"
+                spacing={1}
+                value={[String(draw?.attempt)]}
+                onValueChange={(next) => {
+                  if (next[0]) router.replace(`${pathname}?draw=${next[0]}`);
+                }}
+              >
+                {draws.map((each) => (
+                  <ToggleGroupItem key={each.attempt} value={String(each.attempt)}>
+                    {each.attempt}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
             </div>
           ) : null}
         </div>
-        <button
-          type="button"
+        <Button
+          variant="link"
           disabled={downloadPdf.isPending}
           onClick={() => downloadPdf.mutate(artefactId)}
-          className="text-sm text-(--muted) hover:text-(--ink) disabled:opacity-60"
+          className="h-auto px-0 font-normal text-(--muted) hover:text-(--ink) hover:no-underline"
         >
           {downloadPdf.isPending ? "Exporting…" : "PDF"}
-        </button>
+        </Button>
       </div>
 
       {experiment.plan_version_id ? (

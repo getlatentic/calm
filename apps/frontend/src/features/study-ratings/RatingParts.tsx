@@ -1,4 +1,5 @@
 import { ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 
 import { cellOf, judgementLabel, ratersOf } from "./ratingGrid";
 import {
@@ -170,11 +171,11 @@ export function InstrumentDetails({
   comparative: boolean;
 }) {
   return (
-    <details className="text-sm text-(--ink-2)">
-      <summary className="cursor-pointer text-(--muted) hover:text-(--ink)">
+    <Collapsible className="text-sm text-(--ink-2)">
+      <CollapsibleTrigger className="cursor-pointer text-left text-(--muted) hover:text-(--ink)">
         The criteria as the raters read them
-      </summary>
-      <div className="mt-2 space-y-3">
+      </CollapsibleTrigger>
+      <CollapsibleContent className="mt-2 space-y-3">
         <p className="text-xs text-(--muted)">
           {comparative
             ? `Each criterion was marked once on: ${instrument.comparison.join(" · ")}.`
@@ -206,7 +207,7 @@ export function InstrumentDetails({
             ))}
           </div>
         ))}
-      </div>
-    </details>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }

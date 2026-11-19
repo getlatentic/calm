@@ -5,12 +5,10 @@ import {
   useExperimentWorkspaces,
 } from "@/features/experiments/hooks/useExperiments";
 
-import { buttonVariants } from "@/shared/components/ui/button";
+import { Button } from "@/shared/components/ui/button";
+import { OptionSelect } from "@/shared/components/ui/option-select";
 
 import type { PlanSource } from "../api/reusePlan";
-
-const FIELD =
-  "rounded-md border border-(--line) bg-(--surface) px-2 py-1.5 text-sm text-(--ink)";
 
 /** Read a plan file as a plan's content; anything that is not a JSON object is refused. */
 async function readPlanFile(file: File): Promise<Record<string, unknown>> {
@@ -20,6 +18,9 @@ async function readPlanFile(file: File): Promise<Record<string, unknown>> {
   }
   return parsed as Record<string, unknown>;
 }
+
+/** Stands for "nothing chosen" in a select, whose values cannot be empty. */
+const NONE = "none";
 
 /** A lesson id as a page's address spells it, without hyphens, so the two spellings compare equal. */
 const bare = (id: string | undefined): string => (id ?? "").replaceAll("-", "");
@@ -100,12 +101,12 @@ export function PlanSourcePicker({
           className="grid gap-2 sm:grid-cols-2"
         >
           {MODES.map(({ mode: option, label, hint }) => (
-            <button
+            <Button
               key={option}
-              type="button"
+              variant="ghost"
               aria-pressed={mode === option}
               onClick={() => choose(option)}
-              className={`flex flex-col gap-0.5 border px-3 py-2 text-left ${
+              className={`h-auto flex-col items-start justify-start gap-0.5 rounded-none whitespace-normal border px-3 py-2 text-left font-normal hover:bg-transparent ${
                 mode === option
                   ? "border-(--ink) bg-(--surface)"
                   : "border-(--line-2) text-(--ink-2) hover:border-(--ink-2)"
@@ -115,7 +116,7 @@ export function PlanSourcePicker({
                 {label}
               </span>
               <span className="text-xs text-(--ink-2)">{hint}</span>
-            </button>
+            </Button>
           ))}
         </div>
       ) : null}
@@ -130,35 +131,33 @@ export function PlanSourcePicker({
             </p>
           ) : (
             <div className="flex flex-wrap gap-3">
-              <select
+              <OptionSelect
                 aria-label="Class"
-                className={FIELD}
-                value={workspaceId ?? ""}
-                onChange={(event) => {
-                  setWorkspaceId(event.target.value || null);
+                className="w-auto"
+                value={workspaceId ?? NONE}
+                onValueChange={(value) => {
+                  setWorkspaceId(value === NONE ? null : value);
                   setLessonId("");
                   onChange(null);
                 }}
-              >
-                <option value="">Choose a class</option>
-                {(workspaces.data ?? []).map((workspace) => (
-                  <option
-                    key={workspace.teacher_workspace_id}
-                    value={workspace.teacher_workspace_id}
-                  >
-                    {`${workspace.class_name} · ${workspace.subject_name} · ${workspace.term} ${workspace.academic_year}`}
-                  </option>
-                ))}
-              </select>
-              <select
+                options={[
+                  { value: NONE, label: "Choose a class" },
+                  ...(workspaces.data ?? []).map((workspace) => ({
+                    value: workspace.teacher_workspace_id,
+                    label: `${workspace.class_name} · ${workspace.subject_name} · ${workspace.term} ${workspace.academic_year}`,
+                  })),
+                ]}
+              />
+              <OptionSelect
                 aria-label="Lesson"
-                className={FIELD}
+                className="w-auto"
                 disabled={workspaceId === null}
-                value={lessonId}
-                onChange={(event) => {
-                  setLessonId(event.target.value);
+                value={lessonId || NONE}
+                onValueChange={(value) => {
+                  const chosen = value === NONE ? "" : value;
+                  setLessonId(chosen);
                   const version = withPlans.find(
-                    (lesson) => lesson.lesson_period_id === event.target.value,
+                    (lesson) => lesson.lesson_period_id === chosen,
                   )?.latest_approved_version_id;
                   onChange(
                     version
@@ -166,21 +165,20 @@ export function PlanSourcePicker({
                       : null,
                   );
                 }}
-              >
-                <option value="">
-                  {workspaceId && !lessons.isLoading && withPlans.length === 0
-                    ? "No lesson here has an approved plan"
-                    : "Choose a lesson"}
-                </option>
-                {withPlans.map((lesson) => (
-                  <option
-                    key={lesson.lesson_period_id}
-                    value={lesson.lesson_period_id}
-                  >
-                    {`Week ${lesson.week_number}, period ${lesson.period_number}: ${lesson.lesson_title}`}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  {
+                    value: NONE,
+                    label:
+                      workspaceId && !lessons.isLoading && withPlans.length === 0
+                        ? "No lesson here has an approved plan"
+                        : "Choose a lesson",
+                  },
+                  ...withPlans.map((lesson) => ({
+                    value: lesson.lesson_period_id,
+                    label: `Week ${lesson.week_number}, period ${lesson.period_number}: ${lesson.lesson_title}`,
+                  })),
+                ]}
+              />
             </div>
           )}
         </fieldset>
@@ -196,13 +194,13 @@ export function PlanSourcePicker({
             onChange={(event) => pickFile(event.target.files?.[0])}
           />
           <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => fileInput.current?.click()}
-              className={buttonVariants({ variant: "secondary", size: "sm" })}
             >
               {fileName ? "Choose another file" : "Choose a file"}
-            </button>
+            </Button>
             <span className="text-sm text-(--ink-2)">
               {fileName ?? "No file chosen"}
             </span>

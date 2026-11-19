@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { WorkspacesSection } from "@/features/workspaces/WorkspacesSection";
+import { Switch } from "@/shared/components/ui/switch";
 
 import type { Material } from "./api";
 import { usePreferences } from "./usePreferences";
@@ -28,40 +29,6 @@ function Card({
       </div>
       <div className="flex items-center justify-between gap-3">{children}</div>
     </li>
-  );
-}
-
-/** A small switch: a thin track and a round knob. */
-function Toggle({
-  label,
-  checked,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  disabled: boolean;
-  onChange: (next: boolean) => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={`relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-60 ${
-        checked ? "bg-(--ink)" : "bg-(--line-2)"
-      }`}
-    >
-      <span
-        aria-hidden="true"
-        className={`absolute top-0.5 size-4 rounded-full bg-white transition-all ${
-          checked ? "left-[18px]" : "left-0.5"
-        }`}
-      />
-    </button>
   );
 }
 
@@ -102,11 +69,11 @@ export function SettingsPage() {
                       <span className="text-xs text-(--ink-2)">
                         {state(material)}
                       </span>
-                      <Toggle
-                        label={material.label}
+                      <Switch
+                        aria-label={material.label}
                         checked={material.enabled}
                         disabled={isSaving}
-                        onChange={(enabled) =>
+                        onCheckedChange={(enabled) =>
                           switchMaterial({ type: material.type, enabled })
                         }
                       />

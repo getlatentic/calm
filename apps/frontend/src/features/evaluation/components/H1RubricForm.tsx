@@ -5,6 +5,7 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
 import { Button } from "@/shared/components/ui/button";
+import { Textarea } from "@/shared/components/ui/textarea";
 
 import { CompactScoreField } from "./CompactScoreField";
 import { EvaluationDisclosure } from "./EvaluationDisclosure";
@@ -267,18 +268,18 @@ export function H1RubricForm({
           title="Add comments"
         >
           <div className="space-y-3">
-            <textarea
-              className="min-h-24 w-full rounded-none border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]"
+            <Textarea
+              className="min-h-24"
               placeholder="Strengths"
               {...form.register("notes.strengths")}
             />
-            <textarea
-              className="min-h-24 w-full rounded-none border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]"
+            <Textarea
+              className="min-h-24"
               placeholder="Concerns"
               {...form.register("notes.concerns")}
             />
-            <textarea
-              className="min-h-24 w-full rounded-none border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]"
+            <Textarea
+              className="min-h-24"
               placeholder="Recommendation"
               {...form.register("notes.recommendation")}
             />

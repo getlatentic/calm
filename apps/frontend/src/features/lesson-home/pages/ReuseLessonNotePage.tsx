@@ -9,6 +9,11 @@ import { PlanSourcePicker } from "@/features/lesson-plan/components/PlanSourcePi
 import { ThisLesson } from "@/features/lesson-plan/components/ThisLesson";
 import type { PlanSource } from "@/features/lesson-plan/api/reusePlan";
 import { Button } from "@/shared/components/ui/button";
+import { RadioGroup, RadioGroupItem } from "@/shared/components/ui/radio-group";
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@/shared/components/ui/toggle-group";
 import { Link, useRouter } from "@/shared/router";
 
 import { useLessonHome } from "../hooks/useLessonHome";
@@ -38,25 +43,26 @@ function Notes({
       <legend className="text-sm font-semibold text-(--ink)">
         Its lesson note
       </legend>
-      {notes.map((note) => (
-        <label
-          key={note.id}
-          className="flex items-center gap-3 border border-(--line) bg-(--surface) px-3 py-2 text-sm"
-        >
-          <input
-            type="radio"
-            name="note"
-            checked={chosen === note.id}
-            onChange={() => onChoose(note.id)}
-          />
-          <span className="flex-1 text-(--ink)">
-            Lesson note · version {note.version} · {day(note.created_at)}
-          </span>
-          <span className="text-xs text-(--ink-2)">
-            {note.review_status === "approved" ? "Approved" : "Not approved"}
-          </span>
-        </label>
-      ))}
+      <RadioGroup
+        value={chosen}
+        onValueChange={(value) => onChoose(value as string)}
+        className="gap-2"
+      >
+        {notes.map((note) => (
+          <label
+            key={note.id}
+            className="flex items-center gap-3 border border-(--line) bg-(--surface) px-3 py-2 text-sm"
+          >
+            <RadioGroupItem value={note.id} />
+            <span className="flex-1 text-(--ink)">
+              Lesson note · version {note.version} · {day(note.created_at)}
+            </span>
+            <span className="text-xs text-(--ink-2)">
+              {note.review_status === "approved" ? "Approved" : "Not approved"}
+            </span>
+          </label>
+        ))}
+      </RadioGroup>
     </fieldset>
   );
 }
@@ -79,7 +85,8 @@ function EvaluationNotes({
   if (withNotes.length === 0)
     return (
       <p className="text-sm text-(--ink-2)">
-        None of the evaluation&apos;s lessons has a lesson note that fits this plan&apos;s steps.
+        None of the evaluation&apos;s lessons has a lesson note that fits this
+        plan&apos;s steps.
       </p>
     );
   return (
@@ -87,21 +94,24 @@ function EvaluationNotes({
       <legend className="text-sm font-semibold text-(--ink)">
         The evaluation&apos;s lesson
       </legend>
-      {withNotes.map((source) => (
-        <label
-          key={source.plan_version_id}
-          className="flex items-center gap-3 border border-(--line) bg-(--surface) px-3 py-2 text-sm"
-        >
-          <input
-            type="radio"
-            name="evaluation-note"
-            checked={chosen === source.lesson_note_id}
-            onChange={() => onChoose(source.lesson_note_id as string)}
-          />
-          <span className="flex-1 text-(--ink)">{source.lesson_title}</span>
-          <span className="text-xs text-(--ink-2)">Its note has every step of this plan</span>
-        </label>
-      ))}
+      <RadioGroup
+        value={chosen}
+        onValueChange={(value) => onChoose(value as string)}
+        className="gap-2"
+      >
+        {withNotes.map((source) => (
+          <label
+            key={source.plan_version_id}
+            className="flex items-center gap-3 border border-(--line) bg-(--surface) px-3 py-2 text-sm"
+          >
+            <RadioGroupItem value={source.lesson_note_id as string} />
+            <span className="flex-1 text-(--ink)">{source.lesson_title}</span>
+            <span className="text-xs text-(--ink-2)">
+              Its note has every step of this plan
+            </span>
+          </label>
+        ))}
+      </RadioGroup>
     </fieldset>
   );
 }
@@ -109,8 +119,16 @@ function EvaluationNotes({
 type Where = "lesson" | "evaluation";
 
 const WHERE: { where: Where; label: string; hint: string }[] = [
-  { where: "lesson", label: "Another lesson's note", hint: "A note from a lesson of any class you teach" },
-  { where: "evaluation", label: "The evaluation's lesson note", hint: "The lesson note the study used" },
+  {
+    where: "lesson",
+    label: "Another lesson's note",
+    hint: "A note from a lesson of any class you teach",
+  },
+  {
+    where: "evaluation",
+    label: "The evaluation's lesson note",
+    hint: "The lesson note the study used",
+  },
 ];
 
 /**
@@ -169,29 +187,36 @@ export function ReuseLessonNotePage({
       ) : (
         <>
           <ThisLesson lessonPeriodId={lessonPeriodId} />
-          <div role="group" aria-label="Where the note comes from" className="grid gap-2 sm:grid-cols-2">
+          <ToggleGroup
+            aria-label="Where the note comes from"
+            value={[where]}
+            onValueChange={(next) => {
+              const picked = next[0] as Where | undefined;
+              if (!picked) return;
+              setWhere(picked);
+              setSource(null);
+              setChosen(null);
+              copy.reset();
+            }}
+            className="grid w-full gap-2 sm:grid-cols-2"
+          >
             {WHERE.map((option) => (
-              <button
+              <ToggleGroupItem
                 key={option.where}
-                type="button"
-                aria-pressed={where === option.where}
-                onClick={() => {
-                  setWhere(option.where);
-                  setSource(null);
-                  setChosen(null);
-                  copy.reset();
-                }}
-                className={`flex flex-col gap-0.5 border px-3 py-2 text-left ${
+                value={option.where}
+                className={`h-auto flex-col items-start gap-0.5 rounded-none border px-3 py-2 text-left font-normal whitespace-normal aria-pressed:bg-(--surface) ${
                   where === option.where
                     ? "border-(--ink) bg-(--surface)"
                     : "border-(--line-2) text-(--ink-2) hover:border-(--ink-2)"
                 }`}
               >
-                <span className="text-sm font-semibold text-(--ink)">{option.label}</span>
+                <span className="text-sm font-semibold text-(--ink)">
+                  {option.label}
+                </span>
                 <span className="text-xs text-(--ink-2)">{option.hint}</span>
-              </button>
+              </ToggleGroupItem>
             ))}
-          </div>
+          </ToggleGroup>
           {where === "lesson" ? (
             <>
               <PlanSourcePicker

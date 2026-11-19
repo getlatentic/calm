@@ -1,5 +1,6 @@
 import { Link } from "@/shared/router";
 
+import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
 import { LessonNoteSection } from "@/features/content/components/LessonNoteSection";
 import { SessionPlanView } from "@/features/lesson-plan/components/SessionPlanView";
@@ -80,14 +81,14 @@ export function LessonPlanPreviewPage({ experimentId }: { experimentId: string }
         <h2 className="text-lg font-semibold text-(--ink)" title={plan.version_id ?? planVersionId}>
           Lesson plan
         </h2>
-        <button
-          type="button"
+        <Button
+          variant="link"
           disabled={downloadPdf.isPending}
           onClick={() => downloadPdf.mutate()}
-          className="text-sm text-(--muted) hover:text-(--ink) disabled:opacity-60"
+          className="h-auto px-0 font-normal text-(--muted) hover:text-(--ink) hover:no-underline"
         >
           {downloadPdf.isPending ? "Exporting…" : "PDF"}
-        </button>
+        </Button>
       </div>
 
       <SessionPlanView sessionPlan={plan.session_plan} />

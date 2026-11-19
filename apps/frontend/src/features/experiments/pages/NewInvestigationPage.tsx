@@ -5,6 +5,9 @@ import { z } from "zod";
 
 import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
+import { Field, FieldLabel } from "@/shared/components/ui/field";
+import { Input } from "@/shared/components/ui/input";
+import { Textarea } from "@/shared/components/ui/textarea";
 
 import { useCreateInvestigation } from "../hooks/useInvestigations";
 
@@ -14,9 +17,6 @@ const formSchema = z.object({
 });
 
 type FormValues = z.infer<typeof formSchema>;
-
-const fieldClass =
-  "w-full rounded-none border border-[color:var(--line)] bg-(--surface) px-4 py-2 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]";
 
 /** Create a study: a name + optional description. Experiments are added afterwards. */
 export default function NewInvestigationPage() {
@@ -49,28 +49,31 @@ export default function NewInvestigationPage() {
 
       <form onSubmit={submit} className="mt-6 space-y-6">
         <Card size="lg" className="space-y-4">
-          <label className="block space-y-1">
-            <span className="text-sm font-semibold text-(--ink)">Study name</span>
-            <input
-              className={fieldClass}
+          <Field className="gap-1">
+            <FieldLabel htmlFor="study-title" className="font-semibold text-(--ink)">
+              Study name
+            </FieldLabel>
+            <Input
+              id="study-title"
               placeholder="e.g. Grounding depth and curriculum alignment"
               {...register("title")}
             />
             {formState.errors.title ? (
               <span className="text-xs text-(--danger)">{formState.errors.title.message}</span>
             ) : null}
-          </label>
+          </Field>
 
-          <label className="block space-y-1">
-            <span className="text-sm font-semibold text-(--ink)">
+          <Field className="gap-1">
+            <FieldLabel htmlFor="study-description" className="font-semibold text-(--ink)">
               Description <span className="font-normal text-(--muted)">(optional)</span>
-            </span>
-            <textarea
-              className={`${fieldClass} min-h-24 resize-y`}
+            </FieldLabel>
+            <Textarea
+              id="study-description"
+              className="min-h-24 resize-y"
               placeholder="The hypothesis this study tests, and what it pools across."
               {...register("description")}
             />
-          </label>
+          </Field>
         </Card>
 
         <div className="flex items-center justify-end gap-3">

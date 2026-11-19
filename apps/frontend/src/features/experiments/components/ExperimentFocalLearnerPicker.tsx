@@ -3,6 +3,7 @@ import { useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
+import { Checkbox } from "@/shared/components/ui/checkbox";
 
 import { ExperimentFocalLearnerOption } from "../lib/experiments";
 
@@ -83,12 +84,11 @@ export function ExperimentFocalLearnerPicker({
                   }`}
                 >
                   <div className="flex items-start gap-3">
-                    <input
+                    <Checkbox
                       checked={checked}
                       className="mt-1"
                       disabled={!candidate.has_evidence}
-                      type="checkbox"
-                      onChange={() => toggleLearner(candidate.learner_id)}
+                      onCheckedChange={() => toggleLearner(candidate.learner_id)}
                     />
                     <div className="space-y-1">
                       <p className="font-semibold text-[color:var(--ink)]">

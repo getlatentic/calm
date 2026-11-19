@@ -2,7 +2,12 @@ import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Markdown } from "tiptap-markdown";
 
+import { cn } from "@/shared/lib/utils";
+
+import { Button } from "./button";
 import { InlineMath } from "./math/InlineMath";
+import { Separator } from "./separator";
+import { Toggle } from "./toggle";
 
 /**
  * A rich-text WYSIWYG editor for prose + mathematics. Formatting and an "Insert
@@ -57,9 +62,16 @@ export function RichContentEditor({
   );
 }
 
-const btn =
-  "px-2 py-1 text-xs font-semibold text-(--ink-2) hover:bg-(--surface-2) data-[active=true]:bg-(--accent-soft) data-[active=true]:text-(--accent-deep)";
+type Mark = { label: string; name: string; className?: string; toggle: (editor: Editor) => void };
 
+const MARKS: Mark[] = [
+  { label: "B", name: "bold", toggle: (editor) => editor.chain().focus().toggleBold().run() },
+  { label: "I", name: "italic", className: "italic", toggle: (editor) => editor.chain().focus().toggleItalic().run() },
+  { label: "• List", name: "bulletList", toggle: (editor) => editor.chain().focus().toggleBulletList().run() },
+  { label: "1. List", name: "orderedList", toggle: (editor) => editor.chain().focus().toggleOrderedList().run() },
+];
+
+// The toolbar acts on mouse down, before the editor would lose its selection to the press.
 function Toolbar({ editor }: { editor: Editor }) {
   const cmd = (run: () => void) => (event: React.MouseEvent) => {
     event.preventDefault();
@@ -67,48 +79,28 @@ function Toolbar({ editor }: { editor: Editor }) {
   };
   return (
     <div className="flex flex-wrap items-center gap-0.5 border-b border-(--line) bg-(--surface-2) px-1 py-1">
-      <button
-        type="button"
-        className={btn}
-        data-active={editor.isActive("bold")}
-        onMouseDown={cmd(() => editor.chain().focus().toggleBold().run())}
-      >
-        B
-      </button>
-      <button
-        type="button"
-        className={`${btn} italic`}
-        data-active={editor.isActive("italic")}
-        onMouseDown={cmd(() => editor.chain().focus().toggleItalic().run())}
-      >
-        I
-      </button>
-      <button
-        type="button"
-        className={btn}
-        data-active={editor.isActive("bulletList")}
-        onMouseDown={cmd(() => editor.chain().focus().toggleBulletList().run())}
-      >
-        • List
-      </button>
-      <button
-        type="button"
-        className={btn}
-        data-active={editor.isActive("orderedList")}
-        onMouseDown={cmd(() => editor.chain().focus().toggleOrderedList().run())}
-      >
-        1. List
-      </button>
-      <span className="mx-1 h-4 w-px bg-(--line)" />
-      <button
-        type="button"
-        className={`${btn} text-(--accent-deep)`}
+      {MARKS.map((mark) => (
+        <Toggle
+          key={mark.name}
+          size="sm"
+          pressed={editor.isActive(mark.name)}
+          className={cn("text-xs font-semibold text-ink-2 aria-pressed:bg-accent-soft aria-pressed:text-accent-deep", mark.className)}
+          onMouseDown={cmd(() => mark.toggle(editor))}
+        >
+          {mark.label}
+        </Toggle>
+      ))}
+      <Separator orientation="vertical" className="mx-1 h-4" />
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-accent-deep"
         onMouseDown={cmd(() =>
           editor.chain().focus().insertContent({ type: "inlineMath", attrs: { latex: "" } }).run()
         )}
       >
         ∑ Insert equation
-      </button>
+      </Button>
     </div>
   );
 }

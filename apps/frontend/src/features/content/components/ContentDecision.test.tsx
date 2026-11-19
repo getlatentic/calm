@@ -64,6 +64,6 @@ it("labels the feedback box so a teacher can find it", () => {
   const body = decisionOf(item({}), "lesson note", null)!.body;
   render(<QueryClientProvider client={new QueryClient()}>{body}</QueryClientProvider>);
 
-  expect(screen.getByText("Revise with feedback")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Revise with feedback" }));
   expect(screen.getByRole("button", { name: "Send revision" })).toBeTruthy();
 });

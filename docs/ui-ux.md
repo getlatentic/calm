@@ -12,12 +12,15 @@ The frontend screens, by role. The code is in `apps/frontend/src/`: `routes/` fo
 | Server data | TanStack Query (React Query) |
 | Forms | react-hook-form with zod |
 | Styles | Tailwind 4 |
+| Components | shadcn on Base UI, in `src/shared/components/ui/` |
 | Maths and markdown | react-markdown, remark-math, rehype-katex |
 | Rich-text editing | TipTap |
 | Charts | Recharts |
 
 - Each feature has its own folder under `src/features/`, with `api`, `hooks`, `components` and `pages` as it needs them.
 - Code that two or more features use goes in `src/shared/`.
+- Controls come from the kit in `src/shared/components/ui/`: `Button`, `Input`, `Textarea`, `Checkbox`, `RadioGroup`, `Switch`, `Select` (`OptionSelect` and `Picker` for a list of options), `Collapsible`, `Dialog`, `Sheet`, `Tabs`, `ToggleGroup`, `Card` and `Badge`. They are shadcn components on Base UI, copied into the repo and styled with the graspy tokens in `src/styles/globals.css`. Add another with `npx shadcn@latest add <name>` from `apps/frontend`, then run `python3 scripts/graspy_tokens.py src/shared/components/ui/<name>.tsx`, which maps its colour classes to the graspy tokens and imports `cn` from `src/shared/lib/utils.ts`, and remove the `cn` package the CLI adds (`npm uninstall cn --workspace @app/frontend`).
+- In a test, open a Select and choose an option with `pickOption` from `src/shared/testing/pickOption.ts`.
 
 ## Sign-in and roles
 

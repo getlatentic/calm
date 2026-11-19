@@ -1,4 +1,5 @@
 import { Section } from "@/shared/components/ui/Section";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import { ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
 import { ClassworkByObjective } from "@/features/study-classwork/ClassworkByObjective";
 import { useLearnerClasswork } from "@/features/study-classwork/useLearnerClasswork";
@@ -101,14 +102,14 @@ export function CleanedStep({ transcripts }: { transcripts: Transcript[] | undef
         ))}
       </ol>
       {log ? (
-        <details className="text-sm">
-          <summary className="cursor-pointer text-(--muted) hover:text-(--ink)">
+        <Collapsible className="text-sm">
+          <CollapsibleTrigger className="cursor-pointer text-left text-(--muted) hover:text-(--ink)">
             The full cleaning log
-          </summary>
-          <div className="mt-4">
+          </CollapsibleTrigger>
+          <CollapsibleContent className="mt-4">
             <TranscriptText text={log.body} />
-          </div>
-        </details>
+          </CollapsibleContent>
+        </Collapsible>
       ) : null}
     </div>
   );

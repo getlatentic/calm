@@ -1,6 +1,11 @@
 import { useState } from "react";
 
 import { Button } from "@/shared/components/ui/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/shared/components/ui/collapsible";
 
 import { usePlanVersion } from "../hooks/usePlanVersion";
 import type { PlanGenerationResponse } from "../hooks/usePlanGenerator";
@@ -54,13 +59,14 @@ export function PlanHistory({ plan }: { plan: PlanGenerationResponse }) {
   const before = open ? versions[open.number - 2] : undefined;
 
   return (
-    <details className="text-sm">
-      <summary className="cursor-pointer text-base font-semibold text-(--ink)">
+    <Collapsible className="text-sm">
+      <CollapsibleTrigger className="cursor-pointer text-left text-base font-semibold text-(--ink)">
         History{" "}
         <span className="text-sm font-normal text-(--ink-2)">
           · {versions.length} versions
         </span>
-      </summary>
+      </CollapsibleTrigger>
+      <CollapsibleContent>
       <ul className="mt-3 border border-(--line) bg-(--surface)">
         {[...versions].reverse().map((version) => (
           <li
@@ -101,6 +107,7 @@ export function PlanHistory({ plan }: { plan: PlanGenerationResponse }) {
           <WhatChanged version={open} before={before} />
         </div>
       ) : null}
-    </details>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }

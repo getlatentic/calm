@@ -1,6 +1,8 @@
 import { useState } from "react";
 
 import { Button } from "@/shared/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
+import { Textarea } from "@/shared/components/ui/textarea";
 import type { NeedsItem } from "@/shared/components/workspace/RightPanel";
 import { ReasonAction } from "@/shared/components/workspace/ReasonAction";
 
@@ -33,16 +35,17 @@ function ReviseWithFeedback({ item }: { item: ContentItem }) {
   const revise = useReviseContent(item.id);
   const [feedback, setFeedback] = useState("");
   return (
-    <details className="text-sm">
-      <summary className="cursor-pointer font-semibold text-(--ink)">Revise with feedback</summary>
-      <div className="mt-2 space-y-2">
-        <textarea
+    <Collapsible className="text-sm">
+      <CollapsibleTrigger className="cursor-pointer text-left font-semibold text-(--ink)">
+        Revise with feedback
+      </CollapsibleTrigger>
+      <CollapsibleContent className="mt-2 space-y-2">
+        <Textarea
           id="content-feedback"
           rows={2}
           value={feedback}
           onChange={(event) => setFeedback(event.target.value)}
           placeholder="Say what to change; everything else is kept as it is."
-          className="w-full border border-(--line) p-2 text-sm outline-none focus:border-(--accent)"
         />
         {revise.isError ? (
           <p className="text-xs text-(--danger-ink)">The revision failed. Please try again.</p>
@@ -56,8 +59,8 @@ function ReviseWithFeedback({ item }: { item: ContentItem }) {
         >
           Send revision
         </Button>
-      </div>
-    </details>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 

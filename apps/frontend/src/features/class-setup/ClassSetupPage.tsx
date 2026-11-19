@@ -1,10 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import { useMyWorkspaces } from "@/features/workspaces/useWorkspaces";
 import { errorDetail } from "@/shared/api/errors";
 import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
+import { Label } from "@/shared/components/ui/label";
+import { OptionSelect } from "@/shared/components/ui/option-select";
+import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import { useRouter } from "@/shared/router";
 
 import { addClass, getCurricula, type Curriculum } from "./api";
@@ -12,33 +16,32 @@ import { addClass, getCurricula, type Curriculum } from "./api";
 export const CLASS_SETUP_PATH = "/research/teacher/setup";
 const NAME_LIMIT = 32;
 
-const fieldClass = "w-full border border-(--line-2) bg-(--surface) px-3 py-2 text-sm text-(--ink)";
+const fieldClass = "h-auto rounded-none px-3 py-2 text-sm text-(--ink)";
 const labelClass = "text-xs font-semibold text-(--ink-2)";
 
 function TermChoice({ terms, term, onPick }: { terms: string[]; term: string; onPick: (term: string) => void }) {
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className={labelClass}>Term you are teaching now</legend>
-      <div className="mt-2 flex flex-wrap gap-2">
+      <ToggleGroup
+        value={[term]}
+        onValueChange={(next) => next[0] && onPick(next[0])}
+        className="mt-2 flex-wrap gap-2"
+      >
         {terms.map((choice) => (
-          <label
+          <ToggleGroupItem
             key={choice}
-            className={`cursor-pointer border px-3 py-2 text-sm has-focus-visible:outline-2 has-focus-visible:outline-(--accent) ${
-              choice === term ? "border-(--accent) bg-(--accent-soft) text-(--ink)" : "border-(--line-2) text-(--ink-2)"
+            value={choice}
+            className={`h-auto rounded-none border px-3 py-2 font-normal hover:bg-transparent ${
+              choice === term
+                ? "border-(--accent) bg-(--accent-soft) text-(--ink) aria-pressed:bg-(--accent-soft)"
+                : "border-(--line-2) text-(--ink-2)"
             }`}
           >
-            <input
-              type="radio"
-              name="term"
-              value={choice}
-              checked={choice === term}
-              onChange={() => onPick(choice)}
-              className="sr-only"
-            />
             {choice}
-          </label>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
     </fieldset>
   );
 }
@@ -51,6 +54,7 @@ function SetupForm({ workspaceId, curricula }: { workspaceId: string; curricula:
   const [name, setName] = useState("");
   const curriculum = curricula.find((c) => c.course_id === courseId) ?? curricula[0];
   const [term, setTerm] = useState(curriculum.terms[0]);
+  const curriculumId = useId();
   const setUp = useMutation({
     mutationFn: () => addClass(workspaceId, { course_id: courseId, name: name.trim(), term }),
     onSuccess: async ({ teaching_workspace_id }) => {
@@ -71,19 +75,21 @@ function SetupForm({ workspaceId, curricula }: { workspaceId: string; curricula:
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
-      <label className="flex flex-col gap-2">
-        <span className={labelClass}>Curriculum</span>
-        <select value={courseId} onChange={(event) => pickCurriculum(event.target.value)} className={fieldClass}>
-          {curricula.map((choice) => (
-            <option key={choice.course_id} value={choice.course_id}>
-              {choice.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2">
+        <Label htmlFor={curriculumId} className={labelClass}>
+          Curriculum
+        </Label>
+        <OptionSelect
+          id={curriculumId}
+          options={curricula.map((choice) => ({ value: choice.course_id, label: choice.name }))}
+          value={courseId}
+          onValueChange={pickCurriculum}
+          className={fieldClass}
+        />
+      </div>
+      <Label className="flex flex-col items-stretch gap-2 leading-normal font-normal">
         <span className={labelClass}>Class name</span>
-        <input
+        <Input
           required
           maxLength={NAME_LIMIT}
           value={name}
@@ -91,7 +97,7 @@ function SetupForm({ workspaceId, curricula }: { workspaceId: string; curricula:
           placeholder="JSS1 Gold"
           className={fieldClass}
         />
-      </label>
+      </Label>
       <TermChoice terms={curriculum.terms} term={term} onPick={setTerm} />
       <Button type="submit" className="self-start" isLoading={setUp.isPending}>
         Set up class

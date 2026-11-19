@@ -4,6 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { pickOption } from "@/shared/testing/pickOption";
+
 import { ClassSetupPage } from "./ClassSetupPage";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
@@ -42,7 +44,7 @@ it("sets up the class in the owned workspace and opens it on the term taught now
   render(<ClassSetupPage />, { wrapper });
 
   fireEvent.change(await screen.findByLabelText("Class name"), { target: { value: " JSS1 Gold " } });
-  fireEvent.click(screen.getByLabelText("Second Term"));
+  fireEvent.click(screen.getByRole("button", { name: "Second Term" }));
   fireEvent.click(screen.getByRole("button", { name: "Set up class" }));
 
   await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/research/teacher/lessons"));
@@ -56,12 +58,12 @@ it("sets up the class in the owned workspace and opens it on the term taught now
 
 it("offers only the terms of the chosen curriculum", async () => {
   render(<ClassSetupPage />, { wrapper });
-  fireEvent.click(await screen.findByLabelText("Second Term"));
+  fireEvent.click(await screen.findByRole("button", { name: "Second Term" }));
 
-  fireEvent.change(screen.getByLabelText("Curriculum"), { target: { value: "c-science" } });
+  await pickOption(screen.getByRole("combobox", { name: "Curriculum" }), "JSS1 Basic Science");
 
-  expect(screen.queryByLabelText("Second Term")).toBeNull();
-  expect((screen.getByLabelText("First Term") as HTMLInputElement).checked).toBe(true);
+  expect(screen.queryByRole("button", { name: "Second Term" })).toBeNull();
+  expect(screen.getByRole("button", { name: "First Term" }).getAttribute("aria-pressed")).toBe("true");
 });
 
 it("says why a class was not set up", async () => {

@@ -67,6 +67,7 @@ it("lists the versions newest first, saying how each came to be", () => {
     version("V2", "2026-11-02T00:00:00Z", "revised", "draft"),
   ];
   render(<PlanHistory plan={plan} />);
+  fireEvent.click(screen.getByRole("button", { name: /History/ }));
 
   const rows = screen.getAllByRole("listitem").map((row) => row.textContent);
 
@@ -81,6 +82,7 @@ it("shows what a version changed against the one before it", () => {
     version("V2", "2026-11-02T00:00:00Z", "revised"),
   ];
   render(<PlanHistory plan={plan} />);
+  fireEvent.click(screen.getByRole("button", { name: /History/ }));
 
   fireEvent.click(screen.getByRole("button", { name: "What changed" }));
 

@@ -1,4 +1,5 @@
 import { Section } from "@/shared/components/ui/Section";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import { useLessonNote } from "@/features/content/hooks/useLessonNote";
 import { JourneyPack } from "@/features/experiments/components/JourneyPack";
 import type { ComparePackManifest } from "@calm/react";
@@ -57,14 +58,14 @@ function Classwork({
 }) {
   const questions = classwork.questions.filter((q) => q.lesson_objective_id === objectiveId).length;
   return (
-    <details className="text-sm">
-      <summary className="cursor-pointer text-(--muted) hover:text-(--ink)">
+    <Collapsible className="text-sm">
+      <CollapsibleTrigger className="cursor-pointer text-left text-(--muted) hover:text-(--ink)">
         The learner&apos;s class work · {questions} {questions === 1 ? "question" : "questions"}
-      </summary>
-      <div className="mt-3">
+      </CollapsibleTrigger>
+      <CollapsibleContent className="mt-3">
         <ClassworkAnswers classwork={classwork} objectiveId={objectiveId} />
-      </div>
-    </details>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 
@@ -156,14 +157,14 @@ export function Part2Review({
         <Section title="Not compared" aside="No marked class work">
           <div className="space-y-2">
             {others.map((objective) => (
-              <details key={objective.id} className="text-sm">
-                <summary className="cursor-pointer text-(--ink) hover:text-(--accent-deep)">
+              <Collapsible key={objective.id} className="text-sm">
+                <CollapsibleTrigger className="cursor-pointer text-left text-(--ink) hover:text-(--accent-deep)">
                   {objective.text}
-                </summary>
-                <div className="mt-3">
+                </CollapsibleTrigger>
+                <CollapsibleContent className="mt-3">
                   <TwoNotes objective={objective} p0={p0.data} p1={p1.data} />
-                </div>
-              </details>
+                </CollapsibleContent>
+              </Collapsible>
             ))}
           </div>
         </Section>

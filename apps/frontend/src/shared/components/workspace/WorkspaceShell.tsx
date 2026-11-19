@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 
+import { Button } from "@/shared/components/ui/button";
 import { usePathname } from "@/shared/router";
 
 /**
@@ -32,15 +33,16 @@ export function WorkspaceShell({
       <header className="flex h-12 shrink-0 items-center gap-4 border-b border-(--line) bg-(--surface) px-4">
         {top}
         {sidebar ? (
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="sm"
             aria-expanded={menuOpen}
             aria-controls="workspace-sidebar"
             onClick={() => setMenuOpen((open) => !open)}
-            className="ml-auto shrink-0 border border-(--line) px-3 py-1 text-sm text-(--ink) hover:bg-(--sunken) md:hidden"
+            className="ml-auto rounded-none border-(--line) text-sm font-normal text-(--ink) md:hidden"
           >
             {menuOpen ? "Close" : "Menu"}
-          </button>
+          </Button>
         ) : null}
       </header>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">

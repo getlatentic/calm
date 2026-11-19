@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { isRouteErrorResponse, useLocation, useRouteError } from "react-router";
 
 import { Button } from "@/shared/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 
 import { reloadIfStale } from "./staleBundle";
 
@@ -35,12 +36,16 @@ export function RouteErrorPage() {
           Back to the lesson page
         </a>
       </div>
-      <details>
-        <summary className="cursor-pointer text-xs font-semibold text-(--muted)">Details</summary>
-        <pre className="mt-2 overflow-x-auto whitespace-pre-wrap border border-(--line) bg-(--sunken) p-3 font-mono text-xs text-(--ink)">
-          {technicalMessage(error)}
-        </pre>
-      </details>
+      <Collapsible>
+        <CollapsibleTrigger className="cursor-pointer text-xs font-semibold text-(--muted)">
+          Details
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <pre className="mt-2 overflow-x-auto whitespace-pre-wrap border border-(--line) bg-(--sunken) p-3 font-mono text-xs text-(--ink)">
+            {technicalMessage(error)}
+          </pre>
+        </CollapsibleContent>
+      </Collapsible>
     </main>
   );
 }

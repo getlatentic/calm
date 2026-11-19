@@ -2,8 +2,9 @@ import { Link } from "@/shared/router";
 import { useEffect, useMemo, useState } from "react";
 
 import { Card } from "@/shared/components/ui/card";
+import { Label } from "@/shared/components/ui/label";
+import { OptionSelect } from "@/shared/components/ui/option-select";
 
-import { researcherSetupFieldClass } from "../constants";
 import {
   useCreateResearchLearner,
   useResearchLearners,
@@ -58,19 +59,20 @@ export function SchoolLearnersTab({ schoolId }: SchoolLearnersTabProps) {
       ) : (
         <>
           <div className="space-y-2">
-            <p className="text-sm font-semibold text-[color:var(--ink)]">Class</p>
-            <select
-              className={researcherSetupFieldClass}
-              value={selectedClassId}
-              onChange={(event) => setSelectedClassId(event.target.value)}
-            >
-              <option value="">Select class</option>
-              {classes.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name} {item.grade ? `· ${item.grade}` : ""}
-                </option>
-              ))}
-            </select>
+            <Label className="font-semibold text-[color:var(--ink)]" htmlFor="learners-class">
+              Class
+            </Label>
+            <OptionSelect
+              className="w-auto min-w-56"
+              id="learners-class"
+              onValueChange={setSelectedClassId}
+              options={classes.map((item) => ({
+                value: item.id,
+                label: `${item.name} ${item.grade ? `· ${item.grade}` : ""}`,
+              }))}
+              placeholder="Select class"
+              value={selectedClassId || null}
+            />
           </div>
 
           {selectedClass && (

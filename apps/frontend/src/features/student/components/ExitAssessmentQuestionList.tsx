@@ -2,6 +2,7 @@ import { Controller, type UseFormReturn } from "react-hook-form";
 
 import { ClassTestText } from "@calm/react";
 
+import { RadioGroup, RadioGroupItem } from "@/shared/components/ui/radio-group";
 import type { ExitAssessmentObjective } from "@/features/student/api/exitAssessment";
 import type { AssessmentFormValues } from "@/features/student/hooks/useExitAssessment";
 
@@ -39,27 +40,25 @@ export function ExitAssessmentQuestionList({
                 control={control}
                 name={`answers.${fieldIndex}.selected_option`}
                 render={({ field }) => (
-                  <div className="mt-2 flex flex-col gap-1">
+                  <RadioGroup
+                    name={field.name}
+                    value={field.value || null}
+                    onValueChange={(value) => field.onChange(value)}
+                    className="mt-2 flex flex-col gap-1"
+                  >
                     {Object.entries(item.options).map(([key, text]) => (
                       <label
                         key={key}
                         className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm ${field.value === key ? "border-(--accent) bg-(--accent-soft)" : "border-(--line)"}`}
                       >
-                        <input
-                          type="radio"
-                          name={field.name}
-                          value={key}
-                          className="mt-1"
-                          checked={field.value === key}
-                          onChange={() => field.onChange(key)}
-                        />
+                        <RadioGroupItem value={key} className="mt-0.5" />
                         <span className="flex gap-1 text-(--ink)">
                           <span className="font-semibold">{key}.</span>
                           <ClassTestText text={text} />
                         </span>
                       </label>
                     ))}
-                  </div>
+                  </RadioGroup>
                 )}
               />
             </li>
