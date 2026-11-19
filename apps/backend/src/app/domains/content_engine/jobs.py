@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
+from calm.engine.loop import Request
 from calm.json_types import JsonObject
 from calm.plugins.content_types import BuiltIn
 
 from app.db.session import AsyncSessionLocal
 from app.domains.content.infrastructure.wiring import build_content_engine, build_plan_generator
-from app.domains.content_engine.infrastructure.engine import Request
 from app.domains.experiments.application.experiment_authoring import bind_experiment_plan_version
 from app.domains.experiments.infrastructure.sqlalchemy_experiment_store import (
     SqlAlchemyExperimentStore,

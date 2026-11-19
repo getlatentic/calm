@@ -4,6 +4,15 @@ from __future__ import annotations
 
 import uuid
 
+from calm.engine.loop import (
+    CheckerStoppedError,
+    Engine,
+    EngineIncompleteError,
+    EngineRefusedError,
+    Request,
+    WriterStoppedError,
+)
+from calm.engine.tap import TapGroup, tapping
 from calm.plugins.content_types import Level
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,17 +21,8 @@ from app.domains.content.application.errors import ContentError
 from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.progress import generation_channel
 from app.domains.content_engine.infrastructure.chat import HeldTap
-from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
 from app.domains.content_engine.infrastructure.creation_chat import OpenChat, keep_creation_chat
-from app.domains.content_engine.infrastructure.engine import (
-    Engine,
-    EngineIncompleteError,
-    EngineRefusedError,
-    Request,
-)
 from app.domains.content_engine.infrastructure.progress_tap import ProgressTap
-from app.domains.content_engine.infrastructure.tap import TapGroup, tapping
-from app.domains.content_engine.infrastructure.writer import WriterStoppedError
 
 
 class EngineGenerator:

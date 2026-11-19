@@ -9,10 +9,9 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable, Mapping
 
 from calm.drafts.draft import Draft, DraftError
+from calm.engine.drafting.ports import Destination, DraftStore
 from calm.json_types import JsonObject
 from calm.specification.specification import ContentSpecification
-
-from app.domains.content_engine.application.drafting_ports import Destination, DraftStore
 
 #: The spec a draft was written with, by its type and spec revision.
 SpecOf = Callable[[str, int], Awaitable[ContentSpecification]]

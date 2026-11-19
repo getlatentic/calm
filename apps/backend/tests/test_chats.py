@@ -7,6 +7,8 @@ from datetime import datetime
 
 import pytest
 from calm.drafts.turn import TurnStoppedError
+from calm.engine.live import LiveConversations
+from calm.engine.loop import Request
 from calm.json_types import JsonObject
 from calm.plugins.content_types import Level
 from httpx import AsyncClient
@@ -23,10 +25,9 @@ from app.domains.content.api import chat_routes
 from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content_engine.application.comments import Comment
+from app.domains.content_engine.infrastructure.app_engine import app_engine
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
-from app.domains.content_engine.infrastructure.engine import Engine, Request
 from app.domains.content_engine.infrastructure.generator import EngineGenerator
-from app.domains.content_engine.infrastructure.live import LiveConversations
 from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
 from tests.chat_support import feed_over
 from tests.content_engine_support import (
@@ -157,7 +158,7 @@ async def test_the_history_of_content_spans_its_chats_in_the_order_the_turns_cam
 def _executor(
     db: AsyncSession, writer: Messages, feed: ChatFeed, live: LiveConversations
 ) -> EngineRevisionExecutor:
-    engine = Engine(lambda: server_over(db), lambda: writer)
+    engine = app_engine(lambda: server_over(db), lambda: writer)
     return EngineRevisionExecutor(
         engine, SqlAlchemyEngineContent, build_content_catalogue(), live, feed
     )

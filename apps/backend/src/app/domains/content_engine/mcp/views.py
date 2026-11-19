@@ -2,20 +2,13 @@
 
 from __future__ import annotations
 
+from calm.engine.server import Payload as Payload
+from calm.engine.server import as_payload as as_payload
 from calm.json_types import JsonObject
 from calm.plugins.content_types import ContentTypeDefinition
 from calm.specification.specification import ContentSpecification
 
 from app.domains.content.application.records import ContentItem
-
-#: JSON as an MCP client's schema shows it: a plain object. ``JsonObject`` is recursive,
-#: and a self-referencing schema sends DSPy's ``$ref`` resolver into endless recursion.
-Payload = dict[str, object]
-
-
-def as_payload(value: JsonObject) -> Payload:
-    """JSON the app built, as the plain object an MCP tool returns."""
-    return {**value}
 
 
 def type_json(definition: ContentTypeDefinition, spec: ContentSpecification) -> JsonObject:

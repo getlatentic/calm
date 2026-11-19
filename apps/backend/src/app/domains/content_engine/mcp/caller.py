@@ -14,6 +14,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 
+from calm.engine.server import AccessRefusedError
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -31,7 +32,7 @@ APP = "app"
 _in_process: ContextVar[str | None] = ContextVar("content_engine_in_process", default=None)
 
 
-class PermissionRefusedError(Exception):
+class PermissionRefusedError(AccessRefusedError):
     """The caller's role or classes do not allow the call."""
 
 

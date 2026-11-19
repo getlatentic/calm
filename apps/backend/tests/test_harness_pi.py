@@ -14,18 +14,14 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 import pytest
+from calm.engine.loop import RESUMES, CheckerStoppedError, EngineIncompleteError, Request
+from calm.engine.tools import Source, mounted
 from calm.plugins.skills import Skill, SkillFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
-from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
-from app.domains.content_engine.infrastructure.engine import (
-    RESUMES,
-    Engine,
-    EngineIncompleteError,
-    Request,
-)
+from app.domains.content_engine.infrastructure.app_engine import app_engine
 from app.domains.content_engine.infrastructure.harness.brief import (
     CHECKER_PROMPT,
     CHECKER_STEPS,
@@ -35,7 +31,6 @@ from app.domains.content_engine.infrastructure.harness.brief import (
 )
 from app.domains.content_engine.infrastructure.harness.pi import PiChecker, PiWriter
 from app.domains.content_engine.infrastructure.harness.pi_agent import PiModel
-from app.domains.content_engine.infrastructure.tools import Source, mounted
 from tests.captured_log import captured_log
 from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over
 from tests.external_server import external_server
@@ -70,7 +65,7 @@ async def test_pi_writes_and_checks_a_draft_through_the_engine(db: AsyncSession)
     log, captured = captured_log()
     with stub_model(engine_script()) as (stub, base_url):
         model = PiModel("stub-model", base_url, "k")
-        engine = Engine(
+        engine = app_engine(
             lambda: server_over(db), lambda: PiWriter(model, log), lambda: PiChecker(model, log)
         )
         built = await engine.build(Request(type=TYPE, plan_version_id=PLAN))
@@ -178,7 +173,9 @@ async def test_a_writer_past_its_model_calls_is_stopped(db: AsyncSession) -> Non
 
     with stub_model(reads_forever) as (stub, base_url):
         model = PiModel("stub-model", base_url, "k")
-        engine = Engine(lambda: server_over(db), lambda: PiWriter(model), lambda: PiChecker(model))
+        engine = app_engine(
+            lambda: server_over(db), lambda: PiWriter(model), lambda: PiChecker(model)
+        )
         with pytest.raises(EngineIncompleteError):
             await engine.build(Request(type=TYPE, plan_version_id=PLAN))
 
@@ -193,7 +190,7 @@ async def test_native_skills_are_files_pi_lists_and_reads_not_text_in_the_brief(
     log, captured = captured_log()
     with stub_model(reads_skill_first()) as (stub, base_url):
         model = PiModel("stub-model", base_url, "k")
-        engine = Engine(
+        engine = app_engine(
             lambda: server_over(db),
             lambda: PiWriter(model, log, native_skills=True),
             lambda: PiChecker(model, log),
@@ -235,7 +232,7 @@ async def test_read_loads_only_the_skills_the_run_gave(db: AsyncSession) -> None
 
     with stub_model(reply) as (stub, base_url):
         model = PiModel("stub-model", base_url, "k")
-        engine = Engine(
+        engine = app_engine(
             lambda: server_over(db),
             lambda: PiWriter(model, native_skills=True),
             lambda: PiChecker(model),
@@ -253,7 +250,7 @@ async def test_a_reference_file_of_a_skill_is_read_from_the_workspace_by_pi(
     await seed_lesson(db, skills=("check-rules",), new_skills=(skill,))
     with stub_model(reads_reference_first("references/rules.md")) as (stub, base_url):
         model = PiModel("stub-model", base_url, "k")
-        engine = Engine(
+        engine = app_engine(
             lambda: server_over(db),
             lambda: PiWriter(model, native_skills=True),
             lambda: PiChecker(model),
@@ -285,7 +282,7 @@ async def test_pi_reaches_an_external_tool_the_type_lists_and_never_sees_its_tok
         script = calls_first("mcp__engine__maths__solve", {"number": 21})
         with stub_model(script) as (stub, base_url):
             model = PiModel("stub-model", base_url, "k")
-            engine = Engine(
+            engine = app_engine(
                 lambda: server_over(db),
                 lambda: PiWriter(model),
                 lambda: PiChecker(model),

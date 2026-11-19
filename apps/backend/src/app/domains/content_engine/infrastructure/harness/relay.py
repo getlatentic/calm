@@ -17,6 +17,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Any
 
+from calm.engine.tools import Source, tools_server
 from mcp import Client
 from mcp.server import Server
 from mcp.types import CallToolResult, ContentBlock, TextContent
@@ -24,7 +25,6 @@ from starlette.responses import PlainTextResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.domains.content_engine.infrastructure.harness.local_server import served_locally
-from app.domains.content_engine.infrastructure.tools import Source, tools_server
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,267 @@
+"""The draft tools over MCP: open a draft, write it one part per unit, read it, submit it.
+
+Every type is drafted with the same tools. Each call opens a desk: the drafting service it
+works through, who is calling, and what they may do. A program with no users opens one desk
+over drafts in memory; the app opens one per call, over its database, for the caller it signs in.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Awaitable, Callable
+from contextlib import AbstractAsyncContextManager
+from dataclasses import dataclass, field
+from typing import TypeVar
+
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
+from mcp.server.mcpserver.exceptions import ResourceError, ToolError
+
+from calm.drafts.draft import DraftError
+from calm.engine.drafting.service import DraftingService, LessonRef
+from calm.engine.drafting.view import DraftView
+from calm.json_types import JsonObject
+
+T = TypeVar("T")
+
+#: JSON as an MCP client's schema shows it: a plain object. ``JsonObject`` is recursive,
+#: and a self-referencing schema sends DSPy's ``$ref`` resolver into endless recursion.
+Payload = dict[str, object]
+
+
+class AccessRefusedError(Exception):
+    """The caller may not do what they asked; the message says what."""
+
+
+async def _allowed(_: object) -> None:
+    return None
+
+
+async def _nothing_more(_: str) -> Payload:
+    return {}
+
+
+@dataclass(frozen=True)
+class Desk:
+    """What one tool call works with: the service, who calls, and what they may do."""
+
+    drafting: DraftingService
+    #: Who a draft is recorded as started by; only they work on it.
+    by: str
+    #: The teacher whose work this is, recorded as the author of what it saves.
+    author: str | None = None
+    #: Refuses, with ``AccessRefusedError``, a lesson the caller may not make content for.
+    may_make: Callable[[LessonRef], Awaitable[None]] = _allowed
+    #: Refuses a plan version whose lesson the caller may not read.
+    may_read: Callable[[str], Awaitable[None]] = _allowed
+    #: Refuses a lesson period the caller may not plan.
+    may_plan: Callable[[str], Awaitable[None]] = _allowed
+    #: What a submit answers besides what the draft was saved as, such as a download link.
+    on_saved: Callable[[str], Awaitable[Payload]] = field(default=_nothing_more)
+
+
+#: Opens the desk of one call, given the call's MCP context.
+Desks = Callable[[Context], AbstractAsyncContextManager[Desk]]
+
+
+def as_payload(value: JsonObject) -> Payload:
+    """JSON built here, as the plain object an MCP tool returns."""
+    return {**value}
+
+
+async def refusing(call: Awaitable[T], raising: type[Exception] = ToolError) -> T:
+    """Turn a refusal into an error the client reads: a tool's, or a resource's."""
+    try:
+        return await call
+    except (DraftError, AccessRefusedError) as error:
+        raise raising(str(error)) from error
+
+
+def a_part(raw: Payload | str) -> Payload:
+    """The part a writer sent, as an object: a JSON object written out as text is read as one.
+
+    A model that sends the part as a string would otherwise have its whole call refused before
+    this tool runs, with a message that does not say what was wrong.
+    """
+    if isinstance(raw, dict):
+        return raw
+    try:
+        parsed = json.loads(raw)
+    except ValueError as error:
+        raise ToolError(
+            f"the part is not valid JSON ({error}): send it as a JSON object"
+        ) from error
+    if not isinstance(parsed, dict):
+        raise ToolError("the part is a JSON object of its fields, not a list or a value")
+    return parsed
+
+
+def _lesson_of(view: DraftView) -> LessonRef:
+    return LessonRef(view.draft.plan_version_id, view.draft.session_id, view.draft.student_id)
+
+
+def add_draft_tools(server: MCPServer, desks: Desks) -> None:
+    """The tools that open, write, read and submit a draft, and the lesson a writer reads."""
+    _add_writing(server, desks)
+    _add_reading(server, desks)
+    _add_lesson_resources(server, desks)
+
+
+def _add_writing(server: MCPServer, desks: Desks) -> None:
+    @server.tool()
+    async def start_draft(
+        type: str,
+        ctx: Context,
+        plan_version_id: str | None = None,
+        session_id: str | None = None,
+        source: str | None = None,
+        content_id: str | None = None,
+        student_id: str | None = None,
+        generator: str | None = None,
+    ) -> Payload:
+        """Open a draft of a content type for a lesson.
+
+        Give plan_version_id for a type made from a plan version, or session_id for a lesson
+        plan, which is made from its lesson period. Pass source to write from a document, and
+        content_id to revise that content: the draft starts with its parts. Pass student_id to
+        write the content for one learner, from the lesson's plan_version_id; the result then
+        names learner_uri, the resource to read the learner from. Pass generator to write with a
+        generator that is not the type's default. Returns the draft
+        ID, the brief, the units to write one part each for, the JSON Schema of each kind of
+        unit's part, and lesson_uri, the resource to read the lesson from.
+        """
+        lesson = LessonRef(plan_version_id, session_id, student_id)
+        async with desks(ctx) as desk:
+            await refusing(desk.may_make(lesson))
+            view = await refusing(
+                desk.drafting.start(
+                    type=type,
+                    lesson=lesson,
+                    created_by=desk.by,
+                    author=desk.author,
+                    source=source or "",
+                    content_id=content_id,
+                    generator=generator,
+                )
+            )
+            return as_payload(view.as_json())
+
+    async def _put(
+        draft_id: str, unit_id: str, part: Payload | str, ctx: Context, *, replace: bool
+    ) -> Payload:
+        part = a_part(part)
+        async with desks(ctx) as desk:
+            stored = await refusing(
+                desk.drafting.put(
+                    draft_id=draft_id, unit_id=unit_id, part=part, replace=replace, by=desk.by
+                )
+            )
+            return as_payload(stored)
+
+    @server.tool()
+    async def add_part(draft_id: str, unit_id: str, part: Payload | str, ctx: Context) -> Payload:
+        """Write the part for one unit of the draft. It must match its unit's part schema.
+
+        Returns the part as stored, the units still missing, and, once none is, the issues
+        that stop the draft being saved.
+        """
+        return await _put(draft_id, unit_id, part, ctx, replace=False)
+
+    @server.tool()
+    async def revise_part(
+        draft_id: str, unit_id: str, part: Payload | str, ctx: Context
+    ) -> Payload:
+        """Replace the part already written for one unit, as add_part writes one.
+
+        The new part replaces the old one whole, so send every field of it: read the draft, and
+        send the part as it stands with your change made. A part that holds only what you
+        changed is refused for what it leaves out.
+        """
+        return await _put(draft_id, unit_id, part, ctx, replace=True)
+
+    @server.tool()
+    async def submit_draft(draft_id: str, ctx: Context) -> Payload:
+        """Save the finished draft for the teacher to review and approve in the app.
+
+        Saved content that has a file comes back with its download: the resource and a link.
+        """
+        async with desks(ctx) as desk:
+            view = await refusing(desk.drafting.read(draft_id=draft_id, by=desk.by))
+            await refusing(desk.may_make(_lesson_of(view)))
+            saved_as = await refusing(desk.drafting.submit(draft_id=draft_id, by=desk.by))
+            saved: Payload = {
+                "type": view.draft.type,
+                "saved_as": saved_as,
+                "review_status": "pending",
+            }
+            return {**saved, **await desk.on_saved(saved_as)}
+
+
+def _add_reading(server: MCPServer, desks: Desks) -> None:
+    @server.tool()
+    async def read_draft(draft_id: str, ctx: Context, fields: list[str] | None = None) -> Payload:
+        """The draft: its brief, units, parts so far, what is missing, and its issues.
+
+        It is long. Name the ``fields`` you need, such as ["parts", "missing", "issues"], to
+        get only those; the draft_id is always there. The fields are brief, units, missing,
+        issues, parts, part_schemas and pinned_skills.
+        """
+        async with desks(ctx) as desk:
+            view = await refusing(desk.drafting.read(draft_id=draft_id, by=desk.by))
+            whole = as_payload(view.as_json())
+            if fields is None:
+                return whole
+            return {
+                name: value for name, value in whole.items() if name == "draft_id" or name in fields
+            }
+
+    @server.tool()
+    async def locate_text(draft_id: str, text: str, ctx: Context) -> Payload:
+        """Find where text the teacher selected is in the draft.
+
+        Returns the unit and the path of each field of a part that holds the text, the line of
+        the field it is on when the field has several, and the text around it. Use it when the
+        teacher pointed at text without saying where it is, then revise that unit's part.
+        No match means the text is not in any part: it may be drawn by the page, such as a
+        heading made from the lesson's own details.
+        """
+        async with desks(ctx) as desk:
+            found = await refusing(desk.drafting.locate(draft_id=draft_id, text=text, by=desk.by))
+            return {
+                "count": len(found),
+                "matches": [
+                    {
+                        "unit_id": p.unit_id,
+                        "path": p.path,
+                        **({"line": p.line} if p.line else {}),
+                        "context": p.context,
+                    }
+                    for p in found
+                ],
+            }
+
+
+def _add_lesson_resources(server: MCPServer, desks: Desks) -> None:
+    @server.resource("lesson://{plan_version_id}", mime_type="application/json")
+    async def lesson(plan_version_id: str, ctx: Context) -> Payload:
+        """What a writer may read about a lesson: its plan and its approved lesson note."""
+        async with desks(ctx) as desk:
+            await refusing(desk.may_read(plan_version_id), ResourceError)
+            return as_payload(await refusing(desk.drafting.lesson(plan_version_id), ResourceError))
+
+    @server.resource("learner://{draft_id}", mime_type="application/json")
+    async def learner(draft_id: str, ctx: Context) -> Payload:
+        """The learner a draft is made for: the class note to adapt and the learner's state."""
+        async with desks(ctx) as desk:
+            return as_payload(
+                await refusing(desk.drafting.learner(draft_id=draft_id, by=desk.by), ResourceError)
+            )
+
+    @server.resource("lesson-period://{session_id}", mime_type="application/json")
+    async def lesson_period(session_id: str, ctx: Context) -> Payload:
+        """A lesson period without a plan yet: its subject, topic and curriculum objectives."""
+        async with desks(ctx) as desk:
+            await refusing(desk.may_plan(session_id), ResourceError)
+            return as_payload(
+                await refusing(desk.drafting.lesson_period(session_id), ResourceError)
+            )

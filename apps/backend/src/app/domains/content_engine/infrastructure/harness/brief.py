@@ -11,13 +11,13 @@ import json
 import re
 
 import dspy
+from calm.engine.loop import CheckerStoppedError
+from calm.engine.tools import WRITER_TOOLS
 from calm.json_types import JsonObject
+from calm_dspy.engine.checker import CheckPart
+from calm_dspy.engine.writer import WriteContent
 from pydantic import BaseModel, Field, ValidationError
 from pydantic.fields import FieldInfo
-
-from app.domains.content_engine.infrastructure.checker import CheckerStoppedError, CheckPart
-from app.domains.content_engine.infrastructure.tools import WRITER_TOOLS
-from app.domains.content_engine.infrastructure.writer import WriteContent
 
 
 def _desc(field: FieldInfo) -> str:

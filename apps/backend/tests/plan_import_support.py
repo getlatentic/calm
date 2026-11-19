@@ -11,6 +11,22 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+from calm.engine.drafting.content_destination import ContentDestination
+from calm.engine.drafting.draft_tools import DraftTools
+from calm.engine.drafting.drawings import TexDrawings
+from calm.engine.drafting.lesson_context import LessonContext
+from calm.engine.drafting.plan_destination import PlanDestination
+from calm.engine.drafting.plan_review import PLAN_CHECK_TOOL, PlanReview
+from calm.engine.drafting.planning import (
+    PlanLesson,
+    PlanRecord,
+    PlanRefusedError,
+)
+from calm.engine.drafting.plugin_tools import plugin_tool_check
+from calm.engine.drafting.save_tools import SaveTools
+from calm.engine.drafting.service import DraftingService
+from calm.engine.drafting.tool_destination import ToolDestination
+from calm.engine.tool_calls import tool_caller
 from calm.json_types import JsonObject
 from calm.lesson_plan.plan_sections import split_plan
 from calm.plugins.content_types import BuiltIn
@@ -24,26 +40,11 @@ from app.domains.artefacts.types.lesson_plan.application.payload_builder import 
 from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.wiring import build_content_files, build_content_service
-from app.domains.content_engine.application.content_destination import ContentDestination
-from app.domains.content_engine.application.draft_tools import DraftTools
-from app.domains.content_engine.application.drafting import DraftingService
-from app.domains.content_engine.application.lesson_context import LessonContext
-from app.domains.content_engine.application.plan_destination import PlanDestination
-from app.domains.content_engine.application.plan_review import PLAN_CHECK_TOOL, PlanReview
-from app.domains.content_engine.application.planning_ports import (
-    PlanLesson,
-    PlanRecord,
-    PlanRefusedError,
-)
-from app.domains.content_engine.application.plugin_tools import plugin_tool_check
-from app.domains.content_engine.application.save_tools import SaveTools
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.content_types import CatalogueTypes
 from app.domains.content_engine.infrastructure.drafts import SqlAlchemyDrafts
-from app.domains.content_engine.infrastructure.drawings import TexDrawings
 from app.domains.content_engine.infrastructure.lessons import SqlAlchemyLessons
-from app.domains.content_engine.infrastructure.tool_calls import tool_caller
-from app.domains.content_engine.infrastructure.tool_destination import ToolDestination
+from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.content_engine.mcp.draft_tools import DraftToolSet
 from app.domains.content_engine.mcp.save_tools import SaveToolSet
 from app.domains.content_engine.mcp.server import build_content_mcp
@@ -159,7 +160,7 @@ async def seed_types(db: AsyncSession) -> None:
 def drafting_over(db: AsyncSession, planning: InMemoryPlanning) -> DraftingService:
     content, catalogue = SqlAlchemyEngineContent(db), CatalogueTypes(build_content_catalogue(), db)
     lessons = SqlAlchemyLessons(db)
-    call = tool_caller(lambda: plan_server(db, planning))
+    call = tool_caller(lambda: plan_server(db, planning), acting=as_the_app)
     return DraftingService(
         catalogue=catalogue,
         drafts=SqlAlchemyDrafts(db),

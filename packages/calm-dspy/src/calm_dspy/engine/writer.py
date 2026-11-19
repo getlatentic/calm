@@ -10,11 +10,14 @@ import asyncio
 from collections.abc import Callable
 
 import dspy
+from calm.engine.loop import WriterStoppedError
+from calm.engine.tools import text_of
 from calm.json_types import JsonObject
-from calm_dspy.agent_loop import COMPLETED, run_agent_loop, termination_of
 from dspy.adapters.types.tool import convert_input_schema_to_tool_args
 from mcp import Client
-from mcp.types import TextContent, Tool
+from mcp.types import Tool
+
+from calm_dspy.agent_loop import COMPLETED, run_agent_loop, termination_of
 
 #: Tool calls the writer may make: a unit takes a write and, when a check sends it back, two
 #: revisions; the rest is for reading the lesson and submitting.
@@ -55,15 +58,6 @@ class WriteContent(dspy.Signature):
     )
     feedback: str = dspy.InputField(desc="The teacher's feedback to apply; empty for a new draft.")
     summary: str = dspy.OutputField(desc="One or two sentences on what you wrote or changed.")
-
-
-class WriterStoppedError(RuntimeError):
-    """The writer's loop ended without finishing."""
-
-
-def text_of(result: object) -> str:
-    content = getattr(result, "content", None) or []
-    return "\n".join(block.text for block in content if isinstance(block, TextContent))
 
 
 def _bridged(client: Client, tool: Tool, loop: asyncio.AbstractEventLoop) -> dspy.Tool:

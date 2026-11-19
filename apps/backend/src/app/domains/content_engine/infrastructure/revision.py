@@ -10,6 +10,20 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from calm.drafts.turn import TurnStoppedError
+from calm.engine.drafting.ports import ContentReader
+from calm.engine.live import (
+    LiveConversations,
+    TooManyConversationsError,
+)
+from calm.engine.loop import (
+    Built,
+    Engine,
+    EngineIncompleteError,
+    EngineRefusedError,
+    Request,
+    WriterStoppedError,
+)
+from calm.engine.tap import AgentChatEvent, Tap
 from calm.json_types import JsonObject
 from calm.plugins.content_types import Engine as BuildEngine
 from sqlalchemy import select
@@ -21,21 +35,7 @@ from app.domains.artefact_revision.application.highlight import format_highlight
 from app.domains.artefact_revision.models.revision import RevisionThread
 from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.errors import ContentError
-from app.domains.content_engine.application.drafting_ports import ContentReader
 from app.domains.content_engine.infrastructure.chat import ThreadTap
-from app.domains.content_engine.infrastructure.engine import (
-    Built,
-    Engine,
-    EngineIncompleteError,
-    EngineRefusedError,
-    Request,
-)
-from app.domains.content_engine.infrastructure.live import (
-    LiveConversations,
-    TooManyConversationsError,
-)
-from app.domains.content_engine.infrastructure.tap import AgentChatEvent, Tap
-from app.domains.content_engine.infrastructure.writer import WriterStoppedError
 from app.shared.keyed_locks import KeyedLocks
 
 #: One chat works on a content at a time: each turn starts from the version the last one made.

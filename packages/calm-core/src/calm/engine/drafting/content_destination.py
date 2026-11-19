@@ -5,13 +5,12 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 
 from calm.drafts.draft import Draft, DraftError
+from calm.engine.drafting.ports import ContentStore
 from calm.json_types import JsonObject
 from calm.specification.specification import (
     ContentSpecification,
     specification_ref,
 )
-
-from app.domains.content_engine.application.drafting_ports import ContentStore
 
 #: What a finished draft must satisfy to be saved, as the lines it still needs to fix.
 Check = Callable[[Draft], Awaitable[list[str]]]
