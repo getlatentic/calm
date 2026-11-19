@@ -53,7 +53,9 @@ class CloudflareInviteMailer:
 
     async def send(self, email: InviteEmail) -> bool:
         if not self._token:
-            log.info("no %s set: the invitation to %s was not emailed", CREDENTIAL_VARIABLE, email.to)
+            log.info(
+                "no %s set: the invitation to %s was not emailed", CREDENTIAL_VARIABLE, email.to
+            )
             return False
         subject, text, body = _bodies(email)
         payload = {
