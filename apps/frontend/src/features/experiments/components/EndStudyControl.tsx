@@ -1,7 +1,7 @@
 import { useState } from "react";
 
-import { Badge } from "@/shared/components/ui/Badge";
-import { Button } from "@/shared/components/ui/Button";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
 
 type EndStudyControlProps = {
   isEnded: boolean;
@@ -30,7 +30,7 @@ export function EndStudyControl({ isEnded, endedBy, onEnd, isEnding }: EndStudyC
     return (
       <div className="flex items-center gap-2">
         <span className="text-xs text-(--muted)">End this study?</span>
-        <Button size="sm" variant="danger" onClick={onEnd} isLoading={isEnding}>
+        <Button size="sm" variant="destructive" onClick={onEnd} isLoading={isEnding}>
           Confirm end
         </Button>
         <Button size="sm" variant="ghost" onClick={() => setConfirming(false)} disabled={isEnding}>

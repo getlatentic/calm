@@ -2,7 +2,7 @@ import { useLessonHome } from "@/features/lesson-home/hooks/useLessonHome";
 import { BAND_LABEL, STANDING_LABEL } from "@/features/learners/lib/bands";
 import { noteHref, scoreText } from "@/features/learners/lib/learnerResults";
 import { useLearnerResults } from "@/features/learners/hooks/useLearnerResults";
-import { buttonClass } from "@/shared/components/ui/Button";
+import { buttonVariants } from "@/shared/components/ui/button";
 import { RightPanel } from "@/shared/components/workspace/RightPanel";
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
 import { Link } from "@/shared/router";
@@ -99,7 +99,7 @@ export function LessonLearnerEvidencePage({
             {found.lesson.revision_note_id ? (
               <Link
                 href={noteHref(found.lesson.revision_note_id)}
-                className={buttonClass({ variant: "secondary", size: "sm" })}
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
               >
                 Open note
               </Link>

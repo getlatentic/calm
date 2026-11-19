@@ -1,5 +1,5 @@
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
-import { buttonClass } from "@/shared/components/ui/Button";
+import { buttonVariants } from "@/shared/components/ui/button";
 
 import { useLearnerResults } from "../hooks/useLearnerResults";
 import { LearnerProfile } from "../types";
@@ -33,7 +33,7 @@ export function StudentDetailView({ student, onEdit }: StudentDetailViewProps) {
         </div>
         <button
           type="button"
-          className={buttonClass({ variant: "secondary", size: "sm" })}
+          className={buttonVariants({ variant: "secondary", size: "sm" })}
           onClick={onEdit}
         >
           Edit details

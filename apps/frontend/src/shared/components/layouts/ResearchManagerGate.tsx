@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Navigate } from "react-router";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/Card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/card";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 import { Link } from "@/shared/router";
 

@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { BAND_LABEL } from "@/features/learners/lib/bands";
-import { buttonClass } from "@/shared/components/ui/Button";
+import { buttonVariants } from "@/shared/components/ui/button";
 import { Link } from "@/shared/router";
 
 import type { StudyLearnerResult } from "../api/studyResults";
@@ -78,7 +78,7 @@ export function StandInsPanel({
           type="button"
           disabled={standIns.isPending}
           onClick={() => standIns.mutate(rows.map((row) => ({ student_id: row.student, study_student_id: row.study })))}
-          className={buttonClass({ variant: "primary", size: "sm" })}
+          className={buttonVariants({ size: "sm" })}
         >
           {standIns.isPending ? "Making their results…" : "Make their notes"}
         </button>

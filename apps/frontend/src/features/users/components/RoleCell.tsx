@@ -1,4 +1,4 @@
-import { Badge } from "@/shared/components/ui/Badge";
+import { Badge } from "@/shared/components/ui/badge";
 
 import { useChangeUserRole } from "../hooks/useUsers";
 import { STAFF_ROLE_LABELS, STAFF_ROLES, type StaffRole, type UserSummary } from "../types";

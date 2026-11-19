@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 import { Link, useRouter } from "@/shared/router";
 
 import type { PlanSource } from "../api/reusePlan";

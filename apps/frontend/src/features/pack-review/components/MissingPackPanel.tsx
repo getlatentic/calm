@@ -1,5 +1,5 @@
-import { Badge } from "@/shared/components/ui/Badge";
-import { Button } from "@/shared/components/ui/Button";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
 
 import {
   useGenerationStatuses,
@@ -16,7 +16,7 @@ function StatusBadge({ status }: { status?: StudentPackGenerationStatusRow }) {
   }
   if (status.status === "failed") {
     return (
-      <Badge variant="error">
+      <Badge variant="destructive">
         Failed{status.error_category ? ` (${status.error_category})` : ""}
       </Badge>
     );

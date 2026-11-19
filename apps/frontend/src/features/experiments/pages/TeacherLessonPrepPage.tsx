@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
 
 import { LessonContentCard } from "@/features/content/components/LessonContentCard";
 
@@ -60,7 +60,7 @@ export function TeacherLessonPrepPage({ experimentId }: { experimentId: string }
       </Link>
 
       {experimentQuery.isLoading || !experiment ? (
-        <Card padding="lg">
+        <Card size="lg">
           <p className="text-sm text-(--muted)">Loading lesson…</p>
         </Card>
       ) : (
@@ -73,7 +73,7 @@ export function TeacherLessonPrepPage({ experimentId }: { experimentId: string }
             <p className="text-sm text-(--muted)">{lessonHeading(experiment).where}</p>
           </header>
 
-          <Card padding="lg" className="space-y-5">
+          <Card size="lg" className="space-y-5">
             <LessonPrepChecklist
               experiment={experiment}
               studentNotes={studentNotes}

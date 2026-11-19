@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
 
 import { ExperimentExecution, executionStatusTone } from "../lib/experiments";
 import {
@@ -30,7 +30,7 @@ export function ExperimentExecutionHistory({
   backHref,
 }: ExperimentExecutionHistoryProps) {
   return (
-    <Card padding="lg">
+    <Card size="lg">
       <div className="mb-4 flex items-center justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">

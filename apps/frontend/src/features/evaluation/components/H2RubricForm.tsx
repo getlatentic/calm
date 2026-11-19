@@ -2,7 +2,7 @@ import { useRouter } from "@/shared/router";
 import { ReactNode, useCallback, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 
 import { EvaluationDisclosure } from "./EvaluationDisclosure";
 import { H2PacketHeader } from "./H2PacketHeader";

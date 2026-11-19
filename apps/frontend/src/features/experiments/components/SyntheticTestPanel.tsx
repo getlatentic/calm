@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 
 import { ExperimentReadiness } from "../lib/experiments";
 import { useLaunchExperimentExecution } from "../hooks/useExperiments";
@@ -168,7 +168,6 @@ export function SyntheticTestPanel({
       <div className="space-y-2 border-t border-(--line) pt-3">
         <Button
           size="sm"
-          variant="primary"
           onClick={() =>
             syntheticLoop.mutate(undefined, {
               onSuccess: () => note(`Full synthetic loop queued. ${LIVE}`),

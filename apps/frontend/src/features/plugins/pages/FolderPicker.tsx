@@ -1,6 +1,6 @@
 import { InputHTMLAttributes, useRef } from "react";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 
 import { filesOfFolder } from "../lib/folderFiles";
 import type { PluginFiles } from "../types";
@@ -15,7 +15,7 @@ type Props = {
   disabled?: boolean;
   title?: string;
   busy?: boolean;
-  variant?: "primary" | "outline";
+  variant?: "default" | "outline";
   /** Called with the picked folder's files; a folder that cannot be read raises `onProblem`. */
   onFiles: (files: PluginFiles) => void;
   onProblem: (problem: string) => void;

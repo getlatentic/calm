@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 import {
   COMMENT_EVENT,
   type ViewComment,
@@ -196,8 +196,7 @@ export function ContentConversation({
           </Button>
           {busy && chatId !== null ? (
             <Button
-              size="sm"
-              variant="danger"
+              size="sm" variant="destructive"
               isLoading={stop.isPending}
               onClick={halt}
             >

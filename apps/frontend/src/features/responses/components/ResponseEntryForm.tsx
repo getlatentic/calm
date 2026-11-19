@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 import { AttachmentField } from "@/shared/components/ui/AttachmentField";
 
 import type { OnBehalfItem, OnBehalfObjective, OnBehalfRequest } from "../api/onBehalf";

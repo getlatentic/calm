@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useSchemeOfWork } from "../hooks/useSchemeOfWork";
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
 import { Select } from "@/shared/components/ui/Form";
 
 interface SequentialNavigatorProps {

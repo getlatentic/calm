@@ -1,5 +1,5 @@
 import { Link } from "@/shared/router";
-import { buttonClass } from "@/shared/components/ui/Button";
+import { buttonVariants } from "@/shared/components/ui/button";
 import {
   RightPanel,
   type NeedsItem,
@@ -47,7 +47,7 @@ const needsItem = (row: HomeRow): NeedsItem => ({
   actions: row.action ? (
     <Link
       href={row.action.href}
-      className={buttonClass({ variant: "secondary", size: "sm" })}
+      className={buttonVariants({ variant: "secondary", size: "sm" })}
     >
       {row.action.label}
     </Link>

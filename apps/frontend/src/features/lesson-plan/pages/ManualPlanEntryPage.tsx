@@ -5,8 +5,8 @@ import { useRouter } from "@/shared/router";
 import { planPath } from "../lib/planPaths";
 
 import { AttachmentField } from "@/shared/components/ui/AttachmentField";
-import { Button } from "@/shared/components/ui/Button";
-import { Card } from "@/shared/components/ui/Card";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
 import { RichContentEditor } from "@/shared/components/ui/RichContentEditor";
 
 import { ImportFromDocument } from "../components/ImportFromDocument";
@@ -122,11 +122,11 @@ export default function ManualPlanEntryPage({
       </header>
 
       {context.isLoading ? (
-        <Card padding="lg">
+        <Card size="lg">
           <p className="text-sm text-(--muted)">Loading lesson…</p>
         </Card>
       ) : context.isError || !context.data ? (
-        <Card padding="lg">
+        <Card size="lg">
           <p className="text-sm text-(--danger-ink)">
             Could not load that lesson.
           </p>
@@ -135,7 +135,7 @@ export default function ManualPlanEntryPage({
         <>
           {experimentId ? (
             <>
-              <Card variant="glass" padding="lg" className="space-y-1">
+              <Card size="lg" className="space-y-1">
                 <p className={labelClass}>Lesson</p>
                 <h2 className="text-lg font-semibold text-(--ink)">
                   {context.data.subtopic}
@@ -178,7 +178,7 @@ export default function ManualPlanEntryPage({
           ) : null}
 
           {experimentId ? (
-            <Card variant="glass" padding="lg" className="space-y-2">
+            <Card size="lg" className="space-y-2">
               <AttachmentField
                 value={originalDocId}
                 kind="lesson_plan_document"
@@ -188,7 +188,7 @@ export default function ManualPlanEntryPage({
             </Card>
           ) : null}
 
-          <Card variant="glass" padding="lg" className="space-y-3">
+          <Card size="lg" className="space-y-3">
             <p className={labelClass}>Introduction</p>
             <input
               className={fieldClass}
@@ -208,7 +208,7 @@ export default function ManualPlanEntryPage({
             />
           </Card>
 
-          <Card variant="glass" padding="lg" className="space-y-4">
+          <Card size="lg" className="space-y-4">
             <div className="flex items-center justify-between">
               <p className={labelClass}>Objectives</p>
               <Button
@@ -244,7 +244,7 @@ export default function ManualPlanEntryPage({
             ))}
           </Card>
 
-          <Card variant="glass" padding="lg" className="space-y-2">
+          <Card size="lg" className="space-y-2">
             <span className={labelClass}>Evaluation summary</span>
             <textarea
               rows={2}
@@ -256,7 +256,7 @@ export default function ManualPlanEntryPage({
             />
           </Card>
 
-          <Card variant="glass" padding="lg" className="space-y-5">
+          <Card size="lg" className="space-y-5">
             <div className="space-y-1">
               <StringListField
                 label="Common misconceptions to address while teaching"
@@ -283,7 +283,6 @@ export default function ManualPlanEntryPage({
 
           {experimentId && issues.length > 0 ? (
             <Card
-              padding="md"
               className="border border-(--warning-ink)/30 bg-(--warning-tint)/30"
             >
               <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-(--warning-ink)">
@@ -362,7 +361,7 @@ function ConfirmFreeze({
   onFreeze: () => void;
 }) {
   return (
-    <Card variant="glass" padding="lg" className="space-y-2">
+    <Card size="lg" className="space-y-2">
       <p className="text-sm text-(--ink)">
         Draft created (version <span className="font-mono">{versionId}</span>).
       </p>

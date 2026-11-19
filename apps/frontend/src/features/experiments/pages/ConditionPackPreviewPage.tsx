@@ -1,7 +1,7 @@
 import { Link, usePathname, useRouter, useSearchParams } from "@/shared/router";
 
 import { Choices } from "@/shared/components/ui/Choices";
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
 import { Part1Review } from "@/features/study-review/Part1Review";
 import { usePackManifest } from "@/features/study-review/usePackManifest";
 
@@ -57,7 +57,7 @@ export function ConditionPackPreviewPage({
   if (!VALID_CODES.has(normalised)) {
     return (
       <main className="w-full py-4">
-        <Card padding="lg" className="space-y-2">
+        <Card size="lg" className="space-y-2">
           <h1 className="text-xl font-semibold text-(--ink)">Unknown condition</h1>
           <p className="text-sm text-(--muted)">
             <code>{conditionCode}</code> is not one of the H1 conditions (C0, C1, C2, C3).
@@ -70,7 +70,7 @@ export function ConditionPackPreviewPage({
   if (experimentQuery.isLoading) {
     return (
       <main className="w-full py-4">
-        <Card padding="lg">
+        <Card size="lg">
           <p className="text-sm text-(--muted)">Loading experiment…</p>
         </Card>
       </main>
@@ -80,7 +80,7 @@ export function ConditionPackPreviewPage({
   if (!experiment) {
     return (
       <main className="w-full py-4">
-        <Card padding="lg">
+        <Card size="lg">
           <p className="text-sm text-(--muted)">Experiment not found.</p>
         </Card>
       </main>
@@ -90,7 +90,7 @@ export function ConditionPackPreviewPage({
   if (!artefactId) {
     return (
       <main className="w-full py-4">
-        <Card padding="lg" className="space-y-2">
+        <Card size="lg" className="space-y-2">
           <h1 className="text-xl font-semibold text-(--ink)">
             {normalised.toUpperCase()} hasn&apos;t been generated yet
           </h1>
@@ -112,7 +112,7 @@ export function ConditionPackPreviewPage({
   if (manifestQuery.isLoading) {
     return (
       <main className="w-full py-4">
-        <Card padding="lg">
+        <Card size="lg">
           <p className="text-sm text-(--muted)">Loading {normalised.toUpperCase()} pack…</p>
         </Card>
       </main>
@@ -122,7 +122,7 @@ export function ConditionPackPreviewPage({
   if (manifestQuery.isError || !manifestQuery.data) {
     return (
       <main className="w-full py-4">
-        <Card padding="lg" className="space-y-2">
+        <Card size="lg" className="space-y-2">
           <h1 className="text-xl font-semibold text-(--ink)">
             Couldn&apos;t load {normalised.toUpperCase()} pack
           </h1>
@@ -167,7 +167,7 @@ export function ConditionPackPreviewPage({
       {experiment.plan_version_id ? (
         <Part1Review planVersionId={experiment.plan_version_id} noteId={artefactId} />
       ) : (
-        <Card padding="lg">
+        <Card size="lg">
           <JourneyPack manifest={manifestQuery.data} />
         </Card>
       )}

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 
 import { CompactScoreField } from "./CompactScoreField";
 import { EvaluationDisclosure } from "./EvaluationDisclosure";

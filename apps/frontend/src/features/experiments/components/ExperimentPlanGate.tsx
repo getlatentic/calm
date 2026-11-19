@@ -1,8 +1,8 @@
 import { Link } from "@/shared/router";
 import { useRouter } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/Button";
-import { Card } from "@/shared/components/ui/Card";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
 
 import { useAuthorExperimentPlan, useFreezeExperimentPlan } from "../hooks/useExperiments";
 
@@ -60,7 +60,7 @@ export function ExperimentPlanGate({
 
   if (!planVersionId) {
     return (
-      <Card padding="lg" className="space-y-3 border border-(--warning-ink)/30 bg-(--warning-tint)/30">
+      <Card size="lg" className="space-y-3 border border-(--warning-ink)/30 bg-(--warning-tint)/30">
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--warning-ink)">
           Lesson plan · awaiting you
         </p>
@@ -94,7 +94,7 @@ export function ExperimentPlanGate({
 
   if (navigateToReviewOnAuthor) {
     return (
-      <Card padding="lg" className="space-y-3 border border-(--accent)/40 bg-(--accent-soft)/40">
+      <Card size="lg" className="space-y-3 border border-(--accent)/40 bg-(--accent-soft)/40">
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
           Lesson plan · draft
         </p>
@@ -112,7 +112,7 @@ export function ExperimentPlanGate({
   }
 
   return (
-    <Card padding="lg" className="space-y-3 border border-(--accent)/40 bg-(--accent-soft)/40">
+    <Card size="lg" className="space-y-3 border border-(--accent)/40 bg-(--accent-soft)/40">
       <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
         Lesson plan · draft
       </p>

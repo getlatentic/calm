@@ -4,7 +4,7 @@ import { useLessonHome } from "@/features/lesson-home/hooks/useLessonHome";
 import { waitingOn } from "@/features/lesson-home/lib/lessonHome";
 import { BAND_LABEL } from "@/features/learners/lib/bands";
 import { scoreText } from "@/features/learners/lib/learnerResults";
-import { buttonClass } from "@/shared/components/ui/Button";
+import { buttonVariants } from "@/shared/components/ui/button";
 import { RightPanel, type NeedsItem } from "@/shared/components/workspace/RightPanel";
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
 import { Link } from "@/shared/router";
@@ -34,7 +34,7 @@ export function LessonEvidencePage({ lessonPeriodId }: { lessonPeriodId: string 
     title: row.title,
     detail: row.detail,
     actions: row.action ? (
-      <Link href={row.action.href} className={buttonClass({ variant: "secondary", size: "sm" })}>
+      <Link href={row.action.href} className={buttonVariants({ variant: "secondary", size: "sm" })}>
         {row.action.label}
       </Link>
     ) : undefined,

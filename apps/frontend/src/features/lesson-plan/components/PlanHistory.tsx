@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 
 import { usePlanVersion } from "../hooks/usePlanVersion";
 import type { PlanGenerationResponse } from "../hooks/usePlanGenerator";

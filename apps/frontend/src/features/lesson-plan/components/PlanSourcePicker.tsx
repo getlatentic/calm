@@ -5,7 +5,7 @@ import {
   useExperimentWorkspaces,
 } from "@/features/experiments/hooks/useExperiments";
 
-import { buttonClass } from "@/shared/components/ui/Button";
+import { buttonVariants } from "@/shared/components/ui/button";
 
 import type { PlanSource } from "../api/reusePlan";
 
@@ -199,7 +199,7 @@ export function PlanSourcePicker({
             <button
               type="button"
               onClick={() => fileInput.current?.click()}
-              className={buttonClass({ variant: "secondary", size: "sm" })}
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
             >
               {fileName ? "Choose another file" : "Choose a file"}
             </button>

@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 
 import { formatRaterDisplayName } from "../services/raterPresentation";
 

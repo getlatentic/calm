@@ -1,8 +1,8 @@
 import { makePlanPath } from "@/features/lesson-plan/lib/planPaths";
 import { Link } from "@/shared/router";
 
-import { Badge } from "@/shared/components/ui/Badge";
-import { Button } from "@/shared/components/ui/Button";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
 
 import { useTeachingWorkspace } from "../context/TeachingWorkspaceContext";
 import { useWorkspaceLessons } from "../hooks/useWorkspaceLessons";

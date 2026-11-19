@@ -2,7 +2,7 @@ import { Link } from "@/shared/router";
 import { useQuery } from "@tanstack/react-query";
 
 import { ClassTestText } from "@calm/react";
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
 
 import { useExperiment } from "../hooks/useExperiments";
 import { getDiagnosticQuestions } from "../lib/api";
@@ -28,7 +28,7 @@ export function AssessmentPreviewPage({ experimentId }: { experimentId: string }
   if (experimentQuery.isLoading || diagnosticQuery.isLoading) {
     return (
       <main className="w-full py-4">
-        <Card padding="lg">
+        <Card size="lg">
           <p className="text-sm text-(--muted)">Loading exit assessment…</p>
         </Card>
       </main>
@@ -38,7 +38,7 @@ export function AssessmentPreviewPage({ experimentId }: { experimentId: string }
   if (!experiment || !planVersionId) {
     return (
       <main className="w-full py-4">
-        <Card padding="lg">
+        <Card size="lg">
           <p className="text-sm text-(--muted)">No experiment or lesson plan to preview.</p>
         </Card>
       </main>
@@ -48,7 +48,7 @@ export function AssessmentPreviewPage({ experimentId }: { experimentId: string }
   if (diagnosticQuery.isError || !diagnosticQuery.data) {
     return (
       <main className="w-full py-4">
-        <Card padding="lg" className="space-y-2">
+        <Card size="lg" className="space-y-2">
           <h1 className="text-xl font-semibold text-(--ink)">
             No exit assessment for this plan yet
           </h1>
@@ -88,13 +88,13 @@ export function AssessmentPreviewPage({ experimentId }: { experimentId: string }
       </div>
 
       {diagnostic.objectives.length === 0 ? (
-        <Card padding="lg">
+        <Card size="lg">
           <p className="text-sm text-(--muted)">No items yet.</p>
         </Card>
       ) : (
         <div className="space-y-3">
           {diagnostic.objectives.map((objective, objectiveIndex) => (
-            <Card key={objective.lesson_objective_id} padding="lg" className="space-y-3">
+            <Card key={objective.lesson_objective_id} size="lg" className="space-y-3">
               <header className="space-y-1">
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-(--muted)">
                   Objective {objectiveIndex + 1}

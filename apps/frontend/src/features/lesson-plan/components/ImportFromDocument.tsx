@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 
 import { errorDetail } from "@/shared/api/errors";
 import { runJob } from "@/shared/api/jobs";
-import { Button, buttonClass } from "@/shared/components/ui/Button";
+import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { Link } from "@/shared/router";
 
 import {
@@ -82,7 +82,7 @@ export function ImportFromDocument({
           {importing.isPending ? "Writing the plan…" : "Import the plan"}
         </Button>
         {cancelHref ? (
-          <Link href={cancelHref} className={buttonClass({ variant: "ghost" })}>
+          <Link href={cancelHref} className={buttonVariants({ variant: "ghost" })}>
             Cancel
           </Link>
         ) : null}

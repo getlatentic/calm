@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
 import { LessonNoteSection } from "@/features/content/components/LessonNoteSection";
 import { SessionPlanView } from "@/features/lesson-plan/components/SessionPlanView";
 import { usePlanVersion } from "@/features/lesson-plan/hooks/usePlanVersion";
@@ -26,7 +26,7 @@ export function LessonPlanPreviewPage({ experimentId }: { experimentId: string }
   if (experimentQuery.isLoading || planQuery.isLoading) {
     return (
       <main className="w-full py-4">
-        <Card padding="lg">
+        <Card size="lg">
           <p className="text-sm text-(--muted)">Loading lesson plan…</p>
         </Card>
       </main>
@@ -36,7 +36,7 @@ export function LessonPlanPreviewPage({ experimentId }: { experimentId: string }
   if (!experiment) {
     return (
       <main className="w-full py-4">
-        <Card padding="lg">
+        <Card size="lg">
           <p className="text-sm text-(--muted)">Experiment not found.</p>
         </Card>
       </main>
@@ -46,7 +46,7 @@ export function LessonPlanPreviewPage({ experimentId }: { experimentId: string }
   if (!planVersionId) {
     return (
       <main className="w-full py-4">
-        <Card padding="lg" className="space-y-2">
+        <Card size="lg" className="space-y-2">
           <h1 className="text-xl font-semibold text-(--ink)">No lesson plan attached</h1>
           <p className="text-sm text-(--muted)">
             This experiment doesn&apos;t reference a lesson-plan version yet.
@@ -59,7 +59,7 @@ export function LessonPlanPreviewPage({ experimentId }: { experimentId: string }
   if (planQuery.isError || !planQuery.data) {
     return (
       <main className="w-full py-4">
-        <Card padding="lg" className="space-y-2">
+        <Card size="lg" className="space-y-2">
           <h1 className="text-xl font-semibold text-(--ink)">Couldn&apos;t load the lesson plan</h1>
           <p className="text-sm text-(--muted)">Plan version: {planVersionId}</p>
           <Link

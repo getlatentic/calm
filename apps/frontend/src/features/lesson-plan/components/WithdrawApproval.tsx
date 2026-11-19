@@ -4,7 +4,7 @@ import {
   useContentTypes,
   useLessonContent,
 } from "@/features/content/hooks/useContent";
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 import { Modal } from "@/shared/components/ui/Modal";
 
 const MIN_REASON = 3;

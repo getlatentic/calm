@@ -3,7 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 
 import { researcherSetupFieldClass } from "../constants";
 import { CreateSchoolWorkspaceRequest, SchoolSetupCatalog } from "../types";

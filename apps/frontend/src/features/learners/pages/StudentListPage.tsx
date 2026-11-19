@@ -8,7 +8,7 @@ import { LearnerTable } from "@/features/learners/components/LearnerTable";
 import { useLearnerList } from "@/features/learners/hooks/useStudentList";
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import { formatClassLabel } from "@/features/teaching-workspace/lib/labels";
-import { buttonClass } from "@/shared/components/ui/Button";
+import { buttonVariants } from "@/shared/components/ui/button";
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
 
 export function LearnerListPage() {
@@ -64,7 +64,7 @@ export function LearnerListPage() {
             </select>
             <Link
               href="/research/teacher/learners/new"
-              className={buttonClass({ variant: "secondary", size: "sm" })}
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
             >
               Add learner
             </Link>

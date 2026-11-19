@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 
-import { Badge } from "@/shared/components/ui/Badge";
+import { Badge } from "@/shared/components/ui/badge";
 
 import { ContentStatus, audienceLine } from "../status";
 import { ContentTypeInfo } from "@/features/content/types";

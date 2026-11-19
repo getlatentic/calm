@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { BAND_LABEL } from "@/features/learners/lib/bands";
-import { buttonClass } from "@/shared/components/ui/Button";
+import { buttonVariants } from "@/shared/components/ui/button";
 
 import type { StudyLearnerResult, StudySource } from "../api/studyResults";
 import {
@@ -91,7 +91,7 @@ function ImportPanel({
             type="button"
             disabled={!selected || importResults.isPending}
             onClick={() => importResults.mutate(selected)}
-            className={buttonClass({ variant: "primary", size: "sm" })}
+            className={buttonVariants({ size: "sm" })}
           >
             {importResults.isPending ? "Importing…" : "Import class results"}
           </button>

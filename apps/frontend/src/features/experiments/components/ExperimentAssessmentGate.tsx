@@ -1,7 +1,7 @@
 import { Link } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/Button";
-import { Card } from "@/shared/components/ui/Card";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
 
 import { useCreateAssessment, useSendAssessment } from "../hooks/useExperiments";
 import type { ExperimentSummary } from "../lib/experiments";
@@ -27,7 +27,7 @@ export function ExperimentAssessmentGate({
 
   if (!assessment.ready) {
     return (
-      <Card padding="lg" className="space-y-3 border border-(--line) bg-(--surface)">
+      <Card size="lg" className="space-y-3 border border-(--line) bg-(--surface)">
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
           Assessment · ready to create
         </p>
@@ -54,7 +54,7 @@ export function ExperimentAssessmentGate({
   }
 
   return (
-    <Card padding="lg" className="space-y-3 border border-(--warning-ink)/30 bg-(--warning-tint)/30">
+    <Card size="lg" className="space-y-3 border border-(--warning-ink)/30 bg-(--warning-tint)/30">
       <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--warning-ink)">
         Assessment · ready to send
       </p>
