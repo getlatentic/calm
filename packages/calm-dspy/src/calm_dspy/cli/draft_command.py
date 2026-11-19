@@ -10,7 +10,7 @@ from pathlib import Path
 
 from calm.cli.plugin_commands import write_new_plugin
 
-from calm_dspy.cli.models import language_model
+from calm_dspy.cli.models import language_model, with_model_transport
 from calm_dspy.plugin_drafting import MaterialDrafter
 
 
@@ -20,7 +20,7 @@ def add_draft_command(commands: argparse._SubParsersAction[argparse.ArgumentPars
     draft.add_argument("--describe", required=True, help="what the material is")
     draft.add_argument("--model", required=True, help="the model that drafts it")
     draft.add_argument("--into", type=Path, help="the folder to write (default: ./<name>)")
-    draft.set_defaults(run=_draft)
+    draft.set_defaults(run=with_model_transport(_draft))
 
 
 def _draft(args: argparse.Namespace) -> int:

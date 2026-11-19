@@ -200,10 +200,12 @@ def build_dspy_lm() -> dspy.LM:
     return lm_for(active_model_name())
 
 
-def lm_for(model: str, role: str = "generator") -> dspy.LM:
+def lm_for(model: str, role: str = "generator", *, responses: bool | None = None) -> dspy.LM:
     """An LM for *model*, called through its record's endpoint, with its quirks applied.
 
-    *role* names the environment overrides a one-off may set for its endpoint.
+    *role* names the environment overrides a one-off may set for its endpoint. ``responses``
+    says whether a model that speaks ``/responses`` is called there; ``None`` reads the
+    process-wide switch ``set_responses_api`` sets.
     """
     _declare_native_tools(model)
     kwargs: dict[str, Any] = {
@@ -212,7 +214,8 @@ def lm_for(model: str, role: str = "generator") -> dspy.LM:
     }
     kwargs.update(custom_endpoint(role, model))
     known = recorded(model)
-    if known and known.speaks_responses_api and _USE_RESPONSES_API:
+    on_responses = _USE_RESPONSES_API if responses is None else responses
+    if known and known.speaks_responses_api and on_responses:
         # No output ceiling here, and that is a decision with a measurement behind it.
         # Reasoning and answer DO share one budget on `/responses`, where chat
         # completions returned no reasoning at all, and a loop that reasons until
@@ -290,6 +293,18 @@ def transport_for(model: str = "") -> dspy.Adapter:
     known = recorded(model or active_model_name())
     on_responses = bool(known and known.speaks_responses_api)
     set_responses_api(on_responses)
+    return adapter_for(model or active_model_name())
+
+
+def speaks_responses(model: str) -> bool:
+    """Whether the model's record says it is called on ``/responses``."""
+    known = recorded(model)
+    return bool(known and known.speaks_responses_api)
+
+
+def adapter_for(model: str) -> dspy.Adapter:
+    """The output contract that goes with the model's endpoint; see ``transport_for``."""
+    on_responses = speaks_responses(model)
     return dspy.JSONAdapter() if on_responses else dspy.ChatAdapter()
 
 
