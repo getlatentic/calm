@@ -10,14 +10,13 @@ from calm.specification.specification import (
     ContentSpecification,
     specification_ref,
 )
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content_engine.application.drafting_ports import ContentStore
 
 #: What a finished draft must satisfy to be saved, as the lines it still needs to fix.
-Check = Callable[[AsyncSession, Draft], Awaitable[list[str]]]
+Check = Callable[[Draft], Awaitable[list[str]]]
 #: The fields a type's plugin adds to its saved content, such as a deck's cover.
-Additions = Callable[[AsyncSession, Draft, ContentSpecification], Awaitable[JsonObject]]
+Additions = Callable[[Draft, ContentSpecification], Awaitable[JsonObject]]
 
 
 class ContentDestination:
@@ -28,12 +27,10 @@ class ContentDestination:
         self._content = content
         self._additions = additions
 
-    async def preview(self, db: AsyncSession, draft: Draft) -> JsonObject:
+    async def preview(self, draft: Draft) -> JsonObject:
         return {"content_type": draft.type, "sections": draft.sections()}
 
-    async def save(
-        self, db: AsyncSession, draft: Draft, spec: ContentSpecification, generator: JsonObject
-    ) -> str:
+    async def save(self, draft: Draft, spec: ContentSpecification, generator: JsonObject) -> str:
         if draft.plan_version_id is None:
             raise DraftError(f"{draft.type} is made from a plan version")
         manifest: JsonObject = {
@@ -43,12 +40,11 @@ class ContentDestination:
             "sections": draft.sections(),
         }
         if self._additions is not None:
-            manifest = {**manifest, **await self._additions(db, draft, spec)}
+            manifest = {**manifest, **await self._additions(draft, spec)}
         if draft.saved_as is not None:
-            await self._content.replace(db, draft.saved_as, manifest)
+            await self._content.replace(draft.saved_as, manifest)
             return draft.saved_as
         return await self._content.add(
-            db,
             kind=draft.kind,
             plan_version_id=draft.plan_version_id,
             manifest=manifest,

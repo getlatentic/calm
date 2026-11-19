@@ -40,11 +40,12 @@ def _section(section: ReviewPackSection) -> JsonObject:
 
 
 class LessonLearners:
-    def __init__(self, packs: EngineLearnerPack) -> None:
+    def __init__(self, db: AsyncSession, packs: EngineLearnerPack) -> None:
+        self._db = db
         self._packs = packs
 
-    async def context(self, db: AsyncSession, plan_version_id: str, student_id: str) -> JsonObject:
-        work = await self._work(db, plan_version_id, student_id)
+    async def context(self, plan_version_id: str, student_id: str) -> JsonObject:
+        work = await self._work(plan_version_id, student_id)
         least = PERSONALISED_REVIEW_PACK_POLICY.personalisation.min_marked_questions
         signals = work.learner.signals
         objectives: list[JsonValue] = []
@@ -76,11 +77,11 @@ class LessonLearners:
             "objectives": list[JsonValue](objectives),
         }
 
-    async def adapted(self, db: AsyncSession, plan_version_id: str, student_id: str) -> list[str]:
-        return (await self._work(db, plan_version_id, student_id)).adapted_objectives()
+    async def adapted(self, plan_version_id: str, student_id: str) -> list[str]:
+        return (await self._work(plan_version_id, student_id)).adapted_objectives()
 
-    async def _work(self, db: AsyncSession, plan_version_id: str, student_id: str) -> LearnerWork:
+    async def _work(self, plan_version_id: str, student_id: str) -> LearnerWork:
         try:
-            return await self._packs.work(db, plan_version_id, student_id)
+            return await self._packs.work(self._db, plan_version_id, student_id)
         except EngineLearnerPackError as error:
             raise DraftError(str(error)) from error

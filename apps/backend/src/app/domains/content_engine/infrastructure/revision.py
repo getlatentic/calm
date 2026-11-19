@@ -6,6 +6,7 @@ concerns, and the revised version goes back to pending review.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
 
 from calm.drafts.turn import TurnStoppedError
@@ -77,7 +78,7 @@ class EngineRevisionExecutor:
     def __init__(
         self,
         engine: Engine,
-        content: ContentReader,
+        content: Callable[[AsyncSession], ContentReader],
         catalogue: ContentCatalogue,
         live: LiveConversations | None = None,
         chat: ChatFeed | None = None,
@@ -99,7 +100,7 @@ class EngineRevisionExecutor:
     async def current_artefact(
         self, *, db: AsyncSession, subject_id: str
     ) -> tuple[str | None, JsonObject | None]:
-        stored = await self._content.get(db, subject_id)
+        stored = await self._content(db).get(subject_id)
         return (stored.content_id, stored.manifest) if stored is not None else (None, None)
 
     async def revise(
@@ -151,7 +152,7 @@ class EngineRevisionExecutor:
         )
 
     async def _request(self, db: AsyncSession, subject_id: str) -> Request:
-        stored = await self._content.get(db, subject_id)
+        stored = await self._content(db).get(subject_id)
         if stored is None:
             raise LookupError("artefact_not_found")
         try:

@@ -8,8 +8,12 @@ own drafts.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from dataclasses import dataclass
+
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content_engine.application.draft_tools import DraftTools
 from app.domains.content_engine.mcp.caller import caller
@@ -17,11 +21,20 @@ from app.domains.content_engine.mcp.refusals import Sessions, refusing
 from app.domains.content_engine.mcp.views import Payload
 
 
-def add_draft_tools(server: MCPServer, tools: DraftTools, sessions: Sessions) -> None:
+@dataclass(frozen=True)
+class DraftToolSet:
+    """The check and adding tools a plugin can name, and their work over one session."""
+
+    check_tools: tuple[str, ...]
+    add_tools: tuple[str, ...]
+    over: Callable[[AsyncSession], DraftTools]
+
+
+def add_draft_tools(server: MCPServer, tools: DraftToolSet, sessions: Sessions) -> None:
     for tool in tools.check_tools:
-        _add_check(server, tools, sessions, tool)
+        _add_check(server, tools.over, sessions, tool)
     for tool in tools.add_tools:
-        _add_addition(server, tools, sessions, tool)
+        _add_addition(server, tools.over, sessions, tool)
 
 
 async def _only_by(sessions: Sessions, ctx: Context) -> str | None:
@@ -31,7 +44,9 @@ async def _only_by(sessions: Sessions, ctx: Context) -> str | None:
     return signed_in.by if signed_in.actor is not None else None
 
 
-def _add_check(server: MCPServer, tools: DraftTools, sessions: Sessions, tool: str) -> None:
+def _add_check(
+    server: MCPServer, tools: Callable[[AsyncSession], DraftTools], sessions: Sessions, tool: str
+) -> None:
     @server.tool(
         name=tool,
         description=(
@@ -42,11 +57,13 @@ def _add_check(server: MCPServer, tools: DraftTools, sessions: Sessions, tool: s
     async def check(draft_id: str, ctx: Context) -> Payload:
         only_by = await _only_by(sessions, ctx)
         async with sessions() as db:
-            faults = await refusing(tools.faults(db, tool=tool, draft_id=draft_id, only_by=only_by))
+            faults = await refusing(tools(db).faults(tool=tool, draft_id=draft_id, only_by=only_by))
         return {"faults": faults}
 
 
-def _add_addition(server: MCPServer, tools: DraftTools, sessions: Sessions, tool: str) -> None:
+def _add_addition(
+    server: MCPServer, tools: Callable[[AsyncSession], DraftTools], sessions: Sessions, tool: str
+) -> None:
     @server.tool(
         name=tool,
         description=(
@@ -58,6 +75,6 @@ def _add_addition(server: MCPServer, tools: DraftTools, sessions: Sessions, tool
         only_by = await _only_by(sessions, ctx)
         async with sessions() as db:
             added = await refusing(
-                tools.additions(db, tool=tool, draft_id=draft_id, only_by=only_by)
+                tools(db).additions(tool=tool, draft_id=draft_id, only_by=only_by)
             )
         return {"additions": added}

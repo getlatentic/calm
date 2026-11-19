@@ -6,7 +6,6 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from calm.json_types import JsonObject
-from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @dataclass(frozen=True)
@@ -49,15 +48,13 @@ class PlanRefusedError(ValueError):
 class Planning(Protocol):
     """The lesson, the checks a plan must pass, and saving it as the teacher's plan."""
 
-    async def lesson(self, db: AsyncSession, session_id: str) -> PlanLesson | None: ...
+    async def lesson(self, session_id: str) -> PlanLesson | None: ...
 
-    async def current(self, db: AsyncSession, plan_id: str) -> PlanRecord | None:
+    async def current(self, plan_id: str) -> PlanRecord | None:
         """The plan as it stands, to reopen it as a draft."""
         ...
 
-    async def issues(
-        self, db: AsyncSession, session_id: str, content: JsonObject, *, strict: bool
-    ) -> JsonObject:
+    async def issues(self, session_id: str, content: JsonObject, *, strict: bool) -> JsonObject:
         """What stops ``content`` being saved as the lesson's plan; empty when nothing does.
 
         A plan the app writes is ``strict``ly held to the lesson-plan spec's requirements; a
@@ -67,7 +64,6 @@ class Planning(Protocol):
 
     async def save(
         self,
-        db: AsyncSession,
         session_id: str,
         content: JsonObject,
         author: str | None,
@@ -83,7 +79,6 @@ class Planning(Protocol):
 
     async def revise(
         self,
-        db: AsyncSession,
         plan_id: str,
         session_id: str,
         content: JsonObject,

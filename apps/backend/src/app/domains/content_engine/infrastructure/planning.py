@@ -37,8 +37,11 @@ from app.domains.content_engine.infrastructure.plan_grounding import grounding_o
 
 
 class LessonPlanning:
-    async def lesson(self, db: AsyncSession, session_id: str) -> PlanLesson | None:
-        context = await build_session_context(db, session_id)
+    def __init__(self, db: AsyncSession) -> None:
+        self._db = db
+
+    async def lesson(self, session_id: str) -> PlanLesson | None:
+        context = await build_session_context(self._db, session_id)
         if context is None:
             return None
         payloads = SessionContextPayloadBuilder().build(context)
@@ -57,8 +60,8 @@ class LessonPlanning:
             grounding=grounding_of(payloads),
         )
 
-    async def current(self, db: AsyncSession, plan_id: str) -> PlanRecord | None:
-        row = await get_plan_row(db, plan_or_version_id=plan_id)
+    async def current(self, plan_id: str) -> PlanRecord | None:
+        row = await get_plan_row(self._db, plan_or_version_id=plan_id)
         if row is None or row[1].lesson_period_id is None:
             return None
         version, plan = row
@@ -72,17 +75,14 @@ class LessonPlanning:
             concluded=version.concluded_at is not None,
         )
 
-    async def issues(
-        self, db: AsyncSession, session_id: str, content: JsonObject, *, strict: bool
-    ) -> JsonObject:
-        context = await build_session_context(db, session_id)
+    async def issues(self, session_id: str, content: JsonObject, *, strict: bool) -> JsonObject:
+        context = await build_session_context(self._db, session_id)
         if context is None:
             return {"lesson": f"there is no lesson {session_id}"}
         return check_manual_plan(context, content, strict=strict).issues
 
     async def save(
         self,
-        db: AsyncSession,
         session_id: str,
         content: JsonObject,
         author: str | None,
@@ -91,7 +91,7 @@ class LessonPlanning:
         generator: JsonObject,
     ) -> str:
         try:
-            saved = await lesson_plan_service(db).create_manual(
+            saved = await lesson_plan_service(self._db).create_manual(
                 session_id=session_id,
                 session_plan_content=content,
                 teacher_id=author,
@@ -110,15 +110,14 @@ class LessonPlanning:
 
     async def revise(
         self,
-        db: AsyncSession,
         plan_id: str,
         session_id: str,
         content: JsonObject,
         *,
         generator: JsonObject,
     ) -> str:
-        context = await build_session_context(db, session_id)
-        row = await get_plan_row(db, plan_or_version_id=plan_id)
+        context = await build_session_context(self._db, session_id)
+        row = await get_plan_row(self._db, plan_or_version_id=plan_id)
         if context is None or row is None:
             raise PlanRefusedError({"plan": f"there is no plan {plan_id}"})
         version = row[0]
@@ -129,7 +128,7 @@ class LessonPlanning:
         if split_plan(saved) == split_plan(checked.session_plan):
             return version.version_id
         revised = await persist_revised_plan_version(
-            db,
+            self._db,
             plan_id=plan_id,
             revised_session_plan=checked.session_plan,
             parent_version_id=version.version_id,

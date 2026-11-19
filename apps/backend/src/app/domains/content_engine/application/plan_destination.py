@@ -18,7 +18,6 @@ from calm.lesson_plan.plan_sections import (
 )
 from calm.specification.parts import Unit
 from calm.specification.specification import ContentSpecification
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content_engine.application.planning_ports import Planning, PlanRefusedError
 
@@ -48,20 +47,17 @@ class PlanDestination:
     def __init__(self, planning: Planning) -> None:
         self._planning = planning
 
-    async def preview(self, db: AsyncSession, draft: Draft) -> JsonObject:
+    async def preview(self, draft: Draft) -> JsonObject:
         return assembled(draft).content
 
-    async def save(
-        self, db: AsyncSession, draft: Draft, spec: ContentSpecification, generator: JsonObject
-    ) -> str:
+    async def save(self, draft: Draft, spec: ContentSpecification, generator: JsonObject) -> str:
         plan = assembled(draft)
         try:
             if draft.saved_as is not None:
                 return await self._planning.revise(
-                    db, draft.saved_as, session_of(draft), plan.content, generator=generator
+                    draft.saved_as, session_of(draft), plan.content, generator=generator
                 )
             return await self._planning.save(
-                db,
                 session_of(draft),
                 plan.content,
                 draft.author,

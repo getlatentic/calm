@@ -385,14 +385,14 @@ async def test_a_plan_draft_previews_as_the_plan_its_saving_tool_would_store(
     planning = InMemoryPlanning()
     drafting = drafting_over(db, planning)
     started = await drafting.start(
-        db, type=PLAN_TYPE, lesson=LessonRef(session_id=LESSON), created_by="app"
+        type=PLAN_TYPE, lesson=LessonRef(session_id=LESSON), created_by="app"
     )
     for unit_id, part in SECTIONS.items():
         await drafting.put(
-            db, draft_id=started.draft.draft_id, unit_id=unit_id, part=part, replace=False, by="app"
+            draft_id=started.draft.draft_id, unit_id=unit_id, part=part, replace=False, by="app"
         )
 
-    preview = await drafting.preview(db, draft_id=started.draft.draft_id, by="app")
+    preview = await drafting.preview(draft_id=started.draft.draft_id, by="app")
 
     objectives = preview.content["lesson_plan_objectives"]
     assert isinstance(objectives, list) and objectives

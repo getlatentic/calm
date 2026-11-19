@@ -28,7 +28,7 @@ router = APIRouter(prefix="/plan-imports", tags=["plan-imports"])
 
 
 async def _lesson_the_actor_plans(actor: Actor, db: AsyncSession, session_id: str) -> None:
-    if await LessonPlanning().lesson(db, session_id) is None:
+    if await LessonPlanning(db).lesson(session_id) is None:
         raise HTTPException(status_code=404, detail="lesson_not_found")
     if actor.role == ROLE_TEACHER and actor.teacher_id is not None:
         owns = await teacher_owns_lesson_period(

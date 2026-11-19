@@ -41,6 +41,7 @@ from app.domains.content_engine.application.content_destination import ContentDe
 from app.domains.content_engine.application.drafting import DraftingService
 from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
+from app.domains.content_engine.infrastructure.content_types import CatalogueTypes
 from app.domains.content_engine.infrastructure.drafts import SqlAlchemyDrafts
 from app.domains.content_engine.infrastructure.drawings import TexDrawings
 from app.domains.content_engine.infrastructure.engine import (
@@ -80,16 +81,15 @@ class PlanOnlyLessons(SqlAlchemyLessons):
     With ``blocks`` false the plan's steps lose their blocks too, as arm A's do.
     """
 
-    def __init__(self, *, blocks: bool = True) -> None:
+    def __init__(self, db: AsyncSession, *, blocks: bool = True) -> None:
+        super().__init__(db)
         self._blocks = blocks
 
-    async def plan(self, db: AsyncSession, plan_version_id: str) -> SessionPlanView | None:
-        plan = await super().plan(db, plan_version_id)
+    async def plan(self, plan_version_id: str) -> SessionPlanView | None:
+        plan = await super().plan(plan_version_id)
         return plan if plan is None or self._blocks else without_blocks(plan)
 
-    async def approved_note_sections(
-        self, db: AsyncSession, plan_version_id: str
-    ) -> dict[str, str]:
+    async def approved_note_sections(self, plan_version_id: str) -> dict[str, str]:
         return {}
 
 
@@ -118,13 +118,13 @@ def _server(db: AsyncSession, *, blocks: bool) -> MCPServer:
     async def same_session() -> AsyncIterator[AsyncSession]:
         yield db
 
-    def drafting() -> DraftingService:
-        content = SqlAlchemyEngineContent()
+    def drafting(session: AsyncSession) -> DraftingService:
+        content = SqlAlchemyEngineContent(session)
         return DraftingService(
-            catalogue=build_content_catalogue(),
-            drafts=SqlAlchemyDrafts(),
-            lessons=PlanOnlyLessons(blocks=blocks),
-            planning=LessonPlanning(),
+            catalogue=CatalogueTypes(build_content_catalogue(), session),
+            drafts=SqlAlchemyDrafts(session),
+            lessons=PlanOnlyLessons(session, blocks=blocks),
+            planning=LessonPlanning(session),
             content=content,
             as_content=ContentDestination(content),
             saved_by=_no_saving_tool,

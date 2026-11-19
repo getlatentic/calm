@@ -35,11 +35,14 @@ def _draft(row: ContentDraftRecord) -> Draft:
 
 
 class SqlAlchemyDrafts:
+    def __init__(self, db: AsyncSession) -> None:
+        self._db = db
+
     def new_id(self) -> str:
         return new_public_id(PublicIdPrefix.CONTENT_DRAFT)
 
-    async def add(self, db: AsyncSession, draft: Draft) -> None:
-        db.add(
+    async def add(self, draft: Draft) -> None:
+        self._db.add(
             ContentDraftRecord(
                 draft_id=draft.draft_id,
                 type=draft.type,
@@ -61,18 +64,18 @@ class SqlAlchemyDrafts:
                 student_id=draft.student_id,
             )
         )
-        await db.flush()
+        await self._db.flush()
 
-    async def get(self, db: AsyncSession, draft_id: str, *, for_update: bool) -> Draft | None:
+    async def get(self, draft_id: str, *, for_update: bool) -> Draft | None:
         query = select(ContentDraftRecord).where(ContentDraftRecord.draft_id == draft_id)
         if for_update:
             query = query.with_for_update().execution_options(populate_existing=True)
-        row = await db.scalar(query)
+        row = await self._db.scalar(query)
         return _draft(row) if row is not None else None
 
-    async def latest_open(self, db: AsyncSession, type_: str, session_id: str) -> Draft | None:
+    async def latest_open(self, type_: str, session_id: str) -> Draft | None:
         """The newest draft of this type still being written for the lesson, if any."""
-        row = await db.scalar(
+        row = await self._db.scalar(
             select(ContentDraftRecord)
             .where(
                 ContentDraftRecord.type == type_,
@@ -84,8 +87,8 @@ class SqlAlchemyDrafts:
         )
         return _draft(row) if row is not None else None
 
-    async def save(self, db: AsyncSession, draft: Draft) -> None:
-        row = await db.scalar(
+    async def save(self, draft: Draft) -> None:
+        row = await self._db.scalar(
             select(ContentDraftRecord).where(ContentDraftRecord.draft_id == draft.draft_id)
         )
         if row is None:
@@ -93,4 +96,10 @@ class SqlAlchemyDrafts:
         row.parts = dict(draft.parts)
         row.status = draft.status.value
         row.saved_as = draft.saved_as
-        await db.flush()
+        await self._db.flush()
+
+    async def commit(self) -> None:
+        await self._db.commit()
+
+    async def rollback(self) -> None:
+        await self._db.rollback()

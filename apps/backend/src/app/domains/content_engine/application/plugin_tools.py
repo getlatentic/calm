@@ -11,10 +11,9 @@ from calm.drafts.draft import Draft
 from calm.json_types import JsonObject
 from calm.specification.mcp_refs import McpServerRef
 from calm.specification.specification import ContentSpecification
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content_engine.application.content_destination import Additions, Check
+from app.domains.content_engine.application.drafting_ports import ContentTypes
 from app.domains.content_engine.application.lesson_context import LessonContext
 
 #: Calls one tool of a server with its arguments; returns the object it answers.
@@ -43,9 +42,7 @@ def _draft_of(draft: Draft) -> JsonObject:
     return {"type": draft.type, "sections": draft.sections()}
 
 
-def plugin_tool_check(
-    catalogue: ContentCatalogue, context: LessonContext, call: ToolCaller
-) -> Check:
+def plugin_tool_check(catalogue: ContentTypes, context: LessonContext, call: ToolCaller) -> Check:
     """A check that calls the check tools the draft's spec lists.
 
     Each tool is given ``{"draft_id", "draft", "source"}``: the draft's ID, the draft as it is
@@ -56,15 +53,15 @@ def plugin_tool_check(
     the cheaper tools pass. A spec that lists no check tool has no faults.
     """
 
-    async def check(db: AsyncSession, draft: Draft) -> list[str]:
-        spec = await catalogue.revision(db, draft.type, draft.spec_revision)
+    async def check(draft: Draft) -> list[str]:
+        spec = await catalogue.revision(draft.type, draft.spec_revision)
         tools = [(ref, tool) for ref in spec.mcp for tool in ref.checks]
         if not tools:
             return []
         arguments: JsonObject = {
             "draft_id": draft.draft_id,
             "draft": _draft_of(draft),
-            "source": await context.source(db, draft),
+            "source": await context.source(draft),
         }
         for ref, tool in tools:
             faults = _faults(tool, await call(ref, tool, arguments))
@@ -82,11 +79,11 @@ def plugin_tool_additions(context: LessonContext, call: ToolCaller) -> Additions
     answers ``{"additions": {...}}``: fields to save beside what the writer wrote.
     """
 
-    async def additions(db: AsyncSession, draft: Draft, spec: ContentSpecification) -> JsonObject:
+    async def additions(draft: Draft, spec: ContentSpecification) -> JsonObject:
         tools = [(ref, tool) for ref in spec.mcp for tool in ref.adds]
         if not tools:
             return {}
-        plan = await context.plan(db, draft)
+        plan = await context.plan(draft)
         arguments: JsonObject = {
             "draft_id": draft.draft_id,
             "plan": plan.model_dump(mode="json") if plan is not None else None,

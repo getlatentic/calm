@@ -39,7 +39,7 @@ class _Catalogue:
     def __init__(self, *refs: McpServerRef) -> None:
         self._refs = refs
 
-    async def revision(self, db: AsyncSession, slug: str, revision: int) -> Any:
+    async def revision(self, slug: str, revision: int) -> Any:
         return SimpleNamespace(mcp=self._refs)
 
 
@@ -69,7 +69,7 @@ async def test_a_check_tool_is_given_the_draft_its_id_and_its_source() -> None:
     elsewhere = McpServerRef("other", "https://checks.example.org/mcp", ("read",), checks=("c",))
     check = plugin_tool_check(_Catalogue(own, elsewhere), _NO_LESSON, call)  # type: ignore[arg-type]
 
-    faults = await check(None, _draft())  # type: ignore[arg-type]
+    faults = await check(_draft())  # type: ignore[arg-type]
 
     assert faults == ["fault of check_a"]
     draft = {"type": "slide-deck", "sections": [{"part": {"title": "A"}}]}
@@ -87,7 +87,7 @@ async def test_the_checks_are_called_in_order_until_one_finds_a_fault() -> None:
     own = McpServerRef("lpcg", "/mcp", (), checks=("check_a", "check_b", "reads_with_a_model"))
     check = plugin_tool_check(_Catalogue(own), _NO_LESSON, call)  # type: ignore[arg-type]
 
-    assert await check(None, _draft()) == ["too long"]  # type: ignore[arg-type]
+    assert await check(_draft()) == ["too long"]  # type: ignore[arg-type]
     assert seen == ["check_a", "check_b"]
 
 
@@ -100,7 +100,7 @@ async def test_a_spec_that_lists_no_check_has_no_faults() -> None:
 
     check = plugin_tool_check(_Catalogue(only_writer_tools), _NO_LESSON, call)  # type: ignore[arg-type]
 
-    assert await check(None, _draft()) == []  # type: ignore[arg-type]
+    assert await check(_draft()) == []  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize(
@@ -236,7 +236,7 @@ async def test_a_check_tool_that_answers_something_else_stops_the_draft() -> Non
     check = plugin_tool_check(_Catalogue(ref), _NO_LESSON, call)  # type: ignore[arg-type]
 
     with pytest.raises(ToolAnswerError, match="one string for each fault"):
-        await check(None, _draft())  # type: ignore[arg-type]
+        await check(_draft())  # type: ignore[arg-type]
 
 
 @pytest.mark.asyncio
@@ -249,7 +249,7 @@ async def test_the_fields_every_adding_tool_answers_are_added_in_order() -> None
     ref = McpServerRef("lpcg", "/mcp", (), adds=("first", "second"))
     spec = SimpleNamespace(mcp=(ref,))
 
-    added = await plugin_tool_additions(_NO_LESSON, call)(None, _draft(), spec)  # type: ignore[arg-type]
+    added = await plugin_tool_additions(_NO_LESSON, call)(_draft(), spec)  # type: ignore[arg-type]
 
     assert added == {"first": "D-1", "second": "D-1", "plan": None, "shared": "second"}
 

@@ -14,16 +14,17 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 
 
 class SqlAlchemyLessons:
-    async def plan(self, db: AsyncSession, plan_version_id: str) -> SessionPlanView | None:
-        session_plan = await db.scalar(
+    def __init__(self, db: AsyncSession) -> None:
+        self._db = db
+
+    async def plan(self, plan_version_id: str) -> SessionPlanView | None:
+        session_plan = await self._db.scalar(
             select(PlanVersion.session_plan).where(PlanVersion.version_id == plan_version_id)
         )
         return SessionPlanView.model_validate(session_plan) if session_plan is not None else None
 
-    async def approved_note_sections(
-        self, db: AsyncSession, plan_version_id: str
-    ) -> dict[str, str]:
-        manifest = await db.scalar(
+    async def approved_note_sections(self, plan_version_id: str) -> dict[str, str]:
+        manifest = await self._db.scalar(
             select(Artefact.manifest)
             .where(Artefact.artefact_type == ArtefactType.LESSON_NOTE.value)
             .where(Artefact.review_status == ArtefactReviewStatus.APPROVED)
@@ -36,5 +37,5 @@ class SqlAlchemyLessons:
         note = LessonNote.model_validate(manifest)
         return {section.step_id: section.body for section in note.sections}
 
-    async def concluded(self, db: AsyncSession, plan_version_id: str) -> bool:
-        return await is_concluded(db, plan_version_id)
+    async def concluded(self, plan_version_id: str) -> bool:
+        return await is_concluded(self._db, plan_version_id)
