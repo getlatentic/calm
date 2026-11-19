@@ -22,19 +22,20 @@ class RevisionNoteDestination:
     pipeline's.
     """
 
-    async def faults(self, db: AsyncSession, draft: Draft) -> list[str]:
+    def __init__(self, db: AsyncSession) -> None:
+        self._db = db
+
+    async def faults(self, draft: Draft) -> list[str]:
         """What the pack's structural checks find in the finished parts, for the writer to mend."""
         if draft.plan_version_id is None:
             return []
         written = {unit.unit_id: part for unit, part in draft.written()}
-        return await build_engine_base_pack().faults(db, draft.plan_version_id, written)
+        return await build_engine_base_pack().faults(self._db, draft.plan_version_id, written)
 
-    async def preview(self, db: AsyncSession, draft: Draft) -> JsonObject:
+    async def preview(self, draft: Draft) -> JsonObject:
         return {"content_type": draft.type, "sections": draft.sections()}
 
-    async def save(
-        self, db: AsyncSession, draft: Draft, spec: ContentSpecification, generator: JsonObject
-    ) -> str:
+    async def save(self, draft: Draft, spec: ContentSpecification, generator: JsonObject) -> str:
         if draft.plan_version_id is None:
             raise DraftError("a revision note is made from a plan version")
         if draft.saved_as is not None:
@@ -42,7 +43,7 @@ class RevisionNoteDestination:
         written = {unit.unit_id: part for unit, part in draft.written()}
         try:
             stored = await build_engine_base_pack().store(
-                db=db,
+                db=self._db,
                 plan_version_id=draft.plan_version_id,
                 written=written,
                 generator=generator,

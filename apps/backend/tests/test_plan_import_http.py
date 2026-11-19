@@ -40,7 +40,7 @@ async def http(db, monkeypatch) -> AsyncIterator[tuple[AsyncClient, list[Actor]]
 
     monkeypatch.setattr(authz, "get_enforcer", _enforcer)
     monkeypatch.setattr(plan_import_routes, "teacher_owns_lesson_period", _owns)
-    monkeypatch.setattr(plan_import_routes, "LessonPlanning", InMemoryPlanning)
+    monkeypatch.setattr(plan_import_routes, "LessonPlanning", lambda db: InMemoryPlanning())
     caller = [Actor(role="teacher", auth_id=f"code|{TEACHER}", teacher_id=TEACHER)]
 
     async def _db() -> AsyncIterator:

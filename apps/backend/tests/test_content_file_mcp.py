@@ -107,7 +107,7 @@ async def _client(
         yield db
 
     server = build_content_mcp(
-        drafting=lambda: build_drafting_service(lambda: server),
+        drafting=build_drafting_service(lambda: server),
         content=build_content_service,
         catalogue=build_content_catalogue,
         sessions=same_session,

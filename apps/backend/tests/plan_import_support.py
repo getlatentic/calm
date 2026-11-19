@@ -38,11 +38,14 @@ from app.domains.content_engine.application.planning_ports import (
 from app.domains.content_engine.application.plugin_tools import plugin_tool_check
 from app.domains.content_engine.application.save_tools import SaveTools
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
+from app.domains.content_engine.infrastructure.content_types import CatalogueTypes
 from app.domains.content_engine.infrastructure.drafts import SqlAlchemyDrafts
 from app.domains.content_engine.infrastructure.drawings import TexDrawings
 from app.domains.content_engine.infrastructure.lessons import SqlAlchemyLessons
 from app.domains.content_engine.infrastructure.tool_calls import tool_caller
 from app.domains.content_engine.infrastructure.tool_destination import ToolDestination
+from app.domains.content_engine.mcp.draft_tools import DraftToolSet
+from app.domains.content_engine.mcp.save_tools import SaveToolSet
 from app.domains.content_engine.mcp.server import build_content_mcp
 from migrations.data.content_registry_seed import seed_content_registry
 
@@ -89,7 +92,7 @@ class InMemoryPlanning:
         self.plans: dict[str, tuple[str, JsonObject]] = {}
         self.revised: list[JsonObject] = []
 
-    async def lesson(self, db: AsyncSession, session_id: str) -> PlanLesson | None:
+    async def lesson(self, session_id: str) -> PlanLesson | None:
         if session_id != LESSON:
             return None
         curriculum = SessionContextPayloadBuilder().build(CONTEXT).curriculum_scope
@@ -99,7 +102,7 @@ class InMemoryPlanning:
             list(curriculum.curriculum_objectives),
         )
 
-    async def current(self, db: AsyncSession, plan_id: str) -> PlanRecord | None:
+    async def current(self, plan_id: str) -> PlanRecord | None:
         if plan_id not in self.plans:
             return None
         version_id, content = self.plans[plan_id]
@@ -108,14 +111,13 @@ class InMemoryPlanning:
 
     async def revise(
         self,
-        db: AsyncSession,
         plan_id: str,
         session_id: str,
         content: JsonObject,
         *,
         generator: JsonObject,
     ) -> str:
-        issues = await self.issues(db, session_id, content, strict=True)
+        issues = await self.issues(session_id, content, strict=True)
         if issues:
             raise PlanRefusedError(issues)
         version_id, saved = self.plans[plan_id]
@@ -127,13 +129,12 @@ class InMemoryPlanning:
         return self.plans[plan_id][0]
 
     async def issues(
-        self, db: AsyncSession, session_id: str, content: JsonObject, *, strict: bool = False
+        self, session_id: str, content: JsonObject, *, strict: bool = False
     ) -> JsonObject:
         return check_manual_plan(CONTEXT, content, strict=strict).issues
 
     async def save(
         self,
-        db: AsyncSession,
         session_id: str,
         content: JsonObject,
         author: str | None,
@@ -141,7 +142,7 @@ class InMemoryPlanning:
         source_type: str,
         generator: JsonObject,
     ) -> str:
-        issues = await self.issues(db, session_id, content)
+        issues = await self.issues(session_id, content)
         if issues:
             raise PlanRefusedError(issues)
         self.saved.append((session_id, content, author))
@@ -156,12 +157,12 @@ async def seed_types(db: AsyncSession) -> None:
 
 
 def drafting_over(db: AsyncSession, planning: InMemoryPlanning) -> DraftingService:
-    content, catalogue = SqlAlchemyEngineContent(), build_content_catalogue()
-    lessons = SqlAlchemyLessons()
+    content, catalogue = SqlAlchemyEngineContent(db), CatalogueTypes(build_content_catalogue(), db)
+    lessons = SqlAlchemyLessons(db)
     call = tool_caller(lambda: plan_server(db, planning))
     return DraftingService(
         catalogue=catalogue,
-        drafts=SqlAlchemyDrafts(),
+        drafts=SqlAlchemyDrafts(db),
         lessons=lessons,
         planning=planning,
         content=content,
@@ -180,21 +181,28 @@ def plan_server(db: AsyncSession, planning: InMemoryPlanning) -> MCPServer:
         yield db
 
     return build_content_mcp(
-        drafting=lambda: drafting_over(db, planning),
+        drafting=lambda session: drafting_over(session, planning),
         content=build_content_service,
         catalogue=build_content_catalogue,
         sessions=same_session,
-        tools=DraftTools(
-            SqlAlchemyDrafts(),
-            SqlAlchemyLessons(),
-            {},
-            {},
-            {PLAN_CHECK_TOOL: PlanReview(planning).faults},
+        tools=DraftToolSet(
+            check_tools=(PLAN_CHECK_TOOL,),
+            add_tools=(),
+            over=lambda session: DraftTools(
+                SqlAlchemyDrafts(session),
+                SqlAlchemyLessons(session),
+                {},
+                {},
+                {PLAN_CHECK_TOOL: PlanReview(planning).faults},
+            ),
         ),
-        saves=SaveTools(
-            SqlAlchemyDrafts(),
-            build_content_catalogue().revision,
-            {"save_lesson_plan": PlanDestination(planning)},
+        saves=SaveToolSet(
+            names=("save_lesson_plan",),
+            over=lambda session: SaveTools(
+                SqlAlchemyDrafts(session),
+                CatalogueTypes(build_content_catalogue(), session).revision,
+                {"save_lesson_plan": PlanDestination(planning)},
+            ),
         ),
         content_files=build_content_files(),
     )

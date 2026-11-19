@@ -6,7 +6,6 @@ from calm.drafts.draft import Draft, DraftError
 from calm.json_types import JsonObject
 from calm.specification.mcp_refs import McpServerRef
 from calm.specification.specification import ContentSpecification
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content_engine.application.plugin_tools import ToolAnswerError, ToolCaller
 from app.domains.content_engine.infrastructure.tool_calls import ToolCallError
@@ -20,15 +19,13 @@ class ToolDestination:
         self._ref = ref
         self._tool = tool
 
-    async def preview(self, db: AsyncSession, draft: Draft) -> JsonObject:
+    async def preview(self, draft: Draft) -> JsonObject:
         preview = (await self._answer({"draft_id": draft.draft_id, "preview": True})).get("preview")
         if not isinstance(preview, dict):
             raise ToolAnswerError(f'{self._tool} answers {{"preview": {{...}}}} when previewing')
         return {str(key): value for key, value in preview.items()}
 
-    async def save(
-        self, db: AsyncSession, draft: Draft, spec: ContentSpecification, generator: JsonObject
-    ) -> str:
+    async def save(self, draft: Draft, spec: ContentSpecification, generator: JsonObject) -> str:
         saved = (await self._answer({"draft_id": draft.draft_id, "generator": generator})).get(
             "saved_as"
         )

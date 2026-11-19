@@ -39,9 +39,7 @@ def _executor(
     db: AsyncSession, writer: Messages, live: LiveConversations | None
 ) -> EngineRevisionExecutor:
     engine = Engine(lambda: server_over(db), lambda: writer)
-    return EngineRevisionExecutor(
-        engine, SqlAlchemyEngineContent(), build_content_catalogue(), live
-    )
+    return EngineRevisionExecutor(engine, SqlAlchemyEngineContent, build_content_catalogue(), live)
 
 
 async def _turn(

@@ -159,7 +159,7 @@ def _executor(
 ) -> EngineRevisionExecutor:
     engine = Engine(lambda: server_over(db), lambda: writer)
     return EngineRevisionExecutor(
-        engine, SqlAlchemyEngineContent(), build_content_catalogue(), live, feed
+        engine, SqlAlchemyEngineContent, build_content_catalogue(), live, feed
     )
 
 
@@ -238,7 +238,7 @@ async def test_the_content_an_agent_makes_keeps_that_agent_and_its_work_as_its_f
     service = _service()
 
     async def open_chat(session: AsyncSession, content_id: str, key: str) -> str:
-        stored = await SqlAlchemyEngineContent().get(session, content_id)
+        stored = await SqlAlchemyEngineContent(session).get(content_id)
         assert stored is not None
         chat = await service.open_creation_chat(
             db=session,

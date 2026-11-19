@@ -92,7 +92,7 @@ async def _lessons_of(db: AsyncSession, teacher_id: object, query: str | None) -
 
 def add_discovery_tools(
     server: MCPServer,
-    drafting: Callable[[], DraftingService],
+    drafting: Callable[[AsyncSession], DraftingService],
     catalogue: Callable[[], ContentCatalogue],
     sessions: Sessions,
 ) -> None:
@@ -107,7 +107,7 @@ def add_discovery_tools(
         """
         async with sessions() as db:
             await refusing(permit(db, await caller(db, ctx.headers), "read"))
-            service = drafting()
+            service = drafting(db)
             return {
                 "types": [
                     {
@@ -118,7 +118,7 @@ def add_discovery_tools(
                         "made_from": "plan_version_id"
                         if t.made_from_a_plan_version
                         else "session_id",
-                        "draftable": await service.drafts(db, t),
+                        "draftable": await service.drafts(t),
                     }
                     for t, spec in await catalogue().types(db)
                 ]
@@ -151,14 +151,14 @@ def add_discovery_tools(
         """
         async with sessions() as db:
             signed_in = await caller(db, ctx.headers)
-            view = await refusing(drafting().read(db, draft_id=draft_id, by=signed_in.by))
+            view = await refusing(drafting(db).read(draft_id=draft_id, by=signed_in.by))
             draft = view.draft
             if draft.session_id is not None:
                 await refusing(permit_planning(db, signed_in, draft.session_id))
-                lesson = await refusing(drafting().lesson_period(db, draft.session_id))
+                lesson = await refusing(drafting(db).lesson_period(draft.session_id))
             elif draft.plan_version_id is not None:
                 await refusing(permit(db, signed_in, "read", plan_version_id=draft.plan_version_id))
-                lesson = await refusing(drafting().lesson(db, draft.plan_version_id))
+                lesson = await refusing(drafting(db).lesson(draft.plan_version_id))
             else:
                 raise ToolError("the draft is not for a lesson")
             return as_payload(lesson)

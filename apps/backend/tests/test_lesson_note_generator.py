@@ -175,13 +175,13 @@ async def test_the_note_is_draftable_only_while_a_plugin_is_its_default(db: Asyn
     await _installed(db)
     catalogue = build_content_catalogue()
     note = await catalogue.type(db, NOTE)
-    drafting = build_content_drafting()
+    drafting = build_content_drafting()(db)
 
-    assert not await drafting.drafts(db, note)
+    assert not await drafting.drafts(note)
     await catalogue.make_default(db, NOTE, Level.CLASS, "lesson-note-writer", "Researcher")
-    assert await drafting.drafts(db, note)
+    assert await drafting.drafts(note)
     await catalogue.make_default(db, NOTE, Level.CLASS, "builtin", "Researcher")
-    assert not await drafting.drafts(db, note)
+    assert not await drafting.drafts(note)
 
 
 @pytest.mark.asyncio

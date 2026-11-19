@@ -12,5 +12,5 @@ LESSON_PLAN_TYPE = "lesson-plan"
 
 async def drafting_outline(db: AsyncSession, session_id: str) -> PlanOutline | None:
     """What the lesson's open plan draft sets out so far, or none when no draft is open."""
-    draft = await SqlAlchemyDrafts().latest_open(db, LESSON_PLAN_TYPE, session_id)
+    draft = await SqlAlchemyDrafts(db).latest_open(LESSON_PLAN_TYPE, session_id)
     return outline_of(draft.units, draft.parts) if draft is not None else None

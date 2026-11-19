@@ -26,16 +26,17 @@ class LearnerRevisionNoteDestination:
     Its plugin's scripts check the rest.
     """
 
-    def __init__(self, packs: EngineLearnerPack) -> None:
+    def __init__(self, db: AsyncSession, packs: EngineLearnerPack) -> None:
+        self._db = db
         self._packs = packs
 
-    async def faults(self, db: AsyncSession, draft: Draft) -> list[str]:
+    async def faults(self, draft: Draft) -> list[str]:
         """Where a part changes more of the class note than adaptation may."""
         faults: list[str] = []
         if draft.plan_version_id is None or draft.student_id is None:
             return faults
         try:
-            work = await self._packs.work(db, draft.plan_version_id, draft.student_id)
+            work = await self._packs.work(self._db, draft.plan_version_id, draft.student_id)
         except EngineLearnerPackError as error:
             return [*faults, str(error)]
         bases = {s.lesson_objective_id: s for s in work.base_sections}
@@ -50,12 +51,10 @@ class LearnerRevisionNoteDestination:
                 ]
         return faults
 
-    async def preview(self, db: AsyncSession, draft: Draft) -> JsonObject:
+    async def preview(self, draft: Draft) -> JsonObject:
         return {"content_type": draft.type, "sections": draft.sections()}
 
-    async def save(
-        self, db: AsyncSession, draft: Draft, spec: ContentSpecification, generator: JsonObject
-    ) -> str:
+    async def save(self, draft: Draft, spec: ContentSpecification, generator: JsonObject) -> str:
         if draft.plan_version_id is None or draft.student_id is None:
             raise DraftError("a learner's revision note is made from a plan version and a learner")
         if draft.saved_as is not None:
@@ -63,7 +62,7 @@ class LearnerRevisionNoteDestination:
         written = {unit.unit_id: part for unit, part in draft.written()}
         try:
             return await self._packs.store(
-                db=db,
+                db=self._db,
                 plan_version_id=draft.plan_version_id,
                 student_id=draft.student_id,
                 written=written,
