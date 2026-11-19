@@ -15,14 +15,15 @@ from typing import Any
 
 import httpx
 import pytest
+from calm.engine.loop import CheckerStoppedError, Request
+from calm.engine.tools import WRITER_TOOLS, Source, mounted
 from calm.plugins.skills import Skill, SkillFile
 from mcp import Client
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
-from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
-from app.domains.content_engine.infrastructure.engine import Engine, Request
+from app.domains.content_engine.infrastructure.app_engine import app_engine
 from app.domains.content_engine.infrastructure.harness.brief import (
     CHECKER_PROMPT,
     NATIVE_SKILLS_WRITER_PROMPT,
@@ -36,7 +37,6 @@ from app.domains.content_engine.infrastructure.harness.opencode import (
 from app.domains.content_engine.infrastructure.harness.opencode_feed import TOOL_PREFIX
 from app.domains.content_engine.infrastructure.harness.opencode_server import Model
 from app.domains.content_engine.infrastructure.harness.relay import relayed
-from app.domains.content_engine.infrastructure.tools import WRITER_TOOLS, Source, mounted
 from app.domains.content_engine.mcp.caller import as_the_app
 from tests.captured_log import captured_log
 from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over, writer_client
@@ -68,7 +68,7 @@ async def test_opencode_writes_and_checks_a_draft_through_the_engine(db: AsyncSe
     log, captured = captured_log()
     with stub_model(engine_script()) as (stub, base_url):
         model = Model("stub-model", base_url, "k")
-        engine = Engine(
+        engine = app_engine(
             lambda: server_over(db),
             lambda: OpenCodeWriter(model, log),
             lambda: OpenCodeChecker(model, log),
@@ -159,7 +159,7 @@ async def test_native_skills_are_files_opencode_offers_and_loads_not_text_in_the
     log, captured = captured_log()
     with stub_model(skill_first("show-the-working")) as (stub, base_url):
         model = Model("stub-model", base_url, "k")
-        engine = Engine(
+        engine = app_engine(
             lambda: server_over(db),
             lambda: OpenCodeWriter(model, log, native_skills=True),
             lambda: OpenCodeChecker(model, log),
@@ -196,7 +196,7 @@ async def test_a_reference_file_of_a_skill_is_read_from_the_workspace_by_opencod
     await seed_lesson(db, skills=("check-rules",), new_skills=(skill,))
     with stub_model(reads_reference_first("references/rules.md")) as (stub, base_url):
         model = Model("stub-model", base_url, "k")
-        engine = Engine(
+        engine = app_engine(
             lambda: server_over(db),
             lambda: OpenCodeWriter(model, native_skills=True),
             lambda: OpenCodeChecker(model),
@@ -220,7 +220,7 @@ async def test_opencode_reads_only_the_skill_files_it_was_given(db: AsyncSession
 
     with stub_model(reply) as (stub, base_url):
         model = Model("stub-model", base_url, "k")
-        engine = Engine(
+        engine = app_engine(
             lambda: server_over(db),
             lambda: OpenCodeWriter(model, native_skills=True),
             lambda: OpenCodeChecker(model),
@@ -252,7 +252,7 @@ async def test_opencode_reaches_an_external_tool_the_type_lists_and_never_sees_i
         script = calls_first("engine_maths__solve", {"number": 21})
         with stub_model(script) as (stub, base_url):
             model = Model("stub-model", base_url, "k")
-            engine = Engine(
+            engine = app_engine(
                 lambda: server_over(db),
                 lambda: OpenCodeWriter(model),
                 lambda: OpenCodeChecker(model),

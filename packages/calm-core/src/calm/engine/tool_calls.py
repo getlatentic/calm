@@ -8,14 +8,13 @@ import os
 from collections.abc import Awaitable, Callable, Mapping
 from contextlib import AsyncExitStack
 
-from calm.json_types import JsonObject
-from calm.specification.mcp_refs import McpServerRef
 from mcp import Client
 from mcp.server import MCPServer
 from mcp.types import CallToolResult, TextContent
 
-from app.domains.content_engine.infrastructure.tools import open_client
-from app.domains.content_engine.mcp.caller import as_the_app
+from calm.engine.tools import Acting, acting_as_nobody, open_client
+from calm.json_types import JsonObject
+from calm.specification.mcp_refs import McpServerRef
 
 #: Long enough for a tool that reads a draft with a model.
 TIMEOUT_SECONDS = 180
@@ -50,18 +49,21 @@ def _answer_of(result: CallToolResult) -> JsonObject:
 
 
 def tool_caller(
-    own_server: Callable[[], MCPServer], environ: Mapping[str, str] = os.environ
+    own_server: Callable[[], MCPServer],
+    environ: Mapping[str, str] = os.environ,
+    acting: Acting = acting_as_nobody,
 ) -> Callable[[McpServerRef, str, JsonObject], Awaitable[JsonObject]]:
     """Calls a tool with its arguments and returns the object it answers.
 
-    A link that is a path reaches ``own_server`` inside this process, as the app. Any other link
-    is reached over streamable HTTP with the token its ref names. Every call has a time limit.
+    A link that is a path reaches ``own_server`` inside this process, inside ``acting``. Any
+    other link is reached over streamable HTTP with the token its ref names. Every call has a
+    time limit.
     """
 
     async def call(ref: McpServerRef, tool: str, arguments: JsonObject) -> JsonObject:
         async with asyncio.timeout(TIMEOUT_SECONDS), AsyncExitStack() as stack:
             if ref.own:
-                stack.enter_context(as_the_app())
+                stack.enter_context(acting(None))
                 client = await stack.enter_async_context(Client(own_server()))
             else:
                 client = await open_client(stack, ref, environ)

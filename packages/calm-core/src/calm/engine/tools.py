@@ -12,10 +12,9 @@ import asyncio
 import contextvars
 import os
 from collections.abc import AsyncIterator, Callable, Mapping, Sequence
-from contextlib import AsyncExitStack, asynccontextmanager
+from contextlib import AbstractContextManager, AsyncExitStack, asynccontextmanager, nullcontext
 from dataclasses import dataclass
 
-from calm.specification.mcp_refs import McpServerRef
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 from mcp.server import Server, ServerRequestContext
@@ -30,6 +29,8 @@ from mcp.types import (
     TextContent,
 )
 
+from calm.specification.mcp_refs import McpServerRef
+
 #: The tools of the engine's own server a writer is offered. Starting and submitting drafts is
 #: the engine's job.
 WRITER_TOOLS = ("add_part", "revise_part", "read_draft")
@@ -38,6 +39,21 @@ WRITER_TOOLS = ("add_part", "revise_part", "read_draft")
 #: The resources a writer may read: its type's skills, at the revision the spec pins, and the
 #: files of the plugin that made the type.
 SKILL_URIS = ("skill://", "plugin-skills://")
+
+
+#: Runs the calls made inside it on behalf of a teacher: the app's own server reads who from it.
+#: The core does not know who a caller is, so by default it changes nothing.
+Acting = Callable[[str | None], AbstractContextManager[None]]
+
+
+def acting_as_nobody(for_teacher: str | None = None) -> AbstractContextManager[None]:
+    return nullcontext()
+
+
+def text_of(result: object) -> str:
+    """The text of a tool's result."""
+    content = getattr(result, "content", None) or []
+    return "\n".join(block.text for block in content if isinstance(block, TextContent))
 
 
 class ExternalServerError(RuntimeError):

@@ -19,16 +19,15 @@ from time import monotonic
 from typing import Protocol
 
 from calm.drafts.turn import TurnStoppedError
-
-from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
-from app.domains.content_engine.infrastructure.engine import (
+from calm.engine.loop import (
     Built,
+    CheckerStoppedError,
     EngineIncompleteError,
     EngineRefusedError,
+    WriterStoppedError,
 )
-from app.domains.content_engine.infrastructure.tap import Tap, tapping
-from app.domains.content_engine.infrastructure.tools import ExternalServerError
-from app.domains.content_engine.infrastructure.writer import WriterStoppedError
+from calm.engine.tap import Tap, tapping
+from calm.engine.tools import ExternalServerError
 
 #: How many conversations may be open at once: each holds an agent process.
 LIMIT = 3

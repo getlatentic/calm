@@ -5,6 +5,12 @@ from __future__ import annotations
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 
+from calm.engine.drafting.plugin_tools import StoredFile
+from calm.engine.drafting.service import DraftingService
+from calm.engine.live import LiveConversations
+from calm.engine.loop import Engine
+from calm.engine.tool_calls import tool_caller
+from calm.engine.tools import Source, mounted
 from calm.plugins.content_types import BuiltIn
 from mcp.server import MCPServer
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -47,27 +53,23 @@ from app.domains.content.infrastructure.review import (
     RevisionConversation,
 )
 from app.domains.content_engine.application.comments import CommentDesk
-from app.domains.content_engine.application.drafting import DraftingService
-from app.domains.content_engine.application.plugin_tools import StoredFile
+from app.domains.content_engine.infrastructure.app_engine import app_engine
 from app.domains.content_engine.infrastructure.content import (
     SqlAlchemyEngineContent,
     SqlAlchemyPlanContent,
 )
-from app.domains.content_engine.infrastructure.engine import Engine
 from app.domains.content_engine.infrastructure.generator import EngineGenerator
 from app.domains.content_engine.infrastructure.harness.choice import loop_for
 from app.domains.content_engine.infrastructure.learner_context import LessonLearners
 from app.domains.content_engine.infrastructure.learner_generator import EngineLearnerGenerator
-from app.domains.content_engine.infrastructure.live import LiveConversations
 from app.domains.content_engine.infrastructure.plan_generator import PlanGenerator
 from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
-from app.domains.content_engine.infrastructure.tool_calls import tool_caller
-from app.domains.content_engine.infrastructure.tools import Source, mounted
 from app.domains.content_engine.infrastructure.wiring import (
     build_draft_tools,
     build_drafting_service,
     build_save_tools,
 )
+from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.content_engine.mcp.content_file import ContentFiles
 from app.domains.content_engine.mcp.server import build_content_mcp
 
@@ -105,7 +107,7 @@ async def made_file(db: AsyncSession, content_id: str) -> StoredFile:
     return await content_file(
         build_content_service(),
         build_content_catalogue(),
-        tool_caller(build_content_mcp_server),
+        tool_caller(build_content_mcp_server, acting=as_the_app),
         db,
         content_id,
     )
@@ -150,7 +152,7 @@ async def external_servers(type_slug: str) -> AsyncIterator[list[Source]]:
 def build_content_engine() -> Engine:
     """The engine over the MCP server in memory. The writer's model opens only when it writes."""
     loop = loop_for()
-    return Engine(build_content_mcp_server, loop.writer, loop.checker, external_servers)
+    return app_engine(build_content_mcp_server, loop.writer, loop.checker, external_servers)
 
 
 def build_engine_learner_generator() -> EngineLearnerGenerator:

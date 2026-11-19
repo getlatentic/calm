@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from anyio import to_thread
+import asyncio
+
 from calm.text.tikz_svg import tikz_problem
 
 
 class TexDrawings:
     async def problem(self, source: str) -> str | None:
-        return await to_thread.run_sync(tikz_problem, source)
+        return await asyncio.to_thread(tikz_problem, source)

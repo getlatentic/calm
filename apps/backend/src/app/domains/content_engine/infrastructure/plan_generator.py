@@ -11,6 +11,15 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 
+from calm.engine.loop import (
+    CheckerStoppedError,
+    Engine,
+    EngineIncompleteError,
+    EngineRefusedError,
+    Request,
+    WriterStoppedError,
+)
+from calm.engine.tap import TapGroup, tapping
 from calm.plugins.content_types import BuiltIn
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,17 +28,8 @@ from app.domains.artefact_revision.application.chat_feed import ChatFeed
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.artefacts.types.lesson_plan.jobs import drafting_channel
 from app.domains.content_engine.infrastructure.chat import HeldTap
-from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
 from app.domains.content_engine.infrastructure.creation_chat import OpenChat, keep_creation_chat
-from app.domains.content_engine.infrastructure.engine import (
-    Engine,
-    EngineIncompleteError,
-    EngineRefusedError,
-    Request,
-)
 from app.domains.content_engine.infrastructure.progress_tap import ProgressTap
-from app.domains.content_engine.infrastructure.tap import TapGroup, tapping
-from app.domains.content_engine.infrastructure.writer import WriterStoppedError
 
 _STOPPED = (EngineRefusedError, EngineIncompleteError, WriterStoppedError, CheckerStoppedError)
 

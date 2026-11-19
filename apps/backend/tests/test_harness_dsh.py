@@ -15,19 +15,15 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 import pytest
+from calm.engine.loop import RESUMES, CheckerStoppedError, EngineIncompleteError, Request
+from calm.engine.tools import Source, mounted
 from calm.plugins.skills import Skill, SkillFile
 from mcp import Client
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
-from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
-from app.domains.content_engine.infrastructure.engine import (
-    RESUMES,
-    Engine,
-    EngineIncompleteError,
-    Request,
-)
+from app.domains.content_engine.infrastructure.app_engine import app_engine
 from app.domains.content_engine.infrastructure.harness.brief import (
     CHECKER_PROMPT,
     CHECKER_STEPS,
@@ -38,7 +34,6 @@ from app.domains.content_engine.infrastructure.harness.brief import (
 from app.domains.content_engine.infrastructure.harness.dsh import DshChecker, DshWriter
 from app.domains.content_engine.infrastructure.harness.dsh_agent import DshModel
 from app.domains.content_engine.infrastructure.harness.workspace import SkillError
-from app.domains.content_engine.infrastructure.tools import Source, mounted
 from app.domains.content_engine.mcp.caller import as_the_app
 from tests.captured_log import captured_log
 from tests.content_engine_support import PLAN, TYPE, seed_lesson, server_over
@@ -65,7 +60,7 @@ async def test_dsh_writes_and_checks_a_draft_through_the_engine(db: AsyncSession
     log, captured = captured_log()
     with stub_model(engine_script()) as (stub, base_url):
         model = DshModel("stub-model", base_url, "k")
-        engine = Engine(
+        engine = app_engine(
             lambda: server_over(db), lambda: DshWriter(model, log), lambda: DshChecker(model, log)
         )
         built = await engine.build(Request(type=TYPE, plan_version_id=PLAN))
@@ -172,7 +167,7 @@ async def test_a_writer_past_its_model_calls_is_stopped(db: AsyncSession) -> Non
 
     with stub_model(reads_forever) as (stub, base_url):
         model = DshModel("stub-model", base_url, "k")
-        engine = Engine(
+        engine = app_engine(
             lambda: server_over(db), lambda: DshWriter(model), lambda: DshChecker(model)
         )
         with pytest.raises(EngineIncompleteError):
@@ -189,7 +184,7 @@ async def test_native_skills_are_files_dsh_offers_and_loads_not_text_in_the_brie
     log, captured = captured_log()
     with stub_model(skill_first("show-the-working")) as (stub, base_url):
         model = DshModel("stub-model", base_url, "k")
-        engine = Engine(
+        engine = app_engine(
             lambda: server_over(db),
             lambda: DshWriter(model, log, native_skills=True),
             lambda: DshChecker(model, log),
@@ -252,7 +247,7 @@ async def test_dsh_reaches_an_external_tool_the_type_lists_and_never_sees_its_to
         script = calls_first("mcp__engine__maths__solve", {"number": 21})
         with stub_model(script) as (stub, base_url):
             model = DshModel("stub-model", base_url, "k")
-            engine = Engine(
+            engine = app_engine(
                 lambda: server_over(db),
                 lambda: DshWriter(model),
                 lambda: DshChecker(model),

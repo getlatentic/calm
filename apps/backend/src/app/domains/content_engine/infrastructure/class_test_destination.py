@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from calm.drafts.draft import Draft, DraftError
+from calm.engine.drafting.held_checks import held_checks_record
 from calm.json_types import JsonObject
 from calm.lesson_plan.session_plan_view import SessionPlanView
 from calm.specification.specification import (
@@ -20,7 +21,6 @@ from app.domains.assessments.application.diagnostic_service import (
     ClassTestMaterialRecords,
 )
 from app.domains.assessments.application.exit_ticket_payload import exit_ticket_payload
-from app.domains.content_engine.application.held_checks import held_checks_record
 from app.domains.content_engine.infrastructure.class_test_items import item_of, questions_of
 from app.domains.content_engine.infrastructure.class_test_reading import SECOND_READING_TOOL
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem

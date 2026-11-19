@@ -9,6 +9,13 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from calm.engine.drafting.lesson_context import LessonContext
+from calm.engine.drafting.plugin_tools import (
+    ToolAnswerError,
+    plugin_tool_additions,
+    plugin_tool_check,
+    plugin_tool_file,
+)
 from calm.json_types import JsonObject
 from calm.plugins.reader import folder_digest
 from calm.specification.mcp_refs import McpServerRef
@@ -20,13 +27,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
-from app.domains.content_engine.application.lesson_context import LessonContext
-from app.domains.content_engine.application.plugin_tools import (
-    ToolAnswerError,
-    plugin_tool_additions,
-    plugin_tool_check,
-    plugin_tool_file,
-)
 from app.domains.content_engine.files import BUILDERS
 from app.domains.content_engine.infrastructure.wiring import build_draft_tools
 from app.domains.content_engine.mcp.caller import as_the_app

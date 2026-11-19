@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 from calm.drafts.draft import Draft
+from calm.engine.drafting.ports import Lessons
 from calm.json_types import JsonObject, JsonValue
 from calm.lesson_plan.session_plan_view import SessionPlanView
-
-from app.domains.content_engine.application.drafting_ports import Lessons
 
 
 class LessonContext:

@@ -11,11 +11,12 @@ from dataclasses import dataclass
 from enum import Enum
 
 import dspy
+from calm.engine.loop import Checker, Writer
+from calm_dspy.engine.checker import PartChecker
+from calm_dspy.engine.writer import EngineWriter
 from calm_dspy.models.lm import build_dspy_lm, sampling_settings
 
 from app.config import CONFIG
-from app.domains.content_engine.infrastructure.checker import PartChecker
-from app.domains.content_engine.infrastructure.engine import Checker, Writer
 from app.domains.content_engine.infrastructure.harness.chat_log import ChatModelLog
 from app.domains.content_engine.infrastructure.harness.deep_agents import (
     DeepAgentsChecker,
@@ -34,7 +35,6 @@ from app.domains.content_engine.infrastructure.harness.opencode import (
 from app.domains.content_engine.infrastructure.harness.opencode_session import Model
 from app.domains.content_engine.infrastructure.harness.pi import PiChecker, PiWriter
 from app.domains.content_engine.infrastructure.harness.pi_agent import PiModel
-from app.domains.content_engine.infrastructure.writer import EngineWriter
 from app.domains.generation_log.infrastructure.event_sink import database_generation_log
 
 

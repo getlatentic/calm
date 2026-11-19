@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from calm.engine.tap import AgentChatEvent
 
 from app.domains.artefacts.types.lesson_plan.jobs import drafting_channel
 from app.domains.content.progress import generation_channel
@@ -11,7 +12,6 @@ from app.domains.content_engine.infrastructure.progress_lines import (
     lines_after,
 )
 from app.domains.content_engine.infrastructure.progress_tap import ProgressTap
-from app.domains.content_engine.infrastructure.tap import AgentChatEvent
 from app.infra import progress
 
 

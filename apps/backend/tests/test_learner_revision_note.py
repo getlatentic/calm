@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from calm.engine.loop import EngineIncompleteError, Request
 from calm.plugins.content_types import BuiltIn, Level
 from calm.plugins.reader import folder_digest
 from calm.revision_note.manifest_adapter import (
@@ -23,7 +24,6 @@ from app.domains.content.domain.generators import GeneratorKind
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.wiring import build_content_service
-from app.domains.content_engine.infrastructure.engine import EngineIncompleteError, Request
 from app.domains.learners.models import LearnerProfile
 from tests.content_engine_support import PLAN, ScriptedWriter, engine_over
 from tests.plugin_folder import read_plugin

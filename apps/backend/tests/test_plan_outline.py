@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 from calm.drafts.lesson import LessonUnit
+from calm.engine.drafting.plan_outline import outline_of
 from calm.specification.parts import Unit
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.content_engine.application.plan_outline import outline_of
 from app.domains.content_engine.infrastructure.models import ContentDraftRecord
 from app.domains.content_engine.infrastructure.plan_progress import drafting_outline
 

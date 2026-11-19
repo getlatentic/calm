@@ -6,15 +6,16 @@ from typing import Any
 
 import dspy
 import pytest
+from calm.engine.loop import Request
 from calm.generation_log.spend import billed, metered
+from calm_dspy.engine.checker import PartChecker
+from calm_dspy.engine.writer import EngineWriter
 from calm_dspy.log_recorder import GenerationLogRecorder
 from dspy.utils import DummyLM
 from dspy.utils.usage_tracker import track_usage
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.content_engine.infrastructure.checker import PartChecker
-from app.domains.content_engine.infrastructure.engine import Engine, Request
-from app.domains.content_engine.infrastructure.writer import EngineWriter
+from app.domains.content_engine.infrastructure.app_engine import app_engine
 from tests.captured_log import captured_log
 from tests.content_engine_support import PLAN, TYPE, part, seed_lesson, server_over
 
@@ -91,7 +92,7 @@ async def test_every_writer_and_checker_call_of_a_draft_is_recorded_with_its_tok
     log, captured = captured_log()
     recorder = GenerationLogRecorder(log)
     checker_lm = MeteredLM([{"reasoning": "Both are right.", "errors": []}] * 2, name="checker")
-    engine = Engine(lambda: server_over(db), _MeteredWriter, lambda: PartChecker(checker_lm))
+    engine = app_engine(lambda: server_over(db), _MeteredWriter, lambda: PartChecker(checker_lm))
 
     with dspy.context(callbacks=[recorder]), metered() as spend:
         await engine.build(Request(type=TYPE, plan_version_id=PLAN))

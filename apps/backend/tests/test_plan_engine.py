@@ -11,6 +11,8 @@ import json
 from pathlib import Path
 
 import pytest
+from calm.engine.drafting.service import LessonRef
+from calm.engine.loop import Engine, EngineIncompleteError, EngineRefusedError, Request, Writer
 from calm.json_types import JsonObject
 from calm.lesson_plan.plan_sections import (
     ObjectiveSection,
@@ -30,14 +32,7 @@ from app.domains.artefacts.types.lesson_plan.application.manual_check import che
 from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
-from app.domains.content_engine.application.drafting import LessonRef
-from app.domains.content_engine.infrastructure.engine import (
-    Engine,
-    EngineIncompleteError,
-    EngineRefusedError,
-    Request,
-    Writer,
-)
+from app.domains.content_engine.infrastructure.app_engine import app_engine
 from app.domains.content_engine.infrastructure.plan_generator import PlanDraftError, PlanGenerator
 from tests.plan_import_support import (
     CONTEXT,
@@ -61,7 +56,7 @@ OBJECTIVE_TEXT = "add fractions with a common denominator"
 
 
 def _engine(db: AsyncSession, planning: InMemoryPlanning, writer: Writer) -> Engine:
-    return Engine(lambda: plan_server(db, planning), lambda: writer)
+    return app_engine(lambda: plan_server(db, planning), lambda: writer)
 
 
 class _Writer:

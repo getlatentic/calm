@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import pytest
+from calm.engine.live import LiveConversations
+from calm.engine.loop import Request
 from calm.json_types import JsonObject
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
+from app.domains.content_engine.infrastructure.app_engine import app_engine
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
-from app.domains.content_engine.infrastructure.engine import Engine, Request
-from app.domains.content_engine.infrastructure.live import LiveConversations
 from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
 from tests.content_engine_support import (
     PLAN,
@@ -38,7 +39,7 @@ async def _content(db: AsyncSession) -> str:
 def _executor(
     db: AsyncSession, writer: Messages, live: LiveConversations | None
 ) -> EngineRevisionExecutor:
-    engine = Engine(lambda: server_over(db), lambda: writer)
+    engine = app_engine(lambda: server_over(db), lambda: writer)
     return EngineRevisionExecutor(engine, SqlAlchemyEngineContent, build_content_catalogue(), live)
 
 

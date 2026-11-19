@@ -9,30 +9,64 @@ from __future__ import annotations
 
 import contextvars
 import json
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
 from dataclasses import dataclass, replace
 from typing import Protocol, runtime_checkable
 
-from calm.generation_log import log_context
-from calm.json_types import JsonObject, JsonValue
 from mcp import Client
 from mcp.server import MCPServer
 from mcp.types import TextResourceContents
 
-from app.domains.content_engine.infrastructure.checker import CheckerStoppedError, unit_context
-from app.domains.content_engine.infrastructure.tools import (
+from calm.engine.tools import (
     WRITER_TOOLS,
+    Acting,
     ExternalServerError,
     Source,
+    acting_as_nobody,
+    text_of,
     tools_server,
 )
-from app.domains.content_engine.infrastructure.writer import WriterStoppedError, text_of
-from app.domains.content_engine.mcp.caller import as_the_app
+from calm.generation_log import log_context
+from calm.json_types import JsonObject, JsonValue
 
 #: How many times a writer that stops with work left is run again on its draft: enough to
 #: write units it left out, correct what the checker finds, and correct what a recheck finds.
 RESUMES = 3
+
+
+class WriterStoppedError(RuntimeError):
+    """The writer's loop ended without finishing."""
+
+
+class CheckerStoppedError(RuntimeError):
+    """The checker ended without an answer its schema allows."""
+
+
+#: What a checker reads about the lesson besides the unit itself.
+_LESSON_FACTS = ("subject", "grade", "topic", "subtopic")
+
+
+def unit_context(
+    lesson: JsonObject, unit: JsonObject, fields: Sequence[str] = ()
+) -> dict[str, object]:
+    """The unit as a checker reads it: the lesson's facts, and the plan step it covers.
+
+    It also names the fields the unit's part holds, so the checker does not ask a part for what
+    another unit's part holds.
+    """
+    steps = lesson.get("steps")
+    step = (
+        next(
+            (s for s in steps if isinstance(s, dict) and s.get("step_id") == unit.get("unit_id")),
+            None,
+        )
+        if isinstance(steps, list)
+        else None
+    )
+    facts = {name: lesson.get(name) for name in _LESSON_FACTS if lesson.get(name)}
+    held = {"fields_this_part_holds": [*fields]} if fields else {}
+    return {**facts, "unit": unit, "plan_step": step, **held}
 
 
 class EngineRefusedError(ValueError):
@@ -206,19 +240,22 @@ class Engine:
         writer: Callable[[], Writer],
         checker: Callable[[], Checker] | None = None,
         externals: Externals | None = None,
+        acting: Acting = acting_as_nobody,
     ) -> None:
         """``checker`` reads each finished part again before it is saved, when given.
 
         ``externals`` connects the external servers a type lists, by its slug, when given.
+        ``acting`` runs each run's calls on behalf of the teacher it is for.
         """
         self._server = server
         self._writer = writer
         self._checker = checker
         self._externals = externals
+        self._acting = acting
 
     async def build(self, request: Request, *, for_teacher: str | None = None) -> Built:
         """Write the requested content, as the app acting for ``for_teacher``."""
-        with as_the_app(for_teacher):
+        with self._acting(for_teacher):
             async with Client(self._server()) as client:
                 # Raised inside the client's task group, a failure would leave as an
                 # exception group, so it is kept and raised once the client has closed.
@@ -273,7 +310,7 @@ class Engine:
     async def _conversation(
         self, request: Request, key: str, for_teacher: str | None
     ) -> AsyncIterator[Conversation]:
-        with as_the_app(for_teacher):
+        with self._acting(for_teacher):
             async with Client(self._server()) as client, AsyncExitStack() as stack:
                 yield Conversation(self, client, stack, request, key)
 

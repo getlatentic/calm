@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from calm.engine.drafting.service import DraftingService
 from calm.json_types import JsonObject
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
@@ -19,7 +20,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import LessonPlan
 from app.domains.content.application.catalogue import ContentCatalogue
-from app.domains.content_engine.application.drafting import DraftingService
 from app.domains.content_engine.mcp.caller import caller, permit, permit_planning
 from app.domains.content_engine.mcp.refusals import Sessions, refusing
 from app.domains.content_engine.mcp.views import Payload, as_payload
