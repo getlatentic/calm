@@ -14,6 +14,7 @@ import uuid
 import pytest
 from sqlalchemy import text
 
+from app.domains.school.models.subject_offerings import TermClassSubject
 from app.domains.teaching.models import TeacherWorkspace
 from app.shared.auth import Actor
 from app.shared.authz import (
@@ -22,6 +23,7 @@ from app.shared.authz import (
     CASBIN_ROLE_TEACHER,
     check_scope,
 )
+from tests.membership_support import class_with_teacher
 
 pytestmark = pytest.mark.asyncio
 
@@ -33,10 +35,19 @@ def _teacher(teacher_id: uuid.UUID) -> Actor:
 async def _seed_workspace(db, teacher_id: uuid.UUID) -> TeacherWorkspace:
     # FK checks off: term_class_subject_id's target is irrelevant to ownership.
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
+    class_id, offering = uuid.uuid4(), uuid.uuid4()
     workspace = TeacherWorkspace(
-        teacher_id=teacher_id, term_class_subject_id=uuid.uuid4(), is_primary=True
+        teacher_id=teacher_id, term_class_subject_id=offering, is_primary=True
     )
-    db.add(workspace)
+    db.add_all(
+        [
+            *class_with_teacher(class_id, teacher_id),
+            TermClassSubject(
+                id=offering, course_id=uuid.uuid4(), class_id=class_id, term="T1", year="2026"
+            ),
+            workspace,
+        ]
+    )
     await db.flush()
     return workspace
 

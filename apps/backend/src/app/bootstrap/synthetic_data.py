@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.learners.models import LearnerProfile
+from app.domains.school.application.membership_rows import ensure_member_of_offering
 from app.domains.school.models import (
     AcademicYear,
     Class,
@@ -283,6 +284,9 @@ class SyntheticDataSeeder:
         subject_offering: TermClassSubject,
         is_primary: bool,
     ) -> TeacherWorkspace:
+        await ensure_member_of_offering(
+            self.db, term_class_subject_id=subject_offering.id, user_id=teacher.id
+        )
         result = await self.db.execute(
             select(TeacherWorkspace).where(
                 TeacherWorkspace.teacher_id == teacher.id,

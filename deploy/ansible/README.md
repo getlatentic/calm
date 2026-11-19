@@ -72,6 +72,7 @@ The play loads the file for the host, and stops if the file is missing.
 | `bedrock_mantle_api_key` | The generator key. Copy `BEDROCK_MANTLE_API_KEY` from `apps/backend/.env`. The API does not start without it. |
 | `deepseek_api_key` | The engine key. Copy `DEEPSEEK_API_KEY` from `apps/backend/.env`. Every plugin writer runs on DeepSeek, so none works without it. |
 | `download_link_secret` | Any long random string, such as `openssl rand -hex 32`. It signs the download links for slide decks; a link made on one machine is not valid on another. |
+| `cloudflare_email_api_token` | Optional. A Cloudflare API token with permission to send email, for an account whose `getlatentic.com` is onboarded to Email Sending. Without it, a workspace invitation is still made and its owner shares the link. |
 | `hf_token` | A Hugging Face read token with access to the gated `tosinamuda/ng-jss1-math-*` datasets |
 | `cors_allowed_origins` | The frontend origins of the instance (see [CORS](#cors)) |
 | `db_backup_deploy_key` | Only with `db_backup_git_repo` (see [Database backups](#database-backups)) |

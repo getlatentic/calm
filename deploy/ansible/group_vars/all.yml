@@ -91,6 +91,11 @@ bedrock_mantle_api_key: CHANGE_ME
 deepseek_api_key: CHANGE_ME
 download_link_secret: CHANGE_ME
 
+# ── Email (workspace invitations) ───────────────────────────────────────────
+# A Cloudflare API token that may send email for the account, from a domain onboarded to
+# Email Sending (getlatentic.com). Empty sends nothing: the owner shares the link. Vault it.
+cloudflare_email_api_token: ""
+
 # ── Hugging Face (the seed chain fetches the gated MSc study datasets) ──────
 # A read token from an account granted access to tosinamuda/ng-jss1-math-*. Vault it.
 hf_token: CHANGE_ME

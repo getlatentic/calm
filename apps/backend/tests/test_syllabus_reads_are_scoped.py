@@ -16,6 +16,7 @@ from app.domains.school.models.subject_offerings import TermClassSubject
 from app.domains.teaching.models import TeacherWorkspace
 from app.domains.teaching.models.syllabus import SchemeOfWork
 from app.shared.auth import Actor, get_actor
+from tests.membership_support import class_with_teacher
 
 TEACHER, OTHER = uuid.uuid4(), uuid.uuid4()
 
@@ -23,10 +24,11 @@ TEACHER, OTHER = uuid.uuid4(), uuid.uuid4()
 @pytest_asyncio.fixture
 async def offering(db: AsyncSession) -> tuple[uuid.UUID, uuid.UUID]:
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
+    class_id = uuid.uuid4()
     tcs = TermClassSubject(
-        course_id=uuid.uuid4(), class_id=uuid.uuid4(), term="First Term", year="2024/2025"
+        course_id=uuid.uuid4(), class_id=class_id, term="First Term", year="2024/2025"
     )
-    db.add(tcs)
+    db.add_all([*class_with_teacher(class_id, TEACHER), tcs])
     await db.flush()
     week = SchemeOfWork(term_class_subject_id=tcs.id, week_number=1, title="Week 1")
     db.add_all([TeacherWorkspace(teacher_id=TEACHER, term_class_subject_id=tcs.id), week])

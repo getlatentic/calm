@@ -13,6 +13,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.domains.school.application.membership_rows import ensure_member
+from app.domains.school.domain.membership import WorkspaceRole
 from app.domains.school.models.structure import Class, School
 from app.domains.school.models.subject_offerings import TermClassSubject
 from app.domains.teaching.domain import (
@@ -97,6 +99,7 @@ async def provision_own_class(
     school = _own_school(teacher_id, teacher_name, template_school)
     db.add(school)
     await db.flush()
+    await ensure_member(db, school_id=school.id, user_id=teacher_id, role=WorkspaceRole.OWNER)
     classroom = Class(
         name=template_class.name,
         school_id=school.id,
