@@ -7,15 +7,15 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import pytest
-from calm.drafts.turn import TurnStoppedError
 
-from app.domains.content_engine.infrastructure.engine import Built, EngineIncompleteError
-from app.domains.content_engine.infrastructure.live import (
+from calm.drafts.turn import TurnStoppedError
+from calm.engine.live import (
     LiveConversations,
     Opener,
     Speaker,
     TooManyConversationsError,
 )
+from calm.engine.loop import Built, EngineIncompleteError
 
 pytestmark = pytest.mark.asyncio
 

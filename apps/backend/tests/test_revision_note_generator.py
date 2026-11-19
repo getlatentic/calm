@@ -5,6 +5,11 @@ from __future__ import annotations
 import uuid
 
 import pytest
+from calm.engine.loop import (
+    EngineIncompleteError,
+    EngineRefusedError,
+    Request,
+)
 from calm.plugins.content_types import BuiltIn, Level
 from calm.plugins.reader import folder_digest
 from calm.revision_note.manifest_adapter import (
@@ -28,11 +33,6 @@ from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.wiring import build_content_service
-from app.domains.content_engine.infrastructure.engine import (
-    EngineIncompleteError,
-    EngineRefusedError,
-    Request,
-)
 from app.domains.teaching.models.syllabus import LessonPeriod
 from tests.content_engine_support import (
     PLAN,

@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import pytest
+from calm.engine.tools import text_of
 from calm.plugins.skills import Skill, SkillError, SkillFile
 from calm.specification.skill_refs import SkillRef, SkillRefError
 from mcp import Client
@@ -15,7 +16,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.content.application.errors import ContentError
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.skill_seed import read_skills, seed_skills
-from app.domains.content_engine.infrastructure.writer import text_of
 from app.domains.content_engine.mcp.caller import as_the_app
 from tests.content_engine_support import PLAN, SPEC, TYPE, seed_lesson, server_over
 

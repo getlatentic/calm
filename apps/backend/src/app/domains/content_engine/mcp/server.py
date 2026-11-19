@@ -8,8 +8,12 @@ does reaches a learner by itself.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 
+from calm.engine.drafting.service import DraftingService, LessonRef
+from calm.engine.server import Desk, Desks
+from calm.engine.server import add_draft_tools as add_core_draft_tools
 from calm.specification.specification import ContentSpecification
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
@@ -23,8 +27,6 @@ from app.domains.content.application.errors import ContentError
 from app.domains.content.application.records import ContentItem
 from app.domains.content.application.service import ContentService
 from app.domains.content_engine.application.comments import CommentDesk
-from app.domains.content_engine.application.draft_view import DraftView
-from app.domains.content_engine.application.drafting import DraftingService, LessonRef
 from app.domains.content_engine.files import BUILDERS
 from app.domains.content_engine.mcp.caller import Caller, caller, permit, permit_planning
 from app.domains.content_engine.mcp.comment_tools import add_comment_tools
@@ -36,7 +38,7 @@ from app.domains.content_engine.mcp.content_file import (
 from app.domains.content_engine.mcp.discovery_tools import add_discovery_tools
 from app.domains.content_engine.mcp.draft_tools import DraftToolSet, add_draft_tools
 from app.domains.content_engine.mcp.file_tools import add_file_tools
-from app.domains.content_engine.mcp.refusals import Sessions, a_part, refusing
+from app.domains.content_engine.mcp.refusals import Sessions, refusing
 from app.domains.content_engine.mcp.save_tools import SaveToolSet, add_save_tools
 from app.domains.content_engine.mcp.skill_resources import add_skill_resources
 from app.domains.content_engine.mcp.viewer import content_viewer
@@ -95,7 +97,7 @@ def build_content_mcp(
         lambda draft_id, ctx: _read_draft(drafting, sessions, draft_id, ctx),
     )
     server = MCPServer("plan-to-tutor-content", instructions=INSTRUCTIONS, extensions=[viewer])
-    _add_tools(server, drafting, content, sessions, content_files)
+    add_core_draft_tools(server, _desks(drafting, content, sessions, content_files))
     _add_resources(
         server, drafting=drafting, content=content, catalogue=catalogue, sessions=sessions
     )
@@ -111,6 +113,47 @@ def build_content_mcp(
     if saves is not None:
         add_save_tools(server, saves, sessions)
     return server
+
+
+def _desks(
+    drafting: Callable[[AsyncSession], DraftingService],
+    content: Callable[[], ContentService],
+    sessions: Sessions,
+    content_files: ContentFiles | None,
+) -> Desks:
+    """Each call's desk: a session, the caller it signs in, and what that caller may do."""
+
+    @asynccontextmanager
+    async def desk(ctx: Context) -> AsyncIterator[Desk]:
+        async with sessions() as db:
+            signed_in = await _signed_in(db, ctx)
+
+            async def may_make(lesson: LessonRef) -> None:
+                await _permit_lesson(db, signed_in, lesson)
+
+            async def may_read(plan_version_id: str) -> None:
+                await permit(db, signed_in, "read", plan_version_id=plan_version_id)
+
+            async def may_plan(session_id: str) -> None:
+                await permit_planning(db, signed_in, session_id)
+
+            async def on_saved(saved_as: str) -> Payload:
+                made = await content().find_record(db, saved_as)
+                if content_files is not None and made and await content_files.offers(db, made):
+                    return {"download": download_of(ctx.headers, saved_as, content_files)}
+                return {}
+
+            yield Desk(
+                drafting(db),
+                signed_in.by,
+                signed_in.author,
+                may_make,
+                may_read,
+                may_plan,
+                on_saved,
+            )
+
+    return desk
 
 
 def http_route(server: MCPServer, path: str) -> Route:
@@ -131,166 +174,9 @@ def http_route(server: MCPServer, path: str) -> Route:
 async def _permit_lesson(db: AsyncSession, signed_in: Caller, lesson: LessonRef) -> None:
     """Refuse a lesson the caller may not make content for."""
     if lesson.session_id is not None:
-        await refusing(permit_planning(db, signed_in, lesson.session_id))
+        await permit_planning(db, signed_in, lesson.session_id)
     else:
-        await refusing(permit(db, signed_in, "create", plan_version_id=lesson.plan_version_id))
-
-
-def _lesson_of(view: DraftView) -> LessonRef:
-    return LessonRef(view.draft.plan_version_id, view.draft.session_id, view.draft.student_id)
-
-
-def _add_tools(
-    server: MCPServer,
-    drafting: Callable[[AsyncSession], DraftingService],
-    content: Callable[[], ContentService],
-    sessions: Sessions,
-    content_files: ContentFiles | None,
-) -> None:
-    @server.tool()
-    async def start_draft(
-        type: str,
-        ctx: Context,
-        plan_version_id: str | None = None,
-        session_id: str | None = None,
-        source: str | None = None,
-        content_id: str | None = None,
-        student_id: str | None = None,
-        generator: str | None = None,
-    ) -> Payload:
-        """Open a draft of a content type for a lesson.
-
-        Give plan_version_id for a type made from a plan version, or session_id for a lesson
-        plan, which is made from its lesson period. Pass source to write from a document, and
-        content_id to revise that content: the draft starts with its parts. Pass student_id to
-        write the content for one learner, from the lesson's plan_version_id; the result then
-        names learner_uri, the resource to read the learner from. Pass generator to write with a
-        generator that is not the type's default. Returns the draft
-        ID, the brief, the units to write one part each for, the JSON Schema of each kind of
-        unit's part, and lesson_uri, the resource to read the lesson from.
-        """
-        lesson = LessonRef(plan_version_id, session_id, student_id)
-        async with sessions() as db:
-            signed_in = await _signed_in(db, ctx)
-            await _permit_lesson(db, signed_in, lesson)
-            view = await refusing(
-                drafting(db).start(
-                    type=type,
-                    lesson=lesson,
-                    created_by=signed_in.by,
-                    author=signed_in.author,
-                    source=source or "",
-                    content_id=content_id,
-                    generator=generator,
-                )
-            )
-            return as_payload(view.as_json())
-
-    async def _put(
-        draft_id: str, unit_id: str, part: Payload | str, ctx: Context, *, replace: bool
-    ) -> Payload:
-        part = a_part(part)
-        async with sessions() as db:
-            signed_in = await _signed_in(db, ctx)
-            stored = await refusing(
-                drafting(db).put(
-                    draft_id=draft_id,
-                    unit_id=unit_id,
-                    part=part,
-                    replace=replace,
-                    by=signed_in.by,
-                )
-            )
-            return as_payload(stored)
-
-    @server.tool()
-    async def add_part(draft_id: str, unit_id: str, part: Payload | str, ctx: Context) -> Payload:
-        """Write the part for one unit of the draft. It must match its unit's part schema.
-
-        Returns the part as stored, the units still missing, and, once none is, the issues
-        that stop the draft being saved.
-        """
-        return await _put(draft_id, unit_id, part, ctx, replace=False)
-
-    @server.tool()
-    async def revise_part(
-        draft_id: str, unit_id: str, part: Payload | str, ctx: Context
-    ) -> Payload:
-        """Replace the part already written for one unit, as add_part writes one.
-
-        The new part replaces the old one whole, so send every field of it: read the draft, and
-        send the part as it stands with your change made. A part that holds only what you
-        changed is refused for what it leaves out.
-        """
-        return await _put(draft_id, unit_id, part, ctx, replace=True)
-
-    @server.tool()
-    async def read_draft(draft_id: str, ctx: Context, fields: list[str] | None = None) -> Payload:
-        """The draft: its brief, units, parts so far, what is missing, and its issues.
-
-        It is long. Name the ``fields`` you need, such as ["parts", "missing", "issues"], to
-        get only those; the draft_id is always there. The fields are brief, units, missing,
-        issues, parts, part_schemas and pinned_skills.
-        """
-        async with sessions() as db:
-            signed_in = await _signed_in(db, ctx)
-            view = await refusing(drafting(db).read(draft_id=draft_id, by=signed_in.by))
-            whole = as_payload(view.as_json())
-            if fields is None:
-                return whole
-            return {
-                name: value for name, value in whole.items() if name == "draft_id" or name in fields
-            }
-
-    @server.tool()
-    async def locate_text(draft_id: str, text: str, ctx: Context) -> Payload:
-        """Find where text the teacher selected is in the draft.
-
-        Returns the unit and the path of each field of a part that holds the text, the line of
-        the field it is on when the field has several, and the text around it. Use it when the
-        teacher pointed at text without saying where it is, then revise that unit's part.
-        No match means the text is not in any part: it may be drawn by the page, such as a
-        heading made from the lesson's own details.
-        """
-        async with sessions() as db:
-            signed_in = await _signed_in(db, ctx)
-            found = await refusing(
-                drafting(db).locate(draft_id=draft_id, text=text, by=signed_in.by)
-            )
-            return {
-                "count": len(found),
-                "matches": [
-                    {
-                        "unit_id": p.unit_id,
-                        "path": p.path,
-                        **({"line": p.line} if p.line else {}),
-                        "context": p.context,
-                    }
-                    for p in found
-                ],
-            }
-
-    @server.tool()
-    async def submit_draft(draft_id: str, ctx: Context) -> Payload:
-        """Save the finished draft for the teacher to review and approve in the app.
-
-        Saved content that has a file comes back with its download: the resource and a link.
-        """
-        async with sessions() as db:
-            signed_in = await _signed_in(db, ctx)
-            service = drafting(db)
-            view = await refusing(service.read(draft_id=draft_id, by=signed_in.by))
-            await _permit_lesson(db, signed_in, _lesson_of(view))
-            saved_as = await refusing(service.submit(draft_id=draft_id, by=signed_in.by))
-            saved: Payload = {
-                "type": view.draft.type,
-                "saved_as": saved_as,
-                "review_status": "pending",
-            }
-            made = await content().find_record(db, saved_as)
-            if content_files is not None and made and await content_files.offers(db, made):
-                saved["download"] = download_of(ctx.headers, saved_as, content_files)
-            return saved
+        await permit(db, signed_in, "create", plan_version_id=lesson.plan_version_id)
 
 
 def _add_resources(
@@ -321,35 +207,6 @@ def _add_resources(
             definition = await refusing(types.type(db, type), ResourceError)
             spec = await refusing(types.current(db, type), ResourceError)
             return as_payload(type_json(definition, spec))
-
-    @server.resource("lesson://{plan_version_id}", mime_type="application/json")
-    async def lesson(plan_version_id: str, ctx: Context) -> Payload:
-        """What a writer may read about a lesson: its plan and its approved lesson note."""
-        async with sessions() as db:
-            signed_in = await _signed_in(db, ctx)
-            await refusing(
-                permit(db, signed_in, "read", plan_version_id=plan_version_id), ResourceError
-            )
-            return as_payload(await refusing(drafting(db).lesson(plan_version_id), ResourceError))
-
-    @server.resource("learner://{draft_id}", mime_type="application/json")
-    async def learner(draft_id: str, ctx: Context) -> Payload:
-        """The learner a draft is made for: the class note to adapt and the learner's state."""
-        async with sessions() as db:
-            signed_in = await _signed_in(db, ctx)
-            return as_payload(
-                await refusing(
-                    drafting(db).learner(draft_id=draft_id, by=signed_in.by), ResourceError
-                )
-            )
-
-    @server.resource("lesson-period://{session_id}", mime_type="application/json")
-    async def lesson_period(session_id: str, ctx: Context) -> Payload:
-        """A lesson period without a plan yet: its subject, topic and curriculum objectives."""
-        async with sessions() as db:
-            signed_in = await _signed_in(db, ctx)
-            await refusing(permit_planning(db, signed_in, session_id), ResourceError)
-            return as_payload(await refusing(drafting(db).lesson_period(session_id), ResourceError))
 
     @server.resource("content://{content_id}", mime_type="application/json")
     async def content_item(content_id: str, ctx: Context) -> Payload:

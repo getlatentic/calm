@@ -2,6 +2,13 @@
 
 from __future__ import annotations
 
+from calm.engine.drafting.plugin_tools import (
+    StoredFile,
+    ToolAnswerError,
+    ToolCaller,
+    plugin_tool_file,
+)
+from calm.engine.tool_calls import ToolCallError
 from calm.specification.specification import ContentSpecification
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -9,13 +16,6 @@ from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.records import ContentRecord
 from app.domains.content.application.service import ContentService
-from app.domains.content_engine.application.plugin_tools import (
-    StoredFile,
-    ToolAnswerError,
-    ToolCaller,
-    plugin_tool_file,
-)
-from app.domains.content_engine.infrastructure.tool_calls import ToolCallError
 
 
 async def _specs(

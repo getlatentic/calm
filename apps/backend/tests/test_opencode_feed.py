@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import pytest
+from calm.engine.tap import AgentChatEvent
 from calm.json_types import JsonObject
 
 from app.domains.content_engine.infrastructure.harness.opencode_feed import Feed
-from app.domains.content_engine.infrastructure.tap import AgentChatEvent
 
 pytestmark = pytest.mark.asyncio
 

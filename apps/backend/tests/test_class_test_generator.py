@@ -7,6 +7,11 @@ import uuid
 from pathlib import Path
 
 import pytest
+from calm.engine.drafting.service import LessonRef
+from calm.engine.loop import (
+    EngineIncompleteError,
+    Request,
+)
 from calm.plugins.content_types import BuiltIn, Level
 from calm.plugins.reader import folder_digest
 from calm_materials import SHIPPED_DIR
@@ -26,12 +31,7 @@ from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.wiring import build_content_service
-from app.domains.content_engine.application.drafting import LessonRef
 from app.domains.content_engine.infrastructure import class_test_reading, wiring
-from app.domains.content_engine.infrastructure.engine import (
-    EngineIncompleteError,
-    Request,
-)
 from app.domains.content_engine.infrastructure.models import ContentDraftRecord
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.teaching.models.syllabus import LessonPeriod

@@ -9,14 +9,14 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from calm.engine.loop import CheckerStoppedError, Request
 from langchain_openai import ChatOpenAI
 from mcp import Client
 from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
-from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
-from app.domains.content_engine.infrastructure.engine import Engine, Request
+from app.domains.content_engine.infrastructure.app_engine import app_engine
 from app.domains.content_engine.infrastructure.harness.brief import CHECKER_PROMPT, WRITER_PROMPT
 from app.domains.content_engine.infrastructure.harness.chat_log import ChatModelLog
 from app.domains.content_engine.infrastructure.harness.deep_agents import (
@@ -62,7 +62,7 @@ async def test_deep_agents_writes_and_checks_a_draft_through_the_engine(db: Asyn
     generation_log, captured = captured_log()
     log = ChatModelLog("openai/stub", generation_log)
     with stub_model(engine_script()) as (stub, base_url):
-        engine = Engine(
+        engine = app_engine(
             lambda: server_over(db),
             lambda: DeepAgentsWriter(_model(base_url), [log]),
             lambda: DeepAgentsChecker(_model(base_url), [log]),
@@ -86,7 +86,7 @@ async def test_the_model_is_offered_exactly_the_writers_tools_with_their_schemas
 ) -> None:
     await seed_lesson(db)
     with stub_model(engine_script()) as (stub, base_url):
-        engine = Engine(lambda: server_over(db), lambda: DeepAgentsWriter(_model(base_url)))
+        engine = app_engine(lambda: server_over(db), lambda: DeepAgentsWriter(_model(base_url)))
         await engine.build(Request(type=TYPE, plan_version_id=PLAN))
     with as_the_app():
         async with Client(server_over(db)) as client:
@@ -115,7 +115,7 @@ async def test_a_call_whose_arguments_are_not_json_goes_back_to_the_writer(
     """Traced on gpt-oss: a revise_part with a bad escape ended the writer silently."""
     await seed_lesson(db)
     with stub_model(_unreadable_first) as (stub, base_url):
-        engine = Engine(lambda: server_over(db), lambda: DeepAgentsWriter(_model(base_url)))
+        engine = app_engine(lambda: server_over(db), lambda: DeepAgentsWriter(_model(base_url)))
         built = await engine.build(Request(type=TYPE, plan_version_id=PLAN))
 
     assert tool_replies(stub.requests)[0].startswith(

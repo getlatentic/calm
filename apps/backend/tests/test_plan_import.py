@@ -11,29 +11,25 @@ import io
 import json
 
 import pytest
+from calm.engine.loop import Engine, EngineIncompleteError, EngineRefusedError, Request, Writer
+from calm.engine.tools import text_of
 from calm.json_types import JsonObject
 from calm.lesson_plan.plan_sections import (
     ObjectiveSection,
     assemble_plan,
     issue_lines,
 )
+from calm_dspy.engine.writer import EngineWriter
 from dspy.utils import DummyLM
 from mcp import Client
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.application.manual_check import check_manual_plan
+from app.domains.content_engine.infrastructure.app_engine import app_engine
 from app.domains.content_engine.infrastructure.documents import (
     DocumentUnreadableError,
     document_text,
 )
-from app.domains.content_engine.infrastructure.engine import (
-    Engine,
-    EngineIncompleteError,
-    EngineRefusedError,
-    Request,
-    Writer,
-)
-from app.domains.content_engine.infrastructure.writer import EngineWriter, text_of
 from tests.plan_import_support import (
     CONTEXT,
     DOCUMENT,
@@ -65,7 +61,7 @@ def _as_concept() -> dict[str, JsonObject]:
 
 
 def _engine(db: AsyncSession, planning: InMemoryPlanning, writer: Writer) -> Engine:
-    return Engine(lambda: plan_server(db, planning), lambda: writer)
+    return app_engine(lambda: plan_server(db, planning), lambda: writer)
 
 
 def _request(**lesson: str) -> Request:

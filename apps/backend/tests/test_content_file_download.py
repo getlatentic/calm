@@ -11,6 +11,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from calm.engine.loop import Request
 from calm.json_types import JsonObject
 from calm.plugins.reader import folder_digest
 from calm.specification.mcp_refs import McpServerRef
@@ -27,7 +28,6 @@ from app.domains.content.infrastructure import wiring as content_wiring
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.content_file import content_file, offers_file
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
-from app.domains.content_engine.infrastructure.engine import Request
 from app.shared.auth import Actor
 from tests.content_engine_support import PLAN, ScriptedWriter, engine_over, seed_lesson, server_over
 from tests.plugin_folder import read_plugin

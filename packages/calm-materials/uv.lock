@@ -110,6 +110,7 @@ source = { editable = "../calm-core" }
 dependencies = [
     { name = "jsonschema" },
     { name = "lxml" },
+    { name = "mcp" },
     { name = "pydantic" },
     { name = "pyyaml" },
     { name = "typing-extensions" },
@@ -119,6 +120,7 @@ dependencies = [
 requires-dist = [
     { name = "jsonschema", specifier = ">=4.25.1" },
     { name = "lxml", specifier = ">=6.1.2" },
+    { name = "mcp", specifier = ">=2.2,<3" },
     { name = "pydantic", specifier = ">=2.12" },
     { name = "pyyaml", specifier = ">=6.0.3" },
     { name = "typing-extensions", specifier = ">=4.15" },

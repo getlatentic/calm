@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager, nullcontext
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+from calm.engine.tool_calls import tool_caller
 from fastapi import HTTPException
 from mcp import Client
 from pptx import Presentation
@@ -27,7 +28,6 @@ from app.domains.content.infrastructure.download_links import (
     issue,
 )
 from app.domains.content.infrastructure.wiring import build_content_service
-from app.domains.content_engine.infrastructure.tool_calls import tool_caller
 from app.domains.content_engine.infrastructure.wiring import build_draft_tools
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.content_engine.mcp.content_file import ContentFiles
@@ -116,7 +116,7 @@ async def _client(
             build=lambda session, content_id: content_file(
                 build_content_service(),
                 build_content_catalogue(),
-                tool_caller(lambda: server),
+                tool_caller(lambda: server, acting=as_the_app),
                 session,
                 content_id,
             ),

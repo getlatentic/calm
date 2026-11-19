@@ -6,11 +6,12 @@ import shutil
 from collections.abc import Callable
 
 import pytest
+from calm.engine.loop import Request, Writer
 from langchain_openai import ChatOpenAI
 from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.content_engine.infrastructure.engine import Engine, Request, Writer
+from app.domains.content_engine.infrastructure.app_engine import app_engine
 from app.domains.content_engine.infrastructure.harness.deep_agents import DeepAgentsWriter
 from app.domains.content_engine.infrastructure.harness.dsh import DshWriter
 from app.domains.content_engine.infrastructure.harness.dsh_agent import DshModel
@@ -57,7 +58,7 @@ async def test_a_traced_draft_shows_the_tool_calls_and_refusals_on_the_wire(
     await seed_lesson(db)
     with stub_model(engine_script()) as (_, stub_url):
         async with recording(stub_url.removesuffix("/v1")) as (proxy, base_url):
-            engine = Engine(lambda: server_over(db), lambda: writer(base_url))
+            engine = app_engine(lambda: server_over(db), lambda: writer(base_url))
             await engine.build(Request(type=TYPE, plan_version_id=PLAN))
 
     shown = summary(proxy.exchanges)

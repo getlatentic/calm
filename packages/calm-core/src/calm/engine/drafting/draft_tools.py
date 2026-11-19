@@ -5,12 +5,14 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable, Mapping
 
 from calm.drafts.draft import Draft, DraftError
+from calm.engine.drafting.lesson_context import LessonContext
+from calm.engine.drafting.ports import DraftStore, Lessons
 from calm.json_types import JsonObject
+from calm.lesson_plan.session_plan_view import SessionPlanView
 from calm.rules import Rule
-from calm_materials.additions import Adder
 
-from app.domains.content_engine.application.drafting_ports import DraftStore, Lessons
-from app.domains.content_engine.application.lesson_context import LessonContext
+#: Reads the lesson's plan, when the draft has one, and answers the fields to add.
+Adder = Callable[[SessionPlanView | None], JsonObject]
 
 #: Reviews a stored draft against more than the draft: the lesson in the database, or a model.
 Review = Callable[[Draft], Awaitable[list[str]]]

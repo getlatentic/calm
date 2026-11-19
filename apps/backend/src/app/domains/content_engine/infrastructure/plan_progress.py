@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+from calm.engine.drafting.plan_outline import PlanOutline, outline_of
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.content_engine.application.plan_outline import PlanOutline, outline_of
 from app.domains.content_engine.infrastructure.drafts import SqlAlchemyDrafts
 
 LESSON_PLAN_TYPE = "lesson-plan"

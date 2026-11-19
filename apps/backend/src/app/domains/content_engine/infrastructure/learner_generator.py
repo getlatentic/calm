@@ -6,16 +6,16 @@ import uuid
 from collections.abc import Callable
 
 from calm.drafts.draft import DraftError
+from calm.engine.drafting.ports import Learners
+from calm.engine.loop import Engine, Request
+from calm.engine.tap import tapping
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.post_class_review_pack.application.engine_learner_pack import (
     EngineLearnerPack,
 )
 from app.domains.content.domain.generators import GeneratorBinding
-from app.domains.content_engine.application.drafting_ports import Learners
 from app.domains.content_engine.infrastructure.chat import HeldTap
-from app.domains.content_engine.infrastructure.engine import Engine, Request
-from app.domains.content_engine.infrastructure.tap import tapping
 
 REVISION_NOTE = "revision-note"
 

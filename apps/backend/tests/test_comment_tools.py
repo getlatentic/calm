@@ -11,6 +11,9 @@ from datetime import datetime, timezone
 from typing import Any
 
 import pytest
+from calm.engine.live import LiveConversations
+from calm.engine.loop import Request, WriterStoppedError
+from calm.engine.tools import text_of
 from calm.json_types import JsonObject
 from mcp import Client
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,11 +25,9 @@ from app.domains.content.infrastructure import wiring
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.wiring import build_content_drafting, build_content_service
 from app.domains.content_engine.application.comments import CommentDesk
+from app.domains.content_engine.infrastructure.app_engine import app_engine
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
-from app.domains.content_engine.infrastructure.engine import Engine, Request
-from app.domains.content_engine.infrastructure.live import LiveConversations
 from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
-from app.domains.content_engine.infrastructure.writer import WriterStoppedError, text_of
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.content_engine.mcp.server import build_content_mcp
 from app.domains.content_engine.mcp.viewer import _VIEWER_HTML
@@ -271,7 +272,7 @@ async def test_comments_reach_one_kept_agent_and_each_saves_the_next_version(
 ) -> None:
     content_id = await _content(db)
     writer, live = Kept([("s2", "B, simpler"), ("s1", "A, clearer")]), LiveConversations()
-    engine = Engine(lambda: server_over(db), lambda: writer)
+    engine = app_engine(lambda: server_over(db), lambda: writer)
     catalogue = build_content_catalogue()
     monkeypatch.setattr(
         wiring,
