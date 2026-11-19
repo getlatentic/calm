@@ -133,10 +133,10 @@ class InviteConfig(BaseModel):
 
     # An invitation that is not accepted by then has to be sent again.
     days: int = 14
-    # Cloudflare Email Sending sends the invitation. The account and the sender are not
-    # secrets; the API token is, in the CLOUDFLARE_EMAIL_API_TOKEN environment variable.
+    # Cloudflare Email Sending sends the invitation, from the subdomain onboarded to it. The
+    # account and the sender are not secrets; the API token is, in CLOUDFLARE_EMAIL_API_TOKEN.
     cloudflare_account_id: str = "f868290b46a61872545e64f71de18d51"
-    sender_address: str = "invites@getlatentic.com"
+    sender_address: str = "invites@notification.getlatentic.com"
     sender_name: str = "CALM by Graspy"
     send_timeout_seconds: float = 10.0
 
