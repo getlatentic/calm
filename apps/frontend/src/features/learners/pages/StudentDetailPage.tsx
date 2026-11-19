@@ -7,6 +7,7 @@ import { useTeachingWorkspace } from "@/features/teaching-workspace/context/Teac
 import { Button } from "@/shared/components/ui/button";
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
 import { LearnersPanel } from "../components/LearnersPanel";
+import { ResetSignIn } from "../components/ResetSignIn";
 import { classLearnersQuery } from "../lib/classLearnersQuery";
 import { useLearnerDetail } from "../hooks/useStudentDetail";
 
@@ -135,10 +136,13 @@ export function LearnerDetailPage({ learnerId }: StudentDetailPageProps) {
             />
           </div>
         ) : (
-          <StudentDetailView
-            student={learnerQuery.data}
-            onEdit={() => setIsEditing(true)}
-          />
+          <>
+            <StudentDetailView
+              student={learnerQuery.data}
+              onEdit={() => setIsEditing(true)}
+            />
+            <ResetSignIn learnerId={learnerQuery.data.student_id} />
+          </>
         )}
       </div>
     </WorkspacePage>
