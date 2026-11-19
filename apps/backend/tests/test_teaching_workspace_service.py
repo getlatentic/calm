@@ -52,16 +52,12 @@ def _workspace_stub(
 class FakeTeachingRepository:
     def __init__(self, workspaces: list[SimpleNamespace]) -> None:
         self.workspaces = workspaces
-        self.canonical_only_flags: list[bool] = []
+        self.asked_for: list[uuid.UUID] = []
 
     async def list_workspaces_for_teacher(
-        self,
-        db: AsyncSession,
-        teacher_id: uuid.UUID,
-        *,
-        canonical_only: bool = True,
+        self, db: AsyncSession, teacher_id: uuid.UUID
     ) -> list[SimpleNamespace]:
-        self.canonical_only_flags.append(canonical_only)
+        self.asked_for.append(teacher_id)
         return self.workspaces
 
 
@@ -84,7 +80,7 @@ async def test_list_workspaces_returns_canonical_term_order() -> None:
         teacher_id=teacher_id,
     )
 
-    assert repository.canonical_only_flags == [True]
+    assert repository.asked_for == [teacher_id]
     assert [workspace.term for workspace in workspaces] == [
         "First Term",
         "Second Term",
@@ -108,4 +104,4 @@ async def test_list_workspaces_returns_empty_for_an_anonymous_caller() -> None:
     )
 
     assert workspaces == []
-    assert repository.canonical_only_flags == []
+    assert repository.asked_for == []

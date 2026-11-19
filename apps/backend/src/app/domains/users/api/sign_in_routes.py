@@ -11,7 +11,6 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
-from app.domains.school.application.own_class_provisioning import TemplateClassMissingError
 from app.domains.users.application.google_sign_in import sign_in_with_google, sign_out
 from app.domains.users.application.sign_in_accounts import SignInAccounts
 from app.domains.users.infrastructure.firebase_tokens import (
@@ -52,10 +51,7 @@ async def sign_in_google(
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED, "Google sign-in was not accepted"
         ) from error
-    try:
-        signed_in = await sign_in_with_google(db, accounts, identity)
-    except TemplateClassMissingError as error:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(error)) from error
+    signed_in = await sign_in_with_google(db, accounts, identity)
     return GoogleSignInResponse(
         session_token=signed_in.session_token,
         role=signed_in.role,

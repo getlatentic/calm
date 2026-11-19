@@ -16,7 +16,7 @@ interface TeachingWorkspaceContextType {
   workspaces: TeachingWorkspace[];
   currentWorkspace: TeachingWorkspace | null;
   teacherId: string | null;
-  setWorkspace: (workspace: TeachingWorkspace) => void;
+  setWorkspace: (workspace: Pick<TeachingWorkspace, "id">) => void;
   isLoading: boolean;
 }
 
@@ -79,7 +79,7 @@ export function TeachingWorkspaceProvider({
 
   const teacherId = currentWorkspace?.teacher_id || null;
 
-  const setWorkspace = (workspace: TeachingWorkspace) => {
+  const setWorkspace = (workspace: Pick<TeachingWorkspace, "id">) => {
     setSelectedWorkspaceId(workspace.id);
     rememberWorkspace(teacherCode, workspace.id);
   };
