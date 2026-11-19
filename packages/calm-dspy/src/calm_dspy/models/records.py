@@ -76,6 +76,21 @@ class Model:
     heard of the id. Verified against the live API: `/responses` with a `tools` list
     returns `function_call {name: read_draft, arguments: {}}`.
     """
+    forced_tool_choice_needs_thinking_off: bool = False
+    """Whether a call that names its tool must be sent with thinking disabled.
+
+    See ``calm_dspy.models.forced_tool_choice``: DeepSeek's default thinking mode refuses
+    a ``tool_choice`` that names a tool, which is how ReActV2 ends a loop at ``max_iters``.
+    """
+    takes_reasoning_effort: bool = False
+    """Whether calls may carry ``reasoning_effort``, which dspy adds for a ``dspy.Reasoning``.
+
+    ReActV2's ``next_thought`` is such a field. dspy sends ``reasoning_effort="low"`` in its
+    place when ``lm.supports_reasoning`` is True, and litellm guesses that from the id's
+    prefix: True for ``openai/deepseek-v4-flash``, False for ``deepseek/deepseek-v4-flash``.
+    litellm 1.110 then refuses the parameter, because the entry registered for the id did
+    not say it. Declared here so both answers come from the record.
+    """
     speaks_responses_api: bool = False
     """Whether ``/responses`` is available, with enforced schemas and native tool calls.
 
@@ -228,7 +243,11 @@ MODELS: dict[str, Model] = {
         drops_response_format=True,  # chat completions only; see speaks_responses_api
         speaks_responses_api=True,
         supports_native_tools=True,
+        takes_reasoning_effort=True,
     ),
+    # DeepSeek retired this model; since 2026-11 the id is served and billed as
+    # DeepSeek-V4.1-Flash-1017 (api-docs.deepseek.com/quick_start/pricing). A run on it
+    # now is not on the model the study ran on.
     "deepseek-v4-flash": Model(
         call_as="openai/deepseek-v4-flash",
         host="deepseek",
@@ -242,6 +261,8 @@ MODELS: dict[str, Model] = {
         drops_response_format=True,  # chat completions only; see speaks_responses_api
         speaks_responses_api=True,
         supports_native_tools=True,
+        takes_reasoning_effort=True,
+        forced_tool_choice_needs_thinking_off=True,
         opencode_options={"thinking": {"type": "disabled"}},
     ),
     # Gemma 4 on Bedrock is served by mantle under ``/openai/v1`` only: ``/v1`` answers

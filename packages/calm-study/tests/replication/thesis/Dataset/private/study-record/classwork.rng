@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The shape a classwork.xml must have. Validated by build_classwork.py's check step. -->
+<grammar xmlns="http://relaxng.org/ns/structure/1.0"
+         datatypeLibrary="http://www.w3.org/2001/XMLSchema-datatypes">
+  <start>
+    <element name="classwork">
+      <attribute name="lesson"/>
+      <attribute name="assessed-set"/>
+      <attribute name="set-source"/>
+      <oneOrMore>
+        <element name="question">
+          <attribute name="n"><data type="positiveInteger"/></attribute>
+          <attribute name="objective"/>
+          <optional><attribute name="objective-source"/></optional>
+          <element name="text"><text/></element>
+          <optional>
+            <element name="answer"><attribute name="source"/><text/></element>
+          </optional>
+        </element>
+      </oneOrMore>
+      <oneOrMore>
+        <element name="student">
+          <attribute name="id"/>
+          <attribute name="src"/>
+          <attribute name="sha256"><data type="string"><param name="pattern">[0-9a-f]{64}</param></data></attribute>
+          <attribute name="teacher-total"/>
+          <attribute name="capture-complete"><data type="boolean"/></attribute>
+          <optional><attribute name="teacher-comment"/></optional>
+          <optional>
+            <element name="annotation"><attribute name="scope"/><text/></element>
+          </optional>
+          <oneOrMore>
+            <element name="response">
+              <attribute name="n"><data type="positiveInteger"/></attribute>
+              <attribute name="mark">
+                <choice><value>correct</value><value>incorrect</value><value>unmarked</value></choice>
+              </attribute>
+              <attribute name="uncertain"><data type="boolean"/></attribute>
+              <optional><attribute name="as-copied"/></optional>
+              <optional><element name="working"><text/></element></optional>
+              <!-- Where a response carries more than one chain — a struck-out try and a
+                   retained one — each is its own attempt with the status the script shows,
+                   rather than one working block with the researcher narrating between. -->
+              <zeroOrMore>
+                <element name="attempt"><attribute name="status"/><text/></element>
+              </zeroOrMore>
+              <!-- The researcher's reading of the working, kept OUT of it. `working` is
+                   contracted to hold the learner's ink alone: H2 sends it to the
+                   personaliser as the learner's own answer, so a diagnosis inside it is
+                   the analysis leaking into the evidence. -->
+              <zeroOrMore>
+                <element name="analysis">
+                  <attribute name="kind"/><attribute name="source"/><text/>
+                </element>
+              </zeroOrMore>
+              <optional>
+                <element name="misconception">
+                  <attribute name="code"/><attribute name="source"/><text/>
+                </element>
+              </optional>
+              <zeroOrMore><element name="annotation"><text/></element></zeroOrMore>
+            </element>
+          </oneOrMore>
+          <zeroOrMore>
+            <element name="extra">
+              <attribute name="heading"/>
+              <optional><element name="working"><text/></element></optional>
+              <zeroOrMore><element name="annotation"><text/></element></zeroOrMore>
+            </element>
+          </zeroOrMore>
+        </element>
+      </oneOrMore>
+    </element>
+  </start>
+</grammar>
