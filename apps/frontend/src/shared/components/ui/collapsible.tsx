@@ -10,9 +10,17 @@ function CollapsibleTrigger({ ...props }: CollapsiblePrimitive.Trigger.Props) {
   )
 }
 
-function CollapsibleContent({ ...props }: CollapsiblePrimitive.Panel.Props) {
+// A closed panel stays in the page, hidden until found, so find-in-page reaches it and opens it.
+function CollapsibleContent({
+  hiddenUntilFound = true,
+  ...props
+}: CollapsiblePrimitive.Panel.Props) {
   return (
-    <CollapsiblePrimitive.Panel data-slot="collapsible-content" {...props} />
+    <CollapsiblePrimitive.Panel
+      data-slot="collapsible-content"
+      hiddenUntilFound={hiddenUntilFound}
+      {...props}
+    />
   )
 }
 
