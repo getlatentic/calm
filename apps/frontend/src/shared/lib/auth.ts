@@ -1,15 +1,17 @@
 /**
- * The browser's credential. Someone who signed in with Google holds a session token, sent as
- * ``Authorization: Bearer``. A study participant holds an access code, sent as
- * ``x-teacher-code``. At most one is kept: signing in one way forgets the other.
+ * The browser's credential. Someone who signs in with Google, or a learner with their student
+ * ID, holds a session token, sent as ``Authorization: Bearer``. A study or seeded account holds
+ * an access code, sent as ``x-teacher-code``. At most one is kept.
  */
-const CODE_KEY = "teacher_code";
+const CODE_KEY = "access_code";
+/** Where browsers kept the access code before it was named for every role. */
+const OLD_CODE_KEY = "teacher_code";
 const SESSION_KEY = "calm_session";
-export const TEACHER_AUTH_CHANGED_EVENT = "teacher-auth-changed";
+export const AUTH_CHANGED_EVENT = "auth-changed";
 
-const notifyTeacherAuthChanged = () => {
+const notifyAuthChanged = () => {
   if (typeof window === "undefined") return;
-  window.dispatchEvent(new Event(TEACHER_AUTH_CHANGED_EVENT));
+  window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
 };
 
 function read(key: string): string | null {
@@ -17,36 +19,42 @@ function read(key: string): string | null {
   return localStorage.getItem(key);
 }
 
-export const getAuthCode = (): string | null => read(CODE_KEY);
+/** The access code, moved once from where older browsers kept it. */
+export const getAccessCode = (): string | null => {
+  const code = read(CODE_KEY);
+  if (code !== null) return code;
+  const old = read(OLD_CODE_KEY);
+  if (old !== null) {
+    localStorage.setItem(CODE_KEY, old);
+    localStorage.removeItem(OLD_CODE_KEY);
+  }
+  return old;
+};
 
 export const getSessionToken = (): string | null => read(SESSION_KEY);
 
 /** Whichever credential is held: it changes whenever the signed-in person does. */
-export const getCredential = (): string | null => getSessionToken() ?? getAuthCode();
-
-export const setAuthCode = (code: string) => {
-  localStorage.removeItem(SESSION_KEY);
-  localStorage.setItem(CODE_KEY, code);
-  notifyTeacherAuthChanged();
-};
+export const getCredential = (): string | null => getSessionToken() ?? getAccessCode();
 
 export const setSessionToken = (token: string) => {
   localStorage.removeItem(CODE_KEY);
+  localStorage.removeItem(OLD_CODE_KEY);
   localStorage.setItem(SESSION_KEY, token);
-  notifyTeacherAuthChanged();
+  notifyAuthChanged();
 };
 
-/** Forget both credentials. */
-export const clearAuthCode = () => {
+/** Forget every credential. */
+export const clearCredentials = () => {
   localStorage.removeItem(CODE_KEY);
+  localStorage.removeItem(OLD_CODE_KEY);
   localStorage.removeItem(SESSION_KEY);
-  notifyTeacherAuthChanged();
+  notifyAuthChanged();
 };
 
 /** The headers that name the caller to the API. */
 export function authHeaders(): Record<string, string> {
   const session = getSessionToken();
   if (session) return { Authorization: `Bearer ${session}` };
-  const code = getAuthCode();
+  const code = getAccessCode();
   return code ? { "x-teacher-code": code } : {};
 }
