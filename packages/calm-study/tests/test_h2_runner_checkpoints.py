@@ -16,12 +16,14 @@ from calm_study.h2_personalisation_eval.runner import (
     BASE_CONDITION,
     BASE_REPEAT,
     BASE_RUN,
+    BasePacks,
     _checkpoint,
     _resume,
     _save,
 )
 
 MODEL = "openai/deepseek-v4-flash"
+BASE = BasePacks()
 ROWS = [{"condition": "P0", "student": "student-01"}, {"condition": "P1", "student": "student-01"}]
 
 
@@ -32,12 +34,12 @@ def path(tmp_path, monkeypatch):
 
 
 def test_a_saved_learner_comes_back_unchanged(path) -> None:
-    _save(path, MODEL, ROWS)
-    assert _resume(path, MODEL) == ROWS
+    _save(path, MODEL, BASE, ROWS)
+    assert _resume(path, MODEL, BASE) == ROWS
 
 
 def test_a_learner_never_generated_is_not_resumed(path) -> None:
-    assert _resume(path, MODEL) is None
+    assert _resume(path, MODEL, BASE) is None
 
 
 def test_the_file_is_named_for_its_learner(path) -> None:
@@ -45,22 +47,22 @@ def test_the_file_is_named_for_its_learner(path) -> None:
 
 
 def test_a_checkpoint_from_another_model_is_refused(path) -> None:
-    _save(path, "openai/openai.gpt-oss-120b", ROWS)
+    _save(path, "openai/openai.gpt-oss-120b", BASE, ROWS)
     with pytest.raises(SystemExit, match="different arm"):
-        _resume(path, MODEL)
+        _resume(path, MODEL, BASE)
 
 
 def test_a_checkpoint_from_another_base_pack_is_refused(path) -> None:
-    _save(path, MODEL, ROWS)
+    _save(path, MODEL, BASE, ROWS)
     saved = json.loads(path.read_text())
     saved["base"] = {"run": "some-older-run", "condition": BASE_CONDITION, "repeat": BASE_REPEAT}
     path.write_text(json.dumps(saved))
     with pytest.raises(SystemExit, match="different arm"):
-        _resume(path, MODEL)
+        _resume(path, MODEL, BASE)
 
 
 def test_the_current_base_is_what_a_fresh_save_records(path) -> None:
-    _save(path, MODEL, ROWS)
+    _save(path, MODEL, BASE, ROWS)
     assert json.loads(path.read_text())["base"] == {
         "run": BASE_RUN,
         "condition": BASE_CONDITION,
@@ -69,11 +71,12 @@ def test_the_current_base_is_what_a_fresh_save_records(path) -> None:
 
 
 def test_a_save_leaves_no_partial_file_behind(path) -> None:
-    _save(path, MODEL, ROWS)
+    _save(path, MODEL, BASE, ROWS)
     assert [p.name for p in path.parent.iterdir()] == [path.name]
 
 
 def test_a_second_save_replaces_the_first(path) -> None:
-    _save(path, MODEL, ROWS)
-    _save(path, MODEL, [{"condition": "P1", "student": "student-01", "redrawn": True}])
-    assert _resume(path, MODEL) == [{"condition": "P1", "student": "student-01", "redrawn": True}]
+    _save(path, MODEL, BASE, ROWS)
+    redrawn = [{"condition": "P1", "student": "student-01", "redrawn": True}]
+    _save(path, MODEL, BASE, redrawn)
+    assert _resume(path, MODEL, BASE) == redrawn

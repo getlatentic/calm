@@ -24,4 +24,6 @@ Each run writes its own folder under `experiments/<harness>/runs/`; see `apps/ba
 
 `make quality` in this folder runs the package's lint, strict types, import contract and tests. The tests read no fetched data; the ones that do are in the app's suite, which runs where the data is.
 
+`tests/test_replication.py` runs both harnesses as the commands above, from `tests/replication/`: an invented lesson, its cleaned notes and two invented learners' marked classwork. H1 runs C0 to C3; H2 personalises the C3 notes H1 wrote (`--base-run`). The model is a recording of deepseek-v4-flash, so every prompt and parser runs with no provider; a changed prompt has no recorded answer and the test fails. The test's docstring says how to record again.
+
 Design: [docs/core-library.md](../../docs/core-library.md).
