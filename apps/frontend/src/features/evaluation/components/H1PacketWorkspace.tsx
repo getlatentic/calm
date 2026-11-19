@@ -1,4 +1,4 @@
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 
 import { EvaluationReferenceSheet, H1PacketDetail } from "../types";
 import { H1RubricForm } from "./H1RubricForm";

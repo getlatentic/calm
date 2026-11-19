@@ -1,7 +1,9 @@
 import { Link } from "@/shared/router";
 import { useMemo, useState } from "react";
 
-import { Modal } from "@/shared/components/ui/Modal";
+import { Button } from "@/shared/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
+import { Input } from "@/shared/components/ui/input";
 
 import { ExperimentFilterBar } from "../components/ExperimentFilterBar";
 import { ExperimentTable } from "../components/ExperimentTable";
@@ -55,19 +57,19 @@ export function ExperimentsPage({
 
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
-          <input
+          <Input
             value={filters.query ?? ""}
             onChange={(event) => setFilters({ ...filters, query: event.target.value })}
             placeholder="Search lesson, school, teacher…"
-            className="h-9 min-w-[12rem] flex-1 border border-(--line-2) bg-(--surface) px-3 text-sm text-(--ink) outline-none focus:border-(--ink)"
+            className="min-w-[12rem] flex-1 basis-0"
           />
-          <button
-            type="button"
+          <Button
+            variant="link"
             onClick={() => setFiltersOpen(true)}
-            className="text-sm text-(--muted) hover:text-(--ink)"
+            className="h-auto px-0 font-normal text-(--muted) hover:text-(--ink) hover:no-underline"
           >
             Filters{activeFilterCount ? ` (${activeFilterCount})` : ""}
-          </button>
+          </Button>
           <span className="ml-auto text-sm text-[color:var(--muted)]">
             {experiments.length} {experiments.length === 1 ? "result" : "results"}
           </span>
@@ -100,13 +102,11 @@ export function ExperimentsPage({
         )}
       </div>
 
-      <Modal
-        isOpen={filtersOpen}
-        onClose={() => setFiltersOpen(false)}
-        title="Filter experiments"
-        maxWidthClassName="max-w-2xl"
-      >
-        <div className="p-4">
+      <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Filter experiments</DialogTitle>
+          </DialogHeader>
           <ExperimentFilterBar
             filters={filters}
             onChange={setFilters}
@@ -114,8 +114,8 @@ export function ExperimentsPage({
             onReset={() => setFilters(initialFilters)}
             workspaces={workspaces}
           />
-        </div>
-      </Modal>
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }

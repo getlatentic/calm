@@ -1,7 +1,7 @@
 import { Link } from "@/shared/router";
 import type { ReactNode } from "react";
 
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
 
 type ExperimentPageShellProps = {
   children: ReactNode;
@@ -12,7 +12,7 @@ export function ExperimentPageShell({ children }: ExperimentPageShellProps) {
   return (
     <div className="min-h-screen bg-(--bg)">
       <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-6 px-6 py-6">
-        <Card variant="glass" padding="md" className="flex flex-wrap items-center justify-between gap-4">
+        <Card className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-xl font-semibold text-[color:var(--ink)]">
               Lesson-scoped experiments

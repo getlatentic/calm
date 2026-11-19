@@ -19,6 +19,8 @@ it("shows a shortlist saved after it opened", () => {
 
   rerender(<ExperimentFocalLearnerPicker {...props} selectedLearnerIds={["L2"]} />);
 
-  const checked = (screen.getAllByRole("checkbox") as HTMLInputElement[]).map((box) => box.checked);
+  const checked = screen
+    .getAllByRole("checkbox")
+    .map((box) => box.getAttribute("aria-checked") === "true");
   expect(checked).toEqual([false, true]);
 });

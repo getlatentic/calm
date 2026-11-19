@@ -6,6 +6,12 @@ import type {
   LessonStepStructured,
 } from "@calm/react";
 
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/shared/components/ui/collapsible";
+
 const OVERLINE =
   "text-[11px] font-semibold uppercase tracking-[0.12em] text-(--faint)";
 
@@ -58,18 +64,18 @@ export function PlanStepRow({
   const blocks = step.blocks ?? [];
 
   return (
-    <details
+    <Collapsible
       id={`step-${step.step_id}`}
       data-step-id={step.step_id}
       open={open}
-      onToggle={(event) => onToggle(event.currentTarget.open)}
+      onOpenChange={onToggle}
       className={`group border-t border-(--line) first:border-t-0 ${
         mark === "revising"
           ? "outline outline-2 -outline-offset-2 outline-(--accent)"
           : ""
       }`}
     >
-      <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-(--sunken) [&::-webkit-details-marker]:hidden">
+      <CollapsibleTrigger className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left hover:bg-(--sunken)">
         <span className="w-5 shrink-0 text-xs text-(--ink-2)">{number}</span>
         <span className="flex min-w-0 flex-1 flex-col gap-1.5">
           <span className="flex items-center gap-2 text-sm font-semibold text-(--ink)">
@@ -100,7 +106,7 @@ export function PlanStepRow({
           width="14"
           height="14"
           aria-hidden="true"
-          className="shrink-0 text-(--ink-2) transition-transform group-open:rotate-90"
+          className="shrink-0 text-(--ink-2) transition-transform group-data-open:rotate-90"
         >
           <path
             d="M6 3.5L10.5 8 6 12.5"
@@ -109,17 +115,18 @@ export function PlanStepRow({
             strokeWidth="1.5"
           />
         </svg>
-      </summary>
-      <div className="flex flex-col gap-4 px-4 pb-5 pl-12">
+      </CollapsibleTrigger>
+      <CollapsibleContent className="flex flex-col gap-4 px-4 pb-5 pl-12">
         <div className="grid gap-6 sm:grid-cols-2">
           <Activities label="Teacher" items={teacher} />
           <Activities label="Students" items={students} />
         </div>
         {narrative || blocks.length > 0 ? (
-          <details>
-            <summary className="cursor-pointer text-xs font-semibold text-(--ink-2) hover:text-(--ink)">
+          <Collapsible>
+            <CollapsibleTrigger className="cursor-pointer text-left text-xs font-semibold text-(--ink-2) hover:text-(--ink)">
               Lesson content for this step
-            </summary>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
             <div className="mt-3 flex flex-col gap-3 border-l-2 border-(--line) pl-4">
               {narrative ? (
                 <ExplanationBlock
@@ -136,9 +143,10 @@ export function PlanStepRow({
                 </div>
               ))}
             </div>
-          </details>
+            </CollapsibleContent>
+          </Collapsible>
         ) : null}
-      </div>
-    </details>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }

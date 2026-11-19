@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useRef, useState } from "react";
 
 import { Picker } from "@/shared/components/ui/Picker";
+import { Button } from "@/shared/components/ui/button";
 
 /** One slide in the journey deck. */
 export type JourneySlide = {
@@ -30,19 +31,19 @@ function StepList({
               {item.chapter}
             </p>
           ) : null}
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             aria-current={i === current ? "step" : undefined}
             onClick={() => onGo(i)}
-            className={`w-full border-l-2 py-1.5 pl-3 text-left ${
+            className={`h-auto w-full justify-start gap-0 whitespace-normal rounded-none border-l-2 py-1.5 pr-0 pl-3 text-left hover:bg-transparent ${
               i === current
                 ? "border-(--accent) font-medium text-(--ink)"
-                : "border-transparent text-(--muted) hover:text-(--ink)"
+                : "border-transparent font-normal text-(--muted) hover:text-(--ink)"
             }`}
           >
             <span className="mr-2 tabular-nums text-(--faint)">{i + 1}</span>
             {item.title}
-          </button>
+          </Button>
         </li>
       ))}
     </ol>
@@ -88,7 +89,7 @@ export function JourneySlides({
       onIndexChange?.(next);
     };
     const onKey = (event: KeyboardEvent) => {
-      if ((event.target as HTMLElement | null)?.closest("input, select, textarea")) return;
+      if ((event.target as HTMLElement | null)?.closest("input, select, textarea, [role='combobox'], [role='listbox']")) return;
       if (event.key === "ArrowRight") move(1);
       if (event.key === "ArrowLeft") move(-1);
     };
@@ -129,22 +130,22 @@ export function JourneySlides({
           {slide.body}
         </div>
         <footer className="flex items-center justify-between gap-3 border-t border-(--line) px-6 py-3 text-sm">
-          <button
-            type="button"
+          <Button
+            variant="link"
             onClick={() => go(current - 1)}
             disabled={current === 0}
-            className="text-(--muted) hover:text-(--ink) disabled:invisible"
+            className="h-auto px-0 font-normal text-(--muted) hover:text-(--ink) hover:no-underline disabled:invisible"
           >
             ‹ {current > 0 ? slides[current - 1].title : ""}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="link"
             onClick={() => go(current + 1)}
             disabled={current === slides.length - 1}
-            className="font-medium text-(--ink) hover:text-(--accent-deep) disabled:invisible"
+            className="h-auto px-0 text-(--ink) hover:text-(--accent-deep) hover:no-underline disabled:invisible"
           >
             {current < slides.length - 1 ? slides[current + 1].title : ""} ›
-          </button>
+          </Button>
         </footer>
       </section>
     </div>

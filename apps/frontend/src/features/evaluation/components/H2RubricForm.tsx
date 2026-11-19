@@ -2,7 +2,8 @@ import { useRouter } from "@/shared/router";
 import { ReactNode, useCallback, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
+import { Textarea } from "@/shared/components/ui/textarea";
 
 import { EvaluationDisclosure } from "./EvaluationDisclosure";
 import { H2PacketHeader } from "./H2PacketHeader";
@@ -498,11 +499,11 @@ export function H2RubricForm({
                   {detail.sections.map((section, index) => {
                     const complete = isSectionAllRated(candidateScores, sectionFormKey(index));
                     return (
-                      <button
+                      <Button
                         key={section.section_id}
-                        className="flex w-full items-center justify-between rounded-none border border-[color:var(--line)] bg-white px-4 py-3 text-left transition hover:border-[color:var(--accent)]"
+                        className="h-auto w-full justify-between whitespace-normal rounded-none border-[color:var(--line)] bg-white px-4 py-3 text-left font-normal hover:border-[color:var(--accent)] hover:bg-white"
                         onClick={() => goToStep(index)}
-                        type="button"
+                        variant="ghost"
                       >
                         <div className="space-y-1">
                           <p className="text-sm font-semibold text-[color:var(--ink)]">
@@ -521,7 +522,7 @@ export function H2RubricForm({
                         >
                           {complete ? "Rated" : "Needs rating"}
                         </span>
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>
@@ -541,18 +542,18 @@ export function H2RubricForm({
                     title="Add comments"
                   >
                     <div className="space-y-3">
-                      <textarea
-                        className="min-h-24 w-full rounded-none border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]"
+                      <Textarea
+                        className="min-h-24"
                         placeholder="Strengths"
                         {...form.register("notes.strengths")}
                       />
-                      <textarea
-                        className="min-h-24 w-full rounded-none border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]"
+                      <Textarea
+                        className="min-h-24"
                         placeholder="Concerns"
                         {...form.register("notes.concerns")}
                       />
-                      <textarea
-                        className="min-h-24 w-full rounded-none border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]"
+                      <Textarea
+                        className="min-h-24"
                         placeholder="Recommendation"
                         {...form.register("notes.recommendation")}
                       />

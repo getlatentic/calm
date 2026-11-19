@@ -13,8 +13,8 @@ import {
   usePlanGenerator,
 } from "@/features/lesson-plan/hooks/usePlanGenerator";
 import { apiFetch } from "@/shared/api/client";
-import { Button } from "@/shared/components/ui/Button";
-import { Card } from "@/shared/components/ui/Card";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
 
 import { useExperimentSummary, useFreezeExperimentPlan } from "../hooks/useExperiments";
 import { lessonHeading } from "../lib/lessonHeading";
@@ -60,7 +60,7 @@ export function TeacherExperimentPlanReviewPage({
   if (!experiment) {
     return (
       <Shell>
-        <Card padding="lg">
+        <Card size="lg">
           <p className="text-sm text-(--muted)">Lesson not found.</p>
         </Card>
       </Shell>
@@ -69,7 +69,7 @@ export function TeacherExperimentPlanReviewPage({
   if (!planVersionId) {
     return (
       <Shell>
-        <Card padding="lg" className="space-y-2">
+        <Card size="lg" className="space-y-2">
           <h1 className="text-xl font-semibold text-(--ink)">No draft to review</h1>
           <p className="text-sm text-(--muted)">
             This lesson doesn&apos;t have a draft plan yet — author it from your
@@ -149,7 +149,7 @@ function PlanReviewWorkspace({
 
   if (editing) {
     return (
-      <Card padding="lg" className="space-y-4">
+      <Card size="lg" className="space-y-4">
         <div className="flex items-center justify-between border-b border-(--line) pb-3">
           <h3 className="text-base font-semibold text-(--ink)">Editing the plan</h3>
           <span className="text-xs text-(--muted)">
@@ -175,7 +175,7 @@ function PlanReviewWorkspace({
 
   return (
     <div className="space-y-5">
-      <Card padding="lg" className="space-y-6">
+      <Card size="lg" className="space-y-6">
         {!isAccepted ? (
           <div className="flex justify-end gap-2">
             <ContentChat contentId={planId} highlight={selection} onSent={clear} />
@@ -251,7 +251,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 function Loading({ label }: { label: string }) {
   return (
-    <Card padding="lg">
+    <Card size="lg">
       <p className="text-sm text-(--muted)">{label}</p>
     </Card>
   );

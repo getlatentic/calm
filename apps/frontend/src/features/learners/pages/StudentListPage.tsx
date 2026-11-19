@@ -8,7 +8,9 @@ import { LearnerTable } from "@/features/learners/components/LearnerTable";
 import { useLearnerList } from "@/features/learners/hooks/useStudentList";
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import { formatClassLabel } from "@/features/teaching-workspace/lib/labels";
-import { buttonClass } from "@/shared/components/ui/Button";
+import { buttonVariants } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
+import { OptionSelect } from "@/shared/components/ui/option-select";
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
 
 export function LearnerListPage() {
@@ -41,30 +43,28 @@ export function LearnerListPage() {
         </header>
 
         <div className="flex items-center justify-between gap-3">
-          <input
+          <Input
             type="search"
             aria-label="Search learners"
             placeholder="Search learners"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            className="w-64 border border-(--line-2) bg-(--surface) px-3 py-1.5 text-sm focus:border-(--accent) focus:outline-hidden"
+            className="w-64"
           />
           <div className="flex items-center gap-3">
-            <select
+            <OptionSelect
               aria-label="Sort"
+              options={(Object.keys(ORDER_LABEL) as LearnerOrder[]).map((key) => ({
+                value: key,
+                label: `Sort: ${ORDER_LABEL[key].toLowerCase()}`,
+              }))}
               value={order}
-              onChange={(event) => setOrder(event.target.value as LearnerOrder)}
-              className="border border-(--line-2) bg-(--sunken) px-3 py-1.5 text-xs font-semibold text-(--ink)"
-            >
-              {(Object.keys(ORDER_LABEL) as LearnerOrder[]).map((key) => (
-                <option key={key} value={key}>
-                  Sort: {ORDER_LABEL[key].toLowerCase()}
-                </option>
-              ))}
-            </select>
+              onValueChange={(value) => setOrder(value as LearnerOrder)}
+              className="w-auto"
+            />
             <Link
               href="/research/teacher/learners/new"
-              className={buttonClass({ variant: "secondary", size: "sm" })}
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
             >
               Add learner
             </Link>

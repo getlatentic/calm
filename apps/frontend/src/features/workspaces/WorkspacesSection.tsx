@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 
 import { errorDetail } from "@/shared/api/errors";
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
 
 import type { InviteSent, WorkspaceSummary } from "./api";
 import { WorkspacePluginList } from "./WorkspacePluginList";
@@ -39,14 +40,14 @@ function InviteForm({ invite }: { invite: ReturnType<typeof useWorkspace>["invit
   return (
     <form onSubmit={submit} className="flex flex-col gap-2">
       <div className="flex gap-2">
-        <input
+        <Input
           type="email"
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           placeholder="Teacher's email"
           aria-label="Teacher's email"
-          className="min-w-0 flex-1 border border-(--line-2) bg-(--surface) px-3 py-2 text-sm text-(--ink)"
+          className="h-auto flex-1 rounded-none px-3 py-2 text-sm text-(--ink)"
         />
         <Button type="submit" size="sm" isLoading={invite.isPending}>
           Invite

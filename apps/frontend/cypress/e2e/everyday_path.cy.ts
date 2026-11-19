@@ -103,7 +103,7 @@ describe("Everyday path: a lesson from no plan to a student's own revision note"
     cy.contains("button", "Create the lesson note").click();
     cy.contains("a", "Review the lesson note", { timeout: GENERATION_MS }).click();
     cy.contains("Version 1").should("be.visible");
-    cy.contains("summary", "Revise with feedback").click();
+    cy.contains("button", "Revise with feedback").click();
     cy.get("#content-feedback").type("Add one more short worked example to the first step.");
     cy.contains("button", "Send revision").click();
     cy.contains("Version 2", { timeout: GENERATION_MS }).should("be.visible");
@@ -139,18 +139,16 @@ describe("Everyday path: a lesson from no plan to a student's own revision note"
       });
       const exitPage = `/research/student/exit-assessment?plan_version_id=${run.planVersionId}`;
       cy.visit(exitPage, as(code));
-      cy.get("input[type=radio]").then(($radios) => {
-        const questions = [...new Set($radios.toArray().map((radio) => radio.getAttribute("name")))];
-        questions.forEach((name, question) => {
-          const letter = "ABCD"[(index + question) % 4];
-          cy.get(`input[type=radio][name="${name}"][value="${letter}"]`).check();
-        });
+      // Each question is a radio group of its options A to D, in order.
+      cy.get("[role=radiogroup]").each(($question, question) => {
+        cy.wrap($question).find("[role=radio]").eq((index + question) % 4).click();
       });
       cy.contains("button", "Submit my answers").click();
       cy.contains("Your answers are in").should("be.visible");
       cy.contains("button", "Send my survey").should("be.disabled");
-      cy.get("main select").each(($select, question) => {
-        cy.wrap($select).select(String(((index + question) % 5) + 1));
+      cy.get("main [role=combobox]").each(($select, question) => {
+        cy.wrap($select).click();
+        cy.contains("[role=option]", new RegExp(`^${((index + question) % 5) + 1} `)).click();
       });
       cy.contains("button", "Send my survey").click();
       cy.contains("Recorded ✓").should("be.visible");

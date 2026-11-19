@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { uploadAttachment } from "@/shared/api/attachments";
 
+import { Button } from "./button";
+
 /**
  * Optional image attachment: pick a photo of the original (a marked answer sheet
  * or a paper lesson plan), upload it, and hold its opaque id. Provenance only —
@@ -64,13 +66,9 @@ export function AttachmentField({
             alt="Attached original"
             className="max-h-32 rounded-sm border border-(--line-2)"
           />
-          <button
-            type="button"
-            onClick={clear}
-            className="text-xs text-(--muted) hover:text-(--danger)"
-          >
+          <Button variant="ghost" size="sm" onClick={clear} className="hover:text-danger">
             Remove
-          </button>
+          </Button>
         </div>
       ) : (
         <input

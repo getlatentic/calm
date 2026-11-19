@@ -1,4 +1,4 @@
-import { buttonClass } from "@/shared/components/ui/Button";
+import { buttonVariants } from "@/shared/components/ui/button";
 import { StatusMark } from "@/shared/components/ui/StatusMark";
 import { Link } from "@/shared/router";
 
@@ -49,7 +49,7 @@ export function PendingPackList({ packs, isLoading, kind = "waiting" }: PendingP
           </span>
           <Link
             href={`/research/teacher/pack-reviews/${pack.artefact_id}`}
-            className={buttonClass({ variant: "secondary", size: "sm" })}
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
           >
             {kind === "approved" ? "Open" : "Review"}
           </Link>

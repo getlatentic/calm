@@ -2,9 +2,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
 
-import { researcherSetupFieldClass } from "../constants";
 import { CreateResearchLearnerRequest } from "../types";
 
 const learnerSchema = z.object({
@@ -55,18 +55,15 @@ export function SchoolLearnerForm({
         });
       })}
     >
-      <input
-        className={researcherSetupFieldClass}
+      <Input
         placeholder="Learner code"
         {...form.register("code")}
       />
-      <input
-        className={researcherSetupFieldClass}
+      <Input
         placeholder="Learner full name"
         {...form.register("full_name")}
       />
-      <input
-        className={researcherSetupFieldClass}
+      <Input
         placeholder="Track"
         {...form.register("track")}
       />

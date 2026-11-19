@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { LiveWork } from "@/features/content-chat/LiveWork";
+import { Button } from "@/shared/components/ui/button";
 import { failureLine } from "@/features/content/failure";
 import { useGenerateContent } from "@/features/content/hooks/useContent";
 import { useGenerationProgress } from "@/features/content/hooks/useGenerationProgress";
@@ -72,11 +73,11 @@ export function CreationsInProgress({
               key={creation.info.type}
               className="border-t border-(--line) first:border-t-0"
             >
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 aria-expanded={isOpen}
                 onClick={() => setChosen(isOpen ? null : creation.info.type)}
-                className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-(--sunken)"
+                className="h-auto w-full justify-start gap-3 rounded-none px-3 py-2.5 text-left font-normal whitespace-normal"
               >
                 <span
                   aria-hidden="true"
@@ -88,7 +89,7 @@ export function CreationsInProgress({
                 <span className="text-xs text-(--ink-2)">
                   {creation.stopped ? "Stopped" : "Writing"}
                 </span>
-              </button>
+              </Button>
               {isOpen ? (
                 <div className="px-3 pb-3">
                   <Work creation={creation} planVersionId={planVersionId} />

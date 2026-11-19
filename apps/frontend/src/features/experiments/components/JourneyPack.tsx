@@ -1,5 +1,5 @@
 import { ContentBlockRenderer } from "@calm/react";
-import { Badge } from "@/shared/components/ui/Badge";
+import { Badge } from "@/shared/components/ui/badge";
 
 import type { ComparePackManifest } from "@calm/react";
 

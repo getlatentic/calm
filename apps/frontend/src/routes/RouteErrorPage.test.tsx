@@ -50,7 +50,9 @@ it("shows a plain message, the technical error under Details, and a lesson link"
   renderCrash(new Error("boom"));
   expect(screen.getByText("Something went wrong on this page")).toBeTruthy();
   expect(screen.getByText("Reload to get the latest version.")).toBeTruthy();
-  expect(screen.getByText("boom").closest("details")).toBeTruthy();
+  expect(screen.queryByText("boom")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Details" }));
+  expect(screen.getByText("boom")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Back to the lesson page" }).getAttribute("href")).toBe(
     "/research/teacher/content/C-1",
   );

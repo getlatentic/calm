@@ -1,17 +1,17 @@
 import { useMemo } from "react";
 import { Link } from "@/shared/router";
 
-import { Badge } from "@/shared/components/ui/Badge";
-import { Button } from "@/shared/components/ui/Button";
-import { Card } from "@/shared/components/ui/Card";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
 
 import { useExperiments } from "../hooks/useExperiments";
 import { ExperimentSummary } from "../lib/experiments";
 
 /** Maps an experiment status string to a Badge variant. */
-function statusVariant(status: string): "success" | "warning" | "error" | "default" {
+function statusVariant(status: string): "success" | "warning" | "destructive" | "default" {
   const value = status.toLowerCase();
-  if (value.includes("fail")) return "error";
+  if (value.includes("fail")) return "destructive";
   if (value.includes("run") || value.includes("queue")) return "warning";
   if (value.includes("succeed") || value.includes("complete") || value.includes("ready")) {
     return "success";
@@ -91,7 +91,7 @@ export function StoryNavigatorPage() {
       ) : null}
 
       {groups.map((group) => (
-        <Card key={group.key} padding="lg" className="space-y-3">
+        <Card key={group.key} size="lg" className="space-y-3">
           <div>
             <h2 className="text-lg font-semibold text-(--ink)">{group.label}</h2>
             {group.subtitle ? (

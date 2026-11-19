@@ -3,7 +3,8 @@ import { useMutation } from "@tanstack/react-query";
 
 import { errorDetail } from "@/shared/api/errors";
 import { runJob } from "@/shared/api/jobs";
-import { Button, buttonClass } from "@/shared/components/ui/Button";
+import { Button, buttonVariants } from "@/shared/components/ui/button";
+import { Textarea } from "@/shared/components/ui/textarea";
 import { Link } from "@/shared/router";
 
 import {
@@ -50,8 +51,8 @@ export function ImportFromDocument({
       <div className="flex flex-col gap-4 border border-(--line) bg-(--surface) p-4">
         <label className="flex flex-col gap-2">
           <span className={LABEL}>Paste the plan</span>
-          <textarea
-            className="min-h-36 w-full border border-(--line-2) bg-(--surface) p-3 text-sm text-(--ink) outline-none focus:border-(--accent)"
+          <Textarea
+            className="min-h-36 p-3"
             placeholder="Paste the teacher's plan here"
             value={text}
             onChange={(event) => setText(event.target.value)}
@@ -82,7 +83,7 @@ export function ImportFromDocument({
           {importing.isPending ? "Writing the plan…" : "Import the plan"}
         </Button>
         {cancelHref ? (
-          <Link href={cancelHref} className={buttonClass({ variant: "ghost" })}>
+          <Link href={cancelHref} className={buttonVariants({ variant: "ghost" })}>
             Cancel
           </Link>
         ) : null}

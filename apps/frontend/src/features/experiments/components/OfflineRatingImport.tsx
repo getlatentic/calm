@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
+import { Textarea } from "@/shared/components/ui/textarea";
 
 import { importRatings } from "../lib/api";
 import { RatingImportResult, RatingImportRow } from "../lib/experiments";
@@ -50,40 +52,42 @@ export function OfflineRatingImport() {
   });
 
   return (
-    <details className="rounded-2xl border border-(--line) bg-(--surface) p-5">
-      <summary className="cursor-pointer text-base font-semibold text-(--ink)">
+    <Collapsible className="rounded-2xl border border-(--line) bg-(--surface) p-5">
+      <CollapsibleTrigger className="cursor-pointer text-left text-base font-semibold text-(--ink)">
         Import offline ratings
-      </summary>
-      <p className="mt-2 text-xs text-(--muted)">
-        Paste a JSON array of {`{packet_code, rater_name, overall_score}`} rows.
-      </p>
-      <textarea
-        {...register("payload")}
-        rows={6}
-        placeholder={PLACEHOLDER}
-        className="mt-3 w-full rounded-lg border border-(--line) p-2 font-mono text-xs outline-none focus:border-accent-deep"
-      />
-      <div className="mt-2 flex items-center justify-between gap-3">
-        <div className="text-xs">
-          {parseError ? <span className="text-(--danger)">{parseError}</span> : null}
-          {result ? (
-            <span className="text-(--muted)">
-              Imported {result.imported}, updated {result.updated}, skipped {result.skipped}
-              {result.errors.length ? ` · ${result.errors.length} error(s)` : ""}
-            </span>
-          ) : null}
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <p className="mt-2 text-xs text-(--muted)">
+          Paste a JSON array of {`{packet_code, rater_name, overall_score}`} rows.
+        </p>
+        <Textarea
+          {...register("payload")}
+          rows={6}
+          placeholder={PLACEHOLDER}
+          className="mt-3 min-h-32 p-2 font-mono text-xs md:text-xs"
+        />
+        <div className="mt-2 flex items-center justify-between gap-3">
+          <div className="text-xs">
+            {parseError ? <span className="text-(--danger)">{parseError}</span> : null}
+            {result ? (
+              <span className="text-(--muted)">
+                Imported {result.imported}, updated {result.updated}, skipped {result.skipped}
+                {result.errors.length ? ` · ${result.errors.length} error(s)` : ""}
+              </span>
+            ) : null}
+          </div>
+          <Button size="sm" onClick={submit} isLoading={mutation.isPending}>
+            Import ratings
+          </Button>
         </div>
-        <Button size="sm" onClick={submit} isLoading={mutation.isPending}>
-          Import ratings
-        </Button>
-      </div>
-      {result && result.errors.length ? (
-        <ul className="mt-2 max-h-32 space-y-0.5 overflow-auto text-xs text-(--danger)">
-          {result.errors.map((error) => (
-            <li key={error}>{error}</li>
-          ))}
-        </ul>
-      ) : null}
-    </details>
+        {result && result.errors.length ? (
+          <ul className="mt-2 max-h-32 space-y-0.5 overflow-auto text-xs text-(--danger)">
+            {result.errors.map((error) => (
+              <li key={error}>{error}</li>
+            ))}
+          </ul>
+        ) : null}
+      </CollapsibleContent>
+    </Collapsible>
   );
 }

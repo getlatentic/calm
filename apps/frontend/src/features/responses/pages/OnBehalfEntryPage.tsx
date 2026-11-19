@@ -2,7 +2,9 @@ import { useMemo, useState } from "react";
 
 import { Link } from "@/shared/router";
 
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
+import { Label } from "@/shared/components/ui/label";
+import { OptionSelect } from "@/shared/components/ui/option-select";
 
 import type { OnBehalfRequest } from "../api/onBehalf";
 import type { WorkedQuestion } from "../lib/markedWork";
@@ -15,8 +17,8 @@ import {
 } from "../hooks/useOnBehalf";
 
 const labelClass = "text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)";
-const fieldClass =
-  "w-full border border-(--line-2) bg-(--surface) px-3 py-2 text-sm text-(--ink) outline-none focus:border-(--accent)";
+// A Select item cannot carry an empty value, so "no student yet" uses this one.
+const NO_STUDENT = "none";
 
 /**
  * Record students' classwork results on their behalf (FD-04): a researcher/teacher
@@ -79,37 +81,41 @@ export default function OnBehalfEntryPage({
       </header>
 
       {loading ? (
-        <Card padding="lg">
+        <Card size="lg">
           <p className="text-sm text-(--muted)">Loading the class…</p>
         </Card>
       ) : context.isError || !context.data ? (
-        <Card padding="lg">
+        <Card size="lg">
           <p className="text-sm text-(--danger-ink)">Could not load this lesson&apos;s classwork.</p>
         </Card>
       ) : (
         <>
           {savedFor ? (
-            <Card padding="md" className="border border-(--accent)/40 bg-(--accent-soft)/40">
+            <Card className="border border-(--accent)/40 bg-(--accent-soft)/40">
               <p className="text-sm text-(--accent-deep)">Saved {savedFor}&apos;s responses.</p>
             </Card>
           ) : null}
 
-          <Card variant="glass" padding="lg" className="space-y-3">
-            <label className="block space-y-1">
-              <span className={labelClass}>Student</span>
-              <select
-                className={fieldClass}
-                value={selectedStudentId}
-                onChange={(event) => setSelectedStudentId(event.target.value)}
-              >
-                <option value="">— pick a student to record —</option>
-                {available.map((learner) => (
-                  <option key={learner.student_id} value={learner.student_id}>
-                    {learner.full_name}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <Card size="lg" className="space-y-3">
+            <div className="space-y-1">
+              <Label htmlFor="on-behalf-student" className={labelClass}>
+                Student
+              </Label>
+              <OptionSelect
+                id="on-behalf-student"
+                options={[
+                  { value: NO_STUDENT, label: "— pick a student to record —" },
+                  ...available.map((learner) => ({
+                    value: learner.student_id,
+                    label: learner.full_name,
+                  })),
+                ]}
+                value={selectedStudentId || NO_STUDENT}
+                onValueChange={(value) =>
+                  setSelectedStudentId(value === NO_STUDENT ? "" : value)
+                }
+              />
+            </div>
             <p className="text-xs text-(--muted)">
               {available.length} of {learners.length} student{learners.length === 1 ? "" : "s"} left
               to record.
@@ -120,7 +126,7 @@ export default function OnBehalfEntryPage({
           </Card>
 
           {selected ? (
-            <Card variant="glass" padding="lg">
+            <Card size="lg">
               <ResponseEntryForm
                 key={selected.student_id}
                 studentName={selected.full_name}
@@ -138,7 +144,7 @@ export default function OnBehalfEntryPage({
               ) : null}
             </Card>
           ) : available.length === 0 && learners.length > 0 ? (
-            <Card padding="lg">
+            <Card size="lg">
               <p className="text-sm text-(--ink)">All students recorded. </p>
               <Link
                 href={`/research/teacher/experiment-plans/${experimentId}`}

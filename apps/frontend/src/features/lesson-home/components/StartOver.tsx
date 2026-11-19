@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
-import { buttonClass } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 
 import { previewStartOver, startOver } from "../api/startOver";
 import { summariseStartOver } from "../lib/startOver";
@@ -36,13 +36,13 @@ export function StartOver({ lessonPeriodId }: { lessonPeriodId: string }) {
 
   if (!open) {
     return (
-      <button
-        type="button"
+      <Button
+        variant="link"
         onClick={() => setOpen(true)}
-        className="self-start text-xs text-(--ink-2) underline hover:text-(--ink)"
+        className="h-auto self-start p-0 text-xs font-normal text-(--ink-2) underline hover:text-(--ink)"
       >
         Start this lesson over
-      </button>
+      </Button>
     );
   }
   const summary = summariseStartOver(preview.data?.counts ?? {});
@@ -74,22 +74,13 @@ export function StartOver({ lessonPeriodId }: { lessonPeriodId: string }) {
       ) : null}
       <div className="flex gap-2">
         {preview.data && blocked.length === 0 && summary ? (
-          <button
-            type="button"
-            disabled={clear.isPending}
-            onClick={() => clear.mutate()}
-            className={buttonClass({ variant: "danger", size: "sm" })}
-          >
+          <Button variant="destructive" size="sm" disabled={clear.isPending} onClick={() => clear.mutate()}>
             {clear.isPending ? "Clearing…" : "Clear this lesson"}
-          </button>
+          </Button>
         ) : null}
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className={buttonClass({ variant: "secondary", size: "sm" })}
-        >
+        <Button variant="secondary" size="sm" onClick={() => setOpen(false)}>
           Cancel
-        </button>
+        </Button>
       </div>
     </section>
   );

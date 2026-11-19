@@ -1,7 +1,11 @@
 import { useMemo, useState } from "react";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 import { AttachmentField } from "@/shared/components/ui/AttachmentField";
+import { Input } from "@/shared/components/ui/input";
+import { Label } from "@/shared/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/shared/components/ui/radio-group";
+import { cn } from "@/shared/lib/utils";
 
 import type { OnBehalfItem, OnBehalfObjective, OnBehalfRequest } from "../api/onBehalf";
 import { hasMarks, toMarkedWork, type WorkMark, type WorkedQuestion } from "../lib/markedWork";
@@ -10,9 +14,6 @@ import { MarkedWorkForm } from "./MarkedWorkForm";
 
 type Mode = "chosen" | "score" | "work";
 type ScoreDraft = Record<string, { score: string; max: string }>;
-
-const inputClass =
-  "w-20 border border-(--line-2) bg-(--surface) px-2 py-1 text-sm text-(--ink) outline-none focus:border-(--accent)";
 
 /**
  * Record one student's responses: per-question chosen options (full signal) or, as
@@ -119,21 +120,20 @@ export function ResponseEntryForm({
               <legend className="text-sm text-(--ink-2)">
                 {index + 1}. {item.stem}
               </legend>
-              <div className="flex flex-wrap gap-3">
+              <RadioGroup
+                className="flex flex-wrap gap-3"
+                value={answers[item.item_id] ?? null}
+                onValueChange={(key) =>
+                  setAnswers((current) => ({ ...current, [item.item_id]: key as string }))
+                }
+              >
                 {Object.entries(item.options).map(([key, label]) => (
-                  <label key={key} className="flex items-center gap-1 text-sm text-(--ink-2)">
-                    <input
-                      type="radio"
-                      name={`item-${item.item_id}`}
-                      checked={answers[item.item_id] === key}
-                      onChange={() =>
-                        setAnswers((current) => ({ ...current, [item.item_id]: key }))
-                      }
-                    />
+                  <Label key={key} className="gap-1 font-normal text-(--ink-2)">
+                    <RadioGroupItem value={key} />
                     <span className="font-semibold">{key}.</span> {label}
-                  </label>
+                  </Label>
                 ))}
-              </div>
+              </RadioGroup>
             </fieldset>
           ))}
         </div>
@@ -159,8 +159,8 @@ export function ResponseEntryForm({
                   {objectiveText.get(objective.lesson_objective_id) || objective.lesson_objective_id}
                 </span>
                 <span className="flex items-center gap-1 text-sm text-(--muted)">
-                  <input
-                    className={inputClass}
+                  <Input
+                    className="w-20"
                     type="number"
                     min={0}
                     value={draft.score}
@@ -168,8 +168,8 @@ export function ResponseEntryForm({
                     onChange={(event) => setDraft({ score: event.target.value })}
                   />
                   <span>/</span>
-                  <input
-                    className={inputClass}
+                  <Input
+                    className="w-20"
                     type="number"
                     min={1}
                     value={draft.max}
@@ -207,14 +207,18 @@ function ModeTab({
   children: React.ReactNode;
 }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="sm"
       onClick={onClick}
-      className={`px-3 py-1 font-semibold ${
-        active ? "bg-(--accent-soft) text-(--accent-deep)" : "text-(--muted) hover:bg-(--surface-2)"
-      }`}
+      className={cn(
+        "h-auto rounded-none px-3 py-1 font-semibold",
+        active
+          ? "bg-(--accent-soft) text-(--accent-deep) hover:bg-(--accent-soft) hover:text-(--accent-deep)"
+          : "text-(--muted)",
+      )}
     >
       {children}
-    </button>
+    </Button>
   );
 }

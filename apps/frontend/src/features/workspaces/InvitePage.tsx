@@ -4,7 +4,7 @@ import { GoogleButton } from "@/features/home/components/landing/GoogleButton";
 import { useGoogleSignIn } from "@/features/home/hooks/useGoogleSignIn";
 import { errorDetail } from "@/shared/api/errors";
 import { Wordmark } from "@/shared/brand/Wordmark";
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 import { Link, useParams, useRouter } from "@/shared/router";
 

@@ -1,4 +1,4 @@
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
 import type { LessonStepStructured } from "@calm/react";
 
 import { useLessonNote } from "../hooks/useLessonNote";
@@ -27,7 +27,7 @@ export function LessonNoteSection({
   }
   if (!summary || !manifest) {
     return (
-      <Card padding="lg">
+      <Card size="lg">
         <p className="text-sm text-(--muted)">
           This lesson has no lesson note.
         </p>

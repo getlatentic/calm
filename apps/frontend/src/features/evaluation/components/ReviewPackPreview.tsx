@@ -1,4 +1,4 @@
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
 
 import { EvaluationReviewPackManifest } from "../types";
 import { ReviewPackStepCard } from "./ReviewPackStepCard";
@@ -42,7 +42,7 @@ export function ReviewPackPreview({
       .join(" · ") || "Structured review material";
 
   return (
-    <Card padding="lg" className="space-y-6">
+    <Card size="lg" className="space-y-6">
       <div className="space-y-2">
         {showLabel ? (
           <p className="text-sm font-medium text-[color:var(--muted)]">{label}</p>

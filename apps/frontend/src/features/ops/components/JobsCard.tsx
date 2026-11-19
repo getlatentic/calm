@@ -1,5 +1,5 @@
-import { Button } from "@/shared/components/ui/Button";
-import { Card } from "@/shared/components/ui/Card";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
 
 import type { JobRow } from "../api";
 
@@ -39,22 +39,24 @@ export function JobsCard({
   isCancelling: boolean;
 }) {
   return (
-    <Card padding="md" className="space-y-3">
+    <Card className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-(--muted)">Jobs</h2>
         <div className="flex flex-wrap gap-1">
           {STATE_FILTERS.map((state) => (
-            <button
+            <Button
               key={state}
+              variant="ghost"
+              size="sm"
               onClick={() => onStateFilter(state)}
-              className={`rounded-full px-3 py-1 text-xs ${
+              className={`h-auto rounded-full px-3 py-1 text-xs font-normal ${
                 stateFilter === state
-                  ? "bg-(--accent) text-white"
+                  ? "bg-(--accent) text-white hover:bg-(--accent) hover:text-white"
                   : "bg-(--sunken) text-(--muted) hover:text-(--ink)"
               }`}
             >
               {state}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -90,8 +92,7 @@ export function JobsCard({
                   </td>
                   <td className="py-2 pr-4 text-right">
                     {UNFINISHED.has(job.state) && (
-                      <Button
-                        variant="danger"
+                      <Button variant="destructive"
                         size="sm"
                         disabled={isCancelling}
                         onClick={() => {

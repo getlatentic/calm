@@ -1,6 +1,8 @@
 
 @import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Poppins:wght@800&display=swap");
 @import "tailwindcss";
+/* The enter and leave animations of the shadcn components (data-open:animate-in, ...). */
+@import "tw-animate-css";
 /* The renderers of @calm/react use these tokens and utilities too. */
 @source "../../../../packages/calm-react/src";
 /* KaTeX styles — paired with rehype-katex used inside ExplanationBlock /

@@ -1,6 +1,7 @@
 import { Controller, useForm, useWatch } from "react-hook-form";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
+import { Textarea } from "@/shared/components/ui/textarea";
 
 import { CompactScoreField } from "./CompactScoreField";
 import { SourceAuditItemDetail, SourceAuditRatingSaveRequest } from "../types";
@@ -82,8 +83,8 @@ export function AuditRatingForm({ detail, isSaving, onSubmit }: AuditRatingFormP
         />
       ))}
 
-      <textarea
-        className="min-h-20 w-full rounded-none border border-[color:var(--line)] bg-white px-3 py-2 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]"
+      <Textarea
+        className="min-h-20"
         placeholder="Optional recommendation (e.g. how to improve the excerpt)"
         {...form.register("recommendation")}
       />

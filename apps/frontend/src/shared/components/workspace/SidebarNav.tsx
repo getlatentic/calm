@@ -1,3 +1,4 @@
+import { Button } from "@/shared/components/ui/button";
 import { Link } from "@/shared/router";
 
 export type SidebarItem = {
@@ -61,10 +62,14 @@ function Row({ item }: { item: SidebarItem }) {
     );
   }
   return (
-    <button type="button" onClick={item.onSelect} className={`${ROW} ${tone}`}>
+    <Button
+      variant="ghost"
+      onClick={item.onSelect}
+      className={`${ROW} h-auto rounded-none font-normal whitespace-normal hover:bg-transparent ${tone}`}
+    >
       {item.label}
       {trailing}
-    </button>
+    </Button>
   );
 }
 

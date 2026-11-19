@@ -1,5 +1,8 @@
 import { UseFormRegisterReturn } from "react-hook-form";
 
+import { Checkbox } from "@/shared/components/ui/checkbox";
+import { Input } from "@/shared/components/ui/input";
+
 import { EvaluationMajorIssueFlag } from "../types";
 
 type MajorIssueFlagFieldProps = {
@@ -39,11 +42,10 @@ export function MajorIssueFlagField({
             key={flag.key}
             className="flex items-start gap-2 text-sm text-[color:var(--ink)]"
           >
-            <input
+            <Checkbox
               checked={selected.includes(flag.key)}
-              className="mt-0.5 h-4 w-4 shrink-0 accent-[color:var(--accent)]"
-              onChange={() => onToggle(flag.key)}
-              type="checkbox"
+              className="mt-0.5"
+              onCheckedChange={() => onToggle(flag.key)}
             />
             <span>
               <span className="font-medium">{flag.label}</span>
@@ -57,8 +59,7 @@ export function MajorIssueFlagField({
         ))}
       </div>
       {showOther ? (
-        <input
-          className="w-full rounded-none border border-[color:var(--line)] bg-white px-4 py-2 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]"
+        <Input
           placeholder="Describe the other issue"
           type="text"
           {...otherProps}

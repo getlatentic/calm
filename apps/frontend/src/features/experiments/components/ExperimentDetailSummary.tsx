@@ -1,4 +1,4 @@
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
 
 import { ExperimentSummary, experimentSubtitle, experimentTitle } from "../lib/experiments";
 
@@ -30,7 +30,7 @@ const StatCard = ({
   label: string;
   value: string | number;
 }) => (
-  <Card padding="md" className="space-y-1">
+  <Card className="space-y-1">
     <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
       {label}
     </p>
@@ -44,7 +44,7 @@ export function ExperimentDetailSummary({
   executionCount,
 }: ExperimentDetailSummaryProps) {
   return (
-    <Card variant="glass" padding="lg" className="space-y-5">
+    <Card size="lg" className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
           <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">

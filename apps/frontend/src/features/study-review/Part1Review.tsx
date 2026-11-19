@@ -1,4 +1,5 @@
 import { Section } from "@/shared/components/ui/Section";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import { useLessonNote } from "@/features/content/hooks/useLessonNote";
 import { JourneyPack } from "@/features/experiments/components/JourneyPack";
 import { usePlanVersion } from "@/features/lesson-plan/hooks/usePlanVersion";
@@ -74,14 +75,14 @@ export function Part1Review({ planVersionId, noteId }: { planVersionId: string; 
           </div>
         </Section>
       ))}
-      <details className="text-sm">
-        <summary className="cursor-pointer text-(--muted) hover:text-(--ink)">
+      <Collapsible className="text-sm">
+        <CollapsibleTrigger className="cursor-pointer text-left text-(--muted) hover:text-(--ink)">
           The whole revision note, straight through
-        </summary>
-        <div className="mt-3">
+        </CollapsibleTrigger>
+        <CollapsibleContent className="mt-3">
           <JourneyPack manifest={manifest.data} />
-        </div>
-      </details>
+        </CollapsibleContent>
+      </Collapsible>
     </div>
   );
 }

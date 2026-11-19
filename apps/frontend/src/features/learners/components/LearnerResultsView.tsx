@@ -1,7 +1,7 @@
 import { Link } from "@/shared/router";
 
 import { BAND_LABEL, STANDING_LABEL } from "../lib/bands";
-import { buttonClass } from "@/shared/components/ui/Button";
+import { buttonVariants } from "@/shared/components/ui/button";
 
 import {
   lessonHref,
@@ -32,7 +32,7 @@ function RevisionNote({ lesson }: { lesson: LearnerLesson }) {
     return (
       <Link
         href={noteHref(lesson.revision_note_id)}
-        className={buttonClass({ variant: "secondary", size: "sm" })}
+        className={buttonVariants({ variant: "secondary", size: "sm" })}
       >
         Review
       </Link>

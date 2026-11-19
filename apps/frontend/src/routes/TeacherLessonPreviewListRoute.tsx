@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 
 import { ReviewBasePackButton } from "@/features/pack-review/components/ReviewBasePackButton";
 import { apiFetch } from "@/shared/api/client";
+import { Button, buttonVariants } from "@/shared/components/ui/button";
+import { Picker } from "@/shared/components/ui/Picker";
 import { Link } from "@/shared/router";
 
 type PlanVersionSummary = {
@@ -20,6 +22,33 @@ type PlanVersionSummary = {
   status: string;
   artefact_id?: string | null;
 };
+
+const ALL = "all";
+
+/** A filter's options: "all" first, then each value as its own label. */
+const filterOptions = (allLabel: string, values: { value: string; label: string }[]) => [
+  { value: ALL, label: allLabel },
+  ...values,
+];
+
+const asOption = (value: string) => ({ value, label: value });
+
+const GRADE_OPTIONS = filterOptions("All grades", ["SS1"].map(asOption));
+const SUBJECT_OPTIONS = filterOptions(
+  "All subjects",
+  ["Mathematics (General)", "Mathematics (Further)"].map(asOption)
+);
+const TERM_OPTIONS = filterOptions(
+  "All terms",
+  ["First Term", "Second Term", "Third Term"].map(asOption)
+);
+const WEEK_OPTIONS = filterOptions(
+  "All weeks",
+  Array.from({ length: 13 }, (_, index) => ({
+    value: String(index + 1),
+    label: `Week ${index + 1}`,
+  }))
+);
 
 /** `/research/teacher/lesson-preview` — moved verbatim from the Next page
  *  module (route-layer component; composes pack-review + shared api). */
@@ -54,6 +83,11 @@ export function TeacherLessonPreviewListRoute() {
     [planVersionsQuery.data]
   );
 
+  const filterSetter = (set: (value: string) => void) => (next: string) => {
+    set(next === ALL ? "" : next);
+    setPageIndex(0);
+  };
+
   const pageSize = 8;
   const totalPages = Math.max(1, Math.ceil(compiledVersions.length / pageSize));
   const pageStart = pageIndex * pageSize;
@@ -79,65 +113,34 @@ export function TeacherLessonPreviewListRoute() {
             Filters
           </div>
           <div className="grid gap-3 lg:grid-cols-4">
-            <div className="field">
-              <label>Class</label>
-              <select
-                value={grade}
-                onChange={(event) => {
-                  setGrade(event.target.value);
-                  setPageIndex(0);
-                }}
-              >
-                <option value="">All grades</option>
-                <option value="SS1">SS1</option>
-              </select>
-            </div>
-            <div className="field">
-              <label>Subject</label>
-              <select
-                value={subject}
-                onChange={(event) => {
-                  setSubject(event.target.value);
-                  setPageIndex(0);
-                }}
-              >
-                <option value="">All subjects</option>
-                <option value="Mathematics (General)">Mathematics (General)</option>
-                <option value="Mathematics (Further)">Mathematics (Further)</option>
-              </select>
-            </div>
-            <div className="field">
-              <label>Term</label>
-              <select
-                value={term}
-                onChange={(event) => {
-                  setTerm(event.target.value);
-                  setPageIndex(0);
-                }}
-              >
-                <option value="">All terms</option>
-                <option value="First Term">First Term</option>
-                <option value="Second Term">Second Term</option>
-                <option value="Third Term">Third Term</option>
-              </select>
-            </div>
-            <div className="field">
-              <label>Week</label>
-              <select
-                value={week}
-                onChange={(event) => {
-                  setWeek(event.target.value);
-                  setPageIndex(0);
-                }}
-              >
-                <option value="">All weeks</option>
-                {Array.from({ length: 13 }, (_, index) => (
-                  <option key={index + 1} value={String(index + 1)}>
-                    Week {index + 1}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <Picker
+              label="Class"
+              onChange={filterSetter(setGrade)}
+              options={GRADE_OPTIONS}
+              stacked
+              value={grade || ALL}
+            />
+            <Picker
+              label="Subject"
+              onChange={filterSetter(setSubject)}
+              options={SUBJECT_OPTIONS}
+              stacked
+              value={subject || ALL}
+            />
+            <Picker
+              label="Term"
+              onChange={filterSetter(setTerm)}
+              options={TERM_OPTIONS}
+              stacked
+              value={term || ALL}
+            />
+            <Picker
+              label="Week"
+              onChange={filterSetter(setWeek)}
+              options={WEEK_OPTIONS}
+              stacked
+              value={week || ALL}
+            />
           </div>
         </div>
         {planVersionsQuery.isLoading && <p className="hint">Loading packs…</p>}
@@ -189,7 +192,7 @@ export function TeacherLessonPreviewListRoute() {
                       <div className="flex flex-wrap items-center gap-2">
                         {version.artefact_id && (
                           <Link
-                            className="btn btn--ghost"
+                            className={buttonVariants({ variant: "ghost", size: "sm" })}
                             href={`/research/teacher/lesson-preview/${version.artefact_id}`}
                           >
                             Preview
@@ -197,7 +200,7 @@ export function TeacherLessonPreviewListRoute() {
                         )}
                         <ReviewBasePackButton planVersionId={version.version_id} />
                         <Link
-                          className="btn btn--ghost"
+                          className={buttonVariants({ variant: "ghost", size: "sm" })}
                           href={`/research/teacher/diagnostics/${version.version_id}`}
                         >
                           Review assessment
@@ -216,22 +219,22 @@ export function TeacherLessonPreviewListRoute() {
               Page {pageIndex + 1} of {totalPages}
             </span>
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                className="btn btn--ghost"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => setPageIndex((prev) => Math.max(prev - 1, 0))}
                 disabled={pageIndex === 0}
               >
                 Previous
-              </button>
-              <button
-                type="button"
-                className="btn btn--ghost"
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => setPageIndex((prev) => Math.min(prev + 1, totalPages - 1))}
                 disabled={pageIndex >= totalPages - 1}
               >
                 Next
-              </button>
+              </Button>
             </div>
           </div>
         )}

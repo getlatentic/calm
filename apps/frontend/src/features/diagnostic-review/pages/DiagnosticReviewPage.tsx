@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 
 import { DiagnosticItemList } from "../components/DiagnosticItemList";
 import { DiagnosticRevisionChatPanel } from "../components/DiagnosticRevisionChatPanel";

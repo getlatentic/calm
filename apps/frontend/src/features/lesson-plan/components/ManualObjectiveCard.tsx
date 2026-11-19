@@ -1,4 +1,10 @@
+import { useId } from "react";
+
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
+import { OptionSelect } from "@/shared/components/ui/option-select";
 import { RichContentEditor } from "@/shared/components/ui/RichContentEditor";
+import { Textarea } from "@/shared/components/ui/textarea";
 
 import type {
   CurriculumObjectiveOption,
@@ -6,8 +12,8 @@ import type {
   ObjectiveDraft,
 } from "../manualDraft";
 
-const fieldClass =
-  "w-full border border-(--line-2) bg-(--surface) px-3 py-2 text-sm text-(--ink) outline-none focus:border-(--accent)";
+/** Stands for "not mapped yet" in the select, whose values cannot be empty. */
+const UNMAPPED = "none";
 const labelClass =
   "text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)";
 
@@ -42,6 +48,7 @@ export function ManualObjectiveCard({
   const patch = (next: Partial<ObjectiveDraft>) =>
     onChange({ ...objective, ...next });
   const needsWorkedExample = objective.kcType !== "concept";
+  const id = useId();
 
   return (
     <div className="space-y-4 border border-(--line-2) bg-(--surface) p-4">
@@ -49,69 +56,62 @@ export function ManualObjectiveCard({
         <p className="text-sm font-semibold text-(--ink)">
           Objective {index + 1}
         </p>
-        <button
-          type="button"
+        <Button
+          variant="link"
+          size="sm"
           onClick={onRemove}
-          className="text-xs text-(--muted) hover:text-(--danger)"
+          className="h-auto px-0 font-normal text-(--muted) hover:text-(--danger) hover:no-underline"
         >
           Remove
-        </button>
+        </Button>
       </div>
 
-      <label className="block space-y-1">
-        <span className={labelClass}>Curriculum objective it serves</span>
-        <select
-          className={fieldClass}
-          value={objective.curriculumObjectiveId}
-          onChange={(event) =>
-            patch({ curriculumObjectiveId: event.target.value })
+      <div className="block space-y-1">
+        <label htmlFor={`${id}-curriculum`} className={labelClass}>
+          Curriculum objective it serves
+        </label>
+        <OptionSelect
+          id={`${id}-curriculum`}
+          value={objective.curriculumObjectiveId || UNMAPPED}
+          onValueChange={(value) =>
+            patch({ curriculumObjectiveId: value === UNMAPPED ? "" : value })
           }
-        >
-          <option value="">— map to a curriculum objective —</option>
-          {curriculumOptions.map((option) => (
-            <option
-              key={option.curriculum_objective_id}
-              value={option.curriculum_objective_id}
-            >
-              {option.objective_order}. {option.objective_text}
-            </option>
-          ))}
-        </select>
-      </label>
+          options={[
+            { value: UNMAPPED, label: "— map to a curriculum objective —" },
+            ...curriculumOptions.map((option) => ({
+              value: option.curriculum_objective_id,
+              label: `${option.objective_order}. ${option.objective_text}`,
+            })),
+          ]}
+        />
+      </div>
 
       <label className="block space-y-1">
         <span className={labelClass}>
           Objective — what the learner will be able to do
         </span>
-        <textarea
+        <Textarea
           rows={2}
-          className={fieldClass}
           value={objective.objectiveText}
           onChange={(event) => patch({ objectiveText: event.target.value })}
         />
       </label>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <label className="block space-y-1">
-          <span className={labelClass}>Type</span>
-          <select
-            className={fieldClass}
+        <div className="block space-y-1">
+          <label htmlFor={`${id}-type`} className={labelClass}>
+            Type
+          </label>
+          <OptionSelect
+            id={`${id}-type`}
             value={objective.kcType}
-            onChange={(event) =>
-              patch({ kcType: event.target.value as KcType })
-            }
-          >
-            {KC_TYPES.map((kc) => (
-              <option key={kc.value} value={kc.value}>
-                {kc.label}
-              </option>
-            ))}
-          </select>
-        </label>
+            onValueChange={(value) => patch({ kcType: value as KcType })}
+            options={KC_TYPES}
+          />
+        </div>
         <label className="block space-y-1">
           <span className={labelClass}>Focus — the specific skill or idea</span>
-          <input
-            className={fieldClass}
+          <Input
             value={objective.kcFocus}
             onChange={(event) => patch({ kcFocus: event.target.value })}
           />
@@ -196,25 +196,26 @@ function WorkedExampleEditor({
           className="space-y-1 border-l-2 border-(--line) pl-3"
         >
           <div className="flex items-center justify-between">
-            <input
-              className="max-w-[140px] border border-(--line-2) bg-(--surface) px-2 py-1 text-xs text-(--ink)"
+            <Input
+              className="h-7 max-w-[140px] px-2 py-1 text-xs md:text-xs"
               value={step.label}
               onChange={(event) =>
                 setStep(stepIndex, "label", event.target.value)
               }
               placeholder="Step 1"
             />
-            <button
-              type="button"
+            <Button
+              variant="link"
+              size="sm"
               onClick={() =>
                 patchWorked({
                   steps: workedExample.steps.filter((_, i) => i !== stepIndex),
                 })
               }
-              className="text-xs text-(--muted) hover:text-(--danger)"
+              className="h-auto px-0 font-normal text-(--muted) hover:text-(--danger) hover:no-underline"
             >
               remove step
-            </button>
+            </Button>
           </div>
           <RichContentEditor
             value={step.content}
@@ -224,8 +225,9 @@ function WorkedExampleEditor({
           />
         </div>
       ))}
-      <button
-        type="button"
+      <Button
+        variant="link"
+        size="sm"
         onClick={() =>
           patchWorked({
             steps: [
@@ -234,10 +236,10 @@ function WorkedExampleEditor({
             ],
           })
         }
-        className="text-xs font-semibold text-(--accent-deep) hover:underline"
+        className="h-auto px-0 font-semibold text-(--accent-deep)"
       >
         + add step
-      </button>
+      </Button>
       <div className="space-y-1">
         <span className={labelClassLocal}>Final answer</span>
         <RichContentEditor

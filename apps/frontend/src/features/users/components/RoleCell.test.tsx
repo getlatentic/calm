@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import type { UserSummary } from "../types";
+import { pickOption } from "@/shared/testing/pickOption";
+
+import { STAFF_ROLE_LABELS, type UserSummary } from "../types";
 import { RoleCell } from "./RoleCell";
 
 const change = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false, isError: false }));
@@ -22,12 +24,13 @@ const user = (role: string, id = "u-1"): UserSummary => ({
   student_id: null,
 });
 
-it("changes a staff member's role from the menu", () => {
+it("changes a staff member's role from the menu", async () => {
   render(<RoleCell user={user("teacher")} currentUserId="me" />);
 
-  fireEvent.change(screen.getByLabelText("Role for Ada Obi"), {
-    target: { value: "research_manager" },
-  });
+  await pickOption(
+    screen.getByRole("combobox", { name: "Role for Ada Obi" }),
+    STAFF_ROLE_LABELS.research_manager
+  );
 
   expect(change.mutate).toHaveBeenCalledWith({ userId: "u-1", role: "research_manager" });
 });

@@ -143,7 +143,7 @@ describe("Demo lesson: the study's own lesson and learners, recorded end to end"
       cy.contains("Your decision", { timeout: 60000 }).should("be.visible");
       cy.get("body").then(($body) => {
         if ($body.text().includes("Version 2")) return;
-        cy.contains("summary", "Revise with feedback").click();
+        cy.contains("button", "Revise with feedback").click();
         cy.get("#content-feedback")
           .clear()
           .type("Add one more short worked example to the first step.");
@@ -288,7 +288,7 @@ describe("Demo lesson: the study's own lesson and learners, recorded end to end"
     });
     cy.get("body").then(($body) => {
       if ($body.text().includes("Version 2")) return;
-      cy.contains("summary", "Revise with feedback").click();
+      cy.contains("button", "Revise with feedback").click();
       cy.get("#content-feedback")
         .clear()
         .type(

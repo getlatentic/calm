@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 import { Section } from "@/shared/components/ui/Section";
 import { useStudyRatingsTally } from "@/features/study-ratings/useStudyRatings";
 

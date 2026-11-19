@@ -1,5 +1,5 @@
 import { ClassTestText } from "@calm/react";
-import { Badge } from "@/shared/components/ui/Badge";
+import { Badge } from "@/shared/components/ui/badge";
 
 import { DiagnosticObjectiveQuestions } from "../lib/experiments";
 

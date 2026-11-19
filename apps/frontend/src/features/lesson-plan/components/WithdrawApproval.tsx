@@ -4,8 +4,15 @@ import {
   useContentTypes,
   useLessonContent,
 } from "@/features/content/hooks/useContent";
-import { Button } from "@/shared/components/ui/Button";
-import { Modal } from "@/shared/components/ui/Modal";
+import { Button } from "@/shared/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/components/ui/dialog";
+import { Label } from "@/shared/components/ui/label";
+import { Textarea } from "@/shared/components/ui/textarea";
 
 const MIN_REASON = 3;
 
@@ -40,7 +47,16 @@ export function WithdrawApproval({
   );
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Withdraw approval?">
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Withdraw approval?</DialogTitle>
+        </DialogHeader>
       <div className="flex flex-col gap-4">
         <p className="text-sm text-(--ink-2)">
           Materials already made from this plan, and what students have seen,
@@ -64,18 +80,17 @@ export function WithdrawApproval({
             ))}
           </ul>
         ) : null}
-        <label
+        <Label
           htmlFor="withdraw-reason"
-          className="text-sm font-semibold text-(--ink)"
+          className="font-semibold text-(--ink)"
         >
           Why? Your reason is kept with it.
-        </label>
-        <textarea
+        </Label>
+        <Textarea
           id="withdraw-reason"
           rows={2}
           value={reason}
           onChange={(event) => setReason(event.target.value)}
-          className="w-full border border-(--line) p-2 text-sm outline-none focus:border-(--accent)"
         />
         {error ? <p className="text-xs text-(--danger-ink)">{error}</p> : null}
         <div className="flex gap-2">
@@ -92,6 +107,7 @@ export function WithdrawApproval({
           </Button>
         </div>
       </div>
-    </Modal>
+      </DialogContent>
+    </Dialog>
   );
 }

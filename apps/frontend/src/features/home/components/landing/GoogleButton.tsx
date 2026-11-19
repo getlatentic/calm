@@ -1,3 +1,5 @@
+import { Button } from "@/shared/components/ui/button";
+
 /** Google's sign-in button: the official four-colour G on a plain button, as Google asks. */
 function GoogleG() {
   return (
@@ -20,16 +22,11 @@ export function GoogleButton({
   label?: string;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={busy}
-      className="inline-flex h-12 items-center justify-center gap-3 rounded-md bg-(--accent) px-5 text-[15px] font-semibold text-white transition hover:bg-(--accent-bright) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent) disabled:opacity-60"
-    >
+    <Button onClick={onClick} disabled={busy} size="lg" className="h-12 gap-3 px-5 text-[15px] font-semibold">
       <span className="grid size-7 place-items-center rounded-full bg-white">
         <GoogleG />
       </span>
       {busy ? "Signing in…" : label}
-    </button>
+    </Button>
   );
 }

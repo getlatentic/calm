@@ -1,8 +1,8 @@
 import { useState } from "react";
 
 import { useContentTypes } from "@/features/content/hooks/useContent";
-import { Badge } from "@/shared/components/ui/Badge";
-import { Button } from "@/shared/components/ui/Button";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
 import { TabBar } from "@/shared/components/ui/TabBar";
 
 import {
@@ -51,7 +51,7 @@ export function PluginsPage({ tab }: { tab: (typeof TABS)[number]["tab"] }) {
         </div>
         <FolderPicker
           label="Add a plugin"
-          variant="primary"
+          variant="default"
           busy={install.isPending}
           onFiles={(files) => {
             setProblems([]);
@@ -131,9 +131,14 @@ function Problems({
     >
       <div className="flex items-start justify-between gap-4">
         <p className="font-semibold">The plugin was not changed.</p>
-        <button type="button" onClick={onClose} className="text-xs underline">
+        <Button
+          variant="link"
+          size="sm"
+          onClick={onClose}
+          className="h-auto px-0 text-xs font-normal text-inherit underline"
+        >
           Dismiss
-        </button>
+        </Button>
       </div>
       <ul className="mt-2 list-disc space-y-1 pl-5">
         {lines.map((line) => (
@@ -236,8 +241,7 @@ function PluginRow({
           {confirming ? (
             <>
               <Button
-                size="sm"
-                variant="danger"
+                size="sm" variant="destructive"
                 isLoading={remove.isPending}
                 onClick={() => {
                   onProblems([]);

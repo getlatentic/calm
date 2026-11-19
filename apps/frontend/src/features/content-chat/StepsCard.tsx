@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import { Button } from "@/shared/components/ui/button";
+
 import { runningLine, toolLine } from "./toolLine";
 import type { Step } from "./steps";
 import { toolCount } from "./steps";
@@ -85,15 +87,15 @@ function Detailed({
     return <div className={`px-2 py-1.5 ${tone}`}>{title}</div>;
   return (
     <>
-      <button
-        type="button"
+      <Button
+        variant="ghost"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className={`flex w-full items-center px-2 py-1.5 text-left hover:bg-(--sunken) ${tone}`}
+        className={`h-auto w-full justify-start gap-0 rounded-none px-2 py-1.5 text-left text-xs font-normal whitespace-normal hover:text-inherit aria-expanded:bg-transparent aria-expanded:text-inherit ${tone}`}
       >
         <span>{title}</span>
         <Chevron open={open} />
-      </button>
+      </Button>
       {open ? (
         <div className="mx-2 mb-2 space-y-3 border-l-2 border-(--line-2) bg-(--sunken) px-3 py-2 text-[13px] leading-relaxed">
           {said ? (
@@ -132,11 +134,11 @@ export function StepsCard({
   const count = toolCount(steps);
   return (
     <li className="overflow-hidden border border-(--line) bg-(--surface) text-xs">
-      <button
-        type="button"
+      <Button
+        variant="ghost"
         aria-expanded={open}
         onClick={() => setChosen(!open)}
-        className="flex w-full items-center gap-2 bg-(--sunken) px-3 py-2 text-left"
+        className="h-auto w-full justify-start gap-2 rounded-none bg-(--sunken) px-3 py-2 text-left text-xs font-normal whitespace-normal"
       >
         <Mark state={active ? "running" : "done"} />
         <span className="text-[13px] font-semibold text-(--ink)">
@@ -146,7 +148,7 @@ export function StepsCard({
           {count} {count === 1 ? "step" : "steps"}
         </span>
         <Chevron open={open} />
-      </button>
+      </Button>
       {open ? (
         <ol className="px-2 py-2">
           {steps.map((step) =>

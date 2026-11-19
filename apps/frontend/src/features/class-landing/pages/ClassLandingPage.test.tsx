@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { pickOption } from "@/shared/testing/pickOption";
+
 import { ClassLandingPage } from "./ClassLandingPage";
 
 const state = vi.hoisted(() => ({
@@ -132,10 +134,10 @@ it("says nothing of planning once a lesson has a plan", () => {
   state.lessons = { lessons: [{}, {}], todo: [{}, {}] };
 });
 
-it("switches to another term of the same class", () => {
+it("switches to another term of the same class", async () => {
   open();
 
-  fireEvent.change(screen.getByLabelText("Term"), { target: { value: "W2" } });
+  await pickOption(screen.getByRole("combobox", { name: "Term" }), "Second Term");
 
   expect(state.setWorkspace).toHaveBeenCalledWith(SECOND);
 });

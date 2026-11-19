@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
 
 import { SchoolDetailsForm } from "../components/SchoolDetailsForm";
 import { SchoolLearnersTab } from "../components/SchoolLearnersTab";
@@ -45,7 +45,7 @@ export function ResearchSchoolSetupDetailPage({
   if (schoolQuery.isError || !school) {
     return (
       <main className="w-full py-8">
-        <Card padding="lg">
+        <Card size="lg">
           <h1 className="text-2xl font-semibold text-[color:var(--ink)]">School not found</h1>
           <p className="mt-2 text-sm text-[color:var(--muted)]">
             The selected school could not be loaded.
@@ -96,7 +96,7 @@ export function ResearchSchoolSetupDetailPage({
       <SchoolSetupTabs activeTab={activeTab} schoolId={school.id} />
 
       {activeTab === "details" && (
-        <Card variant="glass" padding="lg" className="space-y-4">
+        <Card size="lg" className="space-y-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
               Details

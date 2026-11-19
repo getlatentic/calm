@@ -1,5 +1,8 @@
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 
+import { XIcon } from "lucide-react";
+
+import { Button } from "../button";
 import { MathField } from "../MathField";
 
 /**
@@ -26,15 +29,16 @@ export function InlineMathView({ node, updateAttributes, deleteNode, selected }:
         initialLatex={latex}
         onChange={(value) => updateAttributes({ latex: value })}
       />
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="icon-sm"
         aria-label="Remove equation"
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => deleteNode()}
-        className="ml-0.5 hidden text-xs leading-none text-(--muted) hover:text-(--danger) group-hover:inline"
+        className="ml-0.5 hidden size-5 text-ink-2 hover:text-danger group-hover:inline-flex"
       >
-        ×
-      </button>
+        <XIcon />
+      </Button>
     </NodeViewWrapper>
   );
 }
