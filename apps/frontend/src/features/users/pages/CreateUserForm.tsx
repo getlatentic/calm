@@ -25,9 +25,8 @@ const ROLE_LABELS: Record<OnboardableRole, string> = {
   student: "Student",
 };
 
-/** Small inline form: code · email · full name · role (+ student profile for
- *  role=student). Posts ``/auth/users``; the backend grants the Casbin role and
- *  binds the student profile in the same request. */
+/** Add a person: email, name and role. They sign in with the Google account of that email;
+ *  an access code is only for a study account or a plugin, and a student login needs one. */
 export function CreateUserForm({
   onSuccess,
   onCancel,
@@ -53,7 +52,7 @@ export function CreateUserForm({
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     await create.mutateAsync({
-      code: code.trim(),
+      code: code.trim() || null,
       email: email.trim(),
       full_name: fullName.trim() || null,
       role,
@@ -74,13 +73,13 @@ export function CreateUserForm({
       <div className="grid gap-3 md:grid-cols-2">
         <div className="space-y-1">
           <Label className={labelClass} htmlFor={`${fieldId}-code`}>
-            Login code
+            {role === "student" ? "Access code" : "Access code (optional)"}
           </Label>
           <Input
             id={`${fieldId}-code`}
-            required
+            required={role === "student"}
             className="h-10"
-            placeholder="e.g. dr-okonkwo"
+            placeholder={role === "student" ? "e.g. st-ada-obi" : "Leave empty: they sign in with Google"}
             value={code}
             onChange={(event) => setCode(event.target.value)}
           />

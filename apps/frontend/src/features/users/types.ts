@@ -24,7 +24,8 @@ export type UserSummary = {
 };
 
 export type UserCreateRequest = {
-  code: string;
+  /** An access code for a study account or a plugin; null for a person who signs in with Google. */
+  code: string | null;
   email: string;
   full_name: string | null;
   role: OnboardableRole;
