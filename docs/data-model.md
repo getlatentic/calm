@@ -83,6 +83,7 @@ TeacherWorkspace ─< LessonDelivery ─> (LessonPeriod, PlanVersion)
 | `teacher_workspaces` | `TeacherWorkspace` | `teacher_id` (→ `users`), `term_class_subject_id`, `is_primary`, `settings` |
 | `school_members` | `SchoolMember` | `school_id`, `user_id`, `role` (`owner` or `teacher`) |
 | `school_invites` | `SchoolInvite` | `school_id`, `email`, `token_hash`, `invited_by`, `expires_at`, `accepted_at`, `revoked_at`, `emailed` |
+| `workspace_plugins` | `WorkspacePluginRecord` | `school_id`, `folder` (a library plugin), `added_by`, `added_at` |
 | `lesson_deliveries` | `LessonDelivery` | `teacher_workspace_id`, `lesson_period_id`, `plan_version_id`, `status`, `delivered_on` |
 
 A school is a **workspace** in the interface; a `TeacherWorkspace` is a teacher's class. A teacher reaches a class through their `TeacherWorkspace` only while they are a member of the school that holds the class (`app.shared.workspace_membership.still_a_member`), so a teacher removed from a workspace keeps their history and reaches none of it.

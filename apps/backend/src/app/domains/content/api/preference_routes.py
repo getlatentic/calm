@@ -7,9 +7,11 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
+from app.domains.content.application import workspace_plugins
 from app.domains.content.domain.preferences import CORE_ORDER, CORE_TYPES, is_optional
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.teacher_preferences import TeacherPreferences
+from app.domains.content.infrastructure.workspace_plugin_store import SqlAlchemyWorkspacePlugins
 from app.shared.auth import Actor
 from app.shared.authz import requires
 from app.shared.schema_base import StrictRequest
@@ -28,7 +30,7 @@ class Material(BaseModel):
 
 
 class PreferencesResponse(BaseModel):
-    """Every material the app has, the core ones first, each on or off for this teacher."""
+    """Every material the teacher's workspaces have, the core ones first, each on or off."""
 
     materials: list[Material]
 
@@ -46,10 +48,18 @@ async def _read(db: AsyncSession, actor: Actor) -> PreferencesResponse:
     catalogue = build_content_catalogue()
     types = {definition.slug: (definition, spec) for definition, spec in await catalogue.types(db)}
     core = [types[slug] for slug in CORE_ORDER if slug in types]
+    unavailable = (
+        await workspace_plugins.types_off_everywhere_for(
+            SqlAlchemyWorkspacePlugins(db), actor.teacher_id
+        )
+        if actor.teacher_id is not None
+        else set()
+    )
     optional = [
         types[slug]
         for slug in types
-        if is_optional(types[slug][0], retired=await catalogue.retired(db, slug))
+        if slug not in unavailable
+        and is_optional(types[slug][0], retired=await catalogue.retired(db, slug))
     ]
     return PreferencesResponse(
         materials=[

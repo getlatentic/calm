@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 
 import { WorkspacesSection } from "@/features/workspaces/WorkspacesSection";
-import { Button } from "@/shared/components/ui/Button";
 
 import type { Material } from "./api";
 import { usePreferences } from "./usePreferences";
@@ -68,27 +67,13 @@ function Toggle({
 
 const state = (material: Material): string => (material.enabled ? "On" : "Off");
 
-/** What the signed-in teacher has switched, and the plugins they can add. */
+/** The signed-in teacher's workspaces, and the materials they have switched. */
 export function SettingsPage() {
-  const {
-    preferences,
-    library,
-    isLoading,
-    isError,
-    switchMaterial,
-    addPlugin,
-    adding,
-    addFailed,
-    isSaving,
-  } = usePreferences();
-  const toAdd = library.filter((plugin) => !plugin.installed);
+  const { preferences, isLoading, isError, switchMaterial, isSaving } = usePreferences();
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-8 py-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-(--ink)">Settings</h1>
-        <p className="text-xs text-(--ink-2)">These apply to you alone.</p>
-      </header>
+      <h1 className="text-2xl font-semibold text-(--ink)">Settings</h1>
 
       <WorkspacesSection />
 
@@ -101,11 +86,8 @@ export function SettingsPage() {
 
       {preferences ? (
         <>
-          <section aria-label="Plugins" className="flex flex-col gap-3">
-            <Heading>Plugins</Heading>
-            <p className="text-sm text-(--ink-2)">
-              Each plugin adds a material to your lessons.
-            </p>
+          <section aria-label="Materials" className="flex flex-col gap-3">
+            <Heading>Materials</Heading>
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {preferences.materials.map((material) => (
                 <Card
@@ -135,45 +117,6 @@ export function SettingsPage() {
             </ul>
           </section>
 
-          <section
-            aria-label="Available to add"
-            className="flex flex-col gap-3"
-          >
-            <Heading>Available to add</Heading>
-            {toAdd.length === 0 ? (
-              <p className="text-sm text-(--ink-2)">
-                Every plugin on hand is added.
-              </p>
-            ) : (
-              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {toAdd.map((plugin) => (
-                  <Card
-                    key={plugin.folder}
-                    title={plugin.adds.join(", ") || plugin.folder}
-                    detail={plugin.description || `Version ${plugin.version}`}
-                  >
-                    <span className="text-xs text-(--ink-2)">
-                      Version {plugin.version}
-                    </span>
-                    <Button
-                      size="sm"
-                      isLoading={adding === plugin.folder}
-                      disabled={adding !== null}
-                      aria-label={`Add ${plugin.adds.join(", ") || plugin.folder}`}
-                      onClick={() => addPlugin(plugin.folder)}
-                    >
-                      Add
-                    </Button>
-                  </Card>
-                ))}
-              </ul>
-            )}
-            {addFailed ? (
-              <p className="text-sm text-(--danger)">
-                The plugin could not be added.
-              </p>
-            ) : null}
-          </section>
         </>
       ) : null}
     </div>

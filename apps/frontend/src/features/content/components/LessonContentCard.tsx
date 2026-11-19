@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 
-import { useLessonContent, useContentTypes } from "../hooks/useContent";
+import { useLessonContent, useClassContentTypes } from "../hooks/useContent";
 import { currentContent, contentStatus } from "../status";
 import { ContentTypeSlug } from "@calm/react";
 import { Audience, ContentSummary, ContentTypeInfo } from "@/features/content/types";
@@ -80,7 +80,7 @@ export function LessonContentCard({
   /** Types the page already shows in full, so their rows are left out. */
   without?: readonly ContentTypeSlug[];
 }) {
-  const types = useContentTypes();
+  const types = useClassContentTypes();
   const lessonContent = useLessonContent(planVersionId);
   const loaded = lessonContent.data ?? [];
   const noteApproved =

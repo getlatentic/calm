@@ -4,6 +4,7 @@ import { errorDetail } from "@/shared/api/errors";
 import { Button } from "@/shared/components/ui/Button";
 
 import type { InviteSent, WorkspaceSummary } from "./api";
+import { WorkspacePluginList } from "./WorkspacePluginList";
 import { useMyWorkspaces, useWorkspace } from "./useWorkspaces";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
@@ -114,6 +115,7 @@ function WorkspacePanel({ summary }: { summary: WorkspaceSummary }) {
           ))}
         </ul>
       ) : null}
+      <WorkspacePluginList workspaceId={summary.id} />
     </article>
   );
 }

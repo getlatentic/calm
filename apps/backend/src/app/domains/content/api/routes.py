@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import uuid
 from typing import NoReturn
 
 from calm.plugins.content_types import Level
@@ -35,6 +36,7 @@ from app.domains.content.api.schemas import (
     SpecBody,
     SpecResponse,
 )
+from app.domains.content.application import workspace_plugins
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.application.records import ContentItem, ContentRecord
@@ -42,6 +44,7 @@ from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.content_file import offers_file
 from app.domains.content.infrastructure.teacher_preferences import TeacherPreferences
 from app.domains.content.infrastructure.wiring import build_content_service, build_note_reuse
+from app.domains.content.infrastructure.workspace_plugin_store import SqlAlchemyWorkspacePlugins
 from app.domains.content.jobs import generation_subject
 from app.domains.content.progress import generation_channel
 from app.domains.content_engine.infrastructure.progress_lines import data_of, lines_after
@@ -125,12 +128,18 @@ def _approval(approval: Approval) -> ApprovalResponse:
 
 @router.get("/types", response_model=list[ContentTypeResponse])
 async def list_content_types(
+    workspace: uuid.UUID | None = Query(default=None),
     actor: Actor = Depends(requires(obj="content:*", act="read")),
     db: AsyncSession = Depends(get_db),
 ) -> list[ContentTypeResponse]:
-    """Every content type with its current spec, but those this teacher has switched off."""
+    """Every content type with its current spec, but those this teacher has switched off.
+
+    With ``workspace``, also without the library types that workspace has not added.
+    """
     catalogue = build_content_catalogue()
     hidden = await TeacherPreferences().hidden(db, actor.auth_id)
+    if workspace is not None:
+        hidden |= await workspace_plugins.types_off_in(SqlAlchemyWorkspacePlugins(db), workspace)
     return [
         ContentTypeResponse.of(
             definition,
@@ -271,6 +280,11 @@ async def generate_content(
     preferences = TeacherPreferences()
     if body.type in await preferences.hidden(db, actor.auth_id):
         raise HTTPException(status_code=409, detail="material_is_switched_off")
+    off = await workspace_plugins.types_off_for_plan(
+        SqlAlchemyWorkspacePlugins(db), body.plan_version_id
+    )
+    if body.type in off:
+        raise HTTPException(status_code=409, detail="material_not_added_to_the_workspace")
     choices = GenerationChoices(
         pipeline=body.pipeline,
         sources=body.sources.value if body.sources else None,
