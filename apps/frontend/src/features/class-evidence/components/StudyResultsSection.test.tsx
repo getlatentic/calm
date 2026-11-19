@@ -145,7 +145,8 @@ it("keeps the imported marks collapsed, with how many learners they cover", () =
 
   const trigger = screen.getByRole("button", { name: /Imported from the evaluation · 1 learner/ });
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
-  expect(screen.queryByText("student-01")).toBeNull();
+  // Closed, it stays in the page, hidden until found.
+  expect(screen.getByText("student-01").closest("[hidden]")).not.toBeNull();
   fireEvent.click(trigger);
-  expect(screen.getByText("student-01")).toBeTruthy();
+  expect(screen.getByText("student-01").closest("[hidden]")).toBeNull();
 });
