@@ -1,6 +1,7 @@
 import type { RouteObject } from "react-router";
 import { useParams } from "react-router";
 
+import { ClassSetupPage } from "@/features/class-setup/ClassSetupPage";
 import ManualClassworkEntryPage from "@/features/classwork/pages/ManualClassworkEntryPage";
 import DiagnosticReviewPage from "@/features/diagnostic-review/pages/DiagnosticReviewPage";
 import OnBehalfEntryPage from "@/features/responses/pages/OnBehalfEntryPage";
@@ -163,6 +164,7 @@ function ContentReviewRoute({
 
 /** `/research/teacher/*` children (spliced into the research route table). */
 export const teacherRoutes: RouteObject[] = [
+  { path: "teacher/setup", element: <ClassSetupPage /> },
   { path: "teacher/to-do", element: <TeacherTodoPage /> },
   {
     path: "teacher/experiment-plans",
