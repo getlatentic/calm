@@ -11,11 +11,12 @@ import { usePlanVersion } from "@/features/lesson-plan/hooks/usePlanVersion";
 import { McpAppView } from "@/features/mcp-app/McpAppView";
 
 import { useSpec } from "../hooks/useContent";
-import { ContentItem, EngineManifest, LessonNoteManifest } from "../types";
-import { EngineContentView } from "./EngineContentView";
-import { ExamQuestionsView } from "./ExamQuestionsView";
-import { LessonNoteView } from "./LessonNoteView";
-import { SlideDeckView } from "./SlideDeckView";
+import { EngineManifest, LessonNoteManifest } from "@calm/react";
+import { ContentItem } from "@/features/content/types";
+import { EngineContentView } from "@calm/react";
+import { ExamQuestionsView } from "@calm/react";
+import { LessonNoteView } from "@calm/react";
+import { SlideDeckView } from "@calm/react";
 
 /**
  * Engine-built content, in the page the engine's MCP server draws it in. The app draws it from

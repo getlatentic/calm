@@ -1,10 +1,10 @@
-import { ContentBlockRenderer } from "@/shared/components/renderer/ContentBlockRenderer";
-import { ExplanationBlock } from "@/shared/components/renderer/ExplanationBlock";
-import { RichText } from "@/shared/components/renderer/RichText";
+import { ContentBlockRenderer } from "@calm/react";
+import { ExplanationBlock } from "@calm/react";
+import { RichText } from "@calm/react";
 import type {
   ContentBlock,
   LessonStepStructured,
-} from "@/shared/types/lesson-schema";
+} from "@calm/react";
 
 const OVERLINE =
   "text-[11px] font-semibold uppercase tracking-[0.12em] text-(--faint)";

@@ -11,7 +11,7 @@ import { JourneyDiagnostic } from "../components/JourneyDiagnostic";
 import { JourneyPack } from "../components/JourneyPack";
 import { JourneySlide, JourneySlides } from "../components/JourneySlides";
 import { LearnerStateTable } from "../components/LearnerStateTable";
-import { SectionCompare } from "../components/SectionCompare";
+import { SectionCompare } from "@calm/react";
 import { StoryLessonPlan } from "../components/StoryLessonPlan";
 import { StoryRatings } from "../components/StoryRatings";
 import { useDiagnosticQuestions } from "../hooks/useDiagnosticQuestions";

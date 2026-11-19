@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
-import type { ContentItem } from "../types";
+import type { ContentItem } from "@/features/content/types";
 import { decisionOf } from "./ContentDecision";
 
 vi.mock("@/shared/api/client", () => ({ apiFetch: vi.fn() }));

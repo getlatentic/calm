@@ -19,7 +19,7 @@ import { DownloadFileButton } from "../components/DownloadFileButton";
 import { ReviewEvidence } from "../components/ReviewEvidence";
 import { useContent, useContentTypes } from "../hooks/useContent";
 import { groundingLine } from "../status";
-import { ContentItem, Origin } from "../types";
+import { ContentItem, Origin } from "@/features/content/types";
 
 const ORIGINS: Record<Origin, string> = {
   teacher: "Written by the teacher",

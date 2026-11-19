@@ -1,4 +1,4 @@
-import { RichText } from "@/shared/components/renderer/RichText";
+import { RichText } from "@calm/react";
 
 import { useSpec } from "../hooks/useContent";
 import {
@@ -7,7 +7,7 @@ import {
   sectionCitations,
   specRevisionOf,
 } from "../evidence";
-import { ContentItem } from "../types";
+import { ContentItem } from "@/features/content/types";
 
 function Checks({ item }: { item: ContentItem }) {
   const record = item.review;

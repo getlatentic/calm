@@ -1,7 +1,7 @@
-import { ContentBlockRenderer } from "@/shared/components/renderer/ContentBlockRenderer";
+import { ContentBlockRenderer } from "@calm/react";
 import { Badge } from "@/shared/components/ui/Badge";
 
-import { ComparePackManifest } from "../lib/experiments";
+import type { ComparePackManifest } from "@calm/react";
 
 /** Renders a study pack as real learner-facing sections + blocks (journey step). */
 export function JourneyPack({ manifest }: { manifest: ComparePackManifest | null }) {

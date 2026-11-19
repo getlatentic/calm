@@ -4,7 +4,8 @@
   "private": true,
   "workspaces": [
     "apps/frontend",
-    "apps/backend"
+    "apps/backend",
+    "packages/calm-react"
   ],
   "scripts": {
     "dev": "turbo dev",

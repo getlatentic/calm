@@ -43,6 +43,12 @@ The API also runs the background jobs, so this is the whole system.
 ```
 apps/frontend/     the web app (README inside)
 apps/backend/      the API and its fetched datasets (README inside)
+packages/          the framework the app is built on, one README each:
+  calm-core/       concepts, plugins, the engine, the calm command
+  calm-dspy/       the DSPy programs, the engine's writer, calm plan, materials, notes and write
+  calm-materials/  the shipped plugins and the server for their checks
+  calm-study/      the study's design, worksheets and harnesses
+  calm-react/      @calm/react, the renderers of each material
 integrations/      the Claude Code and Codex plugins for the MCP server
 deploy/ansible/    the server setup and deploy (README inside)
 docs/              how the system works

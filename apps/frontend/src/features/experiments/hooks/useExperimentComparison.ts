@@ -1,10 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { getExperiment, getExperimentNote } from "../lib/api";
-import {
-  ComparePackManifest,
-  ExperimentComparison,
-} from "../lib/experiments";
+import { ExperimentComparison } from "../lib/experiments";
+import type { ComparePackManifest } from "@calm/react";
 
 const H1_ORDER = ["C0", "C1", "C2", "C3"];
 const BAND_ORDER = ["remediate", "reinforce", "extend", "mixed_or_misconception"];

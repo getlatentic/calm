@@ -1,7 +1,7 @@
 import { useProgressLines } from "@/features/content-chat/useProgressLines";
 import type { ProgressLine } from "@/features/content-chat/useProgressLines";
 
-import { ContentTypeSlug } from "../types";
+import { ContentTypeSlug } from "@calm/react";
 
 /**
  * What the agent making a lesson's content of one type is doing, read now and then while

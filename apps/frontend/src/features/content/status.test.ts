@@ -6,7 +6,7 @@ import {
   contentStatus,
   groundingLine,
 } from "./status";
-import { ContentSummary } from "./types";
+import { ContentSummary } from "@/features/content/types";
 
 const item = (overrides: Partial<ContentSummary>): ContentSummary => ({
   id: "AT-1",

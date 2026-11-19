@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { McpAppView } from "@/features/mcp-app/McpAppView";
-import { RevisionSummary } from "@/shared/components/renderer/RevisionSummary";
+import { RevisionSummary } from "@calm/react";
 import { Button } from "@/shared/components/ui/Button";
 
 import { StepsCard } from "./StepsCard";

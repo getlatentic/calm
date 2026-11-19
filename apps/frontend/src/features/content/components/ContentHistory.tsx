@@ -1,4 +1,4 @@
-import { RevisionSummary } from "@/shared/components/renderer/RevisionSummary";
+import { RevisionSummary } from "@calm/react";
 
 import { useContentApprovals, useContentRevisions } from "../hooks/useContent";
 

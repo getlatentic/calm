@@ -1,4 +1,4 @@
-import { ClassTestText } from "@/shared/components/renderer/ClassTestText";
+import { ClassTestText } from "@calm/react";
 import { Badge } from "@/shared/components/ui/Badge";
 
 import { DiagnosticObjectiveQuestions } from "../lib/experiments";

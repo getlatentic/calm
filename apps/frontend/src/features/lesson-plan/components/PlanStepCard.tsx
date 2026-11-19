@@ -1,10 +1,10 @@
-import { ContentBlockRenderer } from "@/shared/components/renderer/ContentBlockRenderer";
-import { ExplanationBlock } from "@/shared/components/renderer/ExplanationBlock";
-import { RichText } from "@/shared/components/renderer/RichText";
+import { ContentBlockRenderer } from "@calm/react";
+import { ExplanationBlock } from "@calm/react";
+import { RichText } from "@calm/react";
 import {
   ContentBlock,
   LessonStepStructured,
-} from "@/shared/types/lesson-schema";
+} from "@calm/react";
 
 /** Renders a single instructional step with its metadata and content blocks. */
 export function PlanStepCard({

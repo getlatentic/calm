@@ -11,7 +11,7 @@ import type { FormValues } from "../schemas";
 /** What a plan is generated from: the lesson, and the teacher it is for. */
 export type GenerateRequest = Pick<FormValues, "session_id" | "teacher_id">;
 
-import { LessonStepStructured } from "@/shared/types/lesson-schema";
+import { LessonStepStructured } from "@calm/react";
 
 type CurriculumObjectiveRef = {
   curriculum_objective_id: string;

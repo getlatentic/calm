@@ -15,6 +15,19 @@ export default defineConfig({
   ],
   resolve: {
     alias: { "@": path.resolve(__dirname, "src") },
+    // @calm/react is linked from packages/calm-react and lists these as peers: they resolve
+    // from this app, so there is one React, and a build that installs only this app works.
+    dedupe: [
+      "katex",
+      "react",
+      "react-dom",
+      "react-markdown",
+      "rehype-katex",
+      "remark-breaks",
+      "remark-gfm",
+      "remark-math",
+      "tailwind-merge",
+    ],
   },
   server: { port: 3000 },
   preview: { port: 3000 },
