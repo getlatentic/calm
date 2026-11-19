@@ -3,6 +3,7 @@ import { Navigate, Outlet, useParams } from "react-router";
 
 import HomePage from "@/features/home/pages/HomePage";
 import SignInPage from "@/features/home/pages/SignInPage";
+import InvitePage from "@/features/workspaces/InvitePage";
 import StudyPage from "@/features/study/pages/StudyPage";
 import StudyStoryPage from "@/features/study/pages/StudyStoryPage";
 import { ResearchShell } from "@/shared/components/layouts/ResearchShell";
@@ -40,6 +41,7 @@ export const routes: RouteObject[] = [
       { path: "/", element: <HomePage /> },
       { path: "/home", element: <HomePage /> },
       { path: "/sign-in", element: <SignInPage /> },
+      { path: "/invites/:token", element: <InvitePage /> },
       { path: "/study", element: <StudyPage /> },
       { path: "/study/stories/:experimentId", element: <StudyStoryRoute /> },
       { path: "/lesson-plan", element: <NavigateWithSearch to="/research/teacher/lesson-plan" /> },

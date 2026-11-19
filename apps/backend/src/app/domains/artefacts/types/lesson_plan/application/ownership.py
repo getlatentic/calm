@@ -23,6 +23,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 )
 from app.domains.teaching.models.syllabus import LessonPeriod, SchemeOfWork
 from app.domains.teaching.models.workspace import TeacherWorkspace
+from app.shared.workspace_membership import still_a_member
 
 
 async def teacher_owns_plan_version(
@@ -48,6 +49,7 @@ async def teacher_owns_plan_version(
         .where(
             PlanVersion.version_id == plan_version_id,
             TeacherWorkspace.teacher_id == teacher_id,
+            still_a_member(),
         )
         .limit(1)
     )
@@ -75,6 +77,7 @@ async def teacher_owns_lesson_period(
         .where(
             LessonPeriod.id == lesson_period_id,
             TeacherWorkspace.teacher_id == teacher_id,
+            still_a_member(),
         )
         .limit(1)
     )
@@ -101,6 +104,6 @@ async def teacher_owned_plan_version_ids(
             TeacherWorkspace,
             TeacherWorkspace.term_class_subject_id == SchemeOfWork.term_class_subject_id,
         )
-        .where(TeacherWorkspace.teacher_id == teacher_id)
+        .where(TeacherWorkspace.teacher_id == teacher_id, still_a_member())
     )
     return list((await db.execute(stmt)).scalars().all())

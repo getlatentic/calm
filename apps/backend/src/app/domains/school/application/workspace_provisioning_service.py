@@ -25,6 +25,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.school.application.errors import SchoolApplicationError
+from app.domains.school.application.membership_rows import ensure_member_of_offering
 from app.domains.school.application.responses import workspace_response
 from app.domains.school.infrastructure.repository import SchoolRepository
 from app.domains.school.models.core import GradeLevel, Subject
@@ -210,6 +211,9 @@ class WorkspaceProvisioningApplicationService:
         term_class_subject: TermClassSubject,
         is_primary: bool,
     ) -> TeacherWorkspace:
+        await ensure_member_of_offering(
+            db, term_class_subject_id=term_class_subject.id, user_id=teacher.id
+        )
         existing = await self.repository.find_workspace(
             db, teacher_id=teacher.id, term_class_subject_id=term_class_subject.id
         )

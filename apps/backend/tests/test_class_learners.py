@@ -34,6 +34,7 @@ from app.main import app
 from app.shared import authz
 from app.shared.auth import Actor, get_actor
 from migrations.data.casbin_policy_seed import _CAPABILITY_POLICIES
+from tests.membership_support import class_with_teacher
 
 TEACHER = uuid.UUID(int=901)
 OTHER_TEACHER = uuid.UUID(int=902)
@@ -115,6 +116,7 @@ async def client(db, monkeypatch) -> AsyncIterator[tuple[AsyncClient, dict[str, 
                 term="T1",
                 year="2026",
             ),
+            *class_with_teacher(CLASS_ID, TEACHER),
             TeacherWorkspace(
                 id=WORKSPACE, teacher_id=TEACHER, term_class_subject_id=MATHS_OFFERING
             ),

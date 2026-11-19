@@ -136,6 +136,18 @@
   register: casbin_policies
   changed_when: "casbin_policies.stdout is search('(capabilities|grants)_added\\s+= [1-9]')"
 
+# Every teacher with a class in a workspace is a member of it; a release that adds classes
+# or teachers some other way is caught up here. Idempotent: existing members are kept.
+- name: Workspace members (every deploy)
+  ansible.builtin.command:
+    cmd: /usr/local/bin/uv run python -m scripts.seed_workspace_members
+    chdir: "{{ app_root }}/apps/backend"
+  become_user: "{{ app_user }}"
+  environment:
+    PYTHONPATH: "."
+  register: workspace_members
+  changed_when: "workspace_members.stdout is not search('owners = 0, teachers = 0')"
+
 # Each plugin is a folder in packages/calm-materials/src/calm_materials/plugins/. sync installs it the first time and
 # updates it after, and an unchanged folder updates to nothing. Idempotent.
 - name: Content plugins (every deploy)

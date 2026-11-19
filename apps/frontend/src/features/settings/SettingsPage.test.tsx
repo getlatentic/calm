@@ -50,6 +50,8 @@ const state = vi.hoisted(() => ({
   },
 }));
 
+vi.mock("@/features/workspaces/WorkspacesSection", () => ({ WorkspacesSection: () => null }));
+
 vi.mock("./usePreferences", () => ({
   usePreferences: () => ({
     preferences: state.preferences,

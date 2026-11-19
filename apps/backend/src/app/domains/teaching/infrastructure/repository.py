@@ -17,6 +17,7 @@ from app.domains.teaching.domain import (
     OWN_SCHOOL_CODE_PREFIX,
 )
 from app.domains.teaching.models import TeacherWorkspace
+from app.shared.workspace_membership import still_a_member
 
 
 class TeachingRepository:
@@ -34,7 +35,7 @@ class TeachingRepository:
             .join(Class.school)
             .join(TermClassSubject.course)
             .join(Course.subject)
-            .where(TeacherWorkspace.teacher_id == teacher_id)
+            .where(TeacherWorkspace.teacher_id == teacher_id, still_a_member())
             .options(
                 joinedload(TeacherWorkspace.term_class_subject)
                 .joinedload(TermClassSubject.course)

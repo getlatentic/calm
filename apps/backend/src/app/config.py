@@ -126,6 +126,21 @@ class SignInConfig(BaseModel):
     session_days: int = 30
 
 
+class InviteConfig(BaseModel):
+    """Invitations into a workspace, and the email that carries each one."""
+
+    model_config = ConfigDict(frozen=True)
+
+    # An invitation that is not accepted by then has to be sent again.
+    days: int = 14
+    # Cloudflare Email Sending sends the invitation. The account and the sender are not
+    # secrets; the API token is, in the CLOUDFLARE_EMAIL_API_TOKEN environment variable.
+    cloudflare_account_id: str = "f868290b46a61872545e64f71de18d51"
+    sender_address: str = "invites@getlatentic.com"
+    sender_name: str = "CALM by Graspy"
+    send_timeout_seconds: float = 10.0
+
+
 class AppConfig(_NoEnvSettings):
     """Top-level non-secret application config."""
 
@@ -142,6 +157,7 @@ class AppConfig(_NoEnvSettings):
     research_defaults: ResearchDefaultsConfig = Field(default_factory=ResearchDefaultsConfig)
     jobs: JobsConfig = Field(default_factory=JobsConfig)
     sign_in: SignInConfig = Field(default_factory=SignInConfig)
+    invites: InviteConfig = Field(default_factory=InviteConfig)
     # Persist every LLM call, prompt and reply in full, to the generation_events table.
     # Off by default because the table grows with every call and nothing reads it
     # day to day; set true to capture calls for a research run.
