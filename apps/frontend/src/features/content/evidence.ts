@@ -1,4 +1,4 @@
-import { ContentItem, ReviewRecord } from "./types";
+import { ContentItem, ReviewRecord } from "@/features/content/types";
 
 const CHECK_LABELS: Record<string, string> = {
   objective_coverage: "Every objective has a section",

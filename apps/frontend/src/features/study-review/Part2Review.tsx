@@ -1,7 +1,7 @@
 import { Section } from "@/shared/components/ui/Section";
 import { useLessonNote } from "@/features/content/hooks/useLessonNote";
 import { JourneyPack } from "@/features/experiments/components/JourneyPack";
-import type { ComparePackManifest } from "@/features/experiments/lib/experiments";
+import type { ComparePackManifest } from "@calm/react";
 import type { ObjectiveStateRow } from "@/features/experiments/lib/learnerState";
 import { usePlanVersion } from "@/features/lesson-plan/hooks/usePlanVersion";
 import { ClassworkAnswers } from "@/features/study-classwork/ClassworkAnswers";

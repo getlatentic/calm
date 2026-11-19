@@ -1,4 +1,4 @@
-import { ContentBlock, LessonStepStructured } from "@/shared/types/lesson-schema";
+import type { ComparePackManifest, LessonStepStructured } from "@calm/react";
 
 /** Supported experiment hypotheses. */
 export const EXPERIMENT_HYPOTHESES = ["H1", "H2"] as const;
@@ -322,25 +322,6 @@ export type RatingImportResult = {
   updated: number;
   skipped: number;
   errors: string[];
-};
-
-/** A study-pack section rendered in the comparison/presentation views. */
-export type ComparePackStep = {
-  step_id: string;
-  title?: string | null;
-  lesson_objective_id?: string | null;
-  personalisation_band?: string | null;
-  blocks: ContentBlock[];
-};
-
-/** A study-pack manifest, rendered side by side in the comparison view. */
-export type ComparePackManifest = {
-  artefact_id: string;
-  subject?: string | null;
-  grade?: string | null;
-  topic?: string | null;
-  subtopic?: string | null;
-  steps: ComparePackStep[];
 };
 
 /** One H1 condition (C0–C4) and its rendered base pack. */

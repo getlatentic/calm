@@ -1,7 +1,7 @@
 import { Link } from "@/shared/router";
 import { useQuery } from "@tanstack/react-query";
 
-import { ClassTestText } from "@/shared/components/renderer/ClassTestText";
+import { ClassTestText } from "@calm/react";
 import { Card } from "@/shared/components/ui/Card";
 
 import { useExperiment } from "../hooks/useExperiments";

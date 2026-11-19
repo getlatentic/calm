@@ -3,7 +3,7 @@ import { ReactNode } from "react";
 import { Badge } from "@/shared/components/ui/Badge";
 
 import { ContentStatus, audienceLine } from "../status";
-import { ContentTypeInfo } from "../types";
+import { ContentTypeInfo } from "@/features/content/types";
 
 function Details({ info }: { info: ContentTypeInfo }) {
   const { spec } = info;

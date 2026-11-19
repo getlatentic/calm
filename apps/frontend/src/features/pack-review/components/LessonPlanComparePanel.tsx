@@ -1,4 +1,4 @@
-import { ContentBlockRenderer } from "@/shared/components/renderer/ContentBlockRenderer";
+import { ContentBlockRenderer } from "@calm/react";
 
 import { ReviewLessonPlan } from "../api/lessonPlan";
 

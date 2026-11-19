@@ -1,4 +1,4 @@
-import { RichText } from "@/shared/components/renderer/RichText";
+import { RichText } from "@calm/react";
 
 /**
  * Render a plain string of LLM-authored markdown for the audit pack online.

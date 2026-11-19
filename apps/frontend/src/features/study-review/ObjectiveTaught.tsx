@@ -1,5 +1,5 @@
-import { NoteText } from "@/features/content/components/NoteText";
-import type { LessonNoteManifest } from "@/features/content/types";
+import { NoteText } from "@calm/react";
+import type { LessonNoteManifest } from "@calm/react";
 
 import { LessonObjective } from "./objectives";
 

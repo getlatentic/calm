@@ -1,5 +1,5 @@
 import { Badge } from "@/shared/components/ui/Badge";
-import { NoteText } from "@/features/content/components/NoteText";
+import { NoteText } from "@calm/react";
 
 import { ClassworkAnswer, LearnerClasswork } from "./types";
 

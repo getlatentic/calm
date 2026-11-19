@@ -1,9 +1,9 @@
 import { Card } from "@/shared/components/ui/Card";
-import type { LessonStepStructured } from "@/shared/types/lesson-schema";
+import type { LessonStepStructured } from "@calm/react";
 
 import { useLessonNote } from "../hooks/useLessonNote";
-import { Origin } from "../types";
-import { LessonNoteView } from "./LessonNoteView";
+import { Origin } from "@/features/content/types";
+import { LessonNoteView } from "@calm/react";
 
 const FROM: Record<Origin, string> = {
   teacher: "written by the teacher",

@@ -1,6 +1,8 @@
 import { apiFetch } from "@/shared/api/client";
 
-import { DiagnosticRevisionThread, PlanObjective, SubmitDiagnosticTurnResult } from "../types";
+import type { PlanObjective } from "@calm/react";
+
+import { DiagnosticRevisionThread, SubmitDiagnosticTurnResult } from "../types";
 
 /** The lesson's plan as the class-test review reads it: its name and its objectives. */
 export type ReviewedPlan = { title: string; objectives: PlanObjective[] };

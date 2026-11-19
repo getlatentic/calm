@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { ContentTypeInfo } from "../types";
+import { ContentTypeInfo } from "@/features/content/types";
 import { CreateMaterial } from "./CreateMaterial";
 
 const generation = vi.hoisted(() => ({

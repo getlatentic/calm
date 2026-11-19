@@ -1,4 +1,4 @@
-import { ReviewNotePager } from "@/shared/components/renderer/ReviewNotePager";
+import { ReviewNotePager } from "@calm/react";
 
 import { PackManifest } from "../types";
 
