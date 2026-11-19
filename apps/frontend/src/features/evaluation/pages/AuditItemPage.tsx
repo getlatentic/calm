@@ -2,7 +2,7 @@ import { Link } from "@/shared/router";
 import { useRouter } from "@/shared/router";
 
 import { Card } from "@/shared/components/ui/Card";
-import { TextbookImage } from "@/shared/components/renderer/TextbookImage";
+import { TextbookImage } from "@calm/react";
 
 import { AuditMarkdown } from "../components/AuditMarkdown";
 import { AuditRatingForm } from "../components/AuditRatingForm";

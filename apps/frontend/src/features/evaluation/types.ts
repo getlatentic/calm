@@ -1,4 +1,4 @@
-import { ContentBlock } from "@/shared/types/lesson-schema";
+import { ContentBlock } from "@calm/react";
 
 export type EvaluationHypothesis = "H1" | "H2";
 

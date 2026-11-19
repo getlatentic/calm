@@ -4,7 +4,7 @@ import { Link } from "@/shared/router";
 
 import { Button } from "@/shared/components/ui/Button";
 import { saveBlob } from "@/shared/lib/saveBlob";
-import { ReviewNoteReader } from "@/shared/components/renderer/ReviewNoteReader";
+import { ReviewNoteReader } from "@calm/react";
 
 import { ReviewNoteInsight } from "@/features/student/components/ReviewNoteInsight";
 import { useReviewNote } from "@/features/student/hooks/useReviewNote";

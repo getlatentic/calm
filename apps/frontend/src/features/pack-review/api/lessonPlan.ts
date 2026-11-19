@@ -1,5 +1,5 @@
 import { apiFetch } from "@/shared/api/client";
-import { ContentBlock } from "@/shared/types/lesson-schema";
+import { ContentBlock } from "@calm/react";
 
 /** One objective the lesson plan set for the lesson. */
 export type ReviewLessonObjective = {

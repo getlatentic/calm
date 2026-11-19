@@ -5,7 +5,7 @@ import type { NeedsItem } from "@/shared/components/workspace/RightPanel";
 import { ReasonAction } from "@/shared/components/workspace/ReasonAction";
 
 import { useApproveContent, useRejectContent, useReviseContent } from "../hooks/useContent";
-import { ContentItem } from "../types";
+import { ContentItem } from "@/features/content/types";
 
 /** Reject a pending version, or withdraw an approved one, with the reason the teacher gives. */
 export function Rejection({ item }: { item: ContentItem }) {

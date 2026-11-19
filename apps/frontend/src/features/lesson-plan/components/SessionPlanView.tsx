@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { LessonStepStructured } from "@/shared/types/lesson-schema";
+import { LessonStepStructured } from "@calm/react";
 import { SourceReferences } from "@/shared/components/references/SourceReferences";
 
 import { useTypesetMath } from "../hooks/useTypesetMath";

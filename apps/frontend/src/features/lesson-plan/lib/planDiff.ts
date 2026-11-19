@@ -1,7 +1,7 @@
 import type {
   LessonStepStructured,
   ContentBlock,
-} from "@/shared/types/lesson-schema";
+} from "@calm/react";
 
 import type { SessionPlanData } from "../components/SessionPlanView";
 

@@ -1,5 +1,5 @@
 import { apiFetch, apiFetchBlob } from "@/shared/api/client";
-import { ReviewNoteSection } from "@/shared/types/review-note";
+import { ReviewNoteSection } from "@calm/react";
 
 /** A student's rendered revision note (the post-class review pack manifest). */
 export type ReviewNoteManifest = {

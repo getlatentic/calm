@@ -2,12 +2,8 @@ import { Link } from "@/shared/router";
 
 import { useLessonContent, useContentTypes } from "../hooks/useContent";
 import { currentContent, contentStatus } from "../status";
-import {
-  Audience,
-  ContentSummary,
-  ContentTypeInfo,
-  ContentTypeSlug,
-} from "../types";
+import { ContentTypeSlug } from "@calm/react";
+import { Audience, ContentSummary, ContentTypeInfo } from "@/features/content/types";
 import { CreateMaterial } from "./CreateMaterial";
 import { MaterialRow } from "./MaterialRow";
 

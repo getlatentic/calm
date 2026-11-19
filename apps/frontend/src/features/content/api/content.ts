@@ -1,17 +1,8 @@
 import { apiFetch, apiFetchBlob } from "@/shared/api/client";
 import type { JobAccepted } from "@/shared/api/jobs";
 
-import {
-  Approval,
-  Level,
-  ContentItem,
-  ContentSummary,
-  ContentTypeInfo,
-  ContentTypeSlug,
-  ExpertSources,
-  Revision,
-  Spec,
-} from "../types";
+import { Level, ContentTypeSlug, Spec } from "@calm/react";
+import { Approval, ContentItem, ContentSummary, ContentTypeInfo, ExpertSources, Revision } from "@/features/content/types";
 
 const CONTENT = "/content";
 const id = (contentId: string) => `${CONTENT}/${encodeURIComponent(contentId)}`;

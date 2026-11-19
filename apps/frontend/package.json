@@ -13,6 +13,7 @@
     "e2e": "cypress run --browser electron --spec cypress/e2e/everyday_path.cy.ts,cypress/e2e/research_path.cy.ts"
   },
   "dependencies": {
+    "@calm/react": "file:../../packages/calm-react",
     "@hookform/resolvers": "^5.4.0",
     "@modelcontextprotocol/client": "^2.2.0",
     "@modelcontextprotocol/ext-apps": "^2.0.3",

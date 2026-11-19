@@ -18,7 +18,8 @@ import {
   listRevisions,
   setDefaultGenerator,
 } from "../api/content";
-import { ContentTypeSlug, ExpertSources, Level } from "../types";
+import { ContentTypeSlug, Level } from "@calm/react";
+import { ExpertSources } from "@/features/content/types";
 
 const keys = {
   types: ["contentTypes"] as const,

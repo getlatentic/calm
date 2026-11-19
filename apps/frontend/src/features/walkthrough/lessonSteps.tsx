@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { Choices } from "@/shared/components/ui/Choices";
-import { SectionCompare } from "@/features/experiments/components/SectionCompare";
+import { SectionCompare } from "@calm/react";
 import { LearnerStateTable } from "@/features/experiments/components/LearnerStateTable";
 import { StoryLessonPlan } from "@/features/experiments/components/StoryLessonPlan";
 import { useExperimentStory } from "@/features/experiments/hooks/useExperimentStory";
