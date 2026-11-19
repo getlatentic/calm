@@ -16,10 +16,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.cors import allowed_origin
 from app.db.deps import get_db
-from app.domains.school.application import class_setup, workspaces
+from app.domains.school.application import workspaces
 from app.domains.school.application.errors import SchoolApplicationError
 from app.domains.school.application.workspace_ports import InviteRecord
-from app.domains.school.infrastructure.class_setup_store import SqlAlchemyClassSetup
 from app.domains.school.infrastructure.invite_mailer import CloudflareInviteMailer
 from app.domains.school.infrastructure.workspace_store import SqlAlchemyWorkspaceStore
 from app.shared.auth import Actor, get_actor
@@ -79,33 +78,11 @@ class InviteAcceptedResponse(BaseModel):
     workspace_id: uuid.UUID
 
 
-class CurriculumResponse(BaseModel):
-    course_id: uuid.UUID
-    name: str
-    terms: list[str]
-
-
-class ClassSetupRequest(StrictRequest):
-    course_id: uuid.UUID
-    name: str = Field(min_length=1, max_length=class_setup.NAME_LIMIT)
-    term: str = Field(min_length=1, max_length=50)
-
-
-class ClassSetupResponse(BaseModel):
-    """The caller's class workspace for the term they teach now, to open the class on."""
-
-    teaching_workspace_id: uuid.UUID
-
-
 def _store(db: AsyncSession = Depends(get_db)) -> SqlAlchemyWorkspaceStore:
     return SqlAlchemyWorkspaceStore(db)
 
 
-def _class_setup(db: AsyncSession = Depends(get_db)) -> SqlAlchemyClassSetup:
-    return SqlAlchemyClassSetup(db)
-
-
-def _person(actor: Actor) -> workspaces.Person:
+def person_of(actor: Actor) -> workspaces.Person:
     if actor.teacher_id is None:
         raise HTTPException(403, "sign in to use a workspace")
     return workspaces.Person(actor.teacher_id, actor.full_name or "", actor.email)
@@ -122,7 +99,7 @@ def _invite(record: InviteRecord) -> InviteResponse:
     )
 
 
-def _refusal(error: SchoolApplicationError) -> HTTPException:
+def refusal(error: SchoolApplicationError) -> HTTPException:
     return HTTPException(error.status_code, error.detail)
 
 
@@ -131,7 +108,7 @@ async def my_workspaces(
     actor: Actor = Depends(get_actor), store: SqlAlchemyWorkspaceStore = Depends(_store)
 ) -> list[WorkspaceSummary]:
     """The workspaces the caller belongs to, with their role in each."""
-    found = await store.workspaces_of(_person(actor).user_id)
+    found = await store.workspaces_of(person_of(actor).user_id)
     return [WorkspaceSummary(id=w.school_id, name=w.name, role=w.role.value) for w in found]
 
 
@@ -142,9 +119,9 @@ async def workspace(
     store: SqlAlchemyWorkspaceStore = Depends(_store),
 ) -> WorkspaceResponse:
     try:
-        view = await workspaces.view_workspace(store, workspace_id, _person(actor))
+        view = await workspaces.view_workspace(store, workspace_id, person_of(actor))
     except SchoolApplicationError as error:
-        raise _refusal(error) from error
+        raise refusal(error) from error
     return WorkspaceResponse(
         id=workspace_id,
         name=view.name,
@@ -180,12 +157,12 @@ async def invite(
             store,
             CloudflareInviteMailer(),
             school_id=workspace_id,
-            caller=_person(actor),
+            caller=person_of(actor),
             email=payload.email,
             link_base=link_base,
         )
     except SchoolApplicationError as error:
-        raise _refusal(error) from error
+        raise refusal(error) from error
     return InviteSentResponse(invite=_invite(sent.invite), link=sent.link)
 
 
@@ -198,10 +175,10 @@ async def revoke_invite(
 ) -> None:
     try:
         await workspaces.revoke(
-            store, school_id=workspace_id, caller=_person(actor), invite_id=invite_id
+            store, school_id=workspace_id, caller=person_of(actor), invite_id=invite_id
         )
     except SchoolApplicationError as error:
-        raise _refusal(error) from error
+        raise refusal(error) from error
 
 
 @router.delete("/workspaces/{workspace_id}/members/{user_id}", status_code=204)
@@ -213,10 +190,10 @@ async def remove_member(
 ) -> None:
     try:
         await workspaces.remove(
-            store, school_id=workspace_id, caller=_person(actor), user_id=user_id
+            store, school_id=workspace_id, caller=person_of(actor), user_id=user_id
         )
     except SchoolApplicationError as error:
-        raise _refusal(error) from error
+        raise refusal(error) from error
 
 
 @router.get("/invites/{token}", response_model=InvitePreviewResponse)
@@ -226,11 +203,11 @@ async def invite_preview(
     store: SqlAlchemyWorkspaceStore = Depends(_store),
 ) -> InvitePreviewResponse:
     """What an invitation is for, shown to the signed-in person before they accept it."""
-    _person(actor)
+    person_of(actor)
     try:
         found = await workspaces.preview(store, token)
     except SchoolApplicationError as error:
-        raise _refusal(error) from error
+        raise refusal(error) from error
     return InvitePreviewResponse(
         workspace=found.workspace_name,
         invited_by=found.invited_by_name,
@@ -246,41 +223,7 @@ async def accept_invite(
     store: SqlAlchemyWorkspaceStore = Depends(_store),
 ) -> InviteAcceptedResponse:
     try:
-        joined = await workspaces.accept(store, token=token, caller=_person(actor))
+        joined = await workspaces.accept(store, token=token, caller=person_of(actor))
     except SchoolApplicationError as error:
-        raise _refusal(error) from error
+        raise refusal(error) from error
     return InviteAcceptedResponse(workspace_id=joined)
-
-
-@router.get("/curricula", response_model=list[CurriculumResponse])
-async def curricula(
-    actor: Actor = Depends(get_actor), store: SqlAlchemyClassSetup = Depends(_class_setup)
-) -> list[CurriculumResponse]:
-    """The curricula a class can be set up from, each with the terms it covers."""
-    _person(actor)
-    return [
-        CurriculumResponse(course_id=c.course_id, name=c.name, terms=list(c.terms))
-        for c in await store.curricula()
-    ]
-
-
-@router.post("/workspaces/{workspace_id}/classes", response_model=ClassSetupResponse)
-async def add_class(
-    workspace_id: uuid.UUID,
-    payload: ClassSetupRequest,
-    actor: Actor = Depends(get_actor),
-    store: SqlAlchemyClassSetup = Depends(_class_setup),
-) -> ClassSetupResponse:
-    """Set up a class from a curriculum in the caller's workspace, opened on the current term."""
-    try:
-        opened = await class_setup.add_class(
-            store,
-            school_id=workspace_id,
-            caller=_person(actor),
-            course_id=payload.course_id,
-            name=payload.name,
-            current_term=payload.term,
-        )
-    except SchoolApplicationError as error:
-        raise _refusal(error) from error
-    return ClassSetupResponse(teaching_workspace_id=opened)

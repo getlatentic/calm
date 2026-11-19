@@ -59,8 +59,8 @@ from app.domains.learners.models import LearnerProfile
 from app.domains.school.models.structure import Class, Course
 from app.domains.school.models.subject_offerings import TermClassSubject
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork, TeacherWorkspace
+from app.shared.teaching_access import still_teaches
 from app.shared.time import utc_now
-from app.shared.workspace_membership import still_a_member
 
 
 class ExperimentRepository:
@@ -411,7 +411,7 @@ class ExperimentRepository:
             select(TeacherWorkspace.id).where(
                 TeacherWorkspace.id == workspace_id,
                 TeacherWorkspace.teacher_id == teacher_id,
-                still_a_member(),
+                still_teaches(),
             )
         )
         return result.scalar_one_or_none() is not None

@@ -137,28 +137,26 @@ class SqlAlchemyWorkspaceStore:
         self, school_id: uuid.UUID, user_id: uuid.UUID, role: WorkspaceRole
     ) -> None:
         await ensure_member(self._db, school_id=school_id, user_id=user_id, role=role)
-        offerings = await self._db.scalars(
-            select(TermClassSubject.id)
-            .join(Class, Class.id == TermClassSubject.class_id)
-            .where(Class.school_id == school_id)
-        )
-        held = set(
-            await self._db.scalars(
-                select(TeacherWorkspace.term_class_subject_id).where(
-                    TeacherWorkspace.teacher_id == user_id
-                )
-            )
-        )
-        for offering in offerings:
-            if offering not in held:
-                self._db.add(TeacherWorkspace(teacher_id=user_id, term_class_subject_id=offering))
-        await self._db.flush()
 
     async def remove_member(self, school_id: uuid.UUID, user_id: uuid.UUID) -> None:
+        """Remove the member and unassign their subjects, so a return starts with none."""
         await self._db.execute(
             delete(SchoolMember).where(
                 SchoolMember.school_id == school_id, SchoolMember.user_id == user_id
             )
+        )
+        offerings = (
+            select(TermClassSubject.id)
+            .join(Class, Class.id == TermClassSubject.class_id)
+            .where(Class.school_id == school_id)
+        )
+        await self._db.execute(
+            update(TeacherWorkspace)
+            .where(
+                TeacherWorkspace.teacher_id == user_id,
+                TeacherWorkspace.term_class_subject_id.in_(offerings),
+            )
+            .values(assigned=False)
         )
 
     async def commit(self) -> None:
