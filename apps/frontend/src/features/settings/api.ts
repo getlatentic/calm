@@ -27,21 +27,3 @@ const put = (path: string, enabled: boolean): Promise<Preferences> =>
 
 export const switchMaterial = (type: string, enabled: boolean) =>
   put(`materials/${encodeURIComponent(type)}`, enabled);
-
-/** A plugin on hand to add. */
-export type LibraryPlugin = {
-  folder: string;
-  description: string;
-  version: string;
-  /** The materials it adds, by label. */
-  adds: string[];
-  installed: boolean;
-};
-
-export const getLibrary = (): Promise<LibraryPlugin[]> =>
-  apiFetch<LibraryPlugin[]>("/content/plugins/library");
-
-export const addFromLibrary = (folder: string): Promise<unknown> =>
-  apiFetch<unknown>(`/content/plugins/library/${encodeURIComponent(folder)}`, {
-    method: "POST",
-  });

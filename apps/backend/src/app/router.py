@@ -15,6 +15,7 @@ from app.domains.content.api import plugin_routes as content_plugins
 from app.domains.content.api import preference_routes as content_preferences
 from app.domains.content.api import routes as content
 from app.domains.content.api import skill_routes as content_skills
+from app.domains.content.api import workspace_plugin_routes as workspace_plugins
 from app.domains.content_engine.api import routes as plan_imports
 from app.domains.curriculum.api import routes as curriculum
 from app.domains.evaluation.api import routes as evaluation
@@ -52,6 +53,7 @@ _DOMAIN_ROUTERS: tuple[APIRouter, ...] = (
     # Before content: its /content/{content_id} would otherwise take /content/skills and /plugins.
     content_skills.router,
     content_plugins.router,
+    workspace_plugins.router,
     content_preferences.router,
     content_chats.router,
     content_files.router,

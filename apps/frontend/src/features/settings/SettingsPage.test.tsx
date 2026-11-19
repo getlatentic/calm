@@ -6,23 +6,6 @@ import { SettingsPage } from "./SettingsPage";
 
 const state = vi.hoisted(() => ({
   switchMaterial: vi.fn(),
-  addPlugin: vi.fn(),
-  library: [
-    {
-      folder: "flashcards",
-      description: "Flashcards on each objective.",
-      version: "1.0.0",
-      adds: ["Flashcards"],
-      installed: false,
-    },
-    {
-      folder: "homework",
-      description: "Homework.",
-      version: "1.0.0",
-      adds: ["Homework"],
-      installed: true,
-    },
-  ],
   preferences: {
     materials: [
       {
@@ -58,10 +41,6 @@ vi.mock("./usePreferences", () => ({
     isLoading: false,
     isError: false,
     isSaving: false,
-    library: state.library,
-    adding: null,
-    addFailed: false,
-    addPlugin: state.addPlugin,
     switchMaterial: state.switchMaterial,
   }),
 }));
@@ -69,7 +48,6 @@ vi.mock("./usePreferences", () => ({
 afterEach(() => {
   cleanup();
   state.switchMaterial.mockClear();
-  state.addPlugin.mockClear();
 });
 
 it("shows the built-in materials without a switch, and the others with one", () => {
@@ -97,15 +75,4 @@ it("turns a material on", () => {
     type: "slide-deck",
     enabled: true,
   });
-});
-
-it("offers the plugins on hand that are not added, and adds one", () => {
-  render(<SettingsPage />);
-
-  expect(screen.getByText("Flashcards on each objective.")).toBeTruthy();
-  expect(screen.queryByText("Homework.")).toBeNull();
-
-  fireEvent.click(screen.getByRole("button", { name: "Add Flashcards" }));
-
-  expect(state.addPlugin).toHaveBeenCalledWith("flashcards");
 });
