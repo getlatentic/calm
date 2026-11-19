@@ -106,6 +106,27 @@ async def test_a_verified_email_that_already_has_an_account_signs_in_to_it(
 
 
 @pytest.mark.asyncio
+async def test_staff_an_admin_added_by_email_sign_in_with_google_in_their_role(
+    db: AsyncSession, grants: list
+) -> None:
+    researcher = User(
+        auth_id="email|ada@example.org",
+        email="ada@example.org",
+        full_name="Ada",
+        role="research_manager",
+    )
+    db.add(researcher)
+    await db.commit()
+
+    signed_in = await _sign_in(db)
+
+    assert not signed_in.created and signed_in.user_id == researcher.id
+    assert (await actor_for_session(db, signed_in.session_token)).role == "research_manager"
+    assert grants == [], "no teacher role and no personal workspace for staff"
+    assert list(await db.scalars(select(School))) == []
+
+
+@pytest.mark.asyncio
 async def test_a_session_ends_when_signed_out_or_expired(db: AsyncSession) -> None:
     out = await _sign_in(db)
     old = await _sign_in(db)

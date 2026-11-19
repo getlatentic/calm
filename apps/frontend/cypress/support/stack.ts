@@ -20,7 +20,7 @@ export const students = (): Code[] =>
 
 /** Signs a page in as `code` before it loads. */
 export const as = (code: Code) => ({
-  onBeforeLoad: (win: Window) => win.localStorage.setItem("teacher_code", code),
+  onBeforeLoad: (win: Window) => win.localStorage.setItem("access_code", code),
 });
 
 export const get = <T extends object = object>(path: string, code: Code): Cypress.Chainable<T> =>

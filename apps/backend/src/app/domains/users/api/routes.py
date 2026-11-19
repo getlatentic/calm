@@ -113,9 +113,9 @@ class UserSummaryResponse(BaseModel):
 
 
 class UserCreateRequest(StrictRequest):
-    """Onboard a user. ``code`` becomes the login (auth_id = code|<code>)."""
+    """Onboard a user. Without ``code`` they sign in with the Google account of ``email``."""
 
-    code: str = Field(..., min_length=1, max_length=64)
+    code: str | None = Field(default=None, min_length=1, max_length=64)
     # Plain string by design — matches the User model and avoids the
     # email-validator dependency. UI should validate shape client-side.
     email: str = Field(..., min_length=3, max_length=255)
