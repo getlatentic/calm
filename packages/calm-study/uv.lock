@@ -547,6 +547,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "calm-materials", editable = "../calm-materials" },
     { name = "import-linter", specifier = ">=2.0" },
     { name = "lxml-stubs", specifier = ">=0.5.1" },
     { name = "mypy", specifier = ">=1.18" },

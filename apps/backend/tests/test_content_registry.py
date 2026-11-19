@@ -256,9 +256,9 @@ async def test_the_served_prompt_from_the_stored_specification_is_the_committed_
 
 
 def test_every_seeded_type_fits_its_seeded_spec() -> None:
-    from app.domains.content.seed import seed_types
+    from calm.plugins.content_types import built_in_types
 
     specifications = seed_specifications()
-    for definition in seed_types():
+    for definition in built_in_types():
         definition.check(specifications.specification(definition.kind))
-    assert {t.kind for t in seed_types()} == set(specifications.kinds())
+    assert {t.kind for t in built_in_types()} == set(specifications.kinds())

@@ -213,7 +213,29 @@ def test_a_command_calls_a_recorded_model_through_its_own_endpoint(
 
     assert lm.model == "openai/deepseek-v4-flash"
     assert lm.kwargs["api_base"] == "https://api.deepseek.com/v1"
-    assert lm.kwargs["additional_drop_params"] == ["response_format"]
+    assert lm.model_type == "responses"
+
+
+def test_a_command_runs_with_the_adapter_its_model_pairs_and_leaves_none_behind() -> None:
+    import argparse
+
+    import dspy
+
+    from calm_dspy.cli.models import with_model_transport
+
+    seen: list[object] = []
+
+    def run(args: argparse.Namespace) -> int:
+        seen.append(dspy.settings.adapter)
+        return 0
+
+    before = dspy.settings.adapter
+    with_model_transport(run)(argparse.Namespace(model="deepseek-v4-flash"))
+    with_model_transport(run)(argparse.Namespace(model="openai/gpt-4o-mini"))
+
+    assert isinstance(seen[0], dspy.JSONAdapter)
+    assert seen[1] is before
+    assert dspy.settings.adapter is before
 
 
 def test_a_command_calls_any_other_model_as_litellm_does() -> None:

@@ -12,6 +12,9 @@ dependencies = [
 [project.scripts]
 calm-materials = "calm_materials.cli:main"
 
+[project.entry-points."calm.materials"]
+shipped = "calm_materials.installed:materials"
+
 [dependency-groups]
 dev = [
     "pytest>=8.4",

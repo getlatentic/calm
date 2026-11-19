@@ -36,6 +36,14 @@ def test_a_forced_tool_call_goes_with_thinking_disabled(sent: list[dict[str, Any
     assert "extra_body" not in sent[2]
 
 
+def test_on_responses_a_forced_call_turns_reasoning_off(sent: list[dict[str, Any]]) -> None:
+    lm = ThinkingOffWhenForcedLM(model="openai/deepseek-v4-flash", model_type="responses")
+
+    lm.forward(messages=[], tool_choice=FORCED)
+
+    assert sent[0]["extra_body"] == {"reasoning": {"effort": "none"}}
+
+
 def test_deepseek_flash_is_built_with_it(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DEEPSEEK_API_KEY", "test-key-not-a-real-one")
     monkeypatch.setenv("BEDROCK_MANTLE_API_KEY", "test-key-not-a-real-one")
