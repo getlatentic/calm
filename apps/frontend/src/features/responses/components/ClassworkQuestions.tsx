@@ -1,8 +1,10 @@
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
+import { OptionSelect } from "@/shared/components/ui/option-select";
+import { Textarea } from "@/shared/components/ui/textarea";
+
 import type { OnBehalfObjective } from "../api/onBehalf";
 import type { WorkedQuestion } from "../lib/markedWork";
-
-const fieldClass =
-  "w-full border border-(--line-2) bg-(--surface) px-2 py-1.5 text-sm text-(--ink) outline-none focus:border-(--accent)";
 
 const newQuestion = (objectives: OnBehalfObjective[]): WorkedQuestion => ({
   id: crypto.randomUUID(),
@@ -45,8 +47,7 @@ export function ClassworkQuestions({
           <legend className="text-sm font-semibold text-(--ink-2)">
             Question {index + 1}
           </legend>
-          <textarea
-            className={fieldClass}
+          <Textarea
             rows={2}
             aria-label={`Question ${index + 1}`}
             placeholder="The question, as the students saw it"
@@ -55,8 +56,7 @@ export function ClassworkQuestions({
               change(found.id, { question: event.target.value })
             }
           />
-          <input
-            className={fieldClass}
+          <Input
             aria-label={`Model answer ${index + 1}`}
             placeholder="The model answer"
             value={found.model_answer}
@@ -65,42 +65,37 @@ export function ClassworkQuestions({
             }
           />
           <div className="flex items-center justify-between gap-3">
-            <select
-              className={fieldClass}
+            <OptionSelect
               aria-label={`Objective ${index + 1}`}
-              value={found.lesson_objective_id}
-              onChange={(event) =>
-                change(found.id, { lesson_objective_id: event.target.value })
+              options={objectives.map((objective) => ({
+                value: objective.lesson_objective_id,
+                label: objective.objective_text || objective.lesson_objective_id,
+              }))}
+              value={found.lesson_objective_id || null}
+              onValueChange={(value) =>
+                change(found.id, { lesson_objective_id: value })
               }
-            >
-              {objectives.map((objective) => (
-                <option
-                  key={objective.lesson_objective_id}
-                  value={objective.lesson_objective_id}
-                >
-                  {objective.objective_text || objective.lesson_objective_id}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              className="text-xs text-(--danger-ink) underline"
+            />
+            <Button
+              variant="link"
+              size="sm"
+              className="h-auto px-0 text-(--danger-ink) underline"
               onClick={() =>
                 onChange(questions.filter((other) => other.id !== found.id))
               }
             >
               Remove
-            </button>
+            </Button>
           </div>
         </fieldset>
       ))}
-      <button
-        type="button"
-        className="text-sm font-semibold text-(--accent-deep) hover:underline"
+      <Button
+        variant="link"
+        className="h-auto px-0 font-semibold text-(--accent-deep)"
         onClick={() => onChange([...questions, newQuestion(objectives)])}
       >
         + Add a question
-      </button>
+      </Button>
     </section>
   );
 }

@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 
-import { Badge } from "@/shared/components/ui/Badge";
+import { Badge } from "@/shared/components/ui/badge";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 
 import { ContentStatus, audienceLine } from "../status";
 import { ContentTypeInfo } from "@/features/content/types";
@@ -8,9 +9,9 @@ import { ContentTypeInfo } from "@/features/content/types";
 function Details({ info }: { info: ContentTypeInfo }) {
   const { spec } = info;
   return (
-    <details className="text-xs text-(--ink-2)">
-      <summary className="cursor-pointer text-(--accent-deep)">Details</summary>
-      <div className="mt-2 space-y-2">
+    <Collapsible className="text-xs text-(--ink-2)">
+      <CollapsibleTrigger className="cursor-pointer text-left text-(--accent-deep)">Details</CollapsibleTrigger>
+      <CollapsibleContent className="mt-2 space-y-2">
         <p>{spec.material}</p>
         <p className="text-(--muted)">For {audienceLine(spec.audience)}</p>
         <p className="font-semibold">Structure</p>
@@ -34,8 +35,8 @@ function Details({ info }: { info: ContentTypeInfo }) {
           <p>Never adapted to a learner.</p>
         )}
         <p className="text-(--muted)">Spec revision {spec.revision}</p>
-      </div>
-    </details>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 

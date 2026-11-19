@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/Button";
-import { Card } from "@/shared/components/ui/Card";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
 
 import {
   ExperimentExecution,
@@ -100,7 +100,7 @@ export function ExperimentGenerationPanel({
     // (personalisation) is researcher-triggered here.
     const teacherOwned = hypothesis === "H1";
     return (
-      <Card padding="lg" className="space-y-3">
+      <Card size="lg" className="space-y-3">
         <Header
           hypothesis={hypothesis}
           state={teacherOwned ? "Awaiting the teacher" : "Not generated yet"}
@@ -122,7 +122,7 @@ export function ExperimentGenerationPanel({
   }
 
   return (
-    <Card padding="lg" className="space-y-3">
+    <Card size="lg" className="space-y-3">
       <Header
         hypothesis={hypothesis}
         state={
@@ -224,28 +224,35 @@ export function ExperimentGenerationPanel({
               confirmRerun ? (
                 <span className="inline-flex items-center gap-2 text-xs text-(--muted)">
                   Replace the current generation?
-                  <button
-                    type="button"
-                    className="font-semibold text-(--danger-ink) hover:underline"
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="h-auto px-0 text-xs font-semibold text-(--danger-ink)"
                     onClick={() => {
                       setConfirmRerun(false);
                       onGenerate();
                     }}
                   >
                     Re-generate
-                  </button>
-                  <button type="button" className="hover:underline" onClick={() => setConfirmRerun(false)}>
+                  </Button>
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="h-auto px-0 text-xs font-normal text-inherit"
+                    onClick={() => setConfirmRerun(false)}
+                  >
                     Cancel
-                  </button>
+                  </Button>
                 </span>
               ) : (
-                <button
-                  type="button"
-                  className="text-xs text-(--muted) underline hover:text-(--ink)"
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="h-auto px-0 text-xs font-normal text-(--muted) underline hover:text-(--ink)"
                   onClick={() => setConfirmRerun(true)}
                 >
                   Re-generate (replaces current)
-                </button>
+                </Button>
               )
             ) : null}
           </div>

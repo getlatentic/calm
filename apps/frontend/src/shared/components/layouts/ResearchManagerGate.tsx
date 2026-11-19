@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { Navigate } from "react-router";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/Card";
+import { Button } from "@/shared/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 import { Link } from "@/shared/router";
 
@@ -66,24 +68,26 @@ export function ResearchManagerGate({ children }: { children: ReactNode }) {
               : "We couldn't check your sign-in just now. Try again, or sign in again."}
           </p>
           <div className="flex items-center gap-4">
-            <button
-              type="button"
+            <Button
+              variant="link"
               onClick={() => {
                 void refetch();
               }}
               disabled={isFetching}
-              className="font-semibold text-(--accent-deep) underline hover:no-underline disabled:opacity-60"
+              className="h-auto p-0 font-semibold text-(--accent-deep) underline hover:no-underline"
             >
               {isFetching ? "Trying…" : "Try again"}
-            </button>
+            </Button>
             <Link href="/sign-in" className="text-(--ink-2) underline">
               Sign in
             </Link>
           </div>
-          <details className="text-[11px] text-(--muted)">
-            <summary className="cursor-pointer">Technical details</summary>
-            <p className="mt-1 break-words font-mono text-(--ink-2)">{describe.message}</p>
-          </details>
+          <Collapsible className="text-[11px] text-(--muted)">
+            <CollapsibleTrigger className="cursor-pointer text-left">Technical details</CollapsibleTrigger>
+            <CollapsibleContent render={<p />} className="mt-1 break-words font-mono text-(--ink-2)">
+              {describe.message}
+            </CollapsibleContent>
+          </Collapsible>
         </CardContent>
       </Card>
     </div>

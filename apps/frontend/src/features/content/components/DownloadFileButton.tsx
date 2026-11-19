@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 import { saveBlob } from "@/shared/lib/saveBlob";
 
 import { downloadContentFile } from "../api/content";

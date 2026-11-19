@@ -1,7 +1,7 @@
 import { Link } from "@/shared/router";
 import { useSearchParams } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 
 import { ExitAssessmentLessonPicker } from "@/features/student/components/ExitAssessmentLessonPicker";
 import { ExitAssessmentObjectiveCard } from "@/features/student/components/ExitAssessmentObjectiveCard";
@@ -29,7 +29,7 @@ export default function StudentExitAssessmentPage() {
         <h1 className="text-2xl font-semibold text-(--ink)">Exit assessment</h1>
         <p className="text-(--muted)">Please sign in to continue.</p>
         <Link href="/research/student">
-          <Button variant="primary">Go to sign in</Button>
+          <Button>Go to sign in</Button>
         </Link>
       </main>
     );
@@ -106,7 +106,7 @@ export default function StudentExitAssessmentPage() {
                 itemOffsets={itemOffsets}
                 form={form}
               />
-              <Button variant="primary" onClick={() => submit()} disabled={isSubmitting}>
+              <Button onClick={() => submit()} disabled={isSubmitting}>
                 {isSubmitting ? "Submitting…" : "Submit my answers"}
               </Button>
             </>
@@ -133,7 +133,6 @@ export default function StudentExitAssessmentPage() {
               ))}
               <ExitAssessmentSessionCard form={form} />
               <Button
-                variant="primary"
                 onClick={() => submitSurvey()}
                 disabled={isSubmittingSurvey || !surveyComplete}
               >

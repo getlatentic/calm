@@ -1,14 +1,19 @@
 import { useState } from "react";
 
-import { Badge } from "@/shared/components/ui/Badge";
-import { Button } from "@/shared/components/ui/Button";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/shared/components/ui/collapsible";
+import { Input } from "@/shared/components/ui/input";
+import { Textarea } from "@/shared/components/ui/textarea";
 
 import type { EditableSessionPlan } from "../api/manualEdit";
 import { changeCount, editedStepIds } from "../lib/planEdits";
+import { StringListField } from "./StringListField";
 
-const boxClass =
-  "border border-(--line-2) bg-(--surface) px-3 py-2 text-sm text-(--ink) outline-none focus:border-(--accent)";
-const fieldClass = `w-full ${boxClass}`;
 const sectionClass = "space-y-3 border-t border-(--line) pt-5";
 const labelClass =
   "text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)";
@@ -108,11 +113,10 @@ export function LessonPlanManualEditor({
           <p className="text-xs italic text-(--muted)">No objectives.</p>
         ) : (
           objectives.map((objective, index) => (
-            <textarea
+            <Textarea
               key={objective.lesson_objective_id}
               rows={2}
               aria-label={`Objective ${index + 1}`}
-              className={fieldClass}
               value={objective.objective_text}
               onChange={(event) => setObjectiveText(index, event.target.value)}
             />
@@ -138,17 +142,20 @@ export function LessonPlanManualEditor({
         </div>
       </section>
 
-      <StringListEditor
+      <StringListField
+        className={sectionClass}
         label="Entry behaviour"
         items={draft.entry_behaviour ?? []}
         onChange={(items) => patch({ entry_behaviour: items })}
       />
-      <StringListEditor
+      <StringListField
+        className={sectionClass}
         label="Instructional materials"
         items={draft.instructional_materials ?? []}
         onChange={(items) => patch({ instructional_materials: items })}
       />
-      <StringListEditor
+      <StringListField
+        className={sectionClass}
         label="References"
         items={draft.references ?? []}
         onChange={(items) => patch({ references: items })}
@@ -162,13 +169,13 @@ export function LessonPlanManualEditor({
             ? "No changes"
             : `${changes} ${changes === 1 ? "change" : "changes"}`}
         </p>
-        <button
-          type="button"
+        <Button
+          variant="link"
           onClick={onCancel}
-          className="text-sm text-(--ink-2) underline-offset-2 hover:text-(--ink) hover:underline"
+          className="h-auto px-0 font-normal text-(--ink-2) underline-offset-2 hover:text-(--ink)"
         >
           Cancel
-        </button>
+        </Button>
         <Button
           isLoading={isSaving}
           disabled={changes === 0}
@@ -205,11 +212,10 @@ function StepEditor({
       <div className="flex flex-col gap-2">
         <p className={labelClass}>{title}</p>
         {mine.map(({ activity, index }) => (
-          <textarea
+          <Textarea
             key={index}
             rows={2}
             aria-label={`${title}, ${index + 1}`}
-            className={fieldClass}
             value={activity.what}
             onChange={(event) => onActivity(index, event.target.value)}
           />
@@ -221,17 +227,17 @@ function StepEditor({
     <div className="space-y-3 border border-(--line-2) p-3">
       <div className="flex items-center gap-2">
         <span className="text-xs text-(--faint)">{number}</span>
-        <input
-          className={`min-w-0 flex-1 ${boxClass}`}
+        <Input
+          className="min-w-0 flex-1"
           aria-label={`Step ${number} title`}
           value={step.title}
           onChange={(event) => onChange({ title: event.target.value })}
           placeholder="Step title"
         />
-        <input
+        <Input
           type="number"
           min={1}
-          className={`w-20 shrink-0 ${boxClass}`}
+          className="w-20 shrink-0"
           aria-label={`Step ${number} minutes`}
           value={step.estimated_minutes ?? ""}
           onChange={(event) =>
@@ -250,83 +256,20 @@ function StepEditor({
           {column("student", "Students do")}
         </div>
       ) : null}
-      <details>
-        <summary className="cursor-pointer text-xs text-(--ink-2)">
+      <Collapsible>
+        <CollapsibleTrigger className="cursor-pointer text-left text-xs text-(--ink-2)">
           Lesson content for this step
-        </summary>
-        <textarea
-          rows={3}
-          aria-label={`Step ${number} content`}
-          className={`${fieldClass} mt-2`}
-          value={step.content ?? ""}
-          onChange={(event) => onChange({ content: event.target.value })}
-        />
-      </details>
-    </div>
-  );
-}
-
-/** Edit a list of free-text strings: per-row edit + remove, plus an add field. */
-function StringListEditor({
-  label,
-  items,
-  onChange,
-}: {
-  label: string;
-  items: string[];
-  onChange: (items: string[]) => void;
-}) {
-  const [draftNew, setDraftNew] = useState("");
-  return (
-    <section className={sectionClass}>
-      <p className={labelClass}>{label}</p>
-      {items.map((item, index) => (
-        <div key={index} className="flex items-center gap-2">
-          <input
-            className={fieldClass}
-            value={item}
-            onChange={(event) =>
-              onChange(
-                items.map((value, i) =>
-                  i === index ? event.target.value : value,
-                ),
-              )
-            }
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <Textarea
+            rows={3}
+            aria-label={`Step ${number} content`}
+            className="mt-2"
+            value={step.content ?? ""}
+            onChange={(event) => onChange({ content: event.target.value })}
           />
-          <button
-            type="button"
-            onClick={() => onChange(items.filter((_, i) => i !== index))}
-            className="shrink-0 text-xs text-(--muted) hover:text-(--danger)"
-          >
-            remove
-          </button>
-        </div>
-      ))}
-      <div className="flex items-center gap-2">
-        <input
-          className={fieldClass}
-          value={draftNew}
-          placeholder={`Add ${label.toLowerCase()}…`}
-          onChange={(event) => setDraftNew(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && draftNew.trim()) {
-              onChange([...items, draftNew.trim()]);
-              setDraftNew("");
-            }
-          }}
-        />
-        <button
-          type="button"
-          onClick={() => {
-            if (!draftNew.trim()) return;
-            onChange([...items, draftNew.trim()]);
-            setDraftNew("");
-          }}
-          className="shrink-0 text-xs font-semibold text-(--accent-deep) hover:underline"
-        >
-          add
-        </button>
-      </div>
-    </section>
+        </CollapsibleContent>
+      </Collapsible>
+    </div>
   );
 }

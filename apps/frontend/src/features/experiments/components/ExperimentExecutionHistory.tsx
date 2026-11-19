@@ -1,6 +1,8 @@
 import { Link } from "@/shared/router";
 
-import { Card } from "@/shared/components/ui/Card";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 
 import { ExperimentExecution, executionStatusTone } from "../lib/experiments";
 import {
@@ -30,7 +32,7 @@ export function ExperimentExecutionHistory({
   backHref,
 }: ExperimentExecutionHistoryProps) {
   return (
-    <Card padding="lg">
+    <Card size="lg">
       <div className="mb-4 flex items-center justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
@@ -68,10 +70,10 @@ export function ExperimentExecutionHistory({
                 {/* Clickable header selects this execution. Kept as its own
                     button so the error disclosure below (interactive) isn't
                     nested inside another interactive element. */}
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
                   onClick={() => onSelect(execution.execution_id)}
-                  className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 text-left"
+                  className="h-auto w-full flex-wrap justify-between gap-3 whitespace-normal rounded-2xl px-4 py-3 text-left font-normal"
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-[color:var(--ink)]">
@@ -89,7 +91,7 @@ export function ExperimentExecutionHistory({
                   >
                     {execution.status}
                   </span>
-                </button>
+                </Button>
                 <div className="px-4 pb-3 text-xs text-[color:var(--muted)]">
                   <div className="flex flex-wrap items-center gap-3">
                     <span>Focal cases: {execution.focal_cases?.length ?? 0}</span>
@@ -98,14 +100,16 @@ export function ExperimentExecutionHistory({
                     <div className="mt-2 space-y-1">
                       <p className="text-[color:var(--danger-ink)]">{errorMessage}</p>
                       {execution.error_message ? (
-                        <details>
-                          <summary className="cursor-pointer text-[color:var(--muted)]">
+                        <Collapsible>
+                          <CollapsibleTrigger className="cursor-pointer text-left text-[color:var(--muted)]">
                             Technical details
-                          </summary>
-                          <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-none border border-[color:var(--line)] bg-(--sunken) p-2 font-mono text-[11px] text-[color:var(--ink-2)]">
-                            {execution.error_message}
-                          </pre>
-                        </details>
+                          </CollapsibleTrigger>
+                          <CollapsibleContent>
+                            <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-none border border-[color:var(--line)] bg-(--sunken) p-2 font-mono text-[11px] text-[color:var(--ink-2)]">
+                              {execution.error_message}
+                            </pre>
+                          </CollapsibleContent>
+                        </Collapsible>
                       ) : null}
                     </div>
                   ) : null}

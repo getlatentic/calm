@@ -1,7 +1,7 @@
 import { Link } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/Button";
-import { Card } from "@/shared/components/ui/Card";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
 
 import { useGenerateContent } from "@/features/content/hooks/useContent";
 
@@ -24,7 +24,7 @@ export function ExperimentLessonNoteGate({ experiment }: { experiment: Experimen
 
   if (!noteId) {
     return (
-      <Card padding="lg" className="space-y-3 border border-(--warning-ink)/30 bg-(--warning-tint)/30">
+      <Card size="lg" className="space-y-3 border border-(--warning-ink)/30 bg-(--warning-tint)/30">
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--warning-ink)">
           Lesson note · ready to create
         </p>
@@ -43,7 +43,7 @@ export function ExperimentLessonNoteGate({ experiment }: { experiment: Experimen
   }
 
   return (
-    <Card padding="lg" className="space-y-3 border border-(--warning-ink)/30 bg-(--warning-tint)/30">
+    <Card size="lg" className="space-y-3 border border-(--warning-ink)/30 bg-(--warning-tint)/30">
       <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--warning-ink)">
         Lesson note · awaiting you
       </p>

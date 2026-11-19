@@ -1,4 +1,4 @@
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
 
 import type { JobState, OpsHealth } from "../api";
 import { readQueueHealth } from "../services/queueHealth";
@@ -28,7 +28,7 @@ export function JobQueueCard({
   isError: boolean;
 }) {
   return (
-    <Card padding="md" className="space-y-3">
+    <Card className="space-y-3">
       <h2 className="text-sm font-semibold uppercase tracking-wide text-(--muted)">Job queue</h2>
       {isLoading && <p className="text-sm text-(--muted)">Loading…</p>}
       {isError && <p className="text-sm text-(--danger-ink)">Failed to reach the ops API.</p>}

@@ -1,7 +1,8 @@
 import { Link, usePathname, useRouter, useSearchParams } from "@/shared/router";
 
-import { Choices } from "@/shared/components/ui/Choices";
-import { Card } from "@/shared/components/ui/Card";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
+import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import { Part1Review } from "@/features/study-review/Part1Review";
 import { usePackManifest } from "@/features/study-review/usePackManifest";
 
@@ -57,7 +58,7 @@ export function ConditionPackPreviewPage({
   if (!VALID_CODES.has(normalised)) {
     return (
       <main className="w-full py-4">
-        <Card padding="lg" className="space-y-2">
+        <Card size="lg" className="space-y-2">
           <h1 className="text-xl font-semibold text-(--ink)">Unknown condition</h1>
           <p className="text-sm text-(--muted)">
             <code>{conditionCode}</code> is not one of the H1 conditions (C0, C1, C2, C3).
@@ -70,7 +71,7 @@ export function ConditionPackPreviewPage({
   if (experimentQuery.isLoading) {
     return (
       <main className="w-full py-4">
-        <Card padding="lg">
+        <Card size="lg">
           <p className="text-sm text-(--muted)">Loading experiment…</p>
         </Card>
       </main>
@@ -80,7 +81,7 @@ export function ConditionPackPreviewPage({
   if (!experiment) {
     return (
       <main className="w-full py-4">
-        <Card padding="lg">
+        <Card size="lg">
           <p className="text-sm text-(--muted)">Experiment not found.</p>
         </Card>
       </main>
@@ -90,7 +91,7 @@ export function ConditionPackPreviewPage({
   if (!artefactId) {
     return (
       <main className="w-full py-4">
-        <Card padding="lg" className="space-y-2">
+        <Card size="lg" className="space-y-2">
           <h1 className="text-xl font-semibold text-(--ink)">
             {normalised.toUpperCase()} hasn&apos;t been generated yet
           </h1>
@@ -112,7 +113,7 @@ export function ConditionPackPreviewPage({
   if (manifestQuery.isLoading) {
     return (
       <main className="w-full py-4">
-        <Card padding="lg">
+        <Card size="lg">
           <p className="text-sm text-(--muted)">Loading {normalised.toUpperCase()} pack…</p>
         </Card>
       </main>
@@ -122,7 +123,7 @@ export function ConditionPackPreviewPage({
   if (manifestQuery.isError || !manifestQuery.data) {
     return (
       <main className="w-full py-4">
-        <Card padding="lg" className="space-y-2">
+        <Card size="lg" className="space-y-2">
           <h1 className="text-xl font-semibold text-(--ink)">
             Couldn&apos;t load {normalised.toUpperCase()} pack
           </h1>
@@ -141,33 +142,40 @@ export function ConditionPackPreviewPage({
             {code} · class revision note
           </h2>
           {draws.length > 1 ? (
-            <div className="flex items-center gap-2" role="group" aria-label="Draw">
+            <div className="flex items-center gap-2">
               <span className="text-sm text-(--muted)">Draw</span>
-              <Choices
-                options={draws.map((each) => ({
-                  value: String(each.attempt),
-                  label: String(each.attempt),
-                }))}
-                value={String(draw?.attempt)}
-                onChange={(attempt) => router.replace(`${pathname}?draw=${attempt}`)}
-              />
+              <ToggleGroup
+                aria-label="Draw"
+                size="sm"
+                spacing={1}
+                value={[String(draw?.attempt)]}
+                onValueChange={(next) => {
+                  if (next[0]) router.replace(`${pathname}?draw=${next[0]}`);
+                }}
+              >
+                {draws.map((each) => (
+                  <ToggleGroupItem key={each.attempt} value={String(each.attempt)}>
+                    {each.attempt}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
             </div>
           ) : null}
         </div>
-        <button
-          type="button"
+        <Button
+          variant="link"
           disabled={downloadPdf.isPending}
           onClick={() => downloadPdf.mutate(artefactId)}
-          className="text-sm text-(--muted) hover:text-(--ink) disabled:opacity-60"
+          className="h-auto px-0 font-normal text-(--muted) hover:text-(--ink) hover:no-underline"
         >
           {downloadPdf.isPending ? "Exporting…" : "PDF"}
-        </button>
+        </Button>
       </div>
 
       {experiment.plan_version_id ? (
         <Part1Review planVersionId={experiment.plan_version_id} noteId={artefactId} />
       ) : (
-        <Card padding="lg">
+        <Card size="lg">
           <JourneyPack manifest={manifestQuery.data} />
         </Card>
       )}

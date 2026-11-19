@@ -8,6 +8,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { pickOption } from "@/shared/testing/pickOption";
+
 import { PlanSourcePicker } from "./PlanSourcePicker";
 
 vi.mock("@/features/experiments/hooks/useExperiments", () => ({
@@ -93,16 +95,18 @@ it("gives the plan file as the source and names it", async () => {
   ).toBeTruthy();
 });
 
-it("gives the chosen lesson's approved plan version as the source", () => {
+it("gives the chosen lesson's approved plan version as the source", async () => {
   const onChange = vi.fn();
   render(<PlanSourcePicker onChange={onChange} />);
 
-  fireEvent.change(screen.getByLabelText("Class"), {
-    target: { value: "W-1" },
-  });
-  fireEvent.change(screen.getByLabelText("Lesson"), {
-    target: { value: "P-1" },
-  });
+  await pickOption(
+    screen.getByRole("combobox", { name: "Class" }),
+    /JSS1 · Mathematics/,
+  );
+  await pickOption(
+    screen.getByRole("combobox", { name: "Lesson" }),
+    "Week 9, period 3: Coefficients",
+  );
 
   expect(onChange).toHaveBeenLastCalledWith({
     kind: "version",

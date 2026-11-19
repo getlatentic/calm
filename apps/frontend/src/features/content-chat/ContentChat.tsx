@@ -1,12 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 import {
   COMMENT_EVENT,
   type ViewComment,
 } from "@/features/mcp-app/viewMessage";
-import { Drawer } from "@/shared/components/ui/Drawer";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/shared/components/ui/sheet";
+import { Textarea } from "@/shared/components/ui/textarea";
 
 import { listChats, type ChatHighlight } from "./chatApi";
 import { ChatPicker } from "./ChatPicker";
@@ -27,6 +28,8 @@ export function ContentConversation({
   onSent,
   onClearHighlight,
   onWorkingChange,
+  heldComment = null,
+  onHeldCommentTaken,
 }: {
   contentId: string;
   open: boolean;
@@ -36,6 +39,9 @@ export function ContentConversation({
   onClearHighlight?: () => void;
   /** Called when the agent starts or stops work on a message. */
   onWorkingChange?: (working: boolean) => void;
+  /** A comment sent from a view before this chat was on screen, to deliver once it is. */
+  heldComment?: ViewComment | null;
+  onHeldCommentTaken?: () => void;
 }) {
   const queryClient = useQueryClient();
   const chats = useContentChats(contentId, open);
@@ -111,6 +117,16 @@ export function ContentConversation({
     window.addEventListener(COMMENT_EVENT, onComment);
     return () => window.removeEventListener(COMMENT_EVENT, onComment);
   }, [contentId]);
+  const delivered = useRef<ViewComment | null>(null);
+  const takeHeldComment = useEffectEvent((comment: ViewComment) => {
+    onHeldCommentTaken?.();
+    void deliver(comment.text, comment.highlight).catch(() => undefined);
+  });
+  useEffect(() => {
+    if (!heldComment || delivered.current === heldComment) return;
+    delivered.current = heldComment;
+    takeHeldComment(heldComment);
+  }, [heldComment]);
 
   const busy = transcript.working || queued.length > 0;
   const working = transcript.working;
@@ -154,13 +170,15 @@ export function ContentConversation({
           </span>
           <span className="line-clamp-2 flex-1">{highlight.selected_text}</span>
           {onClearHighlight ? (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="icon-sm"
               aria-label="Stop pointing"
               onClick={onClearHighlight}
+              className="size-auto p-0 text-xs text-(--ink) hover:bg-transparent"
             >
               ✕
-            </button>
+            </Button>
           ) : null}
         </p>
       ) : null}
@@ -170,7 +188,7 @@ export function ContentConversation({
         </p>
       ) : null}
       <div className="sticky bottom-0 space-y-2 border-t border-(--line) bg-(--surface) pb-1 pt-3">
-        <textarea
+        <Textarea
           ref={box}
           value={text}
           rows={3}
@@ -184,7 +202,6 @@ export function ContentConversation({
           }}
           placeholder="Message the agent"
           aria-label="Message the agent"
-          className="w-full border border-(--line) bg-(--surface) p-2 text-sm outline-none focus:border-(--accent)"
         />
         <div className="flex items-center gap-2">
           <Button
@@ -196,8 +213,7 @@ export function ContentConversation({
           </Button>
           {busy && chatId !== null ? (
             <Button
-              size="sm"
-              variant="danger"
+              size="sm" variant="destructive"
               isLoading={stop.isPending}
               onClick={halt}
             >
@@ -225,35 +241,47 @@ export function ContentChat({
   onSent?: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  // The sheet's conversation is not mounted while it is closed, so a comment that opens it is
+  // held here and handed to the conversation once it is on screen.
+  const [held, setHeld] = useState<ViewComment | null>(null);
   useEffect(() => {
     const onComment = (event: Event) => {
       const comment = (event as CustomEvent<ViewComment>).detail;
       if (comment.contentId !== contentId) return;
       comment.taken = true;
+      if (!open) setHeld(comment);
       setOpen(true);
     };
     window.addEventListener(COMMENT_EVENT, onComment);
     return () => window.removeEventListener(COMMENT_EVENT, onComment);
-  }, [contentId]);
+  }, [contentId, open]);
   return (
     <>
       <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
         Chat with the agent
       </Button>
-      <Drawer
-        open={open}
-        onClose={() => setOpen(false)}
-        title="Chat"
-        side="right"
-        width="w-[560px] max-w-[94vw]"
-      >
-        <ContentConversation
-          contentId={contentId}
-          open={open}
-          highlight={highlight}
-          onSent={onSent}
-        />
-      </Drawer>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent
+          side="right"
+          className="gap-0 data-[side=right]:w-[560px] data-[side=right]:max-w-[94vw] data-[side=right]:sm:max-w-[94vw]"
+        >
+          <SheetHeader className="border-b border-(--line) px-5 py-4">
+            <SheetTitle className="text-xs font-semibold uppercase tracking-[0.16em] text-(--faint)">
+              Chat
+            </SheetTitle>
+          </SheetHeader>
+          <div className="flex-1 overflow-y-auto px-5 py-4">
+            <ContentConversation
+              contentId={contentId}
+              open={open}
+              highlight={highlight}
+              onSent={onSent}
+              heldComment={held}
+              onHeldCommentTaken={() => setHeld(null)}
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
     </>
   );
 }

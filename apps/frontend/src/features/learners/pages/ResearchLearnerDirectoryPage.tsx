@@ -1,11 +1,14 @@
 import { useSearchParams } from "@/shared/router";
 
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
+import { Input } from "@/shared/components/ui/input";
+import { OptionSelect } from "@/shared/components/ui/option-select";
 
 import { useResearchLearnerDirectory } from "../hooks/useResearchLearnerDirectory";
 
-const fieldClass =
-  "rounded-none border border-[color:var(--line)] bg-(--surface) px-4 py-2 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]";
+// A Select item cannot carry an empty value, so "no filter" uses this one.
+const ALL = "all";
+const fromAll = (value: string) => (value === ALL ? "" : value);
 
 /** Renders the researcher-facing study roster separate from the teacher roster UI. */
 export function ResearchLearnerDirectoryPage() {
@@ -48,7 +51,7 @@ export function ResearchLearnerDirectoryPage() {
       </header>
 
       {experimentContextQuery.data && (
-        <Card variant="glass" padding="lg" className="space-y-2">
+        <Card size="lg" className="space-y-2">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
             Opened from experiment
           </p>
@@ -61,7 +64,7 @@ export function ResearchLearnerDirectoryPage() {
         </Card>
       )}
 
-      <Card variant="glass" padding="lg" className="space-y-4">
+      <Card size="lg" className="space-y-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
             Filters
@@ -71,53 +74,45 @@ export function ResearchLearnerDirectoryPage() {
           </h2>
         </div>
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
-          <select
-            className={fieldClass}
-            value={schoolId}
-            onChange={(e) => setSchoolId(e.target.value)}
-          >
-            <option value="">All schools</option>
-            {(schoolsQuery.data ?? []).map((school) => (
-              <option key={school.id} value={school.id}>
-                {school.name} ({school.school_code})
-              </option>
-            ))}
-          </select>
-          <select
-            className={fieldClass}
-            value={selectedWorkspaceId}
-            onChange={(e) => setSelectedWorkspaceId(e.target.value)}
-          >
-            <option value="">All workspaces</option>
-            {workspaces.map((workspace) => (
-              <option
-                key={workspace.teacher_workspace_id}
-                value={workspace.teacher_workspace_id}
-              >
-                {workspace.workspace_name}
-              </option>
-            ))}
-          </select>
-          <select
-            className={fieldClass}
-            value={classId}
-            onChange={(e) => setClassId(e.target.value)}
-          >
-            <option value="">All classes</option>
-            {classes.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-          <input
-            className={fieldClass}
+          <OptionSelect
+            aria-label="School"
+            options={[
+              { value: ALL, label: "All schools" },
+              ...(schoolsQuery.data ?? []).map((school) => ({
+                value: school.id,
+                label: `${school.name} (${school.school_code})`,
+              })),
+            ]}
+            value={schoolId || ALL}
+            onValueChange={(value) => setSchoolId(fromAll(value))}
+          />
+          <OptionSelect
+            aria-label="Workspace"
+            options={[
+              { value: ALL, label: "All workspaces" },
+              ...workspaces.map((workspace) => ({
+                value: workspace.teacher_workspace_id,
+                label: workspace.workspace_name,
+              })),
+            ]}
+            value={selectedWorkspaceId || ALL}
+            onValueChange={(value) => setSelectedWorkspaceId(fromAll(value))}
+          />
+          <OptionSelect
+            aria-label="Class"
+            options={[
+              { value: ALL, label: "All classes" },
+              ...classes.map((item) => ({ value: item.id, label: item.name })),
+            ]}
+            value={classId || ALL}
+            onValueChange={(value) => setClassId(fromAll(value))}
+          />
+          <Input
             placeholder="Class"
             value={grade}
             onChange={(e) => setGrade(e.target.value)}
           />
-          <input
-            className={fieldClass}
+          <Input
             placeholder="Track"
             value={track}
             onChange={(e) => setTrack(e.target.value)}
@@ -125,7 +120,7 @@ export function ResearchLearnerDirectoryPage() {
         </div>
       </Card>
 
-      <Card padding="lg" className="space-y-4">
+      <Card size="lg" className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">

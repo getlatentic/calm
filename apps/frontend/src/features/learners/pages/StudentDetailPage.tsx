@@ -4,6 +4,7 @@ import { StudentDetailView } from "../components/StudentDetailView";
 import { useQuery } from "@tanstack/react-query";
 
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
+import { Button } from "@/shared/components/ui/button";
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
 import { LearnersPanel } from "../components/LearnersPanel";
 import { classLearnersQuery } from "../lib/classLearnersQuery";
@@ -105,15 +106,15 @@ export function LearnerDetailPage({ learnerId }: StudentDetailPageProps) {
           <div className="flex flex-col h-full animate-fade-in">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-xl font-bold">Edit Learner</h2>
-              <button
-                className="btn btn--ghost"
+              <Button
+                variant="outline"
                 onClick={() => {
                   setIsEditing(false);
                   form.reset(); // Revert changes
                 }}
               >
                 Cancel
-              </button>
+              </Button>
             </div>
             <StudentForm
               form={form}

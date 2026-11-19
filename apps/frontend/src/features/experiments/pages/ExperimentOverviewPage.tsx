@@ -1,6 +1,7 @@
 import { Link } from "@/shared/router";
 
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
+import { Checkbox } from "@/shared/components/ui/checkbox";
 import { Section } from "@/shared/components/ui/Section";
 import { formatRelativeTime, parseApiMoment } from "@/shared/utils/relativeTime";
 
@@ -278,7 +279,7 @@ function NextActionBanner({
   const attention = snapshot.attention ?? [];
   if (!next && attention.length === 0) {
     return (
-      <Card padding="md" className="flex flex-wrap items-baseline gap-2">
+      <Card className="flex flex-wrap items-baseline gap-2">
         <p className="text-sm font-semibold text-emerald-700">
           ✓ Every workflow step is in progress or complete.
         </p>
@@ -286,7 +287,7 @@ function NextActionBanner({
     );
   }
   return (
-    <Card padding="md" className="flex flex-wrap items-baseline justify-between gap-3">
+    <Card className="flex flex-wrap items-baseline justify-between gap-3">
       {next ? (
         <p className="text-sm text-(--ink)">
           <span className="font-semibold text-(--accent-deep)">Next:</span> {next.label}
@@ -316,12 +317,11 @@ function SandboxToggle({ experimentId, isSandbox }: { experimentId: string; isSa
   const mutation = useSetExperimentSandbox(experimentId);
   return (
     <label className="flex cursor-pointer items-start gap-2 text-sm">
-      <input
-        type="checkbox"
+      <Checkbox
         className="mt-0.5"
         checked={isSandbox}
         disabled={mutation.isPending}
-        onChange={(event) => mutation.mutate(event.target.checked)}
+        onCheckedChange={(checked) => mutation.mutate(checked)}
       />
       <span>
         <span className="font-semibold text-(--ink)">Sandbox (test) experiment</span>
@@ -338,11 +338,11 @@ function SkeletonShell() {
   return (
     <main className="flex w-full flex-col gap-3 py-2">
       {[0, 1].map((index) => (
-        <Card key={index} padding="md">
+        <Card key={index}>
           <div className="h-4 w-2/3 animate-pulse bg-(--sunken)" />
         </Card>
       ))}
-      <Card padding="lg" className="space-y-3">
+      <Card size="lg" className="space-y-3">
         <div className="h-3 w-32 animate-pulse bg-(--sunken)" />
         {[0, 1, 2, 3].map((index) => (
           <div key={index} className="h-4 w-full animate-pulse bg-(--sunken)/60" />
@@ -371,7 +371,7 @@ export function ExperimentOverviewPage({ experimentId }: ExperimentOverviewPageP
   if (experimentQuery.isError || !experiment) {
     return (
       <main className="w-full py-8">
-        <Card padding="lg">
+        <Card size="lg">
           <h1 className="text-2xl font-semibold text-[color:var(--ink)]">Experiment not found</h1>
           <p className="mt-2 text-sm text-[color:var(--muted)]">
             We could not load the requested experiment baseline.

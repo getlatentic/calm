@@ -49,6 +49,7 @@ it("sets out the objectives and what the plan is based on", () => {
   render(<PlanDocument sessionPlan={PLAN} />);
 
   expect(screen.getByText("Convert improper fractions.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /Basis for the plan/ }));
   expect(screen.getByText("Proper fractions, Fraction charts")).toBeTruthy();
   expect(screen.getByText("Charts, Textbook p. 42")).toBeTruthy();
   expect(screen.getByText("Scheme of work, week 1")).toBeTruthy();
@@ -64,31 +65,32 @@ it("puts what the teacher does beside what the students do, step by step", () =>
 
 it("opens the first step and leaves the others closed", () => {
   const { container } = render(<PlanDocument sessionPlan={PLAN} />);
-  const steps = [
-    ...container.querySelectorAll<HTMLDetailsElement>("details[data-step-id]"),
-  ];
+  const steps = [...container.querySelectorAll("[data-step-id]")];
 
-  expect(steps.map((step) => step.open)).toEqual([true, false]);
+  expect(steps.map((step) => step.hasAttribute("data-open"))).toEqual([
+    true,
+    false,
+  ]);
 });
 
 it("opens every step, then closes them, from one control", () => {
   const { container } = render(<PlanDocument sessionPlan={PLAN} />);
-  const steps = () => [
-    ...container.querySelectorAll<HTMLDetailsElement>("details[data-step-id]"),
-  ];
+  const steps = () =>
+    [...container.querySelectorAll("[data-step-id]")].map((step) =>
+      step.hasAttribute("data-open"),
+    );
 
   fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
-  expect(steps().map((step) => step.open)).toEqual([true, true]);
+  expect(steps()).toEqual([true, true]);
 
   fireEvent.click(screen.getByRole("button", { name: "Collapse all" }));
-  expect(steps().map((step) => step.open)).toEqual([false, false]);
+  expect(steps()).toEqual([false, false]);
 });
 
 it("keeps what the plan is based on closed until it is asked for", () => {
   const { container } = render(<PlanDocument sessionPlan={PLAN} />);
-  const basis = container.querySelector<HTMLDetailsElement>(
-    'details[aria-label="Basis for the plan"]',
-  );
+  const basis = container.querySelector('[aria-label="Basis for the plan"]');
 
-  expect(basis?.open).toBe(false);
+  expect(basis).not.toBeNull();
+  expect(basis?.hasAttribute("data-open")).toBe(false);
 });

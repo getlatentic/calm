@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { LiveWork } from "@/features/content-chat/LiveWork";
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
+import { Label } from "@/shared/components/ui/label";
+import { OptionSelect } from "@/shared/components/ui/option-select";
+import { Textarea } from "@/shared/components/ui/textarea";
 
 import { failureLine } from "../failure";
 import { useGenerationProgress } from "../hooks/useGenerationProgress";
@@ -23,20 +26,19 @@ function SourcesChoice({
   onChange: (sources: ExpertSources) => void;
   noteApproved: boolean;
 }) {
+  const labelId = useId();
   return (
-    <label className="flex flex-wrap items-center gap-2 text-xs text-(--ink-2)">
-      Grounded in
-      <select
+    <div className="flex flex-wrap items-center gap-2 text-xs text-(--ink-2)">
+      <Label id={labelId} className="text-xs font-normal text-(--ink-2)">
+        Grounded in
+      </Label>
+      <OptionSelect
+        aria-labelledby={labelId}
+        options={EXPERT_SOURCES}
         value={value}
-        onChange={(event) => onChange(event.target.value as ExpertSources)}
-        className="rounded-md border border-(--line) bg-(--surface) px-2 py-1 text-xs text-(--ink)"
-      >
-        {EXPERT_SOURCES.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+        onValueChange={(next) => onChange(next as ExpertSources)}
+        className="w-auto text-xs"
+      />
       <span className="text-(--muted)">
         {value === "textbook"
           ? "The lesson note is not read."
@@ -44,7 +46,7 @@ function SourcesChoice({
             ? "Your approved lesson note is read; a step it does not cover uses the textbook."
             : "Your lesson note is not approved yet, so the textbook is used until it is."}
       </span>
-    </label>
+    </div>
   );
 }
 
@@ -101,17 +103,17 @@ export function CreateMaterial({
       }
     >
       {!generate.isPending && (choosesSources || takesInstructions) ? (
-        <button
-          type="button"
+        <Button
+          variant="link"
           onClick={() => setOptionsOpen((open) => !open)}
-          className="text-xs text-(--accent-deep) hover:underline"
+          className="h-auto p-0 text-xs font-normal text-(--accent-deep)"
         >
           {optionsOpen
             ? "Hide options"
             : takesInstructions
               ? "Add instructions"
               : "Options"}
-        </button>
+        </Button>
       ) : null}
       {optionsOpen && !generate.isPending && choosesSources ? (
         <SourcesChoice
@@ -121,17 +123,17 @@ export function CreateMaterial({
         />
       ) : null}
       {optionsOpen && !generate.isPending && takesInstructions ? (
-        <label className="block space-y-1 text-xs text-(--ink-2)">
+        <Label className="block space-y-1 text-xs font-normal text-(--ink-2)">
           Tell the agent what you want
-          <textarea
+          <Textarea
             value={instructions}
             onChange={(event) => setInstructions(event.target.value)}
             rows={3}
             maxLength={4000}
             placeholder="For example: three questions, one of them on word problems, with prices in naira."
-            className="block w-full rounded-md border border-(--line) bg-(--surface) px-2 py-1.5 text-sm text-(--ink)"
+            className="mt-1 text-(--ink)"
           />
-        </label>
+        </Label>
       ) : null}
       {takesInstructions && (generate.isPending || (stopped && progress.length > 0)) ? (
         <LiveWork

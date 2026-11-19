@@ -1,3 +1,4 @@
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import { Link } from "@/shared/router";
 import { formatRelativeTime } from "@/shared/utils/relativeTime";
 
@@ -97,11 +98,11 @@ function PhaseAccordion({ phase, base }: { phase: WorkflowPhase; base: string })
   const { done, total } = phaseProgress(phase);
   const allDone = done === total;
   return (
-    <details className="group border-b border-(--line) last:border-b-0" open={!allDone}>
-      <summary className="flex cursor-pointer list-none items-baseline justify-between gap-3 bg-(--sunken)/50 px-4 py-3 hover:bg-(--sunken)">
+    <Collapsible className="group border-b border-(--line) last:border-b-0" defaultOpen={!allDone}>
+      <CollapsibleTrigger className="flex w-full cursor-pointer items-baseline justify-between gap-3 bg-(--sunken)/50 px-4 py-3 text-left hover:bg-(--sunken)">
         <div className="flex min-w-0 items-baseline gap-3">
           <span
-            className="font-mono text-xs text-(--muted) transition-transform group-open:rotate-90"
+            className="font-mono text-xs text-(--muted) transition-transform group-data-open:rotate-90"
             aria-hidden
           >
             ▸
@@ -119,13 +120,13 @@ function PhaseAccordion({ phase, base }: { phase: WorkflowPhase; base: string })
           <span className={allDone ? "text-emerald-700" : "text-(--accent-deep)"}>{done}</span>
           <span className="text-(--muted)"> / {total}</span>
         </p>
-      </summary>
-      <div className="bg-white">
+      </CollapsibleTrigger>
+      <CollapsibleContent className="bg-white">
         {phase.items.map((item) => (
           <Row key={item.id} item={item} base={base} />
         ))}
-      </div>
-    </details>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 

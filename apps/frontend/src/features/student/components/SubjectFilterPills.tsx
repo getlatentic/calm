@@ -1,3 +1,4 @@
+import { Button } from "@/shared/components/ui/button";
 import { SubjectFilterOption } from "@/features/student/lib/studentLessons";
 
 type SubjectFilterPillsProps = {
@@ -17,18 +18,18 @@ export default function SubjectFilterPills({
       {options.map((option) => {
         const isActive = active === option.value;
         return (
-          <button
+          <Button
             key={option.value}
-            type="button"
+            variant="ghost"
             onClick={() => onSelect(option.value)}
-            className={`-mb-px border-b-2 pb-2 font-medium transition-colors ${
+            className={`-mb-px h-auto rounded-none border-0 border-b-2 px-0 pt-0 pb-2 hover:bg-transparent ${
               isActive
                 ? "border-(--accent) text-(--ink)"
                 : "border-transparent text-(--ink-2) hover:text-(--ink)"
             }`}
           >
             {option.label} <span className="text-(--faint)">({option.count})</span>
-          </button>
+          </Button>
         );
       })}
     </nav>

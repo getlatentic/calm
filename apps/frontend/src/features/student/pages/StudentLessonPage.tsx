@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 import { useStudentAuth } from "@/features/student/context/StudentContext";
 import { useStudentWorkspace } from "@/features/student/hooks/useStudentWorkspace";
 import { useStudentSyllabus, SyllabusLesson } from "@/features/student/hooks/useStudentSyllabus";

@@ -1,5 +1,5 @@
 import { errorDetail } from "@/shared/api/errors";
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 
 import type { WorkspacePlugin } from "./api";
 import { useWorkspacePlugins } from "./useWorkspaces";

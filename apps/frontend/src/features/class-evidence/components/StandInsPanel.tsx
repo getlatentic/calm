@@ -1,7 +1,8 @@
 import { useState } from "react";
 
 import { BAND_LABEL } from "@/features/learners/lib/bands";
-import { buttonClass } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
+import { OptionSelect } from "@/shared/components/ui/option-select";
 import { Link } from "@/shared/router";
 
 import type { StudyLearnerResult } from "../api/studyResults";
@@ -12,7 +13,7 @@ import { suggestStandIns } from "../lib/standIns";
 type ClassLearner = { student_id: string; full_name: string; answered: boolean };
 type Choice = { student?: string; study?: string };
 
-const SELECT = "min-w-0 max-w-full border border-(--line-2) bg-(--surface) px-2 py-1.5 text-sm text-(--ink)";
+const SELECT = "w-auto min-w-0 max-w-full";
 
 /**
  * Class learners who have not answered take the marks of study learners, so their own notes can
@@ -55,33 +56,35 @@ export function StandInsPanel({
       <ul className="flex flex-col gap-2">
         {rows.map((row, at) => (
           <li key={at} className="flex flex-wrap items-center gap-2">
-            <select aria-label={`Learner ${at + 1}`} value={row.student} onChange={(e) => choose(at, { student: e.target.value })} className={SELECT}>
-              {free.map((learner) => (
-                <option key={learner.student_id} value={learner.student_id}>
-                  {learner.full_name}
-                </option>
-              ))}
-            </select>
+            <OptionSelect
+              aria-label={`Learner ${at + 1}`}
+              options={free.map((learner) => ({ value: learner.student_id, label: learner.full_name }))}
+              value={row.student}
+              onValueChange={(value) => choose(at, { student: value })}
+              className={SELECT}
+            />
             <span className="text-xs text-(--ink-2)">takes the marks of</span>
-            <select aria-label={`Study learner ${at + 1}`} value={row.study} onChange={(e) => choose(at, { study: e.target.value })} className={SELECT}>
-              {studyLearners.map((learner) => (
-                <option key={learner.student_id} value={learner.student_id}>
-                  {learner.full_name} · {BAND_LABEL[learner.band]} · {learner.correct} of {learner.out_of}
-                </option>
-              ))}
-            </select>
+            <OptionSelect
+              aria-label={`Study learner ${at + 1}`}
+              options={studyLearners.map((learner) => ({
+                value: learner.student_id,
+                label: `${learner.full_name} · ${BAND_LABEL[learner.band]} · ${learner.correct} of ${learner.out_of}`,
+              }))}
+              value={row.study}
+              onValueChange={(value) => choose(at, { study: value })}
+              className={SELECT}
+            />
           </li>
         ))}
       </ul>
       <div>
-        <button
-          type="button"
+        <Button
+          size="sm"
           disabled={standIns.isPending}
           onClick={() => standIns.mutate(rows.map((row) => ({ student_id: row.student, study_student_id: row.study })))}
-          className={buttonClass({ variant: "primary", size: "sm" })}
         >
           {standIns.isPending ? "Making their results…" : "Make their notes"}
-        </button>
+        </Button>
       </div>
       {standIns.isError ? (
         <p role="alert" className="text-sm text-(--danger)">

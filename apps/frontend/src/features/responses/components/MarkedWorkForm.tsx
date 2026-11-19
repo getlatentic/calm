@@ -1,12 +1,14 @@
+import { Input } from "@/shared/components/ui/input";
+import { Label } from "@/shared/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/shared/components/ui/radio-group";
+import { Textarea } from "@/shared/components/ui/textarea";
+
 import type { Mark } from "../api/onBehalf";
 import {
   NOT_MARKED,
   type WorkMark,
   type WorkedQuestion,
 } from "../lib/markedWork";
-
-const fieldClass =
-  "w-full border border-(--line-2) bg-(--surface) px-2 py-1.5 text-sm text-(--ink) outline-none focus:border-(--accent)";
 
 const MARKS: { value: Mark; label: string }[] = [
   { value: "correct", label: "Correct" },
@@ -46,29 +48,24 @@ export function MarkedWorkForm({
             <legend className="text-sm text-(--ink-2)">
               {index + 1}. {found.question}
             </legend>
-            <div
-              role="radiogroup"
+            <RadioGroup
               aria-label={`Mark for question ${index + 1}`}
               className="flex gap-4"
+              value={given.mark}
+              onValueChange={(value) => set({ mark: value as Mark })}
             >
               {MARKS.map((option) => (
-                <label
+                <Label
                   key={option.value}
-                  className="flex items-center gap-1 text-sm text-(--ink-2)"
+                  className="gap-1 font-normal text-(--ink-2)"
                 >
-                  <input
-                    type="radio"
-                    name={`mark-${found.id}`}
-                    checked={given.mark === option.value}
-                    onChange={() => set({ mark: option.value })}
-                  />
+                  <RadioGroupItem value={option.value} />
                   {option.label}
-                </label>
+                </Label>
               ))}
-            </div>
+            </RadioGroup>
             {given.mark !== "unmarked" ? (
-              <textarea
-                className={fieldClass}
+              <Textarea
                 rows={2}
                 aria-label={`Working for question ${index + 1}`}
                 placeholder="The student's working (optional)"
@@ -78,8 +75,7 @@ export function MarkedWorkForm({
             ) : null}
             {given.mark === "incorrect" ? (
               <div className="grid gap-2 sm:grid-cols-2">
-                <input
-                  className={fieldClass}
+                <Input
                   aria-label={`Mistake in question ${index + 1}`}
                   placeholder="The mistake, in a few words"
                   value={given.misconception}
@@ -87,8 +83,7 @@ export function MarkedWorkForm({
                     set({ misconception: event.target.value })
                   }
                 />
-                <input
-                  className={fieldClass}
+                <Input
                   aria-label={`Explanation for question ${index + 1}`}
                   placeholder="In your words (optional)"
                   value={given.explanation}

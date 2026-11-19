@@ -1,7 +1,14 @@
 import { useState } from "react";
 
 import { BAND_LABEL } from "@/features/learners/lib/bands";
-import { buttonClass } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/shared/components/ui/collapsible";
+import { Label } from "@/shared/components/ui/label";
+import { OptionSelect } from "@/shared/components/ui/option-select";
 
 import type { StudyLearnerResult, StudySource } from "../api/studyResults";
 import {
@@ -72,29 +79,26 @@ function ImportPanel({
       ) : null}
       {list.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2">
-          <label className="sr-only" htmlFor="study-source">
+          <Label className="sr-only" htmlFor="study-source">
             Take the marks from
-          </label>
-          <select
+          </Label>
+          <OptionSelect
             id="study-source"
-            value={selected}
-            onChange={(event) => setChosen(event.target.value)}
-            className="max-w-full min-w-0 border border-(--line-2) bg-(--surface) px-2 py-1.5 text-sm text-(--ink)"
-          >
-            {list.map((source) => (
-              <option key={source.plan_version_id} value={source.plan_version_id}>
-                {source.lesson_title} · {learnerCount(source.learners)}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
+            options={list.map((source) => ({
+              value: source.plan_version_id,
+              label: `${source.lesson_title} · ${learnerCount(source.learners)}`,
+            }))}
+            value={selected || null}
+            onValueChange={setChosen}
+            className="w-auto min-w-0 max-w-full"
+          />
+          <Button
+            size="sm"
             disabled={!selected || importResults.isPending}
             onClick={() => importResults.mutate(selected)}
-            className={buttonClass({ variant: "primary", size: "sm" })}
           >
             {importResults.isPending ? "Importing…" : "Import class results"}
-          </button>
+          </Button>
         </div>
       ) : sources.isLoading ? null : (
         <p className="text-sm text-(--ink-2)">
@@ -125,6 +129,7 @@ export function StudyResultsSection({
   classLearners: { student_id: string; full_name: string; answered: boolean }[];
 }) {
   const results = useStudyResults(lessonPeriodId);
+  const [marksOpen, setMarksOpen] = useState(false);
   const imported = results.data?.imported ?? false;
 
   if (results.isLoading) return null;
@@ -140,20 +145,27 @@ export function StudyResultsSection({
       </h2>
       {imported ? (
         <>
-          <details className="group border border-(--line) bg-(--surface)">
-            <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 text-sm text-(--ink) [&::-webkit-details-marker]:hidden">
+          <Collapsible
+            open={marksOpen}
+            onOpenChange={setMarksOpen}
+            className="border border-(--line) bg-(--surface)"
+          >
+            <CollapsibleTrigger className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left text-sm text-(--ink)">
               <span className="flex-1">
                 Imported from the evaluation · {learnerCount(results.data?.learners.length ?? 0)}
               </span>
-              <span className="text-xs text-(--ink-2) underline group-open:hidden">Show their marks</span>
-              <span className="hidden text-xs text-(--ink-2) underline group-open:inline">Hide</span>
-            </summary>
-            <ul className="border-t border-(--line)">
-              {results.data?.learners.map((learner) => (
-                <ResultRow key={learner.student_id} learner={learner} />
-              ))}
-            </ul>
-          </details>
+              <span className="text-xs text-(--ink-2) underline">
+                {marksOpen ? "Hide" : "Show their marks"}
+              </span>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <ul className="border-t border-(--line)">
+                {results.data?.learners.map((learner) => (
+                  <ResultRow key={learner.student_id} learner={learner} />
+                ))}
+              </ul>
+            </CollapsibleContent>
+          </Collapsible>
           <StandInsPanel
             lessonPeriodId={lessonPeriodId}
             classLearners={classLearners}

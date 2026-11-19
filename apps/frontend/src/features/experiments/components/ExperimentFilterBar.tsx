@@ -1,4 +1,6 @@
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
+import { OptionSelect } from "@/shared/components/ui/option-select";
 
 import {
   EXPERIMENT_HYPOTHESES,
@@ -15,8 +17,9 @@ type ExperimentFilterBarProps = {
   lockedHypothesis?: Hypothesis;
 };
 
-const fieldClass =
-  "rounded-none border border-[color:var(--line)] bg-(--surface) px-4 py-2 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]";
+/** A Select cannot hold an empty value, so "no filter" is this option and maps back to "". */
+const ALL = "all";
+const fromOption = (value: string) => (value === ALL ? "" : value);
 
 /** Renders the researcher-facing experiment filters with label-driven fields. */
 export function ExperimentFilterBar({
@@ -49,76 +52,64 @@ export function ExperimentFilterBar({
         </Button>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <input
-          className={fieldClass}
+        <Input
           placeholder="Experiment code"
           value={filters.experimentCode ?? ""}
           onChange={(event) =>
             onChange({ ...filters, experimentCode: event.target.value })
           }
         />
-        <input
-          className={fieldClass}
+        <Input
           placeholder="Search lesson, school, teacher"
           value={filters.query ?? ""}
           onChange={(event) => onChange({ ...filters, query: event.target.value })}
         />
-        <select
-          className={fieldClass}
-          value={filters.schoolId ?? ""}
-          onChange={(event) =>
+        <OptionSelect
+          aria-label="School"
+          options={[
+            { value: ALL, label: "All schools" },
+            ...schools.map((school) => ({ value: school.id, label: school.label })),
+          ]}
+          value={filters.schoolId || ALL}
+          onValueChange={(value) =>
             onChange({
               ...filters,
-              schoolId: event.target.value,
+              schoolId: fromOption(value),
               teacherWorkspaceId: "",
             })
           }
-        >
-          <option value="">All schools</option>
-          {schools.map((school) => (
-            <option key={school.id} value={school.id}>
-              {school.label}
-            </option>
-          ))}
-        </select>
-        <select
-          className={fieldClass}
-          value={filters.teacherWorkspaceId ?? ""}
-          onChange={(event) =>
-            onChange({ ...filters, teacherWorkspaceId: event.target.value })
+        />
+        <OptionSelect
+          aria-label="Workspace"
+          options={[
+            { value: ALL, label: "All workspaces" },
+            ...filteredWorkspaces.map((workspace) => ({
+              value: workspace.teacher_workspace_id,
+              label: workspace.workspace_name,
+            })),
+          ]}
+          value={filters.teacherWorkspaceId || ALL}
+          onValueChange={(value) =>
+            onChange({ ...filters, teacherWorkspaceId: fromOption(value) })
           }
-        >
-          <option value="">All workspaces</option>
-          {filteredWorkspaces.map((workspace) => (
-            <option
-              key={workspace.teacher_workspace_id}
-              value={workspace.teacher_workspace_id}
-            >
-              {workspace.workspace_name}
-            </option>
-          ))}
-        </select>
+        />
         {!lockedHypothesis && (
-          <select
-            className={fieldClass}
-            value={filters.hypothesis ?? ""}
-            onChange={(event) =>
+          <OptionSelect
+            aria-label="Hypothesis"
+            options={[
+              { value: ALL, label: "All hypotheses" },
+              ...EXPERIMENT_HYPOTHESES.map((value) => ({ value, label: value })),
+            ]}
+            value={filters.hypothesis || ALL}
+            onValueChange={(value) =>
               onChange({
                 ...filters,
-                hypothesis: event.target.value as ExperimentFilters["hypothesis"],
+                hypothesis: fromOption(value) as ExperimentFilters["hypothesis"],
               })
             }
-          >
-            <option value="">All hypotheses</option>
-            {EXPERIMENT_HYPOTHESES.map((value) => (
-              <option key={value} value={value}>
-                {value}
-              </option>
-            ))}
-          </select>
+          />
         )}
-        <input
-          className={fieldClass}
+        <Input
           placeholder="Status"
           value={filters.status ?? ""}
           onChange={(event) => onChange({ ...filters, status: event.target.value })}

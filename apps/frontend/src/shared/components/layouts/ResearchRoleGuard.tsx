@@ -2,7 +2,7 @@ import { Link } from "@/shared/router";
 import { usePathname } from "@/shared/router";
 import type { ReactNode } from "react";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/Card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/card";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 
 /**

@@ -1,4 +1,4 @@
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 
 import { ContextRow, ObjectivesPanel } from "./PacketMetaPanels";
 import { PacketIntroFrame } from "./PacketIntroShared";

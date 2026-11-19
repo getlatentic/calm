@@ -1,6 +1,14 @@
 import { useState } from "react";
-import { Modal } from "@/shared/components/ui/Modal";
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/components/ui/dialog";
+import { Input } from "@/shared/components/ui/input";
+import { Label } from "@/shared/components/ui/label";
 import { useSyllabusMutations } from "../hooks/useSyllabusMutations";
 
 interface EditWeekModalProps {
@@ -37,12 +45,12 @@ const EditWeekModalContent = ({
     >
       <div className="space-y-4">
         <div className="space-y-2">
-          <label className="text-sm font-medium">Topic</label>
-          <input
+          <Label htmlFor="edit-week-topic">Topic</Label>
+          <Input
+            id="edit-week-topic"
             type="text"
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
-            className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-accent/50"
             placeholder="e.g. Introduction to Algebra"
             autoFocus
           />
@@ -61,12 +69,24 @@ export const EditWeekModal = ({
   const { updateWeek } = useSyllabusMutations();
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title="Edit Week Topic"
-      footer={
-        <>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Edit Week Topic</DialogTitle>
+        </DialogHeader>
+        <EditWeekModalContent
+          key={`${weekId}-${currentTopic}`}
+          weekId={weekId}
+          currentTopic={currentTopic}
+          updateWeek={updateWeek}
+          onClose={onClose}
+        />
+        <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
@@ -77,18 +97,9 @@ export const EditWeekModal = ({
           >
             {updateWeek.isPending ? "Saving..." : "Save Changes"}
           </Button>
-        </>
-      }
-    >
-      {/* Key resets component state when weekId or currentTopic changes */}
-      <EditWeekModalContent
-        key={`${weekId}-${currentTopic}`}
-        weekId={weekId}
-        currentTopic={currentTopic}
-        updateWeek={updateWeek}
-        onClose={onClose}
-      />
-    </Modal>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 };
 
@@ -161,12 +172,12 @@ const EditDayModalContent = ({
     >
       <div className="space-y-4">
         <div className="space-y-2">
-          <label className="text-sm font-medium">Subtopic ID</label>
-          <input
+          <Label htmlFor="edit-day-subtopic">Subtopic ID</Label>
+          <Input
+            id="edit-day-subtopic"
             type="text"
             value={subtopicId}
             onChange={(e) => setSubtopicId(e.target.value)}
-            className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-accent/50"
             placeholder="e.g. jss1-math-fractions-equivalent-fractions"
             autoFocus
             required
@@ -174,12 +185,13 @@ const EditDayModalContent = ({
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-medium">Sequence Number</label>
-          <input
+          <Label htmlFor="edit-day-sequence">Sequence Number</Label>
+          <Input
+            id="edit-day-sequence"
             type="number"
             value={dayNumber}
             onChange={(e) => setDayNumber(parseInt(e.target.value) || 0)}
-            className="w-24 px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-accent/50"
+            className="w-24"
           />
           <p className="text-xs text-muted-foreground">
             Used for ordering within the week.
@@ -207,12 +219,26 @@ export const EditDayModal = ({
       : `add-${weekId}`;
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={mode === "ADD" ? "Add Session" : "Edit Session"}
-      footer={
-        <>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{mode === "ADD" ? "Add Session" : "Edit Session"}</DialogTitle>
+        </DialogHeader>
+        <EditDayModalContent
+          key={contentKey}
+          mode={mode}
+          weekId={weekId}
+          day={day}
+          addDay={addDay}
+          updateDay={updateDay}
+          onClose={onClose}
+        />
+        <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
@@ -220,22 +246,11 @@ export const EditDayModal = ({
             {isPending
               ? "Saving..."
               : mode === "ADD"
-              ? "Add Session"
-              : "Save Changes"}
+                ? "Add Session"
+                : "Save Changes"}
           </Button>
-        </>
-      }
-    >
-      {/* Key resets component state when mode/day changes */}
-      <EditDayModalContent
-        key={contentKey}
-        mode={mode}
-        weekId={weekId}
-        day={day}
-        addDay={addDay}
-        updateDay={updateDay}
-        onClose={onClose}
-      />
-    </Modal>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 };

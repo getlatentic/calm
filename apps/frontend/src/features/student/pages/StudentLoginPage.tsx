@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useStudentAuth } from "../context/StudentContext";
-import { Button } from "@/shared/components/ui/Button";
-import { Card } from "@/shared/components/ui/Card";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
+import { Input } from "@/shared/components/ui/input";
+import { Label } from "@/shared/components/ui/label";
 
 export default function StudentLoginPage() {
   const { login, error, isLoading } = useStudentAuth();
@@ -28,16 +30,16 @@ export default function StudentLoginPage() {
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-2">
-            <label htmlFor="code" className="text-sm font-medium text-(--ink-2)">
+            <Label htmlFor="code" className="text-(--ink-2)">
               Student Code
-            </label>
-            <input
+            </Label>
+            <Input
               id="code"
               type="text"
               value={code}
               onChange={(e) => setCode(e.target.value)}
               placeholder="e.g. ST-0aa8a863"
-              className="w-full px-4 py-3 border border-(--line-2) bg-(--surface) focus:outline-hidden focus:ring-2 focus:ring-(--accent) focus:border-(--accent) transition-colors font-mono"
+              className="h-auto rounded-none px-4 py-3 font-mono"
             />
           </div>
 

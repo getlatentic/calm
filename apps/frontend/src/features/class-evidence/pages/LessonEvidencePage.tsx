@@ -4,7 +4,8 @@ import { useLessonHome } from "@/features/lesson-home/hooks/useLessonHome";
 import { waitingOn } from "@/features/lesson-home/lib/lessonHome";
 import { BAND_LABEL } from "@/features/learners/lib/bands";
 import { scoreText } from "@/features/learners/lib/learnerResults";
-import { buttonClass } from "@/shared/components/ui/Button";
+import { Button, buttonVariants } from "@/shared/components/ui/button";
+import { cn } from "@/shared/lib/utils";
 import { RightPanel, type NeedsItem } from "@/shared/components/workspace/RightPanel";
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
 import { Link } from "@/shared/router";
@@ -34,7 +35,7 @@ export function LessonEvidencePage({ lessonPeriodId }: { lessonPeriodId: string 
     title: row.title,
     detail: row.detail,
     actions: row.action ? (
-      <Link href={row.action.href} className={buttonClass({ variant: "secondary", size: "sm" })}>
+      <Link href={row.action.href} className={buttonVariants({ variant: "secondary", size: "sm" })}>
         {row.action.label}
       </Link>
     ) : undefined,
@@ -67,17 +68,19 @@ export function LessonEvidencePage({ lessonPeriodId }: { lessonPeriodId: string 
 
         <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
           {FILTERS.map(({ key, label }) => (
-            <button
+            <Button
               key={key}
-              type="button"
+              variant="outline"
+              size="sm"
               aria-pressed={filter === key}
               onClick={() => setFilter(key)}
-              className={`border px-3 py-1.5 text-xs ${
-                filter === key ? "border-(--ink) bg-(--surface) text-(--ink)" : "border-(--line-2) text-(--ink-2)"
-              }`}
+              className={cn(
+                "h-auto gap-1 rounded-none px-3 py-1.5 font-normal",
+                filter === key ? "border-(--ink) text-(--ink)" : "border-(--line-2) bg-transparent text-(--ink-2)",
+              )}
             >
               {label} <span className="text-(--faint)">{counts[key]}</span>
-            </button>
+            </Button>
           ))}
         </div>
 

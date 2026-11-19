@@ -6,7 +6,8 @@ import { useTeachingWorkspace } from "@/features/teaching-workspace/context/Teac
 import { useLessonReviews } from "@/features/teaching-workspace/hooks/useLessonReviews";
 import { useWorkspaceLessons } from "@/features/teaching-workspace/hooks/useWorkspaceLessons";
 import { formatClassLabel } from "@/features/teaching-workspace/lib/labels";
-import { buttonClass } from "@/shared/components/ui/Button";
+import { Button, buttonVariants } from "@/shared/components/ui/button";
+import { OptionSelect } from "@/shared/components/ui/option-select";
 import {
   RightPanel,
   type NeedsItem,
@@ -57,11 +58,11 @@ function Week({
       id={`week-${week.id}`}
       className="border-t border-(--line) first:border-t-0"
     >
-      <button
-        type="button"
+      <Button
+        variant="ghost"
         aria-expanded={open}
         onClick={onToggle}
-        className="flex w-full items-center gap-4 px-4 py-3 text-left hover:bg-(--sunken)"
+        className="h-auto w-full justify-start gap-4 rounded-none px-4 py-3 text-left font-normal whitespace-normal aria-expanded:bg-transparent"
       >
         <span className="w-12 text-sm text-(--ink-2)">Wk {week.number}</span>
         <span className="flex flex-1 flex-wrap items-baseline gap-x-3 text-sm font-semibold text-(--ink)">
@@ -87,7 +88,7 @@ function Week({
           {lessonCountText(week.lessons.length)}
         </span>
         <Chevron open={open} />
-      </button>
+      </Button>
       {open ? (
         <ul className="bg-(--sunken)">
           {week.lessons.map((lesson) => (
@@ -172,7 +173,7 @@ export function ClassLandingPage() {
             actions: (
               <Link
                 href="/research/teacher/pack-reviews"
-                className={buttonClass({ variant: "secondary", size: "sm" })}
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
               >
                 Review
               </Link>
@@ -215,32 +216,21 @@ export function ClassLandingPage() {
 
         <div className="flex flex-wrap items-center gap-3">
           {terms.length > 1 ? (
-            <select
+            <OptionSelect
               aria-label="Term"
+              options={terms.map((term) => ({ value: term.id, label: term.term }))}
               value={currentWorkspace.id}
-              onChange={(event) => {
-                const next = terms.find(
-                  (term) => term.id === event.target.value,
-                );
+              onValueChange={(value) => {
+                const next = terms.find((term) => term.id === value);
                 if (next) setWorkspace(next);
               }}
-              className="border border-(--line-2) bg-(--sunken) px-3 py-1.5 text-xs font-semibold text-(--ink)"
-            >
-              {terms.map((term) => (
-                <option key={term.id} value={term.id}>
-                  {term.term}
-                </option>
-              ))}
-            </select>
+              className="w-auto bg-(--sunken) text-xs font-semibold text-(--ink)"
+            />
           ) : null}
           {thisWeek ? (
-            <button
-              type="button"
-              onClick={goToThisWeek}
-              className={buttonClass({ variant: "secondary", size: "sm" })}
-            >
+            <Button variant="secondary" size="sm" onClick={goToThisWeek}>
               Go to this week
-            </button>
+            </Button>
           ) : null}
           {nothingPlanned ? (
             <p className="text-sm text-(--ink-2)">
@@ -261,7 +251,7 @@ export function ClassLandingPage() {
             </div>
             <Link
               href={`/research/teacher/lessons/${waitingMost.id}`}
-              className={buttonClass({ variant: "primary", size: "sm" })}
+              className={buttonVariants({ size: "sm" })}
             >
               {waitingMost.action}
             </Link>
@@ -279,7 +269,7 @@ export function ClassLandingPage() {
             </div>
             <Link
               href={`/research/teacher/lessons/${toStart.id}`}
-              className={buttonClass({ variant: "primary", size: "sm" })}
+              className={buttonVariants({ size: "sm" })}
             >
               Start planning
             </Link>

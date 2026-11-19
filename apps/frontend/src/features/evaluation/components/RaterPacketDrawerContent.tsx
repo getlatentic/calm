@@ -1,4 +1,4 @@
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 
 import { EvaluationDisclosure } from "./EvaluationDisclosure";
 import { ContextRow, DrawerSection, ObjectivesPanel, ReferenceSheetContent } from "./PacketMetaPanels";

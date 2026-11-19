@@ -1,3 +1,5 @@
+import { Button } from "@/shared/components/ui/button";
+
 import type { Chat } from "./chatApi";
 
 export const chatName = (chat: Chat): string =>
@@ -20,12 +22,13 @@ export function ChatPicker({
   return (
     <div className="flex flex-wrap items-center gap-1.5 border-b border-(--line) pb-3 text-xs">
       {chats.map((chat) => (
-        <button
+        <Button
           key={chat.chat_id}
-          type="button"
+          variant="outline"
+          size="sm"
           onClick={() => onSelect(chat.chat_id)}
           title={chat.created_by ? `Started by ${chat.created_by}` : undefined}
-          className={`border px-2.5 py-1 transition ${
+          className={`h-auto rounded-none px-2.5 py-1 text-xs font-normal ${
             chat.chat_id === selected
               ? "border-(--accent) bg-(--accent-soft) font-semibold text-(--accent)"
               : "border-(--line-2) bg-(--surface) text-(--ink-2) hover:border-(--accent)"
@@ -35,16 +38,17 @@ export function ChatPicker({
           {chat.working ? (
             <span className="ml-1.5 animate-pulse text-(--accent)">●</span>
           ) : null}
-        </button>
+        </Button>
       ))}
-      <button
-        type="button"
+      <Button
+        variant="outline"
+        size="sm"
         onClick={onStart}
         disabled={starting}
-        className="border border-dashed border-(--line-2) px-2.5 py-1 text-(--ink-2) transition hover:border-(--accent) disabled:opacity-60"
+        className="h-auto rounded-none border-dashed border-(--line-2) bg-transparent px-2.5 py-1 text-xs font-normal text-(--ink-2) hover:border-(--accent) hover:bg-transparent"
       >
         + New chat
-      </button>
+      </Button>
     </div>
   );
 }

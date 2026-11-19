@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
+import { Textarea } from "@/shared/components/ui/textarea";
 
 type Props = {
   /** Where the selected text is on screen. */
@@ -51,7 +52,7 @@ export function SelectionBubble({ rect, onAsk, onEdit, onDismiss }: Props) {
     >
       {asking ? (
         <div className="flex w-80 flex-col gap-2 border border-(--line-2) bg-(--surface) p-3">
-          <textarea
+          <Textarea
             autoFocus
             rows={2}
             value={request}
@@ -64,7 +65,6 @@ export function SelectionBubble({ rect, onAsk, onEdit, onDismiss }: Props) {
                 send();
               }
             }}
-            className="w-full border border-(--line-2) bg-(--surface) p-2 text-sm text-(--ink) outline-none focus:border-(--accent)"
           />
           <div className="flex items-center gap-2">
             <Button size="sm" disabled={!request.trim()} onClick={send}>
@@ -77,17 +77,21 @@ export function SelectionBubble({ rect, onAsk, onEdit, onDismiss }: Props) {
         </div>
       ) : (
         <div className="flex items-center gap-4 bg-(--ink) px-3 py-2 text-xs text-(--surface)">
-          <button
-            type="button"
-            className="font-semibold"
+          <Button
+            variant="link"
+            className="h-auto p-0 text-xs font-semibold text-(--surface)"
             onClick={() => setAsking(true)}
           >
             Ask the agent about this
-          </button>
+          </Button>
           {onEdit ? (
-            <button type="button" onClick={onEdit}>
+            <Button
+              variant="link"
+              className="h-auto p-0 text-xs font-normal text-(--surface)"
+              onClick={onEdit}
+            >
               Edit this by hand
-            </button>
+            </Button>
           ) : null}
         </div>
       )}

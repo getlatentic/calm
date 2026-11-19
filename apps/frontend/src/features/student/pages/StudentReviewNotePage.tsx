@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useSearchParams, useRouter } from "@/shared/router";
 import { Link } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
 import { saveBlob } from "@/shared/lib/saveBlob";
 import { ReviewNoteReader } from "@calm/react";
 

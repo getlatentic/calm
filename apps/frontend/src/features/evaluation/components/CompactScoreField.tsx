@@ -1,3 +1,6 @@
+import { Button } from "@/shared/components/ui/button";
+import { cn } from "@/shared/lib/utils";
+
 type CompactScoreOption = {
   value: number | string;
   label: string;
@@ -47,21 +50,18 @@ export function CompactScoreField({
         {options.map((option) => {
           const isSelected = String(option.value) === String(value);
           return (
-            <button
+            <Button
               aria-label={option.label}
               key={String(option.value)}
-              className={[
-                "min-w-0 flex-1 rounded-none border px-0 py-2 text-center text-sm font-semibold transition",
-                "focus:outline-hidden focus:ring-2 focus:ring-[color:var(--accent)] focus:ring-offset-2",
-                isSelected
-                  ? "border-[color:var(--accent)] bg-[color:var(--accent)] text-white"
-                  : "border-[color:var(--line)] bg-[color:var(--surface)] text-[color:var(--ink)] hover:border-[color:var(--accent)]",
-              ].join(" ")}
+              className={cn(
+                "h-auto min-w-0 flex-1 rounded-none px-0 py-2 text-sm font-semibold",
+                isSelected && "border-accent",
+              )}
               onClick={() => onChange(option.value)}
-              type="button"
+              variant={isSelected ? "default" : "outline"}
             >
               {String(option.value)}
-            </button>
+            </Button>
           );
         })}
       </div>

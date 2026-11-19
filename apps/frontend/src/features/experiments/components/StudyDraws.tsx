@@ -1,6 +1,7 @@
 import { Link } from "@/shared/router";
 
 import { Section } from "@/shared/components/ui/Section";
+import { Button } from "@/shared/components/ui/button";
 import { LINK, ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
 
 import { ExperimentConditionRun, ExperimentExecution } from "../lib/experiments";
@@ -58,14 +59,14 @@ export function StudyDraws({
                           >
                             Read
                           </Link>
-                          <button
-                            type="button"
+                          <Button
+                            variant="link"
                             onClick={() => onExportPack(run.artefact_id as string)}
                             disabled={exportingArtefactId === run.artefact_id}
-                            className="text-(--muted) hover:text-(--ink) disabled:opacity-60"
+                            className="h-auto px-0 font-normal text-(--muted) hover:text-(--ink) hover:no-underline"
                           >
                             {exportingArtefactId === run.artefact_id ? "Exporting…" : "PDF"}
-                          </button>
+                          </Button>
                         </span>
                       ) : (
                         <span className="text-(--muted)">{run?.status ?? "—"}</span>

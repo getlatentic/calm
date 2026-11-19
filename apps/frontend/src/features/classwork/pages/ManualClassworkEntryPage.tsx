@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Link } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/Button";
-import { Card } from "@/shared/components/ui/Card";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
 
 import type { ClassworkCoverage } from "../api/manualClasswork";
 import { ManualClassworkItemCard } from "../components/ManualClassworkItemCard";
@@ -128,15 +128,15 @@ export default function ManualClassworkEntryPage({
       </header>
 
       {context.isLoading ? (
-        <Card padding="lg">
+        <Card size="lg">
           <p className="text-sm text-(--muted)">Loading lesson…</p>
         </Card>
       ) : context.isError || !context.data ? (
-        <Card padding="lg">
+        <Card size="lg">
           <p className="text-sm text-(--danger-ink)">Could not load this lesson&apos;s classwork.</p>
         </Card>
       ) : released ? (
-        <Card padding="lg" className="space-y-2">
+        <Card size="lg" className="space-y-2">
           <p className={labelClass}>Locked</p>
           <p className="text-sm text-(--ink)">
             This assessment has been released to students, so its classwork is frozen and can no
@@ -151,7 +151,7 @@ export default function ManualClassworkEntryPage({
         </Card>
       ) : (
         <>
-          <Card variant="glass" padding="lg" className="space-y-1">
+          <Card size="lg" className="space-y-1">
             <p className={labelClass}>Lesson</p>
             <h2 className="text-lg font-semibold text-(--ink)">
               {context.data.subtopic || context.data.topic}
@@ -164,7 +164,7 @@ export default function ManualClassworkEntryPage({
             </p>
           </Card>
 
-          <Card variant="glass" padding="lg" className="space-y-4">
+          <Card size="lg" className="space-y-4">
             <div className="flex items-center justify-between">
               <p className={labelClass}>Classwork items</p>
               <div className="flex items-center gap-2">
@@ -213,7 +213,7 @@ export default function ManualClassworkEntryPage({
           </Card>
 
           {issues.length > 0 ? (
-            <Card padding="md" className="border border-(--warning-ink)/30 bg-(--warning-tint)/30">
+            <Card className="border border-(--warning-ink)/30 bg-(--warning-tint)/30">
               <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-(--warning-ink)">
                 Before you can save
               </p>
@@ -257,7 +257,7 @@ function CoverageReport({
 }) {
   const gaps = coverage.objectives_without_items.length;
   return (
-    <Card variant="glass" padding="lg" className="space-y-3">
+    <Card size="lg" className="space-y-3">
       <p className={labelClass}>
         Saved — {coverage.total_items} item{coverage.total_items === 1 ? "" : "s"} across{" "}
         {coverage.objectives.length} objective{coverage.objectives.length === 1 ? "" : "s"}

@@ -2,7 +2,7 @@ import { Link } from "@/shared/router";
 import { useRouter } from "@/shared/router";
 import { useMemo } from "react";
 
-import { Card } from "@/shared/components/ui/Card";
+import { Card } from "@/shared/components/ui/card";
 
 import { SchoolDetailsForm } from "../components/SchoolDetailsForm";
 import { useCreateResearchSchool } from "../hooks/useSchoolSetup";
@@ -29,7 +29,7 @@ export function NewResearchSchoolPage() {
         </p>
       </header>
 
-      <Card variant="glass" padding="lg" className="space-y-4">
+      <Card size="lg" className="space-y-4">
         <SchoolDetailsForm
           initialValues={initialValues}
           isLoading={createSchool.isPending}

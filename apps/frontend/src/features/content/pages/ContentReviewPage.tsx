@@ -7,7 +7,8 @@ import { useLearnerName } from "@/features/learners/hooks/useLearnerName";
 import { LessonPlanComparePanel } from "@/features/pack-review/components/LessonPlanComparePanel";
 import { MissingPackPanel } from "@/features/pack-review/components/MissingPackPanel";
 import { useReviewLessonPlan } from "@/features/pack-review/hooks/useReviewLessonPlan";
-import { Button } from "@/shared/components/ui/Button";
+import { Button } from "@/shared/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import { Status } from "@/shared/components/ui/StatusMark";
 import { RightPanel } from "@/shared/components/workspace/RightPanel";
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
@@ -122,13 +123,13 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
       <div className="flex flex-col gap-5">
         <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <div className="min-w-0 space-y-1">
-            <button
-              type="button"
+            <Button
+              variant="link"
               onClick={router.back}
-              className="text-sm text-(--accent-deep) hover:underline"
+              className="h-auto p-0 font-normal text-(--accent-deep)"
             >
               ← Back
-            </button>
+            </Button>
             <h1 className="text-2xl font-semibold text-(--ink)">
               {label}
               {item.level === "learner" ? ` · for ${learnerName ?? "one learner"}` : ""}
@@ -173,11 +174,11 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
         </div>
 
         {approved ? <Status kind="complete">Approved</Status> : null}
-        <details className="text-xs text-(--ink-2)">
-          <summary className="cursor-pointer font-semibold hover:text-(--ink)">
+        <Collapsible className="text-xs text-(--ink-2)">
+          <CollapsibleTrigger className="cursor-pointer text-left font-semibold hover:text-(--ink)">
             How it was made
-          </summary>
-          <p className="mt-2">
+          </CollapsibleTrigger>
+          <CollapsibleContent render={<p />} className="mt-2">
             {item.provenance.origin
               ? `${ORIGINS[item.provenance.origin]} · `
               : ""}
@@ -191,8 +192,8 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
               ? ` · generator ${item.provenance.generator.ref}`
               : ""}
             {grounding ? ` · ${grounding}` : ""}
-          </p>
-        </details>
+          </CollapsibleContent>
+        </Collapsible>
         {item.type === "revision-note" && item.level === "class" && approved ? (
           <MissingPackPanel planVersionId={item.plan_version_id} />
         ) : null}
