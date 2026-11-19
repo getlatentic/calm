@@ -1,6 +1,6 @@
 # calm-materials
 
-The learning materials that ship with CALM, as plugins: the class test, the slide deck, the lesson note, the revision note and the lesson plan. It also holds the checks those plugins list, and an MCP server that serves them.
+The learning materials that ship with CALM, as plugins: the class test, the slide deck, the lesson note, the revision note and the lesson plan. It also holds the checks those plugins list, and an MCP server that serves them. It adds itself to the `calm.materials` entry point group, so `calm write` finds its plugins and its server when it is installed.
 
 ```bash
 uv add calm-materials

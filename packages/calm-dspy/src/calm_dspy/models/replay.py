@@ -141,7 +141,9 @@ class Cassette:
     @staticmethod
     def _write(path: Path, value: object) -> None:
         scratch = path.with_suffix(".partial")
-        scratch.write_text(json.dumps(value, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        # Not sorted: a response is kept exactly as the model sent it. A tool's error can quote
+        # the arguments it was given, so reordering their keys changes what the next request says.
+        scratch.write_text(json.dumps(value, indent=1) + "\n", encoding="utf-8")
         scratch.replace(path)
 
 

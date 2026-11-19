@@ -22,6 +22,7 @@ dev = [
     "lxml-stubs>=0.5.1",
     "types-jsonschema>=4.26.0.20260518",
     "types-pyyaml>=6.0.12.20261113",
+    "calm-materials",
 ]
 
 [build-system]
@@ -33,6 +34,7 @@ packages = ["src/calm_dspy"]
 
 [tool.uv.sources]
 calm-core = { path = "../calm-core", editable = true }
+calm-materials = { path = "../calm-materials", editable = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -368,6 +368,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "calm-materials" },
     { name = "import-linter" },
     { name = "lxml-stubs" },
     { name = "mypy" },
@@ -386,6 +387,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "calm-materials", editable = "../calm-materials" },
     { name = "import-linter", specifier = ">=2.0" },
     { name = "lxml-stubs", specifier = ">=0.5.1" },
     { name = "mypy", specifier = ">=1.18" },
@@ -394,6 +396,30 @@ dev = [
     { name = "ruff", specifier = ">=0.14" },
     { name = "types-jsonschema", specifier = ">=4.26.0.20260518" },
     { name = "types-pyyaml", specifier = ">=6.0.12.20261113" },
+]
+
+[[package]]
+name = "calm-materials"
+version = "0.1.0"
+source = { editable = "../calm-materials" }
+dependencies = [
+    { name = "calm-core" },
+    { name = "mcp" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "calm-core", editable = "../calm-core" },
+    { name = "mcp", specifier = ">=2.2,<3" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "import-linter", specifier = ">=2.0" },
+    { name = "mypy", specifier = ">=1.18" },
+    { name = "pytest", specifier = ">=8.4" },
+    { name = "pytest-asyncio", specifier = ">=1.2" },
+    { name = "ruff", specifier = ">=0.14" },
 ]
 
 [[package]]

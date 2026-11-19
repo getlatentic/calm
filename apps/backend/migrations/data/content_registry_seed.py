@@ -10,10 +10,11 @@ from __future__ import annotations
 import uuid
 
 import sqlalchemy as sa
+from calm.plugins.content_types import built_in_types
 from calm.specification.shipped.seed import seed_specifications
 
 from app.domains.content.domain.generators import GeneratorStatus
-from app.domains.content.seed import seed_generators, seed_types
+from app.domains.content.seed import seed_generators
 from app.domains.content.skill_seed import seed_skills
 
 _TYPES = sa.table(
@@ -103,7 +104,7 @@ def seed_content_types(conn: sa.Connection) -> int:
     """Insert every built-in type not already stored. Returns how many were added."""
     stored = set(conn.execute(sa.select(_TYPES.c.slug)).scalars())
     added = 0
-    for built_in in seed_types():
+    for built_in in built_in_types():
         if built_in.slug in stored:
             continue
         conn.execute(

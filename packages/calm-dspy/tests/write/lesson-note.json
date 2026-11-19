@@ -1,0 +1,20 @@
+{
+ "sections": [
+  {
+   "step_id": "step-fx01-01",
+   "body": "1. Measuring length in cm and m\n2. Adding lengths"
+  },
+  {
+   "step_id": "step-fx01-02",
+   "body": "#### Example 1. Find the perimeter of a rectangle 7 cm long and 4 cm wide.\n\n**Solution**\n\nPerimeter $= 2 \\times (l + b)$\n\n$= 2 \\times (7 + 4)$\n\n$= 2 \\times 11$\n\n$= 22$ cm\n\n#### Activity. Find the perimeter of each rectangle\n\n1. length 9 cm, breadth 5 cm\n2. length 12 m, breadth 3 m"
+  },
+  {
+   "step_id": "step-fx01-03",
+   "body": "#### Example 1. Find the perimeter of a square of side 6 cm.\n\n**Solution**\n\nPerimeter $= 4 \\times s$\n\n$= 4 \\times 6$\n\n$= 24$ cm\n\n#### Activity. Find the perimeter of each square\n\n1. side 8 cm\n2. side 15 m"
+  },
+  {
+   "step_id": "step-fx01-04",
+   "body": "1. Find the perimeter of a rectangle 10 cm by 6 cm.\n\n2. Find the perimeter of a square of side 9 m."
+  }
+ ]
+}

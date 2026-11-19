@@ -34,7 +34,7 @@ from calm.sources import TextbookFile
 from calm.specification.shipped.seed import seed_specification
 from calm.specification.types import ArtefactType
 
-from calm_dspy.cli.models import language_model
+from calm_dspy.cli.models import language_model, with_model_transport
 from calm_dspy.revision_note.programs import learner_note_personaliser, section_collaborators
 
 _ANSWER_COLUMNS = ("student_id", "item_id", "selected_option")
@@ -50,7 +50,7 @@ def add_notes_command(commands: argparse._SubParsersAction[argparse.ArgumentPars
     notes.add_argument("--out", type=Path, default=Path("notes"))
     notes.add_argument("--model", required=True, help="a LiteLLM model id, e.g. openai/gpt-4o")
     notes.add_argument("--log", type=Path, help="write every model call to this JSON Lines file")
-    notes.set_defaults(run=_notes)
+    notes.set_defaults(run=with_model_transport(_notes))
 
 
 def _notes(args: argparse.Namespace) -> int:

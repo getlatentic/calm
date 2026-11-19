@@ -22,7 +22,7 @@ from calm.sources import TextbookFile
 from calm.specification.shipped.seed import seed_specification
 from calm.specification.types import ArtefactType
 
-from calm_dspy.cli.models import language_model
+from calm_dspy.cli.models import language_model, with_model_transport
 from calm_dspy.lesson_note.write_note_step import DSPyNoteStepWriter
 from calm_dspy.lesson_plan.generation import LessonGenerationService
 from calm_dspy.revision_note.programs import base_note_generator, section_collaborators
@@ -38,7 +38,7 @@ def add_lesson_commands(commands: argparse._SubParsersAction[argparse.ArgumentPa
     plan.add_argument("--grounding", choices=_GROUNDING, default=_GROUNDING[0])
     plan.add_argument("--out", type=Path, default=Path("plan.json"))
     _model_arguments(plan)
-    plan.set_defaults(run=_plan)
+    plan.set_defaults(run=with_model_transport(_plan))
 
     materials = commands.add_parser("materials", help="write a plan's lesson and revision notes")
     materials.add_argument("plan", type=Path, help="a plan, as calm plan writes it")
@@ -51,7 +51,7 @@ def add_lesson_commands(commands: argparse._SubParsersAction[argparse.ArgumentPa
     )
     materials.add_argument("--out", type=Path, default=Path("materials"))
     _model_arguments(materials)
-    materials.set_defaults(run=_materials)
+    materials.set_defaults(run=with_model_transport(_materials))
 
 
 def _model_arguments(parser: argparse.ArgumentParser) -> None:
