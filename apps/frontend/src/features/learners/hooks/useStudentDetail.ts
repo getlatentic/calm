@@ -1,9 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useForm, useWatch } from "react-hook-form";
-import { useRouter } from "@/shared/router";
 
-import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import { apiFetch } from "@/shared/api/client";
 import {
   LearnerProfile,
@@ -17,36 +15,23 @@ import {
   toApiPayload,
 } from "../services/studentService";
 
-export function useLearnerDetail(learnerId?: string) {
-  const router = useRouter();
-  const { currentWorkspace } = useTeachingWorkspace();
+export function useLearnerDetail(learnerId: string) {
   const [formError, setFormError] = useState<string | null>(null);
 
   const form = useForm<LearnerFormState>({
     defaultValues: emptyForm(),
   });
 
-  // Fetch learner data if ID provided
   const learnerQuery = useQuery({
     queryKey: ["learner", learnerId],
     queryFn: () =>
       apiFetch<LearnerProfile>(`/learners/${learnerId}`),
-    enabled: !!learnerId && learnerId !== "new",
+    enabled: Boolean(learnerId),
   });
 
-  // Populate form on load
   useEffect(() => {
-    if (learnerQuery.data) {
-      form.reset(mapProfileToForm(learnerQuery.data));
-    } else if (!learnerId) {
-      // Initialize for a new learner with workspace defaults
-      form.reset(
-        emptyForm({
-          grade: currentWorkspace?.grade_level || "SS1",
-        })
-      );
-    }
-  }, [learnerQuery.data, learnerId, currentWorkspace, form]);
+    if (learnerQuery.data) form.reset(mapProfileToForm(learnerQuery.data));
+  }, [learnerQuery.data, form]);
 
   const watchedGrade =
     useWatch({ control: form.control, name: "grade" }) || "SS1";
@@ -62,27 +47,6 @@ export function useLearnerDetail(learnerId?: string) {
   );
   const selectedTradeSubject =
     useWatch({ control: form.control, name: "trade_subject" }) ?? "";
-
-  // Auto-generate code from name for new learners
-  const watchedFullName = useWatch({
-    control: form.control,
-    name: "full_name",
-  });
-
-  useEffect(() => {
-    // Only auto-generate if we are creating a new learner (no props ID or "new")
-    // and the user hasn't manually edited the Code (we assume strict auto-gen for now)
-    const isNew = !learnerId || learnerId === "new";
-    if (isNew && watchedFullName) {
-      const slug = watchedFullName
-        .toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9\s-]/g, "") // remove special chars
-        .replace(/\s+/g, "-"); // replace spaces with hyphens
-
-      form.setValue("code", slug);
-    }
-  }, [watchedFullName, learnerId, form]);
 
   // Queries
   const catalogQuery = useQuery({
@@ -124,27 +88,6 @@ export function useLearnerDetail(learnerId?: string) {
   }, [catalogQuery.data, selectedCoreSubjects, selectedTradeSubject]);
 
   // Mutations
-  const createMutation = useMutation({
-    mutationFn: (payload: LearnerFormState) =>
-      apiFetch<LearnerProfile>("/learners", {
-        method: "POST",
-        body: JSON.stringify(toApiPayload(payload)),
-      }),
-    onSuccess: (student) => {
-      setFormError(null);
-      // Redirect to the new learner's detail page (using Code or ID? Backend returns ID)
-      // We should probably redirect to the Code if we want friendly URLs,
-      // but the route accepts both. Let's redirect to code if available, else ID.
-      const redirectId = student.code || student.student_id;
-      router.replace(`/research/teacher/learners/${redirectId}`);
-    },
-    onError: (error) => {
-      setFormError(
-        error instanceof Error ? error.message : "Failed to create learner."
-      );
-    },
-  });
-
   const updateMutation = useMutation({
     mutationFn: (payload: LearnerFormState) =>
       apiFetch<LearnerProfile>(
@@ -168,11 +111,7 @@ export function useLearnerDetail(learnerId?: string) {
   });
 
   const onSubmit = form.handleSubmit((values) => {
-    if (learnerId && learnerId !== "new") {
-      updateMutation.mutate(values);
-    } else {
-      createMutation.mutate(values);
-    }
+    updateMutation.mutate(values);
   });
 
   const toggleCoreSubject = (subject: string) => {
@@ -214,7 +153,7 @@ export function useLearnerDetail(learnerId?: string) {
     submitHandler: onSubmit,
     toggleCoreSubject,
     subjectSummary,
-    isBusy: createMutation.isPending || updateMutation.isPending,
+    isBusy: updateMutation.isPending,
     selectedCoreSubjects,
     selectedTradeSubject,
     handleFieldOfStudyChange,

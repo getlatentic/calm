@@ -126,6 +126,21 @@ class SignInConfig(BaseModel):
     session_days: int = 30
 
 
+class LearnerSignInConfig(BaseModel):
+    """A learner signs in with their student ID and a password of their own."""
+
+    model_config = ConfigDict(frozen=True)
+
+    # Wrong passwords in a row before the sign-in is locked, and how long it stays locked.
+    max_failures: int = 5
+    lock_minutes: int = 15
+    min_password_length: int = 6
+    # scrypt's cost: 2**14 rounds of 8-block memory, about 16 MB and 50 ms a check.
+    scrypt_n: int = 2**14
+    scrypt_r: int = 8
+    scrypt_p: int = 1
+
+
 class InviteConfig(BaseModel):
     """Invitations into a workspace, and the email that carries each one."""
 
@@ -158,6 +173,7 @@ class AppConfig(_NoEnvSettings):
     jobs: JobsConfig = Field(default_factory=JobsConfig)
     sign_in: SignInConfig = Field(default_factory=SignInConfig)
     invites: InviteConfig = Field(default_factory=InviteConfig)
+    learner_sign_in: LearnerSignInConfig = Field(default_factory=LearnerSignInConfig)
     # Persist every LLM call, prompt and reply in full, to the generation_events table.
     # Off by default because the table grows with every call and nothing reads it
     # day to day; set true to capture calls for a research run.

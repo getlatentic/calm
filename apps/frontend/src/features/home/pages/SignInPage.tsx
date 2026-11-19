@@ -31,6 +31,12 @@ export default function SignInPage() {
             {google.error}
           </p>
         ) : null}
+        <p className="text-sm text-(--ink-2)">
+          A student?{" "}
+          <Link href="/student" className="text-(--accent-deep) underline">
+            Sign in with your student ID
+          </Link>
+        </p>
       </div>
     </main>
   );

@@ -6,6 +6,7 @@ import {
 import { LearnersPanel } from "@/features/learners/components/LearnersPanel";
 import { LearnerTable } from "@/features/learners/components/LearnerTable";
 import { useLearnerList } from "@/features/learners/hooks/useStudentList";
+import { SIGN_IN_CARDS_PATH } from "@/features/learners/pages/NewStudentPage";
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import { formatClassLabel } from "@/features/teaching-workspace/lib/labels";
 import { buttonVariants } from "@/shared/components/ui/button";
@@ -62,6 +63,12 @@ export function LearnerListPage() {
               onValueChange={(value) => setOrder(value as LearnerOrder)}
               className="w-auto"
             />
+            <Link
+              href={SIGN_IN_CARDS_PATH}
+              className={buttonVariants({ variant: "ghost", size: "sm" })}
+            >
+              Sign-in cards
+            </Link>
             <Link
               href="/research/teacher/learners/new"
               className={buttonVariants({ variant: "secondary", size: "sm" })}
