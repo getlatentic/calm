@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import type { LessonStepStructured } from "@/shared/types/lesson-schema";
+import type { LessonStepStructured } from "@calm/react";
 
 import type { SessionPlanData } from "../components/SessionPlanView";
 import { diffPlans, isUnchanged } from "./planDiff";

@@ -1,6 +1,8 @@
 
 @import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Poppins:wght@800&display=swap");
 @import "tailwindcss";
+/* The renderers of @calm/react use these tokens and utilities too. */
+@source "../../../../packages/calm-react/src";
 /* KaTeX styles — paired with rehype-katex used inside ExplanationBlock /
    PracticeBlock / VisualBlock / WorkedExampleBlock so LLM-authored math
    (`$10^{6}$`, `$5\\times10^{6}$`) renders as real math, not raw LaTeX. */

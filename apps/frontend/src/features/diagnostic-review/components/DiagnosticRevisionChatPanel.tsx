@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { RevisionSummary } from "@/shared/components/renderer/RevisionSummary";
+import { RevisionSummary } from "@calm/react";
 import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
 

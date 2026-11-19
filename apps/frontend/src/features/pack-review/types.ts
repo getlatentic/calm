@@ -1,4 +1,4 @@
-import { ContentBlock } from "@/shared/types/lesson-schema";
+import { ContentBlock } from "@calm/react";
 
 /** One learner-facing section of a personalised study pack. */
 export type PackStep = {

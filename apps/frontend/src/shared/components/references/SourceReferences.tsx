@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { getTextbookRecord } from "@/shared/api/textbookRecords";
 import { groupReferencesByChapter } from "@/shared/utils/references";
-import { ExplanationBlock } from "@/shared/components/renderer/ExplanationBlock";
+import { ExplanationBlock } from "@calm/react";
 
 /** One source chunk row: click to fetch + reveal its textbook content inline. */
 function SourceRecordRow({ recordId, label }: { recordId: string; label: string }) {

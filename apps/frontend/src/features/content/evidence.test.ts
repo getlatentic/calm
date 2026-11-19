@@ -6,7 +6,7 @@ import {
   sectionCitations,
   specRevisionOf,
 } from "./evidence";
-import { ContentItem, ReviewRecord } from "./types";
+import { ContentItem, ReviewRecord } from "@/features/content/types";
 
 const item = (content: Record<string, unknown>): ContentItem => ({
   id: "AT-1",

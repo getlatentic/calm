@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 import { useRouter } from "@/shared/router";
 
-import { AlignmentThread } from "../components/AlignmentThread";
+import { AlignmentThread } from "@calm/react";
 import { Hero } from "../components/landing/Hero";
 import { SiteFooter } from "@/shared/components/site/SiteFooter";
 import { SiteHeader } from "@/shared/components/site/SiteHeader";

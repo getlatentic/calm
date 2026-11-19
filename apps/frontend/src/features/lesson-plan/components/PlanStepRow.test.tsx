@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 
-import type { LessonStepStructured } from "@/shared/types/lesson-schema";
+import type { LessonStepStructured } from "@calm/react";
 
 import { PlanStepRow } from "./PlanStepRow";
 

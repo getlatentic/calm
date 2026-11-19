@@ -1,4 +1,5 @@
-import { ContentSummary, ContentTypeSlug, ExpertSources } from "./types";
+import { ContentTypeSlug } from "@calm/react";
+import { ContentSummary, ExpertSources } from "@/features/content/types";
 
 export type ContentStatus = {
   label: string;

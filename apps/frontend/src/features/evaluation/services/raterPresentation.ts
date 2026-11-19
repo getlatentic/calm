@@ -1,4 +1,4 @@
-import { humaniseMisconceptionCode } from "@/shared/utils/misconception";
+import { humaniseMisconceptionCode } from "@calm/react";
 
 import { EvaluationLearnerStateCard } from "../types";
 

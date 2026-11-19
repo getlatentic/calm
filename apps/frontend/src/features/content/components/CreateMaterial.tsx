@@ -7,7 +7,7 @@ import { failureLine } from "../failure";
 import { useGenerationProgress } from "../hooks/useGenerationProgress";
 import { useGenerateContent } from "../hooks/useContent";
 import { EXPERT_SOURCES, NOT_CREATED, ContentStatus } from "../status";
-import { ContentTypeInfo, ExpertSources } from "../types";
+import { ContentTypeInfo, ExpertSources } from "@/features/content/types";
 import { MaterialRow } from "./MaterialRow";
 
 const CREATING: ContentStatus = { label: "Creating…", variant: "accent" };

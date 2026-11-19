@@ -4,9 +4,9 @@ import { Choices } from "@/shared/components/ui/Choices";
 import { Picker } from "@/shared/components/ui/Picker";
 import { Section } from "@/shared/components/ui/Section";
 
-import { SectionCompare } from "../components/SectionCompare";
+import { SectionCompare } from "@calm/react";
 import { useExperimentComparison } from "../hooks/useExperimentComparison";
-import { ComparePackManifest } from "../lib/experiments";
+import type { ComparePackManifest } from "@calm/react";
 
 const H1_LABEL: Record<string, string> = {
   C0: "C0 · objective only",

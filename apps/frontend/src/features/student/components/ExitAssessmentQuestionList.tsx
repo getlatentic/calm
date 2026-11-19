@@ -1,6 +1,6 @@
 import { Controller, type UseFormReturn } from "react-hook-form";
 
-import { ClassTestText } from "@/shared/components/renderer/ClassTestText";
+import { ClassTestText } from "@calm/react";
 
 import type { ExitAssessmentObjective } from "@/features/student/api/exitAssessment";
 import type { AssessmentFormValues } from "@/features/student/hooks/useExitAssessment";

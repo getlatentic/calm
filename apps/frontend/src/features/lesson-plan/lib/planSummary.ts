@@ -1,4 +1,4 @@
-import type { LessonStepStructured } from "@/shared/types/lesson-schema";
+import type { LessonStepStructured } from "@calm/react";
 
 export type TimelineSegment = {
   stepId: string;

@@ -3,36 +3,8 @@ import { API_BASE_URL, apiFetch, apiFetchBlob } from "@/shared/api/client";
 import { approveContent, findContent } from "@/features/content/api/content";
 import type { ContentItem } from "@/features/content/types";
 
-import {
-  ExperimentApprovedVersion,
-  ExperimentConditionRun,
-  ExperimentCreateRequest,
-  ExperimentDetail,
-  ExperimentExecution,
-  ExperimentExecutionCreateRequest,
-  ExperimentFocalCase,
-  ExperimentFocalLearnerOption,
-  ExperimentFilters,
-  ExperimentLessonOption,
-  ExperimentPacketExportResponse,
-  ExperimentRatingsSummary,
-  ExperimentStatistics,
-  ExperimentStory,
-  ExperimentSummary,
-  ExperimentWorkspaceOption,
-  EvaluationPacket,
-  ComparePackManifest,
-  DiagnosticQuestions,
-  InvestigationCreateRequest,
-  InvestigationDetail,
-  InvestigationResultsRollup,
-  InvestigationSummary,
-  PublishedStudy,
-  RatingImportResult,
-  RatingImportRow,
-  ResearchDefaults,
-  buildExperimentQuery,
-} from "./experiments";
+import { ExperimentApprovedVersion, ExperimentConditionRun, ExperimentCreateRequest, ExperimentDetail, ExperimentExecution, ExperimentExecutionCreateRequest, ExperimentFocalCase, ExperimentFocalLearnerOption, ExperimentFilters, ExperimentLessonOption, ExperimentPacketExportResponse, ExperimentRatingsSummary, ExperimentStatistics, ExperimentStory, ExperimentSummary, ExperimentWorkspaceOption, EvaluationPacket, DiagnosticQuestions, InvestigationCreateRequest, InvestigationDetail, InvestigationResultsRollup, InvestigationSummary, PublishedStudy, RatingImportResult, RatingImportRow, ResearchDefaults, buildExperimentQuery } from "./experiments";
+import type { ComparePackManifest } from "@calm/react";
 
 type ExperimentConditionRunPayload = {
   experiment_condition_run_id: string;
