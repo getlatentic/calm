@@ -6,13 +6,13 @@ from __future__ import annotations
 import uuid
 
 import pytest
+from calm.engine.loop import Request
 from fastapi import HTTPException
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.domains.artefacts.types.post_class_review_pack.api.pack_access as access
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.content_engine.infrastructure.engine import Request
 from app.shared.auth import Actor
 from tests.content_engine_support import PLAN, ScriptedWriter, engine_over
 from tests.test_learner_revision_note import (

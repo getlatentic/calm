@@ -22,15 +22,9 @@ from calm.drafts.lesson import (
     lesson_units,
 )
 from calm.drafts.locate import Place, locate
-from calm.json_types import JsonObject
-from calm.plugins.content_types import ContentTypeDefinition, Engine, Level
-from calm.specification.mcp_refs import McpServerRef
-from calm.specification.specification import ContentSpecification
-from calm.text.readers import reader_for
-
-from app.domains.content_engine.application.content_destination import Check
-from app.domains.content_engine.application.draft_view import DraftView
-from app.domains.content_engine.application.drafting_ports import (
+from calm.engine.drafting.content_destination import Check
+from calm.engine.drafting.planning import Planning
+from calm.engine.drafting.ports import (
     ContentStore,
     ContentTypes,
     Destination,
@@ -39,7 +33,12 @@ from app.domains.content_engine.application.drafting_ports import (
     Learners,
     Lessons,
 )
-from app.domains.content_engine.application.planning_ports import Planning
+from calm.engine.drafting.view import DraftView
+from calm.json_types import JsonObject
+from calm.plugins.content_types import ContentTypeDefinition, Engine, Level
+from calm.specification.mcp_refs import McpServerRef
+from calm.specification.specification import ContentSpecification
+from calm.text.readers import reader_for
 
 #: Where a draft goes when its spec names a saving tool: that tool of that server.
 SavedBy = Callable[[McpServerRef, str], Destination]

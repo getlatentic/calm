@@ -15,6 +15,16 @@ from time import perf_counter
 
 import dspy
 from calm.drafts.draft import DraftError
+from calm.engine.drafting.content_destination import ContentDestination
+from calm.engine.drafting.drawings import TexDrawings
+from calm.engine.drafting.service import DraftingService
+from calm.engine.loop import (
+    CheckerStoppedError,
+    EngineIncompleteError,
+    Request,
+    Writer,
+    WriterStoppedError,
+)
 from calm.generation_log import log_context
 from calm.generation_log.spend import Spend, metered
 from calm.json_types import JsonObject, JsonValue
@@ -37,19 +47,10 @@ from app.domains.content.application.plugins import PluginInstaller
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.plugin_store import SqlAlchemyPlugins
 from app.domains.content.infrastructure.wiring import build_content_service
-from app.domains.content_engine.application.content_destination import ContentDestination
-from app.domains.content_engine.application.drafting import DraftingService
-from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
+from app.domains.content_engine.infrastructure.app_engine import app_engine
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.content_types import CatalogueTypes
 from app.domains.content_engine.infrastructure.drafts import SqlAlchemyDrafts
-from app.domains.content_engine.infrastructure.drawings import TexDrawings
-from app.domains.content_engine.infrastructure.engine import (
-    Engine,
-    EngineIncompleteError,
-    Request,
-    Writer,
-)
 from app.domains.content_engine.infrastructure.harness.choice import (
     EngineLoop,
     SkillsMode,
@@ -57,7 +58,6 @@ from app.domains.content_engine.infrastructure.harness.choice import (
 )
 from app.domains.content_engine.infrastructure.lessons import SqlAlchemyLessons
 from app.domains.content_engine.infrastructure.planning import LessonPlanning
-from app.domains.content_engine.infrastructure.writer import WriterStoppedError
 from app.domains.content_engine.mcp.server import build_content_mcp
 
 #: The plugin the engine writes lesson notes with when a run names no other, and the generator
@@ -277,7 +277,7 @@ async def engine_notes(
         ):
             writable = await _writable(db, plan_version_id)
             rounds = _Rounds(loop.writer())
-            engine = Engine(lambda: _server(db, blocks=blocks), lambda: rounds, loop.checker)
+            engine = app_engine(lambda: _server(db, blocks=blocks), lambda: rounds, loop.checker)
             try:
                 built = await engine.build(Request(slug, plan_version_id=writable))
             except (EngineIncompleteError, WriterStoppedError, CheckerStoppedError) as error:

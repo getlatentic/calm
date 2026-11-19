@@ -6,6 +6,8 @@ import contextvars
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+from calm.engine.loop import Engine, Externals
+from calm.engine.tools import WRITER_TOOLS, Source, tools_server
 from calm.json_types import JsonObject, JsonValue
 from calm.plugins.content_types import Audience
 from calm.plugins.skills import Skill
@@ -20,8 +22,7 @@ from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStat
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.wiring import build_content_files, build_content_service
-from app.domains.content_engine.infrastructure.engine import Engine, Externals
-from app.domains.content_engine.infrastructure.tools import WRITER_TOOLS, Source, tools_server
+from app.domains.content_engine.infrastructure.app_engine import app_engine
 from app.domains.content_engine.infrastructure.wiring import (
     build_draft_tools,
     build_drafting_service,
@@ -198,4 +199,4 @@ class ScriptedWriter:
 def engine_over(
     db: AsyncSession, writer: ScriptedWriter, externals: Externals | None = None
 ) -> Engine:
-    return Engine(lambda: server_over(db), lambda: writer, externals=externals)
+    return app_engine(lambda: server_over(db), lambda: writer, externals=externals)

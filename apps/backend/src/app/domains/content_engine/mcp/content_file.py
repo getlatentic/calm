@@ -11,6 +11,7 @@ import time
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 
+from calm.engine.drafting.plugin_tools import StoredFile
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ResourceError, ToolError
@@ -18,7 +19,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.application.records import ContentRecord
 from app.domains.content.application.service import ContentService
-from app.domains.content_engine.application.plugin_tools import StoredFile
 from app.domains.content_engine.mcp.reading import may_read
 from app.domains.content_engine.mcp.refusals import Sessions, refusing
 from app.domains.content_engine.mcp.views import Payload

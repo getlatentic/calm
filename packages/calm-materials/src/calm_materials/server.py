@@ -7,12 +7,13 @@ A host that keeps no drafts of its own runs this server. Each check tool takes t
 
 from __future__ import annotations
 
+from calm.engine.drafting.draft_tools import Adder
 from calm.json_types import JsonObject
 from calm.lesson_plan.session_plan_view import SessionPlanView
 from calm.rules import Rule
 from mcp.server import MCPServer
 
-from calm_materials.additions import ADDERS, Adder
+from calm_materials.additions import ADDERS
 from calm_materials.checks import CHECKS
 
 

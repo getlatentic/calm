@@ -12,11 +12,11 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
+from calm.engine.loop import CheckerStoppedError, WriterStoppedError
 from calm.generation_log import Generation, GenerationLog, current_tags
 from calm.json_types import JsonObject, JsonValue
 from mcp import Client
 
-from app.domains.content_engine.infrastructure.checker import CheckerStoppedError
 from app.domains.content_engine.infrastructure.harness.brief import (
     CHECKER_PROMPT,
     CHECKER_STEPS,
@@ -49,7 +49,6 @@ from app.domains.content_engine.infrastructure.harness.workspace import (
     pinned_skills,
     without_skills,
 )
-from app.domains.content_engine.infrastructure.writer import WriterStoppedError
 
 
 def _entries(value: JsonValue | None) -> list[JsonObject]:

@@ -9,6 +9,7 @@ spec's requirements.
 from __future__ import annotations
 
 from calm.drafts.draft import Draft, DraftError
+from calm.engine.drafting.planning import Planning, PlanRefusedError
 from calm.json_types import JsonObject
 from calm.lesson_plan.plan_sections import (
     AssembledPlan,
@@ -18,8 +19,6 @@ from calm.lesson_plan.plan_sections import (
 )
 from calm.specification.parts import Unit
 from calm.specification.specification import ContentSpecification
-
-from app.domains.content_engine.application.planning_ports import Planning, PlanRefusedError
 
 
 def assembled(draft: Draft) -> AssembledPlan:

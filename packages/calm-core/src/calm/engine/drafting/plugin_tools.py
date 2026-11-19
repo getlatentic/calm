@@ -8,13 +8,12 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
 from calm.drafts.draft import Draft
+from calm.engine.drafting.content_destination import Additions, Check
+from calm.engine.drafting.lesson_context import LessonContext
+from calm.engine.drafting.ports import ContentTypes
 from calm.json_types import JsonObject
 from calm.specification.mcp_refs import McpServerRef
 from calm.specification.specification import ContentSpecification
-
-from app.domains.content_engine.application.content_destination import Additions, Check
-from app.domains.content_engine.application.drafting_ports import ContentTypes
-from app.domains.content_engine.application.lesson_context import LessonContext
 
 #: Calls one tool of a server with its arguments; returns the object it answers.
 ToolCaller = Callable[[McpServerRef, str, JsonObject], Awaitable[JsonObject]]

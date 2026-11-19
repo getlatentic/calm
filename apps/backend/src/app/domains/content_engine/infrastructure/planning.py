@@ -7,6 +7,11 @@ writes from the curriculum is also held to the lesson-plan spec's requirements.
 
 from __future__ import annotations
 
+from calm.engine.drafting.planning import (
+    PlanLesson,
+    PlanRecord,
+    PlanRefusedError,
+)
 from calm.json_types import JsonObject
 from calm.lesson_plan.normalizers import (
     normalize_session_plan_payload,
@@ -27,11 +32,6 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     build_session_context,
     get_plan_row,
     persist_revised_plan_version,
-)
-from app.domains.content_engine.application.planning_ports import (
-    PlanLesson,
-    PlanRecord,
-    PlanRefusedError,
 )
 from app.domains.content_engine.infrastructure.plan_grounding import grounding_of
 

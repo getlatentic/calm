@@ -6,13 +6,13 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+
 from calm.drafts.draft import DraftError
+from calm.engine.drafting.plugin_tools import ToolAnswerError
+from calm.engine.drafting.tool_destination import ToolDestination
+from calm.engine.tool_calls import ToolCallError
 from calm.json_types import JsonObject
 from calm.specification.mcp_refs import McpServerRef
-
-from app.domains.content_engine.application.plugin_tools import ToolAnswerError
-from app.domains.content_engine.infrastructure.tool_calls import ToolCallError
-from app.domains.content_engine.infrastructure.tool_destination import ToolDestination
 
 pytestmark = pytest.mark.asyncio
 

@@ -10,8 +10,17 @@ import json
 
 import pytest
 from calm.drafts.draft import DraftError
+from calm.engine.loop import (
+    READ_FIRST,
+    EngineIncompleteError,
+    EngineRefusedError,
+    Request,
+    WriterStoppedError,
+    unit_context,
+)
 from calm.plugins.content_types import Audience, BuiltIn, Engine, Level
 from calm.text.tikz_svg import tikz_available
+from calm_dspy.engine.writer import EngineWriter
 from dspy.utils import DummyLM
 from mcp import Client
 from mcp.shared.exceptions import MCPError
@@ -21,15 +30,8 @@ from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.wiring import build_content_drafting
-from app.domains.content_engine.infrastructure.engine import (
-    READ_FIRST,
-    EngineIncompleteError,
-    EngineRefusedError,
-    Request,
-)
-from app.domains.content_engine.infrastructure.engine import Engine as ContentEngine
+from app.domains.content_engine.infrastructure.app_engine import app_engine
 from app.domains.content_engine.infrastructure.generator import EngineGenerator
-from app.domains.content_engine.infrastructure.writer import EngineWriter, WriterStoppedError
 from app.domains.content_engine.mcp.caller import as_the_app
 from app.domains.content_engine.mcp.viewer import VIEWER_URI
 from tests.content_engine_support import (
@@ -214,7 +216,7 @@ async def test_errors_a_second_reader_finds_go_back_to_the_writer(db) -> None:  
     checker = _FindsOneError()
     writer = _Fixer()
 
-    built = await ContentEngine(lambda: server_over(db), lambda: writer, lambda: checker).build(
+    built = await app_engine(lambda: server_over(db), lambda: writer, lambda: checker).build(
         Request(type=TYPE, plan_version_id=PLAN)
     )
 
@@ -437,7 +439,7 @@ async def test_selected_text_is_found_in_the_draft_by_unit_and_field(db) -> None
 
 
 async def test_the_writer_is_told_each_place_and_the_line_in_a_long_field() -> None:
-    from app.domains.content_engine.infrastructure.engine import where_said
+    from calm.engine.loop import where_said
 
     said = where_said(
         {
@@ -477,7 +479,7 @@ async def test_the_real_writer_fills_a_draft_through_the_real_tools(db) -> None:
             turn("submit", {"summary": "Wrote both steps."}),
         ]
 
-    built = await ContentEngine(lambda: server_over(db), lambda: _Scripted(script)).build(
+    built = await app_engine(lambda: server_over(db), lambda: _Scripted(script)).build(
         Request(type=TYPE, plan_version_id=PLAN)
     )
 
@@ -499,7 +501,6 @@ class _Scripted:
 
 
 async def test_the_checker_is_told_which_fields_a_part_holds() -> None:
-    from app.domains.content_engine.infrastructure.checker import unit_context
 
     held = unit_context({}, {"unit_id": "lesson"}, ["theme", "intro", "evaluation"])
 

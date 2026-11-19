@@ -5,8 +5,9 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass, field
 
+from calm.engine.tap import AgentChatEvent
+
 from app.domains.artefact_revision.application.chat_feed import ChatFeed
-from app.domains.content_engine.infrastructure.tap import AgentChatEvent
 
 
 @dataclass(frozen=True)

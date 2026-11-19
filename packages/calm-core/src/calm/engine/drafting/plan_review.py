@@ -6,11 +6,10 @@ import json
 
 from calm.drafts.draft import Draft
 from calm.drafts.lesson import LESSON_UNIT_ID
+from calm.engine.drafting.plan_destination import assembled, session_of
+from calm.engine.drafting.planning import Planning
 from calm.lesson_plan.plan_sections import issue_lines
 from calm.text.rounding_text import wrong_roundings
-
-from app.domains.content_engine.application.plan_destination import assembled, session_of
-from app.domains.content_engine.application.planning_ports import Planning
 
 #: The name of the check tool a plugin lists to have a lesson plan checked.
 PLAN_CHECK_TOOL = "check_lesson_plan"

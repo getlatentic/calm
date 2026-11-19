@@ -10,11 +10,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from calm.engine import tap as taps
+from calm.engine.tap import Tap
 from calm.json_types import JsonObject
 
-from app.domains.content_engine.infrastructure import tap as taps
 from app.domains.content_engine.infrastructure.harness.opencode_observation import observation
-from app.domains.content_engine.infrastructure.tap import Tap
 
 #: The tools of the engine's own server arrive named ``engine_<tool>``.
 TOOL_PREFIX = "engine_"

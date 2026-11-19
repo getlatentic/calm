@@ -8,6 +8,7 @@ allow is refused there, and the model may answer again.
 
 from __future__ import annotations
 
+from calm.engine.loop import WriterStoppedError
 from calm.generation_log import Generation, GenerationLog, current_tags
 from calm.json_types import JsonObject
 from mcp import Client
@@ -38,7 +39,6 @@ from app.domains.content_engine.infrastructure.harness.workspace import (
     pinned_skills,
     without_skills,
 )
-from app.domains.content_engine.infrastructure.writer import WriterStoppedError
 
 #: The checker's answer tool: the Verdict schema, called once.
 VERDICT_TOOL = Tool(

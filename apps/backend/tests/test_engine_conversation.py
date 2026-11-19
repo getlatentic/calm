@@ -11,16 +11,17 @@ from typing import Any
 
 import pytest
 from calm.drafts.turn import TurnStoppedError
+from calm.engine.live import LiveConversations
+from calm.engine.loop import EngineRefusedError, Request
+from calm.engine.tap import tapping
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
+from app.domains.content_engine.infrastructure.app_engine import app_engine
 from app.domains.content_engine.infrastructure.chat import HeldTap
-from app.domains.content_engine.infrastructure.engine import Engine, EngineRefusedError, Request
 from app.domains.content_engine.infrastructure.harness import opencode
 from app.domains.content_engine.infrastructure.harness.opencode import OpenCodeWriter
 from app.domains.content_engine.infrastructure.harness.opencode_server import Model
-from app.domains.content_engine.infrastructure.live import LiveConversations
-from app.domains.content_engine.infrastructure.tap import tapping
 from tests.content_engine_support import (
     PLAN,
     TYPE,
@@ -54,7 +55,7 @@ async def test_each_message_saves_the_next_version_of_the_same_content(db: Async
     await seed_lesson(db)
     content_id = await _first_version(db)
     writer = Messages([("s2", "B, simpler"), ("s1", "A, clearer")])
-    engine = Engine(lambda: server_over(db), lambda: writer)
+    engine = app_engine(lambda: server_over(db), lambda: writer)
 
     async with engine.converse(
         Request(TYPE, plan_version_id=PLAN, content_id=content_id), key="T-1"
@@ -73,7 +74,7 @@ async def test_a_writer_that_keeps_its_agent_is_opened_once_and_closed_with_the_
     await seed_lesson(db)
     content_id = await _first_version(db)
     writer = Kept([("s2", "B, simpler"), ("s1", "A, clearer")])
-    engine = Engine(lambda: server_over(db), lambda: writer)
+    engine = app_engine(lambda: server_over(db), lambda: writer)
 
     async with engine.converse(
         Request(TYPE, plan_version_id=PLAN, content_id=content_id), key="T-1"
@@ -138,7 +139,7 @@ async def test_opencode_keeps_one_session_so_a_message_continues_from_the_last(
     )
     with stub_model(script) as (stub, base_url):
         model = Model("stub-model", base_url, "k")
-        engine = Engine(lambda: server_over(db), lambda: OpenCodeWriter(model))
+        engine = app_engine(lambda: server_over(db), lambda: OpenCodeWriter(model))
         request = Request(TYPE, plan_version_id=PLAN, content_id=content_id)
         async with engine.converse(request, key="T-1") as chat:
             first = await chat.say("Simpler s2.")
@@ -172,7 +173,7 @@ async def test_a_conversation_opened_again_continues_the_session_the_last_one_le
     )
     with stub_model(script) as (stub, base_url):
         model = Model("stub-model", base_url, "k")
-        engine = Engine(lambda: server_over(db), lambda: OpenCodeWriter(model))
+        engine = app_engine(lambda: server_over(db), lambda: OpenCodeWriter(model))
         request = Request(TYPE, plan_version_id=PLAN, content_id=content_id)
         async with engine.converse(request, key="T-1") as chat:
             await chat.say("Simpler s2.", "1. asked: shorter")
@@ -231,7 +232,7 @@ async def test_a_comment_under_the_key_the_content_was_made_with_goes_to_the_sam
     await seed_lesson(db)
     with stub_model(_creation_then_revision) as (stub, base_url):
         model = Model("stub-model", base_url, "k")
-        engine = Engine(lambda: server_over(db), lambda: OpenCodeWriter(model))
+        engine = app_engine(lambda: server_over(db), lambda: OpenCodeWriter(model))
         made = await engine.build_kept(
             Request(TYPE, plan_version_id=PLAN, feedback="Two steps."), key="new-1"
         )
@@ -255,7 +256,7 @@ async def test_a_message_that_changes_nothing_saves_no_version(db: AsyncSession)
     await seed_lesson(db)
     content_id = await _first_version(db)
     writer = Messages([("s2", "B"), ("s2", "B, simpler")])
-    engine = Engine(lambda: server_over(db), lambda: writer)
+    engine = app_engine(lambda: server_over(db), lambda: writer)
 
     async with engine.converse(
         Request(TYPE, plan_version_id=PLAN, content_id=content_id), key="T-1"
@@ -275,7 +276,7 @@ async def test_what_an_opencode_writer_does_reaches_the_tap_of_the_message_it_an
     held = HeldTap()
     with stub_model(_creation_then_revision) as (_, base_url):
         model = Model("stub-model", base_url, "k")
-        engine = Engine(lambda: server_over(db), lambda: OpenCodeWriter(model))
+        engine = app_engine(lambda: server_over(db), lambda: OpenCodeWriter(model))
         with tapping(held):
             await engine.build_kept(
                 Request(TYPE, plan_version_id=PLAN, feedback="Two steps."), key="new-1"
@@ -310,7 +311,7 @@ async def test_a_revision_is_checked_only_where_it_changed_so_asking_for_nothing
     checker = _AlwaysFinds()
 
     async def revise(writer: Messages) -> Any:
-        engine = Engine(lambda: server_over(db), lambda: writer, lambda: checker)
+        engine = app_engine(lambda: server_over(db), lambda: writer, lambda: checker)
         request = Request(TYPE, plan_version_id=PLAN, content_id=content_id)
         async with engine.converse(request, key="T-1") as chat:
             return await chat.say("Look at it.")
@@ -355,7 +356,7 @@ async def test_stopping_the_agent_mid_run_saves_nothing_and_the_next_message_goe
     content_id = await _first_version(db)
     with stub_model(_slow_then_revise) as (stub, base_url):
         model = Model("stub-model", base_url, "k")
-        engine = Engine(lambda: server_over(db), lambda: OpenCodeWriter(model))
+        engine = app_engine(lambda: server_over(db), lambda: OpenCodeWriter(model))
         request = Request(TYPE, plan_version_id=PLAN, content_id=content_id)
         live = LiveConversations()
 
@@ -388,8 +389,9 @@ async def test_a_held_event_keeps_the_time_it_happened_when_it_is_written_into_a
 ):
     import time
 
+    from calm.engine.tap import AgentChatEvent
+
     from app.domains.content_engine.infrastructure.chat import HeldTap
-    from app.domains.content_engine.infrastructure.tap import AgentChatEvent
 
     held = HeldTap()
     before = time.time()

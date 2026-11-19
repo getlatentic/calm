@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 from calm.drafts.draft import Draft, DraftError
+from calm.engine.drafting.plugin_tools import ToolAnswerError, ToolCaller
+from calm.engine.tool_calls import ToolCallError
 from calm.json_types import JsonObject
 from calm.specification.mcp_refs import McpServerRef
 from calm.specification.specification import ContentSpecification
-
-from app.domains.content_engine.application.plugin_tools import ToolAnswerError, ToolCaller
-from app.domains.content_engine.infrastructure.tool_calls import ToolCallError
 
 
 class ToolDestination:
