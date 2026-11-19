@@ -11,6 +11,8 @@ export type AuthMe = {
   /** Public scope ids — populated per role; null for other roles. */
   rater_id?: string | null;
   student_id?: string | null;
+  /** A learner still on their starting password changes it before anything else. */
+  password_change_required?: boolean;
 };
 
 /** Tags every UI place that branches on role, so the union stays one source of truth. */

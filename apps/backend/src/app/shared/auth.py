@@ -12,9 +12,11 @@ import uuid
 from dataclasses import dataclass
 
 from fastapi import Depends, Header, HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
+from app.domains.learners.models.sign_in import LearnerSignIn
 from app.domains.users.application.service import UserApplicationService
 from app.domains.users.application.session_tokens import hash_token
 from app.domains.users.infrastructure import sign_in_store
@@ -38,6 +40,8 @@ class Actor:
     teacher_id: uuid.UUID | None = None
     email: str | None = None
     full_name: str | None = None
+    #: A learner still on their starting password: they change it before anything else.
+    password_change_required: bool = False
 
     @property
     def is_research_manager(self) -> bool:
@@ -83,13 +87,14 @@ async def get_actor(
     return await actor_for_credentials(db, code=x_teacher_code, authorization=authorization)
 
 
-def _actor_for(user: User) -> Actor:
+def _actor_for(user: User, *, password_change_required: bool = False) -> Actor:
     return Actor(
         role=user.role,
         auth_id=user.auth_id,
         teacher_id=user.id,
         email=user.email,
         full_name=getattr(user, "full_name", None),
+        password_change_required=password_change_required,
     )
 
 
@@ -98,7 +103,14 @@ async def actor_for_session(db: AsyncSession, token: str) -> Actor:
     user = await sign_in_store.user_for_session(db, hash_token(token), utc_now())
     if user is None:
         return Actor(role=ROLE_ANONYMOUS, auth_id="anonymous")
-    return _actor_for(user)
+    must_change = False
+    if user.role == ROLE_STUDENT:
+        must_change = bool(
+            await db.scalar(
+                select(LearnerSignIn.must_change).where(LearnerSignIn.user_id == user.id)
+            )
+        )
+    return _actor_for(user, password_change_required=must_change)
 
 
 async def actor_for_code(db: AsyncSession, code: str | None) -> Actor:

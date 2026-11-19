@@ -220,6 +220,8 @@ async def enforce(
     """
     if actor.role == ROLE_ANONYMOUS or actor.teacher_id is None:
         raise _Forbidden("Sign in to perform this action.")
+    if actor.password_change_required:
+        raise _Forbidden("Change your password first.")
     role = casbin_role_for(actor.role)
     sub = str(actor.teacher_id)
     e = await get_enforcer()
