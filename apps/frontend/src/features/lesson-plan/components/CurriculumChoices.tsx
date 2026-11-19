@@ -1,7 +1,7 @@
-import type { CurriculumChoice, UnmappedObjective } from "../api/reusePlan";
+import { Label } from "@/shared/components/ui/label";
+import { OptionSelect } from "@/shared/components/ui/option-select";
 
-const FIELD =
-  "rounded-md border border-(--line) bg-(--surface) px-2 py-1.5 text-sm text-(--ink)";
+import type { CurriculumChoice, UnmappedObjective } from "../api/reusePlan";
 
 /** For each lesson objective with no curriculum objective yet, choose one of this lesson's. */
 export function CurriculumChoices({
@@ -27,26 +27,24 @@ export function CurriculumChoices({
       <ul className="space-y-3">
         {unmapped.map((objective) => (
           <li key={objective.lesson_objective_id} className="space-y-1">
-            <label className="block text-sm text-(--ink)">
+            <Label
+              htmlFor={`choice-${objective.lesson_objective_id}`}
+              className="block font-normal leading-normal text-(--ink)"
+            >
               {objective.objective_text || objective.lesson_objective_id}
-              <select
-                className={`${FIELD} mt-1 block w-full`}
-                value={chosen[objective.lesson_objective_id] ?? ""}
-                onChange={(event) =>
-                  onChoose(objective.lesson_objective_id, event.target.value)
-                }
-              >
-                <option value="">Choose one</option>
-                {choices.map((choice) => (
-                  <option
-                    key={choice.curriculum_objective_id}
-                    value={choice.curriculum_objective_id}
-                  >
-                    {choice.objective_text || choice.curriculum_objective_id}
-                  </option>
-                ))}
-              </select>
-            </label>
+            </Label>
+            <OptionSelect
+              id={`choice-${objective.lesson_objective_id}`}
+              placeholder="Choose one"
+              value={chosen[objective.lesson_objective_id] ?? null}
+              onValueChange={(value) =>
+                onChoose(objective.lesson_objective_id, value)
+              }
+              options={choices.map((choice) => ({
+                value: choice.curriculum_objective_id,
+                label: choice.objective_text || choice.curriculum_objective_id,
+              }))}
+            />
           </li>
         ))}
       </ul>

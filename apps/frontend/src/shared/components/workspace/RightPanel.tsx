@@ -1,5 +1,7 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 
+import { Button } from "@/shared/components/ui/button";
+
 /** Dispatch on `window` to bring the Agent tab forward, for example to start a message. */
 export const OPEN_AGENT_EVENT = "open-agent-panel";
 
@@ -79,22 +81,22 @@ export function RightPanel({
         className="flex gap-6 border-b border-(--line) px-6"
       >
         {tabs.map(({ name, label }) => (
-          <button
+          <Button
             key={name}
+            variant="ghost"
             id={`${id}-${name}-tab`}
             role="tab"
-            type="button"
             aria-selected={tab === name}
             aria-controls={`${id}-${name}-panel`}
             onClick={() => setTab(name)}
-            className={`-mb-px border-b-2 py-3.5 text-sm ${
+            className={`-mb-px h-auto rounded-none border-0 border-b-2 px-0 py-3.5 text-sm hover:bg-transparent ${
               tab === name
                 ? "border-(--ink) font-semibold text-(--ink)"
-                : "border-transparent text-(--ink-2) hover:text-(--ink)"
+                : "border-transparent font-normal text-(--ink-2) hover:text-(--ink)"
             }`}
           >
             {label}
-          </button>
+          </Button>
         ))}
       </div>
       {tabs.map(({ name }) => (

@@ -1,3 +1,4 @@
+import { Button } from "@/shared/components/ui/button";
 import type { LessonVersionSummary } from "@/features/student/api/exitAssessment";
 
 type Props = {
@@ -18,17 +19,17 @@ export function ExitAssessmentLessonPicker({ lessons, isLoading, onSelect }: Pro
       <ul className="flex flex-col gap-2">
         {lessons.map((lesson) => (
           <li key={lesson.version_id}>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               onClick={() => onSelect(lesson.version_id)}
-              className="w-full rounded-2xl border border-(--line) bg-(--surface) p-4 text-left transition hover:border-(--accent)"
+              className="h-auto w-full flex-col items-start gap-0 rounded-2xl border-(--line) bg-(--surface) p-4 text-left text-base font-normal whitespace-normal hover:border-(--accent) hover:bg-(--surface)"
             >
               <span className="font-medium text-(--ink)">
                 {lesson.subject}
                 {lesson.week ? ` · Week ${lesson.week}` : ""}
               </span>
               <span className="block text-sm text-(--muted)">{lesson.version_id}</span>
-            </button>
+            </Button>
           </li>
         ))}
       </ul>

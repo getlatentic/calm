@@ -1,4 +1,5 @@
 import { Section } from "@/shared/components/ui/Section";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import { ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
 import { FigureCard } from "@/features/experiments/components/charts/FigureCard";
 
@@ -12,11 +13,11 @@ import { useStudyInstrument, useStudyWideResults } from "./useStudyRatings";
 function ObjectiveTable({ series }: { series: ReturnType<typeof objectiveSeries> }) {
   const conditions = [...new Set(series.flatMap((each) => Object.keys(each.means)))].sort();
   return (
-    <details className="text-sm">
-      <summary className="cursor-pointer text-(--muted) hover:text-(--ink)">
+    <Collapsible className="text-sm">
+      <CollapsibleTrigger className="cursor-pointer text-left text-(--muted) hover:text-(--ink)">
         Each objective&apos;s means · {series.length} objectives
-      </summary>
-      <div className="mt-3 overflow-x-auto">
+      </CollapsibleTrigger>
+      <CollapsibleContent className="mt-3 overflow-x-auto">
         <table className={TABLE}>
           <thead>
             <tr>
@@ -44,8 +45,8 @@ function ObjectiveTable({ series }: { series: ReturnType<typeof objectiveSeries>
             ))}
           </tbody>
         </table>
-      </div>
-    </details>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 

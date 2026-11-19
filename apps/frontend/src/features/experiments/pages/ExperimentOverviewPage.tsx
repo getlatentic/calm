@@ -1,6 +1,7 @@
 import { Link } from "@/shared/router";
 
 import { Card } from "@/shared/components/ui/card";
+import { Checkbox } from "@/shared/components/ui/checkbox";
 import { Section } from "@/shared/components/ui/Section";
 import { formatRelativeTime, parseApiMoment } from "@/shared/utils/relativeTime";
 
@@ -316,12 +317,11 @@ function SandboxToggle({ experimentId, isSandbox }: { experimentId: string; isSa
   const mutation = useSetExperimentSandbox(experimentId);
   return (
     <label className="flex cursor-pointer items-start gap-2 text-sm">
-      <input
-        type="checkbox"
+      <Checkbox
         className="mt-0.5"
         checked={isSandbox}
         disabled={mutation.isPending}
-        onChange={(event) => mutation.mutate(event.target.checked)}
+        onCheckedChange={(checked) => mutation.mutate(checked)}
       />
       <span>
         <span className="font-semibold text-(--ink)">Sandbox (test) experiment</span>

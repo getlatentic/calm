@@ -3,6 +3,7 @@ import { useState } from "react";
 import { RevisionSummary } from "@calm/react";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
+import { Textarea } from "@/shared/components/ui/textarea";
 
 import { DiagnosticRevisionTurn } from "../types";
 
@@ -63,12 +64,12 @@ export function DiagnosticRevisionChatPanel({
         </div>
       )}
 
-      <textarea
+      <Textarea
         value={instruction}
         onChange={(event) => setInstruction(event.target.value)}
         rows={2}
         placeholder="e.g. Make question 2 harder and add an item on perimeter"
-        className="w-full rounded-lg border border-(--line) p-2 text-sm outline-none focus:border-accent-deep"
+        className="p-2"
       />
       <div className="flex items-center justify-between">
         {hasError ? (

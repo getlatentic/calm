@@ -1,6 +1,12 @@
 import { useRef, useState } from "react";
 
 import { SourceReferences } from "@/shared/components/references/SourceReferences";
+import { Button } from "@/shared/components/ui/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/shared/components/ui/collapsible";
 
 import { useTypesetMath } from "../hooks/useTypesetMath";
 import { PlanStepRow } from "./PlanStepRow";
@@ -90,11 +96,11 @@ export function PlanDocument({
       ) : null}
 
       {entry.length || materials.length || references.length ? (
-        <details
+        <Collapsible
           aria-label="Basis for the plan"
           className="group border border-(--line) bg-(--surface)"
         >
-          <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+          <CollapsibleTrigger className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left">
             <span className={OVERLINE}>Basis for the plan</span>
             <span className="min-w-0 flex-1 truncate text-xs text-(--ink-2)">
               {[
@@ -110,7 +116,7 @@ export function PlanDocument({
               width="14"
               height="14"
               aria-hidden="true"
-              className="shrink-0 text-(--ink-2) transition-transform group-open:rotate-90"
+              className="shrink-0 text-(--ink-2) transition-transform group-data-open:rotate-90"
             >
               <path
                 d="M6 3.5L10.5 8 6 12.5"
@@ -119,8 +125,8 @@ export function PlanDocument({
                 strokeWidth="1.5"
               />
             </svg>
-          </summary>
-          <dl className="flex flex-col gap-2 border-t border-(--line) px-4 py-3">
+          </CollapsibleTrigger>
+          <CollapsibleContent render={<dl />} className="flex flex-col gap-2 border-t border-(--line) px-4 py-3">
             {entry.length ? (
               <BasisRow label="Students already know">
                 {entry.join(", ")}
@@ -134,20 +140,20 @@ export function PlanDocument({
                 <SourceReferences references={references} />
               </BasisRow>
             ) : null}
-          </dl>
-        </details>
+          </CollapsibleContent>
+        </Collapsible>
       ) : null}
 
       <section aria-label="Steps" className="flex flex-col gap-2">
         <header className="flex items-baseline justify-between gap-4">
           <h2 className={OVERLINE}>Steps</h2>
-          <button
-            type="button"
+          <Button
+            variant="link"
             onClick={() => setAll(!allOpen)}
-            className="text-xs text-(--ink-2) underline hover:text-(--ink)"
+            className="h-auto p-0 text-xs font-normal text-(--ink-2) underline hover:text-(--ink)"
           >
             {allOpen ? "Collapse all" : "Expand all"}
-          </button>
+          </Button>
         </header>
         <div className="border border-(--line) bg-(--surface)">
           {sessionPlan.steps.map((step, at) => (

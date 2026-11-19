@@ -4,9 +4,10 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
+import { Label } from "@/shared/components/ui/label";
 import { autofillSafeSubmit } from "@/shared/lib/autofillSafeSubmit";
 
-import { researcherSetupFieldClass } from "../constants";
 import { UpdateSchoolRequest, suggestSchoolCode } from "../types";
 
 const schoolSchema = z.object({
@@ -22,9 +23,6 @@ type SchoolDetailsFormProps = {
 };
 
 type SchoolFormValues = z.infer<typeof schoolSchema>;
-
-const labelClass = "block text-sm font-medium text-[color:var(--ink)]";
-const fieldClass = `${researcherSetupFieldClass} w-full`;
 
 /** Reusable create/update form for a research school — just the school's
  *  identity (name + code). Academic-year/term ("session") are not modelled yet,
@@ -63,12 +61,11 @@ export function SchoolDetailsForm({
       onSubmit={autofillSafeSubmit(form, ["name", "school_code"], onSubmit)}
     >
       <div className="space-y-1.5">
-        <label className={labelClass} htmlFor="school-name">
+        <Label htmlFor="school-name">
           School name
-        </label>
-        <input
+        </Label>
+        <Input
           id="school-name"
-          className={fieldClass}
           placeholder="e.g. Greenfield Secondary School"
           {...form.register("name")}
         />
@@ -76,13 +73,13 @@ export function SchoolDetailsForm({
       </div>
 
       <div className="space-y-1.5">
-        <label className={labelClass} htmlFor="school-code">
+        <Label htmlFor="school-code">
           School code
-        </label>
+        </Label>
         <div className="flex gap-2">
-          <input
+          <Input
             id="school-code"
-            className={`${fieldClass} flex-1`}
+            className="flex-1"
             placeholder="e.g. GSS-01"
             {...form.register("school_code")}
           />

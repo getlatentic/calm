@@ -1,9 +1,12 @@
+import { useId } from "react";
 import {
   Controller,
   type FieldPath,
   type UseFormReturn,
 } from "react-hook-form";
 
+import { Label } from "@/shared/components/ui/label";
+import { OptionSelect } from "@/shared/components/ui/option-select";
 import type { SurveyScale } from "@/features/student/api/exitAssessment";
 import type { AssessmentFormValues } from "@/features/student/hooks/useExitAssessment";
 
@@ -24,28 +27,26 @@ export function SurveyScaleSelect({
   question: string;
   options: readonly SurveyScaleOption[];
 }) {
+  const id = useId();
+  const choices = options.map((option) => ({ value: String(option.value), label: option.label }));
   return (
     <Controller
       control={form.control}
       name={name}
       render={({ field }) => (
-        <label className="flex flex-col text-sm text-(--muted)">
-          {question}
-          <select
-            className="mt-1 w-full max-w-[24rem] rounded-xl border border-(--line) bg-(--surface) px-3 py-2 text-(--ink)"
-            onChange={(event) => field.onChange(Number(event.target.value))}
-            value={typeof field.value === "number" ? field.value : ""}
-          >
-            <option value="" disabled>
-              Choose an answer
-            </option>
-            {options.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="flex flex-col text-sm text-(--muted)">
+          <Label htmlFor={id} className="block text-sm leading-normal font-normal text-(--muted)">
+            {question}
+          </Label>
+          <OptionSelect
+            id={id}
+            options={choices}
+            placeholder="Choose an answer"
+            value={typeof field.value === "number" ? String(field.value) : null}
+            onValueChange={(value) => field.onChange(Number(value))}
+            className="mt-1 max-w-[24rem] text-(--ink)"
+          />
+        </div>
       )}
     />
   );

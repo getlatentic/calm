@@ -51,17 +51,19 @@ export function ExecutionsCard({
         <h2 className="text-sm font-semibold uppercase tracking-wide text-(--muted)">Executions</h2>
         <div className="flex flex-wrap gap-1">
           {STATUS_FILTERS.map((s) => (
-            <button
+            <Button
               key={s}
+              variant="ghost"
+              size="sm"
               onClick={() => onStatusFilter(s)}
-              className={`rounded-full px-3 py-1 text-xs ${
+              className={`h-auto rounded-full px-3 py-1 text-xs font-normal ${
                 statusFilter === s
-                  ? "bg-(--accent) text-white"
+                  ? "bg-(--accent) text-white hover:bg-(--accent) hover:text-white"
                   : "bg-(--sunken) text-(--muted) hover:text-(--ink)"
               }`}
             >
               {s}
-            </button>
+            </Button>
           ))}
         </div>
       </div>

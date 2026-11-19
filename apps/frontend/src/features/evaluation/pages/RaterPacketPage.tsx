@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import { Modal } from "@/shared/components/ui/Modal";
+
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/components/ui/dialog";
 
 import { H1PacketIntro } from "../components/H1PacketIntro";
 import { H1PacketWorkspace } from "../components/H1PacketWorkspace";
@@ -173,21 +179,28 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
 
       {detail.hypothesis === "H2"
         ? detail.candidates.map((candidate) => (
-            <Modal
+            <Dialog
               key={candidate.candidate_id}
-              isOpen={openCandidatePackId === candidate.candidate_id}
-              maxWidthClassName="max-w-5xl"
-              onClose={() => setOpenCandidatePackId(null)}
-              title={`Full ${candidate.label} pack`}
+              open={openCandidatePackId === candidate.candidate_id}
+              onOpenChange={(open) => {
+                if (!open) setOpenCandidatePackId(null);
+              }}
             >
-              <ReviewPackPreview
-                anchorPrefix={`${candidate.candidate_id}-${detail.evaluation_packet_id}`}
-                label={`${candidate.label} pack`}
-                pack={candidate.pack}
-                showStepNavigator
-                tone="candidate"
-              />
-            </Modal>
+              <DialogContent className="sm:max-w-5xl">
+                <DialogHeader>
+                  <DialogTitle>{`Full ${candidate.label} pack`}</DialogTitle>
+                </DialogHeader>
+                <div className="max-h-[80vh] overflow-y-auto">
+                  <ReviewPackPreview
+                    anchorPrefix={`${candidate.candidate_id}-${detail.evaluation_packet_id}`}
+                    label={`${candidate.label} pack`}
+                    pack={candidate.pack}
+                    showStepNavigator
+                    tone="candidate"
+                  />
+                </div>
+              </DialogContent>
+            </Dialog>
           ))
         : null}
     </>

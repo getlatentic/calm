@@ -2,6 +2,7 @@ import { Link } from "@/shared/router";
 import { useMemo } from "react";
 
 import { Card } from "@/shared/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import { Section } from "@/shared/components/ui/Section";
 
 import { ExperimentConditionGrid } from "../components/ExperimentConditionGrid";
@@ -211,20 +212,22 @@ export function ExperimentHypothesisLabPage({
 
       {/* Prior attempts demoted to a collapsed disclosure (not a prominent list). */}
       {executions.length > 1 && !draws ? (
-        <details className="rounded-none border border-dashed border-(--line) px-4 py-2 text-sm">
-          <summary className="cursor-pointer font-semibold text-(--ink)">
+        <Collapsible className="rounded-none border border-dashed border-(--line) px-4 py-2 text-sm">
+          <CollapsibleTrigger className="cursor-pointer text-left font-semibold text-(--ink)">
             Previous attempts ({executions.length - 1})
-          </summary>
-          <p className="mt-1 mb-2 text-xs text-(--muted)">
-            Only the latest attempt is used for results. Older attempts are kept for provenance.
-          </p>
-          <ExperimentExecutionHistory
-            executions={executions.slice(1)}
-            onSelect={() => undefined}
-            selectedExecutionId={null}
-            title="Older attempts"
-          />
-        </details>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <p className="mt-1 mb-2 text-xs text-(--muted)">
+              Only the latest attempt is used for results. Older attempts are kept for provenance.
+            </p>
+            <ExperimentExecutionHistory
+              executions={executions.slice(1)}
+              onSelect={() => undefined}
+              selectedExecutionId={null}
+              title="Older attempts"
+            />
+          </CollapsibleContent>
+        </Collapsible>
       ) : null}
     </div>
   );

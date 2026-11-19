@@ -1,4 +1,5 @@
 import { Badge } from "@/shared/components/ui/badge";
+import { OptionSelect } from "@/shared/components/ui/option-select";
 
 import { useChangeUserRole } from "../hooks/useUsers";
 import { STAFF_ROLE_LABELS, STAFF_ROLES, type StaffRole, type UserSummary } from "../types";
@@ -19,21 +20,14 @@ export function RoleCell({ user, currentUserId }: { user: UserSummary; currentUs
   }
   return (
     <div className="space-y-1">
-      <select
+      <OptionSelect
         aria-label={`Role for ${user.full_name ?? user.email ?? "this user"}`}
-        value={user.role}
+        className="w-auto"
         disabled={change.isPending}
-        onChange={(event) =>
-          change.mutate({ userId: user.id, role: event.target.value as StaffRole })
-        }
-        className="h-9 rounded-sm border border-(--line-2) bg-(--surface) px-2 text-sm text-(--ink) outline-none focus:border-(--accent) disabled:opacity-60"
-      >
-        {STAFF_ROLES.map((role) => (
-          <option key={role} value={role}>
-            {STAFF_ROLE_LABELS[role]}
-          </option>
-        ))}
-      </select>
+        onValueChange={(role) => change.mutate({ userId: user.id, role: role as StaffRole })}
+        options={STAFF_ROLES.map((role) => ({ value: role, label: STAFF_ROLE_LABELS[role] }))}
+        value={user.role}
+      />
       {change.isError ? (
         <p role="alert" className="text-xs text-(--danger-ink)">
           The role did not change. Try again.

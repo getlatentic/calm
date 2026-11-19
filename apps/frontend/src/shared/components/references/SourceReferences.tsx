@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { getTextbookRecord } from "@/shared/api/textbookRecords";
+import { Button } from "@/shared/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import { groupReferencesByChapter } from "@/shared/utils/references";
 import { ExplanationBlock } from "@calm/react";
 
@@ -40,16 +42,16 @@ function SourceRecordRow({ recordId, label }: { recordId: string; label: string 
 
   return (
     <li className="overflow-hidden rounded-lg border border-(--line) bg-white">
-      <button
-        type="button"
+      <Button
+        variant="ghost"
         onClick={() => setOpen((value) => !value)}
-        className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left"
+        className="h-auto w-full justify-between gap-2 rounded-none px-3 py-1.5 text-left font-normal whitespace-normal hover:bg-transparent"
       >
         {/* Show a friendly "Source N" label, not the raw record id — the id is
             internal provenance, kept on hover for anyone who needs it. */}
         <span className="text-xs text-(--accent-deep)" title={recordId}>{label}</span>
         <span className="text-[11px] text-(--muted)">{open ? "Hide" : "Read source"}</span>
-      </button>
+      </Button>
       {open ? (
         <div
           ref={contentRef}
@@ -86,15 +88,16 @@ export function SourceReferences({ references }: { references: string[] }) {
   return (
     <div className="space-y-1">
       {groups.map((group) => (
-        <details key={group.label}>
-          <summary className="flex cursor-pointer items-center gap-2 py-1 text-sm text-(--ink)">
+        <Collapsible key={group.label}>
+          <CollapsibleTrigger className="flex w-full cursor-pointer items-center gap-2 py-1 text-left text-sm text-(--ink)">
             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{group.label}</span>
             {group.records.length ? (
               <span className="shrink-0 text-[11px] text-(--muted)">
                 {group.records.length} source{group.records.length > 1 ? "s" : ""}
               </span>
             ) : null}
-          </summary>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
           {group.records.length ? (
             <ul className="space-y-1 pb-2 pl-4">
               {group.records.map((record, index) => (
@@ -106,7 +109,8 @@ export function SourceReferences({ references }: { references: string[] }) {
               ))}
             </ul>
           ) : null}
-        </details>
+          </CollapsibleContent>
+        </Collapsible>
       ))}
     </div>
   );

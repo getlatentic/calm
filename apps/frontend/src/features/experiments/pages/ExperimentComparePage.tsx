@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 
-import { Choices } from "@/shared/components/ui/Choices";
 import { Picker } from "@/shared/components/ui/Picker";
 import { Section } from "@/shared/components/ui/Section";
+import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 
 import { SectionCompare } from "@calm/react";
 import { useExperimentComparison } from "../hooks/useExperimentComparison";
@@ -46,7 +46,6 @@ export default function ExperimentComparePage({ experimentId }: { experimentId: 
   const activeBand =
     (data?.h2_bands ?? []).find((band) => band.learner_id === bandLearner) ?? data?.h2_bands?.[0];
 
-  const h1Options = h1Codes.map((code) => ({ value: code, label: code }));
   const bandOptions = [...(data?.h2_bands ?? [])]
     .sort((a, b) => a.learner_id.localeCompare(b.learner_id))
     .map((band) => ({
@@ -68,9 +67,9 @@ export default function ExperimentComparePage({ experimentId }: { experimentId: 
             ) : (
               <>
                 <div className="flex flex-wrap items-center gap-3">
-                  <Choices options={h1Options} value={h1Left} onChange={setH1Left} />
+                  <ConditionChoice label="Left" codes={h1Codes} value={h1Left} onChange={setH1Left} />
                   <span className="text-sm text-(--muted)">vs</span>
-                  <Choices options={h1Options} value={h1Right} onChange={setH1Right} />
+                  <ConditionChoice label="Right" codes={h1Codes} value={h1Right} onChange={setH1Right} />
                 </div>
                 <SectionCompare
                   leftLabel={H1_LABEL[h1Left] ?? h1Left}
@@ -106,5 +105,36 @@ export default function ExperimentComparePage({ experimentId }: { experimentId: 
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Pick one H1 condition to show on one side of the comparison. */
+function ConditionChoice({
+  label,
+  codes,
+  value,
+  onChange,
+}: {
+  label: string;
+  codes: string[];
+  value: string;
+  onChange: (code: string) => void;
+}) {
+  return (
+    <ToggleGroup
+      aria-label={label}
+      size="sm"
+      spacing={1}
+      value={[value]}
+      onValueChange={(next) => {
+        if (next[0]) onChange(next[0]);
+      }}
+    >
+      {codes.map((code) => (
+        <ToggleGroupItem key={code} value={code}>
+          {code}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   );
 }

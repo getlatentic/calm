@@ -3,6 +3,8 @@ import { useMemo, useState } from "react";
 import { Link } from "@/shared/router";
 
 import { Card } from "@/shared/components/ui/card";
+import { Label } from "@/shared/components/ui/label";
+import { OptionSelect } from "@/shared/components/ui/option-select";
 
 import type { OnBehalfRequest } from "../api/onBehalf";
 import type { WorkedQuestion } from "../lib/markedWork";
@@ -15,8 +17,8 @@ import {
 } from "../hooks/useOnBehalf";
 
 const labelClass = "text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)";
-const fieldClass =
-  "w-full border border-(--line-2) bg-(--surface) px-3 py-2 text-sm text-(--ink) outline-none focus:border-(--accent)";
+// A Select item cannot carry an empty value, so "no student yet" uses this one.
+const NO_STUDENT = "none";
 
 /**
  * Record students' classwork results on their behalf (FD-04): a researcher/teacher
@@ -95,21 +97,25 @@ export default function OnBehalfEntryPage({
           ) : null}
 
           <Card size="lg" className="space-y-3">
-            <label className="block space-y-1">
-              <span className={labelClass}>Student</span>
-              <select
-                className={fieldClass}
-                value={selectedStudentId}
-                onChange={(event) => setSelectedStudentId(event.target.value)}
-              >
-                <option value="">— pick a student to record —</option>
-                {available.map((learner) => (
-                  <option key={learner.student_id} value={learner.student_id}>
-                    {learner.full_name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="space-y-1">
+              <Label htmlFor="on-behalf-student" className={labelClass}>
+                Student
+              </Label>
+              <OptionSelect
+                id="on-behalf-student"
+                options={[
+                  { value: NO_STUDENT, label: "— pick a student to record —" },
+                  ...available.map((learner) => ({
+                    value: learner.student_id,
+                    label: learner.full_name,
+                  })),
+                ]}
+                value={selectedStudentId || NO_STUDENT}
+                onValueChange={(value) =>
+                  setSelectedStudentId(value === NO_STUDENT ? "" : value)
+                }
+              />
+            </div>
             <p className="text-xs text-(--muted)">
               {available.length} of {learners.length} student{learners.length === 1 ? "" : "s"} left
               to record.

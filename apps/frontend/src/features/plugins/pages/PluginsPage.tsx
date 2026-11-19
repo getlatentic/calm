@@ -131,9 +131,14 @@ function Problems({
     >
       <div className="flex items-start justify-between gap-4">
         <p className="font-semibold">The plugin was not changed.</p>
-        <button type="button" onClick={onClose} className="text-xs underline">
+        <Button
+          variant="link"
+          size="sm"
+          onClick={onClose}
+          className="h-auto px-0 text-xs font-normal text-inherit underline"
+        >
           Dismiss
-        </button>
+        </Button>
       </div>
       <ul className="mt-2 list-disc space-y-1 pl-5">
         {lines.map((line) => (

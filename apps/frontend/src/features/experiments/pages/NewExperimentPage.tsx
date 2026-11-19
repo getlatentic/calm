@@ -2,11 +2,13 @@ import { Link } from "@/shared/router";
 import { useEffect, useMemo } from "react";
 import { useRouter, useSearchParams } from "@/shared/router";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
 import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
+import { Label } from "@/shared/components/ui/label";
+import { OptionSelect } from "@/shared/components/ui/option-select";
 
 import {
   useCreateExperiment,
@@ -24,8 +26,8 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
-const fieldClass =
-  "w-full min-w-0 rounded-none border border-[color:var(--line)] bg-(--surface) px-4 py-2 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]";
+const stepLabelClass =
+  "text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]";
 
 /** Workspace label WITHOUT the school (already chosen in step 1): class · subject · term · teacher. */
 const workspaceLabel = (workspace: {
@@ -217,86 +219,102 @@ export function NewExperimentPage() {
               <input type="hidden" {...form.register("investigation_id")} />
             </div>
           ) : (
-            <label className="min-w-0 space-y-2 md:col-span-2">
-              <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
+            <div className="flex min-w-0 flex-col gap-2 md:col-span-2">
+              <Label htmlFor="new-experiment-study" className={stepLabelClass}>
                 Step 1 · Study
-              </span>
-              <select className={fieldClass} {...form.register("investigation_id")}>
-                <option value="">Select study</option>
-                {studies.map((study) => (
-                  <option key={study.investigation_id} value={study.investigation_id}>
-                    {study.title} ({study.investigation_code})
-                  </option>
-                ))}
-              </select>
+              </Label>
+              <Controller
+                control={form.control}
+                name="investigation_id"
+                render={({ field }) => (
+                  <OptionSelect
+                    id="new-experiment-study"
+                    placeholder="Select study"
+                    options={studies.map((study) => ({
+                      value: study.investigation_id,
+                      label: `${study.title} (${study.investigation_code})`,
+                    }))}
+                    value={field.value || null}
+                    onValueChange={field.onChange}
+                  />
+                )}
+              />
               <span className="text-xs text-(--muted)">
                 Every experiment belongs to a study.{" "}
                 <Link href="/research/investigations/new" className="font-semibold underline">
                   New study
                 </Link>
               </span>
-            </label>
+            </div>
           )}
-          <label className="min-w-0 space-y-2">
-            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
+          <div className="flex min-w-0 flex-col gap-2">
+            <Label htmlFor="new-experiment-school" className={stepLabelClass}>
               Step {2 - stepOffset} · School
-            </span>
-            <select
-              className={fieldClass}
-              {...form.register("school_id", {
-                onChange: () => {
-                  form.setValue("teacher_workspace_id", "");
-                  form.setValue("lesson_period_id", "");
-                },
-              })}
-            >
-              <option value="">Select school</option>
-              {schools.map((school) => (
-                <option key={school.id} value={school.id}>
-                  {school.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="min-w-0 space-y-2">
-            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
+            </Label>
+            <Controller
+              control={form.control}
+              name="school_id"
+              render={({ field }) => (
+                <OptionSelect
+                  id="new-experiment-school"
+                  placeholder="Select school"
+                  options={schools.map((school) => ({ value: school.id, label: school.label }))}
+                  value={field.value || null}
+                  onValueChange={(value) => {
+                    field.onChange(value);
+                    form.setValue("teacher_workspace_id", "");
+                    form.setValue("lesson_period_id", "");
+                  }}
+                />
+              )}
+            />
+          </div>
+          <div className="flex min-w-0 flex-col gap-2">
+            <Label htmlFor="new-experiment-workspace" className={stepLabelClass}>
               Step {3 - stepOffset} · Workspace
-            </span>
-            <select
-              className={fieldClass}
-              {...form.register("teacher_workspace_id", {
-                onChange: () => {
-                  form.setValue("lesson_period_id", "");
-                },
-              })}
-            >
-              <option value="">Select workspace</option>
-              {filteredWorkspaces.map((workspace) => (
-                <option key={workspace.teacher_workspace_id} value={workspace.teacher_workspace_id}>
-                  {workspaceLabel(workspace)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="min-w-0 space-y-2">
-            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
+            </Label>
+            <Controller
+              control={form.control}
+              name="teacher_workspace_id"
+              render={({ field }) => (
+                <OptionSelect
+                  id="new-experiment-workspace"
+                  placeholder="Select workspace"
+                  options={filteredWorkspaces.map((workspace) => ({
+                    value: workspace.teacher_workspace_id,
+                    label: workspaceLabel(workspace),
+                  }))}
+                  value={field.value || null}
+                  onValueChange={(value) => {
+                    field.onChange(value);
+                    form.setValue("lesson_period_id", "");
+                  }}
+                />
+              )}
+            />
+          </div>
+          <div className="flex min-w-0 flex-col gap-2">
+            <Label htmlFor="new-experiment-lesson" className={stepLabelClass}>
               Step {4 - stepOffset} · Lesson
-            </span>
-            <select
-              className={fieldClass}
-              disabled={!workspaceId || workspaceHasNoLessons}
-              {...form.register("lesson_period_id")}
-            >
-              <option value="">
-                {workspaceHasNoLessons ? "No topic-bearing lessons" : "Select lesson"}
-              </option>
-              {lessons.map((lesson) => (
-                <option key={lesson.lesson_period_id} value={lesson.lesson_period_id}>
-                  {lessonLabel(lesson)}
-                </option>
-              ))}
-            </select>
-          </label>
+            </Label>
+            <Controller
+              control={form.control}
+              name="lesson_period_id"
+              render={({ field }) => (
+                <OptionSelect
+                  id="new-experiment-lesson"
+                  placeholder={workspaceHasNoLessons ? "No topic-bearing lessons" : "Select lesson"}
+                  disabled={!workspaceId || workspaceHasNoLessons}
+                  options={lessons.map((lesson) => ({
+                    value: lesson.lesson_period_id,
+                    label: lessonLabel(lesson),
+                  }))}
+                  value={field.value || null}
+                  onValueChange={field.onChange}
+                />
+              )}
+            />
+          </div>
           {workspaceHasNoLessons ? (
             <p className="text-sm text-(--danger-ink) md:col-span-2">
               This workspace&apos;s scheme of work has no lessons with a topic yet — nothing to

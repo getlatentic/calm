@@ -1,6 +1,10 @@
 import { useMemo, useState } from "react";
 
 import { useExperiment } from "@/features/experiments/hooks/useExperiments";
+import { Button } from "@/shared/components/ui/button";
+import { Checkbox } from "@/shared/components/ui/checkbox";
+import { Label } from "@/shared/components/ui/label";
+import { OptionSelect } from "@/shared/components/ui/option-select";
 
 import { getBlindingKey } from "../api";
 import {
@@ -21,10 +25,15 @@ import type {
   RaterOption,
 } from "../types";
 
-const SELECT_CLASS =
-  "h-9 min-w-48 border border-(--line-2) bg-(--surface) px-3 text-sm text-(--ink) outline-none focus:border-(--accent)";
-const ASSIGN_BTN_CLASS =
-  "inline-flex h-9 items-center bg-(--accent) px-3 text-sm font-semibold text-white transition hover:bg-(--accent-bright) disabled:opacity-50";
+const SELECT_CLASS = "w-auto min-w-48";
+
+const AUDIT_ROLE_OPTIONS = [
+  { value: "rater", label: "As rater" },
+  { value: "adjudicator", label: "As adjudicator" },
+];
+
+const raterOptions = (raters: RaterOption[]) =>
+  raters.map((rater) => ({ value: rater.rater_id, label: rater.display_name }));
 
 /** Admin / researcher view: assign raters to every slot of one experiment.
  *  Renders the protocol's three sections — H1 lesson, H2 focal cases, audit
@@ -140,14 +149,13 @@ function BlindingKeySection({ experimentId }: { experimentId: string }) {
         <strong>Never share it with raters.</strong>
       </p>
       <div className="flex items-center gap-3">
-        <button
-          className={ASSIGN_BTN_CLASS}
+        <Button
+          className="px-3 font-semibold"
           disabled={isDownloading}
           onClick={() => void download()}
-          type="button"
         >
           {isDownloading ? "Preparing…" : "Download blinding key (CSV)"}
-        </button>
+        </Button>
         {error ? <span className="text-sm text-(--danger)">{error}</span> : null}
       </div>
     </section>
@@ -176,34 +184,28 @@ function BundleSection({
         every candidate its three expert ratings.
       </p>
       <div className="flex flex-wrap items-center gap-3">
-        <select
+        <OptionSelect
+          aria-label="Rater"
           className={SELECT_CLASS}
-          value={raterId}
-          onChange={(event) => setRaterId(event.target.value)}
-        >
-          <option value="">Select a rater…</option>
-          {raters.map((rater) => (
-            <option key={rater.rater_id} value={rater.rater_id}>
-              {rater.display_name}
-            </option>
-          ))}
-        </select>
-        <label className="flex items-center gap-2 text-sm text-(--ink-2)">
-          <input
+          onValueChange={setRaterId}
+          options={raterOptions(raters)}
+          placeholder="Select a rater…"
+          value={raterId || null}
+        />
+        <Label className="font-normal text-(--ink-2)">
+          <Checkbox
             checked={includeAudit}
-            onChange={(event) => setIncludeAudit(event.target.checked)}
-            type="checkbox"
+            onCheckedChange={(checked) => setIncludeAudit(checked)}
           />
           Include audit items
-        </label>
-        <button
-          className={ASSIGN_BTN_CLASS}
+        </Label>
+        <Button
+          className="px-3 font-semibold"
           disabled={!raterId || assign.isPending}
           onClick={() => assign.mutate({ raterId, includeAudit })}
-          type="button"
         >
           {assign.isPending ? "Assigning…" : "Assign to everything"}
-        </button>
+        </Button>
         {assign.isSuccess ? (
           <span className="text-sm text-(--accent-deep)">
             Assigned — lesson {assign.data.h1_assigned ? "✓" : "—"} · {assign.data.h2_assigned}{" "}
@@ -430,16 +432,13 @@ function AuditSlotRow({
         <RaterChips raters={slot.adjudicators} />
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <select
-          value={role}
-          onChange={(event) =>
-            setRole(event.target.value === "adjudicator" ? "adjudicator" : "rater")
-          }
+        <OptionSelect
+          aria-label="Assign as"
           className={SELECT_CLASS}
-        >
-          <option value="rater">As rater</option>
-          <option value="adjudicator">As adjudicator</option>
-        </select>
+          onValueChange={(next) => setRole(next === "adjudicator" ? "adjudicator" : "rater")}
+          options={AUDIT_ROLE_OPTIONS}
+          value={role}
+        />
         <SlotPicker
           options={available}
           disabled={targetFull}
@@ -491,27 +490,22 @@ function SlotPicker({
   }
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <select
-        value={selected}
-        onChange={(event) => setSelected(event.target.value)}
+      <OptionSelect
+        aria-label="Rater"
         className={SELECT_CLASS}
         disabled={pending}
-      >
-        <option value="">Select a rater…</option>
-        {options.map((rater) => (
-          <option key={rater.rater_id} value={rater.rater_id}>
-            {rater.display_name}
-          </option>
-        ))}
-      </select>
-      <button
-        type="button"
-        onClick={submit}
+        onValueChange={setSelected}
+        options={raterOptions(options)}
+        placeholder="Select a rater…"
+        value={selected || null}
+      />
+      <Button
+        className="px-3 font-semibold"
         disabled={!selected || pending}
-        className={ASSIGN_BTN_CLASS}
+        onClick={submit}
       >
         {pending ? "Assigning…" : "Assign"}
-      </button>
+      </Button>
     </div>
   );
 }

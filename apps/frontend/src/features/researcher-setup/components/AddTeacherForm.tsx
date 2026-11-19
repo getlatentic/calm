@@ -3,8 +3,8 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
 
-import { researcherSetupFieldClass } from "../constants";
 import { useCreateTeacher } from "../hooks/useSchoolSetup";
 
 const schema = z.object({
@@ -34,18 +34,15 @@ export function AddTeacherForm() {
         form.reset();
       })}
     >
-      <input
-        className={researcherSetupFieldClass}
+      <Input
         placeholder="Teacher full name"
         {...form.register("full_name")}
       />
-      <input
-        className={researcherSetupFieldClass}
+      <Input
         placeholder="Email"
         {...form.register("email")}
       />
-      <input
-        className={researcherSetupFieldClass}
+      <Input
         placeholder="Login code e.g. mrs-okoro"
         {...form.register("code")}
       />

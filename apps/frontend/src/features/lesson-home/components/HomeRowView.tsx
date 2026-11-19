@@ -1,5 +1,5 @@
 import { useGenerateContent } from "@/features/content/hooks/useContent";
-import { buttonVariants } from "@/shared/components/ui/button";
+import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { StatusMark } from "@/shared/components/ui/StatusMark";
 import { Link } from "@/shared/router";
 
@@ -45,14 +45,14 @@ function CreateRow({ row, planVersionId }: { row: HomeRow; planVersionId: string
             {row.alternative.label}
           </Link>
         ) : null}
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={generate.isPending}
-          className={buttonVariants({ variant: "secondary", size: "sm" })}
           onClick={() => generate.create({ sources: type === "revision-note" ? "lesson-note" : undefined })}
         >
           {stopped ? "Try again" : (row.create?.label ?? "Create")}
-        </button>
+        </Button>
       </span>
     </li>
   );

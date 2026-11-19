@@ -1,6 +1,8 @@
 import { Link } from "@/shared/router";
 
+import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 
 import { ExperimentConditionRun } from "../lib/experiments";
 import { conditionErrorSummary } from "../services/executionError";
@@ -118,12 +120,16 @@ export function ExperimentConditionGrid({
                     <div className="mt-1.5 max-w-[36ch] text-[11px] text-(--danger-ink)">
                       {conditionErrorSummary(run.error_message)}
                       {run.error_message ? (
-                        <details className="mt-0.5">
-                          <summary className="cursor-pointer text-(--muted)">Technical details</summary>
-                          <p className="mt-1 break-words font-mono text-[10px] text-(--muted)">
-                            {run.error_message}
-                          </p>
-                        </details>
+                        <Collapsible className="mt-0.5">
+                          <CollapsibleTrigger className="cursor-pointer text-left text-(--muted)">
+                            Technical details
+                          </CollapsibleTrigger>
+                          <CollapsibleContent>
+                            <p className="mt-1 break-words font-mono text-[10px] text-(--muted)">
+                              {run.error_message}
+                            </p>
+                          </CollapsibleContent>
+                        </Collapsible>
                       ) : null}
                     </div>
                   ) : null}
@@ -137,14 +143,15 @@ export function ExperimentConditionGrid({
                 <td className="px-2 py-4 text-right">
                   <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
                     {isFailed && onRetry ? (
-                      <button
-                        type="button"
+                      <Button
+                        variant="link"
+                        size="sm"
                         onClick={() => onRetry(code)}
                         disabled={retryingCode === code}
-                        className="text-xs font-semibold text-(--danger-ink) underline hover:no-underline disabled:opacity-60"
+                        className="h-auto px-0 text-xs font-semibold text-(--danger-ink) underline hover:no-underline"
                       >
                         {retryingCode === code ? "Retrying…" : `Retry ${code}`}
-                      </button>
+                      </Button>
                     ) : null}
                     {previewHref && !isFailed ? (
                       <Link
@@ -158,14 +165,15 @@ export function ExperimentConditionGrid({
                       <span className="text-[11px] italic text-(--muted)">Review on Results</span>
                     ) : null}
                     {onExportPack && run.artefact_id && !isFailed ? (
-                      <button
-                        type="button"
+                      <Button
+                        variant="link"
+                        size="sm"
                         onClick={() => onExportPack(run.artefact_id as string)}
                         disabled={exportingArtefactId === run.artefact_id}
-                        className="text-xs text-(--muted) underline hover:text-(--ink) disabled:opacity-60"
+                        className="h-auto px-0 text-xs font-normal text-(--muted) underline hover:text-(--ink)"
                       >
                         {exportingArtefactId === run.artefact_id ? "Exporting…" : "Export PDF"}
-                      </button>
+                      </Button>
                     ) : null}
                   </div>
                 </td>

@@ -1,10 +1,21 @@
-import { useState } from "react";
+import { useId, useState } from "react";
+
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
+import { Label } from "@/shared/components/ui/label";
+import { OptionSelect } from "@/shared/components/ui/option-select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/components/ui/select";
 
 import { useCreateUser, usePickableLearners } from "../hooks/useUsers";
 import { ONBOARDABLE_ROLES, OnboardableRole } from "../types";
 
-const fieldClass =
-  "h-10 w-full border border-(--line-2) bg-(--surface) px-3 text-sm text-(--ink) outline-none focus:border-(--accent)";
+const labelClass = "text-xs font-semibold uppercase tracking-[0.14em] text-(--muted)";
 
 const ROLE_LABELS: Record<OnboardableRole, string> = {
   research_manager: "Researcher",
@@ -31,6 +42,13 @@ export function CreateUserForm({
   const [studentId, setStudentId] = useState("");
   const create = useCreateUser();
   const learners = usePickableLearners(role === "student");
+  const fieldId = useId();
+  const learnerOptions = (learners.data ?? []).map((learner) => ({
+    value: learner.student_id,
+    label: `${learner.full_name}${learner.class_name ? ` · ${learner.class_name}` : ""} · ${
+      learner.student_id
+    }${learner.code ? " · has portal code" : ""}`,
+  }));
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -54,85 +72,88 @@ export function CreateUserForm({
       className="space-y-4 border border-(--line) bg-(--surface) p-5"
     >
       <div className="grid gap-3 md:grid-cols-2">
-        <label className="block space-y-1">
-          <span className="text-xs font-semibold uppercase tracking-[0.14em] text-(--muted)">
+        <div className="space-y-1">
+          <Label className={labelClass} htmlFor={`${fieldId}-code`}>
             Login code
-          </span>
-          <input
+          </Label>
+          <Input
+            id={`${fieldId}-code`}
             required
-            className={fieldClass}
+            className="h-10"
             placeholder="e.g. dr-okonkwo"
             value={code}
             onChange={(event) => setCode(event.target.value)}
           />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-semibold uppercase tracking-[0.14em] text-(--muted)">
+        </div>
+        <div className="space-y-1">
+          <Label className={labelClass} htmlFor={`${fieldId}-email`}>
             Email
-          </span>
-          <input
+          </Label>
+          <Input
+            id={`${fieldId}-email`}
             required
             type="email"
-            className={fieldClass}
+            className="h-10"
             placeholder="name@school.com"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
           />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-semibold uppercase tracking-[0.14em] text-(--muted)">
+        </div>
+        <div className="space-y-1">
+          <Label className={labelClass} htmlFor={`${fieldId}-name`}>
             Full name (optional)
-          </span>
-          <input
-            className={fieldClass}
+          </Label>
+          <Input
+            id={`${fieldId}-name`}
+            className="h-10"
             value={fullName}
             onChange={(event) => setFullName(event.target.value)}
           />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-semibold uppercase tracking-[0.14em] text-(--muted)">
+        </div>
+        <div className="space-y-1">
+          <Label className={labelClass} htmlFor={`${fieldId}-role`}>
             Role
-          </span>
-          <select
-            className={fieldClass}
+          </Label>
+          <OptionSelect
+            id={`${fieldId}-role`}
+            className="h-10"
+            options={ONBOARDABLE_ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))}
             value={role}
-            onChange={(event) => setRole(event.target.value as OnboardableRole)}
-          >
-            {ONBOARDABLE_ROLES.map((r) => (
-              <option key={r} value={r}>
-                {ROLE_LABELS[r]}
-              </option>
-            ))}
-          </select>
-        </label>
+            onValueChange={(next) => setRole(next as OnboardableRole)}
+          />
+        </div>
       </div>
       {role === "student" ? (
-        <label className="block space-y-1">
-          <span className="text-xs font-semibold uppercase tracking-[0.14em] text-(--muted)">
+        <div className="space-y-1">
+          <Label className={labelClass} htmlFor={`${fieldId}-student`}>
             Student profile
-          </span>
-          <select
+          </Label>
+          <Select
             required
-            className={fieldClass}
-            value={studentId}
-            onChange={(event) => setStudentId(event.target.value)}
+            items={learnerOptions}
+            value={studentId || null}
+            onValueChange={(next) => {
+              if (typeof next === "string") setStudentId(next);
+            }}
           >
-            <option value="">
-              {learners.isLoading ? "Loading learners…" : "Select a learner…"}
-            </option>
-            {(learners.data ?? []).map((learner) => (
-              <option key={learner.student_id} value={learner.student_id}>
-                {learner.full_name}
-                {learner.class_name ? ` · ${learner.class_name}` : ""} · {learner.student_id}
-                {learner.code ? " · has portal code" : ""}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger id={`${fieldId}-student`} className="h-10 w-full">
+              <SelectValue
+                placeholder={learners.isLoading ? "Loading learners…" : "Select a learner…"}
+              />
+            </SelectTrigger>
+            <SelectContent>
+              {learnerOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <span className="block text-xs text-(--muted)">
             The login code above becomes this learner&apos;s sign-in AND portal code —
             one identity, so their submissions are attributed correctly.
           </span>
-        </label>
+        </div>
       ) : null}
       {role === "rater" ? (
         <p className="text-xs text-(--muted)">
@@ -146,20 +167,12 @@ export function CreateUserForm({
         </p>
       ) : null}
       <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={create.isPending}
-          className="inline-flex h-9 items-center bg-(--accent) px-4 text-sm font-semibold text-white transition hover:bg-(--accent-bright) disabled:opacity-60"
-        >
+        <Button type="submit" disabled={create.isPending} className="font-semibold">
           {create.isPending ? "Creating…" : "Create user"}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="text-sm text-(--ink-2) underline-offset-2 hover:text-(--ink) hover:underline"
-        >
+        </Button>
+        <Button type="button" variant="link" onClick={onCancel} className="h-auto px-0 font-normal text-(--ink-2) hover:text-(--ink)">
           Cancel
-        </button>
+        </Button>
       </div>
     </form>
   );

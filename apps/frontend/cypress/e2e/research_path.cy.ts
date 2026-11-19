@@ -47,7 +47,9 @@ describe("Research path: H2, packets, a blinded rating, and the results", () => 
   it("the researcher chooses the focal learners and generates P0 and P1", () => {
     cy.visit(experimentPage("h2"), as(researcher()));
     cy.contains("Save focal learners").should("be.visible");
-    cy.get("input[type=checkbox]:not(:disabled)").check();
+    cy.get("[role=checkbox]:not([data-disabled]):not([data-checked])").click({
+      multiple: true,
+    });
     cy.contains("button", "Save focal learners").click();
     cy.contains(/[1-9]\d* saved/).should("be.visible");
     cy.contains("button", "Generate P0 / P1").click();
@@ -82,7 +84,8 @@ describe("Research path: H2, packets, a blinded rating, and the results", () => 
 
   it("the researcher assigns a rater to everything", () => {
     cy.visit(experimentPage("raters"), as(researcher()));
-    cy.get("main select").first().select(env("RATER_NAME", "Rater One"));
+    cy.get("main [role=combobox][aria-label=Rater]").first().click();
+    cy.contains("[role=option]", env("RATER_NAME", "Rater One")).click();
     cy.contains("button", "Assign to everything").click();
     cy.contains(/[1-3] \/ 3 raters/).should("be.visible");
   });

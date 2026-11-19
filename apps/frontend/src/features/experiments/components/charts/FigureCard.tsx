@@ -1,5 +1,7 @@
 import { ReactNode, useRef } from "react";
 
+import { Button } from "@/shared/components/ui/button";
+
 import { downloadPng, downloadSvg } from "./figureExport";
 
 type FigureCardProps = {
@@ -20,20 +22,22 @@ export function FigureCard({ title, caption, filename, children }: FigureCardPro
           {caption ? <p className="mt-0.5 text-xs leading-5 text-(--muted)">{caption}</p> : null}
         </div>
         <div className="flex shrink-0 gap-3 text-xs">
-          <button
-            className="text-(--muted) hover:text-(--ink)"
+          <Button
+            variant="link"
+            size="sm"
+            className="h-auto px-0 text-xs font-normal text-(--muted) hover:text-(--ink) hover:no-underline"
             onClick={() => downloadSvg(ref.current, `${filename}.svg`)}
-            type="button"
           >
             SVG
-          </button>
-          <button
-            className="text-(--muted) hover:text-(--ink)"
+          </Button>
+          <Button
+            variant="link"
+            size="sm"
+            className="h-auto px-0 text-xs font-normal text-(--muted) hover:text-(--ink) hover:no-underline"
             onClick={() => downloadPng(ref.current, `${filename}.png`)}
-            type="button"
           >
             PNG
-          </button>
+          </Button>
         </div>
       </header>
       <div ref={ref}>{children}</div>

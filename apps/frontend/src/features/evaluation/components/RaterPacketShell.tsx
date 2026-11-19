@@ -1,6 +1,8 @@
 import { Link } from "@/shared/router";
 import { ReactNode, useEffect, useState } from "react";
 
+import { Button, buttonVariants } from "@/shared/components/ui/button";
+
 type RaterPacketShellProps = {
   hypothesis: "H1" | "H2";
   packetCode: string;
@@ -22,6 +24,11 @@ const laneBadge = {
   H1: "MATCH",
   H2: "COMPARE",
 } as const;
+
+const ICON_CLASS =
+  "size-11 rounded-2xl border-[color:var(--line)] bg-white text-lg font-semibold hover:border-[color:var(--accent)] hover:bg-white";
+const BAR_CLASS = "rounded-none border-[color:var(--line)] font-semibold";
+const WIDE_LINK_CLASS = `${BAR_CLASS} w-full hover:border-[color:var(--accent)]`;
 
 /** Wraps packet-detail pages in a compact app shell with a collapsible drawer. */
 export function RaterPacketShell({
@@ -52,17 +59,22 @@ export function RaterPacketShell({
         <aside className="hidden min-[1200px]:flex min-[1200px]:h-full">
           <div className="flex w-16 shrink-0 flex-col items-center justify-between border-r border-[color:var(--line)] bg-(--surface) py-4 backdrop-blur">
             <div className="flex flex-col items-center gap-3">
-              <button
+              <Button
                 aria-expanded={isDrawerOpen}
                 aria-label={isDrawerOpen ? "Close revision-note details" : "Open revision-note details"}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[color:var(--line)] bg-white text-lg font-semibold text-[color:var(--ink)] transition hover:border-[color:var(--accent)]"
+                className={ICON_CLASS}
                 onClick={() => setIsDrawerOpen((current) => !current)}
-                type="button"
+                size="icon"
+                variant="outline"
               >
                 ≡
-              </button>
+              </Button>
               <Link
-                className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[color:var(--line)] bg-white text-lg font-semibold text-[color:var(--ink)] transition hover:border-[color:var(--accent)]"
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "icon",
+                  className: ICON_CLASS,
+                })}
                 href={backHref}
               >
                 ←
@@ -103,7 +115,7 @@ export function RaterPacketShell({
 
               <div className="space-y-3 border-t border-[color:var(--line)] pt-4">
                 <Link
-                  className="inline-flex w-full items-center justify-center rounded-none border border-[color:var(--line)] px-4 py-2 text-sm font-semibold text-[color:var(--ink)] transition hover:border-[color:var(--accent)]"
+                  className={buttonVariants({ variant: "outline", className: WIDE_LINK_CLASS })}
                   href={backHref}
                 >
                   Back to queue
@@ -115,19 +127,19 @@ export function RaterPacketShell({
 
         <div className="flex min-w-0 flex-1 flex-col min-[1200px]:h-screen min-[1200px]:overflow-hidden">
           <div className="flex items-center justify-between border-b border-[color:var(--line)] bg-(--surface) px-4 py-3 backdrop-blur min-[1200px]:hidden">
-            <button
+            <Button
               aria-expanded={isDrawerOpen}
-              className="inline-flex items-center rounded-none border border-[color:var(--line)] px-4 py-2 text-sm font-semibold text-[color:var(--ink)]"
+              className={BAR_CLASS}
               onClick={() => setIsDrawerOpen(true)}
-              type="button"
+              variant="outline"
             >
               Menu
-            </button>
+            </Button>
             <span className="text-sm font-semibold text-[color:var(--muted)]">
               {laneLabel[hypothesis]}
             </span>
             <Link
-              className="inline-flex items-center rounded-none border border-[color:var(--line)] px-4 py-2 text-sm font-semibold text-[color:var(--ink)]"
+              className={buttonVariants({ variant: "outline", className: BAR_CLASS })}
               href={backHref}
             >
               Queue
@@ -136,11 +148,11 @@ export function RaterPacketShell({
 
           {isDrawerOpen ? (
             <div className="fixed inset-0 z-30 bg-black/30 min-[1200px]:hidden">
-              <button
+              <Button
                 aria-label="Close revision-note details"
-                className="absolute inset-0"
+                className="absolute inset-0 h-auto rounded-none hover:bg-transparent"
                 onClick={() => setIsDrawerOpen(false)}
-                type="button"
+                variant="ghost"
               />
               <div className="relative h-full w-[320px] overflow-y-auto border-r border-[color:var(--line)] bg-white px-5 py-5">
                 <div className="space-y-2 border-b border-[color:var(--line)] pb-4">
@@ -157,7 +169,7 @@ export function RaterPacketShell({
                 <div className="py-5">{drawerContent}</div>
                 <div className="space-y-3 border-t border-[color:var(--line)] pt-4">
                   <Link
-                    className="inline-flex w-full items-center justify-center rounded-none border border-[color:var(--line)] px-4 py-2 text-sm font-semibold text-[color:var(--ink)] transition hover:border-[color:var(--accent)]"
+                    className={buttonVariants({ variant: "outline", className: WIDE_LINK_CLASS })}
                     href={backHref}
                     onClick={() => setIsDrawerOpen(false)}
                   >

@@ -1,7 +1,10 @@
 import { useState } from "react";
 
 import { useExperiments } from "@/features/experiments/hooks/useExperiments";
+import { Button } from "@/shared/components/ui/button";
+import { OptionSelect } from "@/shared/components/ui/option-select";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
+import { cn } from "@/shared/lib/utils";
 
 import { RoleCell } from "../components/RoleCell";
 import { useUsers } from "../hooks/useUsers";
@@ -40,13 +43,9 @@ export function UsersPage() {
             role here; raters and students keep theirs.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setCreating((value) => !value)}
-          className="inline-flex h-9 items-center bg-(--accent) px-4 text-sm font-semibold text-white transition hover:bg-(--accent-bright)"
-        >
+        <Button onClick={() => setCreating((value) => !value)} className="font-semibold">
           {creating ? "Cancel" : "Add user"}
-        </button>
+        </Button>
       </header>
 
       {creating ? (
@@ -59,22 +58,24 @@ export function UsersPage() {
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="text-(--muted)">Role:</span>
         {ROLE_FILTERS.map((option) => (
-          <button
+          <Button
             key={option.value}
-            type="button"
+            size="sm"
+            variant="outline"
             onClick={() => {
               setRoleFilter(option.value);
               // Experiment scoping only applies to students; clear when leaving.
               if (option.value !== "student") setExperimentFilter("");
             }}
-            className={`border px-3 py-1 transition ${
+            className={cn(
+              "rounded-none text-sm font-normal",
               roleFilter === option.value
-                ? "border-(--accent) bg-(--accent-soft) font-semibold text-(--accent)"
-                : "border-(--line-2) bg-(--surface) text-(--ink-2) hover:border-(--accent)"
-            }`}
+                ? "border-(--accent) bg-(--accent-soft) font-semibold text-(--accent) hover:bg-(--accent-soft)"
+                : "text-(--ink-2) hover:border-(--accent)"
+            )}
           >
             {option.label}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -98,6 +99,8 @@ export function UsersPage() {
   );
 }
 
+const ANY_EXPERIMENT = "any";
+
 /** Narrows the student list to one experiment's participants. */
 function ExperimentFilter({
   value,
@@ -110,20 +113,22 @@ function ExperimentFilter({
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <span className="text-(--muted)">In experiment:</span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
+      <OptionSelect
+        aria-label="In experiment"
+        className="w-auto min-w-64"
         disabled={isLoading}
-        className="h-9 min-w-64 border border-(--line-2) bg-(--surface) px-3 text-sm text-(--ink) outline-none focus:border-(--accent)"
-      >
-        <option value="">Any experiment</option>
-        {experiments?.map((experiment) => (
-          <option key={experiment.experiment_id} value={experiment.experiment_id}>
-            {experiment.experiment_code}
-            {experiment.lesson_title ? ` · ${experiment.lesson_title}` : ""}
-          </option>
-        ))}
-      </select>
+        onValueChange={(next) => onChange(next === ANY_EXPERIMENT ? "" : next)}
+        options={[
+          { value: ANY_EXPERIMENT, label: "Any experiment" },
+          ...(experiments ?? []).map((experiment) => ({
+            value: experiment.experiment_id,
+            label: `${experiment.experiment_code}${
+              experiment.lesson_title ? ` · ${experiment.lesson_title}` : ""
+            }`,
+          })),
+        ]}
+        value={value || ANY_EXPERIMENT}
+      />
     </div>
   );
 }

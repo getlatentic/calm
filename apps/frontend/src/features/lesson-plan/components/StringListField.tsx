@@ -1,7 +1,8 @@
 import { useState } from "react";
 
-const fieldClass =
-  "w-full border border-(--line-2) bg-(--surface) px-3 py-2 text-sm text-(--ink) outline-none focus:border-(--accent)";
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
+
 const labelClass =
   "text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)";
 
@@ -10,10 +11,12 @@ export function StringListField({
   label,
   items,
   onChange,
+  className = "space-y-2",
 }: {
   label: string;
   items: string[];
   onChange: (items: string[]) => void;
+  className?: string;
 }) {
   const [draftNew, setDraftNew] = useState("");
   const add = () => {
@@ -22,12 +25,11 @@ export function StringListField({
     setDraftNew("");
   };
   return (
-    <section className="space-y-2">
+    <section className={className}>
       <p className={labelClass}>{label}</p>
       {items.map((item, index) => (
         <div key={index} className="flex items-center gap-2">
-          <input
-            className={fieldClass}
+          <Input
             value={item}
             onChange={(event) =>
               onChange(
@@ -37,18 +39,18 @@ export function StringListField({
               )
             }
           />
-          <button
-            type="button"
+          <Button
+            variant="link"
+            size="sm"
             onClick={() => onChange(items.filter((_, i) => i !== index))}
-            className="shrink-0 text-xs text-(--muted) hover:text-(--danger)"
+            className="px-0 text-(--muted) hover:text-(--danger) hover:no-underline"
           >
             remove
-          </button>
+          </Button>
         </div>
       ))}
       <div className="flex items-center gap-2">
-        <input
-          className={fieldClass}
+        <Input
           value={draftNew}
           placeholder={`Add ${label.toLowerCase()}…`}
           onChange={(event) => setDraftNew(event.target.value)}
@@ -59,13 +61,14 @@ export function StringListField({
             }
           }}
         />
-        <button
-          type="button"
+        <Button
+          variant="link"
+          size="sm"
           onClick={add}
-          className="shrink-0 text-xs font-semibold text-(--accent-deep) hover:underline"
+          className="px-0 font-semibold text-(--accent-deep)"
         >
           add
-        </button>
+        </Button>
       </div>
     </section>
   );

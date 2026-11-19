@@ -2,6 +2,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { pickOption } from "@/shared/testing/pickOption";
+
 import { StudyResultsSection } from "./StudyResultsSection";
 
 const state = vi.hoisted(() => ({
@@ -40,13 +42,14 @@ afterEach(() => {
   state.results = { data: { imported: false, learners: [] }, isLoading: false };
 });
 
-it("imports the chosen evaluation lesson", () => {
+it("imports the chosen evaluation lesson", async () => {
   render(<StudyResultsSection lessonPeriodId="P-1" planApproved classLearners={[]} lesson={{ title: "Algebra", week: 9 }} />);
 
   expect(screen.getByText("Algebra")).toBeTruthy();
-  fireEvent.change(screen.getByLabelText("Take the marks from"), {
-    target: { value: "V-2" },
-  });
+  await pickOption(
+    screen.getByRole("combobox", { name: "Take the marks from" }),
+    "Decimals · 1 learner",
+  );
   fireEvent.click(screen.getByRole("button", { name: "Import class results" }));
 
   expect(state.mutate).toHaveBeenCalledWith("V-2");
@@ -93,6 +96,7 @@ it("lists each imported learner with their band and misconceptions", () => {
     },
   };
   render(<StudyResultsSection lessonPeriodId="P-1" planApproved classLearners={[]} />);
+  fireEvent.click(screen.getByRole("button", { name: /Show their marks/ }));
 
   expect(screen.getByText("Needs more practice")).toBeTruthy();
   expect(
@@ -124,7 +128,7 @@ it("offers the learners who have not answered a study learner's marks each", () 
 
   expect(screen.getByLabelText("Learner 1")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Make their notes" })).toBeTruthy();
-  expect((screen.getByLabelText("Study learner 1") as HTMLSelectElement).value).toBe("b");
+  expect(screen.getByRole("combobox", { name: "Study learner 1" }).textContent).toContain("student-07");
 });
 
 it("keeps the imported marks collapsed, with how many learners they cover", () => {
@@ -137,8 +141,11 @@ it("keeps the imported marks collapsed, with how many learners they cover", () =
       ],
     },
   };
-  const { container } = render(<StudyResultsSection lessonPeriodId="P-1" planApproved classLearners={[]} />);
+  render(<StudyResultsSection lessonPeriodId="P-1" planApproved classLearners={[]} />);
 
-  expect((container.querySelector("details") as HTMLDetailsElement).open).toBe(false);
-  expect(screen.getByText("Imported from the evaluation · 1 learner")).toBeTruthy();
+  const trigger = screen.getByRole("button", { name: /Imported from the evaluation · 1 learner/ });
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  expect(screen.queryByText("student-01")).toBeNull();
+  fireEvent.click(trigger);
+  expect(screen.getByText("student-01")).toBeTruthy();
 });

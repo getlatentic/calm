@@ -5,6 +5,7 @@ import LessonSyllabusList from "@/features/student/components/LessonSyllabusList
 import { useStudentWorkspace } from "@/features/student/hooks/useStudentWorkspace";
 import { useStudentSyllabus } from "@/features/student/hooks/useStudentSyllabus";
 import { useStudentAuth } from "@/features/student/context/StudentContext";
+import { Button } from "@/shared/components/ui/button";
 
 export default function StudentWorkspacePage() {
   const { student, studentId, logout } = useStudentAuth();
@@ -44,12 +45,9 @@ export default function StudentWorkspacePage() {
             Open a lesson to take its assessment and read your revision note.
           </p>
         </div>
-        <button
-          onClick={logout}
-          className="border border-(--line-2) px-3 py-1.5 text-sm text-(--ink-2) transition-colors hover:bg-(--sunken)"
-        >
+        <Button variant="outline" size="sm" onClick={logout} className="rounded-none text-sm font-normal text-(--ink-2)">
           Log out
-        </button>
+        </Button>
       </div>
 
       {lessonsQuery.isError && (

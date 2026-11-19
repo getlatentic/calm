@@ -4,6 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { pickOption } from "@/shared/testing/pickOption";
+
 import { AddTeacherForm } from "./AddTeacherForm";
 import { SchoolDetailsForm } from "./SchoolDetailsForm";
 import { SchoolLearnerForm } from "./SchoolLearnerForm";
@@ -56,16 +58,20 @@ describe("researcher setup forms reset what they show", () => {
       />
     );
     type("Class name e.g. JSS1A", "JSS1A");
-    const [grade, subject, teacher] = screen.getAllByRole("combobox") as HTMLSelectElement[];
-    fireEvent.change(grade, { target: { value: "JSS1" } });
-    fireEvent.change(subject, { target: { value: "MTH" } });
-    fireEvent.change(teacher, { target: { value: "t1" } });
+    await pickOption(screen.getByRole("combobox", { name: "Grade" }), "JSS1");
+    await pickOption(screen.getByRole("combobox", { name: "Subject" }), "Mathematics");
+    await pickOption(screen.getByRole("combobox", { name: "Teacher" }), "Mrs Okoro");
 
     fireEvent.click(screen.getByRole("button", { name: "Add workspace" }));
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
     await waitFor(() => expect(input("Class name e.g. JSS1A").value).toBe(""));
-    expect([grade.value, subject.value, teacher.value]).toEqual(["JSS1", "MTH", "t1"]);
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ grade_level_name: "JSS1", subject_code: "MTH", teacher_id: "t1" })
+    );
+    expect(screen.getByRole("combobox", { name: "Grade" }).textContent).toContain("JSS1");
+    expect(screen.getByRole("combobox", { name: "Subject" }).textContent).toContain("Mathematics");
+    expect(screen.getByRole("combobox", { name: "Teacher" }).textContent).toContain("Mrs Okoro");
   });
 
   it("clears the new teacher's fields after adding them", async () => {
