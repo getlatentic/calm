@@ -21,6 +21,7 @@ from app.domains.content_engine.api import routes as plan_imports
 from app.domains.curriculum.api import routes as curriculum
 from app.domains.evaluation.api import routes as evaluation
 from app.domains.evaluation.api import study_ratings
+from app.domains.evaluation.api import work_queue_routes as evaluation_work_queue
 from app.domains.events.api import routes as events
 from app.domains.events.api import summary_routes as event_summaries
 from app.domains.experiments.api import investigation_routes as investigations
@@ -64,6 +65,7 @@ _DOMAIN_ROUTERS: tuple[APIRouter, ...] = (
     plan_imports.router,
     curriculum.router,
     evaluation.router,
+    evaluation_work_queue.router,
     study_ratings.router,
     figures.router,
     study_classwork.router,

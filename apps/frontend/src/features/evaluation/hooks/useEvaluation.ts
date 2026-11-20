@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { usePagedQuery } from "@/shared/api/usePagedQuery";
+
 import {
+  getWorkQueue,
   downloadH1PacketWorksheet,
   downloadH2PacketWorksheet,
   getAuditItem,
@@ -15,6 +18,7 @@ import {
   EvaluationHypothesis,
   EvaluationRatingSaveRequest,
   SourceAuditRatingSaveRequest,
+  type WorkKind,
 } from "../types";
 
 /** Loads the study identity for the workspace header (cached; it rarely changes). */
@@ -126,3 +130,12 @@ export const useSaveAuditRating = (auditItemId?: string, raterId?: string) => {
     },
   });
 };
+
+/** The rater's work, a page at a time, still to rate first; ``kind`` keeps one kind of item. */
+export const useWorkQueuePage = (raterId: string | undefined, kind: WorkKind | null) =>
+  usePagedQuery({
+    queryKey: ["workQueue", raterId ?? "none"],
+    filters: [kind],
+    fetchPage: (page) => getWorkQueue(raterId ?? "", kind, page),
+    enabled: Boolean(raterId),
+  });
