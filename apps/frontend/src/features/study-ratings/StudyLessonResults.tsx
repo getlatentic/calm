@@ -10,6 +10,7 @@ import { Part1Chart, Part2Chart } from "./StudyResultsCharts";
 import { InstrumentCriterion, LessonResults } from "./types";
 import { useStudyInstrument, useStudyLessonResults } from "./useStudyRatings";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
+import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
 
 function Mean({ mean, n }: { mean: number; n: number }) {
   return (
@@ -86,9 +87,12 @@ function Part1Means({
  * is pooled, and nothing here is a test.
  */
 export function StudyLessonResults({ experimentId }: { experimentId: string }) {
-  const results = useStudyLessonResults(experimentId).data;
-  const instrument = useStudyInstrument().data;
-  if (!results || !instrument) return <p className="text-sm text-(--muted)">Loading…</p>;
+  const resultsQuery = useStudyLessonResults(experimentId);
+  const instrumentQuery = useStudyInstrument();
+  const results = resultsQuery.data;
+  const instrument = instrumentQuery.data;
+  if (resultsQuery.isError || instrumentQuery.isError) return <p className="text-sm text-(--danger-ink)">The lesson's results did not load. Refresh to try again.</p>;
+  if (!results || !instrument) return <TableSkeleton label="Loading the lesson's results" />;
   return (
     <>
       <Section

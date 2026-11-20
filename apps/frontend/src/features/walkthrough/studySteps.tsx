@@ -8,6 +8,7 @@ import type { StudyRatingsTally } from "@/features/study-ratings/types";
 import type { LessonDesign, StudyDesign } from "./studyData";
 import { LessonRecord } from "./useLessonRecord";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
+import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
 
 const span = (conditions: string[]) =>
   conditions.length > 1 ? `${conditions[0]}–${conditions[conditions.length - 1]}` : conditions[0];
@@ -20,7 +21,7 @@ export function DesignStep({
   investigation: InvestigationDetail;
   design: StudyDesign | undefined;
 }) {
-  if (!design) return <p className="text-sm text-(--muted)">Loading…</p>;
+  if (!design) return <TableSkeleton label="Loading the study design" />;
   const title = new Map(
     investigation.experiments.map((each) => [each.experiment_id, each.lesson_title ?? each.experiment_code]),
   );

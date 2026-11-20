@@ -24,6 +24,7 @@ import type {
   H2AssignmentSlot,
   RaterOption,
 } from "../types";
+import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
 
 const SELECT_CLASS = "w-auto min-w-48";
 
@@ -45,7 +46,11 @@ export function RaterAssignmentsPage({ experimentId }: { experimentId: string })
   const { data: experiment } = useExperiment(experimentId);
 
   if (isLoading) {
-    return <main className="py-10 text-sm text-(--muted)">Loading assignments…</main>;
+    return (
+      <main className="py-10">
+        <TableSkeleton label="Loading assignments" />
+      </main>
+    );
   }
   if (isError || !view) {
     return (

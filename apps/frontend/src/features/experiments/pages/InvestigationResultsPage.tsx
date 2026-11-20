@@ -4,6 +4,7 @@ import { useStudyRatingsTally } from "@/features/study-ratings/useStudyRatings";
 
 import { InvestigationResultsRollup } from "../components/InvestigationResultsRollup";
 import { useInvestigation, useInvestigationResults } from "../hooks/useInvestigations";
+import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
 
 /**
  * A study's results across its lessons: the study's own ratings charted when it has them,
@@ -19,7 +20,7 @@ export default function InvestigationResultsPage({ investigationId }: { investig
   const hasStudyRatings = (tallyQuery.data ?? []).length > 0;
   const inAppPackets = resultsQuery.data?.packet_count ?? 0;
   if (!investigation || tallyQuery.isLoading) {
-    return <p className="text-sm text-(--muted)">Loading…</p>;
+    return <TableSkeleton label="Loading results" />;
   }
 
   return (

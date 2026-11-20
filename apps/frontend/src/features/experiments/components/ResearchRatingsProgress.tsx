@@ -1,4 +1,5 @@
 import { ExperimentRatingsSummary } from "../lib/experiments";
+import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
 
 const fmt = (value: number | null) => (value === null ? "—" : value.toFixed(2));
 
@@ -15,7 +16,7 @@ export function ResearchRatingsProgress({
   isLoading: boolean;
 }) {
   if (isLoading) {
-    return <p className="text-sm text-(--muted)">Loading ratings…</p>;
+    return <TableSkeleton label="Loading ratings" />;
   }
   if (!ratings) {
     return <p className="text-sm text-(--muted)">No ratings available.</p>;

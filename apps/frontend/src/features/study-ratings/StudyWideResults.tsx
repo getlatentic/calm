@@ -9,6 +9,7 @@ import { FavourableShares, Part2Choices } from "./ProportionTables";
 import { ObjectiveLinesChart, Part1Chart, Part2Chart } from "./StudyResultsCharts";
 import { useStudyInstrument, useStudyWideResults } from "./useStudyRatings";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
+import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
 
 /** Each objective's means by condition, the numbers behind the objective chart. */
 function ObjectiveTable({ series }: { series: ReturnType<typeof objectiveSeries> }) {
@@ -57,9 +58,12 @@ function ObjectiveTable({ series }: { series: ReturnType<typeof objectiveSeries>
  * comparisons pooled. Nothing here is a test.
  */
 export function StudyWideResults({ investigationId }: { investigationId: string }) {
-  const results = useStudyWideResults(investigationId, true).data;
-  const instrument = useStudyInstrument().data;
-  if (!results || !instrument) return <p className="text-sm text-(--muted)">Loading…</p>;
+  const resultsQuery = useStudyWideResults(investigationId, true);
+  const instrumentQuery = useStudyInstrument();
+  const results = resultsQuery.data;
+  const instrument = instrumentQuery.data;
+  if (resultsQuery.isError || instrumentQuery.isError) return <p className="text-sm text-(--danger-ink)">The study's results did not load. Refresh to try again.</p>;
+  if (!results || !instrument) return <TableSkeleton label="Loading the study's results" />;
   const series = objectiveSeries(results.objectives);
   return (
     <>
