@@ -13,9 +13,9 @@ import type { TableView } from "./tableView";
 const ROW_ESTIMATE_PX = 52;
 const SKELETON_ROWS = 8;
 
-/** How tall the table is: the rest of a list page, or a bounded box inside a longer page. */
+/** How tall the table is: as tall as its rows, up to the rest of a list page; or a bounded box inside a longer page. */
 const HEIGHT = {
-  fill: "min-h-0 flex-1 overflow-auto",
+  fill: "min-h-0 flex-initial overflow-auto",
   bounded: "max-h-[28rem] overflow-auto",
 } as const;
 

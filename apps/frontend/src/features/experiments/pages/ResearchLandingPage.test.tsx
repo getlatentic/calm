@@ -9,7 +9,11 @@ vi.mock("@/shared/router", () => ({
   Link: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
 }));
 vi.mock("../hooks/useInvestigations", () => ({
-  useInvestigations: () => ({ data: [], isLoading: false, isError: false }),
+  useInvestigationPage: () => ({
+    query: { data: { items: [], total: 0, page: 1, page_size: 50 }, isLoading: false, isError: false },
+    page: 1,
+    setPage: () => undefined,
+  }),
   usePublishedStudy: () => ({
     data: { investigation_id: "INV-STUDY-2026-09", imported: published.imported },
   }),

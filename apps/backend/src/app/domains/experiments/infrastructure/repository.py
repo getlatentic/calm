@@ -13,8 +13,9 @@ from calm_study.design.types import (
     ExecutionErrorCategory,
     ExecutionStatus,
     Hypothesis,
+    InvestigationStatus,
 )
-from sqlalchemy import case, delete, func, select, update
+from sqlalchemy import and_, case, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
@@ -1103,11 +1104,28 @@ class ExperimentRepository:
         )
         return result.scalars().first()
 
-    async def list_investigations(self) -> Sequence[Investigation]:
-        result = await self._db.execute(
-            select(Investigation).order_by(Investigation.created_at.desc())
+    async def page_of_investigations(
+        self, request: PageRequest
+    ) -> tuple[list[tuple[Investigation, int]], int]:
+        """One page of studies, running ones first, then newest; each with its real experiments."""
+        experiment_count = func.count(Experiment.id)
+        statement = (
+            select(Investigation, experiment_count)
+            .outerjoin(
+                Experiment,
+                and_(
+                    Experiment.investigation_db_id == Investigation.id,
+                    Experiment.is_sandbox.is_(False),
+                ),
+            )
+            .group_by(Investigation.id)
+            .order_by(
+                case((Investigation.status == InvestigationStatus.ENDED, 1), else_=0),
+                Investigation.created_at.desc(),
+            )
         )
-        return result.scalars().all()
+        rows, total = await fetch_page(self._db, statement, request)
+        return [(investigation, int(count)) for investigation, count in rows], total
 
     async def next_investigation_code_sequence(self) -> int:
         result = await self._db.execute(select(Investigation.investigation_code))
@@ -1129,18 +1147,6 @@ class ExperimentRepository:
             .order_by(Experiment.created_at.asc())
         )
         return result.scalars().all()
-
-    async def count_experiments_for_investigation(
-        self, investigation_db_id: uuid.UUID, *, include_sandbox: bool = False
-    ) -> int:
-        """Count a study's member experiments (real ones only, unless asked)."""
-        stmt = select(func.count(Experiment.id)).where(
-            Experiment.investigation_db_id == investigation_db_id
-        )
-        if not include_sandbox:
-            stmt = stmt.where(Experiment.is_sandbox.is_(False))
-        result = await self._db.execute(stmt)
-        return int(result.scalar_one())
 
     async def list_lesson_period_ids_with_experiments(
         self, *, teacher_workspace_id: uuid.UUID

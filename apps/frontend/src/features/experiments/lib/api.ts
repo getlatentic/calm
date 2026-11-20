@@ -344,9 +344,9 @@ export const createInvestigation = async (payload: InvestigationCreateRequest) =
     body: JSON.stringify(payload),
   });
 
-/** Lists all investigations (studies). */
-export const listInvestigations = async () =>
-  apiFetch<InvestigationSummary[]>("/experiments/investigations");
+/** One page of studies, running ones first, then newest. */
+export const listInvestigations = async (page: number, pageSize = PAGE_SIZE) =>
+  apiFetch<Page<InvestigationSummary>>(`/experiments/investigations?page=${page}&page_size=${pageSize}`);
 
 /** Whether the study from the published datasets is imported on this server. */
 export const getPublishedStudy = async () =>
