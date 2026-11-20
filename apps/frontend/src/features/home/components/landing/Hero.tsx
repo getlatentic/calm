@@ -15,8 +15,8 @@ export function Hero() {
             Plan lessons faster with <span className="whitespace-nowrap">curriculum-aligned</span> AI.
           </h1>
           <p className="mt-6 max-w-[40ch] text-lg leading-relaxed text-(--ink)">
-            Lesson plans, slides, tests and personalised revision for every learner. You approve all of
-            it.
+            Create and personalize every material for your lesson, from the lesson plan to notes and
+            slides.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
             <GoogleButton onClick={google.signIn} busy={google.busy} className="w-full sm:w-auto" />
