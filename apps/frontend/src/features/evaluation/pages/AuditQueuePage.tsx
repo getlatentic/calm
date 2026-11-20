@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/shared/components/ui/card";
 import { SourceAuditQueueItem } from "../types";
 import { useAuditQueue } from "../hooks/useEvaluation";
 import { useRaterSession } from "../hooks/useRaterSession";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 /** One grouped section of audit items (e.g. "To score" or "Completed"). */
 function AuditItemGroup({ items, label }: { items: SourceAuditQueueItem[]; label: string }) {
@@ -70,7 +71,7 @@ export function AuditQueuePage() {
       </header>
 
       {!isHydrated ? (
-        <p className="text-sm text-muted-foreground">Loading your queue…</p>
+        <ContentSkeleton label="Loading your queue" />
       ) : !session ? (
         <p className="text-sm text-muted-foreground">
           Sign in with your rater account to view this queue.

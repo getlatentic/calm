@@ -8,6 +8,7 @@ import { Button } from "./button";
 import { InlineMath } from "./math/InlineMath";
 import { Separator } from "./separator";
 import { Toggle } from "./toggle";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 
 /**
  * A rich-text WYSIWYG editor for prose + mathematics. Formatting and an "Insert
@@ -51,7 +52,7 @@ export function RichContentEditor({
   });
 
   if (!editor) {
-    return <div className="border border-input px-3 py-2 text-xs text-muted-foreground">Loading editor…</div>;
+    return <Skeleton role="status" aria-label="Loading editor" className="h-10 w-full" />;
   }
 
   return (

@@ -13,6 +13,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-grou
 import { useRouter } from "@/shared/router";
 
 import { addClass, addSubject, getCurricula, type Curriculum } from "./api";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 export const CLASS_SETUP_PATH = "/app/setup";
 const NAME_LIMIT = 32;
@@ -175,8 +176,8 @@ export function ClassSetupPage() {
     if (workspaces.isError || curricula.isError) {
       return <p className="text-sm text-destructive">Setup could not be loaded. Reload the page.</p>;
     }
-    if (!workspaces.data || !curricula.data) return <p className="text-sm text-muted-foreground">Loading…</p>;
-    if (owned && !teaching) return <p className="text-sm text-muted-foreground">Loading…</p>;
+    if (!workspaces.data || !curricula.data) return <ContentSkeleton label="Loading" />;
+    if (owned && !teaching) return <ContentSkeleton label="Loading" />;
     if (!owned) return <p className="text-sm text-muted-foreground">Ask your workspace's owner to set up a class.</p>;
     if (curricula.data.length === 0) {
       return <p className="text-sm text-muted-foreground">No curriculum is ready to set up a class from.</p>;

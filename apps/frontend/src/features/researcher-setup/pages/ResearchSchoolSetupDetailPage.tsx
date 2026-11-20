@@ -16,6 +16,7 @@ import {
 } from "../hooks/useSchoolSetup";
 import type { SchoolSetupTab } from "../types";
 import { buttonVariants } from "@/shared/components/ui/button";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 type ResearchSchoolSetupDetailPageProps = {
   schoolId: string;
@@ -38,7 +39,7 @@ export function ResearchSchoolSetupDetailPage({
   if (schoolQuery.isLoading) {
     return (
       <main className="w-full py-8">
-        <p className="text-sm text-muted-foreground">Loading school setup…</p>
+        <ContentSkeleton label="Loading school setup" />
       </main>
     );
   }

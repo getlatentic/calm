@@ -9,6 +9,7 @@ import { useAuthMe } from "@/shared/hooks/useAuthMe";
 import { Link, useParams, useRouter } from "@/shared/router";
 
 import { acceptInvite, getInvite, type InvitePreview } from "./api";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 const CLOSED: Record<Exclude<InvitePreview["status"], "pending">, string> = {
   accepted: "This invitation has been accepted.",
@@ -30,7 +31,7 @@ function Invitation({ token }: { token: string }) {
   });
 
   if (preview.isError) return <p className="text-sm text-destructive">{errorDetail(preview.error, "This invitation could not be found.")}</p>;
-  if (!preview.data) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (!preview.data) return <ContentSkeleton label="Loading" />;
   const invite = preview.data;
   return (
     <div className="flex flex-col gap-4">

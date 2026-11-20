@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/shared/components/ui/card";
 
 import { useExperiment } from "../hooks/useExperiments";
 import { getDiagnosticQuestions } from "../lib/api";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 /**
  * Researcher-facing READ-ONLY preview of the exit-ticket diagnostic the
@@ -29,7 +30,7 @@ export function AssessmentPreviewPage({ experimentId }: { experimentId: string }
     return (
       <main className="w-full py-4">
         <Card><CardContent>
-          <p className="text-sm text-muted-foreground">Loading exit assessment…</p>
+          <ContentSkeleton label="Loading exit assessment" />
         </CardContent></Card>
       </main>
     );

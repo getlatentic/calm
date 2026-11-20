@@ -4,6 +4,7 @@ import type { LessonStepStructured } from "@calm/react";
 import { useLessonNote } from "../hooks/useLessonNote";
 import { Origin } from "@/features/content/types";
 import { LessonNoteView } from "@calm/react";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 const FROM: Record<Origin, string> = {
   teacher: "written by the teacher",
@@ -23,7 +24,7 @@ export function LessonNoteSection({
   const { summary, manifest, isLoading } = useLessonNote(planVersionId);
 
   if (isLoading) {
-    return <p className="text-sm text-muted-foreground">Loading the lesson note…</p>;
+    return <ContentSkeleton label="Loading the lesson note" />;
   }
   if (!summary || !manifest) {
     return (

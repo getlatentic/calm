@@ -9,6 +9,7 @@ import { Link } from "@/shared/router";
 
 import { LearnerAnswersSection } from "../components/LearnerAnswersSection";
 import { resultsForLesson } from "../lib/lessonLearnerResult";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 const NOTE_STATUS: Record<string, string> = {
   to_review: "Waiting for your review",
@@ -51,7 +52,7 @@ export function LessonLearnerEvidencePage({
           </p>
         </header>
 
-        {learner.isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
+        {learner.isLoading ? <ContentSkeleton label="Loading" /> : null}
         {learner.isError ? <p className="text-sm text-destructive">Couldn&apos;t load this learner.</p> : null}
 
         {found && !found.test ? (

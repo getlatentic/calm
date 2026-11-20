@@ -4,6 +4,7 @@ import { Link } from "@/shared/router";
 import { useStudyStories } from "../hooks/useStudyStories";
 import type { StudyStory } from "../types";
 import { Card, CardContent } from "@/shared/components/ui/card";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 function place(story: StudyStory): string {
   return [story.term, story.week != null ? `Week ${story.week}` : null]
@@ -34,7 +35,7 @@ function Stories() {
   const view = useStudyStories();
   switch (view.kind) {
     case "loading":
-      return <p className="text-sm text-muted-foreground">Loading…</p>;
+      return <ContentSkeleton label="Loading" />;
     case "error":
       return (
         <p className="text-sm text-destructive">

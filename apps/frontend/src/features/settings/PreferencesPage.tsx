@@ -4,6 +4,7 @@ import { Switch } from "@/shared/components/ui/switch";
 import type { Material } from "./api";
 import { SettingsSection } from "./components/SettingsSection";
 import { usePreferences } from "./usePreferences";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 /** ``/app/settings/preferences``: the materials your lessons offer, switched for you alone. */
 export function PreferencesPage() {
@@ -13,7 +14,7 @@ export function PreferencesPage() {
       title="Materials"
       description="The materials your lessons offer. Built-in ones are always on; switching one off hides it from your lessons only."
     >
-      {isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
+      {isLoading ? <ContentSkeleton label="Loading" /> : null}
       {isError ? <p className="text-sm text-destructive">Your preferences did not load. Refresh to try again.</p> : null}
       {preferences ? (
         <ul className="flex flex-col gap-3">

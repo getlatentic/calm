@@ -6,6 +6,7 @@ import { Button } from "@/shared/components/ui/button";
 
 import { previewStartOver, startOver } from "../api/startOver";
 import { summariseStartOver } from "../lib/startOver";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 const BLOCKED: [RegExp, string][] = [
   [/study ran on this lesson/, "This is one of the study's own lessons, so it cannot be cleared."],
@@ -53,7 +54,7 @@ export function StartOver({ lessonPeriodId }: { lessonPeriodId: string }) {
       className="flex flex-col gap-3 border border-border bg-card p-4"
     >
       <h2 className="text-sm font-semibold text-foreground">Start this lesson over</h2>
-      {preview.isLoading ? <p className="text-sm text-muted-foreground">Checking what would go…</p> : null}
+      {preview.isLoading ? <ContentSkeleton label="Checking what would go" /> : null}
       {preview.isError ? <p className="text-sm text-destructive">Couldn&apos;t check this lesson.</p> : null}
       {blocked.length > 0 ? (
         <p role="alert" className="text-sm text-foreground">

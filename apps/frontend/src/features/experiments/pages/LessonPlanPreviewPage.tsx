@@ -8,6 +8,7 @@ import { usePlanVersion } from "@/features/lesson-plan/hooks/usePlanVersion";
 
 import { useDownloadLessonPlanPdf } from "../hooks/useDownloadLessonPlanPdf";
 import { useExperiment } from "../hooks/useExperiments";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 /**
  * Researcher-facing READ-ONLY preview of the lesson plan attached to an
@@ -28,7 +29,7 @@ export function LessonPlanPreviewPage({ experimentId }: { experimentId: string }
     return (
       <main className="w-full py-4">
         <Card><CardContent>
-          <p className="text-sm text-muted-foreground">Loading lesson plan…</p>
+          <ContentSkeleton label="Loading lesson plan" />
         </CardContent></Card>
       </main>
     );

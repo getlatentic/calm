@@ -8,6 +8,7 @@ import { AuditMarkdown } from "../components/AuditMarkdown";
 import { AuditRatingForm } from "../components/AuditRatingForm";
 import { useAuditItem, useAuditQueue, useSaveAuditRating } from "../hooks/useEvaluation";
 import { useRaterSession } from "../hooks/useRaterSession";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 /** Source-grounding audit workspace for one audit item (excerpt vs cited source). */
 export function AuditItemPage({ auditItemId }: { auditItemId: string }) {
@@ -47,7 +48,7 @@ export function AuditItemPage({ auditItemId }: { auditItemId: string }) {
           Open the <Link className="underline" href="/research/rater/audit">audit queue</Link> to sign in first.
         </p>
       ) : itemQuery.isLoading || !detail ? (
-        <p className="text-sm text-muted-foreground">Loading audit item…</p>
+        <ContentSkeleton label="Loading audit item" />
       ) : (
         <div className="space-y-4">
           <Card><CardContent className="space-y-2">

@@ -18,6 +18,7 @@ import { DesignStep, ProvenanceStep, ResultsStep } from "./studySteps";
 import { useLessonRecord } from "./useLessonRecord";
 import { useLessonTranscripts, useStudyDesign } from "./useStudyData";
 import { useWalkthroughState } from "./useWalkthroughState";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 const NotInPart2 = () => (
   <p className="text-sm text-muted-foreground">
@@ -53,7 +54,7 @@ export default function WalkthroughPage({ investigationId }: { investigationId: 
     record.learners.find((each) => each.learner_id === state.learner) ?? record.learners[0];
   const draw = record.draws.includes(state.draw) ? state.draw : (record.draws[0] ?? 1);
 
-  if (!investigation || !lesson) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (!investigation || !lesson) return <ContentSkeleton label="Loading" />;
 
   const lessonStep = (body: ReactElement) => (record.experiment ? body : null);
   const learnerStep = (body: ReactElement) => (learner ? body : <NotInPart2 />);

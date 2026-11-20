@@ -3,6 +3,7 @@ import { StatusMark } from "@/shared/components/ui/StatusMark";
 import { Link } from "@/shared/router";
 
 import { PackArtefact } from "../types";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 type PendingPackListProps = {
   packs: PackArtefact[];
@@ -23,7 +24,7 @@ const packMeta = (pack: PackArtefact) =>
 /** The notes waiting for the teacher: one line per learner, each with the button that opens it. */
 export function PendingPackList({ packs, isLoading, kind = "waiting" }: PendingPackListProps) {
   if (isLoading) {
-    return <p className="text-sm text-muted-foreground">Loading the notes…</p>;
+    return <ContentSkeleton label="Loading the notes" />;
   }
   if (packs.length === 0) {
     return kind === "approved" ? (

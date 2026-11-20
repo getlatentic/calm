@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Navigate } from "react-router";
 
+import { PageSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
@@ -42,7 +43,7 @@ export function ResearchManagerGate({ children }: { children: ReactNode }) {
   const isAuthenticated = Boolean(data && data.role !== "anonymous");
 
   if (isLoading) {
-    return <p className="py-10 text-sm text-muted-foreground">Checking research access…</p>;
+    return <PageSkeleton label="Loading" />;
   }
   if (isAuthenticated) {
     return <>{children}</>;

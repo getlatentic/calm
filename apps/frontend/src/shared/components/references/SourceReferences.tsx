@@ -6,6 +6,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import { groupReferencesByChapter } from "@/shared/utils/references";
 import { ExplanationBlock } from "@calm/react";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 /** One source chunk row: click to fetch + reveal its textbook content inline. */
 function SourceRecordRow({ recordId, label }: { recordId: string; label: string }) {
@@ -57,7 +58,7 @@ function SourceRecordRow({ recordId, label }: { recordId: string; label: string 
           ref={contentRef}
           className="border-t border-border px-3 py-2 text-xs text-foreground"
         >
-          {isLoading ? <p className="text-muted-foreground">Loading source…</p> : null}
+          {isLoading ? <ContentSkeleton label="Loading source" /> : null}
           {isError ? <p className="text-destructive">Couldn&apos;t load this source.</p> : null}
           {data ? (
             <div className="space-y-1">

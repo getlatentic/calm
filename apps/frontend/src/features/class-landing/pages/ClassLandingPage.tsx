@@ -23,6 +23,7 @@ import {
   weekRows,
   type WeekRow,
 } from "../lib/weeks";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 function Chevron({ open }: { open: boolean }) {
   return (
@@ -282,7 +283,7 @@ export function ClassLandingPage() {
           </p>
         ) : null}
         {scheme.isLoading ? (
-          <p className="text-sm text-muted-foreground">Loading the weeks…</p>
+          <ContentSkeleton label="Loading the weeks" />
         ) : null}
         {weeks.length > 0 ? (
           <div className="border border-border bg-card">

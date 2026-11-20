@@ -19,6 +19,7 @@ import {
   useCreateExperimentManualClasswork,
   useDeriveMisconceptions,
 } from "../hooks/useManualClasswork";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 const labelClass = "text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
 
@@ -129,7 +130,7 @@ export default function ManualClassworkEntryPage({
 
       {context.isLoading ? (
         <Card><CardContent>
-          <p className="text-sm text-muted-foreground">Loading lesson…</p>
+          <ContentSkeleton label="Loading lesson" />
         </CardContent></Card>
       ) : context.isError || !context.data ? (
         <Card><CardContent>

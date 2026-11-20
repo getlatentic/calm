@@ -8,6 +8,7 @@ import {
   SyllabusLesson,
 } from "@/features/student/hooks/useStudentSyllabus";
 import { Card, CardContent } from "@/shared/components/ui/card";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 type StageState = "done" | "now" | "waiting" | "locked";
 
@@ -141,7 +142,7 @@ export function StudentLessonPage({
       </Link>
 
       {lessonsQuery.isLoading && !lesson ? (
-        <p className="text-sm text-muted-foreground">Loading lesson…</p>
+        <ContentSkeleton label="Loading lesson" />
       ) : !lesson ? (
         <p className="text-sm text-muted-foreground">
           This lesson isn&rsquo;t in your syllabus.

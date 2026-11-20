@@ -21,6 +21,7 @@ import { ReviewEvidence } from "../components/ReviewEvidence";
 import { useContent, useContentTypes } from "../hooks/useContent";
 import { groundingLine } from "../status";
 import { ContentItem, Origin } from "@/features/content/types";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 const ORIGINS: Record<Origin, string> = {
   teacher: "Written by the teacher",
@@ -34,7 +35,7 @@ function PlanBeside({ planVersionId }: { planVersionId: string }) {
   return (
     <div className="relative max-h-[70dvh] overflow-y-auto overscroll-contain border border-border bg-white p-4 md:max-h-none md:min-h-0">
       {plan.isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading lesson plan…</p>
+        <ContentSkeleton label="Loading lesson plan" />
       ) : plan.data ? (
         <LessonPlanComparePanel plan={plan.data} />
       ) : (
@@ -83,7 +84,7 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
   const learnerName = useLearnerName(item?.student_id ?? null);
 
   if (query.isLoading) {
-    return <p className="px-8 py-6 text-sm text-muted-foreground">Loading…</p>;
+    return <ContentSkeleton label="Loading" className="px-8 py-6" />;
   }
   if (query.isError || !item) {
     return (

@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import type { LoadedView } from "./useMcpView";
 import { isOpenableLink, viewDocument } from "./uiResource";
 import { commentFromMessage, deliverComment } from "./viewMessage";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 const HOST = { name: "plan-to-tutor-web", version: "1" };
 const FIRST_HEIGHT = 160;
@@ -115,9 +116,9 @@ export function McpAppFrame({ view, revision }: { view: LoadedView; revision: st
   return (
     <div className="relative">
       {shown ? null : (
-        <p className="absolute left-0 top-0 text-sm text-muted-foreground" data-mcp-view-loading>
-          Loading…
-        </p>
+        <div className="absolute inset-x-0 top-0" data-mcp-view-loading>
+          <ContentSkeleton label="Loading" />
+        </div>
       )}
       <iframe
         ref={frame}

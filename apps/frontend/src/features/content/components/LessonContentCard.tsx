@@ -7,6 +7,7 @@ import { Audience, ContentSummary, ContentTypeInfo } from "@/features/content/ty
 import { CreateMaterial } from "./CreateMaterial";
 import { MaterialRow } from "./MaterialRow";
 import { Card, CardContent } from "@/shared/components/ui/card";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 function ContentRow({
   info,
@@ -88,7 +89,7 @@ export function LessonContentCard({
     currentContent(loaded, "lesson-note")?.review_status === "approved";
 
   if (types.isLoading || lessonContent.isLoading) {
-    return <p className="text-sm text-muted-foreground">Loading…</p>;
+    return <ContentSkeleton label="Loading" />;
   }
   if (types.isError || lessonContent.isError) {
     return (

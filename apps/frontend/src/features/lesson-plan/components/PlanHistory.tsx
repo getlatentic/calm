@@ -19,6 +19,7 @@ import {
 } from "../lib/planVersions";
 import { PlanDiffView } from "./PlanDiffView";
 import type { SessionPlanData } from "./SessionPlanView";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 /** What one version changed, against the version before it. */
 function WhatChanged({
@@ -31,7 +32,7 @@ function WhatChanged({
   const after = usePlanVersion(version.version_id);
   const was = usePlanVersion(before.version_id);
   if (!after.data || !was.data) {
-    return <p className="text-sm text-muted-foreground">Loading both versions…</p>;
+    return <ContentSkeleton label="Loading both versions" />;
   }
   return (
     <div className="flex flex-col gap-3">

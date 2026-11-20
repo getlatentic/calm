@@ -18,6 +18,7 @@ import { Card, CardContent } from "@/shared/components/ui/card";
 
 import { useExperimentSummary, useFreezeExperimentPlan } from "../hooks/useExperiments";
 import { lessonHeading } from "../lib/lessonHeading";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 /**
  * Teacher's review-and-accept step for one lesson plan draft. Closes the
@@ -55,7 +56,7 @@ export function TeacherExperimentPlanReviewPage({
   const planId = resolveQuery.data?.plan_id ?? null;
 
   if (experimentQuery.isLoading) {
-    return <Shell>{<Loading label="Loading lesson…" />}</Shell>;
+    return <Shell>{<Loading label="Loading lesson" />}</Shell>;
   }
   if (!experiment) {
     return (
@@ -98,7 +99,7 @@ export function TeacherExperimentPlanReviewPage({
       </header>
 
       {resolveQuery.isLoading || !planId ? (
-        <Loading label="Loading draft plan…" />
+        <Loading label="Loading draft plan" />
       ) : (
         <PlanReviewWorkspace
           experimentId={experimentId}
@@ -144,7 +145,7 @@ function PlanReviewWorkspace({
   };
 
   if (isFetching || !planData) {
-    return <Loading label="Loading draft plan…" />;
+    return <Loading label="Loading draft plan" />;
   }
 
   if (editing) {
@@ -252,7 +253,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 function Loading({ label }: { label: string }) {
   return (
     <Card><CardContent>
-      <p className="text-sm text-muted-foreground">{label}</p>
+      <ContentSkeleton label={label} />
     </CardContent></Card>
   );
 }

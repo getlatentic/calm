@@ -6,6 +6,7 @@ import { useAuthMe } from "@/shared/hooks/useAuthMe";
 
 import { useLessonsToPrepare } from "../hooks/useLessonsToPrepare";
 import { lessonHeading } from "../lib/lessonHeading";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 const TABS = [
   { href: "/app/experiment-plans", label: "To prepare", view: "to-prepare" },
@@ -57,7 +58,7 @@ export function TeacherExperimentPlansPage({ view }: { view: (typeof TABS)[numbe
         </CardContent></Card>
       ) : isLoading || me.isLoading ? (
         <Card><CardContent>
-          <p className="text-sm text-muted-foreground">Loading your lessons…</p>
+          <ContentSkeleton label="Loading your lessons" />
         </CardContent></Card>
       ) : shown.length === 0 ? (
         <Card><CardContent>
