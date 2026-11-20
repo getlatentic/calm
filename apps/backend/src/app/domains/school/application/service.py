@@ -9,7 +9,6 @@ read.
 
 from __future__ import annotations
 
-import re
 import uuid
 
 from sqlalchemy.exc import IntegrityError
@@ -22,6 +21,7 @@ from app.domains.school.application.responses import (
     teacher_option_response,
     workspace_response,
 )
+from app.domains.school.domain.school_code import code_base, free_code
 from app.domains.school.domain.school_kind import SchoolKind
 from app.domains.school.infrastructure.repository import SchoolRepository
 from app.domains.school.models.structure import School
@@ -40,14 +40,6 @@ from app.shared.paging import Page, PageRequest
 
 DEFAULT_TERMS = ["First Term", "Second Term", "Third Term"]
 DEFAULT_ACADEMIC_YEARS = ["2025/2026", "2024/2025"]
-
-
-def _normalize_school_code(value: str) -> str:
-    """Normalise a school code to uppercase + ``-`` separators (raise on empty)."""
-    normalized = re.sub(r"[^A-Z0-9]+", "-", value.upper()).strip("-")
-    if not normalized:
-        raise SchoolApplicationError(422, "school_code_invalid")
-    return normalized
 
 
 def _strip_or_none(value: str | None) -> str | None:
@@ -107,14 +99,12 @@ class SchoolApplicationService:
         db: AsyncSession,
         payload: SchoolCreateRequest,
     ) -> SchoolResponse:
-        """Create a school after the unique-code-or-name conflict check."""
-        school_code = _normalize_school_code(payload.school_code)
+        """Create a school, unless a real school has its name; its code is made from the name."""
         name = payload.name.strip()
-        if (
-            await self.repository.find_school_conflict(db, school_code=school_code, name=name)
-            is not None
-        ):
+        if await self.repository.real_school_named(db, name) is not None:
             raise SchoolApplicationError(409, "school_exists")
+        base = code_base(name)
+        school_code = free_code(base, await self.repository.codes_starting_with(db, base))
         try:
             saved = await self.repository.save_school(
                 db,
@@ -126,8 +116,7 @@ class SchoolApplicationService:
                 ),
             )
         except IntegrityError as exc:
-            # Concurrent create took the same name/code (unique) between the
-            # conflict check and the insert — surface the intended 409.
+            # A concurrent create took the name or the code between the check and the insert.
             await db.rollback()
             raise SchoolApplicationError(409, "school_exists") from exc
         return school_response(saved, class_count=0, workspace_count=0)
@@ -150,27 +139,22 @@ class SchoolApplicationService:
         school_id: uuid.UUID,
         payload: SchoolUpdateRequest,
     ) -> SchoolResponse:
-        """Update a school after the conflict check (excluding itself)."""
+        """Rename a school, unless another real school has the name; its code stays."""
         school = await self._school_or_error(db=db, school_id=school_id)
-        school_code = _normalize_school_code(payload.school_code)
         name = payload.name.strip()
         if (
-            await self.repository.find_school_conflict(
-                db, school_code=school_code, name=name, exclude_id=school.id
-            )
-            is not None
+            school.kind == "school"
+            and await self.repository.real_school_named(db, name, exclude_id=school.id) is not None
         ):
             raise SchoolApplicationError(409, "school_exists")
         school.name = name
-        school.code = school_code
         school.default_academic_year = _strip_or_none(payload.default_academic_year)
         school.current_term = _strip_or_none(payload.current_term)
         try:
             saved = await self.repository.save_school(db, school)
         except IntegrityError as exc:
-            # A concurrent rename to the same code/name slipped past the find_school_conflict
-            # check above (TOCTOU) and hit the unique at commit — surface the intended 409, not
-            # a raw 500 (the create_school path already converges this way).
+            # A concurrent rename to the same name slipped past the check above and hit the
+            # unique real_school_name at commit.
             await db.rollback()
             raise SchoolApplicationError(409, "school_exists") from exc
         class_total, workspace_total = await self.repository.school_counts(db, school_id=saved.id)

@@ -24,6 +24,7 @@ async def create_personal_workspace(
     school = School(
         name=f"{teacher_name}'s classes"[:128],
         code=f"{OWN_SCHOOL_CODE_PREFIX}{teacher_id.hex[:16]}",
+        kind="personal",
     )
     db.add(school)
     await db.flush()

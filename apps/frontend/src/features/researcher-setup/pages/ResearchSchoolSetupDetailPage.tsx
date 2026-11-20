@@ -73,7 +73,6 @@ export function ResearchSchoolSetupDetailPage({
             <h1 className="text-4xl font-semibold tracking-tight text-foreground">
               {school.name}
             </h1>
-            <p className="mt-2 text-sm text-muted-foreground">{school.school_code}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -107,10 +106,7 @@ export function ResearchSchoolSetupDetailPage({
             </h2>
           </div>
           <SchoolDetailsForm
-            initialValues={{
-              name: school.name,
-              school_code: school.school_code,
-            }}
+            initialValues={{ name: school.name }}
             isLoading={updateSchool.isPending}
             submitLabel="Save details"
             onSubmit={(values) => updateSchool.mutateAsync(values).then(() => undefined)}

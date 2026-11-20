@@ -91,19 +91,18 @@ describe("researcher setup forms reset what they show", () => {
     const onSubmit = vi.fn(async () => {});
     const props = { isLoading: false, submitLabel: "Save", onSubmit };
     const { rerender } = render(
-      <SchoolDetailsForm initialValues={{ name: "", school_code: "" }} {...props} />
+      <SchoolDetailsForm initialValues={{ name: "" }} {...props} />
     );
 
     rerender(
-      <SchoolDetailsForm initialValues={{ name: "Greenfield", school_code: "GSS-01" }} {...props} />
+      <SchoolDetailsForm initialValues={{ name: "Greenfield" }} {...props} />
     );
 
     await waitFor(() => expect(input("e.g. Greenfield Secondary School").value).toBe("Greenfield"));
-    expect(input("e.g. GSS-01").value).toBe("GSS-01");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith(
-        { name: "Greenfield", school_code: "GSS-01" },
+        { name: "Greenfield" },
         expect.anything()
       )
     );

@@ -5,16 +5,12 @@ export type ResearchSchool = {
   id: string;
   name: string;
   school_code: string;
-  /** A real school, or the personal workspace a teacher gets when they sign up. */
-  kind: SchoolKind;
   default_academic_year?: string | null;
   current_term?: string | null;
   class_count: number;
   workspace_count: number;
   created_at?: string | null;
 };
-
-export type SchoolKind = "school" | "personal";
 
 /** URL-backed tabs for selected-school setup. */
 export type SchoolSetupTab = "details" | "classes" | "learners";
@@ -80,16 +76,8 @@ export type SchoolClass = {
   school_code?: string | null;
 };
 
-/** School creation payload. */
-export type CreateSchoolRequest = {
-  name: string;
-  school_code: string;
-  default_academic_year?: string;
-  current_term?: string;
-};
-
-/** School update payload for the selected-school details tab. */
-export type UpdateSchoolRequest = CreateSchoolRequest;
+/** Creating or renaming a school takes only its name; the server makes and keeps its code. */
+export type SchoolDetails = { name: string };
 
 /** Workspace creation payload. */
 export type CreateSchoolWorkspaceRequest = {
@@ -126,14 +114,6 @@ export type ResearchLearner = {
 
 /** Paginated learner response used by the researcher setup learner tab. */
 export type ResearchLearnerList = Page<ResearchLearner>;
-
-/** Suggests a school code from the current school name. */
-export const suggestSchoolCode = (value: string) =>
-  value
-    .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 32);
 
 /** Normalizes the active selected-school tab from the URL query string. */
 export const resolveSchoolSetupTab = (value: string | null | undefined): SchoolSetupTab => {

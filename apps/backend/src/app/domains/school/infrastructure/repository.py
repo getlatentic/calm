@@ -19,7 +19,6 @@ from app.domains.school.domain.school_kind import SchoolKind
 from app.domains.school.models.core import AcademicYear, GradeLevel, Subject
 from app.domains.school.models.structure import Class, Course, School
 from app.domains.school.models.subject_offerings import TermClassSubject
-from app.domains.teaching.domain import OWN_SCHOOL_CODE_PREFIX
 from app.domains.teaching.models import TeacherWorkspace
 from app.domains.users.models import User
 from app.shared.paging import PageRequest, fetch_page
@@ -93,25 +92,23 @@ class SchoolRepository:
             .order_by(School.created_at.desc(), School.name.asc())
         )
         if kind is not None:
-            personal = School.code.startswith(OWN_SCHOOL_CODE_PREFIX, autoescape=True)
-            stmt = stmt.where(personal if kind == "personal" else ~personal)
+            stmt = stmt.where(School.kind == kind)
         rows, total = await fetch_page(db, stmt, request)
         return [(school, classes, workspaces) for school, classes, workspaces in rows], total
 
-    async def find_school_conflict(
-        self,
-        db: AsyncSession,
-        *,
-        school_code: str,
-        name: str,
-        exclude_id: uuid.UUID | None = None,
+    async def real_school_named(
+        self, db: AsyncSession, name: str, *, exclude_id: uuid.UUID | None = None
     ) -> School | None:
-        """Find an existing school with the same code or name (optionally excluding one)."""
-        stmt = select(School).where((School.code == school_code) | (School.name == name))
+        """The real school with this name, other than ``exclude_id``; never a personal workspace."""
+        stmt = select(School).where(School.kind == "school", School.name == name)
         if exclude_id is not None:
             stmt = stmt.where(School.id != exclude_id)
-        result = await db.execute(stmt)
-        return result.scalars().first()
+        return (await db.execute(stmt.limit(1))).scalars().first()
+
+    async def codes_starting_with(self, db: AsyncSession, base: str) -> set[str]:
+        """Every school code that starts with ``base``."""
+        stmt = select(School.code).where(School.code.startswith(base, autoescape=True))
+        return set((await db.execute(stmt)).scalars())
 
     async def get_school(self, db: AsyncSession, school_id: uuid.UUID) -> School | None:
         """Fetch a school by primary key (``None`` if absent)."""

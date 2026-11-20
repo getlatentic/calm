@@ -119,7 +119,7 @@ export function NewExperimentPage() {
             workspace.school_id,
             {
               id: workspace.school_id,
-              label: `${workspace.school_name} (${workspace.school_code})`,
+              label: workspace.school_name,
             },
           ])
         ).values()

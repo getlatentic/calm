@@ -58,7 +58,7 @@ function LearnerFilters({ directory }: { directory: ReturnType<typeof useResearc
           { value: ALL, label: "All schools" },
           ...(directory.schoolsQuery.data ?? []).map((school) => ({
             value: school.id,
-            label: `${school.name} (${school.school_code})`,
+            label: school.name,
           })),
         ]}
         value={directory.schoolId || ALL}

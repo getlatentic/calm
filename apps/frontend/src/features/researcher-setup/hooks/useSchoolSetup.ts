@@ -17,15 +17,13 @@ import {
 } from "../api";
 import {
   CreateResearchLearnerRequest,
-  CreateSchoolRequest,
+  SchoolDetails,
   CreateSchoolWorkspaceRequest,
-  SchoolKind,
-  UpdateSchoolRequest,
 } from "../types";
 
 /** The schools, a page at a time, newest first. */
-export const useResearchSchools = (kind: SchoolKind | null) =>
-  usePagedQuery({ queryKey: ["researchSchools"], filters: [kind], fetchPage: (page) => listResearchSchools(kind, page) });
+export const useResearchSchools = () =>
+  usePagedQuery({ queryKey: ["researchSchools"], filters: [], fetchPage: listResearchSchools });
 
 /** Loads a single school for the selected-school page. */
 export const useResearchSchool = (schoolId?: string) =>
@@ -61,7 +59,7 @@ export const useSchoolClasses = (schoolId?: string) =>
 export const useCreateResearchSchool = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: CreateSchoolRequest) => createResearchSchool(payload),
+    mutationFn: (payload: SchoolDetails) => createResearchSchool(payload),
     onSuccess: (school) => {
       void queryClient.invalidateQueries({ queryKey: ["researchSchools"] });
       void queryClient.setQueryData(["researchSchool", school.id], school);
@@ -85,7 +83,7 @@ export const useCreateTeacher = () => {
 export const useUpdateResearchSchool = (schoolId?: string) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: UpdateSchoolRequest) =>
+    mutationFn: (payload: SchoolDetails) =>
       updateResearchSchool(schoolId ?? "", payload),
     onSuccess: (school) => {
       void queryClient.invalidateQueries({ queryKey: ["researchSchools"] });

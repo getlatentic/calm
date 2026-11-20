@@ -6,11 +6,12 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, UniqueConstraint, text
+from sqlalchemy import Computed, DateTime, ForeignKey, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 from app.db.coltypes import UUID
+from app.domains.school.domain.school_kind import SchoolKind
 from app.domains.school.models.core import GradeLevel, Subject
 from app.shared.time import utc_now
 
@@ -24,9 +25,19 @@ class School(Base):
     __tablename__ = "schools"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    # Not unique: two teachers of one name each own "<name>'s classes"; the code is unique.
     name: Mapped[str] = mapped_column(String(128), index=True)
+    #: Made from the name when the school is created and never changed; people never see it.
     code: Mapped[str] = mapped_column(String(32), unique=True, index=True)
+    kind: Mapped[SchoolKind] = mapped_column(
+        String(16), default="school", server_default="school", index=True
+    )
+    # Two teachers of one name each own "<name>'s classes", so only a real school's name is
+    # unique; the database holds that rule so two concurrent renames cannot both take a name.
+    real_school_name: Mapped[str | None] = mapped_column(
+        String(128),
+        Computed("CASE WHEN kind = 'school' THEN name END", persisted=True),
+        unique=True,
+    )
     default_academic_year: Mapped[str | None] = mapped_column(String(32), nullable=True)
     current_term: Mapped[str | None] = mapped_column(String(32), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
