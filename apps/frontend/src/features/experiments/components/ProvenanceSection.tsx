@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Section } from "@/shared/components/ui/Section";
-import { LINK } from "@/shared/components/ui/table";
+import { LINK } from "@/shared/components/ui/link-style";
 
 import { useExperimentProvenance } from "../hooks/useExperimentProvenance";
 import { GenerationRecord, hubTreeUrl } from "../lib/provenance";

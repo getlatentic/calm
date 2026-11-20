@@ -1,12 +1,13 @@
 import { Section } from "@/shared/components/ui/Section";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
-import { ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
+
 import { ClassworkByObjective } from "@/features/study-classwork/ClassworkByObjective";
 import { useLearnerClasswork } from "@/features/study-classwork/useLearnerClasswork";
 
 import { TranscriptText } from "./TranscriptText";
 import { type Transcript, type TranscriptKind, cleaningsOf, roleOf } from "./studyData";
 import { type LessonRecord, useLessonObjectives } from "./useLessonRecord";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 const Waiting = () => <p className="text-sm text-(--muted)">Loading…</p>;
 const Missing = () => <p className="text-sm text-(--muted)">Not published for this lesson.</p>;
@@ -29,46 +30,46 @@ export function PagesStep({ transcripts }: { transcripts: Transcript[] | undefin
       <p className="text-sm text-(--muted)">The photographs stay private; their transcripts are published.</p>
       <Section title="The teacher's pages" aside={teacher ? `${teacher.pages.length} pages` : null}>
         {teacher ? (
-          <table className={TABLE}>
-            <thead>
-              <tr>
-                <th className={TH}>Page</th>
-                <th className={TH}>Shows</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Page</TableHead>
+                <TableHead>Shows</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {teacher.pages.map((page) => (
-                <tr key={page.file}>
-                  <td className={`${TD} font-mono text-xs text-(--ink-2)`}>{page.file}</td>
-                  <td className={TD}>{roleOf(page)}</td>
-                </tr>
+                <TableRow key={page.file}>
+                  <TableCell className="font-mono text-xs text-(--ink-2)">{page.file}</TableCell>
+                  <TableCell>{roleOf(page)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         ) : (
           <Missing />
         )}
       </Section>
       {scripts.length > 0 ? (
         <Section title="The learners' class work" aside={`${scripts.length} scripts`}>
-          <table className={TABLE}>
-            <thead>
-              <tr>
-                <th className={TH}>Learner</th>
-                <th className={TH}>Pages</th>
-                <th className={TH}>Teacher&apos;s mark</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Learner</TableHead>
+                <TableHead>Pages</TableHead>
+                <TableHead>Teacher&apos;s mark</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {scripts.map((script) => (
-                <tr key={script.source_path}>
-                  <td className={ROW_HEAD}>{script.student_id}</td>
-                  <td className={TD}>{script.pages.length}</td>
-                  <td className={TD}>{field(script, "teacher_total")}</td>
-                </tr>
+                <TableRow key={script.source_path}>
+                  <TableCell className="align-top font-medium whitespace-normal text-(--ink)">{script.student_id}</TableCell>
+                  <TableCell>{script.pages.length}</TableCell>
+                  <TableCell>{field(script, "teacher_total")}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </Section>
       ) : null}
     </div>

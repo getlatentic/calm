@@ -1,8 +1,9 @@
 import { Link } from "@/shared/router";
 
-import { LINK, ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
+import { LINK } from "@/shared/components/ui/link-style";
 
 import { useInvestigations, usePublishedStudy } from "../hooks/useInvestigations";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 /** Research pages that aren't a study. */
 const ELSEWHERE = [
@@ -45,31 +46,31 @@ export function ResearchLandingPage() {
         <p className="text-sm text-(--muted)">No studies yet.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className={TABLE}>
-            <thead>
-              <tr>
-                <th className={TH}>Study</th>
-                <th className={TH}>Experiments</th>
-                <th className={TH}>Status</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Study</TableHead>
+                <TableHead>Experiments</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {studies.map((study) => (
-                <tr key={study.investigation_id}>
-                  <td className={ROW_HEAD}>
+                <TableRow key={study.investigation_id}>
+                  <TableCell className="align-top font-medium whitespace-normal text-(--ink)">
                     <Link href={`/research/investigations/${study.investigation_id}`} className={LINK}>
                       {study.title}
                     </Link>
                     <p className="font-mono text-xs font-normal text-(--muted)">
                       {study.investigation_code}
                     </p>
-                  </td>
-                  <td className={TD}>{study.experiment_count}</td>
-                  <td className={`${TD} capitalize text-(--ink-2)`}>{study.status}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell>{study.experiment_count}</TableCell>
+                  <TableCell className="capitalize text-(--ink-2)">{study.status}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

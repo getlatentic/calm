@@ -1,6 +1,7 @@
-import { ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
+
 
 import { ObjectiveStateRow } from "../lib/learnerState";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 /** How one learner stood on each objective: the band it put them in, and why. */
 export function LearnerStateTable({
@@ -14,29 +15,29 @@ export function LearnerStateTable({
   const text = new Map(objectives.map((objective) => [objective.id, objective.text]));
   return (
     <div className="overflow-x-auto">
-      <table className={TABLE}>
-        <thead>
-          <tr>
-            <th className={`${TH} w-1/2`}>Objective</th>
-            <th className={TH}>Band</th>
-            <th className={TH}>Evidence</th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-1/2">Objective</TableHead>
+            <TableHead>Band</TableHead>
+            <TableHead>Evidence</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {states.map((state) => (
-            <tr key={state.objectiveId}>
-              <td className={ROW_HEAD}>{text.get(state.objectiveId) ?? state.objectiveId}</td>
-              <td className={`${TD} capitalize`}>{state.band ?? "—"}</td>
-              <td className={`${TD} text-(--ink-2)`}>
+            <TableRow key={state.objectiveId}>
+              <TableCell className="align-top font-medium whitespace-normal text-(--ink)">{text.get(state.objectiveId) ?? state.objectiveId}</TableCell>
+              <TableCell className="capitalize">{state.band ?? "—"}</TableCell>
+              <TableCell className="text-(--ink-2)">
                 {state.mastery ?? "—"}
                 {state.misconception ? (
                   <p className="text-xs text-(--muted)">{state.misconception}</p>
                 ) : null}
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

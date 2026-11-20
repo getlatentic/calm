@@ -1,4 +1,3 @@
-import { ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 
 import { cellOf, judgementLabel, ratersOf } from "./ratingGrid";
@@ -9,6 +8,7 @@ import {
   RatingDocument,
   StudyInstrument,
 } from "./types";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 /** Each rater's name as their rating documents give it, by rater id. */
 export function raterNames(documents: RatingDocument[]): Map<string, string> {
@@ -37,38 +37,38 @@ export function ObjectiveScores({
   const raters = ratersOf(scores);
   return (
     <div className="overflow-x-auto">
-      <table className={`${TABLE} table-fixed`}>
-        <thead>
-          <tr>
-            <th className={`${TH} w-2/5`}>Criterion</th>
+      <Table className="table-fixed">
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-2/5">Criterion</TableHead>
             {raters.map((rater) => (
-              <th key={rater} className={TH}>
+              <TableHead key={rater} >
                 {names.get(rater) ?? rater}
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {criteria.map((criterion) => (
-            <tr key={criterion.id}>
-              <th scope="row" className={ROW_HEAD}>
+            <TableRow key={criterion.id}>
+              <TableHead scope="row" className="align-top font-medium whitespace-normal text-(--ink)">
                 <CriterionName criterion={criterion} />
-              </th>
+              </TableHead>
               {raters.map((rater) => {
                 const score = cellOf(scores, rater, criterion.id);
                 return (
-                  <td key={rater} className={TD}>
+                  <TableCell key={rater} >
                     <span className="font-medium text-(--ink)">
                       {score ? `${score.score} / 5` : "—"}
                     </span>
                     <Comment text={score?.comment ?? null} />
-                  </td>
+                  </TableCell>
                 );
               })}
-            </tr>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }
@@ -87,27 +87,27 @@ export function ObjectiveJudgements({
   const raters = ratersOf(judgements);
   return (
     <div className="overflow-x-auto">
-      <table className={`${TABLE} table-fixed`}>
-        <thead>
-          <tr>
-            <th className={`${TH} w-2/5`}>Criterion</th>
+      <Table className="table-fixed">
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-2/5">Criterion</TableHead>
             {raters.map((rater) => (
-              <th key={rater} className={TH}>
+              <TableHead key={rater} >
                 {names.get(rater) ?? rater}
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {criteria.map((criterion) => (
-            <tr key={criterion.id}>
-              <th scope="row" className={ROW_HEAD}>
+            <TableRow key={criterion.id}>
+              <TableHead scope="row" className="align-top font-medium whitespace-normal text-(--ink)">
                 <CriterionName criterion={criterion} />
-              </th>
+              </TableHead>
               {raters.map((rater) => {
                 const judgement = cellOf(judgements, rater, criterion.id);
                 return (
-                  <td key={rater} className={TD}>
+                  <TableCell key={rater} >
                     <span
                       className="font-medium text-(--ink)"
                       title={
@@ -117,13 +117,13 @@ export function ObjectiveJudgements({
                       {judgement ? judgementLabel(judgement) : "—"}
                     </span>
                     <Comment text={judgement?.comment ?? null} />
-                  </td>
+                  </TableCell>
                 );
               })}
-            </tr>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

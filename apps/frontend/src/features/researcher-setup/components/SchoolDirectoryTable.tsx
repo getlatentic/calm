@@ -1,9 +1,10 @@
 import { Link } from "@/shared/router";
 import { useMemo } from "react";
 
-import { LINK, ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
+import { LINK } from "@/shared/components/ui/link-style";
 
 import type { ResearchSchool } from "../types";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 type SchoolDirectoryTableProps = {
   schools: ResearchSchool[];
@@ -30,33 +31,33 @@ export function SchoolDirectoryTable({ schools, highlightId }: SchoolDirectoryTa
 
   return (
     <div className="overflow-x-auto">
-      <table className={TABLE}>
-        <thead>
-          <tr>
-            <th className={TH}>School</th>
-            <th className={TH}>Term · Year</th>
-            <th className={TH}>Classes</th>
-            <th className={TH}>Workspaces</th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>School</TableHead>
+            <TableHead>Term · Year</TableHead>
+            <TableHead>Classes</TableHead>
+            <TableHead>Workspaces</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.map((school) => (
-            <tr key={school.id} className={school.id === highlightId ? "animate-highlight" : undefined}>
-              <th scope="row" className={ROW_HEAD}>
+            <TableRow key={school.id} className={school.id === highlightId ? "animate-highlight" : undefined}>
+              <TableHead scope="row" className="align-top font-medium whitespace-normal text-(--ink)">
                 <Link href={`/admin/schools/${school.id}/details`} className={LINK}>
                   {school.name}
                 </Link>
                 <span className="ml-2 font-normal text-(--ink-2)">{school.school_code}</span>
-              </th>
-              <td className={`${TD} text-(--ink-2)`}>
+              </TableHead>
+              <TableCell className="text-(--ink-2)">
                 {school.current_term ?? "—"} · {school.default_academic_year ?? "—"}
-              </td>
-              <td className={`${TD} text-(--ink-2)`}>{school.class_count}</td>
-              <td className={`${TD} text-(--ink-2)`}>{school.workspace_count}</td>
-            </tr>
+              </TableCell>
+              <TableCell className="text-(--ink-2)">{school.class_count}</TableCell>
+              <TableCell className="text-(--ink-2)">{school.workspace_count}</TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

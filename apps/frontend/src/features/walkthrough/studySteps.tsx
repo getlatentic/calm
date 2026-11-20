@@ -1,5 +1,5 @@
 import { Section } from "@/shared/components/ui/Section";
-import { ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
+
 import { ProvenanceSection } from "@/features/experiments/components/ProvenanceSection";
 import type { InvestigationDetail } from "@/features/experiments/lib/experiments";
 import { StudyWideResults } from "@/features/study-ratings/StudyWideResults";
@@ -7,6 +7,7 @@ import type { StudyRatingsTally } from "@/features/study-ratings/types";
 
 import type { LessonDesign, StudyDesign } from "./studyData";
 import { LessonRecord } from "./useLessonRecord";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 const span = (conditions: string[]) =>
   conditions.length > 1 ? `${conditions[0]}–${conditions[conditions.length - 1]}` : conditions[0];
@@ -63,30 +64,30 @@ export function DesignStep({
       </dl>
       <Section title="Lessons">
         <div className="overflow-x-auto">
-          <table className={TABLE}>
-            <thead>
-              <tr>
-                <th className={TH}>Topic</th>
-                <th className={TH}>Objectives</th>
-                <th className={TH}>Class notes</th>
-                <th className={TH}>Part 1 forms</th>
-                <th className={TH}>Learners</th>
-                <th className={TH}>Part 2 forms</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Topic</TableHead>
+                <TableHead>Objectives</TableHead>
+                <TableHead>Class notes</TableHead>
+                <TableHead>Part 1 forms</TableHead>
+                <TableHead>Learners</TableHead>
+                <TableHead>Part 2 forms</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {design.lessons.map((lesson) => (
-                <tr key={lesson.experiment_id}>
-                  <td className={ROW_HEAD}>{title.get(lesson.experiment_id)}</td>
-                  <td className={TD}>{lesson.objectives}</td>
-                  <td className={TD}>{lesson.class_notes}</td>
-                  <td className={TD}>{lesson.part_1_sets}</td>
-                  <td className={TD}>{lesson.learners || "—"}</td>
-                  <td className={TD}>{lesson.part_2_sets || "—"}</td>
-                </tr>
+                <TableRow key={lesson.experiment_id}>
+                  <TableCell className="align-top font-medium whitespace-normal text-(--ink)">{title.get(lesson.experiment_id)}</TableCell>
+                  <TableCell>{lesson.objectives}</TableCell>
+                  <TableCell>{lesson.class_notes}</TableCell>
+                  <TableCell>{lesson.part_1_sets}</TableCell>
+                  <TableCell>{lesson.learners || "—"}</TableCell>
+                  <TableCell>{lesson.part_2_sets || "—"}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </Section>
     </div>

@@ -9,6 +9,7 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 
 import { problemsOf } from "../lib/problems";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 const NATIVE =
   "One DSPy pipeline from the study is never made the default in place of another.";
@@ -39,17 +40,17 @@ export function GeneratorsPanel() {
         </div>
       ) : null}
       <div className="overflow-x-auto border border-(--line) bg-(--surface)">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-(--line) text-[11px] font-semibold uppercase tracking-[0.08em] text-(--muted)">
-            <tr>
-              <th className="px-4 py-3">Content type</th>
-              <th className="px-4 py-3">Generator</th>
-              <th className="px-4 py-3">Made with</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Default</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table className="w-full text-left text-sm">
+          <TableHeader className="border-b border-(--line) text-[11px] font-semibold uppercase tracking-[0.08em] text-(--muted)">
+            <TableRow>
+              <TableHead className="px-4 py-3">Content type</TableHead>
+              <TableHead className="px-4 py-3">Generator</TableHead>
+              <TableHead className="px-4 py-3">Made with</TableHead>
+              <TableHead className="px-4 py-3">Status</TableHead>
+              <TableHead className="px-4 py-3 text-right">Default</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {choices.flatMap((type) =>
               type.generators.map((generator) => (
                 <GeneratorRow
@@ -71,8 +72,8 @@ export function GeneratorsPanel() {
                 />
               )),
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </section>
   );
@@ -100,17 +101,17 @@ function GeneratorRow({
   const locked = native && defaultIsNative;
 
   return (
-    <tr className="border-b border-(--line) last:border-b-0">
-      <td className="px-4 py-3">
+    <TableRow className="border-b border-(--line) last:border-b-0">
+      <TableCell className="px-4 py-3">
         <div className="text-(--ink)">{type.label}</div>
         <div className="font-mono text-[11px] text-(--muted)">
           {type.type} · {generator.level}
         </div>
-      </td>
-      <td className="px-4 py-3 font-mono text-[12px] text-(--ink-2)">
+      </TableCell>
+      <TableCell className="px-4 py-3 font-mono text-[12px] text-(--ink-2)">
         {generator.ref}
-      </td>
-      <td className="px-4 py-3 text-(--ink-2)">
+      </TableCell>
+      <TableCell className="px-4 py-3 text-(--ink-2)">
         {native ? "DSPy pipeline" : "Content engine"} ·{" "}
         {generator.schema_source === "code"
           ? "schema in code"
@@ -118,8 +119,8 @@ function GeneratorRow({
         {generator.spec_revision !== null
           ? ` · spec ${generator.spec_revision}`
           : ""}
-      </td>
-      <td className="px-4 py-3">
+      </TableCell>
+      <TableCell className="px-4 py-3">
         <Badge variant={isDefault ? "success" : "outline"}>
           {isDefault
             ? "Default"
@@ -127,8 +128,8 @@ function GeneratorRow({
               ? "Retired"
               : "Available"}
         </Badge>
-      </td>
-      <td className="px-4 py-3 text-right">
+      </TableCell>
+      <TableCell className="px-4 py-3 text-right">
         {isDefault ? null : (
           <Button
             size="sm"
@@ -140,7 +141,7 @@ function GeneratorRow({
             Make default
           </Button>
         )}
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }

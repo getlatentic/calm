@@ -6,6 +6,7 @@ import { apiFetch } from "@/shared/api/client";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { Picker } from "@/shared/components/ui/Picker";
 import { Link } from "@/shared/router";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 type PlanVersionSummary = {
   plan_id: string;
@@ -153,42 +154,42 @@ export function TeacherLessonPreviewListRoute() {
         )}
         {pageRows.length > 0 && (
           <div className="overflow-x-auto">
-            <table className="w-full border-separate border-spacing-y-3 text-left text-sm">
-              <thead className="text-(--muted)">
-                <tr>
-                  <th className="px-4">Lesson</th>
-                  <th className="px-4">Week/Day</th>
-                  <th className="px-4">Status</th>
-                  <th className="px-4">Pack</th>
-                  <th className="px-4">Action</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className="w-full border-separate border-spacing-y-3 text-left text-sm">
+              <TableHeader className="text-(--muted)">
+                <TableRow>
+                  <TableHead className="px-4">Lesson</TableHead>
+                  <TableHead className="px-4">Week/Day</TableHead>
+                  <TableHead className="px-4">Status</TableHead>
+                  <TableHead className="px-4">Pack</TableHead>
+                  <TableHead className="px-4">Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {pageRows.map((version) => (
-                  <tr
+                  <TableRow
                     key={version.version_id}
                     className="rounded-2xl bg-(--surface)"
                   >
-                    <td className="px-4 py-3">
+                    <TableCell className="px-4 py-3">
                       <div className="font-semibold">
                         {version.subtopic ?? version.session_id}
                       </div>
                       <div className="text-xs text-(--muted)">
                         {version.topic ?? "Lesson"}
                       </div>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-(--muted)">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-sm text-(--muted)">
                       Week {version.week ?? "?"} · Day {version.day_index ?? "?"}
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
                       <span className={`status-pill ${version.status}`}>
                         {version.status.toUpperCase()}
                       </span>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-(--muted)">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-sm text-(--muted)">
                       {version.artefact_id ?? "—"}
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
                       <div className="flex flex-wrap items-center gap-2">
                         {version.artefact_id && (
                           <Link
@@ -206,11 +207,11 @@ export function TeacherLessonPreviewListRoute() {
                           Review assessment
                         </Link>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
         {compiledVersions.length > pageSize && (

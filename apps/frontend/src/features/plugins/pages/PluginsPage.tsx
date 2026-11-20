@@ -15,6 +15,7 @@ import { problemsOf } from "../lib/problems";
 import type { PluginRevision } from "../types";
 import { FolderPicker } from "./FolderPicker";
 import { GeneratorsPanel } from "./GeneratorsPanel";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 const SHIPS_WITH_APP = "Ships with the app: a deploy installs and updates it.";
 
@@ -84,17 +85,17 @@ export function PluginsPage({ tab }: { tab: (typeof TABS)[number]["tab"] }) {
             <p className="text-sm text-(--muted)">No plugin is installed.</p>
           ) : (
             <div className="overflow-x-auto border border-(--line) bg-(--surface)">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-(--line) text-[11px] font-semibold uppercase tracking-[0.08em] text-(--muted)">
-                  <tr>
-                    <th className="px-4 py-3">Plugin</th>
-                    <th className="px-4 py-3">Content type</th>
-                    <th className="px-4 py-3">Revision</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table className="w-full text-left text-sm">
+                <TableHeader className="border-b border-(--line) text-[11px] font-semibold uppercase tracking-[0.08em] text-(--muted)">
+                  <TableRow>
+                    <TableHead className="px-4 py-3">Plugin</TableHead>
+                    <TableHead className="px-4 py-3">Content type</TableHead>
+                    <TableHead className="px-4 py-3">Revision</TableHead>
+                    <TableHead className="px-4 py-3">Status</TableHead>
+                    <TableHead className="px-4 py-3 text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {inPluginOrder(plugins).map((plugin, index, rows) => (
                     <PluginRow
                       key={plugin.name}
@@ -106,8 +107,8 @@ export function PluginsPage({ tab }: { tab: (typeof TABS)[number]["tab"] }) {
                       onProblems={setProblems}
                     />
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
         </>
@@ -175,18 +176,18 @@ function PluginRow({
   const locked = plugin.system;
 
   return (
-    <tr
+    <TableRow
       className={`border-b border-(--line) align-top last:border-b-0 ${removed ? "opacity-60" : ""}`}
     >
-      <td className="px-4 py-3">
+      <TableCell className="px-4 py-3">
         {first ? (
           <div className="font-medium text-(--ink)">{plugin.plugin}</div>
         ) : null}
         <div className="font-mono text-[11px] text-(--muted)">
           {plugin.name} · v{plugin.version}
         </div>
-      </td>
-      <td className="px-4 py-3">
+      </TableCell>
+      <TableCell className="px-4 py-3">
         <div className="text-(--ink)">{label ?? plugin.type}</div>
         {plugin.implements ? (
           <div className="text-[11px] text-(--muted)">
@@ -196,16 +197,16 @@ function PluginRow({
         <div className="font-mono text-[11px] text-(--muted)">
           {plugin.type}
         </div>
-      </td>
-      <td className="px-4 py-3 text-(--ink-2)">
+      </TableCell>
+      <TableCell className="px-4 py-3 text-(--ink-2)">
         {plugin.revision} · spec {plugin.spec_revision}
         {plugin.installed_by ? (
           <div className="text-[11px] text-(--muted)">
             by {plugin.installed_by}
           </div>
         ) : null}
-      </td>
-      <td className="px-4 py-3">
+      </TableCell>
+      <TableCell className="px-4 py-3">
         <div className="flex flex-wrap gap-1.5">
           <Badge variant={removed ? "outline" : "success"}>
             {removed ? "Removed" : "Installed"}
@@ -216,8 +217,8 @@ function PluginRow({
             </Badge>
           ) : null}
         </div>
-      </td>
-      <td className="px-4 py-3">
+      </TableCell>
+      <TableCell className="px-4 py-3">
         <div className="flex flex-wrap justify-end gap-2">
           <FolderPicker
             label="Update"
@@ -279,7 +280,7 @@ function PluginRow({
             </Button>
           )}
         </div>
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }

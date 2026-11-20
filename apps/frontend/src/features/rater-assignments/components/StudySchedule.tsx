@@ -1,10 +1,11 @@
 import { Link } from "@/shared/router";
 
-import { LINK, ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
+import { LINK } from "@/shared/components/ui/link-style";
 import type { RatedSet, RaterSchedule } from "@/features/study-ratings/types";
 
 import { candidateOrder, part1Grid, part2ByLearner, raterLoads } from "../lib/studySchedule";
 import type { H2AssignmentSlot } from "../types";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 const SHORT: Record<RatedSet["state"], string | null> = {
   complete: null,
@@ -24,25 +25,25 @@ export function Part1Schedule({ sets, base }: { sets: RatedSet[]; base: string }
   return (
     <div className="space-y-6">
       <div className="overflow-x-auto">
-        <table className={TABLE}>
-          <thead>
-            <tr>
-              <th className={TH}>Condition</th>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Condition</TableHead>
               {grid.draws.map((draw) => (
-                <th key={draw} className={TH}>
+                <TableHead key={draw} >
                   Draw {draw}
-                </th>
+                </TableHead>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {grid.conditions.map((condition) => (
-              <tr key={condition}>
-                <th scope="row" className={ROW_HEAD}>
+              <TableRow key={condition}>
+                <TableHead scope="row" className="align-top font-medium whitespace-normal text-(--ink)">
                   {condition}
-                </th>
+                </TableHead>
                 {grid.draws.map((draw) => (
-                  <td key={draw} className={`${TD} whitespace-nowrap`}>
+                  <TableCell key={draw} className="whitespace-nowrap">
                     {grid.ratedBy(condition, draw).map((set) => (
                       <p key={set.packet} title={set.date_completed ?? undefined}>
                         {set.rater_name}
@@ -52,39 +53,39 @@ export function Part1Schedule({ sets, base }: { sets: RatedSet[]; base: string }
                     <Link href={`${base}/${condition.toLowerCase()}?draw=${draw}`} className={LINK}>
                       Read
                     </Link>
-                  </td>
+                  </TableCell>
                 ))}
-              </tr>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
       <div className="overflow-x-auto">
-        <table className={TABLE}>
-          <thead>
-            <tr>
-              <th className={TH}>Rater</th>
-              <th className={TH}>Notes</th>
-              <th className={TH}>Completed</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Rater</TableHead>
+              <TableHead>Notes</TableHead>
+              <TableHead>Completed</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {loads.map((load) => (
-              <tr key={load.rater}>
-                <td className={ROW_HEAD}>{load.rater}</td>
-                <td className={`${TD} whitespace-nowrap`}>
+              <TableRow key={load.rater}>
+                <TableCell className="align-top font-medium whitespace-normal text-(--ink)">{load.rater}</TableCell>
+                <TableCell className="whitespace-nowrap">
                   {load.notes}
                   {load.short > 0 ? (
                     <span className="text-(--warning-ink)"> · {load.short} partly answered</span>
                   ) : null}
-                </td>
-                <td className={`${TD} text-(--ink-2)`}>
+                </TableCell>
+                <TableCell className="text-(--ink-2)">
                   {load.dates.length > 0 ? load.dates.join(" · ") : "—"}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </div>
   );
@@ -114,36 +115,36 @@ export function Part2Schedule({
   const learners = part2ByLearner(sets);
   return (
     <div className="overflow-x-auto">
-      <table className={TABLE}>
-        <thead>
-          <tr>
-            <th className={TH}>Learner</th>
-            <th className={TH}>Case</th>
-            <th className={TH}>Compared by</th>
-            <th className={TH} />
-          </tr>
-        </thead>
-        <tbody>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Learner</TableHead>
+            <TableHead>Case</TableHead>
+            <TableHead>Compared by</TableHead>
+            <TableHead  />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {[...slots]
             .sort((a, b) => a.student_id.localeCompare(b.student_id))
             .map((slot) => (
-              <tr key={slot.focal_case_id}>
-                <td className={ROW_HEAD}>{slot.student_full_name ?? slot.student_id}</td>
-                <td className={`${TD} capitalize`}>{slot.focal_case_type}</td>
-                <td className={`${TD} whitespace-nowrap`}>
+              <TableRow key={slot.focal_case_id}>
+                <TableCell className="align-top font-medium whitespace-normal text-(--ink)">{slot.student_full_name ?? slot.student_id}</TableCell>
+                <TableCell className="capitalize">{slot.focal_case_type}</TableCell>
+                <TableCell className="whitespace-nowrap">
                   {(learners.get(slot.student_id) ?? []).map((set) => (
                     <ComparedBy key={set.packet} set={set} />
                   ))}
-                </td>
-                <td className={`${TD} text-right`}>
+                </TableCell>
+                <TableCell className="text-right">
                   <Link href={`${base}/h2/learners/${slot.student_id}`} className={LINK}>
                     Compare
                   </Link>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

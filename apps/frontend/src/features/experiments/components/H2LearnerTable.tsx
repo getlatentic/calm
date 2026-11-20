@@ -1,10 +1,11 @@
 import { Link } from "@/shared/router";
 
 import { Section } from "@/shared/components/ui/Section";
-import { LINK, ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
+import { LINK } from "@/shared/components/ui/link-style";
 
 import { ExperimentConditionRun, ExperimentFocalCase } from "../lib/experiments";
 import { objectiveStates } from "../lib/learnerState";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 const succeeded = (run: ExperimentConditionRun | undefined) =>
   Boolean(run && run.artefact_id && /succeed|complete|done/i.test(run.status));
@@ -43,37 +44,37 @@ export function H2LearnerTable({
   return (
     <Section title="Focal learners" aside={`${focalCases.length} learners`}>
       <div className="overflow-x-auto">
-        <table className={TABLE}>
-          <thead>
-            <tr>
-              <th className={TH}>Learner</th>
-              <th className={TH}>Case</th>
-              <th className={TH} />
-            </tr>
-          </thead>
-          <tbody>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Learner</TableHead>
+              <TableHead>Case</TableHead>
+              <TableHead  />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {[...focalCases]
               .sort((a, b) => a.learner_id.localeCompare(b.learner_id))
               .map((focalCase) => {
                 const missing = unmade(focalCase.learner_id);
                 const bands = objectiveBands(focalCase);
                 return (
-                  <tr key={focalCase.focal_case_id}>
-                    <td className={ROW_HEAD}>
+                  <TableRow key={focalCase.focal_case_id}>
+                    <TableCell className="align-top font-medium whitespace-normal text-(--ink)">
                       {focalCase.learner_name ?? focalCase.learner_id}
                       {focalCase.learner_name ? (
                         <span className="ml-2 font-mono text-xs font-normal text-(--muted)">
                           {focalCase.learner_id}
                         </span>
                       ) : null}
-                    </td>
-                    <td className={`${TD} capitalize`}>
+                    </TableCell>
+                    <TableCell className="capitalize">
                       {focalCase.focal_type}
                       {bands ? (
                         <span className="ml-2 text-xs normal-case text-(--muted)">{bands}</span>
                       ) : null}
-                    </td>
-                    <td className={`${TD} text-right`}>
+                    </TableCell>
+                    <TableCell className="text-right">
                       {missing.length === 0 ? (
                         <Link
                           href={`${experimentBaseHref}/h2/learners/${encodeURIComponent(focalCase.learner_id)}`}
@@ -84,12 +85,12 @@ export function H2LearnerTable({
                       ) : (
                         <span className="text-(--ink-2)">{missing.join(" · ")}</span>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </Section>
   );

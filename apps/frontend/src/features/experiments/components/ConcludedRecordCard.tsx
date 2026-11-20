@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Link } from "@/shared/router";
-import { LINK } from "@/shared/components/ui/table";
+import { LINK } from "@/shared/components/ui/link-style";
 import { useStudyRatingsTally } from "@/features/study-ratings/useStudyRatings";
 
 import { ExperimentDetail } from "../lib/experiments";
