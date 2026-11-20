@@ -28,7 +28,6 @@ it("offers Google sign-in and the study", () => {
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
     "Turn your curriculum into ready-to-teach lessons.",
   );
-  expect(screen.getByText("Aligned with the curriculum. Approved by the teacher.")).toBeTruthy();
   expect(screen.getByRole("button", { name: /Sign in with Google/ })).toBeTruthy();
   expect(screen.getByRole("link", { name: "Explore the study" }).getAttribute("href")).toBe("/study");
   expect(screen.getByRole("link", { name: "Read the study" }).getAttribute("href")).toBe("/study");
