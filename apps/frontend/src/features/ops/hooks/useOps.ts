@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { opsApi } from "../api";
 
@@ -13,19 +13,22 @@ export function useOpsHealth() {
   });
 }
 
-export function useOpsJobs(state?: string | null) {
+// The page on screen stays while the next one loads, so paging does not flash empty.
+export function useOpsJobs(state: string | null, page: number) {
   return useQuery({
-    queryKey: [...OPS_KEY, "jobs", state ?? "all"],
-    queryFn: () => opsApi.jobs(state),
+    queryKey: [...OPS_KEY, "jobs", state ?? "all", page],
+    queryFn: () => opsApi.jobs(state, page),
     refetchInterval: POLL_MS,
+    placeholderData: keepPreviousData,
   });
 }
 
-export function useOpsExecutions(status?: string | null) {
+export function useOpsExecutions(status: string | null, page: number) {
   return useQuery({
-    queryKey: [...OPS_KEY, "executions", status ?? "all"],
-    queryFn: () => opsApi.executions(status),
+    queryKey: [...OPS_KEY, "executions", status ?? "all", page],
+    queryFn: () => opsApi.executions(status, page),
     refetchInterval: POLL_MS,
+    placeholderData: keepPreviousData,
   });
 }
 

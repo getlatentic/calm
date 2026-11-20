@@ -14,7 +14,10 @@ export type JobState = "queued" | "running" | "succeeded" | "failed" | "cancelle
 
 /** Whether jobs are being run: the runners seen, and what is waiting on them. */
 export type OpsHealth = {
+  /** The runners online now. */
   runners: RunnerInfo[];
+  /** Runners that stopped within the last day. */
+  stopped_runners: number;
   counts: Record<JobState, number>;
   oldest_queued_age_seconds: number | null;
   slots_per_runner: number;
@@ -46,6 +49,11 @@ export type ExecutionRow = {
   updated_at: string | null;
 };
 
+/** One page of rows and how many there are in all. */
+export type Page<Row> = { items: Row[]; total: number; page: number; page_size: number };
+
+export const PAGE_SIZE = 25;
+
 export type OpsActionResponse = {
   ok: boolean;
   detail?: string | null;
@@ -65,10 +73,12 @@ function query(params: Record<string, string | null | undefined>): string {
 
 export const opsApi = {
   health: () => apiFetch<OpsHealth>("/ops/health"),
-  jobs: (state?: string | null, limit = 50) =>
-    apiFetch<JobRow[]>(`/ops/jobs?${query({ state, limit: String(limit) })}`),
-  executions: (status?: string | null, limit = 50) =>
-    apiFetch<ExecutionRow[]>(`/ops/executions?${query({ status, limit: String(limit) })}`),
+  jobs: (state: string | null, page: number) =>
+    apiFetch<Page<JobRow>>(`/ops/jobs?${query({ state, page: String(page), page_size: String(PAGE_SIZE) })}`),
+  executions: (status: string | null, page: number) =>
+    apiFetch<Page<ExecutionRow>>(
+      `/ops/executions?${query({ status, page: String(page), page_size: String(PAGE_SIZE) })}`,
+    ),
   cancelJob: (jobId: string) => post(`/ops/jobs/${encodeURIComponent(jobId)}/cancel`),
   redispatch: (executionId: string) =>
     post(`/ops/executions/${encodeURIComponent(executionId)}/redispatch`),
