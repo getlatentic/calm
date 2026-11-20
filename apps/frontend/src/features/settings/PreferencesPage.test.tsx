@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { SettingsPage } from "./SettingsPage";
+import { PreferencesPage } from "./PreferencesPage";
 
 const state = vi.hoisted(() => ({
   switchMaterial: vi.fn(),
@@ -33,8 +33,6 @@ const state = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/features/workspaces/WorkspacesSection", () => ({ WorkspacesSection: () => null }));
-
 vi.mock("./usePreferences", () => ({
   usePreferences: () => ({
     preferences: state.preferences,
@@ -51,7 +49,7 @@ afterEach(() => {
 });
 
 it("shows the built-in materials without a switch, and the others with one", () => {
-  render(<SettingsPage />);
+  render(<PreferencesPage />);
 
   expect(screen.getByText("Lesson note")).toBeTruthy();
   expect(screen.getByText("Built in")).toBeTruthy();
@@ -67,7 +65,7 @@ it("shows the built-in materials without a switch, and the others with one", () 
 });
 
 it("turns a material on", () => {
-  render(<SettingsPage />);
+  render(<PreferencesPage />);
 
   fireEvent.click(screen.getByRole("switch", { name: "Slides" }));
 

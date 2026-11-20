@@ -13,17 +13,10 @@ import {
 } from "@/shared/components/ui/select";
 
 import { useCreateUser, usePickableLearners } from "../hooks/useUsers";
+import { roleLabel } from "../services/roleLabel";
 import { ONBOARDABLE_ROLES, OnboardableRole } from "../types";
 
 const labelClass = "text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground";
-
-const ROLE_LABELS: Record<OnboardableRole, string> = {
-  research_manager: "Researcher",
-  teacher: "Teacher",
-  rater: "Rater",
-  admin: "Admin",
-  student: "Student",
-};
 
 /** Add a person: email, name and role. They sign in with the Google account of that email;
  *  an access code is only for a study account or a plugin, and a student login needs one. */
@@ -116,7 +109,7 @@ export function CreateUserForm({
           <OptionSelect
             id={`${fieldId}-role`}
             className="h-10"
-            options={ONBOARDABLE_ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))}
+            options={ONBOARDABLE_ROLES.map((r) => ({ value: r, label: roleLabel(r) }))}
             value={role}
             onValueChange={(next) => setRole(next as OnboardableRole)}
           />

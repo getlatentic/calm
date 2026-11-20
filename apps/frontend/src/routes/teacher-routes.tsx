@@ -1,5 +1,5 @@
 import type { RouteObject } from "react-router";
-import { useParams } from "react-router";
+import { Navigate, useParams } from "react-router";
 
 import { ClassSetupPage } from "@/features/class-setup/ClassSetupPage";
 import ManualClassworkEntryPage from "@/features/classwork/pages/ManualClassworkEntryPage";
@@ -12,7 +12,10 @@ import { TeacherLessonPrepPage } from "@/features/experiments/pages/TeacherLesso
 import { NewLearnerPage } from "@/features/learners/pages/NewStudentPage";
 import { SignInCardsPage } from "@/features/learners/pages/SignInCardsPage";
 import { LearnerDetailPage } from "@/features/learners/pages/StudentDetailPage";
-import { SettingsPage } from "@/features/settings/SettingsPage";
+import { AccountPage } from "@/features/settings/AccountPage";
+import { PreferencesPage } from "@/features/settings/PreferencesPage";
+import { SettingsLayout } from "@/features/settings/SettingsLayout";
+import { WorkspaceSettingsPage, WORKSPACE_TABS, type WorkspaceTab } from "@/features/workspaces/WorkspaceSettingsPage";
 import { LearnerListPage } from "@/features/learners/pages/StudentListPage";
 import { ClassLandingPage } from "@/features/class-landing/pages/ClassLandingPage";
 import { LessonEvidencePage } from "@/features/class-evidence/pages/LessonEvidencePage";
@@ -42,6 +45,12 @@ function ExperimentPlanRoute({ review }: { review?: boolean }) {
   ) : (
     <TeacherLessonPrepPage experimentId={experimentId} />
   );
+}
+
+function WorkspaceSettingsRoute() {
+  const { workspaceId = "", tab = "members" } = useParams();
+  const known = WORKSPACE_TABS.some((each) => each.tab === tab);
+  return <WorkspaceSettingsPage workspaceId={workspaceId} tab={(known ? tab : "members") as WorkspaceTab} />;
 }
 
 function LearnerDetailRoute() {
@@ -199,7 +208,17 @@ export const teacherRoutes: RouteObject[] = [
     path: "experiment-plans/:experimentId/responses",
     element: <ExperimentOnBehalfResponsesRoute />,
   },
-  { path: "settings", element: <SettingsPage /> },
+  {
+    path: "settings",
+    element: <SettingsLayout />,
+    children: [
+      { index: true, element: <Navigate to="account" replace /> },
+      { path: "account", element: <AccountPage /> },
+      { path: "preferences", element: <PreferencesPage /> },
+      { path: "workspaces/:workspaceId", element: <WorkspaceSettingsRoute /> },
+      { path: "workspaces/:workspaceId/:tab", element: <WorkspaceSettingsRoute /> },
+    ],
+  },
   { path: "learners", element: <LearnerListPage /> },
   { path: "learners/new", element: <NewLearnerPage /> },
   { path: "learners/sign-in-cards", element: <SignInCardsPage /> },

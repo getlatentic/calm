@@ -1,12 +1,11 @@
 import { OptionSelect } from "@/shared/components/ui/option-select";
 
 import { useChangeUserRole } from "../hooks/useUsers";
+import { roleLabel } from "../services/roleLabel";
 import { STAFF_ROLE_LABELS, STAFF_ROLES, type StaffRole, type UserSummary } from "../types";
 
 const isStaffRole = (role: string): role is StaffRole =>
   (STAFF_ROLES as readonly string[]).includes(role);
-
-const ROLE_LABELS: Record<string, string> = { ...STAFF_ROLE_LABELS, rater: "Rater", student: "Student" };
 
 /**
  * A user's role. A staff member other than you gets a menu that changes it on the spot; a rater
@@ -17,7 +16,7 @@ export function RoleCell({ user, currentUserId }: { user: UserSummary; currentUs
   const editable = isStaffRole(user.role) && user.id !== currentUserId;
 
   if (!editable) {
-    return <span className="text-sm text-foreground">{ROLE_LABELS[user.role] ?? user.role}</span>;
+    return <span className="text-sm text-foreground">{roleLabel(user.role)}</span>;
   }
   return (
     <div className="flex flex-col items-start gap-1">
