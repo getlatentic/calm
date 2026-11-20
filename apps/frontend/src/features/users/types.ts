@@ -49,3 +49,10 @@ export const STAFF_ROLE_LABELS: Record<StaffRole, string> = {
   research_manager: "Researcher",
   admin: "Admin",
 };
+
+/** What each staff role can do, in a line. */
+export const STAFF_ROLE_DESCRIPTIONS: Record<StaffRole, string> = {
+  teacher: "Plans and teaches the classes they are given.",
+  research_manager: "Runs studies and experiments, and their ratings.",
+  admin: "Manages accounts, schools and operations, and teaches too.",
+};
