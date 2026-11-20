@@ -2,17 +2,19 @@ import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
 import { errorDetail } from "@/shared/api/errors";
-import { Wordmark } from "@/shared/brand/Wordmark";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+import { SignInHeading, SignInLayout } from "@/shared/components/site/SignInLayout";
 import { useRefreshAuthMe } from "@/shared/hooks/useAuthMe";
 import { setSessionToken } from "@/shared/lib/auth";
-import { Link, useRouter } from "@/shared/router";
+import { useRouter } from "@/shared/router";
 
 import { signInLearner } from "../api/learnerSignIn";
 
 export const STUDENT_HOME = "/research/student";
+
+const TABLET = { src: "/brand/tablet.webp", width: 640, height: 640 };
 
 /** ``/student``: a learner signs in with the student ID and password on their card. */
 export default function LearnerSignInPage() {
@@ -34,15 +36,11 @@ export default function LearnerSignInPage() {
   };
 
   return (
-    <main className="min-h-screen bg-(--bg) px-4 py-10 sm:px-6">
-      <div className="mx-auto flex w-full max-w-[400px] flex-col gap-6">
-        <Link href="/" className="self-start no-underline">
-          <Wordmark />
-        </Link>
-        <h1 className="text-[32px] font-light tracking-[-0.01em] text-(--ink)">Student sign-in</h1>
+    <SignInLayout art={TABLET}>
+        <SignInHeading title="Student sign-in" line="Your student ID and first password are on the card your teacher gave you." />
         <form onSubmit={submit} className="flex flex-col gap-4">
           <Label className="flex flex-col items-stretch gap-2 font-normal">
-            <span className="text-xs font-semibold text-(--ink-2)">Student ID</span>
+            <span className="text-sm font-semibold text-(--ink)">Student ID</span>
             <Input
               required
               autoComplete="username"
@@ -55,7 +53,7 @@ export default function LearnerSignInPage() {
             />
           </Label>
           <Label className="flex flex-col items-stretch gap-2 font-normal">
-            <span className="text-xs font-semibold text-(--ink-2)">Password</span>
+            <span className="text-sm font-semibold text-(--ink)">Password</span>
             <Input
               required
               type="password"
@@ -65,7 +63,7 @@ export default function LearnerSignInPage() {
               onChange={(event) => setPassword(event.target.value)}
             />
           </Label>
-          <Button type="submit" data-testid="student-sign-in" isLoading={signIn.isPending} className="self-start">
+          <Button type="submit" data-testid="student-sign-in" isLoading={signIn.isPending} size="lg" className="h-12 w-full text-base lg:text-lg">
             Sign in
           </Button>
           {signIn.isError ? (
@@ -74,8 +72,6 @@ export default function LearnerSignInPage() {
             </p>
           ) : null}
         </form>
-        <p className="text-xs text-(--ink-2)">Your student ID and first password are on the card your teacher gave you.</p>
-      </div>
-    </main>
+    </SignInLayout>
   );
 }

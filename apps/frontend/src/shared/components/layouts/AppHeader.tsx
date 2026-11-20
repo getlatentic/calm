@@ -2,7 +2,7 @@ import { Link } from "@/shared/router";
 import { usePathname } from "@/shared/router";
 import { Wordmark } from "@/shared/brand/Wordmark";
 
-const OWN_HEADER = new Set(["/", "/home", "/sign-in", "/study"]);
+const OWN_HEADER = new Set(["/", "/home", "/sign-in", "/student", "/study"]);
 
 const STUDENT_NAV = [{ href: "/research/student/pack-runner", title: "Pack Runner" }];
 

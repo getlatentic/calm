@@ -11,12 +11,15 @@ export function SiteHeader() {
         <Link href="/" className="no-underline">
           <Wordmark />
         </Link>
-        <Link href="/study" className="ml-auto text-sm text-(--ink-2) no-underline hover:text-(--ink)">
+        <a href="/#how-it-works" className="ml-auto hidden text-sm font-medium text-(--ink-2) no-underline hover:text-(--ink) sm:inline">
+          How it works
+        </a>
+        <Link href="/study" className="ml-auto text-sm font-medium text-(--ink-2) no-underline hover:text-(--ink) sm:ml-0">
           The study
         </Link>
         <Link
           href="/sign-in"
-          className="inline-flex h-11 items-center rounded-md border border-(--line-2) bg-(--surface) px-4 text-sm font-semibold text-(--ink) no-underline hover:border-(--accent)"
+          className="inline-flex h-10 items-center rounded-md bg-(--accent) px-4 text-sm font-semibold text-white no-underline hover:bg-(--accent-bright)"
         >
           Sign in
         </Link>

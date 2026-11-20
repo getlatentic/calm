@@ -1,5 +1,5 @@
 
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Poppins:wght@800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Serif:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=Poppins:wght@800&display=swap");
 @import "tailwindcss";
 /* The enter and leave animations of the shadcn components (data-open:animate-in, ...). */
 @import "tw-animate-css";
@@ -10,50 +10,56 @@
    (`$10^{6}$`, `$5\\times10^{6}$`) renders as real math, not raw LaTeX. */
 @import "katex/dist/katex.min.css";
 
-/* CALM by graspy: the Graspy brand (graspy-mobile/docs/design, Brand Guidelines v1.0).
-   Blue leads actions and links; green marks growth and approval; neutrals do the quiet work.
-   IBM Plex Sans throughout; Poppins only in the graspy wordmark; 1px borders over shadows. */
+/* CALM by graspy: graspy's current tokens (graspy-ai content/design/tokens.json).
+   Deep blue fills actions, a lighter blue carries links; green means approved or finished, nothing else.
+   The pale sky is the ground of the sign-in and the hero. IBM Plex Sans throughout, IBM Plex Serif (font-serif) for
+   figures, Poppins only in the graspy wordmark. */
 :root {
   /* Surfaces */
   --bg: #f5f8fa;
   --surface: #ffffff;
   --sunken: #eef1f4;
-  --panel: #eef1f4; /* alias of sunken — subtle inset surface */
+  --panel: #eef1f4;
+  --sky: #d4edfb;
+  --sky-deep: #96d5f6;
+  --sky-wave: #a9dcf7;
   /* Ink + neutrals */
   --ink: #12232e;
   --ink-2: #5a6672;
   --muted: #5a6672;
-  --faint: #9aa4af;
+  --faint: #8a95a0;
   --line: #e5e9ee;
   --line-2: #c9d2da;
   /* Accent (graspy blue) */
-  --accent: #2893c8;
-  --accent-bright: #1f7099;
-  --accent-deep: #185974;
+  --accent: #1f7099;
+  --accent-bright: #175573;
+  --accent-deep: #1f6f9c;
   --accent-soft: #eaf4fa;
-  /* Growth (graspy green) */
-  --growth: #3fae3f;
+  --accent-line: #cfe7f3;
+  /* Growth: approved or finished */
+  --growth: #0f7838;
   --growth-soft: #eaf7e4;
   --growth-ink: #0f7838;
   /* Semantic status */
-  --success: #3fae3f;
+  --success: #0f7838;
   --success-tint: #eaf7e4;
   --success-ink: #0f7838;
-  --info: #2893c8;
+  --info: #1f7099;
   --info-tint: #eaf4fa;
-  --info-ink: #185974;
+  --info-ink: #1f6f9c;
   --warning: #f7c700;
   --warning-tint: #fdf3d6;
-  --warning-ink: #a8791f;
+  --warning-ink: #8a6416;
   --danger: #c0392b;
-  --danger-tint: #fbe7e4;
+  --danger-tint: #fbebe8;
   --danger-ink: #962d22;
-  /* Elevation: a 1px border, a soft shadow only for what floats */
-  --shadow: 0 1px 2px rgba(18, 35, 46, 0.06);
+  /* Elevation: cards sit, what floats lifts */
+  --shadow: 0 1px 2px rgba(18, 35, 46, 0.06), 0 4px 12px rgba(18, 35, 46, 0.06);
+  --shadow-lift: 0 2px 4px rgba(18, 35, 46, 0.08), 0 10px 24px rgba(18, 35, 46, 0.12);
   /* Type */
   --font-display: "IBM Plex Sans", system-ui, sans-serif;
   --font-body: "IBM Plex Sans", system-ui, sans-serif;
-  --font-serif: "IBM Plex Sans", system-ui, sans-serif;
+  --font-serif: "IBM Plex Serif", Georgia, serif;
   --font-mono: "IBM Plex Mono", monospace;
   --font-wordmark: "Poppins", "IBM Plex Sans", sans-serif;
 }
@@ -71,6 +77,10 @@
   --color-accent-bright: var(--accent-bright);
   --color-accent-deep: var(--accent-deep);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-line: var(--accent-line);
+  --color-sky: var(--sky);
+  --color-sky-deep: var(--sky-deep);
+  --color-sky-wave: var(--sky-wave);
   --color-line: var(--line);
   --color-line-2: var(--line-2);
   --color-success: var(--success);
@@ -89,6 +99,7 @@
   --color-growth-soft: var(--growth-soft);
   --color-growth-ink: var(--growth-ink);
   --color-shadow: var(--shadow);
+  --shadow-lift: var(--shadow-lift);
   --color-border: var(--line);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
