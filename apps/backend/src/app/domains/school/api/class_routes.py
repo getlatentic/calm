@@ -26,6 +26,9 @@ class CurriculumResponse(BaseModel):
     name: str
     terms: list[str]
     grade_level_id: uuid.UUID
+    #: The grade, such as "JSS1", and the subject, such as "Mathematics": two fields, not one name.
+    grade: str
+    subject: str
 
 
 class ClassSetupRequest(StrictRequest):
@@ -85,7 +88,12 @@ async def curricula(
     person_of(actor)
     return [
         CurriculumResponse(
-            course_id=c.course_id, name=c.name, terms=list(c.terms), grade_level_id=c.grade_level_id
+            course_id=c.course_id,
+            name=c.name,
+            terms=list(c.terms),
+            grade_level_id=c.grade_level_id,
+            grade=c.grade,
+            subject=c.subject,
         )
         for c in await store.curricula()
     ]

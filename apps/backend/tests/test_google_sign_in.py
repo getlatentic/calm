@@ -10,6 +10,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.school.domain.membership import WorkspaceRole
+from app.domains.school.infrastructure.class_setup_store import SqlAlchemyClassSetup
 from app.domains.school.models import SchoolMember
 from app.domains.school.models.structure import Class, School
 from app.domains.teaching.models import TeacherWorkspace
@@ -32,7 +33,7 @@ ADA = GoogleIdentity(uid="google-ada", email="ada@example.org", name="Ada Obi")
 
 async def _sign_in(db: AsyncSession, identity: GoogleIdentity = ADA) -> SignedIn:
     accounts = SqlAlchemySignInAccounts(db)
-    code = await hand_off_google_sign_in(db, accounts, identity)
+    code = await hand_off_google_sign_in(db, accounts, SqlAlchemyClassSetup(db), identity)
     signed_in = await open_handed_off_session(db, accounts, code)
     assert signed_in is not None
     return signed_in
@@ -50,7 +51,7 @@ def grants(monkeypatch: pytest.MonkeyPatch) -> list[tuple[uuid.UUID, str]]:
 
 
 @pytest.mark.asyncio
-async def test_a_new_person_becomes_a_teacher_who_owns_an_empty_workspace(
+async def test_a_new_person_becomes_a_teacher_who_owns_a_workspace_with_no_class_to_choose(
     db: AsyncSession, grants: list
 ) -> None:
     signed_in = await _sign_in(db)
@@ -71,7 +72,7 @@ async def test_a_new_person_becomes_a_teacher_who_owns_an_empty_workspace(
             await db.scalars(select(TeacherWorkspace).where(TeacherWorkspace.teacher_id == user.id))
         )
         == []
-    ), "classes are set up by the teacher, not given at sign-in"
+    ), "with no curriculum to set a class up from, the teacher sets one up later"
     actor = await actor_for_session(db, signed_in.session_token)
     assert (actor.role, actor.teacher_id) == ("teacher", user.id)
 
@@ -170,9 +171,11 @@ async def test_a_session_ends_when_signed_out_or_expired(db: AsyncSession) -> No
 @pytest.mark.asyncio
 async def test_a_handoff_code_opens_one_session_and_only_while_fresh(db: AsyncSession) -> None:
     accounts = SqlAlchemySignInAccounts(db)
-    stale = [await hand_off_google_sign_in(db, accounts, ADA) for _ in range(2)]
+    stale = [
+        await hand_off_google_sign_in(db, accounts, SqlAlchemyClassSetup(db), ADA) for _ in range(2)
+    ]
     await db.execute(update(SignInHandoff).values(expires_at=utc_now() - timedelta(seconds=1)))
-    fresh = await hand_off_google_sign_in(db, accounts, ADA)
+    fresh = await hand_off_google_sign_in(db, accounts, SqlAlchemyClassSetup(db), ADA)
 
     first = await open_handed_off_session(db, accounts, fresh)
     replayed = await open_handed_off_session(db, accounts, fresh)
