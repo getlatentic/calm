@@ -6,6 +6,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/co
 
 import { ExperimentConditionRun } from "../lib/experiments";
 import { conditionErrorSummary } from "../services/executionError";
+import { Badge } from "@/shared/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 type ExperimentConditionGridProps = {
@@ -31,17 +32,13 @@ const PREVIEWABLE = new Set(["C0", "C1", "C2", "C3"]);
 
 const isSucceeded = (status: string) => /succeed|complete|done/i.test(status);
 
-const chipClass = (status: string, gated: boolean): string => {
-  if (gated) return "bg-(--warning-tint) text-(--warning-ink)";
+/** A run's status as a badge: failed, finished, or still to do (running, queued, at the teacher's gate). */
+const statusVariant = (status: string, gated: boolean): "destructive" | "success" | "accent" | "default" => {
   const value = status.toLowerCase();
-  if (value.includes("fail")) return "bg-(--danger-tint) text-(--danger-ink)";
-  if (value.includes("succeed") || value.includes("complete")) {
-    return "bg-(--success-tint) text-(--success-ink)";
-  }
-  if (value.includes("run") || value.includes("queue")) {
-    return "bg-(--warning-tint) text-(--warning-ink)";
-  }
-  return "bg-(--sunken) text-(--ink-2)";
+  if (gated || value.includes("run") || value.includes("queue")) return "accent";
+  if (value.includes("fail")) return "destructive";
+  if (value.includes("succeed") || value.includes("complete")) return "success";
+  return "default";
 };
 
 /** Short id (`AT-xxxxxx…xxxx`); full id on hover via `title`. */
@@ -90,13 +87,13 @@ export function ExperimentConditionGrid({
 
   return (
     <div className="overflow-x-auto">
-      <Table className="w-full border-collapse text-sm">
+      <Table>
         <TableHeader>
-          <TableRow className="text-left text-[11px] font-medium uppercase tracking-[0.08em] text-(--muted)">
-            <TableHead className="border-b border-(--line) px-2 pb-3.5">Condition</TableHead>
-            <TableHead className="border-b border-(--line) px-2 pb-3.5">Status</TableHead>
-            <TableHead className="border-b border-(--line) px-2 pb-3.5">Pack</TableHead>
-            <TableHead className="border-b border-(--line) px-2 pb-3.5 text-right">Action</TableHead>
+          <TableRow className="font-medium text-(--muted)">
+            <TableHead>Condition</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead>Pack</TableHead>
+            <TableHead className="text-right">Action</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -109,14 +106,12 @@ export function ExperimentConditionGrid({
               ? `${experimentBaseHref}/${code.toLowerCase()}${draw ? `?draw=${draw}` : ""}`
               : null;
             return (
-              <TableRow key={run.condition_run_id} className="border-b border-(--line) align-top last:border-0">
-                <TableCell className="px-2 py-4 font-semibold text-(--ink)">{code}</TableCell>
-                <TableCell className="px-2 py-4">
-                  <span
-                    className={`inline-flex rounded-none px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] ${chipClass(run.status, atTheGate)}`}
-                  >
+              <TableRow key={run.condition_run_id}>
+                <TableCell className="font-medium text-(--ink)">{code}</TableCell>
+                <TableCell>
+                  <Badge variant={statusVariant(run.status, atTheGate)}>
                     {atTheGate ? "Teacher gate" : isC4 && c4Approved ? "Teacher approved" : run.status}
-                  </span>
+                  </Badge>
                   {isFailed ? (
                     <div className="mt-1.5 max-w-[36ch] text-[11px] text-(--danger-ink)">
                       {conditionErrorSummary(run.error_message)}
@@ -136,12 +131,12 @@ export function ExperimentConditionGrid({
                   ) : null}
                 </TableCell>
                 <TableCell
-                  className="px-2 py-4 font-mono text-xs text-(--muted)"
+                  className="font-mono text-xs text-(--muted)"
                   title={run.artefact_id ?? undefined}
                 >
                   {shortId(run.artefact_id)}
                 </TableCell>
-                <TableCell className="px-2 py-4 text-right">
+                <TableCell className="text-right">
                   <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
                     {isFailed && onRetry ? (
                       <Button

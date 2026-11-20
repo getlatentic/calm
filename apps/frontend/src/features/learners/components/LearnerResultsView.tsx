@@ -49,31 +49,31 @@ function LessonsTable({ lessons }: { lessons: LearnerLesson[] }) {
   return (
     <section className="flex flex-col gap-2">
       <h2 className={OVERLINE}>Lessons</h2>
-      <Table className="w-full border border-(--line) bg-(--surface) text-left text-sm">
-        <TableHeader className="bg-(--sunken) text-[11px] uppercase tracking-[0.12em] text-(--faint)">
+      <Table>
+        <TableHeader>
           <TableRow>
-            <TableHead className="px-4 py-2 font-semibold">Lesson</TableHead>
-            <TableHead className="px-4 py-2 font-semibold">Test</TableHead>
-            <TableHead className="px-4 py-2 font-semibold">Band</TableHead>
-            <TableHead className="px-4 py-2 font-semibold">Revision note</TableHead>
+            <TableHead>Lesson</TableHead>
+            <TableHead>Test</TableHead>
+            <TableHead>Band</TableHead>
+            <TableHead>Revision note</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody className="divide-y divide-(--line)">
           {lessons.map((lesson) => (
             <TableRow key={lesson.lesson_period_id}>
-              <TableCell className="px-4 py-3 text-(--ink)">
+              <TableCell className="text-(--ink)">
                 <LessonLink
                   title={lesson.lesson_title}
                   periodId={lesson.lesson_period_id}
                 />
               </TableCell>
-              <TableCell className="whitespace-nowrap px-4 py-3 text-(--ink-2)">
+              <TableCell className="whitespace-nowrap text-(--ink-2)">
                 {lesson.band ? scoreText(lesson.correct, lesson.out_of) : ""}
               </TableCell>
-              <TableCell className="px-4 py-3 text-(--ink-2)">
+              <TableCell className="text-(--ink-2)">
                 {lesson.band ? BAND_LABEL[lesson.band] : ""}
               </TableCell>
-              <TableCell className="whitespace-nowrap px-4 py-3 text-(--ink-2)">
+              <TableCell className="whitespace-nowrap text-(--ink-2)">
                 <RevisionNote lesson={lesson} />
               </TableCell>
             </TableRow>
@@ -131,28 +131,28 @@ export function LearnerResultsView({ results }: { results: LearnerResults }) {
 
       <section className="flex flex-col gap-2">
         <h2 className={OVERLINE}>By objective</h2>
-        <Table className="w-full border border-(--line) bg-(--surface) text-left text-sm">
-          <TableHeader className="bg-(--sunken) text-[11px] uppercase tracking-[0.12em] text-(--faint)">
+        <Table>
+          <TableHeader>
             <TableRow>
-              <TableHead className="px-4 py-2 font-semibold">Objective</TableHead>
-              <TableHead className="px-4 py-2 font-semibold">Standing</TableHead>
-              <TableHead className="px-4 py-2 font-semibold">Correct</TableHead>
-              <TableHead className="px-4 py-2 font-semibold">Lesson</TableHead>
+              <TableHead>Objective</TableHead>
+              <TableHead>Standing</TableHead>
+              <TableHead>Correct</TableHead>
+              <TableHead>Lesson</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody className="divide-y divide-(--line)">
             {results.objectives.map((objective, index) => (
               <TableRow key={`${objective.lesson_period_id}-${index}`}>
-                <TableCell className="px-4 py-3 font-semibold text-(--ink)">
+                <TableCell className="font-medium text-(--ink)">
                   {objective.objective_text}
                 </TableCell>
-                <TableCell className="px-4 py-3 text-(--ink-2)">
+                <TableCell className="text-(--ink-2)">
                   {STANDING_LABEL[objective.band]}
                 </TableCell>
-                <TableCell className="px-4 py-3 text-(--ink-2)">
+                <TableCell className="text-(--ink-2)">
                   {scoreText(objective.correct, objective.out_of)}
                 </TableCell>
-                <TableCell className="px-4 py-3 text-(--ink-2)">
+                <TableCell className="text-(--ink-2)">
                   <LessonLink
                     title={objective.lesson_title}
                     periodId={objective.lesson_period_id}

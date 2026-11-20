@@ -44,19 +44,19 @@ export function InvestigationResultsRollup({
       </div>
 
       <div className="overflow-x-auto">
-        <Table className="w-full border-separate border-spacing-y-2 text-left text-sm">
-          <TableHeader className="text-(--muted)">
+        <Table>
+          <TableHeader>
             <TableRow>
-              <TableHead className="px-3">Experiment</TableHead>
-              <TableHead className="px-3">Packets rated</TableHead>
-              <TableHead className="px-3">Ratings</TableHead>
-              <TableHead className="px-3">Mean</TableHead>
+              <TableHead>Experiment</TableHead>
+              <TableHead>Packets rated</TableHead>
+              <TableHead>Ratings</TableHead>
+              <TableHead>Mean</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {rollup.per_experiment.map((row) => (
-              <TableRow key={row.experiment_id} className="rounded-2xl bg-(--surface)">
-                <TableCell className="px-3 py-2">
+              <TableRow key={row.experiment_id}>
+                <TableCell>
                   <Link
                     className="text-(--accent-deep) hover:underline"
                     href={`/research/experiments/${row.experiment_id}/results`}
@@ -64,11 +64,11 @@ export function InvestigationResultsRollup({
                     {row.experiment_id.slice(0, 16)}…
                   </Link>
                 </TableCell>
-                <TableCell className="px-3 py-2 text-(--muted)">
+                <TableCell className="text-(--muted)">
                   {row.rated_packet_count}/{row.packet_count}
                 </TableCell>
-                <TableCell className="px-3 py-2 text-(--muted)">{row.total_ratings}</TableCell>
-                <TableCell className="px-3 py-2 font-semibold text-(--ink)">{fmt(row.mean_overall)}</TableCell>
+                <TableCell className="text-(--muted)">{row.total_ratings}</TableCell>
+                <TableCell className="font-medium text-(--ink)">{fmt(row.mean_overall)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
