@@ -17,11 +17,11 @@ export function DataTablePager({
   const last = Math.min(page * pageSize, total);
   return (
     <nav aria-label="Pages" className="mt-auto flex shrink-0 items-center justify-between gap-3 pt-3 text-sm text-muted-foreground">
-      <span>
+      <span className="whitespace-nowrap">
         {first}–{last} of {total}
       </span>
       <span className="flex items-center gap-3">
-        <span>
+        <span className="hidden whitespace-nowrap sm:inline">
           Page {page} of {pages}
         </span>
         <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>

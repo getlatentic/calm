@@ -10,9 +10,9 @@ import { Label } from "@/shared/components/ui/label";
 import { Link } from "@/shared/router";
 
 import { addLearner } from "../api/signIns";
+import { SIGN_IN_CARDS_PATH } from "../lib/paths";
 import { SignInCardView } from "../components/SignInCardView";
 
-export const SIGN_IN_CARDS_PATH = "/app/learners/sign-in-cards";
 
 /** ``/app/learners/new``: add a learner to the open class, with their sign-in. */
 export function NewLearnerPage() {

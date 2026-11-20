@@ -91,6 +91,7 @@ async def class_learner_page(
         total=len(found),
         page=request.page,
         page_size=request.page_size,
+        class_size=len(everyone.learners),
         notes_to_review=sum(learner.notes_to_review for learner in everyone.learners),
     )
 

@@ -96,8 +96,9 @@ class ClassLearnersResponse(BaseModel):
 
 
 class ClassLearnerPage(Page[ClassLearnerResponse]):
-    """One page of a class's learners, with the notes waiting across the whole class."""
+    """One page of a class's learners; how many the class holds, and the notes waiting across it."""
 
+    class_size: int
     notes_to_review: int
 
 
