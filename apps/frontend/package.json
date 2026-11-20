@@ -10,7 +10,8 @@
     "type-check": "eslint --max-warnings 0 && tsc --noEmit && tsc -p cypress",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "cypress run --browser electron --spec cypress/e2e/everyday_path.cy.ts,cypress/e2e/research_path.cy.ts"
+    "e2e": "cypress run --browser electron --spec cypress/e2e/everyday_path.cy.ts,cypress/e2e/research_path.cy.ts",
+    "e2e:sign-in": "cypress run --browser electron --spec cypress/e2e/sign_in.cy.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -25,7 +26,6 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
-    "firebase": "^12.19.0",
     "katex": "^0.16.27",
     "lucide-react": "^1.76.0",
     "mathlive": "^0.110.0",

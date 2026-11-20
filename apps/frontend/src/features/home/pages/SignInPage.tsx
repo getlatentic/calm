@@ -2,17 +2,17 @@ import { useEffect } from "react";
 
 import { Wordmark } from "@/shared/brand/Wordmark";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
-import { Link, useRouter } from "@/shared/router";
+import { Link, useRouter, useSearchParams } from "@/shared/router";
 
 import { GoogleButton } from "../components/landing/GoogleButton";
 import { useGoogleSignIn } from "../hooks/useGoogleSignIn";
 
-/** ``/sign-in``: sign in with Google, through the graspy account. */
+/** ``/sign-in``: sign in with Google. Google's sign-in comes back here when it does not finish. */
 export default function SignInPage() {
   const router = useRouter();
   const { data: me } = useAuthMe();
-  const open = () => router.push("/research");
-  const google = useGoogleSignIn(open);
+  const google = useGoogleSignIn("/research");
+  const failed = useSearchParams().get("error") === "failed";
 
   useEffect(() => {
     if (me && me.role !== "anonymous") router.replace("/research");
@@ -25,10 +25,10 @@ export default function SignInPage() {
           <Wordmark />
         </Link>
         <h1 className="text-[32px] font-light tracking-[-0.01em] text-(--ink)">Sign in</h1>
-        <GoogleButton onClick={() => void google.signIn()} busy={google.busy} label="Continue with Google" />
-        {google.error ? (
-          <p role="alert" className="text-sm text-(--danger-ink)">
-            {google.error}
+        <GoogleButton onClick={google.signIn} busy={google.busy} label="Continue with Google" />
+        {failed ? (
+          <p role="alert" data-testid="sign-in-error" className="text-sm text-(--danger-ink)">
+            Google sign-in did not finish. Try again.
           </p>
         ) : null}
         <p className="text-sm text-(--ink-2)">

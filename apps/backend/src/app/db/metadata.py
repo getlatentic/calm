@@ -91,7 +91,7 @@ from app.domains.teaching.models import (
     SchemeOfWork,
     TeacherWorkspace,
 )
-from app.domains.users.models import SignInSession, User
+from app.domains.users.models import SignInHandoff, SignInSession, User
 from app.infra.jobs.models import Job, JobRunner
 from app.infra.progress import ProgressEvent
 
@@ -154,6 +154,7 @@ __all__ = [
     "StudyTranscript",
     "Figure",
     "Subject",
+    "SignInHandoff",
     "SignInSession",
     "User",
     "TeacherWorkspace",

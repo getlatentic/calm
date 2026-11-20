@@ -144,12 +144,13 @@ function SetupForm({
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder="JSS1 Gold"
+                data-testid="class-name"
                 className={fieldClass}
               />
             </Label>
           )}
           <TermChoice terms={terms} term={chosenTerm} onPick={setTerm} />
-          <Button type="submit" className="self-start" isLoading={setUp.isPending}>
+          <Button type="submit" data-testid="class-setup-submit" className="self-start" isLoading={setUp.isPending}>
             {classroom ? "Add subject" : "Set up class"}
           </Button>
         </>
