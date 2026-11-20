@@ -55,7 +55,9 @@ class TeacherResponse(BaseModel):
 
 class SubjectResponse(BaseModel):
     course_id: uuid.UUID
+    #: The course, such as "JSS1 Mathematics"; ``subject`` is the subject alone, "Mathematics".
     name: str
+    subject: str
     teachers: list[TeacherResponse]
 
 
@@ -63,6 +65,7 @@ class ClassResponse(BaseModel):
     class_id: uuid.UUID
     name: str
     grade_level_id: uuid.UUID
+    grade: str
     subjects: list[SubjectResponse]
 
 
@@ -151,10 +154,12 @@ def _class(found: WorkspaceClass) -> ClassResponse:
         class_id=found.class_id,
         name=found.name,
         grade_level_id=found.grade_level_id,
+        grade=found.grade,
         subjects=[
             SubjectResponse(
                 course_id=s.course_id,
                 name=s.name,
+                subject=s.subject,
                 teachers=[TeacherResponse(user_id=t.user_id, name=t.name) for t in s.teachers],
             )
             for s in found.subjects

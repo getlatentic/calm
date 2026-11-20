@@ -35,7 +35,7 @@ from app.domains.jobs.api import routes as jobs
 from app.domains.learners.api import routes as learners
 from app.domains.learners.api import sign_in_routes as learner_sign_in
 from app.domains.ops.api import routes as ops
-from app.domains.school.api import class_routes, workspace_routes
+from app.domains.school.api import class_routes, class_settings_routes, workspace_routes
 from app.domains.school.api import routes as school
 from app.domains.teaching.api import routes as teaching
 from app.domains.tutor.api import routes as tutor
@@ -84,6 +84,7 @@ _DOMAIN_ROUTERS: tuple[APIRouter, ...] = (
     school.router,
     workspace_routes.router,
     class_routes.router,
+    class_settings_routes.router,
     teaching.router,
     tutor.router,
 )
