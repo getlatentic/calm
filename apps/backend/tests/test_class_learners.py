@@ -207,7 +207,8 @@ async def test_the_class_comes_a_page_at_a_time_searched_and_in_the_order_asked(
         return [row["full_name"] for row in page["items"]]
 
     assert names(first) == ["Ibrahim S.", "Adaeze O."], "on track before ready for extension"
-    assert (first["total"], first["notes_to_review"]) == (3, 0)
+    assert (first["total"], first["class_size"], first["notes_to_review"]) == (3, 3, 0)
+    assert (searched["total"], searched["class_size"]) == (1, 3)
     assert names(by_name) == ["Adaeze O.", "Ibrahim S.", "Kelechi N."]
     assert names(searched) == ["Kelechi N."]
 

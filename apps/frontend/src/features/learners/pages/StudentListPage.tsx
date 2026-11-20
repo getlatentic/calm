@@ -2,7 +2,9 @@ import { LearnersPanel } from "@/features/learners/components/LearnersPanel";
 import { LEARNER_COLUMNS } from "@/features/learners/components/learnerColumns";
 import { useLearnerList } from "@/features/learners/hooks/useStudentList";
 import { ORDER_LABEL, type LearnerOrder } from "@/features/learners/lib/learnerOrder";
-import { SIGN_IN_CARDS_PATH } from "@/features/learners/pages/NewStudentPage";
+import { ADD_LEARNER_PATH } from "@/features/learners/lib/paths";
+import { ClassActions } from "@/features/learners/components/ClassActions";
+import { EmptyClass } from "@/features/learners/components/EmptyClass";
 import { PAGE_SIZE } from "@/shared/api/page";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import { DataTablePager } from "@/shared/components/data-table/DataTablePager";
@@ -21,10 +23,12 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 export function LearnerListPage() {
   const { query, page, setPage, search, setSearch, order, setOrder } = useLearnerList();
   const total = query.data?.total ?? 0;
+  // Unknown until the first page arrives, so the table's skeleton shows meanwhile.
+  const classSize = query.data?.class_size ?? -1;
   const notesToReview = query.data?.notes_to_review ?? 0;
   const view = tableView(
     { isLoading: query.isLoading, isError: query.isError, rows: query.data?.items },
-    { empty: "No learners to show. Add one, or clear the search.", error: "The learners did not load. Refresh to try again." },
+    { empty: `No learner\u2019s name holds \u201c${search.trim()}\u201d.`, error: "The learners did not load. Refresh to try again." },
   );
 
   return (
@@ -35,24 +39,26 @@ export function LearnerListPage() {
           <PageHeader
             title="Learners"
             lede={[
-              plural(total, "learner"),
+              classSize >= 0 ? plural(classSize, "learner") : null,
               notesToReview > 0 ? `${plural(notesToReview, "note")} to review` : null,
             ]
               .filter(Boolean)
               .join(" · ")}
             action={
-              <div className="flex items-center gap-2">
-                <Link href={SIGN_IN_CARDS_PATH} className={buttonVariants({ variant: "outline" })}>
-                  Sign-in cards
-                </Link>
-                <Link href="/app/learners/new" className={buttonVariants()}>
-                  Add learner
-                </Link>
-              </div>
+              // An empty class offers Add learner in its empty state instead.
+              classSize > 0 ? (
+                <div className="flex items-center gap-2">
+                  <Link href={ADD_LEARNER_PATH} className={buttonVariants()}>
+                    Add learner
+                  </Link>
+                  <ClassActions />
+                </div>
+              ) : null
             }
           />
         }
         toolbar={
+          classSize === 0 ? null : (
           <>
             <Input
               type="search"
@@ -74,10 +80,17 @@ export function LearnerListPage() {
               onValueChange={(value) => setOrder(value as LearnerOrder)}
             />
           </>
+          )
         }
       >
-        <DataTable label="Learners" columns={LEARNER_COLUMNS} view={view} getRowId={(learner) => learner.student_id} />
-        <DataTablePager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
+        {classSize === 0 ? (
+          <EmptyClass />
+        ) : (
+          <>
+            <DataTable label="Learners" columns={LEARNER_COLUMNS} view={view} getRowId={(learner) => learner.student_id} />
+            <DataTablePager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
+          </>
+        )}
       </ListPage>
     </WorkspacePage>
   );

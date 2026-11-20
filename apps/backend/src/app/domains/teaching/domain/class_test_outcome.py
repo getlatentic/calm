@@ -8,8 +8,7 @@ from calm.json_types import JsonObject
 from calm.learners.building import LearnerStateService
 from calm.learners.state import ObjectiveBand
 
-# Weakest first: a learner is placed by their greatest need, as a focal case is.
-_WEAKEST_FIRST: tuple[ObjectiveBand, ...] = ("remediate", "reinforce", "extend")
+from app.domains.teaching.domain.class_order import BAND_ORDER
 
 
 @dataclass(frozen=True)
@@ -29,7 +28,8 @@ def outcome_of(student_id: str, results: JsonObject) -> ClassTestOutcome | None:
     if not states:
         return None
     bands = {state.band for state in states}
-    band = next(band for band in _WEAKEST_FIRST if band in bands)
+    # A learner is placed by their greatest need, as a focal case is.
+    band = next(band for band in BAND_ORDER if band in bands)
     counted = all(
         state.questions_correct is not None and state.questions_total is not None
         for state in states

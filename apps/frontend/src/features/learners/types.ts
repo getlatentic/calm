@@ -102,7 +102,8 @@ export type ClassLearner = {
 export type ClassLearnersResponse = { learners: ClassLearner[] };
 
 /** One page of a class, with the notes waiting across the whole class. */
-export type ClassLearnerPage = Page<ClassLearner> & { notes_to_review: number };
+/** One page of a class: how many the class holds, and the notes waiting across it. */
+export type ClassLearnerPage = Page<ClassLearner> & { class_size: number; notes_to_review: number };
 
 export type LearnerTest = {
   lesson_period_id: string;
