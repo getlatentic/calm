@@ -51,7 +51,7 @@ export function SelectionBubble({ rect, onAsk, onEdit, onDismiss }: Props) {
       className="z-30"
     >
       {asking ? (
-        <div className="flex w-80 flex-col gap-2 border border-(--line-2) bg-(--surface) p-3">
+        <div className="flex w-80 flex-col gap-2 border border-input bg-card p-3">
           <Textarea
             autoFocus
             rows={2}
@@ -76,10 +76,10 @@ export function SelectionBubble({ rect, onAsk, onEdit, onDismiss }: Props) {
           </div>
         </div>
       ) : (
-        <div className="flex items-center gap-4 bg-(--ink) px-3 py-2 text-xs text-(--surface)">
+        <div className="flex items-center gap-4 bg-foreground px-3 py-2 text-xs text-card">
           <Button
             variant="link"
-            className="h-auto p-0 text-xs font-semibold text-(--surface)"
+            className="h-auto p-0 text-xs font-semibold text-card"
             onClick={() => setAsking(true)}
           >
             Ask the agent about this
@@ -87,7 +87,7 @@ export function SelectionBubble({ rect, onAsk, onEdit, onDismiss }: Props) {
           {onEdit ? (
             <Button
               variant="link"
-              className="h-auto p-0 text-xs font-normal text-(--surface)"
+              className="h-auto p-0 text-xs font-normal text-card"
               onClick={onEdit}
             >
               Edit this by hand

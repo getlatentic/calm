@@ -3,12 +3,12 @@ import { ContentSummary, ExpertSources } from "@/features/content/types";
 
 export type ContentStatus = {
   label: string;
-  variant: "default" | "accent" | "success" | "warning";
+  variant: "secondary" | "default" | "success" | "warning";
 };
 
 export const NOT_CREATED: ContentStatus = {
   label: "Not created",
-  variant: "default",
+  variant: "secondary",
 };
 
 /**
@@ -34,7 +34,7 @@ export function currentContent(
 export function contentStatus(item: ContentSummary | undefined): ContentStatus {
   if (!item) return NOT_CREATED;
   if (item.review_status === "rejected") {
-    return { label: "Rejected", variant: "default" };
+    return { label: "Rejected", variant: "secondary" };
   }
   if (item.review_status !== "approved") {
     return { label: "Awaiting your review", variant: "warning" };

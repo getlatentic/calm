@@ -1,5 +1,5 @@
 import { Section } from "@/shared/components/site/Section";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 /** The three bands CALM writes for (calm.learners.building and calm.revision_note.adaptation_parameters). */
 const BANDS = [
@@ -34,23 +34,23 @@ export function LearnerBands() {
       <ul className="grid gap-4 md:grid-cols-3">
         {BANDS.map((band) => (
           <li key={band.name} data-reveal>
-            <Card className="flex h-full flex-col shadow-(--shadow)">
-              <p className="text-lg font-semibold text-(--ink)">{band.name}</p>
-              <p className="mt-1 text-sm text-(--ink-2)">
+            <Card className="h-full shadow-(--shadow)"><CardContent className="flex flex-col">
+              <p className="text-lg font-semibold text-foreground">{band.name}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
                 {band.score} on the class test
               </p>
-              <p className="mt-4 text-[15px] leading-relaxed text-(--ink)">
+              <p className="mt-4 text-[15px] leading-relaxed text-foreground">
                 {band.note}
               </p>
               <p className="mt-auto pt-5">
-                <span className="block rounded-lg bg-(--accent-soft) px-4 py-3 text-[15px] text-(--ink)">
-                  <span className="block text-xs font-semibold text-(--accent-deep)">
+                <span className="block rounded-lg bg-accent px-4 py-3 text-[15px] text-foreground">
+                  <span className="block text-xs font-semibold text-primary">
                     Example question
                   </span>
                   {band.example}
                 </span>
               </p>
-            </Card>
+            </CardContent></Card>
           </li>
         ))}
       </ul>

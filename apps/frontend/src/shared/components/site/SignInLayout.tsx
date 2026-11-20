@@ -10,12 +10,12 @@ import { Link } from "@/shared/router";
  */
 export function SignInLayout({ aside, children }: { aside?: ReactNode; children: ReactNode }) {
   return (
-    <main className="flex min-h-dvh flex-col bg-(--accent-soft) text-(--ink)">
+    <main className="flex min-h-dvh flex-col bg-accent text-foreground">
       <header className="mx-auto flex h-16 w-full max-w-[1120px] items-center justify-between px-6 sm:px-8">
         <Link href="/" className="no-underline">
           <Wordmark />
         </Link>
-        <Link href="/" className="text-sm font-medium text-(--ink-2) no-underline hover:text-(--ink)">
+        <Link href="/" className="text-sm font-medium text-muted-foreground no-underline hover:text-foreground">
           Back to home
         </Link>
       </header>
@@ -32,7 +32,7 @@ export function SignInHeading({ title, line }: { title: string; line?: string })
   return (
     <div className="flex flex-col gap-2 text-center lg:text-left">
       <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.02em] lg:text-[40px]">{title}</h1>
-      {line ? <p className="text-base text-(--ink-2)">{line}</p> : null}
+      {line ? <p className="text-base text-muted-foreground">{line}</p> : null}
     </div>
   );
 }
@@ -40,10 +40,10 @@ export function SignInHeading({ title, line }: { title: string; line?: string })
 /** "or", between two ways to sign in. */
 export function SignInDivider() {
   return (
-    <div aria-hidden="true" className="flex items-center gap-3 text-sm text-(--ink-2)">
-      <span className="h-px flex-1 bg-(--line-2)" />
+    <div aria-hidden="true" className="flex items-center gap-3 text-sm text-muted-foreground">
+      <span className="h-px flex-1 bg-input" />
       or
-      <span className="h-px flex-1 bg-(--line-2)" />
+      <span className="h-px flex-1 bg-input" />
     </div>
   );
 }

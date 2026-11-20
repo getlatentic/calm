@@ -152,20 +152,20 @@ export function ContentConversation({
         starting={start.isPending}
       />
       {chats.isError ? (
-        <p className="text-xs text-(--danger-ink)">
+        <p className="text-xs text-destructive">
           The chats could not be read.
         </p>
       ) : null}
       {chatId === null && !chats.isLoading ? (
-        <p className="text-xs text-(--muted)">
+        <p className="text-xs text-muted-foreground">
           Say what to change. The agent that wrote this carries on from where it
           was.
         </p>
       ) : null}
       <ChatTranscript transcript={transcript} queued={queued} />
       {highlight ? (
-        <p className="flex items-start gap-2 bg-(--accent-soft) px-2 py-1.5 text-xs text-(--ink)">
-          <span className="font-semibold text-(--accent-deep)">
+        <p className="flex items-start gap-2 bg-accent px-2 py-1.5 text-xs text-foreground">
+          <span className="font-semibold text-primary">
             Pointing at
           </span>
           <span className="line-clamp-2 flex-1">{highlight.selected_text}</span>
@@ -175,7 +175,7 @@ export function ContentConversation({
               size="icon-sm"
               aria-label="Stop pointing"
               onClick={onClearHighlight}
-              className="size-auto p-0 text-xs text-(--ink) hover:bg-transparent"
+              className="size-auto p-0 text-xs text-foreground hover:bg-transparent"
             >
               ✕
             </Button>
@@ -183,11 +183,11 @@ export function ContentConversation({
         </p>
       ) : null}
       {send.isError || start.isError ? (
-        <p className="text-xs text-(--danger-ink)">
+        <p className="text-xs text-destructive">
           The message was refused. Try again.
         </p>
       ) : null}
-      <div className="sticky bottom-0 space-y-2 border-t border-(--line) bg-(--surface) pb-1 pt-3">
+      <div className="sticky bottom-0 space-y-2 border-t border-border bg-card pb-1 pt-3">
         <Textarea
           ref={box}
           value={text}
@@ -265,8 +265,8 @@ export function ContentChat({
           side="right"
           className="gap-0 data-[side=right]:w-[560px] data-[side=right]:max-w-[94vw] data-[side=right]:sm:max-w-[94vw]"
         >
-          <SheetHeader className="border-b border-(--line) px-5 py-4">
-            <SheetTitle className="text-xs font-semibold uppercase tracking-[0.16em] text-(--faint)">
+          <SheetHeader className="border-b border-border px-5 py-4">
+            <SheetTitle className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground/70">
               Chat
             </SheetTitle>
           </SheetHeader>

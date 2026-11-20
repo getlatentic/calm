@@ -6,7 +6,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Textarea } from "@/shared/components/ui/textarea";
 
 import { DiagnosticRevisionTurn } from "../types";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 type DiagnosticRevisionChatPanelProps = {
   turns: DiagnosticRevisionTurn[];
@@ -36,25 +36,25 @@ export function DiagnosticRevisionChatPanel({
   };
 
   return (
-    <Card as="section" className="space-y-4 p-5">
+    <Card as="section" className="[--card-spacing:--spacing(5)]"><CardContent className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-base font-semibold text-(--ink)">Revise with feedback</h3>
-        <Badge variant="accent">
+        <h3 className="text-base font-semibold text-foreground">Revise with feedback</h3>
+        <Badge variant="default">
           {turns.length} turn{turns.length === 1 ? "" : "s"}
         </Badge>
       </div>
 
       {turns.length === 0 ? (
-        <p className="text-xs italic text-(--faint)">No revisions yet — this is the generated diagnostic.</p>
+        <p className="text-xs italic text-muted-foreground/70">No revisions yet — this is the generated diagnostic.</p>
       ) : (
         <div className="max-h-64 space-y-3 overflow-y-auto pr-1">
           {turns.map((turn) => (
             <div key={turn.revision_turn_id} className="space-y-1">
-              <div className="rounded-lg bg-accent-soft/40 p-2 text-sm text-(--ink)">
+              <div className="rounded-lg bg-accent/40 p-2 text-sm text-foreground">
                 {turn.instruction}
               </div>
-              <div className="rounded-lg border border-(--line) p-2 text-xs text-(--ink-2)">
-                <span className="font-semibold text-(--ink-2)">Revised:</span>{" "}
+              <div className="rounded-lg border border-border p-2 text-xs text-muted-foreground">
+                <span className="font-semibold text-muted-foreground">Revised:</span>{" "}
                 <RevisionSummary
                   text={turn.summary || "Updated the diagnostic."}
                   className="inline"
@@ -74,7 +74,7 @@ export function DiagnosticRevisionChatPanel({
       />
       <div className="flex items-center justify-between">
         {hasError ? (
-          <p className="text-xs text-(--danger)">Revision failed — please try again.</p>
+          <p className="text-xs text-destructive">Revision failed — please try again.</p>
         ) : (
           <span />
         )}
@@ -87,6 +87,6 @@ export function DiagnosticRevisionChatPanel({
           Send revision
         </Button>
       </div>
-    </Card>
+    </CardContent></Card>
   );
 }

@@ -21,7 +21,7 @@ const WHO: Record<StepActivity["who"], string> = {
 function StepProse({ step }: { step: LessonStepStructured }) {
   if (!step.activities?.length) return null;
   return (
-    <ul className="space-y-1 border-l-2 border-(--line) pl-3 text-sm italic text-(--ink-2)">
+    <ul className="space-y-1 border-l-2 border-border pl-3 text-sm italic text-muted-foreground">
       {step.activities.map((activity, index) => (
         <li key={index}>
           <span className="font-semibold not-italic">
@@ -47,7 +47,7 @@ function LayoutSwitch({
   ];
   return (
     <div
-      className="inline-flex rounded-full border border-(--line) p-0.5"
+      className="inline-flex rounded-full border border-border p-0.5"
       role="group"
       aria-label="Note layout"
     >
@@ -59,8 +59,8 @@ function LayoutSwitch({
           onClick={() => onChange(value)}
           className={`rounded-full px-3 py-1 text-xs font-semibold ${
             layout === value
-              ? "bg-(--accent-deep) text-(--surface)"
-              : "text-(--muted)"
+              ? "bg-primary text-card"
+              : "text-muted-foreground"
           }`}
         >
           {label}
@@ -103,8 +103,8 @@ export function LessonNoteView({
             const section = manifest.sections[index];
             const step = byId.get(section.step_id);
             return (
-              <article className="flex min-h-0 flex-1 flex-col rounded-2xl border border-(--line) bg-white p-4">
-                <p className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
+              <article className="flex min-h-0 flex-1 flex-col rounded-2xl border border-border bg-white p-4">
+                <p className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
                   Step {index + 1}
                   {step?.title ? ` · ${step.title}` : ""}
                 </p>
@@ -128,9 +128,9 @@ export function LessonNoteView({
           return (
             <li
               key={section.step_id}
-              className="space-y-3 rounded-2xl border border-(--line) bg-(--surface) p-5"
+              className="space-y-3 rounded-2xl border border-border bg-card p-5"
             >
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
                 Step {index + 1}
                 {step?.title ? ` · ${step.title}` : ""}
               </p>

@@ -14,7 +14,7 @@ function Notes({ learner }: { learner: ClassLearner }) {
   if (learner.notes_to_review > 0) {
     return (
       <span className="inline-flex items-center gap-2">
-        <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-(--accent)" />
+        <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-primary" />
         {learner.notes_to_review} to review
       </span>
     );
@@ -27,9 +27,9 @@ export const LEARNER_COLUMNS: ColumnDef<ClassLearner>[] = [
   {
     id: "name",
     header: "Name",
-    meta: { cellClassName: "font-medium text-(--ink)" },
+    meta: { cellClassName: "font-medium text-foreground" },
     cell: ({ row }) => (
-      <Link href={`/app/learners/${row.original.student_id}`} className="after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-(--accent)">
+      <Link href={`/app/learners/${row.original.student_id}`} className="after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-primary">
         {row.original.full_name}
       </Link>
     ),
@@ -37,15 +37,15 @@ export const LEARNER_COLUMNS: ColumnDef<ClassLearner>[] = [
   {
     id: "band",
     header: "Band",
-    meta: { cellClassName: "whitespace-nowrap text-(--ink-2)" },
+    meta: { cellClassName: "whitespace-nowrap text-muted-foreground" },
     cell: ({ row }) => (row.original.last_test ? BAND_LABEL[row.original.last_test.band] : "Not answered"),
   },
   {
     id: "last-test",
     header: "Last test",
-    meta: { cellClassName: "whitespace-nowrap text-(--ink-2)" },
+    meta: { cellClassName: "whitespace-nowrap text-muted-foreground" },
     cell: ({ row }) => (row.original.last_test ? lastTestScore(row.original.last_test) : "—"),
   },
-  { id: "notes", header: "Notes", meta: { cellClassName: "whitespace-nowrap text-(--ink-2)" }, cell: ({ row }) => <Notes learner={row.original} /> },
-  { id: "open", meta: { className: "w-10" }, cell: () => <ChevronRightIcon aria-hidden="true" className="size-4 text-(--ink-2)" /> },
+  { id: "notes", header: "Notes", meta: { cellClassName: "whitespace-nowrap text-muted-foreground" }, cell: ({ row }) => <Notes learner={row.original} /> },
+  { id: "open", meta: { className: "w-10" }, cell: () => <ChevronRightIcon aria-hidden="true" className="size-4 text-muted-foreground" /> },
 ];

@@ -168,11 +168,11 @@ export function H1RubricForm({
   if (isLocked) {
     return (
       <section className="min-h-0 flex-1 space-y-3 p-4 min-[1200px]:overflow-y-auto">
-        <div className="rounded-none border border-[color:var(--line)] bg-[color:var(--accent-soft)] px-4 py-3">
-          <p className="text-sm font-semibold text-[color:var(--accent-deep)]">
+        <div className="rounded-none border border-border bg-accent px-4 py-3">
+          <p className="text-sm font-semibold text-primary">
             Score locked ✓
           </p>
-          <p className="mt-1 text-sm leading-6 text-[color:var(--ink)]">
+          <p className="mt-1 text-sm leading-6 text-foreground">
             You have scored this candidate. Scores lock on submission so each
             candidate is rated independently — continue to the next one.
           </p>
@@ -181,12 +181,12 @@ export function H1RubricForm({
           {detail.rubric.map((criterion) => (
             <div
               key={criterion.criterion_id}
-              className="flex items-center justify-between gap-3 rounded-none border border-[color:var(--line)] bg-white px-3 py-2"
+              className="flex items-center justify-between gap-3 rounded-none border border-border bg-white px-3 py-2"
             >
-              <dt className="text-sm text-[color:var(--ink)]">
+              <dt className="text-sm text-foreground">
                 {criterion.display_label || criterion.label}
               </dt>
-              <dd className="text-sm font-semibold text-[color:var(--accent-deep)]">
+              <dd className="text-sm font-semibold text-primary">
                 {detail.existing_rating?.rubric_scores?.[criterion.criterion_id] ?? "—"} / 5
               </dd>
             </div>
@@ -213,9 +213,9 @@ export function H1RubricForm({
           or clicks on half-covered buttons land on the footer. */}
       <div className="min-h-0 flex-1 space-y-4 p-4 min-[1200px]:overflow-y-auto">
         {detail.rating_guidance?.length ? (
-          <div className="space-y-2 border-l-2 border-[color:var(--line)] bg-[color:var(--panel)] px-3 py-2">
+          <div className="space-y-2 border-l-2 border-border bg-muted px-3 py-2">
             {detail.rating_guidance.map((note) => (
-              <p key={note} className="text-sm leading-6 text-[color:var(--muted)]">
+              <p key={note} className="text-sm leading-6 text-muted-foreground">
                 {note}
               </p>
             ))}
@@ -287,9 +287,9 @@ export function H1RubricForm({
         </EvaluationDisclosure>
       </div>
 
-      <div className="shrink-0 border-t border-[color:var(--line)] bg-(--surface) px-4 pb-3 pt-3">
+      <div className="shrink-0 border-t border-border bg-card px-4 pb-3 pt-3">
         <div className="space-y-3">
-          <p className="text-sm text-[color:var(--muted)]">{statusMessage}</p>
+          <p className="text-sm text-muted-foreground">{statusMessage}</p>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {showSaveAction ? (
               <Button disabled={!canSave} isLoading={isSaving} size="sm" type="submit">

@@ -28,9 +28,9 @@ export function pluginColumns({
         return (
           <>
             {previous?.plugin !== row.original.plugin ? (
-              <div className="font-medium text-(--ink)">{row.original.plugin}</div>
+              <div className="font-medium text-foreground">{row.original.plugin}</div>
             ) : null}
-            <div className="font-mono text-xs text-(--ink-2)">
+            <div className="font-mono text-xs text-muted-foreground">
               {row.original.name} · v{row.original.version}
             </div>
           </>
@@ -42,16 +42,16 @@ export function pluginColumns({
       header: "Content type",
       cell: ({ row: { original: plugin } }) => (
         <>
-          <div className="text-(--ink)">{labels.get(plugin.type) ?? plugin.type}</div>
-          {plugin.implements ? <div className="text-xs text-(--ink-2)">Generator for this kind</div> : null}
-          <div className="font-mono text-xs text-(--ink-2)">{plugin.type}</div>
+          <div className="text-foreground">{labels.get(plugin.type) ?? plugin.type}</div>
+          {plugin.implements ? <div className="text-xs text-muted-foreground">Generator for this kind</div> : null}
+          <div className="font-mono text-xs text-muted-foreground">{plugin.type}</div>
         </>
       ),
     },
     {
       id: "revision",
       header: "Revision",
-      meta: { cellClassName: "text-(--ink-2)" },
+      meta: { cellClassName: "text-muted-foreground" },
       cell: ({ row: { original: plugin } }) => (
         <>
           {plugin.revision} · spec {plugin.spec_revision}
@@ -68,7 +68,7 @@ export function pluginColumns({
             {plugin.status === "removed" ? "Removed" : "Installed"}
           </Badge>
           {plugin.system ? (
-            <Badge variant="accent" title={SHIPS_WITH_APP}>
+            <Badge variant="default" title={SHIPS_WITH_APP}>
               System
             </Badge>
           ) : null}

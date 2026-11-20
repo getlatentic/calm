@@ -19,10 +19,10 @@ export function StudentDetailView({ student, onEdit }: StudentDetailViewProps) {
     <div className="flex flex-col gap-6">
       <header className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold text-(--ink)">
+          <h1 className="text-2xl font-semibold text-foreground">
             {student.full_name}
           </h1>
-          <p className="text-xs text-(--ink-2)">
+          <p className="text-xs text-muted-foreground">
             {[
               workspace?.class_name ?? student.class_name ?? student.grade,
               workspace?.subject_name,
@@ -38,7 +38,7 @@ export function StudentDetailView({ student, onEdit }: StudentDetailViewProps) {
 
       {results.data ? <LearnerResultsView results={results.data} /> : null}
       {results.isError ? (
-        <p className="text-sm text-(--ink-2)">
+        <p className="text-sm text-muted-foreground">
           Results are not available for this learner in this class.
         </p>
       ) : null}

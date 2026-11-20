@@ -29,7 +29,7 @@ export function MarkedWorkForm({
   const ready = questions.filter((found) => found.question.trim());
   if (ready.length === 0) {
     return (
-      <p className="text-sm text-(--muted)">
+      <p className="text-sm text-muted-foreground">
         Add a question above to mark this student&apos;s work.
       </p>
     );
@@ -43,9 +43,9 @@ export function MarkedWorkForm({
         return (
           <fieldset
             key={found.id}
-            className="space-y-2 border border-(--line-2) bg-(--surface) p-3"
+            className="space-y-2 border border-input bg-card p-3"
           >
-            <legend className="text-sm text-(--ink-2)">
+            <legend className="text-sm text-muted-foreground">
               {index + 1}. {found.question}
             </legend>
             <RadioGroup
@@ -57,7 +57,7 @@ export function MarkedWorkForm({
               {MARKS.map((option) => (
                 <Label
                   key={option.value}
-                  className="gap-1 font-normal text-(--ink-2)"
+                  className="gap-1 font-normal text-muted-foreground"
                 >
                   <RadioGroupItem value={option.value} />
                   {option.label}

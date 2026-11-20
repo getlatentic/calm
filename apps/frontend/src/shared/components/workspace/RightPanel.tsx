@@ -25,11 +25,11 @@ function NeedsCard({
   openAgent: () => void;
 }) {
   return (
-    <section className="flex flex-col gap-3 border border-(--line) bg-(--surface) p-4">
+    <section className="flex flex-col gap-3 border border-border bg-card p-4">
       <div className="flex flex-col gap-0.5">
-        <h3 className="text-sm font-semibold text-(--ink)">{item.title}</h3>
+        <h3 className="text-sm font-semibold text-foreground">{item.title}</h3>
         {item.detail ? (
-          <p className="text-xs text-(--ink-2)">{item.detail}</p>
+          <p className="text-xs text-muted-foreground">{item.detail}</p>
         ) : null}
       </div>
       {item.body}
@@ -78,7 +78,7 @@ export function RightPanel({
       <div
         role="tablist"
         aria-label="Panel"
-        className="flex gap-6 border-b border-(--line) px-6"
+        className="flex gap-6 border-b border-border px-6"
       >
         {tabs.map(({ name, label }) => (
           <Button
@@ -91,8 +91,8 @@ export function RightPanel({
             onClick={() => setTab(name)}
             className={`-mb-px h-auto rounded-none border-0 border-b-2 px-0 py-3.5 text-sm hover:bg-transparent ${
               tab === name
-                ? "border-(--ink) font-semibold text-(--ink)"
-                : "border-transparent font-normal text-(--ink-2) hover:text-(--ink)"
+                ? "border-foreground font-semibold text-foreground"
+                : "border-transparent font-normal text-muted-foreground hover:text-foreground"
             }`}
           >
             {label}
@@ -112,7 +112,7 @@ export function RightPanel({
           {name === "agent" ? (
             agent
           ) : needs.length === 0 ? (
-            <p className="text-xs text-(--faint)">
+            <p className="text-xs text-muted-foreground/70">
               Nothing is waiting for you here.
             </p>
           ) : (

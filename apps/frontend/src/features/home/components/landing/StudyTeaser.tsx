@@ -3,7 +3,7 @@ import { ArrowUpRightIcon } from "lucide-react";
 import { OPEN_DATA_URL } from "@/shared/brand/brand";
 import { Section } from "@/shared/components/site/Section";
 import { Link } from "@/shared/router";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 import { buttonVariants } from "@/shared/components/ui/button";
 
 /**
@@ -25,46 +25,46 @@ export function StudyTeaser() {
       lede="Four expert raters scored CALM's revision notes for six Mathematics lessons on each criterion, from 1 to 5."
     >
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
-        <Card data-reveal className="p-8 shadow-(--shadow)">
+        <Card data-reveal className="[--card-spacing:--spacing(8)] shadow-(--shadow)"><CardContent>
           <p
             data-count={RATED_HIGH}
-            className="font-serif text-[64px] font-semibold leading-none tracking-[-0.02em] text-(--ink)"
+            className="font-serif text-[64px] font-semibold leading-none tracking-[-0.02em] text-foreground"
           >
             {RATED_HIGH}
           </p>
-          <p className="mt-3 text-lg text-(--ink)">rated 4 or 5 out of 5</p>
-          <p className="mt-1 text-sm text-(--ink-2)">
+          <p className="mt-3 text-lg text-foreground">rated 4 or 5 out of 5</p>
+          <p className="mt-1 text-sm text-muted-foreground">
             across{" "}
-            <span className="font-semibold text-(--ink)">
+            <span className="font-semibold text-foreground">
               {RATINGS.toLocaleString("en")}
             </span>{" "}
             expert ratings
           </p>
-          <p className="mt-6 border-t border-(--line) pt-4 text-sm text-(--ink-2)">
+          <p className="mt-6 border-t border-border pt-4 text-sm text-muted-foreground">
             6 lessons · 9 learners · 4 expert raters
           </p>
-        </Card>
+        </CardContent></Card>
         <ul
           data-reveal
-          className="flex flex-col justify-center gap-6 rounded-2xl border border-(--line) bg-(--surface) p-8 shadow-(--shadow)"
+          className="flex flex-col justify-center gap-6 rounded-2xl border border-border bg-card p-8 shadow-(--shadow)"
         >
           {CRITERIA.map((criterion) => (
             <li key={criterion.name} data-testid="criterion-score">
               <div className="flex items-baseline justify-between gap-4">
-                <span className="text-[15px] font-semibold text-(--ink)">
+                <span className="text-[15px] font-semibold text-foreground">
                   {criterion.name}
                 </span>
-                <span className="font-serif text-xl font-semibold text-(--ink)">
+                <span className="font-serif text-xl font-semibold text-foreground">
                   {criterion.share}%
                 </span>
               </div>
               <div
                 aria-hidden="true"
-                className="mt-2 h-2 overflow-hidden rounded-full bg-(--sunken)"
+                className="mt-2 h-2 overflow-hidden rounded-full bg-muted"
               >
                 <span
                   data-bar
-                  className="block h-full origin-left rounded-full bg-(--accent)"
+                  className="block h-full origin-left rounded-full bg-primary"
                   style={{ width: `${criterion.share}%` }}
                 />
               </div>

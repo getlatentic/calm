@@ -7,11 +7,11 @@ import { EvaluationObjective, EvaluationReferenceSheet } from "../types";
  */
 export function ContextRow({ label, value }: { label: string; value?: string | null }) {
   return (
-    <div className="rounded-none border border-[color:var(--line)] bg-white px-4 py-3">
-      <dt className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
+    <div className="rounded-none border border-border bg-white px-4 py-3">
+      <dt className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
         {label}
       </dt>
-      <dd className="mt-1 text-sm text-[color:var(--ink)]">{value ?? "Not provided"}</dd>
+      <dd className="mt-1 text-sm text-foreground">{value ?? "Not provided"}</dd>
     </div>
   );
 }
@@ -23,9 +23,9 @@ export function ObjectivesPanel({ objectives }: { objectives: EvaluationObjectiv
       {objectives.map((objective, index) => (
         <li
           key={objective.lesson_objective_id}
-          className="rounded-none border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--muted)]"
+          className="rounded-none border border-border bg-white px-4 py-3 text-sm text-muted-foreground"
         >
-          <span className="mr-2 font-semibold text-[color:var(--ink)]">{index + 1}.</span>
+          <span className="mr-2 font-semibold text-foreground">{index + 1}.</span>
           {objective.objective_text ?? objective.lesson_objective_id}
         </li>
       ))}
@@ -42,8 +42,8 @@ export function DrawerSection({
   children: ReactNode;
 }) {
   return (
-    <section className="space-y-3 rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] px-4 py-4">
-      <p className="text-sm font-semibold text-[color:var(--ink)]">{title}</p>
+    <section className="space-y-3 rounded-none border border-border bg-muted px-4 py-4">
+      <p className="text-sm font-semibold text-foreground">{title}</p>
       <div className="space-y-3">{children}</div>
     </section>
   );
@@ -56,7 +56,7 @@ export function ReferenceSheetContent({
   referenceSheet: EvaluationReferenceSheet;
 }) {
   return (
-    <div className="space-y-4 text-sm text-[color:var(--muted)]">
+    <div className="space-y-4 text-sm text-muted-foreground">
       <dl className="grid gap-3 sm:grid-cols-2">
         <ContextRow label="Subject" value={referenceSheet.subject} />
         <ContextRow label="Class" value={referenceSheet.grade} />
@@ -78,20 +78,20 @@ export function ReferenceSheetContent({
 function ListBlock({ label, items }: { label: string; items: string[] }) {
   return (
     <div className="space-y-2">
-      <p className="text-sm font-semibold text-[color:var(--ink)]">{label}</p>
+      <p className="text-sm font-semibold text-foreground">{label}</p>
       {items.length ? (
         <ul className="space-y-2">
           {items.map((item) => (
             <li
               key={item}
-              className="rounded-none border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--muted)]"
+              className="rounded-none border border-border bg-white px-4 py-3 text-sm text-muted-foreground"
             >
               {item}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-[color:var(--muted)]">No {label.toLowerCase()} recorded.</p>
+        <p className="text-sm text-muted-foreground">No {label.toLowerCase()} recorded.</p>
       )}
     </div>
   );

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useStudentAuth } from "../context/StudentContext";
 import { Button } from "@/shared/components/ui/button";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 
@@ -16,21 +16,21 @@ export default function StudentLoginPage() {
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-6 bg-(--bg)">
-      <Card className="w-full max-w-md p-8 animate-fade-up">
+    <main className="min-h-screen flex items-center justify-center p-6 bg-background">
+      <Card className="w-full max-w-md [--card-spacing:--spacing(8)] animate-fade-up"><CardContent>
         <div className="text-center mb-8">
-          <div className="mb-4 text-xs font-semibold uppercase tracking-wider text-(--accent)">
+          <div className="mb-4 text-xs font-semibold uppercase tracking-wider text-primary">
             Student Portal
           </div>
-          <h1 className="text-2xl font-bold text-(--ink)">Open a learner's portal</h1>
-          <p className="text-(--muted) text-sm mt-2">
+          <h1 className="text-2xl font-bold text-foreground">Open a learner's portal</h1>
+          <p className="text-muted-foreground text-sm mt-2">
             See the portal as a learner does. Learners sign in at /student.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-2">
-            <Label htmlFor="code" className="text-(--ink-2)">
+            <Label htmlFor="code" className="text-muted-foreground">
               Learner ID
             </Label>
             <Input
@@ -44,7 +44,7 @@ export default function StudentLoginPage() {
           </div>
 
           {error && (
-            <div className="p-3 border border-(--danger-tint) bg-(--danger-tint) text-(--danger-ink) text-sm">
+            <div className="p-3 border border-destructive/10 bg-destructive/10 text-destructive text-sm">
               {error}
             </div>
           )}
@@ -59,7 +59,7 @@ export default function StudentLoginPage() {
           </Button>
         </form>
 
-      </Card>
+      </CardContent></Card>
     </main>
   );
 }

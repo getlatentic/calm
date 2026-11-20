@@ -10,8 +10,8 @@ import { runningLine } from "./toolLine";
 import type { Line, Transcript } from "./transcript";
 
 const BUBBLE: Record<"teacher" | "error", string> = {
-  teacher: "ml-8 border border-(--line) bg-(--accent-soft) text-(--ink)",
-  error: "border border-[#e7c9c5] bg-(--danger-tint) text-(--danger-ink)",
+  teacher: "ml-8 border border-border bg-accent text-foreground",
+  error: "border border-[#e7c9c5] bg-destructive/10 text-destructive",
 };
 
 /**
@@ -37,7 +37,7 @@ function View({
   }
   return (
     <li data-chat-view>
-      <p className="mb-1 text-[11px] uppercase tracking-[0.12em] text-(--muted)">
+      <p className="mb-1 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
         The content now
         {line.version !== null ? ` · version ${line.version}` : ""}
       </p>
@@ -46,7 +46,7 @@ function View({
         input={line.input}
         revision={String(line.version)}
         fallback={
-          <p className="text-xs text-(--muted)">
+          <p className="text-xs text-muted-foreground">
             This content has no page to show.
           </p>
         }
@@ -65,17 +65,17 @@ function LineView({
   switch (line.from) {
     case "note":
       return (
-        <li className="text-center text-xs text-(--muted)">{line.text}</li>
+        <li className="text-center text-xs text-muted-foreground">{line.text}</li>
       );
     case "view":
       return <View line={line} open={line.id === latestView} />;
     case "agent":
       return line.minor ? (
-        <li className="mr-8 border-l-2 border-(--line) pl-3 text-xs text-(--muted)">
+        <li className="mr-8 border-l-2 border-border pl-3 text-xs text-muted-foreground">
           <RevisionSummary text={line.text} blocks />
         </li>
       ) : (
-        <li className="px-1 py-1 text-sm text-(--ink)">
+        <li className="px-1 py-1 text-sm text-foreground">
           <RevisionSummary text={line.text} blocks />
         </li>
       );
@@ -83,7 +83,7 @@ function LineView({
       return (
         <li className={`px-3 py-2 text-sm ${BUBBLE[line.from]}`}>
           {line.from === "teacher" && line.pointed ? (
-            <p className="mb-1 border-l-2 border-(--accent) pl-2 text-xs text-(--muted)">
+            <p className="mb-1 border-l-2 border-primary pl-2 text-xs text-muted-foreground">
               {line.pointed}
             </p>
           ) : null}
@@ -146,17 +146,17 @@ export function ChatTranscript({
           className={`px-3 py-2 text-sm opacity-70 ${BUBBLE.teacher}`}
         >
           <span className="whitespace-pre-wrap">{text}</span>
-          <span className="ml-2 text-xs text-(--muted)">queued</span>
+          <span className="ml-2 text-xs text-muted-foreground">queued</span>
         </li>
       ))}
       {transcript.partial ? (
-        <li className="px-1 py-1 text-sm text-(--ink)" data-partial>
+        <li className="px-1 py-1 text-sm text-foreground" data-partial>
           <span className="whitespace-pre-wrap">{transcript.partial.text}</span>
-          <span className="animate-pulse text-(--muted)"> ▍</span>
+          <span className="animate-pulse text-muted-foreground"> ▍</span>
         </li>
       ) : null}
       {transcript.working && !transcript.partial && !inSteps ? (
-        <li className="text-center text-xs text-(--muted)">
+        <li className="text-center text-xs text-muted-foreground">
           {transcript.workingOn
             ? `${runningLine(transcript.workingOn)}…`
             : "The agent is working…"}

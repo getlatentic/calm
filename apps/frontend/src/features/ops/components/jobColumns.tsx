@@ -20,8 +20,8 @@ export function jobColumns({
       header: "Job",
       cell: ({ row: { original: job } }) => (
         <>
-          <div className="font-medium text-(--ink)">{job.kind}</div>
-          <div className="text-xs text-(--ink-2)">{job.subject ?? job.job_id}</div>
+          <div className="font-medium text-foreground">{job.kind}</div>
+          <div className="text-xs text-muted-foreground">{job.subject ?? job.job_id}</div>
         </>
       ),
     },
@@ -32,7 +32,7 @@ export function jobColumns({
       header: "Last error",
       meta: { className: "max-w-sm" },
       cell: ({ row: { original: job } }) => (
-        <span className="line-clamp-2 text-xs text-(--ink-2)" title={job.last_error ?? undefined}>
+        <span className="line-clamp-2 text-xs text-muted-foreground" title={job.last_error ?? undefined}>
           {job.last_error ?? "—"}
         </span>
       ),

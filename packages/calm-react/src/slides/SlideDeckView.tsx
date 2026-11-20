@@ -11,7 +11,7 @@ import { SlideThumbnails } from "./SlideThumbnails";
 /** The title slide: the lesson's title, its subject line and what the class will learn. */
 function CoverSlide({ slide }: { slide: Slide }) {
   return (
-    <article className="relative flex max-h-[60dvh] flex-col justify-center gap-6 overflow-y-auto overscroll-contain rounded-2xl bg-(--accent-deep) p-10 text-white md:max-h-none md:min-h-0 md:flex-1">
+    <article className="relative flex max-h-[60dvh] flex-col justify-center gap-6 overflow-y-auto overscroll-contain rounded-2xl bg-primary p-10 text-white md:max-h-none md:min-h-0 md:flex-1">
       <h2 className="text-5xl font-semibold leading-tight [&_p]:inline">
         <RichText text={slide.title} breaks={false} />
       </h2>
@@ -34,15 +34,15 @@ function CoverSlide({ slide }: { slide: Slide }) {
 /** A slide of the lesson: an accent band, a title, large points and its drawing. */
 function ContentSlide({ slide }: { slide: Slide }) {
   return (
-    <article className="relative max-h-[60dvh] overflow-y-auto overscroll-contain rounded-2xl border border-(--line) border-l-[14px] border-l-(--accent-deep) bg-white p-10 md:max-h-none md:min-h-0 md:flex-1">
-      <h2 className="text-3xl font-semibold text-(--ink) [&_p]:inline">
+    <article className="relative max-h-[60dvh] overflow-y-auto overscroll-contain rounded-2xl border border-border border-l-[14px] border-l-primary bg-white p-10 md:max-h-none md:min-h-0 md:flex-1">
+      <h2 className="text-3xl font-semibold text-foreground [&_p]:inline">
         <RichText text={slide.title} breaks={false} />
       </h2>
       {slide.points.length > 0 ? (
         <ul className="mt-6 space-y-4">
           {slide.points.map((point, at) => (
-            <li key={at} className="flex gap-3 text-2xl text-(--ink)">
-              <span aria-hidden className="text-(--accent-deep)">
+            <li key={at} className="flex gap-3 text-2xl text-foreground">
+              <span aria-hidden className="text-primary">
                 •
               </span>
               <div className="prose prose-xl max-w-none">
@@ -63,7 +63,7 @@ export function SlideDeckView({ manifest }: { manifest: EngineManifest }) {
   const [shown, setShown] = useState(0);
   if (slides.length === 0) {
     return (
-      <p className="text-sm text-(--muted)">This deck has no slides yet.</p>
+      <p className="text-sm text-muted-foreground">This deck has no slides yet.</p>
     );
   }
   return (
@@ -93,12 +93,12 @@ export function SlideDeckView({ manifest }: { manifest: EngineManifest }) {
               {slide.notes ? (
                 <section
                   aria-label="Speaker notes"
-                  className="max-h-36 shrink-0 overflow-y-auto overscroll-contain rounded-2xl border border-(--line) bg-(--surface) p-4"
+                  className="max-h-36 shrink-0 overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card p-4"
                 >
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--muted)">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                     Speaker notes
                   </p>
-                  <div className="prose prose-sm mt-1 max-w-none text-(--ink-2)">
+                  <div className="prose prose-sm mt-1 max-w-none text-muted-foreground">
                     <RichText text={slide.notes} />
                   </div>
                 </section>

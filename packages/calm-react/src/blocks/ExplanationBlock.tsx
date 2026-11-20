@@ -19,7 +19,7 @@ export function ExplanationBlock({
   keepSourceCitations?: boolean;
 }) {
   return (
-    <div className="prose prose-slate max-w-none text-[color:var(--ink)]">
+    <div className="prose prose-slate max-w-none text-foreground">
       <RichText
         text={block.content}
         prepare={keepSourceCitations ? undefined : stripSourceCitations}

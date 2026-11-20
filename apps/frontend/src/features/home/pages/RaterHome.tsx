@@ -32,7 +32,7 @@ export function RaterHome({ greeting }: { greeting: string }) {
 
   if (isLoading) {
     return (
-      <main className="py-10 text-sm text-(--muted)">
+      <main className="py-10 text-sm text-muted-foreground">
         Loading your assignments…
       </main>
     );
@@ -67,13 +67,13 @@ export function RaterHome({ greeting }: { greeting: string }) {
     return (
       <main className="flex w-full flex-col gap-8 py-8">
         <header className="space-y-2">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
             Rater
           </div>
-          <h1 className="text-3xl font-semibold tracking-tight text-(--ink)">
+          <h1 className="text-3xl font-semibold tracking-tight text-foreground">
             Welcome, {greeting}
           </h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-(--muted)">
+          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
             You have no assignments yet. A researcher will allocate lessons,
             focal learners, or source-audit items to you; once that&apos;s done,
             the relevant queues will appear here.

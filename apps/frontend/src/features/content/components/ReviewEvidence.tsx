@@ -24,9 +24,9 @@ function Checks({ item }: { item: ContentItem }) {
       defaultOpen={passed < record.checks.length}
       className="text-xs"
     >
-      <CollapsibleTrigger className="cursor-pointer text-left text-sm font-semibold text-(--ink)">
+      <CollapsibleTrigger className="cursor-pointer text-left text-sm font-semibold text-foreground">
         Checks{" "}
-        <span className="font-normal text-(--muted)">
+        <span className="font-normal text-muted-foreground">
           · {passed} of {record.checks.length} passed
         </span>
       </CollapsibleTrigger>
@@ -37,7 +37,7 @@ function Checks({ item }: { item: ContentItem }) {
               <span
                 aria-hidden
                 className={
-                  check.passed ? "text-(--accent-deep)" : "text-(--danger-ink)"
+                  check.passed ? "text-primary" : "text-destructive"
                 }
               >
                 {check.passed ? "✓" : "✕"}
@@ -45,17 +45,17 @@ function Checks({ item }: { item: ContentItem }) {
               <span className="sr-only">
                 {check.passed ? "Passed" : "Not met"}
               </span>
-              <span className="text-(--ink-2)">
+              <span className="text-muted-foreground">
                 {checkLabel(check.check)}
                 {!check.passed && check.message ? (
-                  <span className="block text-(--muted)">{check.message}</span>
+                  <span className="block text-muted-foreground">{check.message}</span>
                 ) : null}
               </span>
             </li>
           ))}
         </ul>
         {record.version !== item.version ? (
-          <p className="mt-1.5 text-(--muted)">
+          <p className="mt-1.5 text-muted-foreground">
             These ran on version {record.version}; it has changed since.
           </p>
         ) : null}
@@ -70,16 +70,16 @@ function Passages({ item, section }: { item: ContentItem; section: number }) {
   if (!record || !cited) return null;
   return (
     <Collapsible className="text-xs">
-      <CollapsibleTrigger className="cursor-pointer text-left text-sm font-semibold text-(--ink)">
+      <CollapsibleTrigger className="cursor-pointer text-left text-sm font-semibold text-foreground">
         Cited in this section{" "}
-        <span className="font-normal text-(--muted)">
+        <span className="font-normal text-muted-foreground">
           · {cited.refs.length === 0 ? "none" : cited.refs.length}
         </span>
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <p className="mt-1.5 text-(--muted)">{cited.title}</p>
+        <p className="mt-1.5 text-muted-foreground">{cited.title}</p>
         {cited.refs.length === 0 ? (
-          <p className="mt-1 text-(--muted)">This section cites no passage.</p>
+          <p className="mt-1 text-muted-foreground">This section cites no passage.</p>
         ) : null}
         <div className="mt-1.5 space-y-1.5">
           {cited.refs.map((ref) => {
@@ -87,14 +87,14 @@ function Passages({ item, section }: { item: ContentItem; section: number }) {
             return (
               <Collapsible
                 key={ref}
-                className="border-l-2 border-(--line) pl-2"
+                className="border-l-2 border-border pl-2"
               >
-                <CollapsibleTrigger className="cursor-pointer text-left text-(--ink-2)">
+                <CollapsibleTrigger className="cursor-pointer text-left text-muted-foreground">
                   {ref}
                   {passage?.title ? ` · ${passage.title}` : ""}
                 </CollapsibleTrigger>
                 <CollapsibleContent>
-                  <div className="prose prose-sm relative mt-1 max-h-56 max-w-none overflow-y-auto overscroll-contain text-xs text-(--muted)">
+                  <div className="prose prose-sm relative mt-1 max-h-56 max-w-none overflow-y-auto overscroll-contain text-xs text-muted-foreground">
                     {passage ? (
                       <RichText text={passage.excerpt} tables />
                     ) : (
@@ -117,15 +117,15 @@ function WrittenTo({ item }: { item: ContentItem }) {
   if (requirements.length === 0) return null;
   return (
     <Collapsible className="text-xs">
-      <CollapsibleTrigger className="cursor-pointer text-left text-sm font-semibold text-(--ink)">
+      <CollapsibleTrigger className="cursor-pointer text-left text-sm font-semibold text-foreground">
         What it was written to ({requirements.length})
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <p className="mt-1.5 text-(--muted)">
+        <p className="mt-1.5 text-muted-foreground">
           The requirements the writer was given. The app checks some of them,
           above; read the note against the rest.
         </p>
-        <ul className="mt-1.5 list-disc space-y-1 pl-4 text-(--ink-2)">
+        <ul className="mt-1.5 list-disc space-y-1 pl-4 text-muted-foreground">
           {requirements.map((requirement) => (
             <li key={requirement}>{requirement}</li>
           ))}
@@ -146,7 +146,7 @@ export function ReviewEvidence({
   if (!item.review) return null;
   return (
     <section className="space-y-3">
-      <h2 className="text-base font-semibold text-(--ink)">Evidence</h2>
+      <h2 className="text-base font-semibold text-foreground">Evidence</h2>
       <Checks item={item} />
       {item.type === "revision-note" ? (
         <Passages item={item} section={section} />

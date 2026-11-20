@@ -32,13 +32,13 @@ export default function DiagnosticReviewPage({ planVersionId }: { planVersionId:
     <main className="mx-auto w-full max-w-[68rem] p-6 md:p-8">
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-sm uppercase tracking-wide text-(--accent-deep)">Review assessment</p>
-          <h1 className="text-2xl font-semibold text-(--ink)">Exit assessment (MCQ diagnostic)</h1>
-          {lessonTitle ? <p className="text-sm text-(--muted)">Lesson: {lessonTitle}</p> : null}
+          <p className="text-sm uppercase tracking-wide text-primary">Review assessment</p>
+          <h1 className="text-2xl font-semibold text-foreground">Exit assessment (MCQ diagnostic)</h1>
+          {lessonTitle ? <p className="text-sm text-muted-foreground">Lesson: {lessonTitle}</p> : null}
         </div>
         <div className="flex items-center gap-3">
           {generateFailed ? (
-            <span className="text-sm text-(--danger-ink)">Couldn&apos;t write the items — try again.</span>
+            <span className="text-sm text-destructive">Couldn&apos;t write the items — try again.</span>
           ) : null}
           <Link href="/app/lesson-preview">
             <Button variant="ghost">Back to lessons</Button>
@@ -55,13 +55,13 @@ export default function DiagnosticReviewPage({ planVersionId }: { planVersionId:
       </header>
 
       {isError ? (
-        <p className="mb-4 text-sm text-(--danger)">Couldn&apos;t load the diagnostic.</p>
+        <p className="mb-4 text-sm text-destructive">Couldn&apos;t load the diagnostic.</p>
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
         <section>
           {isLoading ? (
-            <p className="text-sm text-(--muted)">Loading diagnostic…</p>
+            <p className="text-sm text-muted-foreground">Loading diagnostic…</p>
           ) : (
             <DiagnosticItemList items={items} planVersionId={planVersionId} />
           )}

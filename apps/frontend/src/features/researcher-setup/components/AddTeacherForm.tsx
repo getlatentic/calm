@@ -50,7 +50,7 @@ export function AddTeacherForm() {
         Add teacher
       </Button>
       {create.isError ? (
-        <p className="text-xs text-(--danger-ink) md:col-span-4">
+        <p className="text-xs text-destructive md:col-span-4">
           Couldn&apos;t add the teacher — the login code or email may already be taken.
         </p>
       ) : null}

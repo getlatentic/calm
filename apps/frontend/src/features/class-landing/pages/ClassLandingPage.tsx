@@ -31,7 +31,7 @@ function Chevron({ open }: { open: boolean }) {
       width="16"
       height="16"
       aria-hidden="true"
-      className={`shrink-0 text-(--ink-2) transition-transform ${open ? "rotate-90" : ""}`}
+      className={`shrink-0 text-muted-foreground transition-transform ${open ? "rotate-90" : ""}`}
     >
       <path
         d="M6 3.5L10.5 8 6 12.5"
@@ -56,7 +56,7 @@ function Week({
   return (
     <li
       id={`week-${week.id}`}
-      className="border-t border-(--line) first:border-t-0"
+      className="border-t border-border first:border-t-0"
     >
       <Button
         variant="ghost"
@@ -64,46 +64,46 @@ function Week({
         onClick={onToggle}
         className="h-auto w-full justify-start gap-4 rounded-none px-4 py-3 text-left font-normal whitespace-normal aria-expanded:bg-transparent"
       >
-        <span className="w-12 text-sm text-(--ink-2)">Wk {week.number}</span>
-        <span className="flex flex-1 flex-wrap items-baseline gap-x-3 text-sm font-semibold text-(--ink)">
+        <span className="w-12 text-sm text-muted-foreground">Wk {week.number}</span>
+        <span className="flex flex-1 flex-wrap items-baseline gap-x-3 text-sm font-semibold text-foreground">
           {week.title}
           {week.waiting > 0 ? (
             <span
               role="img"
               aria-label={`${week.waiting} waiting`}
               title={`${week.waiting} waiting`}
-              className="size-2 self-center rounded-full bg-(--accent)"
+              className="size-2 self-center rounded-full bg-primary"
             />
           ) : null}
           {week.current ? (
-            <span className="text-xs font-normal text-(--accent)">
+            <span className="text-xs font-normal text-primary">
               This week
             </span>
           ) : null}
         </span>
         {week.startsOn ? (
-          <span className="text-xs text-(--ink-2)">{week.startsOn}</span>
+          <span className="text-xs text-muted-foreground">{week.startsOn}</span>
         ) : null}
-        <span className="text-xs text-(--ink-2)">
+        <span className="text-xs text-muted-foreground">
           {lessonCountText(week.lessons.length)}
         </span>
         <Chevron open={open} />
       </Button>
       {open ? (
-        <ul className="bg-(--sunken)">
+        <ul className="bg-muted">
           {week.lessons.map((lesson) => (
-            <li key={lesson.id} className="border-t border-(--line)">
+            <li key={lesson.id} className="border-t border-border">
               <Link
                 href={`/app/lessons/${lesson.id}`}
-                className="flex items-center gap-4 py-2.5 pl-20 pr-4 hover:bg-(--line)/40"
+                className="flex items-center gap-4 py-2.5 pl-20 pr-4 hover:bg-border/40"
               >
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="text-sm text-(--ink)">{lesson.title}</span>
+                  <span className="text-sm text-foreground">{lesson.title}</span>
                   {lesson.waiting ? (
-                    <span className="flex items-center gap-2 text-xs text-(--ink-2)">
+                    <span className="flex items-center gap-2 text-xs text-muted-foreground">
                       <span
                         aria-hidden="true"
-                        className="size-2 shrink-0 rounded-full bg-(--accent)"
+                        className="size-2 shrink-0 rounded-full bg-primary"
                       />
                       {lesson.waiting}
                     </span>
@@ -134,7 +134,7 @@ export function ClassLandingPage() {
   if (isLoading) return null;
   if (!currentWorkspace) {
     return (
-      <p className="px-8 py-6 text-sm text-(--ink-2)">
+      <p className="px-8 py-6 text-sm text-muted-foreground">
         You are not assigned to a class yet.
       </p>
     );
@@ -185,7 +185,7 @@ export function ClassLandingPage() {
     <RightPanel
       needs={needs}
       agent={
-        <p className="text-xs text-(--faint)">
+        <p className="text-xs text-muted-foreground/70">
           Each material has its own chat with the agent. Open a lesson to find
           them.
         </p>
@@ -197,12 +197,12 @@ export function ClassLandingPage() {
     <WorkspacePage panel={panel}>
       <div className="flex flex-col gap-5">
         <header className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold text-(--ink)">
+          <h1 className="text-2xl font-semibold text-foreground">
             {[currentWorkspace.class_name, currentWorkspace.subject_name]
               .filter(Boolean)
               .join(" · ") || formatClassLabel(currentWorkspace)}
           </h1>
-          <p className="text-xs text-(--ink-2)">
+          <p className="text-xs text-muted-foreground">
             {scheme.data?.current_week_number
               ? `Week ${scheme.data.current_week_number} of ${weeks.length}`
               : [
@@ -224,7 +224,7 @@ export function ClassLandingPage() {
                 const next = terms.find((term) => term.id === value);
                 if (next) setWorkspace(next);
               }}
-              className="w-auto bg-(--sunken) text-xs font-semibold text-(--ink)"
+              className="w-auto bg-muted text-xs font-semibold text-foreground"
             />
           ) : null}
           {thisWeek ? (
@@ -233,19 +233,19 @@ export function ClassLandingPage() {
             </Button>
           ) : null}
           {nothingPlanned ? (
-            <p className="text-sm text-(--ink-2)">
+            <p className="text-sm text-muted-foreground">
               Open a week, then open a lesson to start planning.
             </p>
           ) : null}
         </div>
 
         {waitingMost ? (
-          <section className="flex items-center gap-4 border border-(--line) bg-(--surface) px-4 py-3">
+          <section className="flex items-center gap-4 border border-border bg-card px-4 py-3">
             <div className="flex flex-1 flex-col gap-0.5">
-              <span className="text-sm font-semibold text-(--ink)">
+              <span className="text-sm font-semibold text-foreground">
                 {waitingMost.title}
               </span>
-              <span className="text-xs text-(--ink-2)">
+              <span className="text-xs text-muted-foreground">
                 Waiting since {waitingMost.since}
               </span>
             </div>
@@ -258,12 +258,12 @@ export function ClassLandingPage() {
           </section>
         ) : null}
         {toStart ? (
-          <section className="flex items-center gap-4 border border-(--line) bg-(--surface) px-4 py-3">
+          <section className="flex items-center gap-4 border border-border bg-card px-4 py-3">
             <div className="flex flex-1 flex-col gap-0.5">
-              <span className="text-xs text-(--ink-2)">
+              <span className="text-xs text-muted-foreground">
                 Start with · Wk {toStart.weekNumber}
               </span>
-              <span className="text-sm font-semibold text-(--ink)">
+              <span className="text-sm font-semibold text-foreground">
                 {toStart.title}
               </span>
             </div>
@@ -277,16 +277,16 @@ export function ClassLandingPage() {
         ) : null}
 
         {scheme.isError ? (
-          <p className="text-sm text-(--danger)">
+          <p className="text-sm text-destructive">
             Couldn&apos;t load the weeks.
           </p>
         ) : null}
         {scheme.isLoading ? (
-          <p className="text-sm text-(--ink-2)">Loading the weeks…</p>
+          <p className="text-sm text-muted-foreground">Loading the weeks…</p>
         ) : null}
         {weeks.length > 0 ? (
-          <div className="border border-(--line) bg-(--surface)">
-            <div className="flex gap-4 bg-(--sunken) px-4 py-2 text-[11px] uppercase tracking-[0.12em] text-(--faint)">
+          <div className="border border-border bg-card">
+            <div className="flex gap-4 bg-muted px-4 py-2 text-[11px] uppercase tracking-[0.12em] text-muted-foreground/70">
               <span className="w-12">Week</span>
               <span>Topic</span>
             </div>

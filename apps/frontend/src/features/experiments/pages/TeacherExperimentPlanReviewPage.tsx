@@ -14,7 +14,7 @@ import {
 } from "@/features/lesson-plan/hooks/usePlanGenerator";
 import { apiFetch } from "@/shared/api/client";
 import { Button } from "@/shared/components/ui/button";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 import { useExperimentSummary, useFreezeExperimentPlan } from "../hooks/useExperiments";
 import { lessonHeading } from "../lib/lessonHeading";
@@ -60,22 +60,22 @@ export function TeacherExperimentPlanReviewPage({
   if (!experiment) {
     return (
       <Shell>
-        <Card size="lg">
-          <p className="text-sm text-(--muted)">Lesson not found.</p>
-        </Card>
+        <Card><CardContent>
+          <p className="text-sm text-muted-foreground">Lesson not found.</p>
+        </CardContent></Card>
       </Shell>
     );
   }
   if (!planVersionId) {
     return (
       <Shell>
-        <Card size="lg" className="space-y-2">
-          <h1 className="text-xl font-semibold text-(--ink)">No draft to review</h1>
-          <p className="text-sm text-(--muted)">
+        <Card><CardContent className="space-y-2">
+          <h1 className="text-xl font-semibold text-foreground">No draft to review</h1>
+          <p className="text-sm text-muted-foreground">
             This lesson doesn&apos;t have a draft plan yet — author it from your
             lessons list and you&apos;ll land here.
           </p>
-        </Card>
+        </CardContent></Card>
       </Shell>
     );
   }
@@ -85,12 +85,12 @@ export function TeacherExperimentPlanReviewPage({
   return (
     <Shell>
       <header className="space-y-1">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent)">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
           Teacher · review &amp; refine
         </p>
-        <h1 className="text-2xl font-semibold text-(--ink)">{heading.name}</h1>
-        <p className="text-xs text-(--muted)">{heading.where}</p>
-        <p className="text-sm text-(--muted)">
+        <h1 className="text-2xl font-semibold text-foreground">{heading.name}</h1>
+        <p className="text-xs text-muted-foreground">{heading.where}</p>
+        <p className="text-sm text-muted-foreground">
           Read the draft below. Edit it directly, or ask the assistant to revise it
           — then accept it when you&apos;re satisfied and study packs begin preparing
           for your students.
@@ -149,10 +149,10 @@ function PlanReviewWorkspace({
 
   if (editing) {
     return (
-      <Card size="lg" className="space-y-4">
-        <div className="flex items-center justify-between border-b border-(--line) pb-3">
-          <h3 className="text-base font-semibold text-(--ink)">Editing the plan</h3>
-          <span className="text-xs text-(--muted)">
+      <Card><CardContent className="space-y-4">
+        <div className="flex items-center justify-between border-b border-border pb-3">
+          <h3 className="text-base font-semibold text-foreground">Editing the plan</h3>
+          <span className="text-xs text-muted-foreground">
             Edits save as a new draft you can still refine or accept.
           </span>
         </div>
@@ -169,13 +169,13 @@ function PlanReviewWorkspace({
           onSave={(next) => void handleSaveEdits(next)}
           onCancel={() => setEditing(false)}
         />
-      </Card>
+      </CardContent></Card>
     );
   }
 
   return (
     <div className="space-y-5">
-      <Card size="lg" className="space-y-6">
+      <Card><CardContent className="space-y-6">
         {!isAccepted ? (
           <div className="flex justify-end gap-2">
             <ContentChat contentId={planId} highlight={selection} onSent={clear} />
@@ -185,15 +185,15 @@ function PlanReviewWorkspace({
           </div>
         ) : null}
         <SessionPlanView sessionPlan={planData.session_plan} />
-      </Card>
+      </CardContent></Card>
 
       {!isAccepted && planData.unmet_requirements?.length ? (
         <section className="space-y-2">
-          <h2 className="text-sm font-semibold text-(--ink)">Not yet met</h2>
-          <p className="text-sm text-(--muted)">
+          <h2 className="text-sm font-semibold text-foreground">Not yet met</h2>
+          <p className="text-sm text-muted-foreground">
             Ask the agent in the chat to fix these, or accept the plan as it is.
           </p>
-          <ul className="list-disc space-y-1 pl-5 text-sm text-(--ink-2)">
+          <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
             {planData.unmet_requirements.map((item) => (
               <li key={item}>{item}</li>
             ))}
@@ -201,13 +201,13 @@ function PlanReviewWorkspace({
         </section>
       ) : null}
 
-      <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 border border-(--accent)/40 bg-(--accent-soft) px-4 py-3">
+      <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 border border-primary/40 bg-accent px-4 py-3">
         {isAccepted ? (
-          <p className="text-sm font-medium text-(--ink)">
+          <p className="text-sm font-medium text-foreground">
             Accepted — study packs are now preparing for your students.
           </p>
         ) : (
-          <p className="text-sm text-(--ink)">
+          <p className="text-sm text-foreground">
             Once accepted, the plan locks in and study packs start preparing for your
             students.
           </p>
@@ -220,14 +220,14 @@ function PlanReviewWorkspace({
           ) : null}
           <Link
             href={`/app/experiment-plans/${experimentId}`}
-            className="text-sm font-semibold text-(--accent-deep) hover:underline"
+            className="text-sm font-semibold text-primary hover:underline"
           >
             Back to lesson
           </Link>
         </div>
       </div>
       {freeze.isError ? (
-        <p className="text-sm text-(--danger-ink)">
+        <p className="text-sm text-destructive">
           {freeze.error instanceof Error ? freeze.error.message : "Couldn't accept the plan."}
         </p>
       ) : null}
@@ -240,7 +240,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-6 py-8">
       <Link
         href="/app/experiment-plans"
-        className="self-start text-sm text-(--accent-deep) hover:underline"
+        className="self-start text-sm text-primary hover:underline"
       >
         ← Back to your lessons
       </Link>
@@ -251,8 +251,8 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 function Loading({ label }: { label: string }) {
   return (
-    <Card size="lg">
-      <p className="text-sm text-(--muted)">{label}</p>
-    </Card>
+    <Card><CardContent>
+      <p className="text-sm text-muted-foreground">{label}</p>
+    </CardContent></Card>
   );
 }

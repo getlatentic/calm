@@ -1,4 +1,4 @@
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 import type { LessonStepStructured } from "@calm/react";
 
 import { useLessonNote } from "../hooks/useLessonNote";
@@ -23,25 +23,25 @@ export function LessonNoteSection({
   const { summary, manifest, isLoading } = useLessonNote(planVersionId);
 
   if (isLoading) {
-    return <p className="text-sm text-(--muted)">Loading the lesson note…</p>;
+    return <p className="text-sm text-muted-foreground">Loading the lesson note…</p>;
   }
   if (!summary || !manifest) {
     return (
-      <Card size="lg">
-        <p className="text-sm text-(--muted)">
+      <Card><CardContent>
+        <p className="text-sm text-muted-foreground">
           This lesson has no lesson note.
         </p>
-      </Card>
+      </CardContent></Card>
     );
   }
   const origin = summary.provenance.origin;
   return (
     <section className="space-y-3">
-      <div className="border-b border-(--line) pb-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
+      <div className="border-b border-border pb-2">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
           Lesson note · read only
         </p>
-        <p className="text-sm text-(--muted)">
+        <p className="text-sm text-muted-foreground">
           The subject content each step teaches
           {origin ? `, ${FROM[origin]}` : ""}
           {summary.review_status === "approved" ? "" : " (not yet approved)"}.

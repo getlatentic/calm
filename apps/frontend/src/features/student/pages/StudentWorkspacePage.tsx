@@ -37,21 +37,21 @@ export default function StudentWorkspacePage() {
     <main className="mx-auto w-full max-w-[1200px] px-4 pb-12 pt-6 sm:px-6 sm:pb-16 sm:pt-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
             {workspaceLabel}
           </p>
-          <h1 data-testid="student-home" className="mt-1 text-3xl font-semibold text-(--ink)">Your lessons</h1>
-          <p className="mt-2 text-sm text-(--muted)">
+          <h1 data-testid="student-home" className="mt-1 text-3xl font-semibold text-foreground">Your lessons</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
             Open a lesson to take its assessment and read your revision note.
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={logout} className="rounded-none text-sm font-normal text-(--ink-2)">
+        <Button variant="outline" size="sm" onClick={logout} className="rounded-none text-sm font-normal text-muted-foreground">
           Log out
         </Button>
       </div>
 
       {lessonsQuery.isError && (
-        <div className="mt-8 border border-(--danger-tint) bg-(--danger-tint) px-5 py-4 text-sm text-(--danger-ink)">
+        <div className="mt-8 border border-destructive/10 bg-destructive/10 px-5 py-4 text-sm text-destructive">
           We couldn&rsquo;t load your lessons right now. Please refresh in a moment.
         </div>
       )}
@@ -59,14 +59,14 @@ export default function StudentWorkspacePage() {
       {/* What to do now — actionable lessons, straight to the lesson page. */}
       {needsAttention.length > 0 ? (
         <section className="mt-8">
-          <h2 className="mb-3 text-sm font-semibold text-(--ink)">Needs your attention</h2>
+          <h2 className="mb-3 text-sm font-semibold text-foreground">Needs your attention</h2>
           <LessonSyllabusList lessons={needsAttention} />
         </section>
       ) : null}
 
       {/* All lessons, by subject. */}
       <section className="mt-10">
-        <h2 className="mb-3 text-sm font-semibold text-(--ink)">All lessons</h2>
+        <h2 className="mb-3 text-sm font-semibold text-foreground">All lessons</h2>
         {subjectOptions.length > 0 ? (
           <nav className="mb-4">
             <SubjectFilterPills

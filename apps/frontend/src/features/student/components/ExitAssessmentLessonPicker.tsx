@@ -11,10 +11,10 @@ type Props = {
 export function ExitAssessmentLessonPicker({ lessons, isLoading, onSelect }: Props) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold text-(--ink)">Pick the lesson you just finished</h2>
-      {isLoading && <p className="text-(--muted)">Loading lessons…</p>}
+      <h2 className="text-lg font-semibold text-foreground">Pick the lesson you just finished</h2>
+      {isLoading && <p className="text-muted-foreground">Loading lessons…</p>}
       {!isLoading && lessons.length === 0 && (
-        <p className="text-(--muted)">No lessons available yet.</p>
+        <p className="text-muted-foreground">No lessons available yet.</p>
       )}
       <ul className="flex flex-col gap-2">
         {lessons.map((lesson) => (
@@ -22,13 +22,13 @@ export function ExitAssessmentLessonPicker({ lessons, isLoading, onSelect }: Pro
             <Button
               variant="ghost"
               onClick={() => onSelect(lesson.version_id)}
-              className="h-auto w-full flex-col items-start gap-0 rounded-2xl border-(--line) bg-(--surface) p-4 text-left text-base font-normal whitespace-normal hover:border-(--accent) hover:bg-(--surface)"
+              className="h-auto w-full flex-col items-start gap-0 rounded-2xl border-border bg-card p-4 text-left text-base font-normal whitespace-normal hover:border-primary hover:bg-card"
             >
-              <span className="font-medium text-(--ink)">
+              <span className="font-medium text-foreground">
                 {lesson.subject}
                 {lesson.week ? ` · Week ${lesson.week}` : ""}
               </span>
-              <span className="block text-sm text-(--muted)">{lesson.version_id}</span>
+              <span className="block text-sm text-muted-foreground">{lesson.version_id}</span>
             </Button>
           </li>
         ))}

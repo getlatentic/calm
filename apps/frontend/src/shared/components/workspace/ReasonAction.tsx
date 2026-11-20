@@ -36,7 +36,7 @@ export function ReasonAction({
   }
   return (
     <div className="w-full space-y-2">
-      <Label htmlFor="decision-reason" className="font-semibold text-(--ink)">
+      <Label htmlFor="decision-reason" className="font-semibold text-foreground">
         Why? Your reason is kept with it.
       </Label>
       <Textarea
@@ -45,8 +45,8 @@ export function ReasonAction({
         value={reason}
         onChange={(event) => setReason(event.target.value)}
       />
-      {note ? <p className="text-xs text-(--ink-2)">{note}</p> : null}
-      {error ? <p className="text-xs text-(--danger-ink)">{error}</p> : null}
+      {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
+      {error ? <p className="text-xs text-destructive">{error}</p> : null}
       <div className="flex gap-2">
         <Button
           size="sm"

@@ -36,7 +36,7 @@ function ReviseWithFeedback({ item }: { item: ContentItem }) {
   const [feedback, setFeedback] = useState("");
   return (
     <Collapsible className="text-sm">
-      <CollapsibleTrigger className="cursor-pointer text-left font-semibold text-(--ink)">
+      <CollapsibleTrigger className="cursor-pointer text-left font-semibold text-foreground">
         Revise with feedback
       </CollapsibleTrigger>
       <CollapsibleContent className="mt-2 space-y-2">
@@ -48,7 +48,7 @@ function ReviseWithFeedback({ item }: { item: ContentItem }) {
           placeholder="Say what to change; everything else is kept as it is."
         />
         {revise.isError ? (
-          <p className="text-xs text-(--danger-ink)">The revision failed. Please try again.</p>
+          <p className="text-xs text-destructive">The revision failed. Please try again.</p>
         ) : null}
         <Button
           size="sm"
@@ -70,7 +70,7 @@ function DecisionActions({ item, openAgent }: { item: ContentItem; openAgent: ()
   return (
     <>
       {approve.isError ? (
-        <p className="w-full text-xs text-(--danger-ink)">
+        <p className="w-full text-xs text-destructive">
           It changed since you opened it. Review the current version, then approve again.
         </p>
       ) : null}

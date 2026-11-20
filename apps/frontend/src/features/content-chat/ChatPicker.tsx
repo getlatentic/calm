@@ -20,7 +20,7 @@ export function ChatPicker({
   starting: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5 border-b border-(--line) pb-3 text-xs">
+    <div className="flex flex-wrap items-center gap-1.5 border-b border-border pb-3 text-xs">
       {chats.map((chat) => (
         <Button
           key={chat.chat_id}
@@ -30,13 +30,13 @@ export function ChatPicker({
           title={chat.created_by ? `Started by ${chat.created_by}` : undefined}
           className={`h-auto rounded-none px-2.5 py-1 text-xs font-normal ${
             chat.chat_id === selected
-              ? "border-(--accent) bg-(--accent-soft) font-semibold text-(--accent)"
-              : "border-(--line-2) bg-(--surface) text-(--ink-2) hover:border-(--accent)"
+              ? "border-primary bg-accent font-semibold text-primary"
+              : "border-input bg-card text-muted-foreground hover:border-primary"
           }`}
         >
           {chatName(chat)}
           {chat.working ? (
-            <span className="ml-1.5 animate-pulse text-(--accent)">●</span>
+            <span className="ml-1.5 animate-pulse text-primary">●</span>
           ) : null}
         </Button>
       ))}
@@ -45,7 +45,7 @@ export function ChatPicker({
         size="sm"
         onClick={onStart}
         disabled={starting}
-        className="h-auto rounded-none border-dashed border-(--line-2) bg-transparent px-2.5 py-1 text-xs font-normal text-(--ink-2) hover:border-(--accent) hover:bg-transparent"
+        className="h-auto rounded-none border-dashed border-input bg-transparent px-2.5 py-1 text-xs font-normal text-muted-foreground hover:border-primary hover:bg-transparent"
       >
         + New chat
       </Button>

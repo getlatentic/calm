@@ -108,14 +108,14 @@ export function PlanSourcePicker({
               onClick={() => choose(option)}
               className={`h-auto flex-col items-start justify-start gap-0.5 rounded-none whitespace-normal border px-3 py-2 text-left font-normal hover:bg-transparent ${
                 mode === option
-                  ? "border-(--ink) bg-(--surface)"
-                  : "border-(--line-2) text-(--ink-2) hover:border-(--ink-2)"
+                  ? "border-foreground bg-card"
+                  : "border-input text-muted-foreground hover:border-muted-foreground"
               }`}
             >
-              <span className="text-sm font-semibold text-(--ink)">
+              <span className="text-sm font-semibold text-foreground">
                 {label}
               </span>
-              <span className="text-xs text-(--ink-2)">{hint}</span>
+              <span className="text-xs text-muted-foreground">{hint}</span>
             </Button>
           ))}
         </div>
@@ -125,7 +125,7 @@ export function PlanSourcePicker({
         <fieldset className="space-y-2">
           <legend className="sr-only">Another lesson&apos;s plan</legend>
           {workspaces.isError ? (
-            <p className="text-sm text-(--danger-ink)">
+            <p className="text-sm text-destructive">
               Couldn&apos;t load the lessons that have plans.
               {allowFile ? " Use a plan file instead." : ""}
             </p>
@@ -201,12 +201,12 @@ export function PlanSourcePicker({
             >
               {fileName ? "Choose another file" : "Choose a file"}
             </Button>
-            <span className="text-sm text-(--ink-2)">
+            <span className="text-sm text-muted-foreground">
               {fileName ?? "No file chosen"}
             </span>
           </div>
           {fileError ? (
-            <p className="text-sm text-(--danger-ink)">{fileError}</p>
+            <p className="text-sm text-destructive">{fileError}</p>
           ) : null}
         </fieldset>
       )}

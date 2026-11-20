@@ -25,7 +25,7 @@ export function McpAppView({
   if (state.status === "ready") return <McpAppFrame view={state.view} revision={revision} />;
   if (state.status === "loading") {
     return (
-      <p data-mcp-view="loading" className="text-sm text-(--muted)">
+      <p data-mcp-view="loading" className="text-sm text-muted-foreground">
         Loading…
       </p>
     );
@@ -33,7 +33,7 @@ export function McpAppView({
   return (
     <div data-mcp-view={state.status === "none" ? "none" : "failed"}>
       {state.status === "error" ? (
-        <p className="mb-3 text-xs text-(--muted)">
+        <p className="mb-3 text-xs text-muted-foreground">
           The server&apos;s view could not be shown, so this is the app&apos;s own.
         </p>
       ) : null}

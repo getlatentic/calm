@@ -14,7 +14,7 @@ export default function SubjectFilterPills({
   onSelect,
 }: SubjectFilterPillsProps) {
   return (
-    <nav className="flex flex-wrap gap-6 border-b border-(--line) text-sm">
+    <nav className="flex flex-wrap gap-6 border-b border-border text-sm">
       {options.map((option) => {
         const isActive = active === option.value;
         return (
@@ -24,11 +24,11 @@ export default function SubjectFilterPills({
             onClick={() => onSelect(option.value)}
             className={`-mb-px h-auto rounded-none border-0 border-b-2 px-0 pt-0 pb-2 hover:bg-transparent ${
               isActive
-                ? "border-(--accent) text-(--ink)"
-                : "border-transparent text-(--ink-2) hover:text-(--ink)"
+                ? "border-primary text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
-            {option.label} <span className="text-(--faint)">({option.count})</span>
+            {option.label} <span className="text-muted-foreground/70">({option.count})</span>
           </Button>
         );
       })}

@@ -27,21 +27,21 @@ export function RouteErrorPage() {
   }, [error]);
 
   return (
-    <main className="mx-auto max-w-md px-4 py-20 text-sm text-(--muted)">
-      <h1 className="mb-2 text-lg font-semibold text-(--ink)">Something went wrong on this page</h1>
+    <main className="mx-auto max-w-md px-4 py-20 text-sm text-muted-foreground">
+      <h1 className="mb-2 text-lg font-semibold text-foreground">Something went wrong on this page</h1>
       <p className="mb-6">Reload to get the latest version.</p>
       <div className="mb-8 flex items-center gap-4">
         <Button onClick={() => window.location.reload()}>Reload</Button>
-        <a className="font-semibold text-(--accent-deep) underline" href={lessonPagePath(pathname)}>
+        <a className="font-semibold text-primary underline" href={lessonPagePath(pathname)}>
           Back to the lesson page
         </a>
       </div>
       <Collapsible>
-        <CollapsibleTrigger className="cursor-pointer text-xs font-semibold text-(--muted)">
+        <CollapsibleTrigger className="cursor-pointer text-xs font-semibold text-muted-foreground">
           Details
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <pre className="mt-2 overflow-x-auto whitespace-pre-wrap border border-(--line) bg-(--sunken) p-3 font-mono text-xs text-(--ink)">
+          <pre className="mt-2 overflow-x-auto whitespace-pre-wrap border border-border bg-muted p-3 font-mono text-xs text-foreground">
             {technicalMessage(error)}
           </pre>
         </CollapsibleContent>

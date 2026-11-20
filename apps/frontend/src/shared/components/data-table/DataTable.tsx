@@ -19,6 +19,9 @@ const HEIGHT = {
   bounded: "max-h-[28rem] overflow-auto",
 } as const;
 
+/** As shadcn's data table: the table inside a rounded, bordered box. */
+const BOX = "rounded-lg border bg-card";
+
 /**
  * shadcn's data table: TanStack Table columns over shadcn's Table, with a header that stays put
  * while the body scrolls within the box, and only the rows in view rendered. Loading shows
@@ -64,8 +67,8 @@ export function DataTable<Row>({
   const columnCount = table.getVisibleLeafColumns().length;
 
   return (
-    <Table aria-label={label} containerRef={scroller} containerClassName={HEIGHT[height]}>
-      <TableHeader className="sticky top-0 z-10">
+    <Table aria-label={label} containerRef={scroller} containerClassName={cn(BOX, HEIGHT[height])}>
+      <TableHeader className="sticky top-0 z-10 bg-card">
         {table.getHeaderGroups().map((group) => (
           <TableRow key={group.id}>
             {group.headers.map((header) => (
@@ -92,7 +95,7 @@ export function DataTable<Row>({
           <TableRow>
             <TableCell
               colSpan={columnCount}
-              className={cn("h-24 text-center text-sm", view.state === "error" ? "text-(--danger-ink)" : "text-(--ink-2)")}
+              className={cn("h-24 text-center text-sm", view.state === "error" ? "text-destructive" : "text-muted-foreground")}
             >
               {view.message}
             </TableCell>

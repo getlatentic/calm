@@ -35,16 +35,16 @@ export function ClassworkQuestions({
 
   return (
     <section className="space-y-3">
-      <p className="text-xs text-(--muted)">
+      <p className="text-xs text-muted-foreground">
         Enter the classwork&apos;s questions once. They stay for every student
         you record.
       </p>
       {questions.map((found, index) => (
         <fieldset
           key={found.id}
-          className="space-y-2 border border-(--line-2) bg-(--surface) p-3"
+          className="space-y-2 border border-input bg-card p-3"
         >
-          <legend className="text-sm font-semibold text-(--ink-2)">
+          <legend className="text-sm font-semibold text-muted-foreground">
             Question {index + 1}
           </legend>
           <Textarea
@@ -79,7 +79,7 @@ export function ClassworkQuestions({
             <Button
               variant="link"
               size="sm"
-              className="h-auto px-0 text-(--danger-ink) underline"
+              className="h-auto px-0 text-destructive underline"
               onClick={() =>
                 onChange(questions.filter((other) => other.id !== found.id))
               }
@@ -91,7 +91,7 @@ export function ClassworkQuestions({
       ))}
       <Button
         variant="link"
-        className="h-auto px-0 font-semibold text-(--accent-deep)"
+        className="h-auto px-0 font-semibold text-primary"
         onClick={() => onChange([...questions, newQuestion(objectives)])}
       >
         + Add a question

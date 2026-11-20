@@ -32,13 +32,13 @@ const ORIGINS: Record<Origin, string> = {
 function PlanBeside({ planVersionId }: { planVersionId: string }) {
   const plan = useReviewLessonPlan(planVersionId, true);
   return (
-    <div className="relative max-h-[70dvh] overflow-y-auto overscroll-contain border border-(--line) bg-white p-4 md:max-h-none md:min-h-0">
+    <div className="relative max-h-[70dvh] overflow-y-auto overscroll-contain border border-border bg-white p-4 md:max-h-none md:min-h-0">
       {plan.isLoading ? (
-        <p className="text-sm text-(--ink-2)">Loading lesson plan…</p>
+        <p className="text-sm text-muted-foreground">Loading lesson plan…</p>
       ) : plan.data ? (
         <LessonPlanComparePanel plan={plan.data} />
       ) : (
-        <p className="text-sm text-(--danger-ink)">
+        <p className="text-sm text-destructive">
           Couldn&apos;t load the lesson plan.
         </p>
       )}
@@ -56,7 +56,7 @@ function AgentNote({
 }) {
   if (item.read_only) {
     return (
-      <p className="text-xs text-(--faint)">
+      <p className="text-xs text-muted-foreground/70">
         This belongs to a concluded study. It can be read, and it will not
         change.
       </p>
@@ -64,7 +64,7 @@ function AgentNote({
   }
   if (item.type === "class-test" && item.review_status === "approved") {
     return (
-      <p className="text-xs text-(--faint)">
+      <p className="text-xs text-muted-foreground/70">
         Sent to students; it can no longer be revised.
       </p>
     );
@@ -83,11 +83,11 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
   const learnerName = useLearnerName(item?.student_id ?? null);
 
   if (query.isLoading) {
-    return <p className="px-8 py-6 text-sm text-(--ink-2)">Loading…</p>;
+    return <p className="px-8 py-6 text-sm text-muted-foreground">Loading…</p>;
   }
   if (query.isError || !item) {
     return (
-      <p className="px-8 py-6 text-sm text-(--ink-2)">
+      <p className="px-8 py-6 text-sm text-muted-foreground">
         This material was not found.
       </p>
     );
@@ -126,16 +126,16 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
             <Button
               variant="link"
               onClick={router.back}
-              className="h-auto p-0 font-normal text-(--accent-deep)"
+              className="h-auto p-0 font-normal text-primary"
             >
               ← Back
             </Button>
-            <h1 className="text-2xl font-semibold text-(--ink)">
+            <h1 className="text-2xl font-semibold text-foreground">
               {label}
               {item.level === "learner" ? ` · for ${learnerName ?? "one learner"}` : ""}
             </h1>
             {item.version > 1 ? (
-              <p className="text-xs text-(--ink-2)">Version {item.version}</p>
+              <p className="text-xs text-muted-foreground">Version {item.version}</p>
             ) : null}
           </div>
           <div className="flex items-center gap-2">
@@ -174,8 +174,8 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
         </div>
 
         {approved ? <Status kind="complete">Approved</Status> : null}
-        <Collapsible className="text-xs text-(--ink-2)">
-          <CollapsibleTrigger className="cursor-pointer text-left font-semibold hover:text-(--ink)">
+        <Collapsible className="text-xs text-muted-foreground">
+          <CollapsibleTrigger className="cursor-pointer text-left font-semibold hover:text-foreground">
             How it was made
           </CollapsibleTrigger>
           <CollapsibleContent render={<p />} className="mt-2">

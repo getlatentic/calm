@@ -29,18 +29,18 @@ function ResultRow({ learner }: { learner: StudyLearnerResult }) {
     ),
   ];
   return (
-    <li className="flex items-center gap-4 border-t border-(--line) px-4 py-3 first:border-t-0">
+    <li className="flex items-center gap-4 border-t border-border px-4 py-3 first:border-t-0">
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-sm font-semibold text-(--ink)">
+        <span className="text-sm font-semibold text-foreground">
           {learner.full_name}
         </span>
-        <span className="text-xs text-(--ink-2)">
+        <span className="text-xs text-muted-foreground">
           Marked {learner.correct} of {learner.out_of} · teacher&apos;s total{" "}
           {learner.teacher_total}
           {codes.length > 0 ? ` · ${codes.join(", ")}` : ""}
         </span>
       </span>
-      <span className="text-sm text-(--ink-2)">{BAND_LABEL[learner.band]}</span>
+      <span className="text-sm text-muted-foreground">{BAND_LABEL[learner.band]}</span>
     </li>
   );
 }
@@ -59,21 +59,21 @@ function ImportPanel({
   const selected = chosen || list[0]?.plan_version_id || "";
 
   return (
-    <div className="flex flex-col gap-3 border border-(--line) bg-(--surface) p-4">
+    <div className="flex flex-col gap-3 border border-border bg-card p-4">
       {lesson ? (
-        <p className="text-sm text-(--ink)">
-          <span className="text-(--ink-2)">Importing onto this lesson: </span>
+        <p className="text-sm text-foreground">
+          <span className="text-muted-foreground">Importing onto this lesson: </span>
           <span className="font-semibold">{lesson.title}</span>
-          <span className="text-(--ink-2)"> · week {lesson.week}</span>
+          <span className="text-muted-foreground"> · week {lesson.week}</span>
         </p>
       ) : null}
-      <p className="text-sm text-(--ink)">
+      <p className="text-sm text-foreground">
         Bring in the marks from the evaluation&apos;s classwork. Each learner is
         placed from how they did on this lesson&apos;s objectives. Only a lesson
         whose objectives this plan has is offered.
       </p>
       {sources.isError ? (
-        <p className="text-sm text-(--danger)">
+        <p className="text-sm text-destructive">
           Couldn&apos;t load the evaluation&apos;s lessons.
         </p>
       ) : null}
@@ -101,13 +101,13 @@ function ImportPanel({
           </Button>
         </div>
       ) : sources.isLoading ? null : (
-        <p className="text-sm text-(--ink-2)">
+        <p className="text-sm text-muted-foreground">
           No lesson of the evaluation has the objectives of this lesson&apos;s plan. Reuse the plan
           of one of them first.
         </p>
       )}
       {importResults.isError ? (
-        <p role="alert" className="text-sm text-(--danger)">
+        <p role="alert" className="text-sm text-destructive">
           {importErrorText(importResults.error.message)}
         </p>
       ) : null}
@@ -140,7 +140,7 @@ export function StudyResultsSection({
       className="flex flex-col gap-3"
       aria-label="Class results from the evaluation"
     >
-      <h2 className="text-base font-semibold text-(--ink)">
+      <h2 className="text-base font-semibold text-foreground">
         Class results from the evaluation
       </h2>
       {imported ? (
@@ -148,18 +148,18 @@ export function StudyResultsSection({
           <Collapsible
             open={marksOpen}
             onOpenChange={setMarksOpen}
-            className="border border-(--line) bg-(--surface)"
+            className="border border-border bg-card"
           >
-            <CollapsibleTrigger className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left text-sm text-(--ink)">
+            <CollapsibleTrigger className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left text-sm text-foreground">
               <span className="flex-1">
                 Imported from the evaluation · {learnerCount(results.data?.learners.length ?? 0)}
               </span>
-              <span className="text-xs text-(--ink-2) underline">
+              <span className="text-xs text-muted-foreground underline">
                 {marksOpen ? "Hide" : "Show their marks"}
               </span>
             </CollapsibleTrigger>
             <CollapsibleContent>
-              <ul className="border-t border-(--line)">
+              <ul className="border-t border-border">
                 {results.data?.learners.map((learner) => (
                   <ResultRow key={learner.student_id} learner={learner} />
                 ))}

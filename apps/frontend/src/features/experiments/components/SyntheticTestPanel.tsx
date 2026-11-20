@@ -14,7 +14,7 @@ import {
 import { useSyntheticProgress } from "../hooks/useSyntheticProgress";
 import { LessonContext, SyntheticContextStep } from "./SyntheticContextStep";
 import { SyntheticRunStatus } from "./SyntheticRunStatus";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 const LIVE = "Running live below — no need to refresh.";
 
@@ -61,7 +61,7 @@ export function SyntheticTestPanel({
     disabled = false
   ) => (
     <div className="flex items-center gap-3">
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-none bg-(--accent) text-xs font-semibold text-white">
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-none bg-primary text-xs font-semibold text-white">
         {n}
       </span>
       <Button
@@ -77,18 +77,18 @@ export function SyntheticTestPanel({
   );
 
   const phase = (label: string) => (
-    <p className="pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-(--accent-deep)">
+    <p className="pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
       {label}
     </p>
   );
 
   return (
-    <Card className="space-y-4 p-4">
+    <Card className="[--card-spacing:--spacing(4)]"><CardContent className="space-y-4">
       <div className="space-y-1">
-        <p className="text-xs font-semibold uppercase tracking-wide text-(--accent-deep)">
+        <p className="text-xs font-semibold uppercase tracking-wide text-primary">
           Pre-test (synthetic) — dry run
         </p>
-        <p className="text-[11px] text-(--muted)">
+        <p className="text-[11px] text-muted-foreground">
           A teacher-in-the-loop rehearsal of the pipeline with synthetic students + expert-teacher
           raters. Independent of the real focal learners and real raters.
         </p>
@@ -110,7 +110,7 @@ export function SyntheticTestPanel({
             ),
           launch.isPending
         )}
-        <p className="pl-9 text-[11px] text-(--muted)">
+        <p className="pl-9 text-[11px] text-muted-foreground">
           Compiles C0–C3 from the approved lesson plan and stages C4 (a copy of C3) for review.
         </p>
 
@@ -138,7 +138,7 @@ export function SyntheticTestPanel({
           !basePackApproved
         )}
         {!basePackApproved ? (
-          <p className="pl-9 text-[11px] text-(--warning-ink)">
+          <p className="pl-9 text-[11px] text-warning">
             Approve the class-level base pack first to unlock the synthetic class.
           </p>
         ) : null}
@@ -166,7 +166,7 @@ export function SyntheticTestPanel({
         )}
       </div>
 
-      <div className="space-y-2 border-t border-(--line) pt-3">
+      <div className="space-y-2 border-t border-border pt-3">
         <Button
           size="sm"
           onClick={() =>
@@ -180,17 +180,17 @@ export function SyntheticTestPanel({
         >
           Run full synthetic loop (teacher → export → rate)
         </Button>
-        <p className="text-[11px] text-(--muted)">
+        <p className="text-[11px] text-muted-foreground">
           One click runs the teacher review + rating and auto-exports packets (C0–C3 ship
           immediately; C4 ships once the teacher approves it). Generate the packs (step 2) first.
         </p>
       </div>
 
       {status ? (
-        <p className="rounded-xl border border-(--line) bg-(--panel)/50 px-3 py-2 text-xs text-(--muted)">
+        <p className="rounded-xl border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
           {status}
         </p>
       ) : null}
-    </Card>
+    </CardContent></Card>
   );
 }

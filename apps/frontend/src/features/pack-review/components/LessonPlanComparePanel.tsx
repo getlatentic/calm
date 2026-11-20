@@ -17,23 +17,23 @@ export function LessonPlanComparePanel({ plan }: { plan: ReviewLessonPlan }) {
   return (
     <div className="space-y-5">
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--muted)">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
           Lesson plan
         </p>
-        <h2 className="text-2xl font-semibold text-(--ink)">
+        <h2 className="text-2xl font-semibold text-foreground">
           {plan.subtopic || plan.topic || "Lesson plan"}
         </h2>
-        <p className="text-sm text-(--muted)">
+        <p className="text-sm text-muted-foreground">
           What you planned to teach — the note is built from this.
         </p>
       </div>
 
       {plan.lesson_plan_objectives.length > 0 ? (
-        <div className="rounded-2xl border border-(--line) bg-white p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
+        <div className="rounded-2xl border border-border bg-white p-5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
             Lesson objectives
           </p>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-(--ink)">
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-foreground">
             {plan.lesson_plan_objectives.map((objective, index) => (
               <li key={objective.lesson_objective_id ?? index}>
                 {objective.objective_text}
@@ -46,13 +46,13 @@ export function LessonPlanComparePanel({ plan }: { plan: ReviewLessonPlan }) {
       {plan.steps.map((step, index) => (
         <article
           key={index}
-          className="rounded-2xl border border-(--line) bg-white p-5"
+          className="rounded-2xl border border-border bg-white p-5"
         >
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
             {ROLE_LABEL[step.step_role ?? step.step_kind ?? ""] ??
               `Step ${index + 1}`}
           </p>
-          <h3 className="text-lg font-semibold text-(--ink)">
+          <h3 className="text-lg font-semibold text-foreground">
             {step.title ?? "Untitled step"}
           </h3>
           {step.blocks.length > 0 ? (

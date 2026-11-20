@@ -34,13 +34,13 @@ function Notes({
 }) {
   if (notes.length === 0)
     return (
-      <p className="text-sm text-(--ink-2)">
+      <p className="text-sm text-muted-foreground">
         That lesson has no lesson note yet.
       </p>
     );
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="text-sm font-semibold text-(--ink)">
+      <legend className="text-sm font-semibold text-foreground">
         Its lesson note
       </legend>
       <RadioGroup
@@ -51,13 +51,13 @@ function Notes({
         {notes.map((note) => (
           <label
             key={note.id}
-            className="flex items-center gap-3 border border-(--line) bg-(--surface) px-3 py-2 text-sm"
+            className="flex items-center gap-3 border border-border bg-card px-3 py-2 text-sm"
           >
             <RadioGroupItem value={note.id} />
-            <span className="flex-1 text-(--ink)">
+            <span className="flex-1 text-foreground">
               Lesson note · version {note.version} · {day(note.created_at)}
             </span>
-            <span className="text-xs text-(--ink-2)">
+            <span className="text-xs text-muted-foreground">
               {note.review_status === "approved" ? "Approved" : "Not approved"}
             </span>
           </label>
@@ -84,14 +84,14 @@ function EvaluationNotes({
   if (sources.isLoading) return null;
   if (withNotes.length === 0)
     return (
-      <p className="text-sm text-(--ink-2)">
+      <p className="text-sm text-muted-foreground">
         None of the evaluation&apos;s lessons has a lesson note that fits this
         plan&apos;s steps.
       </p>
     );
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="text-sm font-semibold text-(--ink)">
+      <legend className="text-sm font-semibold text-foreground">
         The evaluation&apos;s lesson
       </legend>
       <RadioGroup
@@ -102,11 +102,11 @@ function EvaluationNotes({
         {withNotes.map((source) => (
           <label
             key={source.plan_version_id}
-            className="flex items-center gap-3 border border-(--line) bg-(--surface) px-3 py-2 text-sm"
+            className="flex items-center gap-3 border border-border bg-card px-3 py-2 text-sm"
           >
             <RadioGroupItem value={source.lesson_note_id as string} />
-            <span className="flex-1 text-(--ink)">{source.lesson_title}</span>
-            <span className="text-xs text-(--ink-2)">
+            <span className="flex-1 text-foreground">{source.lesson_title}</span>
+            <span className="text-xs text-muted-foreground">
               Its note has every step of this plan
             </span>
           </label>
@@ -165,22 +165,22 @@ export function ReuseLessonNotePage({
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 py-6">
       <Link
         href={`/app/lessons/${lessonPeriodId}`}
-        className="text-sm text-(--ink-2) hover:text-(--ink)"
+        className="text-sm text-muted-foreground hover:text-foreground"
       >
         ‹ Back to the lesson
       </Link>
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-(--ink)">
+        <h1 className="text-2xl font-semibold text-foreground">
           Use an existing lesson note
         </h1>
-        <p className="text-sm text-(--ink-2)">
+        <p className="text-sm text-muted-foreground">
           Choose the lesson whose note you want. It is copied onto this
           lesson&apos;s plan, so the two plans need the same steps. You read it
           through and approve it as you would any note.
         </p>
       </header>
       {home.planVersionId === null && !home.isLoading ? (
-        <p className="text-sm text-(--ink-2)">
+        <p className="text-sm text-muted-foreground">
           Approve this lesson&apos;s plan first. A note is made from an approved
           plan.
         </p>
@@ -204,16 +204,16 @@ export function ReuseLessonNotePage({
               <ToggleGroupItem
                 key={option.where}
                 value={option.where}
-                className={`h-auto flex-col items-start gap-0.5 rounded-none border px-3 py-2 text-left font-normal whitespace-normal aria-pressed:bg-(--surface) ${
+                className={`h-auto flex-col items-start gap-0.5 rounded-none border px-3 py-2 text-left font-normal whitespace-normal aria-pressed:bg-card ${
                   where === option.where
-                    ? "border-(--ink) bg-(--surface)"
-                    : "border-(--line-2) text-(--ink-2) hover:border-(--ink-2)"
+                    ? "border-foreground bg-card"
+                    : "border-input text-muted-foreground hover:border-muted-foreground"
                 }`}
               >
-                <span className="text-sm font-semibold text-(--ink)">
+                <span className="text-sm font-semibold text-foreground">
                   {option.label}
                 </span>
-                <span className="text-xs text-(--ink-2)">{option.hint}</span>
+                <span className="text-xs text-muted-foreground">{option.hint}</span>
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
@@ -243,7 +243,7 @@ export function ReuseLessonNotePage({
             />
           )}
           {copy.isError ? (
-            <p role="alert" className="text-sm text-(--danger-ink)">
+            <p role="alert" className="text-sm text-destructive">
               {errorMessage(copy.error)}
             </p>
           ) : null}

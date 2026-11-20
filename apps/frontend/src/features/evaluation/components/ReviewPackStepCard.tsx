@@ -23,16 +23,16 @@ export function ReviewPackStepCard({
 
   return (
     <article
-      className={`rounded-none border border-[color:var(--line)] p-5 ${toneClassName[tone]}`}
+      className={`rounded-none border border-border p-5 ${toneClassName[tone]}`}
       id={anchorId}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <h4 className="text-lg font-semibold text-[color:var(--ink)]">
+          <h4 className="text-lg font-semibold text-foreground">
             {step.title ?? "Untitled section"}
           </h4>
           {step.estimated_minutes ? (
-            <p className="text-sm text-[color:var(--muted)]">
+            <p className="text-sm text-muted-foreground">
               Estimated reading time: {step.estimated_minutes} min
             </p>
           ) : null}
@@ -48,7 +48,7 @@ export function ReviewPackStepCard({
           ))}
         </div>
       ) : (
-        <p className="mt-4 text-sm text-[color:var(--muted)]">
+        <p className="mt-4 text-sm text-muted-foreground">
           No learner-facing blocks were recorded for this section.
         </p>
       )}

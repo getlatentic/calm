@@ -28,10 +28,10 @@ export function MajorIssueFlagField({
   return (
     <fieldset className="space-y-3">
       <div className="space-y-1">
-        <legend className="text-sm font-medium text-[color:var(--ink)]">
+        <legend className="text-sm font-medium text-foreground">
           Flag any problems (optional)
         </legend>
-        <p className="text-sm leading-6 text-[color:var(--muted)]">
+        <p className="text-sm leading-6 text-muted-foreground">
           Tick all that apply. These are separate from the scores above — leave blank if none
           apply.
         </p>
@@ -40,7 +40,7 @@ export function MajorIssueFlagField({
         {flags.map((flag) => (
           <label
             key={flag.key}
-            className="flex items-start gap-2 text-sm text-[color:var(--ink)]"
+            className="flex items-start gap-2 text-sm text-foreground"
           >
             <Checkbox
               checked={selected.includes(flag.key)}
@@ -50,7 +50,7 @@ export function MajorIssueFlagField({
             <span>
               <span className="font-medium">{flag.label}</span>
               {flag.description ? (
-                <span className="block text-xs leading-5 text-[color:var(--muted)]">
+                <span className="block text-xs leading-5 text-muted-foreground">
                   {flag.description}
                 </span>
               ) : null}

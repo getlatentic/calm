@@ -35,7 +35,7 @@ export function LearnersPanel({
     <RightPanel
       needs={needs}
       agent={
-        <p className="text-xs text-(--faint)">
+        <p className="text-xs text-muted-foreground/70">
           Each material has its own chat with the agent. Open a lesson to find
           them.
         </p>

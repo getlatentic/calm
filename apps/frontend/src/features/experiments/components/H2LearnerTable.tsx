@@ -30,7 +30,7 @@ export function H2LearnerTable({
   experimentBaseHref: string;
 }) {
   if (focalCases.length === 0) {
-    return <p className="text-sm text-(--muted)">No focal learners were chosen for this run.</p>;
+    return <p className="text-sm text-muted-foreground">No focal learners were chosen for this run.</p>;
   }
   const runFor = (learnerId: string, code: string) =>
     runs.find((run) => run.learner_id === learnerId && run.condition_code === code);
@@ -60,10 +60,10 @@ export function H2LearnerTable({
                 const bands = objectiveBands(focalCase);
                 return (
                   <TableRow key={focalCase.focal_case_id}>
-                    <TableCell className="align-top font-medium whitespace-normal text-(--ink)">
+                    <TableCell className="align-top font-medium whitespace-normal text-foreground">
                       {focalCase.learner_name ?? focalCase.learner_id}
                       {focalCase.learner_name ? (
-                        <span className="ml-2 font-mono text-xs font-normal text-(--muted)">
+                        <span className="ml-2 font-mono text-xs font-normal text-muted-foreground">
                           {focalCase.learner_id}
                         </span>
                       ) : null}
@@ -71,7 +71,7 @@ export function H2LearnerTable({
                     <TableCell className="capitalize">
                       {focalCase.focal_type}
                       {bands ? (
-                        <span className="ml-2 text-xs normal-case text-(--muted)">{bands}</span>
+                        <span className="ml-2 text-xs normal-case text-muted-foreground">{bands}</span>
                       ) : null}
                     </TableCell>
                     <TableCell className="text-right">
@@ -83,7 +83,7 @@ export function H2LearnerTable({
                           Compare P0 and P1 →
                         </Link>
                       ) : (
-                        <span className="text-(--ink-2)">{missing.join(" · ")}</span>
+                        <span className="text-muted-foreground">{missing.join(" · ")}</span>
                       )}
                     </TableCell>
                   </TableRow>

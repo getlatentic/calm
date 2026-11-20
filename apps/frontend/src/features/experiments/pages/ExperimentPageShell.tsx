@@ -1,7 +1,7 @@
 import { Link } from "@/shared/router";
 import type { ReactNode } from "react";
 
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 import { buttonVariants } from "@/shared/components/ui/button";
 
 type ExperimentPageShellProps = {
@@ -11,24 +11,24 @@ type ExperimentPageShellProps = {
 /** Provides the shared researcher workspace shell for experiment routes. */
 export function ExperimentPageShell({ children }: ExperimentPageShellProps) {
   return (
-    <div className="min-h-screen bg-(--bg)">
+    <div className="min-h-screen bg-background">
       <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-6 px-6 py-6">
-        <Card className="flex flex-wrap items-center justify-between gap-4">
+        <Card><CardContent className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-semibold text-[color:var(--ink)]">
+            <h1 className="text-xl font-semibold text-foreground">
               Lesson-scoped experiments
             </h1>
           </div>
           <nav className="flex flex-wrap items-center gap-2 text-sm font-semibold">
             <Link
               href="/experiments/setup"
-              className="rounded-none border border-[color:var(--line)] px-4 py-2 text-[color:var(--ink)] hover:border-[color:var(--accent)]"
+              className="rounded-none border border-border px-4 py-2 text-foreground hover:border-primary"
             >
               School setup
             </Link>
             <Link
               href="/experiments"
-              className="rounded-none border border-[color:var(--line)] px-4 py-2 text-[color:var(--ink)] hover:border-[color:var(--accent)]"
+              className="rounded-none border border-border px-4 py-2 text-foreground hover:border-primary"
             >
               List
             </Link>
@@ -39,7 +39,7 @@ export function ExperimentPageShell({ children }: ExperimentPageShellProps) {
               New experiment
             </Link>
           </nav>
-        </Card>
+        </CardContent></Card>
         {children}
       </div>
     </div>

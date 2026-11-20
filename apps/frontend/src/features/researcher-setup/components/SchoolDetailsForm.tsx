@@ -69,7 +69,7 @@ export function SchoolDetailsForm({
           placeholder="e.g. Greenfield Secondary School"
           {...form.register("name")}
         />
-        {errors.name && <p className="text-xs text-(--danger-ink)">{errors.name.message}</p>}
+        {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
       </div>
 
       <div className="space-y-1.5">
@@ -92,7 +92,7 @@ export function SchoolDetailsForm({
           </Button>
         </div>
         {errors.school_code && (
-          <p className="text-xs text-(--danger-ink)">{errors.school_code.message}</p>
+          <p className="text-xs text-destructive">{errors.school_code.message}</p>
         )}
       </div>
 

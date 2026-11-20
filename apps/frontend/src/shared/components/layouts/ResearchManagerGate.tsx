@@ -42,7 +42,7 @@ export function ResearchManagerGate({ children }: { children: ReactNode }) {
   const isAuthenticated = Boolean(data && data.role !== "anonymous");
 
   if (isLoading) {
-    return <p className="py-10 text-sm text-(--muted)">Checking research access…</p>;
+    return <p className="py-10 text-sm text-muted-foreground">Checking research access…</p>;
   }
   if (isAuthenticated) {
     return <>{children}</>;
@@ -62,7 +62,7 @@ export function ResearchManagerGate({ children }: { children: ReactNode }) {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
-          <p className="text-(--muted)">
+          <p className="text-muted-foreground">
             {isNetworkError
               ? "The system is temporarily unavailable. Try again in a moment."
               : "We couldn't check your sign-in just now. Try again, or sign in again."}
@@ -74,17 +74,17 @@ export function ResearchManagerGate({ children }: { children: ReactNode }) {
                 void refetch();
               }}
               disabled={isFetching}
-              className="h-auto p-0 font-semibold text-(--accent-deep) underline hover:no-underline"
+              className="h-auto p-0 font-semibold text-primary underline hover:no-underline"
             >
               {isFetching ? "Trying…" : "Try again"}
             </Button>
-            <Link href="/sign-in" className="text-(--ink-2) underline">
+            <Link href="/sign-in" className="text-muted-foreground underline">
               Sign in
             </Link>
           </div>
-          <Collapsible className="text-[11px] text-(--muted)">
+          <Collapsible className="text-[11px] text-muted-foreground">
             <CollapsibleTrigger className="cursor-pointer text-left">Technical details</CollapsibleTrigger>
-            <CollapsibleContent render={<p />} className="mt-1 break-words font-mono text-(--ink-2)">
+            <CollapsibleContent render={<p />} className="mt-1 break-words font-mono text-muted-foreground">
               {describe.message}
             </CollapsibleContent>
           </Collapsible>

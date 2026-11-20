@@ -17,7 +17,7 @@ export function RoleCell({ user, currentUserId }: { user: UserSummary; currentUs
   const editable = isStaffRole(user.role) && user.id !== currentUserId;
 
   if (!editable) {
-    return <span className="text-sm text-(--ink)">{ROLE_LABELS[user.role] ?? user.role}</span>;
+    return <span className="text-sm text-foreground">{ROLE_LABELS[user.role] ?? user.role}</span>;
   }
   return (
     <div className="flex flex-col items-start gap-1">
@@ -31,7 +31,7 @@ export function RoleCell({ user, currentUserId }: { user: UserSummary; currentUs
         value={user.role}
       />
       {change.isError ? (
-        <p role="alert" className="text-xs text-(--danger-ink)">
+        <p role="alert" className="text-xs text-destructive">
           The role did not change. Try again.
         </p>
       ) : null}

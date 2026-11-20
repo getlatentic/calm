@@ -16,7 +16,7 @@ import { FILTERS, evidenceCounts, filterEvidence, type EvidenceFilter } from "..
 
 function Chevron() {
   return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" className="text-(--ink-2)">
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" className="text-muted-foreground">
       <path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
     </svg>
   );
@@ -43,7 +43,7 @@ export function LessonEvidencePage({ lessonPeriodId }: { lessonPeriodId: string 
   const panel = (
     <RightPanel
       needs={needs}
-      agent={<p className="text-xs text-(--faint)">Each material has its own chat with the agent. Open a material to talk to it.</p>}
+      agent={<p className="text-xs text-muted-foreground/70">Each material has its own chat with the agent. Open a material to talk to it.</p>}
     />
   );
 
@@ -51,8 +51,8 @@ export function LessonEvidencePage({ lessonPeriodId }: { lessonPeriodId: string 
     <WorkspacePage panel={panel}>
       <div className="flex flex-col gap-5">
         <header className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold text-(--ink)">Class test evidence</h1>
-          <p className="text-xs text-(--ink-2)">{home.lesson?.title ?? ""}</p>
+          <h1 className="text-2xl font-semibold text-foreground">Class test evidence</h1>
+          <p className="text-xs text-muted-foreground">{home.lesson?.title ?? ""}</p>
         </header>
 
         <StudyResultsSection
@@ -76,33 +76,33 @@ export function LessonEvidencePage({ lessonPeriodId }: { lessonPeriodId: string 
               onClick={() => setFilter(key)}
               className={cn(
                 "h-auto gap-1 rounded-none px-3 py-1.5 font-normal",
-                filter === key ? "border-(--ink) text-(--ink)" : "border-(--line-2) bg-transparent text-(--ink-2)",
+                filter === key ? "border-foreground text-foreground" : "border-input bg-transparent text-muted-foreground",
               )}
             >
-              {label} <span className="text-(--faint)">{counts[key]}</span>
+              {label} <span className="text-muted-foreground/70">{counts[key]}</span>
             </Button>
           ))}
         </div>
 
-        {evidence.isError ? <p className="text-sm text-(--danger)">Couldn&apos;t load the evidence.</p> : null}
-        {evidence.isLoading ? <p className="text-sm text-(--ink-2)">Loading…</p> : null}
+        {evidence.isError ? <p className="text-sm text-destructive">Couldn&apos;t load the evidence.</p> : null}
+        {evidence.isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
         {shown.length > 0 ? (
-          <ul className="border border-(--line) bg-(--surface)">
+          <ul className="border border-border bg-card">
             {shown.map((learner) => (
               <li key={learner.student_id}>
                 <Link
                   href={`/app/lessons/${lessonPeriodId}/evidence/${learner.student_id}`}
-                  className="flex items-center gap-4 border-t border-(--line) px-4 py-3 first:border-t-0 hover:bg-(--sunken)"
+                  className="flex items-center gap-4 border-t border-border px-4 py-3 first:border-t-0 hover:bg-muted"
                 >
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="text-sm font-semibold text-(--ink)">{learner.full_name}</span>
+                    <span className="text-sm font-semibold text-foreground">{learner.full_name}</span>
                     {learner.last_test ? (
-                      <span className="text-xs text-(--ink-2)">
+                      <span className="text-xs text-muted-foreground">
                         Scored {scoreText(learner.last_test.correct, learner.last_test.out_of)}
                       </span>
                     ) : null}
                   </span>
-                  <span className="text-sm text-(--ink-2)">
+                  <span className="text-sm text-muted-foreground">
                     {learner.last_test ? BAND_LABEL[learner.last_test.band] : "Not answered"}
                   </span>
                   <Chevron />
@@ -111,7 +111,7 @@ export function LessonEvidencePage({ lessonPeriodId }: { lessonPeriodId: string 
             ))}
           </ul>
         ) : evidence.isLoading ? null : (
-          <p className="text-sm text-(--ink-2)">Nobody to show for this filter.</p>
+          <p className="text-sm text-muted-foreground">Nobody to show for this filter.</p>
         )}
       </div>
     </WorkspacePage>

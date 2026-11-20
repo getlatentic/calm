@@ -7,7 +7,7 @@ import { ExperimentRatingsSummary } from "../lib/experiments";
  */
 export function StoryRatings({ ratings }: { ratings: ExperimentRatingsSummary | undefined }) {
   if (!ratings) {
-    return <p className="text-sm italic text-(--muted)">No ratings yet.</p>;
+    return <p className="text-sm italic text-muted-foreground">No ratings yet.</p>;
   }
   const hasExpert = ratings.total_ratings > 0;
   return (
@@ -16,19 +16,19 @@ export function StoryRatings({ ratings }: { ratings: ExperimentRatingsSummary | 
         <div className="flex flex-wrap gap-4 text-sm">
           <span>
             Expert mean:{" "}
-            <span className="font-semibold text-(--ink)">{ratings.mean_overall ?? "—"}</span>
+            <span className="font-semibold text-foreground">{ratings.mean_overall ?? "—"}</span>
           </span>
           {Object.entries(ratings.by_hypothesis).map(([hyp, summary]) => (
-            <span key={hyp} className="text-(--muted)">
+            <span key={hyp} className="text-muted-foreground">
               {hyp}: {summary.mean_overall ?? "—"} ({summary.rating_count})
             </span>
           ))}
         </div>
       ) : (
-        <p className="text-sm text-(--muted)">Not yet evaluated by expert raters.</p>
+        <p className="text-sm text-muted-foreground">Not yet evaluated by expert raters.</p>
       )}
       {ratings.synthetic ? (
-        <p className="text-xs italic text-(--muted)">
+        <p className="text-xs italic text-muted-foreground">
           ⟳ synthetic proxy: {ratings.synthetic.mean_overall ?? "—"} (N=
           {ratings.synthetic.rating_count}) — a dry run, excluded from reported results.
         </p>

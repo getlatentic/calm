@@ -99,7 +99,7 @@ function ExperimentManualPlanRoute() {
   const experiment = useExperimentSummary(experimentId);
   const lessonId = experiment.data?.lesson_period_id ?? "";
   if (!lessonId) {
-    return <div className="p-6 text-sm text-(--muted)">Loading lesson…</div>;
+    return <div className="p-6 text-sm text-muted-foreground">Loading lesson…</div>;
   }
   return (
     <ManualPlanEntryPage
@@ -119,7 +119,7 @@ function ExperimentManualClassworkRoute() {
   const experiment = useExperimentSummary(experimentId);
   const planVersionId = experiment.data?.plan_version_id ?? "";
   if (!planVersionId) {
-    return <div className="p-6 text-sm text-(--muted)">Loading lesson…</div>;
+    return <div className="p-6 text-sm text-muted-foreground">Loading lesson…</div>;
   }
   return (
     <ManualClassworkEntryPage
@@ -134,7 +134,7 @@ function ExperimentOnBehalfResponsesRoute() {
   const experiment = useExperimentSummary(experimentId);
   const planVersionId = experiment.data?.plan_version_id ?? "";
   if (!planVersionId) {
-    return <div className="p-6 text-sm text-(--muted)">Loading lesson…</div>;
+    return <div className="p-6 text-sm text-muted-foreground">Loading lesson…</div>;
   }
   return (
     <OnBehalfEntryPage

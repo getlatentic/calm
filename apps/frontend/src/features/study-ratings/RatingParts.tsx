@@ -20,7 +20,7 @@ function CriterionName({ criterion }: { criterion: InstrumentCriterion }) {
 }
 
 function Comment({ text }: { text: string | null }) {
-  return text ? <p className="mt-0.5 text-xs text-(--ink-2)">{text}</p> : null;
+  return text ? <p className="mt-0.5 text-xs text-muted-foreground">{text}</p> : null;
 }
 
 /** One objective's scores: a row per criterion, a column per rater, comments under each score. */
@@ -33,7 +33,7 @@ export function ObjectiveScores({
   criteria: InstrumentCriterion[];
   names: Map<string, string>;
 }) {
-  if (scores.length === 0) return <p className="text-sm text-(--muted)">No scores.</p>;
+  if (scores.length === 0) return <p className="text-sm text-muted-foreground">No scores.</p>;
   const raters = ratersOf(scores);
   return (
     <div className="overflow-x-auto">
@@ -51,14 +51,14 @@ export function ObjectiveScores({
         <TableBody>
           {criteria.map((criterion) => (
             <TableRow key={criterion.id}>
-              <TableHead scope="row" className="align-top font-medium whitespace-normal text-(--ink)">
+              <TableHead scope="row" className="align-top font-medium whitespace-normal text-foreground">
                 <CriterionName criterion={criterion} />
               </TableHead>
               {raters.map((rater) => {
                 const score = cellOf(scores, rater, criterion.id);
                 return (
                   <TableCell key={rater} >
-                    <span className="font-medium text-(--ink)">
+                    <span className="font-medium text-foreground">
                       {score ? `${score.score} / 5` : "—"}
                     </span>
                     <Comment text={score?.comment ?? null} />
@@ -83,7 +83,7 @@ export function ObjectiveJudgements({
   criteria: InstrumentCriterion[];
   names: Map<string, string>;
 }) {
-  if (judgements.length === 0) return <p className="text-sm text-(--muted)">No comparison.</p>;
+  if (judgements.length === 0) return <p className="text-sm text-muted-foreground">No comparison.</p>;
   const raters = ratersOf(judgements);
   return (
     <div className="overflow-x-auto">
@@ -101,7 +101,7 @@ export function ObjectiveJudgements({
         <TableBody>
           {criteria.map((criterion) => (
             <TableRow key={criterion.id}>
-              <TableHead scope="row" className="align-top font-medium whitespace-normal text-(--ink)">
+              <TableHead scope="row" className="align-top font-medium whitespace-normal text-foreground">
                 <CriterionName criterion={criterion} />
               </TableHead>
               {raters.map((rater) => {
@@ -109,7 +109,7 @@ export function ObjectiveJudgements({
                 return (
                   <TableCell key={rater} >
                     <span
-                      className="font-medium text-(--ink)"
+                      className="font-medium text-foreground"
                       title={
                         judgement ? `${judgement.choice} (P1 was ${judgement.shown_as})` : undefined
                       }
@@ -136,23 +136,23 @@ const SHORT: Record<RatingDocument["state"], string | null> = {
 
 /** Who rated the note: each rater's set, when they finished it, and any closing comment. */
 export function RaterSets({ documents }: { documents: RatingDocument[] }) {
-  if (documents.length === 0) return <p className="text-sm text-(--muted)">Not rated.</p>;
+  if (documents.length === 0) return <p className="text-sm text-muted-foreground">Not rated.</p>;
   return (
     <ul className="space-y-1 text-sm">
       {documents.map((document) => (
         <li key={document.packet}>
-          <span className="font-medium text-(--ink)">{document.rater_name}</span>
-          <span className="text-(--muted)">
+          <span className="font-medium text-foreground">{document.rater_name}</span>
+          <span className="text-muted-foreground">
             {document.shown_as
               ? ` · ${document.shown_as === "A" ? "A: P1 · B: P0" : "A: P0 · B: P1"}`
               : ""}
             {document.date_completed ? ` · ${document.date_completed}` : ""}
           </span>
           {SHORT[document.state] ? (
-            <span className="text-(--warning-ink)"> · {SHORT[document.state]}</span>
+            <span className="text-warning"> · {SHORT[document.state]}</span>
           ) : null}
           {document.closing_comment ? (
-            <p className="mt-0.5 text-(--ink-2)">“{document.closing_comment}”</p>
+            <p className="mt-0.5 text-muted-foreground">“{document.closing_comment}”</p>
           ) : null}
         </li>
       ))}
@@ -171,12 +171,12 @@ export function InstrumentDetails({
   comparative: boolean;
 }) {
   return (
-    <Collapsible className="text-sm text-(--ink-2)">
-      <CollapsibleTrigger className="cursor-pointer text-left text-(--muted) hover:text-(--ink)">
+    <Collapsible className="text-sm text-muted-foreground">
+      <CollapsibleTrigger className="cursor-pointer text-left text-muted-foreground hover:text-foreground">
         The criteria as the raters read them
       </CollapsibleTrigger>
       <CollapsibleContent className="mt-2 space-y-3">
-        <p className="text-xs text-(--muted)">
+        <p className="text-xs text-muted-foreground">
           {comparative
             ? `Each criterion was marked once on: ${instrument.comparison.join(" · ")}.`
             : `Each criterion was scored 1 to 5: ${instrument.scale
@@ -185,7 +185,7 @@ export function InstrumentDetails({
         </p>
         {criteria.map((criterion, index) => (
           <div key={criterion.id} className="space-y-1">
-            <p className="font-medium text-(--ink)">
+            <p className="font-medium text-foreground">
               {index + 1}. {criterion.name}
             </p>
             <p>{criterion.question}</p>
@@ -201,7 +201,7 @@ export function InstrumentDetails({
               </ol>
             )}
             {criterion.notes.map((note) => (
-              <p key={note} className="text-xs text-(--muted)">
+              <p key={note} className="text-xs text-muted-foreground">
                 {note}
               </p>
             ))}

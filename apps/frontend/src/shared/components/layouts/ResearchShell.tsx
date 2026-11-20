@@ -103,7 +103,7 @@ export function ResearchShell({ children }: ResearchShellProps) {
   const isImmersivePacket = /^\/research\/rater\/(?:h1|h2)\/.+/.test(pathname);
   if (isImmersivePacket) {
     return (
-      <div className="min-h-screen bg-(--bg)">
+      <div className="min-h-screen bg-background">
         <ResearchManagerGate>
           <ResearchRoleGuard>{children}</ResearchRoleGuard>
         </ResearchManagerGate>
@@ -136,12 +136,12 @@ export function ResearchShell({ children }: ResearchShellProps) {
   }
 
   return (
-    <div className="flex h-screen flex-col bg-(--bg)">
+    <div className="flex h-screen flex-col bg-background">
       <div className="mx-auto w-full max-w-[1200px] shrink-0 px-4 pt-4 sm:px-6">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-(--line) pb-3">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
           <Link
             href="/research"
-            className="font-(family-name:--font-display) text-base font-semibold tracking-[-0.01em] text-(--ink) no-underline hover:opacity-80"
+            className="font-(family-name:--font-display) text-base font-semibold tracking-[-0.01em] text-foreground no-underline hover:opacity-80"
           >
             <Wordmark size="sm" />
           </Link>
@@ -156,8 +156,8 @@ export function ResearchShell({ children }: ResearchShellProps) {
                         href={item.href}
                         className={`border-b-2 pb-1 transition-colors ${
                           active
-                            ? "border-(--accent) font-medium text-(--ink)"
-                            : "border-transparent text-(--ink-2) hover:text-(--ink)"
+                            ? "border-primary font-medium text-foreground"
+                            : "border-transparent text-muted-foreground hover:text-foreground"
                         }`}
                       >
                         {item.label}

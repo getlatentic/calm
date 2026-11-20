@@ -8,8 +8,8 @@ function FieldList({ label, items }: { label: string; items?: string[] }) {
   if (!items || items.length === 0) return null;
   return (
     <div>
-      <p className="text-sm text-(--muted)">{label}</p>
-      <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-(--ink)">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-foreground">
         {items.map((item, index) => (
           <li key={index}>{item}</li>
         ))}
@@ -26,7 +26,7 @@ function FieldList({ label, items }: { label: string; items?: string[] }) {
  */
 export function StoryLessonPlan({ plan }: { plan: ExperimentStoryLessonPlan | null | undefined }) {
   if (!plan) {
-    return <p className="text-sm italic text-(--muted)">Lesson plan not available.</p>;
+    return <p className="text-sm italic text-muted-foreground">Lesson plan not available.</p>;
   }
   const objectives = plan.lesson_plan_objectives ?? [];
   const steps = plan.steps ?? [];
@@ -35,8 +35,8 @@ export function StoryLessonPlan({ plan }: { plan: ExperimentStoryLessonPlan | nu
     <div className="space-y-5">
       {objectives.length > 0 ? (
         <div>
-          <p className="text-sm text-(--muted)">Lesson objectives</p>
-          <ol className="mt-1 list-decimal space-y-0.5 pl-5 text-sm text-(--ink)">
+          <p className="text-sm text-muted-foreground">Lesson objectives</p>
+          <ol className="mt-1 list-decimal space-y-0.5 pl-5 text-sm text-foreground">
             {objectives.map((objective) => (
               <li key={objective.lesson_objective_id ?? objective.objective_text}>
                 {objective.objective_text}
@@ -53,7 +53,7 @@ export function StoryLessonPlan({ plan }: { plan: ExperimentStoryLessonPlan | nu
 
       {plan.references?.length ? (
         <div>
-          <p className="text-sm text-(--muted)">References</p>
+          <p className="text-sm text-muted-foreground">References</p>
           <div className="mt-1">
             <SourceReferences references={plan.references} />
           </div>
@@ -62,13 +62,13 @@ export function StoryLessonPlan({ plan }: { plan: ExperimentStoryLessonPlan | nu
 
       {steps.length > 0 ? (
         <div className="space-y-4">
-          <p className="text-sm text-(--muted)">Teaching steps</p>
+          <p className="text-sm text-muted-foreground">Teaching steps</p>
           {steps.map((step) => (
-            <div key={step.step_id} className="border-t border-(--line) pt-3">
-              <p className="mb-2 font-medium text-(--ink)">
+            <div key={step.step_id} className="border-t border-border pt-3">
+              <p className="mb-2 font-medium text-foreground">
                 {step.title}
                 {step.step_kind ? (
-                  <span className="ml-2 text-sm font-normal text-(--muted)">{step.step_kind}</span>
+                  <span className="ml-2 text-sm font-normal text-muted-foreground">{step.step_kind}</span>
                 ) : null}
               </p>
               {(step.blocks ?? []).length > 0 ? (

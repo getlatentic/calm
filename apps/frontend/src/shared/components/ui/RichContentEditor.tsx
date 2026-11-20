@@ -39,7 +39,7 @@ export function RichContentEditor({
     editorProps: {
       attributes: {
         class:
-          "prose prose-sm max-w-none focus:outline-none text-(--ink) px-3 py-2",
+          "prose prose-sm max-w-none focus:outline-none text-foreground px-3 py-2",
         style: `min-height:${minHeight}px`,
         ...(placeholder ? { "data-placeholder": placeholder } : {}),
       },
@@ -51,11 +51,11 @@ export function RichContentEditor({
   });
 
   if (!editor) {
-    return <div className="border border-(--line-2) px-3 py-2 text-xs text-(--muted)">Loading editor…</div>;
+    return <div className="border border-input px-3 py-2 text-xs text-muted-foreground">Loading editor…</div>;
   }
 
   return (
-    <div className="border border-(--line-2) bg-(--surface) focus-within:border-(--accent)">
+    <div className="border border-input bg-card focus-within:border-primary">
       <Toolbar editor={editor} />
       <EditorContent editor={editor} />
     </div>
@@ -78,13 +78,13 @@ function Toolbar({ editor }: { editor: Editor }) {
     run();
   };
   return (
-    <div className="flex flex-wrap items-center gap-0.5 border-b border-(--line) bg-(--surface-2) px-1 py-1">
+    <div className="flex flex-wrap items-center gap-0.5 border-b border-border bg-(--surface-2) px-1 py-1">
       {MARKS.map((mark) => (
         <Toggle
           key={mark.name}
           size="sm"
           pressed={editor.isActive(mark.name)}
-          className={cn("text-xs font-semibold text-ink-2 aria-pressed:bg-accent-soft aria-pressed:text-accent-deep", mark.className)}
+          className={cn("text-xs font-semibold text-muted-foreground aria-pressed:bg-accent aria-pressed:text-primary", mark.className)}
           onMouseDown={cmd(() => mark.toggle(editor))}
         >
           {mark.label}
@@ -94,7 +94,7 @@ function Toolbar({ editor }: { editor: Editor }) {
       <Button
         variant="ghost"
         size="sm"
-        className="text-accent-deep"
+        className="text-primary"
         onMouseDown={cmd(() =>
           editor.chain().focus().insertContent({ type: "inlineMath", attrs: { latex: "" } }).run()
         )}

@@ -90,7 +90,7 @@ export function AuditRatingForm({ detail, isSaving, onSubmit }: AuditRatingFormP
       />
 
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-[color:var(--muted)]">
+        <p className="text-xs text-muted-foreground">
           {complete ? "Ready to save." : "Score all four criteria to save."}
         </p>
         <Button disabled={!complete} isLoading={isSaving} size="sm" type="submit">

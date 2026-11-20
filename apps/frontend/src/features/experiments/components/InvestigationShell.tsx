@@ -31,13 +31,13 @@ export function InvestigationShell({
   const base = `/research/investigations/${investigationId}`;
 
   if (investigationQuery.isLoading) {
-    return <p className="py-8 text-sm text-(--muted)">Loading…</p>;
+    return <p className="py-8 text-sm text-muted-foreground">Loading…</p>;
   }
   if (investigationQuery.isError || !investigation) {
     return (
-      <p className="py-8 text-sm text-(--muted)">
+      <p className="py-8 text-sm text-muted-foreground">
         Study not found.{" "}
-        <Link href="/research" className="text-(--accent-deep) hover:underline">
+        <Link href="/research" className="text-primary hover:underline">
           Studies
         </Link>
       </p>
@@ -48,14 +48,14 @@ export function InvestigationShell({
   return (
     <main className="mx-auto w-full max-w-6xl space-y-6 px-6 py-8">
       <header className="space-y-1">
-        <nav className="text-sm text-(--muted)">
-          <Link href="/research" className="hover:text-(--ink)">
+        <nav className="text-sm text-muted-foreground">
+          <Link href="/research" className="hover:text-foreground">
             Studies
           </Link>{" "}
           ›
         </nav>
         <div className="flex flex-wrap items-baseline justify-between gap-4">
-          <h1 className="text-2xl font-semibold text-(--ink)">{investigation.title}</h1>
+          <h1 className="text-2xl font-semibold text-foreground">{investigation.title}</h1>
           {isEnded ? null : (
             <EndStudyControl
               isEnded={false}
@@ -66,7 +66,7 @@ export function InvestigationShell({
           )}
         </div>
         {!isEnded && investigation.description ? (
-          <p className="max-w-2xl text-sm text-(--ink-2)">{investigation.description}</p>
+          <p className="max-w-2xl text-sm text-muted-foreground">{investigation.description}</p>
         ) : null}
       </header>
       <TabBar

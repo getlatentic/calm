@@ -49,15 +49,15 @@ export function ReusePlanPage({ experimentId }: { experimentId: string }) {
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 py-8">
       <Link
         href={`/app/experiment-plans/${experimentId}`}
-        className="text-sm text-(--accent-deep) hover:underline"
+        className="text-sm text-primary hover:underline"
       >
         ← Back to the lesson
       </Link>
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold text-(--ink)">
+        <h1 className="text-2xl font-semibold text-foreground">
           Reuse an existing plan
         </h1>
-        <p className="text-sm text-(--ink-2)">
+        <p className="text-sm text-muted-foreground">
           Choose a plan that already exists. It keeps its steps and its
           objectives&apos; wording, and you read it through and accept it as
           with any plan.
@@ -81,7 +81,7 @@ export function ReusePlanPage({ experimentId }: { experimentId: string }) {
         />
       ) : null}
       {reuse.isError ? (
-        <p role="alert" className="text-sm text-(--danger-ink)">
+        <p role="alert" className="text-sm text-destructive">
           {errorMessage(reuse.error)}
         </p>
       ) : null}

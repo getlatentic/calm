@@ -1,7 +1,7 @@
 import { Link } from "@/shared/router";
 
 import { Button } from "@/shared/components/ui/button";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 import { useCreateAssessment, useSendAssessment } from "../hooks/useExperiments";
 import type { ExperimentSummary } from "../lib/experiments";
@@ -27,16 +27,16 @@ export function ExperimentAssessmentGate({
 
   if (!assessment.ready) {
     return (
-      <Card size="lg" className="space-y-3 border border-(--line) bg-(--surface)">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
+      <Card className="border border-border bg-card"><CardContent className="space-y-3">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
           Assessment · ready to create
         </p>
-        <p className="text-sm text-(--ink)">
+        <p className="text-sm text-foreground">
           Create the short assessment your students will take. Their answers shape each
           student&apos;s personalised revision note.
         </p>
         {create.isError ? (
-          <p className="text-sm text-(--danger-ink)">Couldn&apos;t create it — please try again.</p>
+          <p className="text-sm text-destructive">Couldn&apos;t create it — please try again.</p>
         ) : null}
         <div className="flex items-center gap-4">
           <Button variant="secondary" isLoading={create.isPending} onClick={() => create.mutate()}>
@@ -44,26 +44,26 @@ export function ExperimentAssessmentGate({
           </Button>
           <Link
             href={`/app/experiment-plans/${experiment.experiment_id}/classwork`}
-            className="text-sm font-semibold text-(--accent-deep) hover:underline"
+            className="text-sm font-semibold text-primary hover:underline"
           >
             or enter the real classwork →
           </Link>
         </div>
-      </Card>
+      </CardContent></Card>
     );
   }
 
   return (
-    <Card size="lg" className="space-y-3 border border-(--warning-ink)/30 bg-(--warning-tint)/30">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--warning-ink)">
+    <Card className="border border-warning/30 bg-warning/30"><CardContent className="space-y-3">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-warning">
         Assessment · ready to send
       </p>
-      <p className="text-sm text-(--ink)">
+      <p className="text-sm text-foreground">
         Your assessment is ready. Send it to your students when you want them to take it —
         until then it stays hidden from them.
       </p>
       {send.isError ? (
-        <p className="text-sm text-(--danger-ink)">Couldn&apos;t send it — please try again.</p>
+        <p className="text-sm text-destructive">Couldn&apos;t send it — please try again.</p>
       ) : null}
       <div className="flex items-center gap-4">
         <Button isLoading={send.isPending} onClick={() => send.mutate()}>
@@ -71,11 +71,11 @@ export function ExperimentAssessmentGate({
         </Button>
         <Link
           href={`/app/experiment-plans/${experiment.experiment_id}/responses`}
-          className="text-sm font-semibold text-(--accent-deep) hover:underline"
+          className="text-sm font-semibold text-primary hover:underline"
         >
           or record results on paper →
         </Link>
       </div>
-    </Card>
+    </CardContent></Card>
   );
 }

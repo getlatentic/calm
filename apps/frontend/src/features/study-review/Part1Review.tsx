@@ -35,11 +35,11 @@ export function Part1Review({ planVersionId, noteId }: { planVersionId: string; 
     ratings.isLoading ||
     instrument.isLoading
   ) {
-    return <p className="text-sm text-(--muted)">Loading…</p>;
+    return <p className="text-sm text-muted-foreground">Loading…</p>;
   }
   if (!plan.data || !manifest.data || !ratings.data || !instrument.data) {
     return (
-      <p className="text-sm text-(--danger-ink)">Couldn&apos;t load this note and its ratings.</p>
+      <p className="text-sm text-destructive">Couldn&apos;t load this note and its ratings.</p>
     );
   }
   const objectives = lessonObjectives(plan.data.session_plan);
@@ -76,7 +76,7 @@ export function Part1Review({ planVersionId, noteId }: { planVersionId: string; 
         </Section>
       ))}
       <Collapsible className="text-sm">
-        <CollapsibleTrigger className="cursor-pointer text-left text-(--muted) hover:text-(--ink)">
+        <CollapsibleTrigger className="cursor-pointer text-left text-muted-foreground hover:text-foreground">
           The whole revision note, straight through
         </CollapsibleTrigger>
         <CollapsibleContent className="mt-3">

@@ -70,25 +70,25 @@ export function SessionPlanView({
     >
       {/* Header: Subject, Grade, Term, Week */}
       {metadata && (
-        <div className="rounded-xl bg-(--sunken) border border-(--line) p-4">
+        <div className="rounded-xl bg-muted border border-border p-4">
           <div className="flex flex-wrap gap-3 text-sm">
             {metadata.subject && (
-              <span className="rounded-none bg-white border border-(--line) px-3 py-1 font-medium">
+              <span className="rounded-none bg-white border border-border px-3 py-1 font-medium">
                 {metadata.subject}
               </span>
             )}
             {metadata.grade && (
-              <span className="rounded-none bg-white border border-(--line) px-3 py-1">
+              <span className="rounded-none bg-white border border-border px-3 py-1">
                 {metadata.grade}
               </span>
             )}
             {metadata.term && (
-              <span className="rounded-none bg-white border border-(--line) px-3 py-1">
+              <span className="rounded-none bg-white border border-border px-3 py-1">
                 {metadata.term}
               </span>
             )}
             {metadata.week != null && (
-              <span className="rounded-none bg-white border border-(--line) px-3 py-1">
+              <span className="rounded-none bg-white border border-border px-3 py-1">
                 Week {metadata.week}
               </span>
             )}
@@ -96,12 +96,12 @@ export function SessionPlanView({
           {(metadata.topic || metadata.subtopic) && (
             <div className="mt-3 space-y-0.5">
               {metadata.topic && (
-                <p className="text-sm font-semibold text-(--ink)">
+                <p className="text-sm font-semibold text-foreground">
                   {metadata.topic}
                 </p>
               )}
               {metadata.subtopic && (
-                <p className="text-sm text-(--ink-2)">{metadata.subtopic}</p>
+                <p className="text-sm text-muted-foreground">{metadata.subtopic}</p>
               )}
             </div>
           )}
@@ -112,9 +112,9 @@ export function SessionPlanView({
       <PlanContext sessionPlan={sessionPlan} />
 
       <section aria-label="Steps" className="space-y-3">
-        <h3 className="text-base font-semibold text-(--ink)">
+        <h3 className="text-base font-semibold text-foreground">
           Steps{" "}
-          <span className="font-normal text-(--faint)">· {steps.length}</span>
+          <span className="font-normal text-muted-foreground/70">· {steps.length}</span>
         </h3>
         {steps.map((step, index) => (
           <PlanStepCard key={step.step_id} step={step} index={index} />
@@ -135,7 +135,7 @@ function ListSection({
 }) {
   return (
     <div>
-      <h3 className="text-xs font-semibold text-(--faint) uppercase tracking-wider mb-2">
+      <h3 className="text-xs font-semibold text-muted-foreground/70 uppercase tracking-wider mb-2">
         {label}
       </h3>
       <ul className="space-y-1">
@@ -143,9 +143,9 @@ function ListSection({
           <li
             key={i}
             data-objective-id={ids?.[i]}
-            className="text-sm text-(--ink-2) flex gap-2"
+            className="text-sm text-muted-foreground flex gap-2"
           >
-            <span className="text-(--faint) shrink-0">&#8226;</span>
+            <span className="text-muted-foreground/70 shrink-0">&#8226;</span>
             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
               {item}
             </span>
@@ -162,7 +162,7 @@ function PlanObjectives({ sessionPlan }: { sessionPlan: SessionPlanData }) {
   const lesson = sessionPlan.lesson_plan_objectives ?? [];
   if (!curriculum.length && !lesson.length) return null;
   return (
-    <div className="grid gap-x-6 gap-y-4 rounded-xl border border-(--line) bg-white p-4 sm:grid-cols-2">
+    <div className="grid gap-x-6 gap-y-4 rounded-xl border border-border bg-white p-4 sm:grid-cols-2">
       {curriculum.length ? (
         <ListSection
           label="Curriculum Objectives"
@@ -189,7 +189,7 @@ function PlanContext({ sessionPlan }: { sessionPlan: SessionPlanData }) {
   return (
     <section
       aria-label="Basis for the plan"
-      className="rounded-xl border border-(--line) bg-white p-4"
+      className="rounded-xl border border-border bg-white p-4"
     >
       <div className="space-y-4">
         <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
@@ -202,7 +202,7 @@ function PlanContext({ sessionPlan }: { sessionPlan: SessionPlanData }) {
         </div>
         {references.length ? (
           <div>
-            <h3 className="text-xs font-semibold text-(--faint) uppercase tracking-wider mb-2">
+            <h3 className="text-xs font-semibold text-muted-foreground/70 uppercase tracking-wider mb-2">
               Sources
             </h3>
             <SourceReferences references={references} />

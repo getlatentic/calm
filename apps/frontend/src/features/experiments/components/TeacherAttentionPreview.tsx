@@ -24,31 +24,31 @@ export function TeacherAttentionPreview() {
   return (
     <section>
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-(--ink)">Needs your attention</h2>
+        <h2 className="text-sm font-semibold text-foreground">Needs your attention</h2>
         <Link
           href="/app/experiment-plans"
-          className="text-xs font-semibold text-(--accent-deep) hover:underline"
+          className="text-xs font-semibold text-primary hover:underline"
         >
           See all ({pending.length}) →
         </Link>
       </div>
-      <ul className="divide-y divide-(--line) border border-(--line) bg-(--surface)">
+      <ul className="divide-y divide-border border border-border bg-card">
         {top.map(({ experiment, doneCount, total, current }) => (
           <li key={experiment.experiment_id}>
             <Link
               href={`/app/experiment-plans/${experiment.experiment_id}`}
-              className="flex items-center justify-between gap-4 p-4 transition-colors hover:bg-(--sunken)"
+              className="flex items-center justify-between gap-4 p-4 transition-colors hover:bg-muted"
             >
               <div className="min-w-0">
-                <p className="truncate font-semibold text-(--ink)">{experimentTitle(experiment)}</p>
+                <p className="truncate font-semibold text-foreground">{experimentTitle(experiment)}</p>
                 <p className="mt-0.5 text-xs">
-                  <span className="font-semibold text-(--accent-deep)">
+                  <span className="font-semibold text-primary">
                     {current ? `Next: ${current.title}` : "Ready"}
                   </span>
-                  <span className="text-(--muted)"> · {doneCount}/{total} steps done</span>
+                  <span className="text-muted-foreground"> · {doneCount}/{total} steps done</span>
                 </p>
               </div>
-              <span aria-hidden className="shrink-0 text-lg text-(--faint)">
+              <span aria-hidden className="shrink-0 text-lg text-muted-foreground/70">
                 →
               </span>
             </Link>

@@ -14,7 +14,7 @@ import { timelineOf } from "../lib/planSummary";
 import type { SessionPlanData } from "./SessionPlanView";
 
 const OVERLINE =
-  "text-[11px] font-semibold uppercase tracking-[0.12em] text-(--faint)";
+  "text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70";
 
 function BasisRow({
   label,
@@ -25,8 +25,8 @@ function BasisRow({
 }) {
   return (
     <div className="grid gap-1 sm:grid-cols-[180px_1fr] sm:gap-4">
-      <dt className="text-xs text-(--ink-2)">{label}</dt>
-      <dd className="text-sm text-(--ink)">{children}</dd>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="text-sm text-foreground">{children}</dd>
     </div>
   );
 }
@@ -84,8 +84,8 @@ export function PlanDocument({
           <h2 className={OVERLINE}>Objectives</h2>
           <ul className="flex flex-col gap-1">
             {objectives.map((text, at) => (
-              <li key={at} className="flex gap-2 text-sm text-(--ink)">
-                <span aria-hidden="true" className="text-(--ink-2)">
+              <li key={at} className="flex gap-2 text-sm text-foreground">
+                <span aria-hidden="true" className="text-muted-foreground">
                   ▪
                 </span>
                 {text}
@@ -98,11 +98,11 @@ export function PlanDocument({
       {entry.length || materials.length || references.length ? (
         <Collapsible
           aria-label="Basis for the plan"
-          className="group border border-(--line) bg-(--surface)"
+          className="group border border-border bg-card"
         >
           <CollapsibleTrigger className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left">
             <span className={OVERLINE}>Basis for the plan</span>
-            <span className="min-w-0 flex-1 truncate text-xs text-(--ink-2)">
+            <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
               {[
                 entry.length ? "What students know" : null,
                 materials.length ? "Materials" : null,
@@ -116,7 +116,7 @@ export function PlanDocument({
               width="14"
               height="14"
               aria-hidden="true"
-              className="shrink-0 text-(--ink-2) transition-transform group-data-open:rotate-90"
+              className="shrink-0 text-muted-foreground transition-transform group-data-open:rotate-90"
             >
               <path
                 d="M6 3.5L10.5 8 6 12.5"
@@ -126,7 +126,7 @@ export function PlanDocument({
               />
             </svg>
           </CollapsibleTrigger>
-          <CollapsibleContent render={<dl />} className="flex flex-col gap-2 border-t border-(--line) px-4 py-3">
+          <CollapsibleContent render={<dl />} className="flex flex-col gap-2 border-t border-border px-4 py-3">
             {entry.length ? (
               <BasisRow label="Students already know">
                 {entry.join(", ")}
@@ -150,12 +150,12 @@ export function PlanDocument({
           <Button
             variant="link"
             onClick={() => setAll(!allOpen)}
-            className="h-auto p-0 text-xs font-normal text-(--ink-2) underline hover:text-(--ink)"
+            className="h-auto p-0 text-xs font-normal text-muted-foreground underline hover:text-foreground"
           >
             {allOpen ? "Collapse all" : "Expand all"}
           </Button>
         </header>
-        <div className="border border-(--line) bg-(--surface)">
+        <div className="border border-border bg-card">
           {sessionPlan.steps.map((step, at) => (
             <PlanStepRow
               key={step.step_id}

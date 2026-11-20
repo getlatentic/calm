@@ -9,11 +9,11 @@ import { ContentTypeInfo } from "@/features/content/types";
 function Details({ info }: { info: ContentTypeInfo }) {
   const { spec } = info;
   return (
-    <Collapsible className="text-xs text-(--ink-2)">
-      <CollapsibleTrigger className="cursor-pointer text-left text-(--accent-deep)">Details</CollapsibleTrigger>
+    <Collapsible className="text-xs text-muted-foreground">
+      <CollapsibleTrigger className="cursor-pointer text-left text-primary">Details</CollapsibleTrigger>
       <CollapsibleContent className="mt-2 space-y-2">
         <p>{spec.material}</p>
-        <p className="text-(--muted)">For {audienceLine(spec.audience)}</p>
+        <p className="text-muted-foreground">For {audienceLine(spec.audience)}</p>
         <p className="font-semibold">Structure</p>
         <ul className="list-disc pl-5">
           {spec.structure.map((part) => (
@@ -34,7 +34,7 @@ function Details({ info }: { info: ContentTypeInfo }) {
         ) : (
           <p>Never adapted to a learner.</p>
         )}
-        <p className="text-(--muted)">Spec revision {spec.revision}</p>
+        <p className="text-muted-foreground">Spec revision {spec.revision}</p>
       </CollapsibleContent>
     </Collapsible>
   );
@@ -56,10 +56,10 @@ export function MaterialRow({
   children?: ReactNode;
 }) {
   return (
-    <li className="space-y-2 border-t border-(--line) pt-3 first:border-t-0 first:pt-0">
+    <li className="space-y-2 border-t border-border pt-3 first:border-t-0 first:pt-0">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="flex items-center gap-3">
-          <p className="text-sm font-semibold text-(--ink)">{info.label}</p>
+          <p className="text-sm font-semibold text-foreground">{info.label}</p>
           <Badge variant={status.variant}>{status.label}</Badge>
         </div>
         {action}

@@ -45,7 +45,7 @@ export function StudyDraws({
           <TableBody>
             {conditions.map((condition) => (
               <TableRow key={condition}>
-                <TableHead scope="row" className="align-top font-medium whitespace-normal text-(--ink)">
+                <TableHead scope="row" className="align-top font-medium whitespace-normal text-foreground">
                   {condition}
                 </TableHead>
                 {draws.map((draw) => {
@@ -64,13 +64,13 @@ export function StudyDraws({
                             variant="link"
                             onClick={() => onExportPack(run.artefact_id as string)}
                             disabled={exportingArtefactId === run.artefact_id}
-                            className="h-auto px-0 font-normal text-(--muted) hover:text-(--ink) hover:no-underline"
+                            className="h-auto px-0 font-normal text-muted-foreground hover:text-foreground hover:no-underline"
                           >
                             {exportingArtefactId === run.artefact_id ? "Exporting…" : "PDF"}
                           </Button>
                         </span>
                       ) : (
-                        <span className="text-(--muted)">{run?.status ?? "—"}</span>
+                        <span className="text-muted-foreground">{run?.status ?? "—"}</span>
                       )}
                     </TableCell>
                   );

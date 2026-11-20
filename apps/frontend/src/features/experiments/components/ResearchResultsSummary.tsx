@@ -5,9 +5,9 @@ import { ExperimentExecution } from "../lib/experiments";
 /** A labelled metric tile. */
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-2xl border border-(--line) bg-white p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-(--muted)">{label}</p>
-      <p className="mt-1 text-2xl font-semibold text-(--ink)">{value}</p>
+    <div className="rounded-2xl border border-border bg-white p-4">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="mt-1 text-2xl font-semibold text-foreground">{value}</p>
     </div>
   );
 }
@@ -23,7 +23,7 @@ export function ResearchResultsSummary({
 }) {
   if (!execution) {
     return (
-      <p className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-6 text-center text-sm text-(--muted)">
+      <p className="rounded-2xl border border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground">
         No executions yet — run H1 or H2 to produce results.
       </p>
     );
@@ -37,10 +37,10 @@ export function ResearchResultsSummary({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2 text-sm text-(--muted)">
-        <span className="font-semibold text-(--ink)">Latest execution</span>
+      <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+        <span className="font-semibold text-foreground">Latest execution</span>
         <Badge variant="outline">{execution.hypothesis}</Badge>
-        <Badge variant="accent">{execution.status}</Badge>
+        <Badge variant="default">{execution.status}</Badge>
         <span>attempt {execution.attempt_number}</span>
       </div>
 
@@ -55,9 +55,9 @@ export function ResearchResultsSummary({
           {Object.entries(statusCounts).map(([status, count]) => (
             <span
               key={status}
-              className="rounded-none border border-(--line) px-3 py-1 text-xs text-(--muted)"
+              className="rounded-none border border-border px-3 py-1 text-xs text-muted-foreground"
             >
-              {status}: <span className="font-semibold text-(--ink)">{count}</span>
+              {status}: <span className="font-semibold text-foreground">{count}</span>
             </span>
           ))}
         </div>

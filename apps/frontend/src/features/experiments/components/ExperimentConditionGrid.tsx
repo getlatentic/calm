@@ -1,7 +1,7 @@
 import { Link } from "@/shared/router";
 
 import { Button } from "@/shared/components/ui/button";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 
 import { ExperimentConditionRun } from "../lib/experiments";
@@ -33,12 +33,12 @@ const PREVIEWABLE = new Set(["C0", "C1", "C2", "C3"]);
 const isSucceeded = (status: string) => /succeed|complete|done/i.test(status);
 
 /** A run's status as a badge: failed, finished, or still to do (running, queued, at the teacher's gate). */
-const statusVariant = (status: string, gated: boolean): "destructive" | "success" | "accent" | "default" => {
+const statusVariant = (status: string, gated: boolean): "destructive" | "success" | "default" | "secondary" => {
   const value = status.toLowerCase();
-  if (gated || value.includes("run") || value.includes("queue")) return "accent";
+  if (gated || value.includes("run") || value.includes("queue")) return "default";
   if (value.includes("fail")) return "destructive";
   if (value.includes("succeed") || value.includes("complete")) return "success";
-  return "default";
+  return "secondary";
 };
 
 /** Short id (`AT-xxxxxx…xxxx`); full id on hover via `title`. */
@@ -77,11 +77,11 @@ export function ExperimentConditionGrid({
 
   if (uniqueRuns.length === 0) {
     return (
-      <Card size="lg">
-        <p className="text-sm text-[color:var(--muted)]">
+      <Card><CardContent>
+        <p className="text-sm text-muted-foreground">
           No condition runs yet — generate C0–C4 to populate this.
         </p>
-      </Card>
+      </CardContent></Card>
     );
   }
 
@@ -89,7 +89,7 @@ export function ExperimentConditionGrid({
     <div className="overflow-x-auto">
       <Table>
         <TableHeader>
-          <TableRow className="font-medium text-(--muted)">
+          <TableRow className="font-medium text-muted-foreground">
             <TableHead>Condition</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Pack</TableHead>
@@ -107,21 +107,21 @@ export function ExperimentConditionGrid({
               : null;
             return (
               <TableRow key={run.condition_run_id}>
-                <TableCell className="font-medium text-(--ink)">{code}</TableCell>
+                <TableCell className="font-medium text-foreground">{code}</TableCell>
                 <TableCell>
                   <Badge variant={statusVariant(run.status, atTheGate)}>
                     {atTheGate ? "Teacher gate" : isC4 && c4Approved ? "Teacher approved" : run.status}
                   </Badge>
                   {isFailed ? (
-                    <div className="mt-1.5 max-w-[36ch] text-[11px] text-(--danger-ink)">
+                    <div className="mt-1.5 max-w-[36ch] text-[11px] text-destructive">
                       {conditionErrorSummary(run.error_message)}
                       {run.error_message ? (
                         <Collapsible className="mt-0.5">
-                          <CollapsibleTrigger className="cursor-pointer text-left text-(--muted)">
+                          <CollapsibleTrigger className="cursor-pointer text-left text-muted-foreground">
                             Technical details
                           </CollapsibleTrigger>
                           <CollapsibleContent>
-                            <p className="mt-1 break-words font-mono text-[10px] text-(--muted)">
+                            <p className="mt-1 break-words font-mono text-[10px] text-muted-foreground">
                               {run.error_message}
                             </p>
                           </CollapsibleContent>
@@ -131,7 +131,7 @@ export function ExperimentConditionGrid({
                   ) : null}
                 </TableCell>
                 <TableCell
-                  className="font-mono text-xs text-(--muted)"
+                  className="font-mono text-xs text-muted-foreground"
                   title={run.artefact_id ?? undefined}
                 >
                   {shortId(run.artefact_id)}
@@ -144,7 +144,7 @@ export function ExperimentConditionGrid({
                         size="sm"
                         onClick={() => onRetry(code)}
                         disabled={retryingCode === code}
-                        className="h-auto px-0 text-xs font-semibold text-(--danger-ink) underline hover:no-underline"
+                        className="h-auto px-0 text-xs font-semibold text-destructive underline hover:no-underline"
                       >
                         {retryingCode === code ? "Retrying…" : `Retry ${code}`}
                       </Button>
@@ -152,13 +152,13 @@ export function ExperimentConditionGrid({
                     {previewHref && !isFailed ? (
                       <Link
                         href={previewHref}
-                        className="text-xs font-semibold text-(--accent-deep) hover:underline"
+                        className="text-xs font-semibold text-primary hover:underline"
                       >
                         Preview {code} →
                       </Link>
                     ) : null}
                     {isC4 && !isFailed ? (
-                      <span className="text-[11px] italic text-(--muted)">Review on Results</span>
+                      <span className="text-[11px] italic text-muted-foreground">Review on Results</span>
                     ) : null}
                     {onExportPack && run.artefact_id && !isFailed ? (
                       <Button
@@ -166,7 +166,7 @@ export function ExperimentConditionGrid({
                         size="sm"
                         onClick={() => onExportPack(run.artefact_id as string)}
                         disabled={exportingArtefactId === run.artefact_id}
-                        className="h-auto px-0 text-xs font-normal text-(--muted) underline hover:text-(--ink)"
+                        className="h-auto px-0 text-xs font-normal text-muted-foreground underline hover:text-foreground"
                       >
                         {exportingArtefactId === run.artefact_id ? "Exporting…" : "Export PDF"}
                       </Button>

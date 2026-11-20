@@ -14,15 +14,15 @@ export const LESSON_PREVIEW_COLUMNS: ColumnDef<LessonPreview>[] = [
     header: "Lesson",
     cell: ({ row: { original: lesson } }) => (
       <>
-        <div className="font-medium text-(--ink)">{lesson.subtopic ?? lesson.session_id}</div>
-        <div className="text-xs text-(--ink-2)">{lesson.topic ?? "Lesson"}</div>
+        <div className="font-medium text-foreground">{lesson.subtopic ?? lesson.session_id}</div>
+        <div className="text-xs text-muted-foreground">{lesson.topic ?? "Lesson"}</div>
       </>
     ),
   },
   {
     id: "when",
     header: "Week · Day",
-    meta: { cellClassName: "whitespace-nowrap text-(--ink-2)" },
+    meta: { cellClassName: "whitespace-nowrap text-muted-foreground" },
     cell: ({ row: { original: lesson } }) => `Week ${lesson.week ?? "?"} · Day ${lesson.day_index ?? "?"}`,
   },
   {

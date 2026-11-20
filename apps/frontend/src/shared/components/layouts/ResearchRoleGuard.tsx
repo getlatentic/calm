@@ -63,15 +63,15 @@ export function ResearchRoleGuard({ children }: { children: ReactNode }) {
         <CardHeader>
           <CardTitle>This page isn&apos;t part of your workspace</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3 text-sm text-(--muted)">
+        <CardContent className="space-y-3 text-sm text-muted-foreground">
           <p>
-            You&apos;re signed in as <span className="font-medium text-(--ink)">{role}</span>, and
+            You&apos;re signed in as <span className="font-medium text-foreground">{role}</span>, and
             this page belongs to a different role. Head back to your home to pick up where you
             left off.
           </p>
           <Link
             href="/app"
-            className="inline-block font-semibold text-(--accent-deep) underline hover:no-underline"
+            className="inline-block font-semibold text-primary underline hover:no-underline"
           >
             Go to your home
           </Link>

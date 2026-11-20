@@ -24,7 +24,7 @@ export function LessonSidebar({ lessonPeriodId }: { lessonPeriodId: string }) {
       <div className="flex flex-col gap-1 px-4 pt-2">
         <Link
           href="/app/lessons"
-          className="text-xs text-(--ink-2) hover:text-(--ink)"
+          className="text-xs text-muted-foreground hover:text-foreground"
         >
           ‹{" "}
           {currentWorkspace
@@ -36,7 +36,7 @@ export function LessonSidebar({ lessonPeriodId }: { lessonPeriodId: string }) {
         <Link
           href={lessonHome}
           aria-current={pathname === lessonHome ? "page" : undefined}
-          className="text-base font-semibold text-(--ink)"
+          className="text-base font-semibold text-foreground"
         >
           {home.lesson?.title ?? "Lesson"}
         </Link>

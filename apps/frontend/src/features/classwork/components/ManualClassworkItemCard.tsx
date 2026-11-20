@@ -21,7 +21,7 @@ import {
 const NONE = "none";
 const toDraft = (value: string) => (value === NONE ? "" : value);
 
-const labelClass = "text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)";
+const labelClass = "text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
 
 const DIFFICULTIES = [
   { value: NONE, label: "—" },
@@ -77,14 +77,14 @@ export function ManualClassworkItemCard({
     });
 
   return (
-    <div className="space-y-4 border border-(--line-2) bg-(--surface) p-4">
-      <div className="flex items-center justify-between border-b border-(--line) pb-2">
-        <p className="text-sm font-semibold text-(--ink)">Item {index + 1}</p>
+    <div className="space-y-4 border border-input bg-card p-4">
+      <div className="flex items-center justify-between border-b border-border pb-2">
+        <p className="text-sm font-semibold text-foreground">Item {index + 1}</p>
         <Button
           variant="link"
           size="sm"
           onClick={onRemove}
-          className="h-auto px-0 font-normal text-(--muted) hover:text-(--danger) hover:no-underline"
+          className="h-auto px-0 font-normal text-muted-foreground hover:text-destructive hover:no-underline"
         >
           Remove
         </Button>
@@ -131,7 +131,7 @@ export function ManualClassworkItemCard({
           {item.options.map((option: OptionDraft) => (
             <div key={option.key} className="space-y-1">
               <div className="flex items-center gap-2">
-                <Label className="gap-1 font-normal text-(--ink-2)">
+                <Label className="gap-1 font-normal text-muted-foreground">
                   <RadioGroupItem
                     value={option.key}
                     aria-label={`Mark option ${option.key} correct`}
@@ -148,7 +148,7 @@ export function ManualClassworkItemCard({
                     variant="ghost"
                     size="icon-sm"
                     onClick={() => removeOption(option.key)}
-                    className="text-xs text-(--muted) hover:text-(--danger)"
+                    className="text-xs text-muted-foreground hover:text-destructive"
                     aria-label={`Remove option ${option.key}`}
                   >
                     ✕
@@ -157,7 +157,7 @@ export function ManualClassworkItemCard({
               </div>
               {option.key !== item.correctOption && option.text.trim() ? (
                 <Input
-                  className="ml-7 h-7 w-[calc(100%-1.75rem)] bg-(--surface-2) px-2 py-1 text-xs text-(--ink-2) md:text-xs"
+                  className="ml-7 h-7 w-[calc(100%-1.75rem)] bg-(--surface-2) px-2 py-1 text-xs text-muted-foreground md:text-xs"
                   value={item.distractorMisconceptions[option.key] ?? ""}
                   placeholder="misconception if chosen (e.g. divides_instead_of_multiplies)"
                   onChange={(event) => setMisconception(option.key, event.target.value)}
@@ -172,7 +172,7 @@ export function ManualClassworkItemCard({
             variant="link"
             size="sm"
             onClick={addOption}
-            className="h-auto px-0 font-semibold text-(--accent-deep)"
+            className="h-auto px-0 font-semibold text-primary"
           >
             + add option
           </Button>

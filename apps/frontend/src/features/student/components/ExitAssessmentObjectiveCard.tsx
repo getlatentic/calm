@@ -6,7 +6,7 @@ import {
   type SurveyScaleOption,
 } from "@/features/student/components/SurveyScaleSelect";
 import type { AssessmentFormValues } from "@/features/student/hooks/useExitAssessment";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 /** 1-5 answer options per the learner-model survey spec. */
 const CONFIDENCE_OPTIONS: readonly SurveyScaleOption[] = [
@@ -42,8 +42,8 @@ export function ExitAssessmentObjectiveCard({
   form: UseFormReturn<AssessmentFormValues>;
 }) {
   return (
-    <Card as="article" className="p-5">
-      <h3 className="mb-3 font-semibold text-(--ink)">
+    <Card as="article" className="[--card-spacing:--spacing(5)]"><CardContent>
+      <h3 className="mb-3 font-semibold text-foreground">
         About Objective {objectiveNumber}:{" "}
         {objective.objective_text ?? objective.lesson_objective_id}
       </h3>
@@ -63,6 +63,6 @@ export function ExitAssessmentObjectiveCard({
           options={DIFFICULTY_OPTIONS}
         />
       </div>
-    </Card>
+    </CardContent></Card>
   );
 }

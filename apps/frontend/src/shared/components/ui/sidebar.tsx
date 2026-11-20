@@ -281,7 +281,7 @@ function SidebarTrigger({
        
        
        
-        className="cn-rtl-flip"
+        className="rtl:rotate-180"
       />
       <span className="sr-only">Toggle Sidebar</span>
     </Button>

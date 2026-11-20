@@ -14,7 +14,7 @@ import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
 
 function Mean({ mean, n }: { mean: number; n: number }) {
   return (
-    <span className="font-medium text-(--ink)" title={`${n} scores`}>
+    <span className="font-medium text-foreground" title={`${n} scores`}>
       {mean.toFixed(2)}
     </span>
   );
@@ -49,7 +49,7 @@ function Part1Means({
         <TableBody>
           {criteria.map((criterion) => (
             <TableRow key={criterion.id}>
-              <TableHead scope="row" className="align-top font-medium whitespace-normal text-(--ink)">
+              <TableHead scope="row" className="align-top font-medium whitespace-normal text-foreground">
                 {criterion.name}
               </TableHead>
               {conditions.map((condition) => {
@@ -63,7 +63,7 @@ function Part1Means({
             </TableRow>
           ))}
           <TableRow>
-            <TableHead scope="row" className="align-top font-medium whitespace-normal text-(--ink) font-semibold">
+            <TableHead scope="row" className="align-top font-medium whitespace-normal text-foreground font-semibold">
               All criteria
             </TableHead>
             {conditions.map((condition) => {
@@ -91,7 +91,7 @@ export function StudyLessonResults({ experimentId }: { experimentId: string }) {
   const instrumentQuery = useStudyInstrument();
   const results = resultsQuery.data;
   const instrument = instrumentQuery.data;
-  if (resultsQuery.isError || instrumentQuery.isError) return <p className="text-sm text-(--danger-ink)">The lesson's results did not load. Refresh to try again.</p>;
+  if (resultsQuery.isError || instrumentQuery.isError) return <p className="text-sm text-destructive">The lesson's results did not load. Refresh to try again.</p>;
   if (!results || !instrument) return <TableSkeleton label="Loading the lesson's results" />;
   return (
     <>
@@ -125,7 +125,7 @@ export function StudyLessonResults({ experimentId }: { experimentId: string }) {
             <Part2Choices results={results} criteria={instrument.part_2} />
           </>
         ) : (
-          <p className="text-sm text-(--ink-2)">Not in the study&apos;s Part 2.</p>
+          <p className="text-sm text-muted-foreground">Not in the study&apos;s Part 2.</p>
         )}
       </Section>
     </>

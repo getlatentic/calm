@@ -6,7 +6,7 @@ import { ContentTypeSlug } from "@calm/react";
 import { Audience, ContentSummary, ContentTypeInfo } from "@/features/content/types";
 import { CreateMaterial } from "./CreateMaterial";
 import { MaterialRow } from "./MaterialRow";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 function ContentRow({
   info,
@@ -38,7 +38,7 @@ function ContentRow({
         item ? (
           <Link
             href={`/app/content/${item.id}`}
-            className="text-sm font-semibold text-(--accent-deep) hover:underline"
+            className="text-sm font-semibold text-primary hover:underline"
           >
             Review it →
           </Link>
@@ -46,7 +46,7 @@ function ContentRow({
       }
     >
       {!item && madeElsewhere ? (
-        <p className="text-xs text-(--muted)">{madeElsewhere}</p>
+        <p className="text-xs text-muted-foreground">{madeElsewhere}</p>
       ) : null}
     </MaterialRow>
   );
@@ -88,11 +88,11 @@ export function LessonContentCard({
     currentContent(loaded, "lesson-note")?.review_status === "approved";
 
   if (types.isLoading || lessonContent.isLoading) {
-    return <p className="text-sm text-(--muted)">Loading…</p>;
+    return <p className="text-sm text-muted-foreground">Loading…</p>;
   }
   if (types.isError || lessonContent.isError) {
     return (
-      <p className="text-sm text-(--danger-ink)">
+      <p className="text-sm text-destructive">
         Couldn&apos;t load this lesson&apos;s content.
       </p>
     );
@@ -101,14 +101,14 @@ export function LessonContentCard({
     <>
       {SECTIONS.map((section) => (
         <Card as="section"
-          key={section.audience}
-          className="space-y-3 p-5"
-        >
+     key={section.audience}
+     className="[--card-spacing:--spacing(5)]"
+   ><CardContent className="space-y-3">
           <div className="space-y-1">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
               {section.title}
             </p>
-            <p className="text-sm text-(--ink-2)">{section.lede}</p>
+            <p className="text-sm text-muted-foreground">{section.lede}</p>
           </div>
           <ul className="space-y-3">
             {(types.data ?? [])
@@ -128,7 +128,7 @@ export function LessonContentCard({
                 />
               ))}
           </ul>
-        </Card>
+        </CardContent></Card>
       ))}
     </>
   );

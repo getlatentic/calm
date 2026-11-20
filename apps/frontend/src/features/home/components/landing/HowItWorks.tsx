@@ -1,7 +1,7 @@
 import { CheckIcon } from "lucide-react";
 
 import { Section } from "@/shared/components/site/Section";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 const STEPS = [
   {
@@ -45,29 +45,29 @@ export function HowItWorks() {
               <span
                 aria-hidden="true"
                 data-connector
-                className="absolute top-10 -left-4 hidden h-px w-4 origin-left bg-(--accent-line) lg:block"
+                className="absolute top-10 -left-4 hidden h-px w-4 origin-left bg-primary/25 lg:block"
               />
             ) : null}
-            <Card className="flex h-full flex-col shadow-(--shadow)">
+            <Card className="h-full shadow-(--shadow)"><CardContent className="flex flex-col">
               <span
                 aria-hidden="true"
-                className="grid size-9 place-items-center rounded-full bg-(--accent-soft) font-serif text-base font-semibold text-(--accent-deep)"
+                className="grid size-9 place-items-center rounded-full bg-accent font-serif text-base font-semibold text-primary"
               >
                 {index + 1}
               </span>
-              <h3 className="mt-5 text-lg font-semibold text-(--ink)">
+              <h3 className="mt-5 text-lg font-semibold text-foreground">
                 {step.title}
               </h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-(--ink-2)">
+              <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
                 {step.body}
               </p>
               {step.approved ? (
-                <p className="mt-auto inline-flex items-center gap-1.5 self-start pt-5 text-sm font-semibold text-(--growth-ink)">
+                <p className="mt-auto inline-flex items-center gap-1.5 self-start pt-5 text-sm font-semibold text-success">
                   <CheckIcon aria-hidden="true" className="size-4" />
                   You approve
                 </p>
               ) : null}
-            </Card>
+            </CardContent></Card>
           </li>
         ))}
       </ol>

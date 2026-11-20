@@ -56,19 +56,19 @@ export default function ExperimentComparePage({ experimentId }: { experimentId: 
   return (
     <div className="space-y-6 py-6">
 
-      {isError ? <p className="mb-4 text-sm text-(--danger)">Couldn&apos;t load the comparison.</p> : null}
-      {isLoading ? <p className="text-sm text-(--muted)">Loading packs…</p> : null}
+      {isError ? <p className="mb-4 text-sm text-destructive">Couldn&apos;t load the comparison.</p> : null}
+      {isLoading ? <p className="text-sm text-muted-foreground">Loading packs…</p> : null}
 
       {data ? (
         <div className="space-y-10">
           <Section title="Class revision notes">
             {h1Codes.length === 0 ? (
-              <p className="text-sm text-(--muted)">None for this lesson.</p>
+              <p className="text-sm text-muted-foreground">None for this lesson.</p>
             ) : (
               <>
                 <div className="flex flex-wrap items-center gap-3">
                   <ConditionChoice label="Left" codes={h1Codes} value={h1Left} onChange={setH1Left} />
-                  <span className="text-sm text-(--muted)">vs</span>
+                  <span className="text-sm text-muted-foreground">vs</span>
                   <ConditionChoice label="Right" codes={h1Codes} value={h1Right} onChange={setH1Right} />
                 </div>
                 <SectionCompare
@@ -83,7 +83,7 @@ export default function ExperimentComparePage({ experimentId }: { experimentId: 
 
           <Section title="Learner revision notes" aside="Each learner's P0 against their P1">
             {bandOptions.length === 0 || !activeBand ? (
-              <p className="text-sm text-(--muted)">None for this lesson.</p>
+              <p className="text-sm text-muted-foreground">None for this lesson.</p>
             ) : (
               <>
                 <Picker

@@ -41,7 +41,7 @@ function SourceRecordRow({ recordId, label }: { recordId: string; label: string 
   }, [data]);
 
   return (
-    <li className="overflow-hidden rounded-lg border border-(--line) bg-white">
+    <li className="overflow-hidden rounded-lg border border-border bg-white">
       <Button
         variant="ghost"
         onClick={() => setOpen((value) => !value)}
@@ -49,20 +49,20 @@ function SourceRecordRow({ recordId, label }: { recordId: string; label: string 
       >
         {/* Show a friendly "Source N" label, not the raw record id — the id is
             internal provenance, kept on hover for anyone who needs it. */}
-        <span className="text-xs text-(--accent-deep)" title={recordId}>{label}</span>
-        <span className="text-[11px] text-(--muted)">{open ? "Hide" : "Read source"}</span>
+        <span className="text-xs text-primary" title={recordId}>{label}</span>
+        <span className="text-[11px] text-muted-foreground">{open ? "Hide" : "Read source"}</span>
       </Button>
       {open ? (
         <div
           ref={contentRef}
-          className="border-t border-(--line) px-3 py-2 text-xs text-(--ink)"
+          className="border-t border-border px-3 py-2 text-xs text-foreground"
         >
-          {isLoading ? <p className="text-(--muted)">Loading source…</p> : null}
-          {isError ? <p className="text-(--danger)">Couldn&apos;t load this source.</p> : null}
+          {isLoading ? <p className="text-muted-foreground">Loading source…</p> : null}
+          {isError ? <p className="text-destructive">Couldn&apos;t load this source.</p> : null}
           {data ? (
             <div className="space-y-1">
               {data.heading ? (
-                <p className="text-[11px] uppercase tracking-wide text-(--muted)">{data.heading}</p>
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{data.heading}</p>
               ) : null}
               {/* Textbook source is Markdown + LaTeX — render it, don't dump raw. */}
               <ExplanationBlock
@@ -89,10 +89,10 @@ export function SourceReferences({ references }: { references: string[] }) {
     <div className="space-y-1">
       {groups.map((group) => (
         <Collapsible key={group.label}>
-          <CollapsibleTrigger className="flex w-full cursor-pointer items-center gap-2 py-1 text-left text-sm text-(--ink)">
+          <CollapsibleTrigger className="flex w-full cursor-pointer items-center gap-2 py-1 text-left text-sm text-foreground">
             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{group.label}</span>
             {group.records.length ? (
-              <span className="shrink-0 text-[11px] text-(--muted)">
+              <span className="shrink-0 text-[11px] text-muted-foreground">
                 {group.records.length} source{group.records.length > 1 ? "s" : ""}
               </span>
             ) : null}

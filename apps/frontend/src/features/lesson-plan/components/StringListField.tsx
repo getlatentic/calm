@@ -4,7 +4,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 
 const labelClass =
-  "text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)";
+  "text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
 
 /** Edit a list of free-text strings: per-row edit + remove, plus an add field. */
 export function StringListField({
@@ -43,7 +43,7 @@ export function StringListField({
             variant="link"
             size="sm"
             onClick={() => onChange(items.filter((_, i) => i !== index))}
-            className="px-0 text-(--muted) hover:text-(--danger) hover:no-underline"
+            className="px-0 text-muted-foreground hover:text-destructive hover:no-underline"
           >
             remove
           </Button>
@@ -65,7 +65,7 @@ export function StringListField({
           variant="link"
           size="sm"
           onClick={add}
-          className="px-0 font-semibold text-(--accent-deep)"
+          className="px-0 font-semibold text-primary"
         >
           add
         </Button>

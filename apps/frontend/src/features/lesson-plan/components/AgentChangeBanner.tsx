@@ -26,7 +26,7 @@ export function AgentChangeBanner({
       aria-label="What the agent changed"
       className="flex flex-col gap-3"
     >
-      <div className="flex items-center gap-3 bg-(--info-tint) px-4 py-3 text-sm text-(--info-ink)">
+      <div className="flex items-center gap-3 bg-accent px-4 py-3 text-sm text-primary">
         <span className="flex-1">
           Version {number} ·{" "}
           {steps === 0
@@ -50,7 +50,7 @@ export function AgentChangeBanner({
         </Button>
       </div>
       {error ? (
-        <p role="alert" className="text-sm text-(--danger-ink)">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       ) : null}

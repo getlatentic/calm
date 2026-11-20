@@ -15,7 +15,7 @@ export function PlanMenu({ items }: { items: PlanMenuItem[] }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="outline" size="icon-sm" aria-label="More" className="text-ink-2 hover:text-ink" />
+          <Button variant="outline" size="icon-sm" aria-label="More" className="text-muted-foreground hover:text-foreground" />
         }
       >
         ···

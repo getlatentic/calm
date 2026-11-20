@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 import { Part2Review } from "@/features/study-review/Part2Review";
 
 import { useExperiment } from "../hooks/useExperiments";
@@ -28,21 +28,21 @@ export function LearnerPackComparePage({
   const states = objectiveStates(focalCase?.learner_state_snapshot);
 
   if (experimentQuery.isLoading) {
-    return <p className="py-4 text-sm text-(--muted)">Loading…</p>;
+    return <p className="py-4 text-sm text-muted-foreground">Loading…</p>;
   }
   if (!execution || !focalCase) {
     return (
-      <Card size="lg" className="space-y-2">
-        <p className="text-sm text-(--muted)">
+      <Card><CardContent className="space-y-2">
+        <p className="text-sm text-muted-foreground">
           This learner is not a focal learner of this experiment.
         </p>
         <Link
           href={`/research/experiments/${experimentId}/h2`}
-          className="text-sm font-semibold text-(--accent-deep) hover:underline"
+          className="text-sm font-semibold text-primary hover:underline"
         >
           ← Back to H2
         </Link>
-      </Card>
+      </CardContent></Card>
     );
   }
 
@@ -51,13 +51,13 @@ export function LearnerPackComparePage({
       <div className="space-y-1">
         <Link
           href={`/research/experiments/${experimentId}/h2`}
-          className="text-sm text-(--muted) hover:text-(--ink)"
+          className="text-sm text-muted-foreground hover:text-foreground"
         >
           ← Focal learners
         </Link>
-        <h2 className="text-lg font-semibold text-(--ink)">
+        <h2 className="text-lg font-semibold text-foreground">
           {focalCase.learner_name ?? focalCase.learner_id}
-          <span className="ml-2 font-normal text-(--muted) capitalize">{focalCase.focal_type}</span>
+          <span className="ml-2 font-normal text-muted-foreground capitalize">{focalCase.focal_type}</span>
         </h2>
       </div>
 
@@ -70,11 +70,11 @@ export function LearnerPackComparePage({
           states={states}
         />
       ) : (
-        <Card size="lg">
-          <p className="text-sm text-(--muted)">
+        <Card><CardContent>
+          <p className="text-sm text-muted-foreground">
             This learner&apos;s two notes were not both made.
           </p>
-        </Card>
+        </CardContent></Card>
       )}
     </main>
   );

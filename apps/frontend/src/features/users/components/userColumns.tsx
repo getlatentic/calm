@@ -10,19 +10,19 @@ export function userColumns(currentUserId: string | null): ColumnDef<UserSummary
     {
       id: "name",
       header: "Name",
-      meta: { cellClassName: "font-medium text-(--ink)" },
+      meta: { cellClassName: "font-medium text-foreground" },
       cell: ({ row }) => row.original.full_name ?? "—",
     },
     {
       id: "email",
       header: "Email",
-      meta: { cellClassName: "text-(--ink-2)" },
+      meta: { cellClassName: "text-muted-foreground" },
       cell: ({ row }) => realEmail(row.original.email) ?? "—",
     },
     {
       id: "sign-in",
       header: "Sign-in",
-      meta: { cellClassName: "whitespace-nowrap text-(--ink-2)" },
+      meta: { cellClassName: "whitespace-nowrap text-muted-foreground" },
       cell: ({ row }) => signInLabel(row.original.auth_id),
     },
     {

@@ -23,7 +23,7 @@ export function runColumns(actions: {
           <Link href={`/research/experiments/${run.experiment_id}/results`} className={`font-medium ${LINK}`}>
             {run.experiment_code}
           </Link>
-          <div className="text-xs text-(--ink-2)">{run.execution_id}</div>
+          <div className="text-xs text-muted-foreground">{run.execution_id}</div>
         </>
       ),
     },
@@ -34,7 +34,7 @@ export function runColumns(actions: {
       header: "Error",
       meta: { className: "max-w-sm" },
       cell: ({ row: { original: run } }) => (
-        <span className="text-xs text-(--ink-2)" title={run.error_message ?? undefined}>{run.error_category ?? "—"}</span>
+        <span className="text-xs text-muted-foreground" title={run.error_message ?? undefined}>{run.error_category ?? "—"}</span>
       ),
     },
     {

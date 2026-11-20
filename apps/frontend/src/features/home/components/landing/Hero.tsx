@@ -13,14 +13,14 @@ export function Hero() {
         <div>
           <h1
             data-hero
-            className="text-balance text-[clamp(36px,4.4vw,56px)] font-semibold leading-[1.08] tracking-[-0.03em] text-(--ink)"
+            className="text-balance text-[clamp(36px,4.4vw,56px)] font-semibold leading-[1.08] tracking-[-0.03em] text-foreground"
           >
             Plan lessons faster with{" "}
             <span className="whitespace-nowrap">curriculum-aligned</span> AI.
           </h1>
           <p
             data-hero
-            className="mt-6 max-w-[40ch] text-lg leading-relaxed text-(--ink)"
+            className="mt-6 max-w-[40ch] text-lg leading-relaxed text-foreground"
           >
             Create and personalize every material for your lesson, from the
             lesson plan to notes and slides.

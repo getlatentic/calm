@@ -20,7 +20,7 @@ export function ReviewNotePager({
 }) {
   if (sections.length === 0) {
     return (
-      <p className="text-sm text-(--muted)">
+      <p className="text-sm text-muted-foreground">
         This revision note has no sections yet.
       </p>
     );

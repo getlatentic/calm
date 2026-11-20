@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 
 import { Link } from "@/shared/router";
 
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 import { Label } from "@/shared/components/ui/label";
 import { OptionSelect } from "@/shared/components/ui/option-select";
 
@@ -16,7 +16,7 @@ import {
   useOnBehalfContext,
 } from "../hooks/useOnBehalf";
 
-const labelClass = "text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)";
+const labelClass = "text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
 // A Select item cannot carry an empty value, so "no student yet" uses this one.
 const NO_STUDENT = "none";
 
@@ -70,33 +70,33 @@ export default function OnBehalfEntryPage({
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-8">
       <header className="space-y-1">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
           Classwork results
         </p>
-        <h1 className="text-2xl font-semibold text-(--ink)">Record results on behalf of students</h1>
-        <p className="text-sm text-(--muted)">
+        <h1 className="text-2xl font-semibold text-foreground">Record results on behalf of students</h1>
+        <p className="text-sm text-muted-foreground">
           Enter what each student answered on the classwork. Their scores drive each
           student&apos;s personalised revision note — no student login needed.
         </p>
       </header>
 
       {loading ? (
-        <Card size="lg">
-          <p className="text-sm text-(--muted)">Loading the class…</p>
-        </Card>
+        <Card><CardContent>
+          <p className="text-sm text-muted-foreground">Loading the class…</p>
+        </CardContent></Card>
       ) : context.isError || !context.data ? (
-        <Card size="lg">
-          <p className="text-sm text-(--danger-ink)">Could not load this lesson&apos;s classwork.</p>
-        </Card>
+        <Card><CardContent>
+          <p className="text-sm text-destructive">Could not load this lesson&apos;s classwork.</p>
+        </CardContent></Card>
       ) : (
         <>
           {savedFor ? (
-            <Card className="border border-(--accent)/40 bg-(--accent-soft)/40">
-              <p className="text-sm text-(--accent-deep)">Saved {savedFor}&apos;s responses.</p>
-            </Card>
+            <Card className="border border-primary/40 bg-accent/40"><CardContent>
+              <p className="text-sm text-primary">Saved {savedFor}&apos;s responses.</p>
+            </CardContent></Card>
           ) : null}
 
-          <Card size="lg" className="space-y-3">
+          <Card><CardContent className="space-y-3">
             <div className="space-y-1">
               <Label htmlFor="on-behalf-student" className={labelClass}>
                 Student
@@ -116,17 +116,17 @@ export default function OnBehalfEntryPage({
                 }
               />
             </div>
-            <p className="text-xs text-(--muted)">
+            <p className="text-xs text-muted-foreground">
               {available.length} of {learners.length} student{learners.length === 1 ? "" : "s"} left
               to record.
               {context.data.items.length === 0
                 ? " No classwork items entered yet — you can still record per-objective scores."
                 : ""}
             </p>
-          </Card>
+          </CardContent></Card>
 
           {selected ? (
-            <Card size="lg">
+            <Card><CardContent>
               <ResponseEntryForm
                 key={selected.student_id}
                 studentName={selected.full_name}
@@ -138,21 +138,21 @@ export default function OnBehalfEntryPage({
                 onSubmit={submit}
               />
               {enter.isError ? (
-                <p className="mt-3 text-sm text-(--danger-ink)">
+                <p className="mt-3 text-sm text-destructive">
                   {(enter.error as Error).message || "Could not save — please try again."}
                 </p>
               ) : null}
-            </Card>
+            </CardContent></Card>
           ) : available.length === 0 && learners.length > 0 ? (
-            <Card size="lg">
-              <p className="text-sm text-(--ink)">All students recorded. </p>
+            <Card><CardContent>
+              <p className="text-sm text-foreground">All students recorded. </p>
               <Link
                 href={`/app/experiment-plans/${experimentId}`}
-                className="text-sm font-semibold text-(--accent-deep) hover:underline"
+                className="text-sm font-semibold text-primary hover:underline"
               >
                 ← Back to lesson preparation
               </Link>
-            </Card>
+            </CardContent></Card>
           ) : null}
         </>
       )}

@@ -13,7 +13,7 @@ import { EXPERT_SOURCES, NOT_CREATED, ContentStatus } from "../status";
 import { ContentTypeInfo, ExpertSources } from "@/features/content/types";
 import { MaterialRow } from "./MaterialRow";
 
-const CREATING: ContentStatus = { label: "Creating…", variant: "accent" };
+const CREATING: ContentStatus = { label: "Creating…", variant: "default" };
 const REFUSED = "Couldn't create it. Try again.";
 
 /** Which expert content a revision note is grounded in; the teacher's lesson note by default. */
@@ -28,8 +28,8 @@ function SourcesChoice({
 }) {
   const labelId = useId();
   return (
-    <div className="flex flex-wrap items-center gap-2 text-xs text-(--ink-2)">
-      <Label id={labelId} className="text-xs font-normal text-(--ink-2)">
+    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+      <Label id={labelId} className="text-xs font-normal text-muted-foreground">
         Grounded in
       </Label>
       <OptionSelect
@@ -39,7 +39,7 @@ function SourcesChoice({
         onValueChange={(next) => onChange(next as ExpertSources)}
         className="w-auto text-xs"
       />
-      <span className="text-(--muted)">
+      <span className="text-muted-foreground">
         {value === "textbook"
           ? "The lesson note is not read."
           : noteApproved
@@ -106,7 +106,7 @@ export function CreateMaterial({
         <Button
           variant="link"
           onClick={() => setOptionsOpen((open) => !open)}
-          className="h-auto p-0 text-xs font-normal text-(--accent-deep)"
+          className="h-auto p-0 text-xs font-normal text-primary"
         >
           {optionsOpen
             ? "Hide options"
@@ -123,7 +123,7 @@ export function CreateMaterial({
         />
       ) : null}
       {optionsOpen && !generate.isPending && takesInstructions ? (
-        <Label className="block space-y-1 text-xs font-normal text-(--ink-2)">
+        <Label className="block space-y-1 text-xs font-normal text-muted-foreground">
           Tell the agent what you want
           <Textarea
             value={instructions}
@@ -131,7 +131,7 @@ export function CreateMaterial({
             rows={3}
             maxLength={4000}
             placeholder="For example: three questions, one of them on word problems, with prices in naira."
-            className="mt-1 text-(--ink)"
+            className="mt-1 text-foreground"
           />
         </Label>
       ) : null}
@@ -151,7 +151,7 @@ export function CreateMaterial({
           }
         />
       ) : stopped ? (
-        <p className="text-xs text-(--danger-ink)">
+        <p className="text-xs text-destructive">
           {failureLine(failure ?? REFUSED)}
         </p>
       ) : null}

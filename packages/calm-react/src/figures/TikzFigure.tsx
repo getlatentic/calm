@@ -32,7 +32,7 @@ export function TikzFigure({
 
   if (failed || !tikz) {
     return (
-      <p className="my-3 text-center text-sm italic text-(--muted)">
+      <p className="my-3 text-center text-sm italic text-muted-foreground">
         {caption ? `Figure: ${caption}` : "A figure the teacher drew is not available here."}
       </p>
     );
@@ -50,7 +50,7 @@ export function TikzFigure({
           onError={() => setFailed(true)}
         />
       ) : (
-        <div className="h-24 w-full max-w-sm animate-pulse rounded bg-(--sunken)" />
+        <div className="h-24 w-full max-w-sm animate-pulse rounded bg-muted" />
       )}
     </figure>
   );

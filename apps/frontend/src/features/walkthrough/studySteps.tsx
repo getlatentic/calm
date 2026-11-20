@@ -50,16 +50,16 @@ export function DesignStep({
       <dl className="grid grid-cols-2 gap-6 sm:grid-cols-5">
         {scope.map(([count, label]) => (
           <div key={label}>
-            <dt className="text-sm text-(--muted)">{label}</dt>
-            <dd className="text-2xl font-semibold tabular-nums text-(--ink)">{count}</dd>
+            <dt className="text-sm text-muted-foreground">{label}</dt>
+            <dd className="text-2xl font-semibold tabular-nums text-foreground">{count}</dd>
           </div>
         ))}
       </dl>
       <dl className="space-y-3 text-sm">
         {parts.map(([part, what]) => (
           <div key={part} className="grid gap-1 sm:grid-cols-[8rem_1fr]">
-            <dt className="font-medium text-(--ink)">{part}</dt>
-            <dd className="text-(--ink-2)">{what}</dd>
+            <dt className="font-medium text-foreground">{part}</dt>
+            <dd className="text-muted-foreground">{what}</dd>
           </div>
         ))}
       </dl>
@@ -79,7 +79,7 @@ export function DesignStep({
             <TableBody>
               {design.lessons.map((lesson) => (
                 <TableRow key={lesson.experiment_id}>
-                  <TableCell className="align-top font-medium whitespace-normal text-(--ink)">{title.get(lesson.experiment_id)}</TableCell>
+                  <TableCell className="align-top font-medium whitespace-normal text-foreground">{title.get(lesson.experiment_id)}</TableCell>
                   <TableCell>{lesson.objectives}</TableCell>
                   <TableCell>{lesson.class_notes}</TableCell>
                   <TableCell>{lesson.part_1_sets}</TableCell>
@@ -142,8 +142,8 @@ export function ProvenanceStep({
         <ProvenanceSection experimentId={record.experiment.experiment_id} />
       ) : null}
       <section className="space-y-2">
-        <h2 className="text-base font-semibold text-(--ink)">Limits</h2>
-        <ul className="list-disc space-y-1 pl-5 text-sm text-(--ink-2)">
+        <h2 className="text-base font-semibold text-foreground">Limits</h2>
+        <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
           {limitsOf(investigation, tallies, record).map((limit) => (
             <li key={limit}>{limit}</li>
           ))}

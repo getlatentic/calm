@@ -3,7 +3,7 @@ import { useRouter } from "@/shared/router";
 import { useMemo } from "react";
 
 import { PageHeader } from "@/shared/components/layouts/PageHeader";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 import { SchoolDetailsForm } from "../components/SchoolDetailsForm";
 import { useCreateResearchSchool } from "../hooks/useSchoolSetup";
@@ -19,7 +19,7 @@ export function NewResearchSchoolPage() {
     <main className="flex w-full max-w-xl flex-col gap-6">
       <PageHeader title="New school" lede="Name the school and give it a short code. Add classes and learners after." />
 
-      <Card size="lg" className="space-y-4">
+      <Card><CardContent className="space-y-4">
         <SchoolDetailsForm
           initialValues={initialValues}
           isLoading={createSchool.isPending}
@@ -30,12 +30,12 @@ export function NewResearchSchoolPage() {
           }}
         />
         <Link
-          className="inline-flex text-sm font-semibold text-(--accent-deep) hover:underline"
+          className="inline-flex text-sm font-semibold text-primary hover:underline"
           href="/admin/schools"
         >
           Back to schools
         </Link>
-      </Card>
+      </CardContent></Card>
     </main>
   );
 }

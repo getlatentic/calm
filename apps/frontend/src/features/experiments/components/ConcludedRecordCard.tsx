@@ -13,8 +13,8 @@ type Count = { value: number; unit: string };
 function Figure({ value, unit }: Count) {
   return (
     <div>
-      <p className="text-2xl font-semibold text-(--ink)">{value}</p>
-      <p className="text-sm text-(--muted)">{unit}</p>
+      <p className="text-2xl font-semibold text-foreground">{value}</p>
+      <p className="text-sm text-muted-foreground">{unit}</p>
     </div>
   );
 }
@@ -34,13 +34,13 @@ function Part({
   children?: ReactNode;
 }) {
   return (
-    <div className="space-y-3 border-t border-(--line) pt-4">
-      <p className="text-sm font-medium text-(--ink)">{title}</p>
+    <div className="space-y-3 border-t border-border pt-4">
+      <p className="text-sm font-medium text-foreground">{title}</p>
       <div className="flex gap-10">
         <Figure {...notes} />
         {ratings ? <Figure {...ratings} /> : null}
       </div>
-      <p className="text-sm text-(--ink-2)">{detail}</p>
+      <p className="text-sm text-muted-foreground">{detail}</p>
       {children ? <div className="flex flex-wrap gap-x-4 text-sm">{children}</div> : null}
     </div>
   );

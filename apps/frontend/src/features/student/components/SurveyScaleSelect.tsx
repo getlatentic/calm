@@ -34,8 +34,8 @@ export function SurveyScaleSelect({
       control={form.control}
       name={name}
       render={({ field }) => (
-        <div className="flex flex-col text-sm text-(--muted)">
-          <Label htmlFor={id} className="block text-sm leading-normal font-normal text-(--muted)">
+        <div className="flex flex-col text-sm text-muted-foreground">
+          <Label htmlFor={id} className="block text-sm leading-normal font-normal text-muted-foreground">
             {question}
           </Label>
           <OptionSelect
@@ -44,7 +44,7 @@ export function SurveyScaleSelect({
             placeholder="Choose an answer"
             value={typeof field.value === "number" ? String(field.value) : null}
             onValueChange={(value) => field.onChange(Number(value))}
-            className="mt-1 max-w-[24rem] text-(--ink)"
+            className="mt-1 max-w-[24rem] text-foreground"
           />
         </div>
       )}

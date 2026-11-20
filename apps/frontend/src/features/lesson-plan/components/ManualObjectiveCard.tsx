@@ -15,7 +15,7 @@ import type {
 /** Stands for "not mapped yet" in the select, whose values cannot be empty. */
 const UNMAPPED = "none";
 const labelClass =
-  "text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)";
+  "text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
 
 const KC_TYPES: { value: KcType; label: string }[] = [
   { value: "concept", label: "Concept (definition / idea)" },
@@ -51,16 +51,16 @@ export function ManualObjectiveCard({
   const id = useId();
 
   return (
-    <div className="space-y-4 border border-(--line-2) bg-(--surface) p-4">
-      <div className="flex items-center justify-between border-b border-(--line) pb-2">
-        <p className="text-sm font-semibold text-(--ink)">
+    <div className="space-y-4 border border-input bg-card p-4">
+      <div className="flex items-center justify-between border-b border-border pb-2">
+        <p className="text-sm font-semibold text-foreground">
           Objective {index + 1}
         </p>
         <Button
           variant="link"
           size="sm"
           onClick={onRemove}
-          className="h-auto px-0 font-normal text-(--muted) hover:text-(--danger) hover:no-underline"
+          className="h-auto px-0 font-normal text-muted-foreground hover:text-destructive hover:no-underline"
         >
           Remove
         </Button>
@@ -167,7 +167,7 @@ function WorkedExampleEditor({
 }) {
   const { workedExample } = objective;
   const labelClassLocal =
-    "text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)";
+    "text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
   const patchWorked = (next: Partial<ObjectiveDraft["workedExample"]>) =>
     onChange({ ...objective, workedExample: { ...workedExample, ...next } });
   const setStep = (
@@ -182,7 +182,7 @@ function WorkedExampleEditor({
     });
 
   return (
-    <section className="space-y-3 border-t border-(--line) pt-3">
+    <section className="space-y-3 border-t border-border pt-3">
       <p className={labelClassLocal}>Worked example</p>
       <RichContentEditor
         value={workedExample.problem}
@@ -193,7 +193,7 @@ function WorkedExampleEditor({
       {workedExample.steps.map((step, stepIndex) => (
         <div
           key={stepIndex}
-          className="space-y-1 border-l-2 border-(--line) pl-3"
+          className="space-y-1 border-l-2 border-border pl-3"
         >
           <div className="flex items-center justify-between">
             <Input
@@ -212,7 +212,7 @@ function WorkedExampleEditor({
                   steps: workedExample.steps.filter((_, i) => i !== stepIndex),
                 })
               }
-              className="h-auto px-0 font-normal text-(--muted) hover:text-(--danger) hover:no-underline"
+              className="h-auto px-0 font-normal text-muted-foreground hover:text-destructive hover:no-underline"
             >
               remove step
             </Button>
@@ -236,7 +236,7 @@ function WorkedExampleEditor({
             ],
           })
         }
-        className="h-auto px-0 font-semibold text-(--accent-deep)"
+        className="h-auto px-0 font-semibold text-primary"
       >
         + add step
       </Button>

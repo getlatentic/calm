@@ -31,11 +31,11 @@ function WhatChanged({
   const after = usePlanVersion(version.version_id);
   const was = usePlanVersion(before.version_id);
   if (!after.data || !was.data) {
-    return <p className="text-sm text-(--ink-2)">Loading both versions…</p>;
+    return <p className="text-sm text-muted-foreground">Loading both versions…</p>;
   }
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-(--ink-2)">
+      <p className="text-sm text-muted-foreground">
         Version {before.number} to version {version.number}
       </p>
       <PlanDiffView
@@ -60,25 +60,25 @@ export function PlanHistory({ plan }: { plan: PlanGenerationResponse }) {
 
   return (
     <Collapsible className="text-sm">
-      <CollapsibleTrigger className="cursor-pointer text-left text-base font-semibold text-(--ink)">
+      <CollapsibleTrigger className="cursor-pointer text-left text-base font-semibold text-foreground">
         History{" "}
-        <span className="text-sm font-normal text-(--ink-2)">
+        <span className="text-sm font-normal text-muted-foreground">
           · {versions.length} versions
         </span>
       </CollapsibleTrigger>
       <CollapsibleContent>
-      <ul className="mt-3 border border-(--line) bg-(--surface)">
+      <ul className="mt-3 border border-border bg-card">
         {[...versions].reverse().map((version) => (
           <li
             key={version.version_id}
-            className="flex items-center gap-4 border-t border-(--line) px-4 py-3 first:border-t-0"
+            className="flex items-center gap-4 border-t border-border px-4 py-3 first:border-t-0"
           >
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-sm font-semibold text-(--ink)">
+              <span className="text-sm font-semibold text-foreground">
                 Version {version.number}
                 {version.version_id === plan.version_id ? " · current" : ""}
               </span>
-              <span className="text-xs text-(--ink-2)">
+              <span className="text-xs text-muted-foreground">
                 {[
                   sourceLabel(version.source_type),
                   statusWord(version.status),

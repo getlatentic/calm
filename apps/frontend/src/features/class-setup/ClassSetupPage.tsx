@@ -18,8 +18,8 @@ export const CLASS_SETUP_PATH = "/app/setup";
 const NAME_LIMIT = 32;
 const NEW_CLASS = "new";
 
-const fieldClass = "h-auto rounded-none px-3 py-2 text-sm text-(--ink)";
-const labelClass = "text-xs font-semibold text-(--ink-2)";
+const fieldClass = "h-auto rounded-none px-3 py-2 text-sm text-foreground";
+const labelClass = "text-xs font-semibold text-muted-foreground";
 
 function TermChoice({ terms, term, onPick }: { terms: string[]; term: string; onPick: (term: string) => void }) {
   return (
@@ -36,8 +36,8 @@ function TermChoice({ terms, term, onPick }: { terms: string[]; term: string; on
             value={choice}
             className={`h-auto rounded-none border px-3 py-2 font-normal hover:bg-transparent ${
               choice === term
-                ? "border-(--accent) bg-(--accent-soft) text-(--ink) aria-pressed:bg-(--accent-soft)"
-                : "border-(--line-2) text-(--ink-2)"
+                ? "border-primary bg-accent text-foreground aria-pressed:bg-accent"
+                : "border-input text-muted-foreground"
             }`}
           >
             {choice}
@@ -120,7 +120,7 @@ function SetupForm({
         </div>
       ) : null}
       {offered.length === 0 ? (
-        <p className="text-sm text-(--ink-2)">{classroom?.name} is taught every curriculum on hand for its grade.</p>
+        <p className="text-sm text-muted-foreground">{classroom?.name} is taught every curriculum on hand for its grade.</p>
       ) : (
         <>
           <div className="flex flex-col gap-2">
@@ -156,7 +156,7 @@ function SetupForm({
         </>
       )}
       {setUp.isError ? (
-        <p role="alert" className="text-sm text-(--danger)">
+        <p role="alert" className="text-sm text-destructive">
           {errorDetail(setUp.error, "The class could not be set up.")}
         </p>
       ) : null}
@@ -173,13 +173,13 @@ export function ClassSetupPage() {
 
   const body = () => {
     if (workspaces.isError || curricula.isError) {
-      return <p className="text-sm text-(--danger)">Setup could not be loaded. Reload the page.</p>;
+      return <p className="text-sm text-destructive">Setup could not be loaded. Reload the page.</p>;
     }
-    if (!workspaces.data || !curricula.data) return <p className="text-sm text-(--ink-2)">Loading…</p>;
-    if (owned && !teaching) return <p className="text-sm text-(--ink-2)">Loading…</p>;
-    if (!owned) return <p className="text-sm text-(--ink-2)">Ask your workspace's owner to set up a class.</p>;
+    if (!workspaces.data || !curricula.data) return <p className="text-sm text-muted-foreground">Loading…</p>;
+    if (owned && !teaching) return <p className="text-sm text-muted-foreground">Loading…</p>;
+    if (!owned) return <p className="text-sm text-muted-foreground">Ask your workspace's owner to set up a class.</p>;
     if (curricula.data.length === 0) {
-      return <p className="text-sm text-(--ink-2)">No curriculum is ready to set up a class from.</p>;
+      return <p className="text-sm text-muted-foreground">No curriculum is ready to set up a class from.</p>;
     }
     return <SetupForm workspaceId={owned.id} curricula={curricula.data} classes={teaching?.classes ?? []} />;
   };
@@ -187,8 +187,8 @@ export function ClassSetupPage() {
   return (
     <main className="mx-auto flex w-full max-w-[480px] flex-col gap-6 px-4 py-10 sm:px-6">
       <div className="flex flex-col gap-2">
-        <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-(--ink)">Set up a class</h1>
-        <p className="text-sm text-(--ink-2)">It gets the curriculum's scheme of work for every term.</p>
+        <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-foreground">Set up a class</h1>
+        <p className="text-sm text-muted-foreground">It gets the curriculum's scheme of work for every term.</p>
       </div>
       {body()}
     </main>

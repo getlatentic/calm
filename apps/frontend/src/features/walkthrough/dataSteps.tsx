@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
 
 const Waiting = () => <TableSkeleton label="Loading" />;
-const Missing = () => <p className="text-sm text-(--muted)">Not published for this lesson.</p>;
+const Missing = () => <p className="text-sm text-muted-foreground">Not published for this lesson.</p>;
 
 const ofKind = (transcripts: Transcript[], kind: TranscriptKind) =>
   transcripts.find((transcript) => transcript.kind === kind);
@@ -28,7 +28,7 @@ export function PagesStep({ transcripts }: { transcripts: Transcript[] | undefin
   const scripts = transcripts.filter((transcript) => transcript.kind === "learner_script");
   return (
     <div className="space-y-8">
-      <p className="text-sm text-(--muted)">The photographs stay private; their transcripts are published.</p>
+      <p className="text-sm text-muted-foreground">The photographs stay private; their transcripts are published.</p>
       <Section title="The teacher's pages" aside={teacher ? `${teacher.pages.length} pages` : null}>
         {teacher ? (
           <Table>
@@ -41,7 +41,7 @@ export function PagesStep({ transcripts }: { transcripts: Transcript[] | undefin
             <TableBody>
               {teacher.pages.map((page) => (
                 <TableRow key={page.file}>
-                  <TableCell className="font-mono text-xs text-(--ink-2)">{page.file}</TableCell>
+                  <TableCell className="font-mono text-xs text-muted-foreground">{page.file}</TableCell>
                   <TableCell>{roleOf(page)}</TableCell>
                 </TableRow>
               ))}
@@ -64,7 +64,7 @@ export function PagesStep({ transcripts }: { transcripts: Transcript[] | undefin
             <TableBody>
               {scripts.map((script) => (
                 <TableRow key={script.source_path}>
-                  <TableCell className="align-top font-medium whitespace-normal text-(--ink)">{script.student_id}</TableCell>
+                  <TableCell className="align-top font-medium whitespace-normal text-foreground">{script.student_id}</TableCell>
                   <TableCell>{script.pages.length}</TableCell>
                   <TableCell>{field(script, "teacher_total")}</TableCell>
                 </TableRow>
@@ -92,10 +92,10 @@ export function CleanedStep({ transcripts }: { transcripts: Transcript[] | undef
   if (!cleaned) return <Missing />;
   return (
     <div className="space-y-8">
-      <ol className="divide-y divide-(--line) border-y border-(--line)">
+      <ol className="divide-y divide-border border-y border-border">
         {cleaningsOf(cleaned.header).map((cleaning, i) => (
           <li key={i} className="grid gap-x-6 gap-y-1 py-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
-            <p className="text-sm font-medium text-(--ink)">{cleaning.what}</p>
+            <p className="text-sm font-medium text-foreground">{cleaning.what}</p>
             <div className="space-y-1">
               <TranscriptText text={cleaning.change} />
               <TranscriptText text={cleaning.why} muted />
@@ -105,7 +105,7 @@ export function CleanedStep({ transcripts }: { transcripts: Transcript[] | undef
       </ol>
       {log ? (
         <Collapsible className="text-sm">
-          <CollapsibleTrigger className="cursor-pointer text-left text-(--muted) hover:text-(--ink)">
+          <CollapsibleTrigger className="cursor-pointer text-left text-muted-foreground hover:text-foreground">
             The full cleaning log
           </CollapsibleTrigger>
           <CollapsibleContent className="mt-4">

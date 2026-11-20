@@ -10,7 +10,7 @@ import { ExitAssessmentSessionCard } from "@/features/student/components/ExitAss
 import { ExitAssessmentSubmittedPanel } from "@/features/student/components/ExitAssessmentResult";
 import { useStudentAuth } from "@/features/student/context/StudentContext";
 import { useExitAssessment } from "@/features/student/hooks/useExitAssessment";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 /**
  * Student-facing MCQ exit assessment: pick the finished lesson, answer the
@@ -27,8 +27,8 @@ export default function StudentExitAssessmentPage() {
   if (!student) {
     return (
       <main className="mx-auto flex min-h-screen max-w-[40rem] flex-col items-center justify-center gap-4 p-8 text-center">
-        <h1 className="text-2xl font-semibold text-(--ink)">Exit assessment</h1>
-        <p className="text-(--muted)">Please sign in to continue.</p>
+        <h1 className="text-2xl font-semibold text-foreground">Exit assessment</h1>
+        <p className="text-muted-foreground">Please sign in to continue.</p>
         <Link href="/learn">
           <Button>Go to sign in</Button>
         </Link>
@@ -60,9 +60,9 @@ export default function StudentExitAssessmentPage() {
   return (
     <main className="mx-auto max-w-[52rem] p-4 sm:p-6 md:p-8">
       <header className="mb-6">
-        <p className="text-sm uppercase tracking-wide text-(--accent-deep)">Post-class check</p>
-        <h1 className="text-2xl font-semibold text-(--ink)">Exit assessment &amp; survey</h1>
-        <p className="text-(--muted)">
+        <p className="text-sm uppercase tracking-wide text-primary">Post-class check</p>
+        <h1 className="text-2xl font-semibold text-foreground">Exit assessment &amp; survey</h1>
+        <p className="text-muted-foreground">
           {student.full_name} · {student.grade}
         </p>
       </header>
@@ -77,24 +77,24 @@ export default function StudentExitAssessmentPage() {
 
       {step === "assess" && (
         <section className="flex flex-col gap-6">
-          {questionsQuery.isLoading && <p className="text-(--muted)">Loading questions…</p>}
+          {questionsQuery.isLoading && <p className="text-muted-foreground">Loading questions…</p>}
 
           {questionsQuery.isError && (
-            <Card className="p-5">
-              <p className="text-(--ink)">Your teacher hasn&apos;t released this assessment yet.</p>
-              <p className="mt-1 text-sm text-(--muted)">
+            <Card className="[--card-spacing:--spacing(5)]"><CardContent>
+              <p className="text-foreground">Your teacher hasn&apos;t released this assessment yet.</p>
+              <p className="mt-1 text-sm text-muted-foreground">
                 Check back once they&apos;ve sent it to your class.
               </p>
-            </Card>
+            </CardContent></Card>
           )}
 
           {questionsQuery.isSuccess && !hasItems && (
-            <Card className="p-5">
-              <p className="text-(--ink)">Your teacher hasn&apos;t sent this lesson&apos;s test yet.</p>
-              <p className="mt-1 text-sm text-(--muted)">
+            <Card className="[--card-spacing:--spacing(5)]"><CardContent>
+              <p className="text-foreground">Your teacher hasn&apos;t sent this lesson&apos;s test yet.</p>
+              <p className="mt-1 text-sm text-muted-foreground">
                 Check back once they&apos;ve sent it to your class.
               </p>
-            </Card>
+            </CardContent></Card>
           )}
 
           {/* Screen 1 — the test: one flat numbered list, objective tags stay
@@ -116,13 +116,13 @@ export default function StudentExitAssessmentPage() {
           {/* Screen 2 — the post-class survey, grouped per objective. */}
           {phase === "survey" && (
             <div className="flex flex-col gap-4">
-              <Card className="p-5">
-                <p className="font-medium text-(--ink)">Your answers are in! ✅</p>
-                <p className="mt-1 text-sm text-(--muted)">
+              <Card className="[--card-spacing:--spacing(5)]"><CardContent>
+                <p className="font-medium text-foreground">Your answers are in! ✅</p>
+                <p className="mt-1 text-sm text-muted-foreground">
                   One last thing — tell us how the lesson felt. There are no right or
                   wrong answers here.
                 </p>
-              </Card>
+              </CardContent></Card>
               {objectives.map((objective, index) => (
                 <ExitAssessmentObjectiveCard
                   key={objective.lesson_objective_id}
@@ -140,7 +140,7 @@ export default function StudentExitAssessmentPage() {
                 {isSubmittingSurvey ? "Sending…" : "Send my survey"}
               </Button>
               {!surveyComplete && (
-                <p className="text-sm text-(--muted)">Answer every question to send your survey.</p>
+                <p className="text-sm text-muted-foreground">Answer every question to send your survey.</p>
               )}
             </div>
           )}
@@ -155,7 +155,7 @@ export default function StudentExitAssessmentPage() {
             />
           )}
           {hasError && (
-            <p className="text-(--accent-deep)">Something went wrong. Please try again.</p>
+            <p className="text-primary">Something went wrong. Please try again.</p>
           )}
         </section>
       )}

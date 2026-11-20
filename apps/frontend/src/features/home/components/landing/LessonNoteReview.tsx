@@ -1,4 +1,4 @@
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 import { buttonVariants } from "@/shared/components/ui/button";
 /**
  * The teacher's review of a generated lesson note, as CALM asks for it (ContentDecision). The
@@ -13,31 +13,31 @@ export function LessonNoteReview({ className = "" }: { className?: string }) {
       data-hero-card
       className={`w-full max-w-[500px] ${className}`}
     >
-      <Card className="overflow-hidden border-(--accent-line) shadow-(--shadow-lift)">
-        <div className="flex gap-1 border-b border-(--line) bg-(--bg) px-4 pt-3">
+      <Card className="overflow-hidden border-primary/25 shadow-(--shadow-lift)"><CardContent>
+        <div className="flex gap-1 border-b border-border bg-background px-4 pt-3">
           {TABS.map((tab) => (
             <span
               key={tab}
               className={`rounded-t-lg px-3 py-2 text-sm font-semibold ${
                 tab === "Note"
-                  ? "border border-b-0 border-(--line) bg-(--surface) text-(--ink)"
-                  : "text-(--ink-2)"
+                  ? "border border-b-0 border-border bg-card text-foreground"
+                  : "text-muted-foreground"
               }`}
             >
               {tab}
             </span>
           ))}
         </div>
-        <div className="flex items-center justify-between gap-3 border-b border-(--line) px-6 py-3">
-          <span className="text-sm font-semibold text-(--ink)">
+        <div className="flex items-center justify-between gap-3 border-b border-border px-6 py-3">
+          <span className="text-sm font-semibold text-foreground">
             Lesson note · Mixed fractions
           </span>
-          <span className="shrink-0 whitespace-nowrap rounded-full border border-(--accent-line) bg-(--accent-soft) px-2.5 py-0.5 text-xs font-semibold text-(--accent-deep)">
+          <span className="shrink-0 whitespace-nowrap rounded-full border border-primary/25 bg-accent px-2.5 py-0.5 text-xs font-semibold text-primary">
             Ready for review
           </span>
         </div>
-        <div className="space-y-3 px-6 py-5 text-[15px] leading-relaxed text-(--ink)">
-          <p className="rounded-lg bg-(--accent-soft) px-3 py-2 text-sm text-(--accent-deep)">
+        <div className="space-y-3 px-6 py-5 text-[15px] leading-relaxed text-foreground">
+          <p className="rounded-lg bg-accent px-3 py-2 text-sm text-primary">
             Objective: convert improper fractions to mixed fractions and vice
             versa
           </p>
@@ -50,8 +50,8 @@ export function LessonNoteReview({ className = "" }: { className?: string }) {
           <p className="font-semibold">Practice</p>
           <p>Write 9/2 and 11/3 as mixed fractions.</p>
         </div>
-        <div className="flex flex-col gap-3 border-t border-(--line) bg-(--bg) px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <span className="text-sm font-semibold text-(--ink)">
+        <div className="flex flex-col gap-3 border-t border-border bg-background px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <span className="text-sm font-semibold text-foreground">
             Approve the lesson note?
           </span>
           <span className="flex gap-2">
@@ -63,7 +63,7 @@ export function LessonNoteReview({ className = "" }: { className?: string }) {
             </span>
           </span>
         </div>
-      </Card>
+      </CardContent></Card>
     </div>
   );
 }

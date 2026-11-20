@@ -33,14 +33,14 @@ export function ReviewNoteSectionCard({
 }) {
   return (
     <article
-      className={`rounded-2xl border border-(--line) bg-white ${capped ? "p-4 md:flex md:min-h-0 md:flex-1 md:flex-col" : "p-5"}`}
+      className={`rounded-2xl border border-border bg-white ${capped ? "p-4 md:flex md:min-h-0 md:flex-1 md:flex-col" : "p-5"}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
             Section {index + 1}
           </p>
-          <h3 className="text-lg font-semibold text-(--ink)">
+          <h3 className="text-lg font-semibold text-foreground">
             {section.title ?? "Untitled section"}
           </h3>
         </div>
@@ -67,7 +67,7 @@ export function ReviewNoteSectionCard({
           ))}
         </div>
       ) : (
-        <p className="mt-3 text-sm text-(--muted)">
+        <p className="mt-3 text-sm text-muted-foreground">
           No content blocks in this section.
         </p>
       )}

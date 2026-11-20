@@ -8,12 +8,12 @@ import { BAND_INSIGHT, ReviewBand } from "../services/reviewNoteBand";
 export function ReviewNoteInsight({ band }: { band: ReviewBand }) {
   const insight = BAND_INSIGHT[band];
   return (
-    <div className="rounded-xl border-l-4 border-(--accent) bg-(--accent-soft) px-4 py-2.5">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-(--accent-deep)">
+    <div className="rounded-xl border-l-4 border-primary bg-accent px-4 py-2.5">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
         Based on your assessment
       </p>
-      <p className="mt-0.5 text-sm text-(--ink-2)">
-        <span className="font-semibold text-(--ink)">{insight.title}.</span> {insight.body}
+      <p className="mt-0.5 text-sm text-muted-foreground">
+        <span className="font-semibold text-foreground">{insight.title}.</span> {insight.body}
       </p>
     </div>
   );

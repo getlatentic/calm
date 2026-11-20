@@ -8,9 +8,9 @@ const fmt = (value: number | null) => (value === null ? "—" : value.toFixed(2)
 
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-2xl border border-(--line) bg-white p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-(--muted)">{label}</p>
-      <p className="mt-1 text-2xl font-semibold text-(--ink)">{value}</p>
+    <div className="rounded-2xl border border-border bg-white p-4">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="mt-1 text-2xl font-semibold text-foreground">{value}</p>
     </div>
   );
 }
@@ -28,7 +28,7 @@ export function InvestigationResultsRollup({
   }
   if (!rollup || rollup.experiment_count === 0) {
     return (
-      <p className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-6 text-center text-sm text-(--muted)">
+      <p className="rounded-2xl border border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground">
         No experiments with results yet — create experiments for the scoped lessons.
       </p>
     );
@@ -58,17 +58,17 @@ export function InvestigationResultsRollup({
               <TableRow key={row.experiment_id}>
                 <TableCell>
                   <Link
-                    className="text-(--accent-deep) hover:underline"
+                    className="text-primary hover:underline"
                     href={`/research/experiments/${row.experiment_id}/results`}
                   >
                     {row.experiment_id.slice(0, 16)}…
                   </Link>
                 </TableCell>
-                <TableCell className="text-(--muted)">
+                <TableCell className="text-muted-foreground">
                   {row.rated_packet_count}/{row.packet_count}
                 </TableCell>
-                <TableCell className="text-(--muted)">{row.total_ratings}</TableCell>
-                <TableCell className="font-medium text-(--ink)">{fmt(row.mean_overall)}</TableCell>
+                <TableCell className="text-muted-foreground">{row.total_ratings}</TableCell>
+                <TableCell className="font-medium text-foreground">{fmt(row.mean_overall)}</TableCell>
               </TableRow>
             ))}
           </TableBody>

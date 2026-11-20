@@ -51,10 +51,10 @@ export function H2DrawerContent({
   return (
     <div className="space-y-5">
       <DrawerSection title="Learner context">
-        <p className="text-base font-semibold text-[color:var(--ink)]">
+        <p className="text-base font-semibold text-foreground">
           {getLearnerSummary(detail.focal_learner)}
         </p>
-        <p className="text-sm leading-6 text-[color:var(--muted)]">
+        <p className="text-sm leading-6 text-muted-foreground">
           This learner profile is the context used for the comparison in this revision note.
         </p>
         {learnerTraits.length ? (
@@ -74,30 +74,30 @@ export function H2DrawerContent({
       >
         <div className="space-y-5">
           <div className="space-y-3">
-            <p className="text-sm font-semibold text-[color:var(--ink)]">Lesson objectives</p>
+            <p className="text-sm font-semibold text-foreground">Lesson objectives</p>
             <ObjectivesPanel objectives={detail.objectives} />
           </div>
 
           <div className="space-y-3">
-            <p className="text-sm font-semibold text-[color:var(--ink)]">Mastered sections</p>
+            <p className="text-sm font-semibold text-foreground">Mastered sections</p>
             {detail.focal_learner.mastered_sections.length ? (
               <ul className="space-y-2">
                 {detail.focal_learner.mastered_sections.map((section, index) => (
                   <li
                     key={`${formatMasteredSection(section)}-${index}`}
-                    className="rounded-none border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--muted)]"
+                    className="rounded-none border border-border bg-white px-4 py-3 text-sm text-muted-foreground"
                   >
                     {formatMasteredSection(section)}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-[color:var(--muted)]">No mastered sections recorded.</p>
+              <p className="text-sm text-muted-foreground">No mastered sections recorded.</p>
             )}
           </div>
 
           <div className="space-y-3">
-            <p className="text-sm font-semibold text-[color:var(--ink)]">Full-pack references</p>
+            <p className="text-sm font-semibold text-foreground">Full-pack references</p>
             <div className="flex flex-col gap-3">
               {detail.candidates.map((candidate) => (
                 <Button

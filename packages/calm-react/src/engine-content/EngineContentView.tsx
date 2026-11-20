@@ -17,9 +17,9 @@ function Fields({ fields, row }: { fields: PartField[]; row: Row }) {
 function Item({ field, item }: { field: PartField; item: Row }) {
   const kind = field.kinds ? kindOf(item, field.kinds) : undefined;
   return (
-    <li className="space-y-2 rounded-xl border border-(--line) p-3">
+    <li className="space-y-2 rounded-xl border border-border p-3">
       {kind && (
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--ink-2)">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
           {fieldTitle(kind.name)}
         </p>
       )}
@@ -31,7 +31,7 @@ function Item({ field, item }: { field: PartField; item: Row }) {
 function FieldValue({ field, value }: { field: PartField; value: unknown }) {
   if (field.type === "group" && value && typeof value === "object") {
     return (
-      <div className="space-y-2 border-l-2 border-(--line) pl-3">
+      <div className="space-y-2 border-l-2 border-border pl-3">
         <Fields fields={field.fields ?? []} row={value as Row} />
       </div>
     );
@@ -47,7 +47,7 @@ function FieldValue({ field, value }: { field: PartField; value: unknown }) {
   }
   if (Array.isArray(value)) {
     return (
-      <ul className="list-disc space-y-1 pl-5 text-sm text-(--ink)">
+      <ul className="list-disc space-y-1 pl-5 text-sm text-foreground">
         {value.map((entry, index) => (
           <li key={index}>
             <NoteText text={String(entry)} />
@@ -57,7 +57,7 @@ function FieldValue({ field, value }: { field: PartField; value: unknown }) {
     );
   }
   if (field.type === "yes_no")
-    return <p className="text-sm text-(--ink)">{value ? "Yes" : "No"}</p>;
+    return <p className="text-sm text-foreground">{value ? "Yes" : "No"}</p>;
   return <NoteText text={String(value)} />;
 }
 
@@ -65,7 +65,7 @@ function Field({ field, value }: { field: PartField; value: unknown }) {
   if (value === undefined || value === null) return null;
   return (
     <div className="space-y-1">
-      <p className="text-xs font-semibold text-(--ink-2)">
+      <p className="text-xs font-semibold text-muted-foreground">
         {fieldTitle(field.name)}
       </p>
       <FieldValue field={field} value={value} />
@@ -86,9 +86,9 @@ export function EngineContentView({
       {manifest.sections.map((section) => (
         <li
           key={section.unit_id}
-          className="space-y-3 rounded-2xl border border-(--line) bg-(--surface) p-5"
+          className="space-y-3 rounded-2xl border border-border bg-card p-5"
         >
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
             {section.label}
           </p>
           <Fields

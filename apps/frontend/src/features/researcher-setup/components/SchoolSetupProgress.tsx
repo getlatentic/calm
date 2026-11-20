@@ -1,6 +1,6 @@
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 import { Link } from "@/shared/router";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 type StepState = "done" | "current" | "todo";
 
@@ -55,7 +55,7 @@ export function SchoolSetupProgress({
   }
 
   return (
-    <Card size="sm" className="py-3">
+    <Card size="sm" className="py-3"><CardContent>
       <nav
         aria-label="School setup progress"
         className="flex flex-wrap items-center gap-x-3 gap-y-3"
@@ -69,14 +69,14 @@ export function SchoolSetupProgress({
               <span className={labelClass(step.state)}>{step.label}</span>
             </Link>
             {index < steps.length - 1 && (
-              <span className="text-(--muted)" aria-hidden>
+              <span className="text-muted-foreground" aria-hidden>
                 →
               </span>
             )}
           </div>
         ))}
       </nav>
-    </Card>
+    </CardContent></Card>
   );
 }
 
@@ -85,17 +85,17 @@ const MARKER_BASE =
 
 function markerClass(state: StepState): string {
   if (state === "done")
-    return MARKER_BASE + "bg-[color:var(--accent)] text-white";
+    return MARKER_BASE + "bg-primary text-white";
   if (state === "current")
     return (
       MARKER_BASE +
-      "border-2 border-[color:var(--accent)] text-[color:var(--accent-deep)]"
+      "border-2 border-primary text-primary"
     );
-  return MARKER_BASE + "border border-(--line) text-(--muted)";
+  return MARKER_BASE + "border border-border text-muted-foreground";
 }
 
 function labelClass(state: StepState): string {
-  if (state === "current") return "text-sm font-semibold text-(--ink)";
-  if (state === "done") return "text-sm text-(--ink)";
-  return "text-sm text-(--muted)";
+  if (state === "current") return "text-sm font-semibold text-foreground";
+  if (state === "done") return "text-sm text-foreground";
+  return "text-sm text-muted-foreground";
 }

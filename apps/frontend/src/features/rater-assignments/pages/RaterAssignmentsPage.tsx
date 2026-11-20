@@ -54,7 +54,7 @@ export function RaterAssignmentsPage({ experimentId }: { experimentId: string })
   }
   if (isError || !view) {
     return (
-      <main className="py-10 text-sm text-(--danger)">
+      <main className="py-10 text-sm text-destructive">
         Couldn&apos;t load the assignment view for this experiment.
       </main>
     );
@@ -66,7 +66,7 @@ export function RaterAssignmentsPage({ experimentId }: { experimentId: string })
         <ConcludedRaters experiment={experiment} view={view} />
       ) : (
         <>
-          <p className="text-sm text-(--muted)">
+          <p className="text-sm text-muted-foreground">
             Up to 3 raters for the lesson and for each focal learner; each audit item takes 2
             raters and an adjudicator.
           </p>
@@ -146,8 +146,8 @@ function BlindingKeySection({ experimentId }: { experimentId: string }) {
 
   return (
     <section className={SECTION_CLASS}>
-      <h2 className="text-lg font-semibold text-(--ink)">Blinding key (researcher only)</h2>
-      <p className="text-sm text-(--muted)">
+      <h2 className="text-lg font-semibold text-foreground">Blinding key (researcher only)</h2>
+      <p className="text-sm text-muted-foreground">
         Printed worksheets show only anonymous candidate labels. This CSV maps each
         assigned rater&apos;s &quot;Candidate A/B/…&quot; back to the real condition
         (C0–C3 / P0–P1) for transcribing offline ratings.{" "}
@@ -161,7 +161,7 @@ function BlindingKeySection({ experimentId }: { experimentId: string }) {
         >
           {isDownloading ? "Preparing…" : "Download blinding key (CSV)"}
         </Button>
-        {error ? <span className="text-sm text-(--danger)">{error}</span> : null}
+        {error ? <span className="text-sm text-destructive">{error}</span> : null}
       </div>
     </section>
   );
@@ -182,8 +182,8 @@ function BundleSection({
 
   return (
     <section className={SECTION_CLASS}>
-      <h2 className="text-lg font-semibold text-(--ink)">Assign to whole experiment</h2>
-      <p className="text-sm text-(--muted)">
+      <h2 className="text-lg font-semibold text-foreground">Assign to whole experiment</h2>
+      <p className="text-sm text-muted-foreground">
         One action assigns the selected rater to the H1 lesson and every H2 focal
         learner (optionally every audit item). Repeat per rater — three raters give
         every candidate its three expert ratings.
@@ -197,7 +197,7 @@ function BundleSection({
           placeholder="Select a rater…"
           value={raterId || null}
         />
-        <Label className="font-normal text-(--ink-2)">
+        <Label className="font-normal text-muted-foreground">
           <Checkbox
             checked={includeAudit}
             onCheckedChange={(checked) => setIncludeAudit(checked)}
@@ -212,14 +212,14 @@ function BundleSection({
           {assign.isPending ? "Assigning…" : "Assign to everything"}
         </Button>
         {assign.isSuccess ? (
-          <span className="text-sm text-(--accent-deep)">
+          <span className="text-sm text-primary">
             Assigned — lesson {assign.data.h1_assigned ? "✓" : "—"} · {assign.data.h2_assigned}{" "}
             focal case{assign.data.h2_assigned === 1 ? "" : "s"}
             {assign.data.audit_assigned ? ` · ${assign.data.audit_assigned} audit items` : ""}
           </span>
         ) : null}
         {assign.isError ? (
-          <span className="text-sm text-(--danger)">
+          <span className="text-sm text-destructive">
             {assign.error instanceof Error ? assign.error.message : "Couldn't assign."}
           </span>
         ) : null}
@@ -242,8 +242,8 @@ function H1Section({
   if (slot === null) {
     return (
       <section className={SECTION_CLASS}>
-        <h2 className="text-lg font-semibold text-(--ink)">H1 · Lesson</h2>
-        <p className="text-sm text-(--muted)">
+        <h2 className="text-lg font-semibold text-foreground">H1 · Lesson</h2>
+        <p className="text-sm text-muted-foreground">
           No lesson is bound to this experiment yet — assign one from the
           experiment detail page first.
         </p>
@@ -255,10 +255,10 @@ function H1Section({
   return (
     <section className={SECTION_CLASS}>
       <header className="flex items-baseline justify-between gap-3">
-        <h2 className="text-lg font-semibold text-(--ink)">
+        <h2 className="text-lg font-semibold text-foreground">
           H1 · {slot.lesson_title ?? "Lesson"}
         </h2>
-        <span className="text-xs text-(--muted)">
+        <span className="text-xs text-muted-foreground">
           {slot.raters.length} / {slot.capacity} raters
         </span>
       </header>
@@ -287,8 +287,8 @@ function H2Section({
   if (slots.length === 0) {
     return (
       <section className={SECTION_CLASS}>
-        <h2 className="text-lg font-semibold text-(--ink)">H2 · Focal cases</h2>
-        <p className="text-sm text-(--muted)">
+        <h2 className="text-lg font-semibold text-foreground">H2 · Focal cases</h2>
+        <p className="text-sm text-muted-foreground">
           No focal learners selected yet. Pick them on the experiment detail page
           and they&apos;ll appear here.
         </p>
@@ -297,7 +297,7 @@ function H2Section({
   }
   return (
     <section className={SECTION_CLASS}>
-      <h2 className="text-lg font-semibold text-(--ink)">H2 · Focal cases</h2>
+      <h2 className="text-lg font-semibold text-foreground">H2 · Focal cases</h2>
       <div className="space-y-4">
         {slots.map((slot) => (
           <H2SlotRow
@@ -324,13 +324,13 @@ function H2SlotRow({
   const assign = useAssignH2(experimentId);
   const available = filterAvailable(raters, slot.raters);
   return (
-    <div className="border border-(--line-2) bg-(--bg) p-4">
+    <div className="border border-input bg-background p-4">
       <header className="flex items-baseline justify-between gap-3">
         <div>
-          <p className="font-medium text-(--ink)">
+          <p className="font-medium text-foreground">
             {slot.student_full_name ?? slot.student_id}
           </p>
-          <p className="text-xs uppercase tracking-wide text-(--muted)">
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">
             {slot.focal_case_type}
             {slot.student_full_name ? (
               <span className="ml-2 font-mono normal-case tracking-normal text-[11px]">
@@ -339,7 +339,7 @@ function H2SlotRow({
             ) : null}
           </p>
         </div>
-        <span className="text-xs text-(--muted)">
+        <span className="text-xs text-muted-foreground">
           {slot.raters.length} / {slot.capacity} raters
         </span>
       </header>
@@ -372,8 +372,8 @@ function AuditSection({
   if (slots.length === 0) {
     return (
       <section className={SECTION_CLASS}>
-        <h2 className="text-lg font-semibold text-(--ink)">Audit · Source items</h2>
-        <p className="text-sm text-(--muted)">
+        <h2 className="text-lg font-semibold text-foreground">Audit · Source items</h2>
+        <p className="text-sm text-muted-foreground">
           No source-audit items have been generated for this experiment yet.
         </p>
       </section>
@@ -381,7 +381,7 @@ function AuditSection({
   }
   return (
     <section className={SECTION_CLASS}>
-      <h2 className="text-lg font-semibold text-(--ink)">Audit · Source items</h2>
+      <h2 className="text-lg font-semibold text-foreground">Audit · Source items</h2>
       <div className="space-y-4">
         {slots.map((slot, index) => (
           <AuditSlotRow
@@ -421,13 +421,13 @@ function AuditSlotRow({
     ? slot.adjudicators.length >= slot.adjudicator_capacity
     : slot.raters.length >= slot.capacity;
   return (
-    <div className="border border-(--line-2) bg-(--bg) p-4">
+    <div className="border border-input bg-background p-4">
       <header className="flex items-baseline justify-between gap-3">
         <div>
-          <p className="font-medium text-(--ink)">Audit item #{index + 1}</p>
-          <p className="font-mono text-[11px] text-(--muted)">{slot.audit_item_id}</p>
+          <p className="font-medium text-foreground">Audit item #{index + 1}</p>
+          <p className="font-mono text-[11px] text-muted-foreground">{slot.audit_item_id}</p>
         </div>
-        <span className="text-xs text-(--muted)">
+        <span className="text-xs text-muted-foreground">
           {slot.raters.length} / {slot.capacity} raters ·{" "}
           {slot.adjudicators.length} / {slot.adjudicator_capacity} adjudicator
         </span>
@@ -481,14 +481,14 @@ function SlotPicker({
   };
   if (disabled) {
     return (
-      <p className="text-xs italic text-(--muted)">
+      <p className="text-xs italic text-muted-foreground">
         Slot at capacity — remove a rater to add another.
       </p>
     );
   }
   if (options.length === 0) {
     return (
-      <p className="text-xs italic text-(--muted)">
+      <p className="text-xs italic text-muted-foreground">
         Every rater is already assigned here.
       </p>
     );

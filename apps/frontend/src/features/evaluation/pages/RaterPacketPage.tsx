@@ -65,7 +65,7 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
   if (!isHydrated) {
     return (
       <main className="mx-auto flex min-h-screen w-full max-w-3xl items-center justify-center px-6 py-10">
-        <p className="text-sm text-[color:var(--muted)]">Restoring rater workspace…</p>
+        <p className="text-sm text-muted-foreground">Restoring rater workspace…</p>
       </main>
     );
   }
@@ -73,7 +73,7 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
   if (!session) {
     return (
       <main className="mx-auto flex min-h-screen w-full max-w-3xl items-center justify-center px-6 py-10">
-        <p className="text-sm text-[color:var(--muted)]">
+        <p className="text-sm text-muted-foreground">
           Sign in with your rater account to review this note.
         </p>
       </main>
@@ -83,8 +83,8 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
   if (packetQuery.isError) {
     return (
       <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col items-center justify-center gap-3 px-6 py-10">
-        <p className="text-sm text-(--ink)">This revision note is not in your queue.</p>
-        <a href={backHref} className="text-sm font-semibold text-(--accent-deep) hover:underline">
+        <p className="text-sm text-foreground">This revision note is not in your queue.</p>
+        <a href={backHref} className="text-sm font-semibold text-primary hover:underline">
           Back to your queue
         </a>
       </main>
@@ -94,7 +94,7 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
   if (!detail) {
     return (
       <main className="mx-auto flex min-h-screen w-full max-w-3xl items-center justify-center px-6 py-10">
-        <p className="text-sm text-[color:var(--muted)]">Loading revision note…</p>
+        <p className="text-sm text-muted-foreground">Loading revision note…</p>
       </main>
     );
   }

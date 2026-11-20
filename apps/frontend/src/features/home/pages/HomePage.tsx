@@ -24,7 +24,7 @@ export default function HomePage() {
   }, [me, router]);
 
   return (
-    <div ref={page} className="min-h-screen bg-(--bg)">
+    <div ref={page} className="min-h-screen bg-background">
       <SiteHeader />
       <main>
         <Hero />

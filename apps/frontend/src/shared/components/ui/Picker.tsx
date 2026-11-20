@@ -22,7 +22,7 @@ export function Picker({
   const id = useId();
   return (
     <div className={stacked ? "flex flex-col gap-1.5 text-sm" : "inline-flex items-center gap-3 text-sm"}>
-      <Label htmlFor={id} className="font-normal text-ink-2">
+      <Label htmlFor={id} className="font-normal text-muted-foreground">
         {label}
       </Label>
       <OptionSelect

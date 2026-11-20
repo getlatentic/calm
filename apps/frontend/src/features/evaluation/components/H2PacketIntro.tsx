@@ -43,10 +43,10 @@ export function H2PacketIntro({
       middleColumn={
         <>
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               Learner context
             </p>
-            <p className="text-2xl font-semibold leading-snug text-[color:var(--ink)]">
+            <p className="text-2xl font-semibold leading-snug text-foreground">
               {getLearnerSummary(detail.focal_learner)}
             </p>
           </div>
@@ -60,7 +60,7 @@ export function H2PacketIntro({
       }
       objectivesColumn={
         <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
             Lesson objectives
           </p>
           <ObjectivesPanel objectives={detail.objectives} />

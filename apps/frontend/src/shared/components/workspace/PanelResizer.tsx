@@ -46,7 +46,7 @@ export function PanelResizer({
         else return;
         event.preventDefault();
       }}
-      className="absolute inset-y-0 left-0 z-20 hidden w-1.5 cursor-col-resize touch-none hover:bg-(--accent)/30 focus-visible:bg-(--accent)/40 focus-visible:outline-hidden lg:block"
+      className="absolute inset-y-0 left-0 z-20 hidden w-1.5 cursor-col-resize touch-none hover:bg-primary/30 focus-visible:bg-primary/40 focus-visible:outline-hidden lg:block"
     />
   );
 }

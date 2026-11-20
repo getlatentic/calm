@@ -15,7 +15,7 @@ import {
 import { useCreateUser, usePickableLearners } from "../hooks/useUsers";
 import { ONBOARDABLE_ROLES, OnboardableRole } from "../types";
 
-const labelClass = "text-xs font-semibold uppercase tracking-[0.14em] text-(--muted)";
+const labelClass = "text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground";
 
 const ROLE_LABELS: Record<OnboardableRole, string> = {
   research_manager: "Researcher",
@@ -68,7 +68,7 @@ export function CreateUserForm({
   return (
     <form
       onSubmit={submit}
-      className="space-y-4 border border-(--line) bg-(--surface) p-5"
+      className="space-y-4 border border-border bg-card p-5"
     >
       <div className="grid gap-3 md:grid-cols-2">
         <div className="space-y-1">
@@ -148,20 +148,20 @@ export function CreateUserForm({
               ))}
             </SelectContent>
           </Select>
-          <span className="block text-xs text-(--muted)">
+          <span className="block text-xs text-muted-foreground">
             The login code above becomes this learner&apos;s sign-in AND portal code —
             one identity, so their submissions are attributed correctly.
           </span>
         </div>
       ) : null}
       {role === "rater" ? (
-        <p className="text-xs text-(--muted)">
+        <p className="text-xs text-muted-foreground">
           Raters get an evaluation profile automatically. A researcher can then
           assign them to H1 lessons, H2 focal learners or audit items.
         </p>
       ) : null}
       {create.isError ? (
-        <p className="text-sm text-(--danger)">
+        <p className="text-sm text-destructive">
           {create.error instanceof Error ? create.error.message : "Couldn't create user."}
         </p>
       ) : null}
@@ -169,7 +169,7 @@ export function CreateUserForm({
         <Button type="submit" disabled={create.isPending} className="font-semibold">
           {create.isPending ? "Creating…" : "Create user"}
         </Button>
-        <Button type="button" variant="link" onClick={onCancel} className="h-auto px-0 font-normal text-(--ink-2) hover:text-(--ink)">
+        <Button type="button" variant="link" onClick={onCancel} className="h-auto px-0 font-normal text-muted-foreground hover:text-foreground">
           Cancel
         </Button>
       </div>

@@ -41,28 +41,28 @@ export function AlignmentThread() {
         {STAGES.map((stage, index) => (
           <li
             key={stage.kind}
-            className="relative flex flex-col gap-3 rounded-lg border border-(--line) bg-(--surface) p-4"
+            className="relative flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
           >
             {index < STAGES.length - 1 ? (
               <span
                 aria-hidden="true"
-                className="absolute -bottom-4 left-1/2 h-4 w-px bg-(--accent) md:hidden"
+                className="absolute -bottom-4 left-1/2 h-4 w-px bg-primary md:hidden"
               />
             ) : null}
-            <span className="text-xs font-semibold text-(--ink-2)">{stage.kind}</span>
-            <span className="text-[15px] leading-snug text-(--ink) md:min-h-[2lh]">{stage.item}</span>
+            <span className="text-xs font-semibold text-muted-foreground">{stage.kind}</span>
+            <span className="text-[15px] leading-snug text-foreground md:min-h-[2lh]">{stage.item}</span>
             <span className="relative">
               <span
                 aria-hidden="true"
                 style={{ animationDelay: `${index * 160}ms` }}
-                className={`calm-thread-segment absolute top-1/2 hidden h-px bg-(--accent) md:block ${SEGMENT[index]}`}
+                className={`calm-thread-segment absolute top-1/2 hidden h-px bg-primary md:block ${SEGMENT[index]}`}
               />
-              <span className="relative block rounded-sm border border-(--accent)/30 bg-(--accent-soft) px-2.5 py-1.5 font-mono text-[11.5px] leading-snug text-(--accent-deep)">
+              <span className="relative block rounded-sm border border-primary/30 bg-accent px-2.5 py-1.5 font-mono text-[11.5px] leading-snug text-primary">
                 {OBJECTIVE}
               </span>
             </span>
             {stage.approved ? (
-              <span className="mt-auto flex items-center gap-1.5 text-xs font-medium text-(--growth-ink)">
+              <span className="mt-auto flex items-center gap-1.5 text-xs font-medium text-success">
                 <Tick />
                 Approved
               </span>

@@ -3,7 +3,7 @@ import { Link } from "@/shared/router";
 import { Button } from "@/shared/components/ui/button";
 
 import type { ExitAssessmentObjective } from "@/features/student/api/exitAssessment";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 type Props = {
   objectives: ExitAssessmentObjective[];
@@ -23,13 +23,13 @@ export function ExitAssessmentSubmittedPanel({
   alreadySubmitted = false,
 }: Props) {
   return (
-    <Card className="p-5">
-      <p className="font-medium text-(--ink)">
+    <Card className="[--card-spacing:--spacing(5)]"><CardContent>
+      <p className="font-medium text-foreground">
         {alreadySubmitted
           ? "You have already taken this assessment."
           : "Recorded ✓ — your answers were graded."}
       </p>
-      <ul className={alreadySubmitted ? "hidden" : "my-2 text-sm text-(--muted)"}>
+      <ul className={alreadySubmitted ? "hidden" : "my-2 text-sm text-muted-foreground"}>
         {objectives.map((objective, index) => {
           const tally = answeredByObjective[objective.lesson_objective_id];
           return tally ? (
@@ -40,7 +40,7 @@ export function ExitAssessmentSubmittedPanel({
           ) : null;
         })}
       </ul>
-      <p className="mt-3 text-sm text-(--muted)">
+      <p className="mt-3 text-sm text-muted-foreground">
         {alreadySubmitted
           ? "Your personalised revision note appears in your lessons once your teacher approves it."
           : "Your personalised revision note is being prepared. It will appear in your lessons once your teacher has reviewed and approved it."}
@@ -50,6 +50,6 @@ export function ExitAssessmentSubmittedPanel({
           <Button>Back to my lessons</Button>
         </Link>
       </div>
-    </Card>
+    </CardContent></Card>
   );
 }

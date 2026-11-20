@@ -6,7 +6,7 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
 import { Button } from "@/shared/components/ui/button";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 import { Label } from "@/shared/components/ui/label";
 import { OptionSelect } from "@/shared/components/ui/option-select";
 
@@ -27,7 +27,7 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>;
 
 const stepLabelClass =
-  "text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]";
+  "text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground";
 
 /** Workspace label WITHOUT the school (already chosen in step 1): class · subject · term · teacher. */
 const workspaceLabel = (workspace: {
@@ -165,13 +165,13 @@ export function NewExperimentPage() {
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-6 py-10">
       <header className="space-y-3">
-        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
           New experiment
         </div>
-        <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)]">
+        <h1 className="text-4xl font-semibold tracking-tight text-foreground">
           Create a lesson-scoped experiment container.
         </h1>
-        <p className="text-base leading-relaxed text-[color:var(--muted)]">
+        <p className="text-base leading-relaxed text-muted-foreground">
           Pick the lesson to study — no plan needed up front. The assigned teacher authors + freezes
           the experiment&apos;s own plan next; hypothesis choice (H1 / H2) happens later in the lab.
         </p>
@@ -187,32 +187,32 @@ export function NewExperimentPage() {
           : null;
         const stepOffset = prefilledInvestigationId ? 1 : 0;
         return (
-      <Card size="lg" className="space-y-5">
+      <Card><CardContent className="space-y-5">
         <div className={`grid gap-3 ${stepCols}`}>
           {steps.map((step, index) => (
             <Card
               key={step}
               className="p-4"
             >
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                 Step {index + 1}
               </p>
-              <p className="mt-2 text-sm font-semibold text-[color:var(--ink)]">{step}</p>
+              <p className="mt-2 text-sm font-semibold text-foreground">{step}</p>
             </Card>
           ))}
         </div>
 
         <form className="grid gap-4 md:grid-cols-2" onSubmit={submit}>
           {prefilledInvestigationId ? (
-            <div className="md:col-span-2 flex flex-wrap items-baseline gap-2 border-l-2 border-(--accent) bg-(--accent-soft) px-3 py-2 text-sm">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--accent)">
+            <div className="md:col-span-2 flex flex-wrap items-baseline gap-2 border-l-2 border-primary bg-accent px-3 py-2 text-sm">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
                 Study
               </span>
-              <span className="font-medium text-(--ink)">
+              <span className="font-medium text-foreground">
                 {prefilledStudy?.title ?? "(loading…)"}
               </span>
               {prefilledStudy?.investigation_code ? (
-                <span className="font-mono text-xs text-(--muted)">
+                <span className="font-mono text-xs text-muted-foreground">
                   · {prefilledStudy.investigation_code}
                 </span>
               ) : null}
@@ -239,7 +239,7 @@ export function NewExperimentPage() {
                   />
                 )}
               />
-              <span className="text-xs text-(--muted)">
+              <span className="text-xs text-muted-foreground">
                 Every experiment belongs to a study.{" "}
                 <Link href="/research/investigations/new" className="font-semibold underline">
                   New study
@@ -316,7 +316,7 @@ export function NewExperimentPage() {
             />
           </div>
           {workspaceHasNoLessons ? (
-            <p className="text-sm text-(--danger-ink) md:col-span-2">
+            <p className="text-sm text-destructive md:col-span-2">
               This workspace&apos;s scheme of work has no lessons with a topic yet — nothing to
               study. Pick a workspace with a mapped curriculum (e.g. a JSS1 Mathematics research
               class), or map subtopics to its scheme of work in{" "}
@@ -326,14 +326,14 @@ export function NewExperimentPage() {
               .
             </p>
           ) : (
-            <p className="text-xs text-(--muted) md:col-span-2">
+            <p className="text-xs text-muted-foreground md:col-span-2">
               The experiment is created against this lesson. The assigned teacher then authors and
               freezes the experiment&apos;s own plan — that freeze triggers C0–C3.
             </p>
           )}
 
           {createMutation.isError && (
-            <p className="text-sm text-(--danger-ink) md:col-span-2">
+            <p className="text-sm text-destructive md:col-span-2">
               {createMutation.error instanceof Error
                 ? createMutation.error.message
                 : "Failed to create experiment."}
@@ -345,14 +345,14 @@ export function NewExperimentPage() {
               Create experiment
             </Button>
             <Link
-              className="text-sm font-semibold text-[color:var(--accent-deep)] hover:underline"
+              className="text-sm font-semibold text-primary hover:underline"
               href="/research"
             >
               Back to research
             </Link>
           </div>
         </form>
-      </Card>
+      </CardContent></Card>
         );
       })()}
     </main>

@@ -2,7 +2,7 @@ import { Label } from "@/shared/components/ui/label";
 import { OptionSelect } from "@/shared/components/ui/option-select";
 
 import type { CurriculumChoice, UnmappedObjective } from "../api/reusePlan";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 /** For each lesson objective with no curriculum objective yet, choose one of this lesson's. */
 export function CurriculumChoices({
@@ -17,11 +17,11 @@ export function CurriculumChoices({
   onChoose: (lessonObjectiveId: string, curriculumObjectiveId: string) => void;
 }) {
   return (
-    <Card as="section" className="space-y-3 p-5">
-      <h2 className="text-base font-semibold text-(--ink)">
+    <Card as="section" className="[--card-spacing:--spacing(5)]"><CardContent className="space-y-3">
+      <h2 className="text-base font-semibold text-foreground">
         Which curriculum objective does each objective serve?
       </h2>
-      <p className="text-sm text-(--ink-2)">
+      <p className="text-sm text-muted-foreground">
         This lesson has more than one curriculum objective, so the plan&apos;s
         objectives need one each.
       </p>
@@ -30,7 +30,7 @@ export function CurriculumChoices({
           <li key={objective.lesson_objective_id} className="space-y-1">
             <Label
               htmlFor={`choice-${objective.lesson_objective_id}`}
-              className="block font-normal leading-normal text-(--ink)"
+              className="block font-normal leading-normal text-foreground"
             >
               {objective.objective_text || objective.lesson_objective_id}
             </Label>
@@ -49,6 +49,6 @@ export function CurriculumChoices({
           </li>
         ))}
       </ul>
-    </Card>
+    </CardContent></Card>
   );
 }

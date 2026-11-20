@@ -55,22 +55,22 @@ export default function SignInDonePage() {
 
   const failed = code === null || handoff.isError;
   return (
-    <main className="min-h-screen bg-(--bg) px-4 py-10 sm:px-6">
+    <main className="min-h-screen bg-background px-4 py-10 sm:px-6">
       <div className="mx-auto flex w-full max-w-[400px] flex-col gap-6">
         <Link href="/" className="self-start no-underline">
           <Wordmark />
         </Link>
         {failed ? (
           <>
-            <p role="alert" className="text-sm text-(--danger-ink)">
+            <p role="alert" className="text-sm text-destructive">
               This sign-in expired.
             </p>
-            <Link href="/sign-in" className="text-(--accent-deep) underline">
+            <Link href="/sign-in" className="text-primary underline">
               Sign in again
             </Link>
           </>
         ) : (
-          <p className="text-sm text-(--ink-2)">Signing in…</p>
+          <p className="text-sm text-muted-foreground">Signing in…</p>
         )}
       </div>
     </main>

@@ -1,4 +1,4 @@
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 import { ExperimentSummary, experimentSubtitle, experimentTitle } from "../lib/experiments";
 
@@ -16,7 +16,7 @@ const ReadinessPill = ({
 }) => (
   <span
     className={`rounded-none px-3 py-1 text-xs font-semibold ${
-      ready ? "bg-(--success-tint) text-(--success-ink)" : "bg-(--sunken) text-(--ink-2)"
+      ready ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"
     }`}
   >
     {label}: {ready ? "ready" : "blocked"}
@@ -30,12 +30,12 @@ const StatCard = ({
   label: string;
   value: string | number;
 }) => (
-  <Card className="space-y-1">
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
+  <Card><CardContent className="space-y-1">
+    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
       {label}
     </p>
-    <p className="text-lg font-semibold text-[color:var(--ink)]">{value}</p>
-  </Card>
+    <p className="text-lg font-semibold text-foreground">{value}</p>
+  </CardContent></Card>
 );
 
 /** Renders the primary experiment summary with labels first and IDs second. */
@@ -44,20 +44,20 @@ export function ExperimentDetailSummary({
   executionCount,
 }: ExperimentDetailSummaryProps) {
   return (
-    <Card size="lg" className="space-y-5">
+    <Card><CardContent className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
             Experiment detail
           </div>
           <div>
-            <h1 className="text-3xl font-semibold text-[color:var(--ink)]">
+            <h1 className="text-3xl font-semibold text-foreground">
               {experimentTitle(experiment)}
             </h1>
-            <p className="mt-2 text-sm font-semibold text-[color:var(--accent-deep)]">
+            <p className="mt-2 text-sm font-semibold text-primary">
               {experiment.experiment_code}
             </p>
-            <p className="mt-1 text-sm text-[color:var(--muted)]">
+            <p className="mt-1 text-sm text-muted-foreground">
               {experimentSubtitle(experiment) || experiment.workspace_name}
             </p>
           </div>
@@ -77,16 +77,16 @@ export function ExperimentDetailSummary({
       </div>
 
       <Card className="p-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
           Research details
         </p>
-        <div className="mt-3 grid gap-2 text-sm text-[color:var(--muted)] md:grid-cols-2">
+        <div className="mt-3 grid gap-2 text-sm text-muted-foreground md:grid-cols-2">
           <p>Experiment ID: {experiment.experiment_id}</p>
           <p>Workspace ID: {experiment.teacher_workspace_id}</p>
           <p>Plan version ID: {experiment.plan_version_id ?? "Not yet authored"}</p>
           <p>Lesson period ID: {experiment.lesson_period_id ?? "—"}</p>
         </div>
       </Card>
-    </Card>
+    </CardContent></Card>
   );
 }

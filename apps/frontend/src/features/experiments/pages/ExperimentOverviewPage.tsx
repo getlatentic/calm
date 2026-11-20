@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { Section } from "@/shared/components/ui/Section";
 import { formatRelativeTime, parseApiMoment } from "@/shared/utils/relativeTime";
@@ -102,9 +102,9 @@ function unmetPreconditions(
 type StreamStatus = "ready" | "blocked" | "in_progress" | "complete";
 
 const STREAM_STYLE: Record<StreamStatus, string> = {
-  ready: "border-(--accent-soft) bg-(--accent-soft)/40",
-  blocked: "border-(--line)",
-  in_progress: "border-(--accent) bg-(--accent-soft)/30",
+  ready: "border-accent bg-accent/40",
+  blocked: "border-border",
+  in_progress: "border-primary bg-accent/30",
   complete: "border-emerald-500/40 bg-emerald-50",
 };
 
@@ -173,19 +173,19 @@ function StreamCard({
   return (
     <Link
       href={href}
-      className={`flex min-w-0 flex-col gap-2 border px-3 py-2 transition hover:bg-(--sunken) ${STREAM_STYLE[status]}`}
+      className={`flex min-w-0 flex-col gap-2 border px-3 py-2 transition hover:bg-muted ${STREAM_STYLE[status]}`}
     >
       <div className="flex items-baseline justify-between gap-2 text-xs">
-        <span className="font-semibold uppercase tracking-[0.16em] text-(--accent-deep)">
+        <span className="font-semibold uppercase tracking-[0.16em] text-primary">
           {letter}
         </span>
-        <span className="font-semibold uppercase tracking-[0.14em] text-(--muted)">
+        <span className="font-semibold uppercase tracking-[0.14em] text-muted-foreground">
           {STREAM_STATUS_LABEL[status]}
         </span>
       </div>
-      <p className="text-sm font-semibold text-(--ink)">{title}</p>
-      <p className="text-[11px] leading-relaxed text-(--muted)">{measures}</p>
-      <p className="mt-auto text-xs font-medium text-(--accent-deep)">{detail} →</p>
+      <p className="text-sm font-semibold text-foreground">{title}</p>
+      <p className="text-[11px] leading-relaxed text-muted-foreground">{measures}</p>
+      <p className="mt-auto text-xs font-medium text-primary">{detail} →</p>
     </Link>
   );
 }
@@ -279,21 +279,21 @@ function NextActionBanner({
   const attention = snapshot.attention ?? [];
   if (!next && attention.length === 0) {
     return (
-      <Card className="flex flex-wrap items-baseline gap-2">
+      <Card><CardContent className="flex flex-wrap items-baseline gap-2">
         <p className="text-sm font-semibold text-emerald-700">
           ✓ Every workflow step is in progress or complete.
         </p>
-      </Card>
+      </CardContent></Card>
     );
   }
   return (
-    <Card className="flex flex-wrap items-baseline justify-between gap-3">
+    <Card><CardContent className="flex flex-wrap items-baseline justify-between gap-3">
       {next ? (
-        <p className="text-sm text-(--ink)">
-          <span className="font-semibold text-(--accent-deep)">Next:</span> {next.label}
+        <p className="text-sm text-foreground">
+          <span className="font-semibold text-primary">Next:</span> {next.label}
           {next.href ? (
             <Link
-              className="ml-2 font-semibold text-(--accent-deep) hover:underline"
+              className="ml-2 font-semibold text-primary hover:underline"
               href={base + next.href}
             >
               open →
@@ -301,14 +301,14 @@ function NextActionBanner({
           ) : null}
         </p>
       ) : (
-        <p className="text-sm text-(--muted)">No clear next action.</p>
+        <p className="text-sm text-muted-foreground">No clear next action.</p>
       )}
       {attention.length > 0 ? (
         <p className="text-sm font-semibold text-rose-700">
           ⚠ {attention.length} item{attention.length === 1 ? "" : "s"} need attention
         </p>
       ) : null}
-    </Card>
+    </CardContent></Card>
   );
 }
 
@@ -324,8 +324,8 @@ function SandboxToggle({ experimentId, isSandbox }: { experimentId: string; isSa
         onCheckedChange={(checked) => mutation.mutate(checked)}
       />
       <span>
-        <span className="font-semibold text-(--ink)">Sandbox (test) experiment</span>
-        <span className="block text-xs text-(--muted)">
+        <span className="font-semibold text-foreground">Sandbox (test) experiment</span>
+        <span className="block text-xs text-muted-foreground">
           A throwaway run — excluded from the investigation tally and real reporting, and badged
           “Sandbox”. Use for dev/demo experiments that must never count.
         </span>
@@ -338,16 +338,16 @@ function SkeletonShell() {
   return (
     <main className="flex w-full flex-col gap-3 py-2">
       {[0, 1].map((index) => (
-        <Card key={index}>
-          <div className="h-4 w-2/3 animate-pulse bg-(--sunken)" />
-        </Card>
+        <Card key={index}><CardContent>
+          <div className="h-4 w-2/3 animate-pulse bg-muted" />
+        </CardContent></Card>
       ))}
-      <Card size="lg" className="space-y-3">
-        <div className="h-3 w-32 animate-pulse bg-(--sunken)" />
+      <Card><CardContent className="space-y-3">
+        <div className="h-3 w-32 animate-pulse bg-muted" />
         {[0, 1, 2, 3].map((index) => (
-          <div key={index} className="h-4 w-full animate-pulse bg-(--sunken)/60" />
+          <div key={index} className="h-4 w-full animate-pulse bg-muted/60" />
         ))}
-      </Card>
+      </CardContent></Card>
     </main>
   );
 }
@@ -371,18 +371,18 @@ export function ExperimentOverviewPage({ experimentId }: ExperimentOverviewPageP
   if (experimentQuery.isError || !experiment) {
     return (
       <main className="w-full py-8">
-        <Card size="lg">
-          <h1 className="text-2xl font-semibold text-[color:var(--ink)]">Experiment not found</h1>
-          <p className="mt-2 text-sm text-[color:var(--muted)]">
+        <Card><CardContent>
+          <h1 className="text-2xl font-semibold text-foreground">Experiment not found</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
             We could not load the requested experiment baseline.
           </p>
           <Link
-            className="mt-4 inline-flex text-sm font-semibold text-[color:var(--accent-deep)] hover:underline"
+            className="mt-4 inline-flex text-sm font-semibold text-primary hover:underline"
             href="/research"
           >
             Back to studies
           </Link>
-        </Card>
+        </CardContent></Card>
       </main>
     );
   }
@@ -395,12 +395,12 @@ export function ExperimentOverviewPage({ experimentId }: ExperimentOverviewPageP
     <main className="flex w-full min-w-0 flex-col gap-3 py-4">
       {/* Setup signals — who, which baseline, when approved — for an experiment still running. */}
       {experiment.lifecycle_status === "ended" ? null : (
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-(--line) pb-2 text-xs text-(--muted)">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border pb-2 text-xs text-muted-foreground">
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
             {kpis.map((kpi, index) => (
-              <span key={kpi.key} title={kpi.title} className="text-(--ink)">
+              <span key={kpi.key} title={kpi.title} className="text-foreground">
                 {kpi.value}
-                {index < kpis.length - 1 ? <span className="ml-4 text-(--muted)">·</span> : null}
+                {index < kpis.length - 1 ? <span className="ml-4 text-muted-foreground">·</span> : null}
               </span>
             ))}
           </div>

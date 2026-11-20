@@ -10,12 +10,7 @@ import {
 import { cn } from "@/shared/lib/utils";
 
 import { LearnerFormState } from "../types";
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/shared/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/ui/card";
 import {
   Field,
   FieldDescription,
@@ -129,8 +124,8 @@ export function StudentForm({
       <form onSubmit={onSubmit} className="flex-1 overflow-y-auto px-1">
         <div className="space-y-6">
           {/* Section: Basic Identity */}
-          <div className="bg-(--sunken)/50 p-4 rounded-lg">
-            <h3 className="text-sm font-semibold mb-3 text-(--ink-2)">
+          <div className="bg-muted/50 p-4 rounded-lg">
+            <h3 className="text-sm font-semibold mb-3 text-muted-foreground">
               Identity
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -141,7 +136,7 @@ export function StudentForm({
                     id="learner-code"
                     {...form.register("code")}
                     readOnly
-                    className="bg-(--sunken) cursor-not-allowed text-muted-foreground"
+                    className="bg-muted cursor-not-allowed text-muted-foreground"
                   />
                   {!selectedLearnerId && (
                     <p className="text-[10px] text-muted-foreground mt-1 absolute right-2 top-2">
@@ -158,8 +153,8 @@ export function StudentForm({
           </div>
 
           {/* Section: Academic Classification */}
-          <div className="bg-(--sunken)/50 p-4 rounded-lg">
-            <h3 className="text-sm font-semibold mb-3 text-(--ink-2)">
+          <div className="bg-muted/50 p-4 rounded-lg">
+            <h3 className="text-sm font-semibold mb-3 text-muted-foreground">
               Academic Classification
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -185,8 +180,8 @@ export function StudentForm({
           </div>
 
           {/* Section: Subject Selection */}
-          <div className="bg-(--sunken)/50 p-4 rounded-lg">
-            <h3 className="text-sm font-semibold mb-3 text-(--ink-2)">
+          <div className="bg-muted/50 p-4 rounded-lg">
+            <h3 className="text-sm font-semibold mb-3 text-muted-foreground">
               Subject Selection
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
@@ -229,7 +224,7 @@ export function StudentForm({
                     className={cn(
                       "h-auto rounded-none px-3.5 py-1.5 font-normal",
                       selectedCoreSubjects.includes(subject) &&
-                        "border-accent bg-accent-soft text-accent-deep hover:bg-accent-soft",
+                        "border-primary bg-accent text-primary hover:bg-accent",
                     )}
                     onClick={() => toggleCoreSubject(subject)}
                   >
@@ -240,19 +235,19 @@ export function StudentForm({
             </Field>
 
             {/* Subject Mix Summary */}
-            <Card size="sm" className="mt-4">
+            <Card size="sm" className="mt-4"><CardContent>
               <span>Subject mix</span>
               <strong>
                 {subjectSummary.length
                   ? subjectSummary.join(" · ")
                   : "No subjects selected"}
               </strong>
-            </Card>
+            </CardContent></Card>
           </div>
 
           {/* Section: Personalization */}
-          <div className="bg-(--sunken)/50 p-4 rounded-lg">
-            <h3 className="text-sm font-semibold mb-3 text-(--ink-2)">
+          <div className="bg-muted/50 p-4 rounded-lg">
+            <h3 className="text-sm font-semibold mb-3 text-muted-foreground">
               Learning Personalization
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -290,7 +285,7 @@ export function StudentForm({
           {formError && <FieldError>{formError}</FieldError>}
         </div>
 
-        <div className="sticky bottom-0 bg-surface py-4 mt-6 border-t border-line">
+        <div className="sticky bottom-0 bg-card py-4 mt-6 border-t border-border">
           <div className="flex justify-end gap-2 pt-4">
             <Button
               className="w-full md:w-auto"

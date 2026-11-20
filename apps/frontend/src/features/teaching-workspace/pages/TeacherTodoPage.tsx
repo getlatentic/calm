@@ -6,7 +6,7 @@ import { Button } from "@/shared/components/ui/button";
 
 import { useTeachingWorkspace } from "../context/TeachingWorkspaceContext";
 import { useWorkspaceLessons } from "../hooks/useWorkspaceLessons";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 /**
  * Teacher "lessons to create" to-do: the subtopics in the current workspace that
@@ -24,10 +24,10 @@ export default function TeacherTodoPage() {
     <main className="mx-auto w-full max-w-4xl p-6 md:p-8">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-(--ink)">
+          <h1 className="text-2xl font-semibold text-foreground">
             Lessons to create
           </h1>
-          <p className="text-sm text-(--muted)">
+          <p className="text-sm text-muted-foreground">
             {currentWorkspace
               ? `${currentWorkspace.name} · ${currentWorkspace.subject_name}`
               : "Subtopics that still need a lesson plan."}
@@ -39,48 +39,48 @@ export default function TeacherTodoPage() {
       </header>
 
       {!workspaceLoading && !currentWorkspace ? (
-        <p className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-6 text-center text-sm text-(--muted)">
+        <p className="rounded-2xl border border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground">
           You aren&apos;t assigned to a workspace yet. Ask a researcher to
           assign your class — subjects, term and the scheme of work are
           configured under Setup.
         </p>
       ) : null}
       {isError ? (
-        <p className="mb-4 text-sm text-(--danger)">
+        <p className="mb-4 text-sm text-destructive">
           Couldn&apos;t load lessons.
         </p>
       ) : null}
       {isLoading ? (
-        <p className="text-sm text-(--muted)">Loading lessons…</p>
+        <p className="text-sm text-muted-foreground">Loading lessons…</p>
       ) : null}
 
       {!isLoading && currentWorkspace ? (
         <>
-          <p className="mb-3 text-sm text-(--muted)">
+          <p className="mb-3 text-sm text-muted-foreground">
             {todo.length} of {lessons.length} lessons still need a plan.
           </p>
           {todo.length === 0 ? (
-            <Card className="border-dashed p-8 text-center">
-              <h3 className="font-semibold text-(--ink)">All caught up 🎉</h3>
-              <p className="mt-1 text-sm text-(--muted)">
+            <Card className="border-dashed [--card-spacing:--spacing(8)]"><CardContent className="text-center">
+              <h3 className="font-semibold text-foreground">All caught up 🎉</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
                 Every lesson in this class has a plan.
               </p>
-            </Card>
+            </CardContent></Card>
           ) : (
             <ul className="space-y-2">
               {todo.map((lesson) => (
                 <li key={lesson.lesson_period_id}>
-                  <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
+                  <Card className="[--card-spacing:--spacing(4)]"><CardContent className="flex flex-wrap items-center justify-between gap-3">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-(--ink)">
+                        <span className="font-semibold text-foreground">
                           {lesson.lesson_title}
                         </span>
                         {lesson.under_research_study ? (
-                          <Badge variant="accent">Under research study</Badge>
+                          <Badge variant="default">Under research study</Badge>
                         ) : null}
                       </div>
-                      <p className="text-xs text-(--muted)">
+                      <p className="text-xs text-muted-foreground">
                         Week {lesson.week_number} · Period{" "}
                         {lesson.period_number}
                       </p>
@@ -90,7 +90,7 @@ export default function TeacherTodoPage() {
                         Create plan
                       </Button>
                     </Link>
-                  </Card>
+                  </CardContent></Card>
                 </li>
               ))}
             </ul>
