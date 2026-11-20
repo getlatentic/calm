@@ -8,6 +8,7 @@ from calm.json_types import JsonObject
 from calm.learners.state import ObjectiveBand
 from pydantic import BaseModel, Field
 
+from app.shared.paging import Page
 from app.shared.schema_base import StrictRequest, UtcDatetime
 
 
@@ -92,6 +93,12 @@ class ClassLearnerResponse(BaseModel):
 
 class ClassLearnersResponse(BaseModel):
     learners: list[ClassLearnerResponse]
+
+
+class ClassLearnerPage(Page[ClassLearnerResponse]):
+    """One page of a class's learners, with the notes waiting across the whole class."""
+
+    notes_to_review: int
 
 
 class LearnerTestResponse(BaseModel):

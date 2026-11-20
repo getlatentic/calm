@@ -110,7 +110,8 @@ export function DataTable<Row>({
               key={row.id}
               data-index={item.index}
               ref={virtualizer.measureElement}
-              className={row.id === highlightRowId ? "animate-highlight" : undefined}
+              // Relative, so a link stretched over its row stays within the row.
+              className={cn("relative", row.id === highlightRowId && "animate-highlight")}
             >
               {row.getVisibleCells().map((cell) => (
                 <TableCell

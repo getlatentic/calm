@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.teaching.application.sequence_service import TeachingSequenceApplicationError
 from app.domains.teaching.domain import canonical_term_sort_key
+from app.domains.teaching.domain.class_order import BAND_ORDER, arranged
 from app.domains.teaching.domain.class_test_outcome import objective_outcomes, outcome_of
 from app.domains.teaching.domain.learner_lessons import (
     ClassTestTaken,
@@ -35,8 +36,6 @@ from app.domains.teaching.schemas import (
     LessonReviewsResponse,
     TeachingWorkspaceResponse,
 )
-
-_WEAKEST_FIRST = ("remediate", "reinforce", "extend")
 
 
 class TeachingWorkspaceApplicationService:
@@ -154,7 +153,7 @@ class TeachingWorkspaceApplicationService:
                     notes_approved=notes.get(row.student_id, LearnerNotes()).approved,
                 )
             )
-        return ClassLearnersResponse(learners=learners)
+        return ClassLearnersResponse(learners=arranged(learners))
 
     async def lesson_reviews(
         self, *, db: AsyncSession, workspace_id: uuid.UUID
@@ -213,7 +212,7 @@ class TeachingWorkspaceApplicationService:
                         out_of=objective.out_of,
                     )
                 )
-        objectives.sort(key=lambda objective: _WEAKEST_FIRST.index(objective.band))
+        objectives.sort(key=lambda objective: BAND_ORDER.index(objective.band))
         return LearnerResultsResponse(
             student_id=student_id,
             full_name=found.full_name,

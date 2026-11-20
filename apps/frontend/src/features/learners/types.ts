@@ -1,3 +1,5 @@
+import type { Page } from "@/shared/api/page";
+
 export type SubjectOfferingCatalog = {
   curriculum?: string | null;
   subject_slots: {
@@ -98,6 +100,9 @@ export type ClassLearner = {
 };
 
 export type ClassLearnersResponse = { learners: ClassLearner[] };
+
+/** One page of a class, with the notes waiting across the whole class. */
+export type ClassLearnerPage = Page<ClassLearner> & { notes_to_review: number };
 
 export type LearnerTest = {
   lesson_period_id: string;

@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
-import { arrangeLearners } from "@/features/learners/lib/arrangeLearners";
 import type { ClassLearnersResponse } from "@/features/learners/types";
 import { apiFetch } from "@/shared/api/client";
 
@@ -17,5 +16,5 @@ export function useLessonEvidence(lessonPeriodId: string) {
     enabled: Boolean(workspaceId && lessonPeriodId),
   });
 
-  return { ...query, learners: arrangeLearners(query.data?.learners ?? [], "") };
+  return { ...query, learners: query.data?.learners ?? [] };
 }

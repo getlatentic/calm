@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
@@ -16,7 +16,9 @@ from app.domains.teaching.application import (
 from app.domains.teaching.application.learner_answers import LearnerAnswers
 from app.domains.teaching.application.lesson_start_over import LessonStartOver
 from app.domains.teaching.application.study_results_service import StudyResultsService
+from app.domains.teaching.domain.class_order import LearnerOrder, arranged
 from app.domains.teaching.schemas import (
+    ClassLearnerPage,
     ClassLearnersResponse,
     LearnerAnswersResponse,
     LearnerResultsResponse,
@@ -31,6 +33,7 @@ from app.domains.teaching.schemas import (
 )
 from app.shared.auth import Actor, get_actor
 from app.shared.authz import enforce, requires
+from app.shared.paging import PageRequest, page_request
 
 router = APIRouter(prefix="/teaching", tags=["teaching"])
 router.include_router(sequence_router)
@@ -59,6 +62,37 @@ async def class_learners(
         )
     except TeachingSequenceApplicationError as error:
         raise HTTPException(status_code=error.status_code, detail=error.detail) from error
+
+
+@router.get("/workspaces/{workspace_id}/learners/page", response_model=ClassLearnerPage)
+async def class_learner_page(
+    workspace_id: uuid.UUID,
+    search: str = Query(default="", max_length=128),
+    order: LearnerOrder = LearnerOrder.ATTENTION,
+    request: PageRequest = Depends(page_request),
+    actor: Actor = Depends(get_actor),
+    db: AsyncSession = Depends(get_db),
+) -> ClassLearnerPage:
+    """One page of the class, searched by name, those needing the most help first or by name.
+
+    Cut from the whole class: the order rests on each learner's latest band, worked out from
+    their test results, and a class is a roster of tens.
+    """
+    await enforce(actor, obj="learner:*", act="read", db=db, dom=f"workspace|{workspace_id}")
+    try:
+        everyone = await TeachingWorkspaceApplicationService().class_learners(
+            db=db, workspace_id=workspace_id
+        )
+    except TeachingSequenceApplicationError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.detail) from error
+    found = arranged(everyone.learners, search=search, order=order)
+    return ClassLearnerPage(
+        items=found[request.offset : request.offset + request.page_size],
+        total=len(found),
+        page=request.page,
+        page_size=request.page_size,
+        notes_to_review=sum(learner.notes_to_review for learner in everyone.learners),
+    )
 
 
 @router.get("/workspaces/{workspace_id}/lesson-reviews", response_model=LessonReviewsResponse)
