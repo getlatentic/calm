@@ -1,8 +1,9 @@
 import { apiFetch } from "@/shared/api/client";
+import type { Page } from "@/shared/api/page";
 
 import {
   ClassResponse,
-  PaginatedLearnerResponse,
+  LearnerProfile,
   ResearchSchoolOption,
   ResearchWorkspaceOption,
 } from "./types";
@@ -18,9 +19,9 @@ type ExperimentContextEnvelope = {
   };
 };
 
-/** Lists schools that can be used to scope the research learner directory. */
+/** The schools the learner directory's filter offers: the newest 100, the most the API sends at once. */
 export const listResearchLearnerSchools = async () =>
-  apiFetch<ResearchSchoolOption[]>("/school/schools");
+  (await apiFetch<Page<ResearchSchoolOption>>("/school/schools?page=1&page_size=100")).items;
 
 /** Lists classes for a selected school. */
 export const listResearchLearnerClasses = async (schoolId?: string) =>
@@ -58,5 +59,5 @@ export const listResearchLearners = async (filters: {
   if (filters.classId) params.set("class_id", filters.classId);
   params.set("page", String(filters.page ?? 1));
   params.set("page_size", String(filters.pageSize ?? 100));
-  return apiFetch<PaginatedLearnerResponse>(`/learners?${params.toString()}`);
+  return apiFetch<Page<LearnerProfile>>(`/learners?${params.toString()}`);
 };

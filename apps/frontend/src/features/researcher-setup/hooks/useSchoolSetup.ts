@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { usePagedQuery } from "@/shared/api/usePagedQuery";
+
 import {
   createResearchLearner,
   createResearchSchool,
@@ -20,12 +22,9 @@ import {
   UpdateSchoolRequest,
 } from "../types";
 
-/** Lists schools for the setup workspace. */
+/** The schools, a page at a time, newest first. */
 export const useResearchSchools = () =>
-  useQuery({
-    queryKey: ["researchSchools"],
-    queryFn: listResearchSchools,
-  });
+  usePagedQuery({ queryKey: ["researchSchools"], filters: [], fetchPage: listResearchSchools });
 
 /** Loads a single school for the selected-school page. */
 export const useResearchSchool = (schoolId?: string) =>

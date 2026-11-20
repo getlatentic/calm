@@ -10,13 +10,14 @@ from __future__ import annotations
 from typing import Any
 
 from calm_study.design.types import ExecutionStatus
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.infra.jobs.kinds import RUN_CONDITIONED_EXECUTION
 from app.infra.jobs.queue import JobQueue
+from app.shared.paging import FIRST_PAGE, PageRequest, fetch_page
 from app.shared.time import as_utc
 
 # Past these an execution is done: cancel is then an idempotent no-op, not a clobber.
@@ -42,22 +43,18 @@ def _row(
 
 
 async def recent_executions(
-    db: AsyncSession, *, status: str | None = None, page: int = 1, page_size: int = 25
+    db: AsyncSession, *, status: str | None = None, request: PageRequest = FIRST_PAGE
 ) -> tuple[list[dict[str, Any]], int]:
     """One page of executions with their experiment, newest first; and how many in all."""
-    stmt = select(ExperimentExecution, Experiment.experiment_id, Experiment.experiment_code).join(
-        Experiment, Experiment.id == ExperimentExecution.experiment_db_id
+    stmt = (
+        select(ExperimentExecution, Experiment.experiment_id, Experiment.experiment_code)
+        .join(Experiment, Experiment.id == ExperimentExecution.experiment_db_id)
+        .order_by(ExperimentExecution.created_at.desc())
     )
     if status:
         stmt = stmt.where(ExperimentExecution.status == status)
-    total = await db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
-    paged = (
-        stmt.order_by(ExperimentExecution.created_at.desc())
-        .offset((page - 1) * page_size)
-        .limit(page_size)
-    )
-    rows = (await db.execute(paged)).all()
-    return [_row(execution, exp_id, exp_code) for execution, exp_id, exp_code in rows], int(total)
+    rows, total = await fetch_page(db, stmt, request)
+    return [_row(execution, exp_id, exp_code) for execution, exp_id, exp_code in rows], total
 
 
 async def redispatch(db: AsyncSession, execution_id: str) -> dict[str, Any]:

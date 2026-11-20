@@ -28,6 +28,7 @@ from app.domains.school.schemas import (
 )
 from app.shared.auth import Actor
 from app.shared.authz import requires
+from app.shared.paging import Page, PageRequest, page_request
 
 router = APIRouter(prefix="/school", tags=["school"])
 
@@ -47,13 +48,13 @@ async def list_classes(
     return await service.list_classes(db=db, grade=grade, school_id=school_id)
 
 
-@router.get("/schools", response_model=list[SchoolResponse])
+@router.get("/schools", response_model=Page[SchoolResponse])
 async def list_schools(
+    request: PageRequest = Depends(page_request),
     db: AsyncSession = Depends(get_db),
     _actor: Actor = Depends(requires(obj="school:*", act="read")),
-) -> list[SchoolResponse]:
-    service = SchoolApplicationService()
-    return await service.list_schools(db=db)
+) -> Page[SchoolResponse]:
+    return await SchoolApplicationService().page_of_schools(db=db, request=request)
 
 
 @router.post("/schools", response_model=SchoolResponse)

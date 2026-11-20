@@ -1,4 +1,5 @@
 import { apiFetch } from "@/shared/api/client";
+import { PAGE_SIZE, type Page } from "@/shared/api/page";
 
 import {
   CreateResearchLearnerRequest,
@@ -13,9 +14,9 @@ import {
   UpdateSchoolRequest,
 } from "./types";
 
-/** Lists schools available to the researcher workspace. */
-export const listResearchSchools = async () =>
-  apiFetch<ResearchSchool[]>("/school/schools");
+/** One page of schools, newest first. */
+export const listResearchSchools = async (page: number) =>
+  apiFetch<Page<ResearchSchool>>(`/school/schools?page=${page}&page_size=${PAGE_SIZE}`);
 
 /** Creates a new school. */
 export const createResearchSchool = async (payload: CreateSchoolRequest) =>

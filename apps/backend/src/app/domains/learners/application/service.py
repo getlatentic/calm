@@ -11,6 +11,7 @@ from app.domains.learners.infrastructure.repository import LearnerRepository
 from app.domains.learners.models.learner import LearnerProfile
 from app.domains.learners.schemas import LearnerCreateRequest, LearnerUpdateRequest
 from app.shared.ids import PublicIdPrefix, new_public_id
+from app.shared.paging import PageRequest
 
 
 # Not frozen: Python sets __traceback__ on an exception as it passes through a context manager.
@@ -72,8 +73,7 @@ class LearnerApplicationService:
         track: str | None,
         class_id: str | None,
         field_of_study: str | None,
-        page: int,
-        page_size: int,
+        request: PageRequest,
     ) -> tuple[list[tuple[LearnerProfile, str | None, str | None]], int]:
         return await self.repository.list_learners(
             db,
@@ -84,8 +84,7 @@ class LearnerApplicationService:
             # the create/update paths which already use _optional_uuid. 422 on bad input.
             class_id=self._optional_uuid(class_id),
             field_of_study=field_of_study,
-            page=page,
-            page_size=page_size,
+            request=request,
         )
 
     async def get_learner(

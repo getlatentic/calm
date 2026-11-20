@@ -58,10 +58,3 @@ class LearnerResponse(BaseModel):
     pace_preference: str | None = None
     time_budget_minutes: int | None = None
     created_at: UtcDatetime | None = None
-
-
-class PaginatedLearnerResponse(BaseModel):
-    data: list[LearnerResponse]
-    total: int
-    page: int
-    page_size: int

@@ -6,7 +6,7 @@ import { expect, it, vi } from "vitest";
 
 import { useResearchLearnerDirectory } from "./useResearchLearnerDirectory";
 
-const listResearchLearners = vi.fn(async (_filters: unknown) => ({ data: [], total: 0, page: 1, page_size: 50 }));
+const listResearchLearners = vi.fn(async (_filters: unknown) => ({ items: [], total: 0, page: 1, page_size: 50 }));
 
 vi.mock("../api", () => ({
   getResearchLearnerExperimentContext: async () => ({

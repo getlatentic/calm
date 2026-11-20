@@ -1,35 +1,47 @@
 import { AdminPageHeader } from "@/features/admin/AdminPageHeader";
+import { PAGE_SIZE } from "@/shared/api/page";
+import { DataTable } from "@/shared/components/data-table/DataTable";
+import { DataTablePager } from "@/shared/components/data-table/DataTablePager";
+import { ListPage } from "@/shared/components/data-table/ListPage";
+import { tableView } from "@/shared/components/data-table/tableView";
 import { buttonVariants } from "@/shared/components/ui/button";
 import { Link, useSearchParams } from "@/shared/router";
 
-import { SchoolDirectoryTable } from "../components/SchoolDirectoryTable";
+import { SCHOOL_COLUMNS } from "../components/schoolColumns";
 import { useResearchSchools } from "../hooks/useSchoolSetup";
 
-/** ``/admin/schools``: every school, with a just-created one (``?created=``) highlighted at the top. */
+/** ``/admin/schools``: every school, newest first, so one just created (``?created=``) leads the first page. */
 export function ResearchSchoolSetupPage() {
-  const searchParams = useSearchParams();
-  const createdId = searchParams.get("created");
-  const schoolsQuery = useResearchSchools();
-  const schools = schoolsQuery.data ?? [];
+  const createdId = useSearchParams().get("created");
+  const { query, page, setPage } = useResearchSchools();
+  const total = query.data?.total ?? 0;
+  const view = tableView(
+    { isLoading: query.isLoading, isError: query.isError, rows: query.data?.items },
+    { empty: "No schools yet.", error: "The schools did not load. Refresh to try again." },
+  );
 
   return (
-    <main className="flex w-full flex-col gap-6">
-      <AdminPageHeader
-        title="Schools"
-        lede={`${schools.length} ${schools.length === 1 ? "school" : "schools"}: teachers' own workspaces and the study school.`}
-        action={
-          <Link href="/admin/schools/new" className={buttonVariants()}>
-            New school
-          </Link>
-        }
+    <ListPage
+      header={
+        <AdminPageHeader
+          title="Schools"
+          lede={`${total} ${total === 1 ? "school" : "schools"}: teachers' own workspaces and the study school.`}
+          action={
+            <Link href="/admin/schools/new" className={buttonVariants()}>
+              New school
+            </Link>
+          }
+        />
+      }
+    >
+      <DataTable
+        label="Schools"
+        columns={SCHOOL_COLUMNS}
+        view={view}
+        getRowId={(school) => school.id}
+        highlightRowId={createdId}
       />
-      {schoolsQuery.isLoading ? (
-        <p className="text-sm text-(--ink-2)">Loading schools…</p>
-      ) : schools.length === 0 ? (
-        <p className="text-sm text-(--ink-2)">No schools yet.</p>
-      ) : (
-        <SchoolDirectoryTable schools={schools} highlightId={createdId} />
-      )}
-    </main>
+      <DataTablePager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
+    </ListPage>
   );
 }

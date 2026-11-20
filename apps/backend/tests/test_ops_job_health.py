@@ -21,6 +21,7 @@ from app.infra.jobs.queue import JobQueue
 from app.main import app
 from app.shared import authz
 from app.shared.auth import Actor, get_actor
+from app.shared.paging import PageRequest
 from app.shared.time import utc_now
 
 pytestmark = pytest.mark.asyncio
@@ -87,8 +88,8 @@ async def test_unfinished_jobs_are_listed_first(db: AsyncSession) -> None:
 async def test_jobs_come_a_page_at_a_time_with_the_total(db: AsyncSession) -> None:
     await _jobs(db, *[JobState.SUCCEEDED] * 5)
 
-    first, total = await job_ops.recent_jobs(db, page=1, page_size=2)
-    last, _ = await job_ops.recent_jobs(db, page=3, page_size=2)
+    first, total = await job_ops.recent_jobs(db, request=PageRequest(page=1, page_size=2))
+    last, _ = await job_ops.recent_jobs(db, request=PageRequest(page=3, page_size=2))
     failed, none = await job_ops.recent_jobs(db, state="failed")
 
     assert (len(first), len(last), total) == (2, 1, 5)

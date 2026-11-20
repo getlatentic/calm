@@ -63,13 +63,6 @@ export type ResearchLearnerExperimentContext = {
   teacher_workspace_id?: string | null;
 };
 
-export type PaginatedLearnerResponse = {
-  data: LearnerProfile[];
-  total: number;
-  page: number;
-  page_size: number;
-};
-
 export type LearnerFormState = {
   student_id: string;
   code: string;

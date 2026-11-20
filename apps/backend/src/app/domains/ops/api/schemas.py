@@ -56,20 +56,6 @@ class ExecutionRow(BaseModel):
     updated_at: str | None
 
 
-class JobPage(BaseModel):
-    items: list[JobRow]
-    total: int
-    page: int
-    page_size: int
-
-
-class ExecutionPage(BaseModel):
-    items: list[ExecutionRow]
-    total: int
-    page: int
-    page_size: int
-
-
 class OpsActionResponse(BaseModel):
     ok: bool
     detail: str | None = None

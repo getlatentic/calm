@@ -1,19 +1,24 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DataTable } from "./DataTable";
 
 type Fruit = { id: string; name: string };
 const COLUMNS: ColumnDef<Fruit>[] = [{ id: "name", header: "Name", cell: ({ row }) => row.original.name }];
 
-function renderTable(view: Parameters<typeof DataTable<Fruit>>[0]["view"]) {
-  render(<DataTable label="Fruit" columns={COLUMNS} view={view} getRowId={(fruit) => fruit.id} />);
+function renderTable(view: Parameters<typeof DataTable<Fruit>>[0]["view"], highlightRowId?: string) {
+  render(
+    <DataTable label="Fruit" columns={COLUMNS} view={view} getRowId={(fruit) => fruit.id} highlightRowId={highlightRowId} />,
+  );
   return screen.getByRole("table", { name: "Fruit" });
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe("DataTable", () => {
   it("shows skeleton rows, hidden from assistive technology, while the rows load", () => {
@@ -31,5 +36,19 @@ describe("DataTable", () => {
     const table = renderTable({ state: "error", message: "The fruit did not load." });
     expect(within(table).getByText("The fruit did not load.")).toBeTruthy();
     expect(table.querySelector('[data-slot="skeleton"]')).toBeNull();
+  });
+
+  it("renders the rows in view and flashes the one just created", () => {
+    // jsdom lays nothing out; the virtualizer needs a scroll box with a height to fill.
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(400);
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(600);
+    const rows = [
+      { id: "a", name: "Apple" },
+      { id: "b", name: "Banana" },
+    ];
+    const table = renderTable({ state: "rows", rows }, "b");
+    expect(within(table).getByText("Apple")).toBeTruthy();
+    expect(within(table).getByText("Banana").closest("tr")?.className).toContain("animate-highlight");
+    expect(within(table).getByText("Apple").closest("tr")?.className).not.toContain("animate-highlight");
   });
 });

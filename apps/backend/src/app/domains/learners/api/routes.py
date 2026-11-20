@@ -14,10 +14,10 @@ from app.domains.learners.schemas import (
     LearnerCreateRequest,
     LearnerResponse,
     LearnerUpdateRequest,
-    PaginatedLearnerResponse,
 )
 from app.shared.auth import ROLE_STUDENT, Actor, get_actor
 from app.shared.authz import enforce, requires
+from app.shared.paging import Page, PageRequest, page_request
 
 if TYPE_CHECKING:
     # Type-annotation-only — see ``api ↛ models`` rule.
@@ -69,17 +69,16 @@ async def create_learner(
     return _learner_response(learner)
 
 
-@router.get("/learners", response_model=PaginatedLearnerResponse)
+@router.get("/learners", response_model=Page[LearnerResponse])
 async def list_learners(
     grade: str | None = None,
     track: str | None = None,
     class_id: str | None = None,
     field_of_study: str | None = None,
-    page: int = 1,
-    page_size: int = 10,
+    request: PageRequest = Depends(page_request),
     _actor: Actor = Depends(requires(obj="learner:*", act="read")),
     db: AsyncSession = Depends(get_db),
-) -> PaginatedLearnerResponse:
+) -> Page[LearnerResponse]:
     service = LearnerApplicationService()
     try:
         rows, total = await service.list_learners(
@@ -88,21 +87,16 @@ async def list_learners(
             track=track,
             class_id=class_id,
             field_of_study=field_of_study,
-            page=page,
-            page_size=page_size,
+            request=request,
         )
     except LearnerApplicationError as error:
         # e.g. a malformed ?class_id= → 422 (was an unhandled 500 before).
         _raise_http_error(error)
-    return PaginatedLearnerResponse(
-        data=[
-            _learner_response(learner, class_name=class_name, sign_in_id=sign_in_id)
-            for learner, class_name, sign_in_id in rows
-        ],
-        total=total,
-        page=page,
-        page_size=page_size,
-    )
+    items = [
+        _learner_response(learner, class_name=class_name, sign_in_id=sign_in_id)
+        for learner, class_name, sign_in_id in rows
+    ]
+    return Page.of(items, total, request)
 
 
 @router.get("/learners/{learner_id}", response_model=LearnerResponse)
