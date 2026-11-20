@@ -12,11 +12,11 @@ import { useGoogleSignIn } from "../hooks/useGoogleSignIn";
 export default function SignInPage() {
   const router = useRouter();
   const { data: me } = useAuthMe();
-  const google = useGoogleSignIn("/research");
+  const google = useGoogleSignIn("/app");
   const failed = useSearchParams().get("error") === "failed";
 
   useEffect(() => {
-    if (me && me.role !== "anonymous") router.replace("/research");
+    if (me && me.role !== "anonymous") router.replace("/app");
   }, [me, router]);
 
   return (

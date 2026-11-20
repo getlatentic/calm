@@ -3,7 +3,7 @@ import { GoogleButton } from "./GoogleButton";
 import { LessonNoteReview } from "./LessonNoteReview";
 
 export function Hero() {
-  const google = useGoogleSignIn("/research");
+  const google = useGoogleSignIn("/app");
 
   return (
     <section className="overflow-hidden bg-(--sky)">

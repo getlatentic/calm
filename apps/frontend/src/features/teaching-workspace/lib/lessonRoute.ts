@@ -8,24 +8,24 @@ export type LessonRoute =
 
 const ROUTES: [RegExp, (id: string) => LessonRoute][] = [
   [
-    /^\/research\/teacher\/lessons\/([^/]+)/,
+    /^\/app\/lessons\/([^/]+)/,
     (lessonPeriodId) => ({ kind: "lesson", lessonPeriodId }),
   ],
   // "new" and "manual" are the generator and the manual entry, which have no lesson yet.
   [
-    /^\/research\/teacher\/lesson-plan\/(?!new$|manual)([^/]+)$/,
+    /^\/app\/lesson-plan\/(?!new$|manual)([^/]+)$/,
     (planId) => ({ kind: "plan", planId }),
   ],
   [
-    /^\/research\/teacher\/content\/([^/]+)/,
+    /^\/app\/content\/([^/]+)/,
     (contentId) => ({ kind: "content", contentId }),
   ],
   [
-    /^\/research\/teacher\/pack-reviews\/([^/]+)/,
+    /^\/app\/pack-reviews\/([^/]+)/,
     (artefactId) => ({ kind: "pack", artefactId }),
   ],
   [
-    /^\/research\/teacher\/diagnostics\/([^/]+)/,
+    /^\/app\/diagnostics\/([^/]+)/,
     (planVersionId) => ({ kind: "diagnostic", planVersionId }),
   ],
 ];

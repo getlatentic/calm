@@ -39,7 +39,7 @@ import { planChecks } from "../lib/planChecks";
 import { planSubtitle } from "../lib/planSummary";
 
 const lessonHomeHref = (sessionId: string) =>
-  `/research/teacher/lessons/${sessionId}`;
+  `/app/lessons/${sessionId}`;
 
 const dayOf = (iso?: string | null): string =>
   iso ? ` ${iso.slice(0, 10)}` : "";

@@ -7,14 +7,15 @@ import { usePathname } from "@/shared/router";
 
 import { CLASS_SETUP_PATH } from "./ClassSetupPage";
 
-const OPEN_WITHOUT_A_CLASS = [CLASS_SETUP_PATH, "/research/teacher/settings"];
+const OPEN_WITHOUT_A_CLASS = [CLASS_SETUP_PATH, "/app/settings"];
 
 /** Sends a teacher who teaches no class yet to set one up, before any class page. */
 export function NeedsAClass({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { data: actor } = useAuthMe();
   const { workspaces, isLoading } = useTeachingWorkspace();
-  const teachesNothing = actor?.role === "teacher" && !isLoading && workspaces.length === 0;
+  const teaches = actor?.role === "teacher" || actor?.role === "admin";
+  const teachesNothing = teaches && !isLoading && workspaces.length === 0;
   if (teachesNothing && !OPEN_WITHOUT_A_CLASS.includes(pathname)) {
     return <Navigate to={CLASS_SETUP_PATH} replace />;
   }

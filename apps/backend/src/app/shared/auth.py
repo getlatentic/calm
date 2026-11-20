@@ -136,13 +136,13 @@ async def require_research_manager(actor: Actor = Depends(get_actor)) -> Actor:
 
 
 async def require_teacher_or_manager(actor: Actor = Depends(get_actor)) -> Actor:
-    """Gate to a signed-in teacher or research-manager; raise 403 for anonymous.
+    """Gate to a signed-in teacher, admin or research-manager; raise 403 for anonymous.
 
     Used for actions that must be attributable to a real person — e.g. freezing
     (approving) a lesson plan, where ``approved_by`` has to be the actual teacher
-    (or a research-manager acting on their behalf), not a free-text string.
+    (an admin teaches too, or a research-manager acts on their behalf), not a free-text string.
     """
-    if actor.role not in (ROLE_TEACHER, ROLE_RESEARCH_MANAGER):
+    if actor.role not in (ROLE_TEACHER, ROLE_ADMIN, ROLE_RESEARCH_MANAGER):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Sign in as the teacher (or a research-manager) to approve a lesson plan.",

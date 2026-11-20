@@ -56,7 +56,7 @@ const study = (): Cypress.Chainable<string> =>
 
 const RAW_LATEX = /\\(frac|times|div|text)\b|\$\$/;
 const run: Partial<Run> = { studentIds: [] };
-const lessonPage = () => `/research/teacher/experiment-plans/${run.experimentId}`;
+const lessonPage = () => `/app/experiment-plans/${run.experimentId}`;
 
 describe("Everyday path: a lesson from no plan to a student's own revision note", () => {
   before(() => {
@@ -137,7 +137,7 @@ describe("Everyday path: a lesson from no plan to a student's own revision note"
       get<Me>("/auth/me", code).then(({ student_id }) => {
         run.studentIds?.push(student_id as string);
       });
-      const exitPage = `/research/student/exit-assessment?plan_version_id=${run.planVersionId}`;
+      const exitPage = `/learn/exit-assessment?plan_version_id=${run.planVersionId}`;
       cy.visit(exitPage, as(code));
       // Each question is a radio group of its options A to D, in order.
       cy.get("[role=radiogroup]").each(($question, question) => {
@@ -179,14 +179,14 @@ describe("Everyday path: a lesson from no plan to a student's own revision note"
       GENERATION_MS * 2,
       "every student's note",
     );
-    cy.visit("/research/teacher/pack-reviews", as(teacher()));
+    cy.visit("/app/pack-reviews", as(teacher()));
     cy.get("main").should("not.contain.text", "Student: ST-");
     get<PendingPack[]>("/artefacts/post-class-review-packs/pending", teacher()).then((packs) => {
       const ours = packs.filter((pack) => pack.plan_version_id === run.planVersionId);
       expect(ours).to.have.length(students().length);
       ours.forEach((pack) => {
         expect(pack.learner_name).to.be.a("string").and.not.match(/^ST-/);
-        cy.visit(`/research/teacher/pack-reviews/${pack.artefact_id}`, as(teacher()));
+        cy.visit(`/app/pack-reviews/${pack.artefact_id}`, as(teacher()));
         cy.contains("button", /^Approve$/).click();
         cy.contains("Approved").should("be.visible");
       });
@@ -195,9 +195,9 @@ describe("Everyday path: a lesson from no plan to a student's own revision note"
 
   it("a student reads the note written for them", () => {
     const code = students()[students().length - 1];
-    cy.visit(`/research/student/lesson/${run.planVersionId}`, as(code));
+    cy.visit(`/learn/lesson/${run.planVersionId}`, as(code));
     cy.contains("a", "Read your revision note").click();
-    cy.location("pathname").should("eq", "/research/student/pack-runner");
+    cy.location("pathname").should("eq", "/learn/pack-runner");
     cy.contains("Section 1").should("be.visible");
     cy.get("main").invoke("prop", "innerText").should("not.match", RAW_LATEX);
     cy.get("main .katex-error").should("not.exist");

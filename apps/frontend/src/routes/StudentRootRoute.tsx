@@ -25,7 +25,7 @@ function StudentRoot() {
   return <StudentWorkspacePage />;
 }
 
-/** `/research/student` — portal login until a learner binding resolves. */
+/** `/learn` — portal login until a learner binding resolves. */
 export function StudentRootRoute() {
   return (
     <StudentProvider>

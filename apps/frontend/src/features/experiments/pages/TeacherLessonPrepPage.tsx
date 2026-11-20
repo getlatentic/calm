@@ -53,7 +53,7 @@ export function TeacherLessonPrepPage({ experimentId }: { experimentId: string }
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-6 py-8">
       <Link
-        href="/research/teacher/experiment-plans"
+        href="/app/experiment-plans"
         className="text-sm text-(--accent-deep) hover:underline"
       >
         ← All lessons to prepare

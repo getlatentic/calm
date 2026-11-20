@@ -6,10 +6,10 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/co
 
 import { reloadIfStale } from "./staleBundle";
 
-const CONTENT_PAGE = /^\/research\/teacher\/content\/[^/]+/;
+const CONTENT_PAGE = /^\/app\/content\/[^/]+/;
 
 function lessonPagePath(pathname: string): string {
-  return pathname.match(CONTENT_PAGE)?.[0] ?? "/research";
+  return pathname.match(CONTENT_PAGE)?.[0] ?? "/app";
 }
 
 function technicalMessage(error: unknown): string {

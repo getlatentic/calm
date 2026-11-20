@@ -51,7 +51,7 @@ export function ExperimentPlanGate({
   // Plan frozen → generation owns the surface from here.
   if (planVersionId && baselineApprovedBy) return null;
 
-  const reviewHref = `/research/teacher/experiment-plans/${experimentId}/plan`;
+  const reviewHref = `/app/experiment-plans/${experimentId}/plan`;
 
   const handleAuthor = async () => {
     await author.mutateAsync();
@@ -76,13 +76,13 @@ export function ExperimentPlanGate({
             Author the plan
           </Button>
           <Link
-            href={`/research/teacher/experiment-plans/${experimentId}/manual`}
+            href={`/app/experiment-plans/${experimentId}/manual`}
             className="text-sm font-semibold text-(--accent-deep) hover:underline"
           >
             or enter it manually →
           </Link>
           <Link
-            href={`/research/teacher/experiment-plans/${experimentId}/reuse`}
+            href={`/app/experiment-plans/${experimentId}/reuse`}
             className="text-sm font-semibold text-(--accent-deep) hover:underline"
           >
             or reuse an existing plan →

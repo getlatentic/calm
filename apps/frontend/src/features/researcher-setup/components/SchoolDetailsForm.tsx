@@ -24,7 +24,7 @@ type SchoolDetailsFormProps = {
 
 type SchoolFormValues = z.infer<typeof schoolSchema>;
 
-/** Reusable create/update form for a research school — just the school's
+/** Reusable create/update form for a school — just the school's
  *  identity (name + code). Academic-year/term ("session") are not modelled yet,
  *  so they're intentionally not collected here. */
 export function SchoolDetailsForm({

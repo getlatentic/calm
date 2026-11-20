@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import uuid
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.school.application.membership_rows import ensure_member
 from app.domains.school.domain.membership import WorkspaceRole
+from app.domains.school.models.membership import SchoolMember
 from app.domains.school.models.structure import School
 from app.domains.teaching.domain import OWN_SCHOOL_CODE_PREFIX
 
@@ -28,3 +30,13 @@ async def create_personal_workspace(
     await db.flush()
     await ensure_member(db, school_id=school.id, user_id=teacher_id, role=WorkspaceRole.OWNER)
     return school.id
+
+
+async def owns_a_workspace(db: AsyncSession, user_id: uuid.UUID) -> bool:
+    """Whether the person owns at least one workspace."""
+    owned = await db.scalar(
+        select(SchoolMember.school_id)
+        .where(SchoolMember.user_id == user_id, SchoolMember.role == WorkspaceRole.OWNER)
+        .limit(1)
+    )
+    return owned is not None

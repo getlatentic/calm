@@ -22,7 +22,7 @@ export function lessonSidebarGroups(
     const href = row.href ?? row.action?.href ?? lessonHome;
     const here =
       pathOf(href) === pathname ||
-      (opensPlan && pathname.startsWith("/research/teacher/lesson-plan/"));
+      (opensPlan && pathname.startsWith("/app/lesson-plan/"));
     return {
       label: row.title,
       href,

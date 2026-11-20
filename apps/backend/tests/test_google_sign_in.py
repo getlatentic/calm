@@ -180,3 +180,46 @@ async def test_a_handoff_code_opens_one_session_and_only_while_fresh(db: AsyncSe
     for code in stale:
         assert await open_handed_off_session(db, accounts, code) is None
     assert list(await db.scalars(select(SignInHandoff))) == [], "expired codes are swept"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("role", ["admin", "teacher"])
+async def test_an_admin_or_teacher_added_before_workspaces_gets_one_at_their_next_sign_in(
+    db: AsyncSession, role: str
+) -> None:
+    added = User(
+        auth_id="email|ada@example.org", email="ada@example.org", full_name="Ada Obi", role=role
+    )
+    db.add(added)
+    await db.commit()
+
+    await _sign_in(db)
+    await _sign_in(db)
+
+    owned = list(
+        await db.scalars(
+            select(SchoolMember).where(
+                SchoolMember.user_id == added.id, SchoolMember.role == WorkspaceRole.OWNER
+            )
+        )
+    )
+    assert len(owned) == 1, "one workspace of their own, made once"
+    assert (await db.get(User, added.id)).role == role
+
+
+@pytest.mark.asyncio
+async def test_a_researcher_gets_no_workspace_at_sign_in(db: AsyncSession) -> None:
+    added = User(
+        auth_id="email|ada@example.org",
+        email="ada@example.org",
+        full_name="Ada",
+        role="research_manager",
+    )
+    db.add(added)
+    await db.commit()
+
+    await _sign_in(db)
+
+    assert (
+        list(await db.scalars(select(SchoolMember).where(SchoolMember.user_id == added.id))) == []
+    )

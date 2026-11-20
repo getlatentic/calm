@@ -3,16 +3,21 @@ import { useState } from "react";
 import { useExperiments } from "@/features/experiments/hooks/useExperiments";
 import { Button } from "@/shared/components/ui/button";
 import { OptionSelect } from "@/shared/components/ui/option-select";
+import { TABLE, TD, TH, ROW_HEAD } from "@/shared/components/ui/table";
+import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
-import { cn } from "@/shared/lib/utils";
+import { AdminPageHeader } from "@/features/admin/AdminPageHeader";
 
 import { RoleCell } from "../components/RoleCell";
 import { useUsers } from "../hooks/useUsers";
 import { ONBOARDABLE_ROLES, OnboardableRole, UserSummary } from "../types";
 import { CreateUserForm } from "./CreateUserForm";
 
+// A toggle cannot carry an empty value, so "every role" has this one.
+const ALL_ROLES = "all";
+
 const ROLE_FILTERS: readonly { value: string; label: string }[] = [
-  { value: "", label: "All roles" },
+  { value: ALL_ROLES, label: "All roles" },
   { value: "research_manager", label: "Researchers" },
   { value: "teacher", label: "Teachers" },
   { value: "rater", label: "Raters" },
@@ -22,31 +27,23 @@ const ROLE_FILTERS: readonly { value: string; label: string }[] = [
 
 /** Admin-only: every user across every role, filterable, with a quick onboard form. */
 export function UsersPage() {
-  const [roleFilter, setRoleFilter] = useState<string>("");
+  const [roleFilter, setRoleFilter] = useState<string>(ALL_ROLES);
   const [experimentFilter, setExperimentFilter] = useState<string>("");
   const [creating, setCreating] = useState(false);
   const { data: users, isLoading, isError } = useUsers(
-    roleFilter || null,
+    roleFilter === ALL_ROLES ? null : roleFilter,
     experimentFilter || null
   );
 
   return (
-    <main className="flex w-full flex-col gap-6 py-8">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent)">
-            Admin · Users
-          </p>
-          <h1 className="text-2xl font-semibold text-(--ink)">Manage users</h1>
-          <p className="text-sm text-(--muted)">
-            Every researcher, teacher, rater, student and admin. Change a staff member&apos;s
-            role here; raters and students keep theirs.
-          </p>
-        </div>
-        <Button onClick={() => setCreating((value) => !value)} className="font-semibold">
-          {creating ? "Cancel" : "Add user"}
-        </Button>
-      </header>
+    <main className="flex w-full flex-col gap-6">
+      <AdminPageHeader
+        title="Users"
+        lede="Every account. Change a staff member's role here; raters and students keep theirs."
+        action={
+          <Button onClick={() => setCreating((value) => !value)}>{creating ? "Cancel" : "Add user"}</Button>
+        }
+      />
 
       {creating ? (
         <CreateUserForm
@@ -55,29 +52,25 @@ export function UsersPage() {
         />
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-(--muted)">Role:</span>
+      <ToggleGroup
+        aria-label="Role"
+        size="sm"
+        spacing={1}
+        value={[roleFilter]}
+        onValueChange={(next) => {
+          const role = next[0] ?? ALL_ROLES;
+          setRoleFilter(role);
+          // Experiment scoping only applies to students; clear when leaving.
+          if (role !== "student") setExperimentFilter("");
+        }}
+        className="flex-wrap"
+      >
         {ROLE_FILTERS.map((option) => (
-          <Button
-            key={option.value}
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              setRoleFilter(option.value);
-              // Experiment scoping only applies to students; clear when leaving.
-              if (option.value !== "student") setExperimentFilter("");
-            }}
-            className={cn(
-              "rounded-none text-sm font-normal",
-              roleFilter === option.value
-                ? "border-(--accent) bg-(--accent-soft) font-semibold text-(--accent) hover:bg-(--accent-soft)"
-                : "text-(--ink-2) hover:border-(--accent)"
-            )}
-          >
+          <ToggleGroupItem key={option.value} value={option.value}>
             {option.label}
-          </Button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
 
       {roleFilter === "student" ? (
         <ExperimentFilter
@@ -137,14 +130,14 @@ function UserTable({ users }: { users: UserSummary[] }) {
   const { data: me } = useAuthMe();
   const currentUserId = me?.teacher_id ?? null;
   return (
-    <div className="overflow-x-auto border border-(--line) bg-(--surface)">
-      <table className="w-full text-left text-sm">
-        <thead className="border-b border-(--line) text-[11px] font-semibold uppercase tracking-[0.08em] text-(--muted)">
+    <div className="overflow-x-auto">
+      <table className={TABLE}>
+        <thead>
           <tr>
-            <th className="px-4 py-3">Name</th>
-            <th className="px-4 py-3">Email</th>
-            <th className="px-4 py-3">Sign-in</th>
-            <th className="px-4 py-3">Role</th>
+            <th className={TH}>Name</th>
+            <th className={TH}>Email</th>
+            <th className={TH}>Sign-in</th>
+            <th className={TH}>Role</th>
           </tr>
         </thead>
         <tbody>
@@ -162,20 +155,16 @@ function UserTable({ users }: { users: UserSummary[] }) {
 function UserRow({ user, currentUserId }: { user: UserSummary; currentUserId: string | null }) {
   const profileId = user.rater_id ?? user.student_id ?? null;
   return (
-    <tr className="border-b border-(--line) last:border-b-0 align-top">
-      <td className="px-4 py-3 font-medium text-(--ink)">
+    <tr>
+      <th scope="row" className={ROW_HEAD}>
         {user.full_name ?? "—"}
-      </td>
-      <td className="px-4 py-3 font-mono text-xs text-(--muted)">
-        {user.email ?? "—"}
-      </td>
-      <td className="px-4 py-3 font-mono text-xs text-(--ink-2)">
-        {signInLabel(user.auth_id)}
-      </td>
-      <td className="px-4 py-3">
+      </th>
+      <td className={`${TD} text-(--ink-2)`}>{user.email ?? "—"}</td>
+      <td className={`${TD} text-(--ink-2)`}>{signInLabel(user.auth_id)}</td>
+      <td className={TD}>
         <RoleCell user={user} currentUserId={currentUserId} />
         {profileId ? (
-          <div className="mt-1 font-mono text-[11px] text-(--muted)">
+          <div className="mt-1 text-xs text-(--muted)">
             {profileId}
           </div>
         ) : null}

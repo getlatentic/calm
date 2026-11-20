@@ -7,7 +7,7 @@ import { Button } from "@/shared/components/ui/button";
 import { getClassSignIns } from "../api/signIns";
 import { SignInCardView } from "../components/SignInCardView";
 
-/** ``/research/teacher/learners/sign-in-cards``: the open class's sign-in cards, to print. */
+/** ``/app/learners/sign-in-cards``: the open class's sign-in cards, to print. */
 export function SignInCardsPage() {
   const { currentWorkspace } = useTeachingWorkspace();
   const classId = currentWorkspace?.class_id ?? "";

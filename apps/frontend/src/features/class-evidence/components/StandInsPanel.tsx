@@ -42,7 +42,7 @@ export function StandInsPanel({
     return (
       <p className="text-sm text-(--ink)">
         Notes are being made for {standIns.data.made.length} learners.{" "}
-        <Link href="/research/teacher/pack-reviews" className="underline">
+        <Link href="/app/pack-reviews" className="underline">
           Review them
         </Link>
       </p>

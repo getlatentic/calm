@@ -60,9 +60,9 @@ it("offers the four ways to make the plan, each under the lesson", () => {
   expect(screen.getByRole("button", { name: "Generate" })).toBeTruthy();
   const hrefOf = (name: string) =>
     screen.getByRole("link", { name }).getAttribute("href");
-  expect(hrefOf("Import")).toBe("/research/teacher/lessons/P-1/plan/import");
-  expect(hrefOf("Write")).toBe("/research/teacher/lessons/P-1/plan/write");
-  expect(hrefOf("Choose")).toBe("/research/teacher/lessons/P-1/reuse-plan");
+  expect(hrefOf("Import")).toBe("/app/lessons/P-1/plan/import");
+  expect(hrefOf("Write")).toBe("/app/lessons/P-1/plan/write");
+  expect(hrefOf("Choose")).toBe("/app/lessons/P-1/reuse-plan");
 });
 
 it("generates the plan for this lesson and opens it when it is written", () => {
@@ -78,7 +78,7 @@ it("generates the plan for this lesson and opens it when it is written", () => {
     expect.anything(),
   );
   expect(state.replace).toHaveBeenCalledWith(
-    "/research/teacher/lesson-plan/LP-9",
+    "/app/lesson-plan/LP-9",
   );
 });
 

@@ -28,7 +28,7 @@ export function LessonLearnerEvidencePage({
   const home = useLessonHome(lessonPeriodId);
   const learner = useLearnerResults(studentId);
   const found = learner.data ? resultsForLesson(learner.data, lessonPeriodId) : null;
-  const evidenceHref = `/research/teacher/lessons/${lessonPeriodId}/evidence`;
+  const evidenceHref = `/app/lessons/${lessonPeriodId}/evidence`;
 
   const panel = (
     <RightPanel
@@ -108,7 +108,7 @@ export function LessonLearnerEvidencePage({
         ) : null}
 
         <Link
-          href={`/research/teacher/learners/${studentId}`}
+          href={`/app/learners/${studentId}`}
           className="self-start text-xs text-(--ink-2) underline hover:text-(--ink)"
         >
           All of {learner.data?.full_name ?? "this learner"}&apos;s results

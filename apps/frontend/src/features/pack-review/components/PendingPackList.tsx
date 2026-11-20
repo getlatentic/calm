@@ -48,7 +48,7 @@ export function PendingPackList({ packs, isLoading, kind = "waiting" }: PendingP
             <span className="text-xs text-(--ink-2)">{packMeta(pack)}</span>
           </span>
           <Link
-            href={`/research/teacher/pack-reviews/${pack.artefact_id}`}
+            href={`/app/pack-reviews/${pack.artefact_id}`}
             className={buttonVariants({ variant: "secondary", size: "sm" })}
           >
             {kind === "approved" ? "Open" : "Review"}

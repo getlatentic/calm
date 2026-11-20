@@ -58,7 +58,7 @@ export default function LessonSyllabusList({ lessons, loading = false }: LessonS
         return (
           <li key={lesson.versionId}>
             <Link
-              href={`/research/student/lesson/${lesson.versionId}`}
+              href={`/learn/lesson/${lesson.versionId}`}
               className="flex flex-wrap items-center justify-between gap-4 p-5 transition-colors hover:bg-(--sunken)"
             >
               <div className="min-w-0">

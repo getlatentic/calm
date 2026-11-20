@@ -91,7 +91,7 @@ it("links each lesson back to the lesson", () => {
   const links = screen.getAllByRole("link", { name: "Mixed fractions" });
 
   expect(links.length).toBe(3);
-  expect(links[0].getAttribute("href")).toBe("/research/teacher/lessons/p2");
+  expect(links[0].getAttribute("href")).toBe("/app/lessons/p2");
 });
 
 it("names the standing of each objective in words", () => {
@@ -120,7 +120,7 @@ it("says where each lesson's revision note stands", () => {
 
   expect(
     screen.getByRole("link", { name: "Review" }).getAttribute("href"),
-  ).toBe("/research/teacher/pack-reviews/A-9");
+  ).toBe("/app/pack-reviews/A-9");
   expect(screen.getByText("✓ Approved")).toBeTruthy();
   expect(screen.getByText("○ Waits for the class test")).toBeTruthy();
 });

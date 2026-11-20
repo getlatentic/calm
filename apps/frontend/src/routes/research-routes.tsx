@@ -43,7 +43,6 @@ import { UsersPage } from "@/features/users/pages/UsersPage";
 
 import { HypothesisLabRedirect, SchoolSetupDetailsRedirect } from "./redirects";
 import { StudentRootRoute } from "./StudentRootRoute";
-import { teacherRoutes } from "./teacher-routes";
 
 /** Tabbed shell around every `/research/experiments/:experimentId/*` page. */
 function ExperimentLayout() {
@@ -240,17 +239,8 @@ export const researchRoutes: RouteObject[] = [
   },
   { path: "h2/:experimentId", element: <HypothesisLabRedirect hypothesis="h2" /> },
   { path: "story", element: <StoryNavigatorPage /> },
-  { path: "learners", element: <ResearchLearnerDirectoryPage /> },
-  { path: "ops", element: <OpsPage /> },
   { path: "plugins", element: <PluginsPage tab="plugins" /> },
   { path: "plugins/generators", element: <PluginsPage tab="generators" /> },
-  { path: "setup", element: <ResearchSchoolSetupPage /> },
-  { path: "setup/school/new", element: <NewResearchSchoolPage /> },
-  { path: "setup/users", element: <UsersPage /> },
-  { path: "setup/:schoolId", element: <SchoolSetupDetailsRedirect /> },
-  { path: "setup/:schoolId/details", element: <SchoolSetupSectionRoute section="details" /> },
-  { path: "setup/:schoolId/classes", element: <SchoolSetupSectionRoute section="classes" /> },
-  { path: "setup/:schoolId/learners", element: <SchoolSetupSectionRoute section="learners" /> },
   { path: "rater", element: <RaterLandingPage /> },
   { path: "rater/h1", element: <RaterQueuePage hypothesis="H1" /> },
   { path: "rater/h1/:packetId", element: <RaterPacketRoute hypothesis="H1" /> },
@@ -258,23 +248,40 @@ export const researchRoutes: RouteObject[] = [
   { path: "rater/h2/:packetId", element: <RaterPacketRoute hypothesis="H2" /> },
   { path: "rater/audit", element: <AuditQueuePage /> },
   { path: "rater/audit/:itemId", element: <AuditItemRoute /> },
-  { path: "student", element: <StudentRootRoute /> },
+];
+
+
+/** ``/admin/*``: accounts, schools, the learner roster and operations. */
+export const adminRoutes: RouteObject[] = [
+  { path: "users", element: <UsersPage /> },
+  { path: "schools", element: <ResearchSchoolSetupPage /> },
+  { path: "schools/new", element: <NewResearchSchoolPage /> },
+  { path: "schools/:schoolId", element: <SchoolSetupDetailsRedirect /> },
+  { path: "schools/:schoolId/details", element: <SchoolSetupSectionRoute section="details" /> },
+  { path: "schools/:schoolId/classes", element: <SchoolSetupSectionRoute section="classes" /> },
+  { path: "schools/:schoolId/learners", element: <SchoolSetupSectionRoute section="learners" /> },
+  { path: "learners", element: <ResearchLearnerDirectoryPage /> },
+  { path: "ops", element: <OpsPage /> },
+];
+
+/** ``/learn/*``: a learner's lessons, assessments and revision notes. */
+export const learnRoutes: RouteObject[] = [
+  { index: true, element: <StudentRootRoute /> },
   {
-    path: "student/exit-assessment",
+    path: "exit-assessment",
     element: (
       <StudentProvider>
         <StudentExitAssessmentPage />
       </StudentProvider>
     ),
   },
-  { path: "student/lesson/:planVersionId", element: <StudentLessonRoute /> },
+  { path: "lesson/:planVersionId", element: <StudentLessonRoute /> },
   {
-    path: "student/pack-runner",
+    path: "pack-runner",
     element: (
       <StudentProvider>
         <StudentReviewNotePage />
       </StudentProvider>
     ),
   },
-  ...teacherRoutes,
 ];

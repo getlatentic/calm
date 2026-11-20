@@ -2,6 +2,7 @@ import { Link } from "@/shared/router";
 import { useRouter } from "@/shared/router";
 import { useMemo } from "react";
 
+import { AdminPageHeader } from "@/features/admin/AdminPageHeader";
 import { Card } from "@/shared/components/ui/card";
 
 import { SchoolDetailsForm } from "../components/SchoolDetailsForm";
@@ -15,19 +16,8 @@ export function NewResearchSchoolPage() {
   const initialValues = useMemo(() => ({ name: "", school_code: "" }), []);
 
   return (
-    <main className="flex w-full max-w-xl flex-col gap-6 py-8">
-      <header className="space-y-3">
-        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
-          Add school
-        </div>
-        <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)]">
-          Create the next school in the study
-        </h1>
-        <p className="text-base leading-relaxed text-[color:var(--muted)]">
-          Name the school and give it a short code. You&apos;ll add classes and learners once
-          it&apos;s created.
-        </p>
-      </header>
+    <main className="flex w-full max-w-xl flex-col gap-6">
+      <AdminPageHeader title="New school" lede="Name the school and give it a short code. Add classes and learners after." />
 
       <Card size="lg" className="space-y-4">
         <SchoolDetailsForm
@@ -36,14 +26,14 @@ export function NewResearchSchoolPage() {
           submitLabel="Create school"
           onSubmit={async (values) => {
             const school = await createSchool.mutateAsync(values);
-            router.push(`/research/setup?created=${school.id}`);
+            router.push(`/admin/schools?created=${school.id}`);
           }}
         />
         <Link
-          className="inline-flex text-sm font-semibold text-[color:var(--accent-deep)] hover:underline"
-          href="/research/setup"
+          className="inline-flex text-sm font-semibold text-(--accent-deep) hover:underline"
+          href="/admin/schools"
         >
-          ← Back to directory
+          Back to schools
         </Link>
       </Card>
     </main>

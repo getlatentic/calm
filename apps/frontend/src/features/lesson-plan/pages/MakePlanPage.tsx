@@ -46,7 +46,7 @@ export function MakePlanPage({ lessonPeriodId }: { lessonPeriodId: string }) {
       ) : (
         <div className="flex flex-col gap-5">
           <Link
-            href={`/research/teacher/lessons/${lessonPeriodId}`}
+            href={`/app/lessons/${lessonPeriodId}`}
             className="text-xs text-(--ink-2) hover:text-(--ink)"
           >
             ‹ Overview

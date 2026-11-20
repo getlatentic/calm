@@ -21,8 +21,8 @@ export type HomeRow = {
   alternative?: { label: string; href: string };
 };
 
-const PLAN_PATH = "/research/teacher/lesson-plan";
-const LESSONS_PATH = "/research/teacher/lessons";
+const PLAN_PATH = "/app/lesson-plan";
+const LESSONS_PATH = "/app/lessons";
 const CLASS_TEST = "class-test";
 
 const isLive = (plan: PlanVersionSummary): boolean => plan.status === "draft" || plan.status === "approved";
@@ -88,7 +88,7 @@ function materialRow(
     return { ...base, status: "notStarted", create: { type: info.type }, ...reuse };
   }
 
-  const href = `/research/teacher/content/${item.id}`;
+  const href = `/app/content/${item.id}`;
   if (approvedVersionId && item.plan_version_id !== approvedVersionId) {
     // A material made from an earlier version stays as it is; making it again uses the current one.
     return {
@@ -162,7 +162,7 @@ function evidenceRow(
 ): HomeRow {
   const key = "evidence";
   const title = "Class evidence";
-  const href = `/research/teacher/lessons/${lessonPeriodId}/evidence`;
+  const href = `/app/lessons/${lessonPeriodId}/evidence`;
   if (study.importedLearners > 0) {
     const imported = `${study.importedLearners} ${study.importedLearners === 1 ? "learner" : "learners"}`;
     const detail = testSent
@@ -202,7 +202,7 @@ export function learnerRows(
           title: "Personalised notes",
           status: "needsYou",
           detail: `${Math.max(notes.made - notes.awaiting, 0)} approved · ${notes.awaiting} to review`,
-          action: { label: "Review", href: "/research/teacher/pack-reviews" },
+          action: { label: "Review", href: "/app/pack-reviews" },
         }
       : notes.made > 0
         ? {
@@ -210,7 +210,7 @@ export function learnerRows(
             title: "Personalised notes",
             status: "complete",
             detail: `${notes.made} approved`,
-            href: "/research/teacher/pack-reviews",
+            href: "/app/pack-reviews",
           }
         : study.importedLearners > 0
           ? {
@@ -218,7 +218,7 @@ export function learnerRows(
               title: "Personalised notes",
               status: "notStarted",
               detail: "Give learners the imported marks to make their notes",
-              action: { label: "Make their notes", href: `/research/teacher/lessons/${lessonPeriodId}/evidence` },
+              action: { label: "Make their notes", href: `/app/lessons/${lessonPeriodId}/evidence` },
             }
           : { key: "notes", title: "Personalised notes", status: "locked", detail: "Opens after learners answer" };
   return [evidence, personalised];

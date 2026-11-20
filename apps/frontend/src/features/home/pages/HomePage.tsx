@@ -20,7 +20,7 @@ export default function HomePage() {
   useLandingMotion(page);
 
   useEffect(() => {
-    if (me && me.role !== "anonymous") router.replace("/research");
+    if (me && me.role !== "anonymous") router.replace("/app");
   }, [me, router]);
 
   return (

@@ -13,7 +13,7 @@ import json
 import secrets
 from dataclasses import asdict, dataclass
 
-DEFAULT_NEXT = "/research"
+DEFAULT_NEXT = "/app"
 _MAX_NEXT = 512
 _MAX_COOKIE = 2048
 

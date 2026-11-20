@@ -33,7 +33,7 @@ export function TeacherShell({
       top={
         <>
           <Link
-            href="/research"
+            href="/app"
             className="shrink-0 whitespace-nowrap font-(family-name:--font-display) text-base font-semibold tracking-[-0.01em] text-(--ink) no-underline hover:opacity-80"
           >
             <Wordmark />

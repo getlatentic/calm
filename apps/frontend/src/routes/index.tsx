@@ -1,6 +1,8 @@
 import type { RouteObject } from "react-router";
 import { Navigate, Outlet, useParams } from "react-router";
 
+import { AdminHomePage } from "@/features/admin/AdminHomePage";
+import { AppHome } from "@/features/home/pages/AppHome";
 import HomePage from "@/features/home/pages/HomePage";
 import SignInDonePage from "@/features/home/pages/SignInDonePage";
 import SignInPage from "@/features/home/pages/SignInPage";
@@ -14,10 +16,12 @@ import {
   LegacyExperimentRedirect,
   LegacyLessonPlanRedirect,
   LegacySchoolSetupRedirect,
+  MovedTo,
   NavigateWithSearch,
   NotFoundRoute,
 } from "./redirects";
-import { researchRoutes } from "./research-routes";
+import { adminRoutes, learnRoutes, researchRoutes } from "./research-routes";
+import { teacherRoutes } from "./teacher-routes";
 import { RootLayout } from "./RootLayout";
 import { RouteErrorPage } from "./RouteErrorPage";
 
@@ -34,6 +38,16 @@ function ResearchLayout() {
   );
 }
 
+/** Old prefix, new prefix: the teaching, admin and learner areas left /research. */
+const MOVED: [string, string][] = [
+  ["/research/teacher", "/app"],
+  ["/research/student", "/learn"],
+  ["/research/setup/users", "/admin/users"],
+  ["/research/setup", "/admin/schools"],
+  ["/research/learners", "/admin/learners"],
+  ["/research/ops", "/admin/ops"],
+];
+
 /** Full route table — mirrors the deleted Next `src/app/` tree 1:1. */
 export const routes: RouteObject[] = [
   {
@@ -48,20 +62,38 @@ export const routes: RouteObject[] = [
       { path: "/invites/:token", element: <InvitePage /> },
       { path: "/study", element: <StudyPage /> },
       { path: "/study/stories/:experimentId", element: <StudyStoryRoute /> },
-      { path: "/lesson-plan", element: <NavigateWithSearch to="/research/teacher/lesson-plan" /> },
+      { path: "/lesson-plan", element: <NavigateWithSearch to="/app/lesson-plan" /> },
       {
         path: "/lesson-plan/new",
-        element: <NavigateWithSearch to="/research/teacher/lesson-plan/new" />,
+        element: <NavigateWithSearch to="/app/lesson-plan/new" />,
       },
       { path: "/lesson-plan/:planId", element: <LegacyLessonPlanRedirect /> },
       // Legacy URL space — server `redirect()` pages under Next.
       { path: "/experiments", element: <Navigate to="/research" replace /> },
       { path: "/experiments/new", element: <Navigate to="/research/experiments/new" replace /> },
-      { path: "/experiments/setup", element: <Navigate to="/research/setup" replace /> },
+      { path: "/experiments/setup", element: <Navigate to="/admin/schools" replace /> },
       { path: "/experiments/setup/:schoolId", element: <LegacySchoolSetupRedirect /> },
       { path: "/experiments/:experimentId", element: <LegacyExperimentRedirect /> },
-      { path: "/learners", element: <Navigate to="/research/learners" replace /> },
+      { path: "/learners", element: <Navigate to="/admin/learners" replace /> },
       { path: "/pack-runner", element: <NavigateWithSearch to="/experiments" /> },
+      {
+        path: "/app",
+        element: <ResearchLayout />,
+        children: [{ index: true, element: <AppHome /> }, ...teacherRoutes],
+      },
+      {
+        path: "/admin",
+        element: <ResearchLayout />,
+        children: [{ index: true, element: <AdminHomePage /> }, ...adminRoutes],
+      },
+      {
+        path: "/learn",
+        element: <ResearchLayout />,
+        children: learnRoutes,
+      },
+      // Addresses from before the move out of /research.
+      ...MOVED.map(([from, to]) => ({ path: `${from}/*`, element: <MovedTo from={from} to={to} /> })),
+      ...MOVED.map(([from, to]) => ({ path: from, element: <MovedTo from={from} to={to} /> })),
       {
         path: "/research",
         element: <ResearchLayout />,

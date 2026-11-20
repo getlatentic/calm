@@ -48,7 +48,7 @@ it("opens the learner's result on this lesson from their line", () => {
 
   const link = screen.getByRole("link", { name: /Adaeze O\./ });
 
-  expect(link.getAttribute("href")).toBe("/research/teacher/lessons/P-1/evidence/S-1");
+  expect(link.getAttribute("href")).toBe("/app/lessons/P-1/evidence/S-1");
 });
 
 it("narrows the list to those who have not answered", () => {

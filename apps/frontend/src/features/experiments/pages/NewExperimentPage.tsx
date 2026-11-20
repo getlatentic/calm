@@ -320,7 +320,7 @@ export function NewExperimentPage() {
               This workspace&apos;s scheme of work has no lessons with a topic yet — nothing to
               study. Pick a workspace with a mapped curriculum (e.g. a JSS1 Mathematics research
               class), or map subtopics to its scheme of work in{" "}
-              <Link href="/research/setup" className="font-semibold underline">
+              <Link href="/admin/schools" className="font-semibold underline">
                 Setup
               </Link>
               .

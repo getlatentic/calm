@@ -147,7 +147,7 @@ export default function OnBehalfEntryPage({
             <Card size="lg">
               <p className="text-sm text-(--ink)">All students recorded. </p>
               <Link
-                href={`/research/teacher/experiment-plans/${experimentId}`}
+                href={`/app/experiment-plans/${experimentId}`}
                 className="text-sm font-semibold text-(--accent-deep) hover:underline"
               >
                 ← Back to lesson preparation

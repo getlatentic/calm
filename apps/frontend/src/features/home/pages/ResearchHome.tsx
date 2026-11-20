@@ -20,19 +20,9 @@ export function ResearchHome() {
   if (role === "research_manager") {
     return <ResearchLandingPage />;
   }
-  if (role === "admin") {
-    return (
-      <RoleLanding
-        eyebrow="Admin"
-        title={`Welcome, ${greeting}`}
-        lede="Manage the platform — schools, workspaces, and learners. The research surfaces remain available to researchers and teachers."
-        cards={ADMIN_CARDS}
-      />
-    );
-  }
-  if (role === "teacher") {
-    // A teacher opens into the class they last used.
-    return <Navigate to="/research/teacher/lessons" replace />;
+  if (role === "teacher" || role === "admin") {
+    // A teacher, and an admin who teaches too, opens into the class they last used.
+    return <Navigate to="/app/lessons" replace />;
   }
   if (role === "rater") {
     return <RaterHome greeting={greeting} />;
@@ -55,27 +45,9 @@ export function ResearchHome() {
   );
 }
 
-const ADMIN_CARDS: LandingCard[] = [
-  {
-    href: "/research/setup/users",
-    label: "Users",
-    body: "Every researcher, teacher, rater, student and admin login.",
-  },
-  {
-    href: "/research/setup",
-    label: "School setup",
-    body: "Schools, workspaces, and learners.",
-  },
-  {
-    href: "/research/learners",
-    label: "Study roster",
-    body: "Learner cohorts and evidence context.",
-  },
-];
-
 const STUDENT_CARDS: LandingCard[] = [
   {
-    href: "/research/student",
+    href: "/learn",
     label: "Your assessments",
     body: "Take the exit assessments your teacher has prepared, and read your revision notes.",
   },

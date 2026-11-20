@@ -54,7 +54,7 @@ it("shows the invitation, joins the workspace and opens it", async () => {
 
   fireEvent.click(await screen.findByRole("button", { name: "Join workspace" }));
 
-  await waitFor(() => expect(router.push).toHaveBeenCalledWith("/research"));
+  await waitFor(() => expect(router.push).toHaveBeenCalledWith("/app"));
   expect(api.acceptInvite).toHaveBeenCalledWith("tok");
   expect(screen.getByText(/Ada Obi invited bisi@example.org/)).toBeTruthy();
 });

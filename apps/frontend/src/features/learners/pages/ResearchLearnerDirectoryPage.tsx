@@ -1,6 +1,7 @@
 import { useSearchParams } from "@/shared/router";
 
-import { Card } from "@/shared/components/ui/card";
+import { AdminPageHeader } from "@/features/admin/AdminPageHeader";
+import { ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
 import { Input } from "@/shared/components/ui/input";
 import { OptionSelect } from "@/shared/components/ui/option-select";
 
@@ -10,7 +11,7 @@ import { useResearchLearnerDirectory } from "../hooks/useResearchLearnerDirector
 const ALL = "all";
 const fromAll = (value: string) => (value === ALL ? "" : value);
 
-/** Renders the researcher-facing study roster separate from the teacher roster UI. */
+/** ``/admin/learners``: every learner across schools, filterable. A teacher's class roster lives in their workspace. */
 export function ResearchLearnerDirectoryPage() {
   const searchParams = useSearchParams();
   const {
@@ -34,137 +35,88 @@ export function ResearchLearnerDirectoryPage() {
     workspaceId: searchParams.get("workspaceId"),
   });
 
+  const total = learnersQuery.data?.total ?? 0;
+  const learners = learnersQuery.data?.data ?? [];
+
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-10">
-      <header className="max-w-3xl space-y-3">
-        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
-          Learners
-        </div>
-        <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)]">
-          Study roster and learner evidence context
-        </h1>
-        <p className="text-base leading-relaxed text-[color:var(--muted)]">
-          This view is for research only. Students still see their own work, and
-          teachers still manage the editable class roster inside the teacher
-          workspace.
-        </p>
-      </header>
+    <main className="flex w-full flex-col gap-6">
+      <AdminPageHeader
+        title="All learners"
+        lede={`${total} ${total === 1 ? "learner" : "learners"} across every school${
+          experimentContextQuery.data ? `, in ${experimentContextQuery.data.experiment_code}` : ""
+        }.`}
+      />
 
-      {experimentContextQuery.data && (
-        <Card size="lg" className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-            Opened from experiment
-          </p>
-          <p className="text-sm font-semibold text-[color:var(--ink)]">
-            {experimentContextQuery.data.experiment_code}
-          </p>
-          <p className="text-sm text-[color:var(--muted)]">
-            {experimentContextQuery.data.lesson_title ?? "Lesson context"}
-          </p>
-        </Card>
+      <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-5">
+        <OptionSelect
+          aria-label="School"
+          options={[
+            { value: ALL, label: "All schools" },
+            ...(schoolsQuery.data ?? []).map((school) => ({
+              value: school.id,
+              label: `${school.name} (${school.school_code})`,
+            })),
+          ]}
+          value={schoolId || ALL}
+          onValueChange={(value) => setSchoolId(fromAll(value))}
+        />
+        <OptionSelect
+          aria-label="Workspace"
+          options={[
+            { value: ALL, label: "All workspaces" },
+            ...workspaces.map((workspace) => ({
+              value: workspace.teacher_workspace_id,
+              label: workspace.workspace_name,
+            })),
+          ]}
+          value={selectedWorkspaceId || ALL}
+          onValueChange={(value) => setSelectedWorkspaceId(fromAll(value))}
+        />
+        <OptionSelect
+          aria-label="Class"
+          options={[
+            { value: ALL, label: "All classes" },
+            ...classes.map((item) => ({ value: item.id, label: item.name })),
+          ]}
+          value={classId || ALL}
+          onValueChange={(value) => setClassId(fromAll(value))}
+        />
+        <Input aria-label="Year" placeholder="Year" value={grade} onChange={(e) => setGrade(e.target.value)} />
+        <Input aria-label="Track" placeholder="Track" value={track} onChange={(e) => setTrack(e.target.value)} />
+      </div>
+
+      {learnersQuery.isLoading ? (
+        <p className="text-sm text-(--ink-2)">Loading learners…</p>
+      ) : learners.length === 0 ? (
+        <p className="text-sm text-(--ink-2)">No learners match these filters.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className={TABLE}>
+            <thead>
+              <tr>
+                <th className={TH}>Name</th>
+                <th className={TH}>ID</th>
+                <th className={TH}>Class</th>
+                <th className={TH}>Year · Track</th>
+              </tr>
+            </thead>
+            <tbody>
+              {learners.map((learner) => (
+                <tr key={learner.student_id}>
+                  <th scope="row" className={ROW_HEAD}>
+                    {learner.full_name}
+                  </th>
+                  <td className={`${TD} text-(--ink-2)`}>{learner.code ?? learner.student_id}</td>
+                  <td className={`${TD} text-(--ink-2)`}>{learner.class_name ?? "No class"}</td>
+                  <td className={`${TD} text-(--ink-2)`}>
+                    {learner.grade} · {learner.track}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
-
-      <Card size="lg" className="space-y-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-            Filters
-          </p>
-          <h2 className="mt-1 text-lg font-semibold text-[color:var(--ink)]">
-            Narrow the study roster
-          </h2>
-        </div>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
-          <OptionSelect
-            aria-label="School"
-            options={[
-              { value: ALL, label: "All schools" },
-              ...(schoolsQuery.data ?? []).map((school) => ({
-                value: school.id,
-                label: `${school.name} (${school.school_code})`,
-              })),
-            ]}
-            value={schoolId || ALL}
-            onValueChange={(value) => setSchoolId(fromAll(value))}
-          />
-          <OptionSelect
-            aria-label="Workspace"
-            options={[
-              { value: ALL, label: "All workspaces" },
-              ...workspaces.map((workspace) => ({
-                value: workspace.teacher_workspace_id,
-                label: workspace.workspace_name,
-              })),
-            ]}
-            value={selectedWorkspaceId || ALL}
-            onValueChange={(value) => setSelectedWorkspaceId(fromAll(value))}
-          />
-          <OptionSelect
-            aria-label="Class"
-            options={[
-              { value: ALL, label: "All classes" },
-              ...classes.map((item) => ({ value: item.id, label: item.name })),
-            ]}
-            value={classId || ALL}
-            onValueChange={(value) => setClassId(fromAll(value))}
-          />
-          <Input
-            placeholder="Class"
-            value={grade}
-            onChange={(e) => setGrade(e.target.value)}
-          />
-          <Input
-            placeholder="Track"
-            value={track}
-            onChange={(e) => setTrack(e.target.value)}
-          />
-        </div>
-      </Card>
-
-      <Card size="lg" className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-              Learner list
-            </p>
-            <h2 className="text-lg font-semibold text-[color:var(--ink)]">
-              Current study cohort
-            </h2>
-          </div>
-          <span className="text-sm text-[color:var(--muted)]">
-            {learnersQuery.data?.total ?? 0} learners
-          </span>
-        </div>
-        {learnersQuery.isLoading && (
-          <p className="text-sm text-[color:var(--muted)]">Loading learners…</p>
-        )}
-        {learnersQuery.data?.data.length ? (
-          <div className="grid gap-3 md:grid-cols-2">
-            {learnersQuery.data.data.map((learner) => (
-              <div
-                key={learner.student_id}
-                className="rounded-3xl border border-[color:var(--line)] bg-(--surface) p-4"
-              >
-                <p className="font-semibold text-[color:var(--ink)]">
-                  {learner.full_name}
-                </p>
-                <p className="mt-1 text-sm text-[color:var(--muted)]">
-                  {learner.code ?? learner.student_id} ·{" "}
-                  {learner.class_name ?? "No class"}
-                </p>
-                <p className="mt-1 text-sm text-[color:var(--muted)]">
-                  {learner.grade} · {learner.track}
-                </p>
-              </div>
-            ))}
-          </div>
-        ) : (
-          !learnersQuery.isLoading && (
-            <p className="text-sm text-[color:var(--muted)]">
-              No learners match the current study filters.
-            </p>
-          )
-        )}
-      </Card>
     </main>
   );
 }

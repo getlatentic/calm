@@ -22,21 +22,21 @@ export function LegacyExperimentRedirect() {
 export function LegacyLessonPlanRedirect() {
   const { planId = "" } = useParams();
   const { search } = useLocation();
-  return <Navigate to={`/research/teacher/lesson-plan/${planId}${search}`} replace />;
+  return <Navigate to={`/app/lesson-plan/${planId}${search}`} replace />;
 }
 
 /** `/experiments/setup/:schoolId(?tab=…)` → research setup, query preserved. */
 export function LegacySchoolSetupRedirect() {
   const { schoolId = "" } = useParams();
   const { search } = useLocation();
-  return <Navigate to={`/research/setup/${schoolId}${search}`} replace />;
+  return <Navigate to={`/admin/schools/${schoolId}${search}`} replace />;
 }
 
-/** `/research/setup/:schoolId` → its details tab (query preserved). */
+/** `/admin/schools/:schoolId` → its details tab (query preserved). */
 export function SchoolSetupDetailsRedirect() {
   const { schoolId = "" } = useParams();
   const { search } = useLocation();
-  return <Navigate to={`/research/setup/${schoolId}/details${search}`} replace />;
+  return <Navigate to={`/admin/schools/${schoolId}/details${search}`} replace />;
 }
 
 /** `/research/h1/:experimentId` → the experiment's H1 lab (same for H2). */
@@ -52,7 +52,7 @@ export function NotFoundRoute() {
       <h1 className="mb-2 text-lg font-semibold text-(--ink)">Page not found</h1>
       <p>
         Nothing lives at this address.{" "}
-        <a className="font-semibold text-(--accent-deep) underline" href="/research">
+        <a className="font-semibold text-(--accent-deep) underline" href="/app">
           Go to the workspace
         </a>
         .
@@ -65,11 +65,20 @@ export function NotFoundRoute() {
 export function LessonPlanEntryRedirect({ to }: { to: (lessonPeriodId: string) => string }) {
   const [params] = useSearchParams();
   const lessonPeriodId = params.get("session_id");
-  return <Navigate to={lessonPeriodId ? to(lessonPeriodId) : "/research/teacher/lessons"} replace />;
+  return <Navigate to={lessonPeriodId ? to(lessonPeriodId) : "/app/lessons"} replace />;
 }
 
 /** An old address that named the lesson in its path → the page for that lesson. */
 export function LessonPlanPathRedirect({ to }: { to: (lessonPeriodId: string) => string }) {
   const { sessionId = "" } = useParams();
   return <Navigate to={to(sessionId)} replace />;
+}
+
+/**
+ * An old address under ``from``, sent to the same page under ``to``: the rest of the path, the
+ * query and the hash are kept, so links and bookmarks from before the move still open.
+ */
+export function MovedTo({ from, to }: { from: string; to: string }) {
+  const { pathname, search, hash } = useLocation();
+  return <Navigate to={`${to}${pathname.slice(from.length)}${search}${hash}`} replace />;
 }

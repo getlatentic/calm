@@ -43,7 +43,7 @@ export function ExperimentAssessmentGate({
             Create the assessment
           </Button>
           <Link
-            href={`/research/teacher/experiment-plans/${experiment.experiment_id}/classwork`}
+            href={`/app/experiment-plans/${experiment.experiment_id}/classwork`}
             className="text-sm font-semibold text-(--accent-deep) hover:underline"
           >
             or enter the real classwork →
@@ -70,7 +70,7 @@ export function ExperimentAssessmentGate({
           Send the assessment to students
         </Button>
         <Link
-          href={`/research/teacher/experiment-plans/${experiment.experiment_id}/responses`}
+          href={`/app/experiment-plans/${experiment.experiment_id}/responses`}
           className="text-sm font-semibold text-(--accent-deep) hover:underline"
         >
           or record results on paper →

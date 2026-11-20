@@ -53,7 +53,7 @@ it("never opens a page of another site", async () => {
 
   show("/sign-in/done?next=//evil.example#code=one-time-code");
 
-  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/research"));
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/app"));
 });
 
 it("offers to sign in again when the code is missing or used", async () => {

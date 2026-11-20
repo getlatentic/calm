@@ -67,7 +67,7 @@ const run: { experimentId: string; planVersionId?: string; deckId?: string } = {
   experimentId: env("EXPERIMENT_ID"),
 };
 const lessonPage = () =>
-  `/research/teacher/experiment-plans/${run.experimentId}`;
+  `/app/experiment-plans/${run.experimentId}`;
 
 /** Opens the lesson page and waits until its checklist has been drawn. */
 const openLesson = (): void => {
@@ -260,7 +260,7 @@ describe("Demo lesson: the study's own lesson and learners, recorded end to end"
       expect(ours).to.have.length(taken);
       ours.forEach((pack) => {
         cy.visit(
-          `/research/teacher/pack-reviews/${pack.artefact_id}`,
+          `/app/pack-reviews/${pack.artefact_id}`,
           as(teacher()),
         );
         cy.contains("button", /^Approve$/).click();

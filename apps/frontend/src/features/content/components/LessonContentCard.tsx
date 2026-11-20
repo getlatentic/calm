@@ -36,7 +36,7 @@ function ContentRow({
       action={
         item ? (
           <Link
-            href={`/research/teacher/content/${item.id}`}
+            href={`/app/content/${item.id}`}
             className="text-sm font-semibold text-(--accent-deep) hover:underline"
           >
             Review it →

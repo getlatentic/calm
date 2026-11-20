@@ -32,7 +32,7 @@ export default function TeacherTodoPage() {
               : "Subtopics that still need a lesson plan."}
           </p>
         </div>
-        <Link href="/research/teacher/lesson-plan">
+        <Link href="/app/lesson-plan">
           <Button>Open lesson plan</Button>
         </Link>
       </header>

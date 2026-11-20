@@ -51,7 +51,7 @@ it("shows the learner's score, each objective and their note for this lesson onl
   expect(screen.getByText("Order of operations")).toBeTruthy();
   expect(screen.queryByText("Something else")).toBeNull();
   expect(screen.getByText("Waiting for your review")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Open note" }).getAttribute("href")).toBe("/research/teacher/pack-reviews/AT-9");
+  expect(screen.getByRole("link", { name: "Open note" }).getAttribute("href")).toBe("/app/pack-reviews/AT-9");
 });
 
 it("says so when the learner has no result on the lesson", () => {
@@ -65,6 +65,6 @@ it("leads back to the class evidence and to all of the learner's results", () =>
   state.results = { student_id: "S-1", full_name: "Student Two", tests: [], objectives: [], lessons: [] };
   open();
 
-  expect(screen.getByRole("link", { name: /Class evidence/ }).getAttribute("href")).toBe("/research/teacher/lessons/P-1/evidence");
-  expect(screen.getByRole("link", { name: /All of Student Two/ }).getAttribute("href")).toBe("/research/teacher/learners/S-1");
+  expect(screen.getByRole("link", { name: /Class evidence/ }).getAttribute("href")).toBe("/app/lessons/P-1/evidence");
+  expect(screen.getByRole("link", { name: /All of Student Two/ }).getAttribute("href")).toBe("/app/learners/S-1");
 });

@@ -3,6 +3,7 @@ import { usePathname, useRouter } from "@/shared/router";
 import type { ReactNode } from "react";
 
 import { NeedsAClass } from "@/features/class-setup/NeedsAClass";
+import { isAdminPath } from "@/features/admin/adminPages";
 import { TeacherShell } from "@/features/teaching-workspace/components/TeacherShell";
 import { hasPanel } from "@/features/teaching-workspace/lib/pagesWithPanel";
 import { ResearchManagerGate } from "@/shared/components/layouts/ResearchManagerGate";
@@ -34,12 +35,12 @@ const navItems: { href: string; label: string; owns: string[] }[] = [
     ],
   },
   {
-    href: "/research/setup",
+    href: "/admin/schools",
     label: "Setup",
-    owns: ["/research/setup", "/research/learners"],
+    owns: ["/admin/schools", "/admin/learners"],
   },
   { href: "/research/plugins", label: "Plugins", owns: ["/research/plugins"] },
-  { href: "/research/ops", label: "Ops", owns: ["/research/ops"] },
+  { href: "/admin/ops", label: "Ops", owns: ["/admin/ops"] },
 ];
 
 /** Wraps researcher routes with a shared local navigation shell.
@@ -90,7 +91,7 @@ export function ResearchShell({ children }: ResearchShellProps) {
   // role-aware home gives every role a correct landing.
   const signOut = () => {
     void endSession().finally(refreshAuthMe);
-    router.push("/research");
+    router.push("/app");
   };
 
   // The H1/H2 rater packet workspace is a deliberately immersive, full-screen
@@ -109,8 +110,11 @@ export function ResearchShell({ children }: ResearchShellProps) {
     );
   }
 
-  // The teacher workspace has its own frame: sidebar, page and right panel.
-  if (/^\/research\/teacher(?:\/|$)/.test(pathname)) {
+  // The teacher workspace has its own frame: sidebar, page and right panel. An admin teaches
+  // too, so their admin tools open in the same frame.
+  const isTeacherPath = /^\/app(?:\/|$)/.test(pathname);
+  const isAdminTool = actor?.role === "admin" && isAdminPath(pathname);
+  if (isTeacherPath || isAdminTool) {
     return (
       <TeacherShell
         signedIn={isAuthenticated}
@@ -121,14 +125,14 @@ export function ResearchShell({ children }: ResearchShellProps) {
               actor={actor}
               onSignOut={signOut}
               variant="row"
-              settingsHref="/research/teacher/settings"
+              settingsHref="/app/settings"
             />
           ) : null
         }
       >
         <ResearchManagerGate>
           <ResearchRoleGuard>
-            <NeedsAClass>{children}</NeedsAClass>
+            {isTeacherPath ? <NeedsAClass>{children}</NeedsAClass> : children}
           </ResearchRoleGuard>
         </ResearchManagerGate>
       </TeacherShell>

@@ -28,7 +28,7 @@ export default function StudentExitAssessmentPage() {
       <main className="mx-auto flex min-h-screen max-w-[40rem] flex-col items-center justify-center gap-4 p-8 text-center">
         <h1 className="text-2xl font-semibold text-(--ink)">Exit assessment</h1>
         <p className="text-(--muted)">Please sign in to continue.</p>
-        <Link href="/research/student">
+        <Link href="/learn">
           <Button>Go to sign in</Button>
         </Link>
       </main>

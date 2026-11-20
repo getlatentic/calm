@@ -14,7 +14,7 @@ import { useRouter } from "@/shared/router";
 
 import { addClass, addSubject, getCurricula, type Curriculum } from "./api";
 
-export const CLASS_SETUP_PATH = "/research/teacher/setup";
+export const CLASS_SETUP_PATH = "/app/setup";
 const NAME_LIMIT = 32;
 const NEW_CLASS = "new";
 
@@ -92,7 +92,7 @@ function SetupForm({
       setWorkspace({ id: teaching_workspace_id });
       await queryClient.invalidateQueries({ queryKey: ["teaching", "workspaces"] });
       await queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "teaching"] });
-      router.replace("/research/teacher/lessons");
+      router.replace("/app/lessons");
     },
   });
   const submit = (event: FormEvent) => {
@@ -164,7 +164,7 @@ function SetupForm({
   );
 }
 
-/** ``/research/teacher/setup``: the owner of a workspace sets up a class from a curriculum. */
+/** ``/app/setup``: the owner of a workspace sets up a class from a curriculum. */
 export function ClassSetupPage() {
   const workspaces = useMyWorkspaces();
   const curricula = useQuery({ queryKey: ["curricula"], queryFn: getCurricula });

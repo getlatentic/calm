@@ -35,7 +35,7 @@ it("signs a learner in with their student ID and opens their portal", async () =
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: "obi" } });
   fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
-  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/research/student"));
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/learn"));
   expect(api.signInLearner).toHaveBeenCalledWith("obi-4821", "obi");
   expect(auth.setSessionToken).toHaveBeenCalledWith("tok");
 });

@@ -10,7 +10,7 @@ export function googleSignInUrl(next: string): string {
 }
 
 /** A page of this site to open after sign-in; anything else opens the default. */
-export function safeNext(next: string | null, fallback = "/research"): string {
+export function safeNext(next: string | null, fallback = "/app"): string {
   if (!next?.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return fallback;
   return next;
 }

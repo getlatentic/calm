@@ -25,7 +25,7 @@ function Invitation({ token }: { token: string }) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["workspaces"] });
       void queryClient.invalidateQueries({ queryKey: ["teaching", "workspaces"] });
-      router.push("/research");
+      router.push("/app");
     },
   });
 

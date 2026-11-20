@@ -32,7 +32,7 @@ it("sends the browser through the API to Google, to come back to the workspace",
   fireEvent.click(screen.getByTestId("google-sign-in"));
 
   expect(assign).toHaveBeenCalledWith(
-    "https://api.example/api/auth/oidc/google/start?origin=https%3A%2F%2Fcalm.example&next=%2Fresearch",
+    "https://api.example/api/auth/oidc/google/start?origin=https%3A%2F%2Fcalm.example&next=%2Fapp",
   );
   expect(screen.getByTestId("google-sign-in").textContent).toContain("Signing in");
 });

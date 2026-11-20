@@ -50,7 +50,7 @@ const WEEK_OPTIONS = filterOptions(
   }))
 );
 
-/** `/research/teacher/lesson-preview` — moved verbatim from the Next page
+/** `/app/lesson-preview` — moved verbatim from the Next page
  *  module (route-layer component; composes pack-review + shared api). */
 export function TeacherLessonPreviewListRoute() {
   const [subject, setSubject] = useState("");
@@ -193,7 +193,7 @@ export function TeacherLessonPreviewListRoute() {
                         {version.artefact_id && (
                           <Link
                             className={buttonVariants({ variant: "ghost", size: "sm" })}
-                            href={`/research/teacher/lesson-preview/${version.artefact_id}`}
+                            href={`/app/lesson-preview/${version.artefact_id}`}
                           >
                             Preview
                           </Link>
@@ -201,7 +201,7 @@ export function TeacherLessonPreviewListRoute() {
                         <ReviewBasePackButton planVersionId={version.version_id} />
                         <Link
                           className={buttonVariants({ variant: "ghost", size: "sm" })}
-                          href={`/research/teacher/diagnostics/${version.version_id}`}
+                          href={`/app/diagnostics/${version.version_id}`}
                         >
                           Review assessment
                         </Link>

@@ -19,9 +19,9 @@ type Stage = { title: string; detail: string; state: StageState; action?: { href
 /** Derive the three lesson stages (assessment → survey → revision note) from status. */
 function lessonStages(lesson: SyllabusLesson): Stage[] {
   const submitted = lesson.status !== "not_released" && lesson.status !== "open";
-  const assessHref = `/research/student/exit-assessment?plan_version_id=${lesson.versionId}`;
+  const assessHref = `/learn/exit-assessment?plan_version_id=${lesson.versionId}`;
   const noteHref = lesson.pack
-    ? `/research/student/pack-runner?artefact_id=${lesson.pack.artefact_id}`
+    ? `/learn/pack-runner?artefact_id=${lesson.pack.artefact_id}`
     : undefined;
 
   const assessment: Stage =
@@ -74,7 +74,7 @@ export function StudentLessonPage({ planVersionId }: { planVersionId: string }) 
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
-      <Link href="/research/student" className="text-sm text-(--accent-deep) hover:underline">
+      <Link href="/learn" className="text-sm text-(--accent-deep) hover:underline">
         ← All my lessons
       </Link>
 

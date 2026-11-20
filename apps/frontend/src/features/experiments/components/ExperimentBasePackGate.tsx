@@ -79,7 +79,7 @@ export function ExperimentBasePackGate({ experiment }: { experiment: ExperimentS
     );
   }
 
-  const reviewHref = `/research/teacher/pack-reviews/${readiness.base_pack_artefact_id}`;
+  const reviewHref = `/app/pack-reviews/${readiness.base_pack_artefact_id}`;
 
   return (
     <Card size="lg" className="space-y-3 border border-(--warning-ink)/30 bg-(--warning-tint)/30">
