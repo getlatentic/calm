@@ -28,17 +28,17 @@ The frontend screens, by role. The code is in `apps/frontend/src/`: `routes/` fo
 - A learner signs in at `/student` with the student ID and password on the card their teacher gave them. The first sign-in asks for a new password, and nothing else opens until it is set.
 - Researchers, raters and admins sign in with Google too. An admin adds them on the Users page by email and role; Google sign-in opens the account of that email, in its role.
 - An access code is only for a study account, a seeded local account, or a plugin and the MCP server. The browser keeps it as `access_code`.
-- `/research/teacher/setup` sets up a class. A teacher with no class goes there first: they pick a curriculum, name the class and pick the term they teach now. The class then opens on its lessons.
+- `/app/setup` sets up a class. A teacher with no class goes there first: they pick a curriculum, name the class and pick the term they teach now. The class then opens on its lessons.
 - `/invites/:token` is an invitation into a workspace: the person signs in with the Google account it names, and joins.
 - A signed-in user goes to `/research`. That page shows the home for the user's role.
 - `ResearchRoleGuard` stops a user from opening a page that belongs to another role. The backend enforces the same rules.
 
 | Area | Roles |
 |---|---|
-| `/research/teacher/*` | `teacher`, `research_manager` |
-| `/research/student/*` | `student`, `research_manager` |
+| `/app/*` | `teacher`, `research_manager` |
+| `/learn/*` | `student`, `research_manager` |
 | `/research/rater/*` | `rater`, `research_manager` |
-| `/research/setup/*`, `/research/learners`, `/research/ops` | `admin`, `research_manager` |
+| `/admin/schools/*`, `/admin/learners`, `/admin/ops` | `admin`, `research_manager` |
 | every other `/research/*` page | `research_manager` |
 
 ## Teacher
@@ -53,32 +53,32 @@ make plan ─▶ approve plan ─▶ class materials (lesson note, slides, revis
 
 | Task | Route |
 |---|---|
-| Pick a week and a lesson | `/research/teacher/lessons` |
-| Open one lesson's home | `/research/teacher/lessons/:lessonPeriodId` |
-| Make the lesson plan with the agent | `/research/teacher/lessons/:lessonPeriodId/plan/new` |
-| Import a plan document | `/research/teacher/lessons/:lessonPeriodId/plan/import` |
-| Write a plan by hand | `/research/teacher/lessons/:lessonPeriodId/plan/write` |
-| Reuse an existing plan | `/research/teacher/lessons/:lessonPeriodId/reuse-plan` |
-| Reuse an existing lesson note | `/research/teacher/lessons/:lessonPeriodId/reuse-note` |
-| See class evidence, import class results, make learners' notes | `/research/teacher/lessons/:lessonPeriodId/evidence` |
-| See one learner's result on the lesson | `/research/teacher/lessons/:lessonPeriodId/evidence/:studentId` |
-| Switch plugins on or off, and add plugins | `/research/teacher/settings` |
-| See subtopics that need a lesson plan | `/research/teacher/to-do` |
-| Open the list of lessons to prepare | `/research/teacher/experiment-plans` |
-| Open every lesson, finished ones too | `/research/teacher/experiment-plans/all` |
-| Work through one lesson's checklist | `/research/teacher/experiment-plans/:experimentId` |
-| Review and accept the lesson plan | `/research/teacher/experiment-plans/:experimentId/plan` |
-| Enter a lesson plan by hand | `/research/teacher/experiment-plans/:experimentId/manual` |
-| Reuse an existing lesson plan | `/research/teacher/experiment-plans/:experimentId/reuse` |
-| Enter the lesson's classwork by hand | `/research/teacher/experiment-plans/:experimentId/classwork` |
-| Enter students' results for them: per question, as marked work, or as scores | `/research/teacher/experiment-plans/:experimentId/responses` |
-| Review a lesson plan | `/research/teacher/lesson-plan/:planId` |
-| Review any content: approve it, or revise it by instruction | `/research/teacher/content/:contentId` |
-| Review the class test | `/research/teacher/diagnostics/:planVersionId` |
-| Review learners' personalised notes, waiting and approved | `/research/teacher/pack-reviews`, `/research/teacher/pack-reviews/:artefactId` |
-| Read a lesson's revision note | `/research/teacher/lesson-preview`, `/research/teacher/lesson-preview/:artefactId` |
-| Manage the class roster | `/research/teacher/learners`, `/research/teacher/learners/new`, `/research/teacher/learners/:learnerId` |
-| Browse the scheme of work | `/research/teacher/syllabus` |
+| Pick a week and a lesson | `/app/lessons` |
+| Open one lesson's home | `/app/lessons/:lessonPeriodId` |
+| Make the lesson plan with the agent | `/app/lessons/:lessonPeriodId/plan/new` |
+| Import a plan document | `/app/lessons/:lessonPeriodId/plan/import` |
+| Write a plan by hand | `/app/lessons/:lessonPeriodId/plan/write` |
+| Reuse an existing plan | `/app/lessons/:lessonPeriodId/reuse-plan` |
+| Reuse an existing lesson note | `/app/lessons/:lessonPeriodId/reuse-note` |
+| See class evidence, import class results, make learners' notes | `/app/lessons/:lessonPeriodId/evidence` |
+| See one learner's result on the lesson | `/app/lessons/:lessonPeriodId/evidence/:studentId` |
+| Switch plugins on or off, and add plugins | `/app/settings` |
+| See subtopics that need a lesson plan | `/app/to-do` |
+| Open the list of lessons to prepare | `/app/experiment-plans` |
+| Open every lesson, finished ones too | `/app/experiment-plans/all` |
+| Work through one lesson's checklist | `/app/experiment-plans/:experimentId` |
+| Review and accept the lesson plan | `/app/experiment-plans/:experimentId/plan` |
+| Enter a lesson plan by hand | `/app/experiment-plans/:experimentId/manual` |
+| Reuse an existing lesson plan | `/app/experiment-plans/:experimentId/reuse` |
+| Enter the lesson's classwork by hand | `/app/experiment-plans/:experimentId/classwork` |
+| Enter students' results for them: per question, as marked work, or as scores | `/app/experiment-plans/:experimentId/responses` |
+| Review a lesson plan | `/app/lesson-plan/:planId` |
+| Review any content: approve it, or revise it by instruction | `/app/content/:contentId` |
+| Review the class test | `/app/diagnostics/:planVersionId` |
+| Review learners' personalised notes, waiting and approved | `/app/pack-reviews`, `/app/pack-reviews/:artefactId` |
+| Read a lesson's revision note | `/app/lesson-preview`, `/app/lesson-preview/:artefactId` |
+| Manage the class roster | `/app/learners`, `/app/learners/new`, `/app/learners/:learnerId` |
+| Browse the scheme of work | `/app/syllabus` |
 
 - Each teacher page has a right panel with two tabs: **Agent** (a chat about the page) and **Needs you** (the decisions on the page). Drag the panel edge to change its width. The app keeps the width for the next visit.
 - While the agent writes a plan, the page shows **Writing the plan**. The objectives and steps appear as the agent writes them.
@@ -96,10 +96,10 @@ make plan ─▶ approve plan ─▶ class materials (lesson note, slides, revis
 | Task | Route |
 |---|---|
 | Sign in with my student ID | `/student` |
-| See my lessons, by subject | `/research/student` |
-| See one lesson's stages: test, survey, revision note | `/research/student/lesson/:planVersionId` |
-| Take the class test, then the survey | `/research/student/exit-assessment` |
-| Read an approved revision note | `/research/student/pack-runner` |
+| See my lessons, by subject | `/learn` |
+| See one lesson's stages: test, survey, revision note | `/learn/lesson/:planVersionId` |
+| Take the class test, then the survey | `/learn/exit-assessment` |
+| Read an approved revision note | `/learn/pack-runner` |
 
 - The test shows all questions as one numbered list.
 - The survey opens after the student submits the answers. It groups its items by objective ("About Objective N").
@@ -130,9 +130,9 @@ The `research_manager` role sees a tab rail: Studies, Experiments, Setup, Plugin
 | Experiments | `/research/experiments`, `/research/experiments/new` |
 | Experiments by hypothesis | `/research/h1`, `/research/h2` |
 | Experiments by scheme of work | `/research/story` |
-| School setup and users | `/research/setup`, `/research/setup/school/new`, `/research/setup/:schoolId/{details,classes,learners}`, `/research/setup/users` |
-| Learner directory | `/research/learners` |
-| Job queue and recovery | `/research/ops` |
+| School setup and users | `/admin/schools`, `/admin/schools/school/new`, `/admin/schools/:schoolId/{details,classes,learners}`, `/admin/users` |
+| Learner directory | `/admin/learners` |
+| Job queue and recovery | `/admin/ops` |
 
 One experiment has these tabs under `/research/experiments/:experimentId`:
 
@@ -154,16 +154,16 @@ Other experiment pages: `/lesson-plan`, `/assessment`, and `/:conditionCode` for
 
 | Task | Route |
 |---|---|
-| Users | `/research/setup/users` |
-| Schools, workspaces and learners | `/research/setup` |
-| Study roster | `/research/learners` |
+| Users | `/admin/users` |
+| Schools, workspaces and learners | `/admin/schools` |
+| Study roster | `/admin/learners` |
 
 ## Pages outside `/research`
 
 | Route | Page |
 |---|---|
 | `/`, `/home` | sign-in |
-| `/lesson-plan`, `/lesson-plan/new`, `/lesson-plan/:planId` | redirects to the teacher's lesson-plan pages under `/research/teacher` |
+| `/lesson-plan`, `/lesson-plan/new`, `/lesson-plan/:planId` | redirects to the teacher's lesson-plan pages under `/app` |
 
 Older URLs such as `/experiments/*`, `/learners` and `/pack-runner` redirect into `/research`. See `src/routes/redirects.tsx`.
 
