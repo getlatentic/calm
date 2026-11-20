@@ -1,16 +1,32 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+
+import { usePagedQuery } from "@/shared/api/usePagedQuery";
 
 import { changeUserRole, createUser, listPickableLearners, listUsers } from "../api";
 import type { StaffRole, UserCreateRequest } from "../types";
 
-/** One page of users with optional role + experiment filters (admin-only on the backend). */
-export function useUsers(role: string | null, experimentId: string | null, page: number) {
-  return useQuery({
-    queryKey: ["users", role ?? "all", experimentId ?? "any", page],
-    queryFn: () => listUsers(role, experimentId, page),
-    staleTime: 30_000,
-    placeholderData: keepPreviousData,
+/** Every role: a toggle cannot carry an empty value. */
+export const ALL_ROLES = "all";
+
+/**
+ * The users list, a page at a time, narrowed by role and, for students, by experiment.
+ * Leaving the student filter drops the experiment, which only students take part in.
+ */
+export function useUserList() {
+  const [role, setRole] = useState(ALL_ROLES);
+  const [experimentId, setExperimentId] = useState("");
+  const roleFilter = role === ALL_ROLES ? null : role;
+  const { query, page, setPage } = usePagedQuery({
+    queryKey: ["users"],
+    filters: [roleFilter, experimentId || null],
+    fetchPage: (next) => listUsers(roleFilter, experimentId || null, next),
   });
+  const chooseRole = (next: string) => {
+    setRole(next);
+    if (next !== "student") setExperimentId("");
+  };
+  return { query, page, setPage, role, chooseRole, experimentId, chooseExperiment: setExperimentId };
 }
 
 /** Creates a user and invalidates the cached list so the new row appears. */

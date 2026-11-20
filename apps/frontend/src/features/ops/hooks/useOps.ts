@@ -1,6 +1,9 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { usePagedQuery } from "@/shared/api/usePagedQuery";
 
 import { opsApi } from "../api";
+import { stateFilter } from "../services/jobStates";
 
 const OPS_KEY = ["ops"] as const;
 const POLL_MS = 5000;
@@ -13,22 +16,23 @@ export function useOpsHealth() {
   });
 }
 
-// The page on screen stays while the next one loads, so paging does not flash empty.
-export function useOpsJobs(state: string | null, page: number) {
-  return useQuery({
-    queryKey: [...OPS_KEY, "jobs", state ?? "all", page],
-    queryFn: () => opsApi.jobs(state, page),
+/** One page of jobs, narrowed to a state ("all" for every state). */
+export function useOpsJobs(state: string) {
+  return usePagedQuery({
+    queryKey: [...OPS_KEY, "jobs"],
+    filters: [state],
+    fetchPage: (page) => opsApi.jobs(stateFilter(state), page),
     refetchInterval: POLL_MS,
-    placeholderData: keepPreviousData,
   });
 }
 
-export function useOpsExecutions(status: string | null, page: number) {
-  return useQuery({
-    queryKey: [...OPS_KEY, "executions", status ?? "all", page],
-    queryFn: () => opsApi.executions(status, page),
+/** One page of experiment runs, narrowed to a status ("all" for every status). */
+export function useOpsRuns(status: string) {
+  return usePagedQuery({
+    queryKey: [...OPS_KEY, "runs"],
+    filters: [status],
+    fetchPage: (page) => opsApi.executions(stateFilter(status), page),
     refetchInterval: POLL_MS,
-    placeholderData: keepPreviousData,
   });
 }
 
