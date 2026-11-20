@@ -1,12 +1,15 @@
+import { PanelLeftIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { Button } from "@/shared/components/ui/button";
+import { Sheet, SheetContent, SheetTitle } from "@/shared/components/ui/sheet";
+import { MD_UP, useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { usePathname } from "@/shared/router";
 
 /**
- * The app frame for a workspace: a slim top bar, a sidebar of navigation, and the
- * page. The page scrolls on its own so the bar and sidebar stay where they are.
- * On a narrow screen the sidebar opens from a Menu button, so the page comes first.
+ * The app frame for a workspace: a slim top bar, a sidebar of navigation, and the page. The page
+ * scrolls on its own so the bar and sidebar stay where they are. On a narrow screen the sidebar
+ * slides in from the left, from a button at the start of the bar, as shadcn's sidebar does.
  */
 export function WorkspaceShell({
   top,
@@ -20,6 +23,7 @@ export function WorkspaceShell({
   sidebarFooter?: ReactNode;
   children: ReactNode;
 }) {
+  const wide = useMediaQuery(MD_UP);
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPath, setMenuPath] = useState(pathname);
@@ -27,46 +31,41 @@ export function WorkspaceShell({
     setMenuPath(pathname);
     setMenuOpen(false);
   }
+  const navigation = sidebar ? <Navigation sidebar={sidebar} footer={sidebarFooter} /> : null;
 
   return (
     <div className="relative flex h-screen flex-col overflow-hidden bg-(--bg)">
-      <header className="flex h-12 shrink-0 items-center gap-4 border-b border-(--line) bg-(--surface) px-4">
-        {top}
-        {sidebar ? (
-          <Button
-            variant="outline"
-            size="sm"
-            aria-expanded={menuOpen}
-            aria-controls="workspace-sidebar"
-            onClick={() => setMenuOpen((open) => !open)}
-            className="ml-auto rounded-none border-(--line) text-sm font-normal text-(--ink) md:hidden"
-          >
-            {menuOpen ? "Close" : "Menu"}
+      <header className="flex h-12 shrink-0 items-center gap-3 border-b border-(--line) bg-(--surface) px-4">
+        {navigation && !wide ? (
+          <Button variant="ghost" size="icon-sm" aria-label="Open navigation" onClick={() => setMenuOpen(true)}>
+            <PanelLeftIcon />
           </Button>
         ) : null}
+        {top}
       </header>
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        {sidebar ? (
-          <aside
-            id="workspace-sidebar"
-            className={`${menuOpen ? "flex" : "hidden"} min-h-0 w-full flex-1 flex-col bg-(--sunken) md:flex md:w-[220px] md:flex-none md:shrink-0 md:border-r md:border-(--line)`}
-          >
-            <div className="relative min-h-0 flex-1 overflow-y-auto py-3">
-              {sidebar}
-            </div>
-            {sidebarFooter ? (
-              <div className="shrink-0 border-t border-(--line)">
-                {sidebarFooter}
-              </div>
-            ) : null}
-          </aside>
+      <div className="flex min-h-0 flex-1">
+        {navigation && wide ? (
+          <aside className="flex w-[220px] shrink-0 flex-col border-r border-(--line) bg-(--sunken)">{navigation}</aside>
         ) : null}
-        <div
-          className={`${menuOpen ? "hidden md:flex" : "flex"} relative min-h-0 min-w-0 flex-1 flex-col overflow-y-auto`}
-        >
-          {children}
-        </div>
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">{children}</div>
       </div>
+      {navigation && !wide ? (
+        <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+          <SheetContent side="left" className="w-[260px] gap-0 bg-(--sunken) p-0">
+            <SheetTitle className="sr-only">Navigation</SheetTitle>
+            {navigation}
+          </SheetContent>
+        </Sheet>
+      ) : null}
     </div>
+  );
+}
+
+function Navigation({ sidebar, footer }: { sidebar: ReactNode; footer?: ReactNode }) {
+  return (
+    <nav aria-label="Workspace" className="flex min-h-0 flex-1 flex-col">
+      <div className="relative min-h-0 flex-1 overflow-y-auto py-3">{sidebar}</div>
+      {footer ? <div className="shrink-0 border-t border-(--line)">{footer}</div> : null}
+    </nav>
   );
 }
