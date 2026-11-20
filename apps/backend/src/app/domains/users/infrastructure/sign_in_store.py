@@ -82,7 +82,9 @@ class SqlAlchemySignInAccounts:
         ).first()
         if found is None:
             return None
-        taken = await self._db.execute(
+        # Through the session's connection, in its transaction: a cursor result has a rowcount.
+        connection = await self._db.connection()
+        taken = await connection.execute(
             delete(SignInHandoff).where(SignInHandoff.code_hash == code_hash)
         )
         # Two requests with one code: only the one whose delete removed the row gets in.

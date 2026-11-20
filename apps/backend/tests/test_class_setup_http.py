@@ -24,7 +24,10 @@ from app.domains.teaching.domain import CANONICAL_SCHOOL_CODE
 from app.domains.teaching.models import TeacherWorkspace
 from app.domains.teaching.models.syllabus import LessonPeriod, SchemeOfWork
 from app.domains.users.application import google_sign_in
-from app.domains.users.application.google_sign_in import sign_in_with_google
+from app.domains.users.application.google_sign_in import (
+    hand_off_google_sign_in,
+    open_handed_off_session,
+)
 from app.domains.users.application.sign_in_accounts import GoogleIdentity
 from app.domains.users.infrastructure.sign_in_store import SqlAlchemySignInAccounts
 from app.domains.users.models import User
@@ -111,13 +114,20 @@ def _no_role_grants(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(google_sign_in, "grant_role_to_user", grant)
 
 
+async def _signed_up(db: AsyncSession, identity: GoogleIdentity) -> User:
+    accounts = SqlAlchemySignInAccounts(db)
+    code = await hand_off_google_sign_in(db, accounts, identity)
+    signed_in = await open_handed_off_session(db, accounts, code)
+    assert signed_in is not None
+    return await db.get(User, signed_in.user_id)
+
+
 @pytest_asyncio.fixture
 async def world(db: AsyncSession) -> dict[str, object]:
     """Ada signs up and owns her workspace; Bisi signs up and teaches in Ada's too."""
     courses = await _template(db)
-    accounts = SqlAlchemySignInAccounts(db)
-    ada = await db.get(User, (await sign_in_with_google(db, accounts, ADA)).user_id)
-    bisi = await db.get(User, (await sign_in_with_google(db, accounts, BISI)).user_id)
+    ada = await _signed_up(db, ADA)
+    bisi = await _signed_up(db, BISI)
     workspace = await db.scalar(
         select(SchoolMember.school_id).where(SchoolMember.user_id == ada.id)
     )
