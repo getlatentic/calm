@@ -3,27 +3,22 @@ import { PAGE_SIZE, type Page } from "@/shared/api/page";
 
 import {
   CreateResearchLearnerRequest,
-  CreateSchoolRequest,
+  SchoolDetails,
   CreateSchoolWorkspaceRequest,
   ResearchLearnerList,
   ResearchSchool,
-  SchoolKind,
   SchoolClass,
   SchoolSetupCatalog,
   SchoolSetupWorkspace,
   TeacherOption,
-  UpdateSchoolRequest,
 } from "./types";
 
-/** One page of schools, newest first, of one kind or both. */
-export const listResearchSchools = async (kind: SchoolKind | null, page: number) => {
-  const params = new URLSearchParams({ page: String(page), page_size: String(PAGE_SIZE) });
-  if (kind) params.set("kind", kind);
-  return apiFetch<Page<ResearchSchool>>(`/school/schools?${params.toString()}`);
-};
+/** One page of real schools, newest first; teachers' own workspaces are not listed. */
+export const listResearchSchools = async (page: number) =>
+  apiFetch<Page<ResearchSchool>>(`/school/schools?kind=school&page=${page}&page_size=${PAGE_SIZE}`);
 
 /** Creates a new school. */
-export const createResearchSchool = async (payload: CreateSchoolRequest) =>
+export const createResearchSchool = async (payload: SchoolDetails) =>
   apiFetch<ResearchSchool>("/school/schools", {
     method: "POST",
     body: JSON.stringify(payload),
@@ -36,7 +31,7 @@ export const getResearchSchool = async (schoolId: string) =>
 /** Updates a single school from the selected-school setup page. */
 export const updateResearchSchool = async (
   schoolId: string,
-  payload: UpdateSchoolRequest
+  payload: SchoolDetails
 ) =>
   apiFetch<ResearchSchool>(`/school/schools/${schoolId}`, {
     method: "PATCH",

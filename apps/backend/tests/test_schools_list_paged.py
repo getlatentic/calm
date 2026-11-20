@@ -1,4 +1,5 @@
-"""The admin's Schools list: newest first, a page at a time, never more than a bounded page."""
+"""The admin's Schools list, and what makes a school: newest first, a page at a time; a code made
+from the name; a real school's name unique, a personal workspace's not."""
 
 from __future__ import annotations
 
@@ -7,17 +8,23 @@ from datetime import timedelta
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
+from app.domains.school.application.errors import SchoolApplicationError
 from app.domains.school.application.service import SchoolApplicationService
 from app.domains.school.models.structure import School
+from app.domains.school.schemas import SchoolCreateRequest, SchoolUpdateRequest
 from app.main import app
 from app.shared import authz
 from app.shared.auth import Actor, get_actor
 from app.shared.paging import MAX_PAGE_SIZE, PageRequest
 from app.shared.time import utc_now
-from migrations.data.personal_workspace_names import rename_personal_workspaces
+from migrations.data.personal_workspaces import (
+    mark_personal_workspaces,
+    rename_personal_workspaces,
+)
 
 pytestmark = pytest.mark.asyncio
 
@@ -40,8 +47,8 @@ async def test_schools_come_newest_first_a_page_at_a_time(db: AsyncSession) -> N
 async def test_schools_and_personal_workspaces_are_told_apart(db: AsyncSession) -> None:
     db.add_all(
         [
-            School(name="Ada Obi's classes", code="T-0123456789abcdef"),
-            School(name="Ada Obi's classes", code="T-fedcba9876543210"),
+            School(name="Ada Obi's classes", code="T-0123456789abcdef", kind="personal"),
+            School(name="Ada Obi's classes", code="T-fedcba9876543210", kind="personal"),
             School(name="Kings College", code="KC"),
         ]
     )
@@ -55,7 +62,9 @@ async def test_schools_and_personal_workspaces_are_told_apart(db: AsyncSession) 
     assert [s.kind for s in personal.items] == ["personal", "personal"], "two teachers, one name"
 
 
-async def test_personal_workspace_names_lose_the_id_they_once_carried(db: AsyncSession) -> None:
+async def test_personal_workspaces_are_marked_and_lose_the_id_their_names_carried(
+    db: AsyncSession,
+) -> None:
     db.add_all(
         [
             School(name="Ada Obi's classes (0123abcd)", code="T-0123abcd45678901"),
@@ -65,12 +74,45 @@ async def test_personal_workspace_names_lose_the_id_they_once_carried(db: AsyncS
     await db.flush()
     conn = await db.connection()
 
+    marked = await conn.run_sync(mark_personal_workspaces)
     renamed = await conn.run_sync(rename_personal_workspaces)
-    again = await conn.run_sync(rename_personal_workspaces)
-    names = sorted((await db.execute(select(School.name))).scalars())
+    again = (
+        await conn.run_sync(mark_personal_workspaces),
+        await conn.run_sync(rename_personal_workspaces),
+    )
+    rows = sorted((await db.execute(select(School.name, School.kind))).tuples())
 
-    assert (renamed, again) == (1, 0)
-    assert names == ["Ada Obi's classes", "Kings College (Lagos)"], "a real school keeps its name"
+    assert (marked, renamed, again) == (1, 1, (0, 0))
+    assert rows == [("Ada Obi's classes", "personal"), ("Kings College (Lagos)", "school")]
+
+
+async def test_a_new_school_gets_a_free_code_made_from_its_name(db: AsyncSession) -> None:
+    db.add(School(name="Old Kings", code="KINGS-COLLEGE"))
+    await db.commit()
+    service = SchoolApplicationService()
+
+    first = await service.create_school(db=db, payload=SchoolCreateRequest(name="Kings College"))
+    renamed = await service.update_school(
+        db=db, school_id=first.id, payload=SchoolUpdateRequest(name="King's College, Lagos")
+    )
+
+    assert first.school_code == "KINGS-COLLEGE-2"
+    assert renamed.school_code == "KINGS-COLLEGE-2", "a rename keeps the code"
+    assert renamed.kind == "school"
+
+
+async def test_a_real_school_name_is_taken_once(db: AsyncSession) -> None:
+    service = SchoolApplicationService()
+    await service.create_school(db=db, payload=SchoolCreateRequest(name="Kings College"))
+
+    with pytest.raises(SchoolApplicationError) as refused:
+        await service.create_school(db=db, payload=SchoolCreateRequest(name="Kings College"))
+    assert refused.value.status_code == 409
+
+    with pytest.raises(IntegrityError):
+        async with db.begin_nested():
+            db.add(School(name="Kings College", code="KC-RAW"))
+            await db.flush()
 
 
 async def test_a_page_larger_than_the_limit_is_refused(

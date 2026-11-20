@@ -8,25 +8,22 @@ import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { autofillSafeSubmit } from "@/shared/lib/autofillSafeSubmit";
 
-import { UpdateSchoolRequest, suggestSchoolCode } from "../types";
+import type { SchoolDetails } from "../types";
 
 const schoolSchema = z.object({
-  name: z.string().min(1, "School name is required."),
-  school_code: z.string().min(2, "School code is required."),
+  name: z.string().trim().min(1, "School name is required."),
 });
 
 type SchoolDetailsFormProps = {
-  initialValues: UpdateSchoolRequest;
+  initialValues: SchoolDetails;
   isLoading: boolean;
   submitLabel: string;
-  onSubmit: (values: UpdateSchoolRequest) => Promise<void>;
+  onSubmit: (values: SchoolDetails) => Promise<void>;
 };
 
 type SchoolFormValues = z.infer<typeof schoolSchema>;
 
-/** Reusable create/update form for a school — just the school's
- *  identity (name + code). Academic-year/term ("session") are not modelled yet,
- *  so they're intentionally not collected here. */
+/** Create or rename a school: its name is all a person gives. */
 export function SchoolDetailsForm({
   initialValues,
   isLoading,
@@ -36,7 +33,7 @@ export function SchoolDetailsForm({
   "use no memo"; // react-hook-form 7 fills a registered input only when register() runs again on render.
   const form = useForm<SchoolFormValues>({
     resolver: zodResolver(schoolSchema),
-    defaultValues: { name: initialValues.name, school_code: initialValues.school_code },
+    defaultValues: { name: initialValues.name },
   });
 
   // Re-sync ONLY when the initial values actually change (e.g. an edited school
@@ -45,7 +42,7 @@ export function SchoolDetailsForm({
   // user just typed and making submit fail "required" on a filled form.
   const lastSignatureRef = useRef<string | null>(null);
   useEffect(() => {
-    const next = { name: initialValues.name, school_code: initialValues.school_code };
+    const next = { name: initialValues.name };
     const signature = JSON.stringify(next);
     if (signature !== lastSignatureRef.current) {
       lastSignatureRef.current = signature;
@@ -58,7 +55,7 @@ export function SchoolDetailsForm({
   return (
     <form
       className="space-y-5"
-      onSubmit={autofillSafeSubmit(form, ["name", "school_code"], onSubmit)}
+      onSubmit={autofillSafeSubmit(form, ["name"], onSubmit)}
     >
       <div className="space-y-1.5">
         <Label htmlFor="school-name">
@@ -70,30 +67,6 @@ export function SchoolDetailsForm({
           {...form.register("name")}
         />
         {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="school-code">
-          School code
-        </Label>
-        <div className="flex gap-2">
-          <Input
-            id="school-code"
-            className="flex-1"
-            placeholder="e.g. GSS-01"
-            {...form.register("school_code")}
-          />
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => form.setValue("school_code", suggestSchoolCode(form.getValues("name")))}
-          >
-            Suggest
-          </Button>
-        </div>
-        {errors.school_code && (
-          <p className="text-xs text-destructive">{errors.school_code.message}</p>
-        )}
       </div>
 
       <Button isLoading={isLoading} type="submit">

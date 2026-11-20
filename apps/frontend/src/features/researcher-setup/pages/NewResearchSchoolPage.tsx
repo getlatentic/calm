@@ -13,11 +13,11 @@ import { useCreateResearchSchool } from "../hooks/useSchoolSetup";
 export function NewResearchSchoolPage() {
   const router = useRouter();
   const createSchool = useCreateResearchSchool();
-  const initialValues = useMemo(() => ({ name: "", school_code: "" }), []);
+  const initialValues = useMemo(() => ({ name: "" }), []);
 
   return (
     <main className="flex w-full max-w-xl flex-col gap-6">
-      <PageHeader title="New school" lede="Name the school and give it a short code. Add classes and learners after." />
+      <PageHeader title="New school" lede="Name the school. Add classes and learners after." />
 
       <Card><CardContent className="space-y-4">
         <SchoolDetailsForm

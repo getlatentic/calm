@@ -34,14 +34,12 @@ class SchoolResponse(BaseModel):
 
 class SchoolCreateRequest(BaseModel):
     name: str = Field(..., min_length=1, max_length=128)
-    school_code: str = Field(..., min_length=2, max_length=32)
     default_academic_year: str | None = Field(default=None, min_length=4, max_length=32)
     current_term: str | None = Field(default=None, min_length=2, max_length=32)
 
 
 class SchoolUpdateRequest(BaseModel):
     name: str = Field(..., min_length=1, max_length=128)
-    school_code: str = Field(..., min_length=2, max_length=32)
     default_academic_year: str | None = Field(default=None, min_length=4, max_length=32)
     current_term: str | None = Field(default=None, min_length=2, max_length=32)
 
