@@ -2,7 +2,8 @@ import type { ColumnDef } from "@tanstack/react-table";
 
 import { realEmail, signInLabel } from "../services/signIn";
 import type { UserSummary } from "../types";
-import { RoleCell } from "./RoleCell";
+import { roleLabel } from "../services/roleLabel";
+import { UserActions } from "./UserActions";
 
 /** The users table's columns; ``currentUserId`` keeps you from changing your own role. */
 export function userColumns(currentUserId: string | null): ColumnDef<UserSummary>[] {
@@ -25,10 +26,11 @@ export function userColumns(currentUserId: string | null): ColumnDef<UserSummary
       meta: { cellClassName: "whitespace-nowrap text-muted-foreground" },
       cell: ({ row }) => signInLabel(row.original.auth_id),
     },
+    { id: "role", header: "Role", meta: { cellClassName: "text-muted-foreground" }, cell: ({ row }) => roleLabel(row.original.role) },
     {
-      id: "role",
-      header: "Role",
-      cell: ({ row }) => <RoleCell user={row.original} currentUserId={currentUserId} />,
+      id: "actions",
+      meta: { className: "w-12 text-right" },
+      cell: ({ row }) => <UserActions user={row.original} currentUserId={currentUserId} />,
     },
   ];
 }
