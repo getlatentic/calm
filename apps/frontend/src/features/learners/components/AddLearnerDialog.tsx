@@ -16,7 +16,7 @@ import { SignInCardView } from "./SignInCardView";
 export function AddLearnerDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">{open ? <AddLearner onDone={() => onOpenChange(false)} /> : null}</DialogContent>
+      <DialogContent className="sm:max-w-lg">{open ? <AddLearner onDone={() => onOpenChange(false)} /> : null}</DialogContent>
     </Dialog>
   );
 }
@@ -66,7 +66,7 @@ function AddLearner({ onDone }: { onDone: () => void }) {
         <DialogTitle>Add a learner to {className}</DialogTitle>
         <DialogDescription>They will be in every subject {className} takes.</DialogDescription>
       </DialogHeader>
-      <FieldGroup className="grid gap-4 sm:grid-cols-2">
+      <FieldGroup>
         <Field>
           <FieldLabel htmlFor="learner-first-name">First name</FieldLabel>
           <Input id="learner-first-name" required autoFocus value={firstName} onChange={(event) => setFirstName(event.target.value)} />
