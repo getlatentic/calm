@@ -25,7 +25,7 @@ import { TeacherCrumbs } from "./TeacherCrumbs";
 import { TeacherSidebar } from "./TeacherSidebar";
 
 const home = (
-  <Link href="/app" aria-label="CALM home" className="flex h-8 items-center px-2">
+  <Link href="/app" aria-label="CALM home" className="flex h-8 items-center rounded-md px-2 outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring">
     <Wordmark size="sm" />
   </Link>
 );

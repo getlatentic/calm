@@ -163,6 +163,7 @@ function Sidebar({
   collapsible?: "offcanvas" | "icon" | "none"
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+  const mobilePopup = React.useRef<HTMLDivElement>(null)
 
   if (collapsible === "none") {
     return (
@@ -187,7 +188,10 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
+          ref={mobilePopup}
+          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground"
+          // A tap opens it without lighting a focus ring on the first link; a key press focuses that link.
+          initialFocus={(openType) => (openType === "keyboard" ? true : mobilePopup.current)}
           style={
             {
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
