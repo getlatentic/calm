@@ -147,7 +147,7 @@ export function ResearchShell({ children }: ResearchShellProps) {
             href="/research"
             className="font-(family-name:--font-display) text-base font-semibold tracking-[-0.01em] text-(--ink) no-underline hover:opacity-80"
           >
-            <Wordmark />
+            <Wordmark size="sm" />
           </Link>
           {isAuthenticated && actor ? (
             <nav className="flex flex-wrap items-center gap-5 text-sm">

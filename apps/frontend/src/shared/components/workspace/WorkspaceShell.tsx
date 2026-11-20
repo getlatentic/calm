@@ -1,4 +1,4 @@
-import { PanelLeftIcon } from "lucide-react";
+import { MenuIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { Button } from "@/shared/components/ui/button";
@@ -9,7 +9,7 @@ import { usePathname } from "@/shared/router";
 /**
  * The app frame for a workspace: a slim top bar, a sidebar of navigation, and the page. The page
  * scrolls on its own so the bar and sidebar stay where they are. On a narrow screen the sidebar
- * slides in from the left, from a button at the start of the bar, as shadcn's sidebar does.
+ * slides in from the left, from the menu button at the start of the bar.
  */
 export function WorkspaceShell({
   top,
@@ -38,7 +38,7 @@ export function WorkspaceShell({
       <header className="flex h-12 shrink-0 items-center gap-3 border-b border-(--line) bg-(--surface) px-4">
         {navigation && !wide ? (
           <Button variant="ghost" size="icon-sm" aria-label="Open navigation" onClick={() => setMenuOpen(true)}>
-            <PanelLeftIcon />
+            <MenuIcon />
           </Button>
         ) : null}
         {top}

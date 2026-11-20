@@ -44,7 +44,7 @@ export function TeacherShell({
             href="/app"
             className="shrink-0 whitespace-nowrap font-(family-name:--font-display) text-base font-semibold tracking-[-0.01em] text-(--ink) no-underline hover:opacity-80"
           >
-            <Wordmark />
+            <Wordmark size="sm" />
           </Link>
           {signedIn ? <TeacherCrumbs /> : null}
           {fillsFrame && !besidePage ? (
