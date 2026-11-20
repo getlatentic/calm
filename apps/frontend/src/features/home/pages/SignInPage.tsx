@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-import { SignInHeading, SignInLayout } from "@/shared/components/site/SignInLayout";
+import { SignInDivider, SignInHeading, SignInLayout } from "@/shared/components/site/SignInLayout";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 import { Link, useRouter, useSearchParams } from "@/shared/router";
 
@@ -21,24 +21,20 @@ export default function SignInPage() {
 
   return (
     <SignInLayout aside={<ProductStack />}>
-      <SignInHeading title="Sign in to CALM" line="Teachers sign in with their Google account." />
-      <div className="flex flex-col gap-3">
-        <GoogleButton
-          onClick={google.signIn}
-          busy={google.busy}
-          label="Continue with Google"
-          className="w-full text-base lg:text-lg"
-        />
+      <SignInHeading title="Sign in to CALM" />
+      <div className="flex flex-col gap-4">
+        <GoogleButton onClick={google.signIn} busy={google.busy} label="Continue with Google" className="w-full text-base" />
         {failed ? (
           <p role="alert" data-testid="sign-in-error" className="text-sm font-medium text-(--danger)">
             Google sign-in did not finish. Try again.
           </p>
         ) : null}
+        <SignInDivider />
         <Link
           href="/student"
-          className="inline-flex h-12 items-center justify-center rounded-md border border-(--line-2) bg-(--surface) px-5 font-semibold text-(--ink) no-underline shadow-(--shadow) hover:bg-(--sunken) w-full text-base lg:text-lg"
+          className="inline-flex h-12 w-full items-center justify-center rounded-md border border-(--line-2) bg-(--surface) px-5 text-base font-semibold text-(--ink) no-underline hover:bg-(--sunken)"
         >
-          Sign in with a student ID
+          Sign in as a student
         </Link>
       </div>
     </SignInLayout>

@@ -9,7 +9,7 @@ export function ProductStack({ className = "" }: { className?: string }) {
   return (
     <div aria-hidden="true" className={`relative w-full max-w-[440px] pb-48 ${className}`}>
       <div className="rounded-2xl border border-(--accent-line) bg-(--surface) p-6 shadow-(--shadow)">
-        <p className="text-xs font-semibold text-(--ink-2)">Class materials · JSS1 Gold</p>
+        <p className="text-xs font-semibold text-(--ink-2)">Class materials</p>
         <p className="mt-2 text-lg font-semibold text-(--ink)">Mixed fractions</p>
         <ul className="mt-4 divide-y divide-(--line) border-t border-(--line)">
           {MATERIALS.map((material) => (
