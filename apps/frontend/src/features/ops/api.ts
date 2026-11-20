@@ -1,4 +1,5 @@
 import { apiFetch } from "@/shared/api/client";
+import { PAGE_SIZE, type Page } from "@/shared/api/page";
 
 /** A process running jobs, as it last reported itself. */
 export type RunnerInfo = {
@@ -48,11 +49,6 @@ export type ExecutionRow = {
   created_at: string | null;
   updated_at: string | null;
 };
-
-/** One page of rows and how many there are in all. */
-export type Page<Row> = { items: Row[]; total: number; page: number; page_size: number };
-
-export const PAGE_SIZE = 25;
 
 export type OpsActionResponse = {
   ok: boolean;

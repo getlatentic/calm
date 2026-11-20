@@ -1,14 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { changeUserRole, createUser, listPickableLearners, listUsers } from "../api";
 import type { StaffRole, UserCreateRequest } from "../types";
 
-/** Lists users with optional role + experiment filters (admin-only on the backend). */
-export function useUsers(role: string | null, experimentId: string | null) {
+/** One page of users with optional role + experiment filters (admin-only on the backend). */
+export function useUsers(role: string | null, experimentId: string | null, page: number) {
   return useQuery({
-    queryKey: ["users", role ?? "all", experimentId ?? "any"],
-    queryFn: () => listUsers(role, experimentId),
+    queryKey: ["users", role ?? "all", experimentId ?? "any", page],
+    queryFn: () => listUsers(role, experimentId, page),
     staleTime: 30_000,
+    placeholderData: keepPreviousData,
   });
 }
 

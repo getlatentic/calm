@@ -49,11 +49,14 @@ export const getResearchLearnerExperimentContext = async (experimentId: string) 
 export const listResearchLearners = async (filters: {
   grade?: string;
   classId?: string;
+  /** Unset, the first 100: a whole class. */
+  page?: number;
+  pageSize?: number;
 }) => {
   const params = new URLSearchParams();
   if (filters.grade) params.set("grade", filters.grade);
   if (filters.classId) params.set("class_id", filters.classId);
-  params.set("page", "1");
-  params.set("page_size", "100");
+  params.set("page", String(filters.page ?? 1));
+  params.set("page_size", String(filters.pageSize ?? 100));
   return apiFetch<PaginatedLearnerResponse>(`/learners?${params.toString()}`);
 };

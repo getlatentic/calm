@@ -1,6 +1,8 @@
 import { useSearchParams } from "@/shared/router";
 
 import { AdminPageHeader } from "@/features/admin/AdminPageHeader";
+import { PAGE_SIZE } from "@/shared/api/page";
+import { TablePager } from "@/shared/components/ui/table-pager";
 
 import { Input } from "@/shared/components/ui/input";
 import { OptionSelect } from "@/shared/components/ui/option-select";
@@ -29,6 +31,8 @@ export function ResearchLearnerDirectoryPage() {
     workspaces,
     classes,
     learnersQuery,
+    page,
+    setPage,
   } = useResearchLearnerDirectory({
     experimentId: searchParams.get("experimentId"),
     workspaceId: searchParams.get("workspaceId"),
@@ -113,6 +117,7 @@ export function ResearchLearnerDirectoryPage() {
           </Table>
         </div>
       )}
+      <TablePager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
     </main>
   );
 }

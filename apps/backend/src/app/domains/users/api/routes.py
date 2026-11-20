@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,7 +20,7 @@ from app.domains.users.application.onboarding import (
     UserOnboardingStore,
     onboard_user,
 )
-from app.domains.users.application.service import UserApplicationService
+from app.domains.users.infrastructure.repository import UserRepository
 from app.shared.auth import (
     ROLE_ADMIN,
     ROLE_RATER,
@@ -127,50 +127,35 @@ class UserCreateRequest(StrictRequest):
     student_id: str | None = Field(default=None, max_length=64)
 
 
-@router.get("/users", response_model=list[UserSummaryResponse])
+class UserPage(BaseModel):
+    items: list[UserSummaryResponse]
+    total: int
+    page: int
+    page_size: int
+
+
+@router.get("/users", response_model=UserPage)
 async def list_users(
     role: str | None = None,
     experiment_id: str | None = None,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=25, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
     _actor: Actor = Depends(requires(obj="auth/user:*", act="read")),
-) -> list[UserSummaryResponse]:
-    """List every user, optionally filtered by role and/or experiment.
+) -> UserPage:
+    """One page of users, by name, optionally narrowed to a role and to one experiment's students.
 
-    Admin-only via ``auth/user:*, read`` (researcher gets it via the global
-    wildcard). The role-linked public ids (rater_id / student_id) are joined
-    in so a single round-trip drives the management list.
-
-    ``experiment_id`` narrows to logins paired with a student profile that
-    appears in any focal case or condition run of that experiment — used by
-    the admin "students in experiment X" filter. Non-student users always
-    drop out when this filter is set.
+    ``experiment_id`` keeps the logins bound to a student profile that appears in any focal case
+    or condition run of that experiment; other users drop out.
     """
-    service = UserApplicationService()
-    users = await service.list_users(db=db)
-    # Optional filter; done in Python because the table is small.
-    if role:
-        users = [u for u in users if u.role == role]
+    user_ids = None
     if experiment_id:
         student_ids = await ExperimentRepository(db).list_student_ids_for_experiment(experiment_id)
-        allowed_user_ids = await LearnerRepository().list_user_ids_for_student_ids(db, student_ids)
-        users = [u for u in users if u.id in allowed_user_ids]
-    # Batched lookups for the role-linked public ids — keeps it one trip per
-    # role family instead of N round trips through the user list.
-    eval_repo = EvaluationRepository(db)
-    learner_repo = LearnerRepository()
-    rater_id_by_user: dict[str, str] = {}
-    student_id_by_user: dict[str, str] = {}
-    for user in users:
-        if user.role == ROLE_RATER:
-            rater = await eval_repo.get_rater_by_user_id(user_id=user.id)
-            if rater is not None:
-                rater_id_by_user[str(user.id)] = rater.rater_id
-        elif user.role == ROLE_STUDENT:
-            learner = await learner_repo.get_learner_by_user_id(db, user.id)
-            if learner is not None:
-                student_id_by_user[str(user.id)] = learner.student_id
-
-    return [
+        user_ids = set(await LearnerRepository().list_user_ids_for_student_ids(db, student_ids))
+    users, total = await UserRepository().page_of_users(
+        db, role=role, user_ids=user_ids, page=page, page_size=page_size
+    )
+    items = [
         UserSummaryResponse(
             id=str(user.id),
             auth_id=user.auth_id,
@@ -178,11 +163,10 @@ async def list_users(
             full_name=user.full_name,
             role=user.role,
             created_at=user.created_at,
-            rater_id=rater_id_by_user.get(str(user.id)),
-            student_id=student_id_by_user.get(str(user.id)),
         )
         for user in users
     ]
+    return UserPage(items=items, total=total, page=page, page_size=page_size)
 
 
 @router.post("/users", response_model=UserSummaryResponse)

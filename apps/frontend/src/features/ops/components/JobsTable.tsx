@@ -2,7 +2,9 @@ import { Button } from "@/shared/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 import { TablePager } from "@/shared/components/ui/table-pager";
 
-import { PAGE_SIZE, type JobRow, type Page } from "../api";
+import { PAGE_SIZE, type Page } from "@/shared/api/page";
+
+import type { JobRow } from "../api";
 import { StateBadge } from "./StateBadge";
 import { StateFilter } from "./StateFilter";
 

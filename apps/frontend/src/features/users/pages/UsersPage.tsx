@@ -6,6 +6,8 @@ import { OptionSelect } from "@/shared/components/ui/option-select";
 
 import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
+import { PAGE_SIZE } from "@/shared/api/page";
+import { TablePager } from "@/shared/components/ui/table-pager";
 import { AdminPageHeader } from "@/features/admin/AdminPageHeader";
 
 import { RoleCell } from "../components/RoleCell";
@@ -32,9 +34,11 @@ export function UsersPage() {
   const [roleFilter, setRoleFilter] = useState<string>(ALL_ROLES);
   const [experimentFilter, setExperimentFilter] = useState<string>("");
   const [creating, setCreating] = useState(false);
-  const { data: users, isLoading, isError } = useUsers(
+  const [page, setPage] = useState(1);
+  const { data, isLoading, isError } = useUsers(
     roleFilter === ALL_ROLES ? null : roleFilter,
-    experimentFilter || null
+    experimentFilter || null,
+    page,
   );
 
   return (
@@ -56,12 +60,14 @@ export function UsersPage() {
 
       <ToggleGroup
         aria-label="Role"
+        variant="outline"
         size="sm"
         spacing={1}
         value={[roleFilter]}
         onValueChange={(next) => {
           const role = next[0] ?? ALL_ROLES;
           setRoleFilter(role);
+          setPage(1);
           // Experiment scoping only applies to students; clear when leaving.
           if (role !== "student") setExperimentFilter("");
         }}
@@ -77,7 +83,10 @@ export function UsersPage() {
       {roleFilter === "student" && me?.is_research_manager ? (
         <ExperimentFilter
           value={experimentFilter}
-          onChange={setExperimentFilter}
+          onChange={(next) => {
+            setExperimentFilter(next);
+            setPage(1);
+          }}
         />
       ) : null}
 
@@ -85,10 +94,13 @@ export function UsersPage() {
         <p className="text-sm text-(--muted)">Loading users…</p>
       ) : isError ? (
         <p className="text-sm text-(--danger)">Couldn&apos;t load users.</p>
-      ) : !users?.length ? (
+      ) : !data?.items.length ? (
         <p className="text-sm text-(--muted)">No users match this filter.</p>
       ) : (
-        <UserTable users={users} />
+        <>
+          <UserTable users={data.items} />
+          <TablePager page={page} pageSize={PAGE_SIZE} total={data.total} onPage={setPage} />
+        </>
       )}
     </main>
   );

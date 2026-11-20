@@ -4,7 +4,9 @@ import { TablePager } from "@/shared/components/ui/table-pager";
 import { Link } from "@/shared/router";
 import { LINK } from "@/shared/components/ui/link-style";
 
-import { PAGE_SIZE, type ExecutionRow, type Page } from "../api";
+import { PAGE_SIZE, type Page } from "@/shared/api/page";
+
+import type { ExecutionRow } from "../api";
 import { StateBadge } from "./StateBadge";
 import { StateFilter } from "./StateFilter";
 
