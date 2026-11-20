@@ -72,7 +72,7 @@ export default function LearnerSignInPage() {
             </p>
           ) : null}
         </form>
-      <p className="text-sm text-(--ink-2)">
+      <p className="text-center text-sm text-(--ink-2) lg:text-left">
         A teacher?{" "}
         <Link href="/sign-in" className="font-semibold text-(--accent-deep) underline">
           Sign in with Google

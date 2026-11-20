@@ -4,8 +4,9 @@ import { Wordmark } from "@/shared/brand/Wordmark";
 import { Link } from "@/shared/router";
 
 /**
- * The sign-in screens: the logo and a way home along the top, the form in its own column, and from
- * lg ``aside`` beside it. On a phone the form sits near the top and ``aside`` is hidden.
+ * The sign-in screens: the logo and a way home along the top, then the form. Below lg the form is
+ * centred near the top and ``aside`` is hidden; from lg the form takes the left column and ``aside``
+ * sits beside it.
  */
 export function SignInLayout({ aside, children }: { aside?: ReactNode; children: ReactNode }) {
   return (
@@ -19,7 +20,7 @@ export function SignInLayout({ aside, children }: { aside?: ReactNode; children:
         </Link>
       </header>
       <div className="mx-auto grid w-full max-w-[1120px] flex-1 gap-24 px-6 pt-12 pb-16 sm:px-8 lg:grid-cols-[480px_1fr] lg:items-center lg:pt-0">
-        <div className="flex w-full max-w-[400px] flex-col gap-8">{children}</div>
+        <div className="mx-auto flex w-full max-w-[400px] flex-col gap-8 lg:mx-0">{children}</div>
         {aside ? <div className="hidden justify-center lg:flex">{aside}</div> : null}
       </div>
     </main>
@@ -29,7 +30,7 @@ export function SignInLayout({ aside, children }: { aside?: ReactNode; children:
 /** The page heading and the line under it. */
 export function SignInHeading({ title, line }: { title: string; line?: string }) {
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 text-center lg:text-left">
       <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.02em] lg:text-[40px]">{title}</h1>
       {line ? <p className="text-base text-(--ink-2)">{line}</p> : null}
     </div>
