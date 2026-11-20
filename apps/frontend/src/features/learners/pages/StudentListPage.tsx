@@ -65,13 +65,13 @@ export function LearnerListPage() {
             />
             <Link
               href={SIGN_IN_CARDS_PATH}
-              className={buttonVariants({ variant: "ghost", size: "sm" })}
+              className={buttonVariants({ variant: "outline" })}
             >
               Sign-in cards
             </Link>
             <Link
               href="/app/learners/new"
-              className={buttonVariants({ variant: "secondary", size: "sm" })}
+              className={buttonVariants()}
             >
               Add learner
             </Link>
