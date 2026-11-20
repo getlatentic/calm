@@ -48,12 +48,10 @@ export const getResearchLearnerExperimentContext = async (experimentId: string) 
 /** Lists learners for the research directory. */
 export const listResearchLearners = async (filters: {
   grade?: string;
-  track?: string;
   classId?: string;
 }) => {
   const params = new URLSearchParams();
   if (filters.grade) params.set("grade", filters.grade);
-  if (filters.track) params.set("track", filters.track);
   if (filters.classId) params.set("class_id", filters.classId);
   params.set("page", "1");
   params.set("page_size", "100");

@@ -34,6 +34,7 @@ def _learner_response(
     learner: LearnerProfile,
     *,
     class_name: str | None = None,
+    sign_in_id: str | None = None,
 ) -> LearnerResponse:
     return LearnerResponse(
         student_id=learner.student_id,
@@ -43,6 +44,7 @@ def _learner_response(
         track=learner.track,
         class_id=learner.class_id,
         class_name=class_name,
+        sign_in_id=sign_in_id,
         field_of_study=learner.field_of_study,
         trade_subject=learner.trade_subject,
         field_core_subjects=learner.field_core_subjects,
@@ -93,7 +95,10 @@ async def list_learners(
         # e.g. a malformed ?class_id= → 422 (was an unhandled 500 before).
         _raise_http_error(error)
     return PaginatedLearnerResponse(
-        data=[_learner_response(learner, class_name=class_name) for learner, class_name in rows],
+        data=[
+            _learner_response(learner, class_name=class_name, sign_in_id=sign_in_id)
+            for learner, class_name, sign_in_id in rows
+        ],
         total=total,
         page=page,
         page_size=page_size,

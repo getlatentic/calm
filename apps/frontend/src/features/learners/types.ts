@@ -20,6 +20,8 @@ export type LearnerProfile = {
   track: string;
   class_id?: string | null;
   class_name?: string | null;
+  /** The student ID the learner signs in with; null for a learner with no sign-in. */
+  sign_in_id?: string | null;
   field_of_study?: string | null;
   trade_subject?: string | null;
   field_core_subjects?: string[] | null;

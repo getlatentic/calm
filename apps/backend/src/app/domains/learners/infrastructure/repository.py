@@ -7,6 +7,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.learners.models.learner import LearnerProfile
+from app.domains.learners.models.sign_in import LearnerSignIn
 from app.domains.school.models.structure import Class
 
 
@@ -48,10 +49,12 @@ class LearnerRepository:
         field_of_study: str | None,
         page: int,
         page_size: int,
-    ) -> tuple[list[tuple[LearnerProfile, str | None]], int]:
-        stmt = select(LearnerProfile, Class.name.label("class_name")).outerjoin(
-            Class,
-            LearnerProfile.class_id == Class.id,
+    ) -> tuple[list[tuple[LearnerProfile, str | None, str | None]], int]:
+        """Each learner with their class name and the student ID they sign in with, if any."""
+        stmt = (
+            select(LearnerProfile, Class.name.label("class_name"), LearnerSignIn.username)
+            .outerjoin(Class, LearnerProfile.class_id == Class.id)
+            .outerjoin(LearnerSignIn, LearnerSignIn.user_id == LearnerProfile.user_id)
         )
         if grade:
             stmt = stmt.filter(LearnerProfile.grade == grade)
@@ -71,7 +74,8 @@ class LearnerRepository:
             .limit(page_size)
         )
         result = await db.execute(paginated_stmt)
-        return cast(list[tuple[LearnerProfile, str | None]], list(result.all())), int(total)
+        rows = cast(list[tuple[LearnerProfile, str | None, str | None]], list(result.all()))
+        return rows, int(total)
 
     async def get_learner_by_id_or_code(
         self,

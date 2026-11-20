@@ -23,7 +23,6 @@ export function useResearchLearnerDirectory({
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState("");
   const [classId, setClassId] = useState("");
   const [grade, setGrade] = useState("");
-  const [track, setTrack] = useState("");
 
   const schoolsQuery = useQuery({
     queryKey: ["researchLearnerSchools"],
@@ -43,8 +42,8 @@ export function useResearchLearnerDirectory({
     queryFn: () => listResearchLearnerClasses(schoolId || undefined),
   });
   const learnersQuery = useQuery({
-    queryKey: ["researchLearnerList", grade, track, classId],
-    queryFn: () => listResearchLearners({ grade, track, classId }),
+    queryKey: ["researchLearnerList", grade, classId],
+    queryFn: () => listResearchLearners({ grade, classId }),
   });
 
   const workspaces = useMemo(() => workspacesQuery.data ?? [], [workspacesQuery.data]);
@@ -89,8 +88,6 @@ export function useResearchLearnerDirectory({
     setClassId,
     grade,
     setGrade,
-    track,
-    setTrack,
     schoolsQuery,
     workspacesQuery,
     classesQuery,
