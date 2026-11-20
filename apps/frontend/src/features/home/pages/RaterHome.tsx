@@ -1,6 +1,7 @@
 import { useMyQueue } from "@/features/evaluation/hooks/useMyQueue";
 
 import { LandingCard, RoleLanding } from "../components/RoleLanding";
+import { PageSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 // Rater-facing task wording only — no hypothesis ids, condition codes (C0–C3 /
 // P0–P1), or base/personalised roles: those would unblind the study design.
@@ -32,8 +33,8 @@ export function RaterHome({ greeting }: { greeting: string }) {
 
   if (isLoading) {
     return (
-      <main className="py-10 text-sm text-muted-foreground">
-        Loading your assignments…
+      <main className="py-10">
+        <PageSkeleton label="Loading your assignments" />
       </main>
     );
   }

@@ -11,6 +11,7 @@ import { ExitAssessmentSubmittedPanel } from "@/features/student/components/Exit
 import { useStudentAuth } from "@/features/student/context/StudentContext";
 import { useExitAssessment } from "@/features/student/hooks/useExitAssessment";
 import { Card, CardContent } from "@/shared/components/ui/card";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 /**
  * Student-facing MCQ exit assessment: pick the finished lesson, answer the
@@ -77,7 +78,7 @@ export default function StudentExitAssessmentPage() {
 
       {step === "assess" && (
         <section className="flex flex-col gap-6">
-          {questionsQuery.isLoading && <p className="text-muted-foreground">Loading questions…</p>}
+          {questionsQuery.isLoading && <ContentSkeleton label="Loading questions" />}
 
           {questionsQuery.isError && (
             <Card className="[--card-spacing:--spacing(5)]"><CardContent>

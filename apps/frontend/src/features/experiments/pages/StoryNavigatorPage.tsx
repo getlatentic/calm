@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/shared/components/ui/card";
 
 import { useExperiments } from "../hooks/useExperiments";
 import { ExperimentSummary } from "../lib/experiments";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 /** Maps an experiment status string to a Badge variant. */
 function statusVariant(status: string): "success" | "warning" | "destructive" | "secondary" {
@@ -69,7 +70,7 @@ export function StoryNavigatorPage() {
       </header>
 
       {experimentsQuery.isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading experiments…</p>
+        <ContentSkeleton label="Loading experiments" />
       ) : null}
       {experimentsQuery.isError ? (
         <p className="text-sm text-destructive">Couldn&apos;t load experiments.</p>

@@ -6,6 +6,7 @@ import { DiagnosticItemList } from "../components/DiagnosticItemList";
 import { DiagnosticRevisionChatPanel } from "../components/DiagnosticRevisionChatPanel";
 import { useDiagnosticReview } from "../hooks/useDiagnosticReview";
 import { useReviewedPlan } from "../hooks/useReviewedPlan";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 /**
  * Teacher review screen for a lesson's MCQ diagnostic: see the items (with answer
@@ -61,7 +62,7 @@ export default function DiagnosticReviewPage({ planVersionId }: { planVersionId:
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
         <section>
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Loading diagnostic…</p>
+            <ContentSkeleton label="Loading diagnostic" />
           ) : (
             <DiagnosticItemList items={items} planVersionId={planVersionId} />
           )}

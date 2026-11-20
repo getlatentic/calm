@@ -37,6 +37,7 @@ import { SelectionBubble } from "../components/SelectionBubble";
 import { closingError } from "../lib/closingError";
 import { planChecks } from "../lib/planChecks";
 import { planSubtitle } from "../lib/planSummary";
+import { PageSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 const lessonHomeHref = (sessionId: string) =>
   `/app/lessons/${sessionId}`;
@@ -167,10 +168,10 @@ export function PlanPage({ planId }: { planId: string }) {
         </div>
       );
     }
-    return (
-      <p className="px-8 py-6 text-sm text-muted-foreground">
-        {isFetching ? "Loading the plan…" : "This plan was not found."}
-      </p>
+    return isFetching ? (
+      <PageSkeleton label="Loading the plan" className="px-8 py-6" />
+    ) : (
+      <p className="px-8 py-6 text-sm text-muted-foreground">This plan was not found.</p>
     );
   }
   const approved = planData.version_status === "approved";

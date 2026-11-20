@@ -7,6 +7,7 @@ import { Button } from "@/shared/components/ui/button";
 import { useTeachingWorkspace } from "../context/TeachingWorkspaceContext";
 import { useWorkspaceLessons } from "../hooks/useWorkspaceLessons";
 import { Card, CardContent } from "@/shared/components/ui/card";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 /**
  * Teacher "lessons to create" to-do: the subtopics in the current workspace that
@@ -51,7 +52,7 @@ export default function TeacherTodoPage() {
         </p>
       ) : null}
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading lessons…</p>
+        <ContentSkeleton label="Loading lessons" />
       ) : null}
 
       {!isLoading && currentWorkspace ? (

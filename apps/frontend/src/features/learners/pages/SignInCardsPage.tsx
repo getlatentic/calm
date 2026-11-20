@@ -6,6 +6,7 @@ import { Button } from "@/shared/components/ui/button";
 
 import { getClassSignIns } from "../api/signIns";
 import { SignInCardView } from "../components/SignInCardView";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 /** ``/app/learners/sign-in-cards``: the open class's sign-in cards, to print. */
 export function SignInCardsPage() {
@@ -34,7 +35,7 @@ export function SignInCardsPage() {
         </Button>
       </header>
       {signIns.isError ? <p className="text-sm text-destructive">The sign-in cards could not be loaded.</p> : null}
-      {signIns.isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
+      {signIns.isLoading ? <ContentSkeleton label="Loading" /> : null}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-2">
         {withSignIn.map((row) => (
           <SignInCardView

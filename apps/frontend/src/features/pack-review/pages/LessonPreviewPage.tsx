@@ -4,6 +4,7 @@ import { Button } from "@/shared/components/ui/button";
 
 import { PackManifestPreview } from "../components/PackManifestPreview";
 import { usePackReview } from "../hooks/usePackReview";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 const BACK_HREF = "/app/lesson-preview";
 
@@ -22,7 +23,7 @@ export default function LessonPreviewPage({
 
   if (isLoading) {
     return (
-      <p className="p-8 text-sm text-muted-foreground">Loading lesson preview…</p>
+      <ContentSkeleton label="Loading lesson preview" className="p-8" />
     );
   }
   if (isError || !pack) {

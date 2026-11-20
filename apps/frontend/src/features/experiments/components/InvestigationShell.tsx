@@ -5,6 +5,7 @@ import { TabBar } from "@/shared/components/ui/TabBar";
 
 import { useEndInvestigation, useInvestigation } from "../hooks/useInvestigations";
 import { EndStudyControl } from "./EndStudyControl";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 const TABS = [
   { slug: "", label: "Overview" },
@@ -31,7 +32,7 @@ export function InvestigationShell({
   const base = `/research/investigations/${investigationId}`;
 
   if (investigationQuery.isLoading) {
-    return <p className="py-8 text-sm text-muted-foreground">Loading…</p>;
+    return <ContentSkeleton label="Loading" className="py-8" />;
   }
   if (investigationQuery.isError || !investigation) {
     return (

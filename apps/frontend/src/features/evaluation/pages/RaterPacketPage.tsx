@@ -23,6 +23,7 @@ import {
 } from "../hooks/useEvaluation";
 import { useRaterSession } from "../hooks/useRaterSession";
 import { EvaluationHypothesis } from "../types";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 type RaterPacketPageProps = {
   hypothesis: EvaluationHypothesis;
@@ -94,7 +95,7 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
   if (!detail) {
     return (
       <main className="mx-auto flex min-h-screen w-full max-w-3xl items-center justify-center px-6 py-10">
-        <p className="text-sm text-muted-foreground">Loading revision note…</p>
+        <ContentSkeleton label="Loading revision note" />
       </main>
     );
   }

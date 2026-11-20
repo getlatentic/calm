@@ -14,6 +14,7 @@ import { useExperimentSummary } from "../hooks/useExperiments";
 import { usePendingStudentNotes } from "../hooks/usePendingStudentNotes";
 import { useStudentNotesMade } from "../hooks/useStudentNotesMade";
 import { lessonHeading } from "../lib/lessonHeading";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 /** The class revision note of an experiment's lesson is its C4 pack, which step 5 builds. */
 const MADE_BY_THE_JOURNEY = {
@@ -61,7 +62,7 @@ export function TeacherLessonPrepPage({ experimentId }: { experimentId: string }
 
       {experimentQuery.isLoading || !experiment ? (
         <Card><CardContent>
-          <p className="text-sm text-muted-foreground">Loading lesson…</p>
+          <ContentSkeleton label="Loading lesson" />
         </CardContent></Card>
       ) : (
         <>

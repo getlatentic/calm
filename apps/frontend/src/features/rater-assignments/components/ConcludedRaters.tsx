@@ -5,6 +5,7 @@ import { Section } from "@/shared/components/ui/Section";
 import type { ExperimentAssignments } from "../types";
 import { RaterChips } from "./RaterChips";
 import { NotInPart2, Part1Schedule, Part2Schedule } from "./StudySchedule";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 /**
  * An ended experiment's raters, read only: the study's rater schedule for its lesson, or,
@@ -18,7 +19,7 @@ export function ConcludedRaters({
   view: ExperimentAssignments;
 }) {
   const { data: schedule, isLoading } = useStudyRaterSchedule(experiment.experiment_id);
-  if (isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (isLoading) return <ContentSkeleton label="Loading" />;
 
   const base = `/research/experiments/${experiment.experiment_id}`;
   const sets = schedule?.sets ?? [];

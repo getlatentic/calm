@@ -12,6 +12,7 @@ import { CreationsInProgress } from "../components/CreationsInProgress";
 import { LessonConversations } from "../components/LessonConversations";
 import { useLessonHome } from "../hooks/useLessonHome";
 import { waitingOn, type HomeRow } from "../lib/lessonHome";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 const OVERLINE =
   "text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70";
@@ -93,7 +94,7 @@ export function LessonHomePage({ lessonPeriodId }: { lessonPeriodId: string }) {
           </p>
         ) : null}
         {home.isLoading ? (
-          <p className="text-sm text-muted-foreground">Loading lesson…</p>
+          <ContentSkeleton label="Loading lesson" />
         ) : null}
         {!home.isLoading ? (
           <>

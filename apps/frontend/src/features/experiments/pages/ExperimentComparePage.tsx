@@ -7,6 +7,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-grou
 import { SectionCompare } from "@calm/react";
 import { useExperimentComparison } from "../hooks/useExperimentComparison";
 import type { ComparePackManifest } from "@calm/react";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 const H1_LABEL: Record<string, string> = {
   C0: "C0 · objective only",
@@ -57,7 +58,7 @@ export default function ExperimentComparePage({ experimentId }: { experimentId: 
     <div className="space-y-6 py-6">
 
       {isError ? <p className="mb-4 text-sm text-destructive">Couldn&apos;t load the comparison.</p> : null}
-      {isLoading ? <p className="text-sm text-muted-foreground">Loading packs…</p> : null}
+      {isLoading ? <ContentSkeleton label="Loading packs" /> : null}
 
       {data ? (
         <div className="space-y-10">

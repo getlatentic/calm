@@ -1,4 +1,5 @@
 import { useLearnerAnswers } from "../hooks/useStudyResults";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 const MISSED_ONLY = "Only the questions this learner got wrong were kept, so the ones they got right are not shown.";
 
@@ -11,7 +12,7 @@ export function LearnerAnswersSection({
   studentId: string;
 }) {
   const answers = useLearnerAnswers(lessonPeriodId, studentId);
-  if (answers.isLoading) return <p className="text-sm text-muted-foreground">Loading their answers…</p>;
+  if (answers.isLoading) return <ContentSkeleton label="Loading their answers" />;
   if (answers.isError) return <p className="text-sm text-destructive">Couldn&apos;t load their answers.</p>;
   if (!answers.data || answers.data.answers.length === 0) return null;
 

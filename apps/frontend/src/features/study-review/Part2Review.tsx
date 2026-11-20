@@ -20,6 +20,7 @@ import { ObjectiveTaught } from "./ObjectiveTaught";
 import { comparedObjectives, lessonObjectives, sectionsFor, LessonObjective } from "./objectives";
 import { Subhead } from "./Subhead";
 import { usePackManifest } from "./usePackManifest";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 const capitalised = (text: string | null | undefined) =>
   text ? `${text[0].toUpperCase()}${text.slice(1)}` : null;
@@ -96,7 +97,7 @@ export function Part2Review({
   const ratings = useStudyRatings(p1Id);
   const instrument = useStudyInstrument();
   const loading = [plan, classwork, p0, p1, ratings, instrument].some((query) => query.isLoading);
-  if (loading || note.isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (loading || note.isLoading) return <ContentSkeleton label="Loading" />;
   if (!plan.data || !classwork.data || !p0.data || !p1.data || !ratings.data || !instrument.data) {
     return <p className="text-sm text-destructive">Couldn&apos;t load this comparison.</p>;
   }

@@ -1,6 +1,7 @@
 import { Link } from "@/shared/router";
 
 import { LessonStatus, SyllabusLesson } from "@/features/student/hooks/useStudentSyllabus";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 type LessonSyllabusListProps = {
   lessons: SyllabusLesson[];
@@ -42,7 +43,7 @@ const STATUS: Record<LessonStatus, { label: string; className: string; hint: str
  */
 export default function LessonSyllabusList({ lessons, loading = false }: LessonSyllabusListProps) {
   if (loading) {
-    return <p className="text-sm text-muted-foreground">Loading lessons…</p>;
+    return <ContentSkeleton label="Loading lessons" />;
   }
   if (lessons.length === 0) {
     return (

@@ -13,6 +13,7 @@ import { Link } from "@/shared/router";
 import { StudyResultsSection } from "../components/StudyResultsSection";
 import { useLessonEvidence } from "../hooks/useLessonEvidence";
 import { FILTERS, evidenceCounts, filterEvidence, type EvidenceFilter } from "../lib/evidence";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 function Chevron() {
   return (
@@ -85,7 +86,7 @@ export function LessonEvidencePage({ lessonPeriodId }: { lessonPeriodId: string 
         </div>
 
         {evidence.isError ? <p className="text-sm text-destructive">Couldn&apos;t load the evidence.</p> : null}
-        {evidence.isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : null}
+        {evidence.isLoading ? <ContentSkeleton label="Loading" /> : null}
         {shown.length > 0 ? (
           <ul className="border border-border bg-card">
             {shown.map((learner) => (

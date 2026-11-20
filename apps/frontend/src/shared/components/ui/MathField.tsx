@@ -1,4 +1,5 @@
 import { createElement, useEffect, useRef, useState } from "react";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 
 type MathfieldEl = HTMLElement & { value: string };
 
@@ -88,7 +89,7 @@ export function MathField({
     return inline ? (
       <span className="px-1 text-xs text-muted-foreground">…</span>
     ) : (
-      <div className="px-3 py-2 text-xs text-muted-foreground">Loading math editor…</div>
+      <Skeleton role="status" aria-label="Loading math editor" className="h-10 w-full" />
     );
   }
   return createElement("math-field", {

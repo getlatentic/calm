@@ -5,6 +5,7 @@ import { Part2Review } from "@/features/study-review/Part2Review";
 
 import { useExperiment } from "../hooks/useExperiments";
 import { objectiveStates } from "../lib/learnerState";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 /**
  * One focal learner's two revision notes compared, read only, as the study's raters compared
@@ -28,7 +29,7 @@ export function LearnerPackComparePage({
   const states = objectiveStates(focalCase?.learner_state_snapshot);
 
   if (experimentQuery.isLoading) {
-    return <p className="py-4 text-sm text-muted-foreground">Loading…</p>;
+    return <ContentSkeleton label="Loading" className="py-4" />;
   }
   if (!execution || !focalCase) {
     return (

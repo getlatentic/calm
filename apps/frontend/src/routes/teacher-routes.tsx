@@ -36,6 +36,7 @@ import TeacherTodoPage from "@/features/teaching-workspace/pages/TeacherTodoPage
 import { LessonPlanEntryRedirect, LessonPlanPathRedirect, NavigateWithSearch } from "./redirects";
 import { TeacherLessonPreviewListRoute } from "./TeacherLessonPreviewListRoute";
 import { TeacherSyllabusRoute } from "./TeacherSyllabusRoute";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 function ExperimentPlanRoute({ review }: { review?: boolean }) {
   const { experimentId = "" } = useParams();
@@ -108,7 +109,7 @@ function ExperimentManualPlanRoute() {
   const experiment = useExperimentSummary(experimentId);
   const lessonId = experiment.data?.lesson_period_id ?? "";
   if (!lessonId) {
-    return <div className="p-6 text-sm text-muted-foreground">Loading lesson…</div>;
+    return <ContentSkeleton label="Loading lesson" className="p-6" />;
   }
   return (
     <ManualPlanEntryPage
@@ -128,7 +129,7 @@ function ExperimentManualClassworkRoute() {
   const experiment = useExperimentSummary(experimentId);
   const planVersionId = experiment.data?.plan_version_id ?? "";
   if (!planVersionId) {
-    return <div className="p-6 text-sm text-muted-foreground">Loading lesson…</div>;
+    return <ContentSkeleton label="Loading lesson" className="p-6" />;
   }
   return (
     <ManualClassworkEntryPage
@@ -143,7 +144,7 @@ function ExperimentOnBehalfResponsesRoute() {
   const experiment = useExperimentSummary(experimentId);
   const planVersionId = experiment.data?.plan_version_id ?? "";
   if (!planVersionId) {
-    return <div className="p-6 text-sm text-muted-foreground">Loading lesson…</div>;
+    return <ContentSkeleton label="Loading lesson" className="p-6" />;
   }
   return (
     <OnBehalfEntryPage

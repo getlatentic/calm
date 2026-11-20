@@ -4,13 +4,17 @@ import { useState, type ReactNode } from "react";
 import { Wordmark } from "@/shared/brand/Wordmark";
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import { Sheet, SheetContent, SheetTitle } from "@/shared/components/ui/sheet";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
+  SidebarGroup,
   SidebarHeader,
   SidebarInset,
+  SidebarMenu,
+  SidebarMenuItem,
   SidebarProvider,
   SidebarRail,
   useSidebar,
@@ -30,18 +34,21 @@ const home = (
   </Link>
 );
 
+/** Whether the person is known yet: while their sign-in loads, the frame shows its shape. */
+export type ShellSession = "loading" | "signed-in" | "signed-out";
+
 /**
  * The teacher's frame on shadcn's sidebar: CALM, the class's pages and the person in the sidebar;
  * the sidebar's trigger and where the teacher is in the bar above the page. On a phone the sidebar
  * opens as a sheet; below a wide screen the agent panel does too, so the page keeps its width.
  */
 export function TeacherShell({
-  signedIn,
+  session,
   userMenu,
   fillsFrame,
   children,
 }: {
-  signedIn: boolean;
+  session: ShellSession;
   /** The page carries its own padding and panel, so the frame adds none. */
   fillsFrame: boolean;
   userMenu: ReactNode;
@@ -51,26 +58,26 @@ export function TeacherShell({
   const [panelOpen, setPanelOpen] = useState(false);
   return (
     <SidebarProvider className="h-svh min-h-0 overflow-hidden">
-      {signedIn ? (
+      {session === "signed-out" ? null : (
         <Sidebar>
           <SidebarHeader>{home}</SidebarHeader>
-          <SidebarContent>
-            <TeacherSidebar />
-          </SidebarContent>
-          <SidebarFooter>{userMenu}</SidebarFooter>
+          <SidebarContent>{session === "signed-in" ? <TeacherSidebar /> : <SidebarLoading />}</SidebarContent>
+          <SidebarFooter>
+            {session === "signed-in" ? userMenu : <Skeleton className="m-2 h-8 bg-sidebar-accent" aria-hidden="true" />}
+          </SidebarFooter>
           <SidebarRail />
         </Sidebar>
-      ) : null}
+      )}
       <SidebarInset className="min-h-0 overflow-hidden">
         <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4">
-          {signedIn ? (
+          {session === "signed-out" ? (
+            home
+          ) : (
             <>
               <NavigationTrigger />
               <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
-              <TeacherCrumbs />
+              {session === "signed-in" ? <TeacherCrumbs /> : <Skeleton className="h-4 w-48" aria-hidden="true" />}
             </>
-          ) : (
-            home
           )}
           {fillsFrame && !besidePage ? (
             <Button variant="outline" size="sm" className="ml-auto" onClick={() => setPanelOpen(true)}>
@@ -90,6 +97,24 @@ export function TeacherShell({
         )}
       </SidebarInset>
     </SidebarProvider>
+  );
+}
+
+const LINK_WIDTHS = ["w-24", "w-20", "w-28", "w-16", "w-24", "w-20"];
+
+/** The sidebar's links, as bars until the person's role says which links they get. Our sidebar is
+ *  the muted grey, so the bars take the sidebar's hover colour to show on it. */
+function SidebarLoading() {
+  return (
+    <SidebarGroup aria-hidden="true">
+      <SidebarMenu>
+        {LINK_WIDTHS.map((width, item) => (
+          <SidebarMenuItem key={item} className="flex h-8 items-center px-2">
+            <Skeleton className={`h-4 bg-sidebar-accent ${width}`} />
+          </SidebarMenuItem>
+        ))}
+      </SidebarMenu>
+    </SidebarGroup>
   );
 }
 

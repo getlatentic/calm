@@ -15,6 +15,7 @@ import {
   useExperimentClass,
   useOnBehalfContext,
 } from "../hooks/useOnBehalf";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 const labelClass = "text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
 // A Select item cannot carry an empty value, so "no student yet" uses this one.
@@ -82,7 +83,7 @@ export default function OnBehalfEntryPage({
 
       {loading ? (
         <Card><CardContent>
-          <p className="text-sm text-muted-foreground">Loading the class…</p>
+          <ContentSkeleton label="Loading the class" />
         </CardContent></Card>
       ) : context.isError || !context.data ? (
         <Card><CardContent>

@@ -10,6 +10,7 @@ import { ReviewNoteInsight } from "@/features/student/components/ReviewNoteInsig
 import { useReviewNote } from "@/features/student/hooks/useReviewNote";
 import { ReviewNoteManifest, fetchReviewNotePdf } from "@/features/student/api/reviewNote";
 import { normaliseBand } from "@/features/student/services/reviewNoteBand";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 /** Header line for a revision note: subject · class · week · sections. */
 function noteMeta(manifest: ReviewNoteManifest): string {
@@ -41,7 +42,7 @@ export function StudentReviewNotePage() {
     return <p className="mx-auto max-w-3xl px-6 py-8 text-sm text-muted-foreground">No revision note selected.</p>;
   }
   if (isLoading) {
-    return <p className="mx-auto max-w-3xl px-6 py-8 text-sm text-muted-foreground">Loading your revision note…</p>;
+    return <ContentSkeleton label="Loading your revision note" className="mx-auto max-w-3xl px-6 py-8" />;
   }
   if (isError || !manifest) {
     return (

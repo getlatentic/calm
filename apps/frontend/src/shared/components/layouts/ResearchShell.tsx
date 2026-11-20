@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { NeedsAClass } from "@/features/class-setup/NeedsAClass";
 import { isAdminPath } from "@/features/admin/adminPages";
-import { TeacherShell } from "@/features/teaching-workspace/components/TeacherShell";
+import { TeacherShell, type ShellSession } from "@/features/teaching-workspace/components/TeacherShell";
 import { hasPanel } from "@/features/teaching-workspace/lib/pagesWithPanel";
 import { ResearchManagerGate } from "@/shared/components/layouts/ResearchManagerGate";
 import { ResearchRoleGuard } from "@/shared/components/layouts/ResearchRoleGuard";
@@ -54,10 +54,11 @@ const navItems: { href: string; label: string; owns: string[] }[] = [
 export function ResearchShell({ children }: ResearchShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { data: actor } = useAuthMe();
+  const { data: actor, isLoading: actorLoading } = useAuthMe();
   const refreshAuthMe = useRefreshAuthMe();
   const isManager = Boolean(actor?.is_research_manager);
   const isAuthenticated = Boolean(actor && actor.role !== "anonymous");
+  const session: ShellSession = actorLoading ? "loading" : isAuthenticated ? "signed-in" : "signed-out";
 
   // Light the destination whose prefixes best match the path. "Studies" ("/research")
   // matches the home exactly OR any of its owned sub-routes (the study detail), so it
@@ -112,13 +113,14 @@ export function ResearchShell({ children }: ResearchShellProps) {
   }
 
   // The teacher workspace has its own frame: sidebar, page and right panel. An admin teaches
-  // too, so their admin tools open in the same frame.
+  // too, so their admin tools open in the same frame; while the person loads, an admin page
+  // draws that frame so it does not jump once they are known.
   const isTeacherPath = /^\/app(?:\/|$)/.test(pathname);
-  const isAdminTool = actor?.role === "admin" && isAdminPath(pathname);
+  const isAdminTool = (actorLoading || actor?.role === "admin") && isAdminPath(pathname);
   if (isTeacherPath || isAdminTool) {
     return (
       <TeacherShell
-        signedIn={isAuthenticated}
+        session={session}
         fillsFrame={hasPanel(pathname)}
         userMenu={
           isAuthenticated && actor ? (

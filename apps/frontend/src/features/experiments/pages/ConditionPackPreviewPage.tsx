@@ -9,6 +9,7 @@ import { usePackManifest } from "@/features/study-review/usePackManifest";
 import { JourneyPack } from "../components/JourneyPack";
 import { useDownloadPackPdf } from "../hooks/useDownloadLessonPlanPdf";
 import { useExperiment } from "../hooks/useExperiments";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 const VALID_CODES = new Set(["c0", "c1", "c2", "c3"]);
 
@@ -72,7 +73,7 @@ export function ConditionPackPreviewPage({
     return (
       <main className="w-full py-4">
         <Card><CardContent>
-          <p className="text-sm text-muted-foreground">Loading experiment…</p>
+          <ContentSkeleton label="Loading experiment" />
         </CardContent></Card>
       </main>
     );
@@ -114,7 +115,7 @@ export function ConditionPackPreviewPage({
     return (
       <main className="w-full py-4">
         <Card><CardContent>
-          <p className="text-sm text-muted-foreground">Loading {normalised.toUpperCase()} pack…</p>
+          <ContentSkeleton label={`Loading ${normalised.toUpperCase()} pack`} />
         </CardContent></Card>
       </main>
     );

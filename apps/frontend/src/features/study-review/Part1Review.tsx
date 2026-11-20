@@ -15,6 +15,7 @@ import { ObjectiveTaught } from "./ObjectiveTaught";
 import { lessonObjectives, sectionsFor } from "./objectives";
 import { Subhead } from "./Subhead";
 import { usePackManifest } from "./usePackManifest";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 /**
  * A Part 1 revision note as its raters met it: objective by objective, what the teacher taught
@@ -35,7 +36,7 @@ export function Part1Review({ planVersionId, noteId }: { planVersionId: string; 
     ratings.isLoading ||
     instrument.isLoading
   ) {
-    return <p className="text-sm text-muted-foreground">Loading…</p>;
+    return <ContentSkeleton label="Loading" />;
   }
   if (!plan.data || !manifest.data || !ratings.data || !instrument.data) {
     return (

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { McpAppFrame } from "./McpAppFrame";
 import { useMcpView } from "./useMcpView";
+import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 
 /**
  * What an MCP server draws for a tool's result, in the page. The server's own page is used
@@ -25,9 +26,9 @@ export function McpAppView({
   if (state.status === "ready") return <McpAppFrame view={state.view} revision={revision} />;
   if (state.status === "loading") {
     return (
-      <p data-mcp-view="loading" className="text-sm text-muted-foreground">
-        Loading…
-      </p>
+      <div data-mcp-view="loading">
+        <ContentSkeleton label="Loading" />
+      </div>
     );
   }
   return (
