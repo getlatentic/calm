@@ -9,6 +9,7 @@ import {
   listInvestigations,
 } from "../lib/api";
 import { InvestigationCreateRequest } from "../lib/experiments";
+import { usePagedQuery } from "@/shared/api/usePagedQuery";
 
 const investigationKey = (id: string) => ["investigation", id] as const;
 
@@ -20,12 +21,16 @@ export const useInvestigationResults = (investigationId: string | null) =>
     enabled: Boolean(investigationId),
   });
 
-/** Lists all investigations (studies). */
+/** The first 100 studies, running ones first: for choosing a study to add an experiment to. */
 export const useInvestigations = () =>
   useQuery({
-    queryKey: ["investigations"],
-    queryFn: () => listInvestigations(),
+    queryKey: ["investigations", "first"],
+    queryFn: async () => (await listInvestigations(1, 100)).items,
   });
+
+/** The studies, a page at a time, for the Studies list. */
+export const useInvestigationPage = () =>
+  usePagedQuery({ queryKey: ["investigations", "page"], filters: [], fetchPage: (page) => listInvestigations(page) });
 
 /** Whether the study from the published datasets is imported on this server. */
 export const usePublishedStudy = () =>
