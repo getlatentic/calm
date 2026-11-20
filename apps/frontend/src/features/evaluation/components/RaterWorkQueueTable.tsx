@@ -1,4 +1,5 @@
 import { Link } from "@/shared/router";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 /**
  * One row of the rater's unified work queue. `type` is a plain-language task
@@ -44,37 +45,37 @@ export function RaterWorkQueueTable({ items }: { items: RaterWorkItem[] }) {
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full border-separate border-spacing-y-2 text-left text-sm">
-        <thead>
-          <tr className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--muted)]">
-            <th className="px-3 py-1">Item</th>
-            <th className="px-3 py-1">Type</th>
-            <th className="px-3 py-1">Status</th>
-            <th className="px-3 py-1 text-right">Action</th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table className="w-full border-separate border-spacing-y-2 text-left text-sm">
+        <TableHeader>
+          <TableRow className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--muted)]">
+            <TableHead className="px-3 py-1">Item</TableHead>
+            <TableHead className="px-3 py-1">Type</TableHead>
+            <TableHead className="px-3 py-1">Status</TableHead>
+            <TableHead className="px-3 py-1 text-right">Action</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {ordered.map((item) => (
-            <tr key={`${item.type}-${item.id}`} className="rounded-2xl bg-(--surface)">
-              <td className="max-w-[22rem] truncate px-3 py-3 font-semibold text-[color:var(--ink)]">
+            <TableRow key={`${item.type}-${item.id}`} className="rounded-2xl bg-(--surface)">
+              <TableCell className="max-w-[22rem] truncate px-3 py-3 font-semibold text-[color:var(--ink)]">
                 {item.code}
-              </td>
-              <td className="px-3 py-3 text-[color:var(--muted)]">{item.type}</td>
-              <td className="px-3 py-3">
+              </TableCell>
+              <TableCell className="px-3 py-3 text-[color:var(--muted)]">{item.type}</TableCell>
+              <TableCell className="px-3 py-3">
                 <StatusChip done={item.done} />
-              </td>
-              <td className="px-3 py-3 text-right">
+              </TableCell>
+              <TableCell className="px-3 py-3 text-right">
                 <Link
                   className="text-sm font-semibold text-[color:var(--accent-deep)] hover:underline"
                   href={item.href}
                 >
                   {item.done ? "Review" : "Open"}
                 </Link>
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

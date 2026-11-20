@@ -1,8 +1,9 @@
-import { ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
+
 
 import { outcomeCounts, overallMeans } from "./lessonResults";
 import { Share, bothFavourable, favourable, shareOf } from "./proportions";
 import { ConditionMean, InstrumentCriterion, LessonResults } from "./types";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 function Percent({ share }: { share: Share }) {
   return (
@@ -29,26 +30,26 @@ function ShareRows({
     conditions.map((condition) => {
       const mean = of(condition);
       return (
-        <td key={condition} className={TD}>
+        <TableCell key={condition} >
           {mean ? <Percent share={read(mean)} /> : "—"}
-        </td>
+        </TableCell>
       );
     });
   return (
     <>
-      <tr>
-        <th scope="row" className={ROW_HEAD}>
+      <TableRow>
+        <TableHead scope="row" className="align-top font-medium whitespace-normal text-(--ink)">
           {name}
-        </th>
+        </TableHead>
         {cells(favourable)}
-      </tr>
+      </TableRow>
       {paired ? (
-        <tr>
-          <th scope="row" className={`${TD} pl-4 text-left font-normal text-(--muted)`}>
+        <TableRow>
+          <TableHead scope="row" className="pl-4 text-left font-normal text-(--muted)">
             both raters
-          </th>
+          </TableHead>
           {cells(bothFavourable)}
-        </tr>
+        </TableRow>
       ) : null}
     </>
   );
@@ -68,18 +69,18 @@ export function FavourableShares({
     results.part_1.find((m) => m.criterion_id === criterionId && m.condition === condition);
   return (
     <div className="overflow-x-auto">
-      <table className={TABLE}>
-        <thead>
-          <tr>
-            <th className={`${TH} w-2/5`}>Scored 4 or 5</th>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-2/5">Scored 4 or 5</TableHead>
             {conditions.map((condition) => (
-              <th key={condition} className={TH}>
+              <TableHead key={condition} >
                 {condition}
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {criteria.map((criterion) => (
             <ShareRows
               key={criterion.id}
@@ -93,8 +94,8 @@ export function FavourableShares({
             conditions={conditions}
             of={(condition) => overall.get(condition)}
           />
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }
@@ -121,39 +122,39 @@ export function Part2Choices({
 }) {
   return (
     <div className="overflow-x-auto">
-      <table className={TABLE}>
-        <thead>
-          <tr>
-            <th className={`${TH} w-2/5`}>Criterion</th>
-            <th className={TH}>P1 better</th>
-            <th className={TH}>Same</th>
-            <th className={TH}>P0 better</th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-2/5">Criterion</TableHead>
+            <TableHead>P1 better</TableHead>
+            <TableHead>Same</TableHead>
+            <TableHead>P0 better</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {criteria.map((criterion) => {
             const counts = outcomeCounts(results.part_2, criterion.id);
             const [p1Clearly, p1Slightly, same, p0Slightly, p0Clearly] = counts;
             const total = counts.reduce((sum, count) => sum + count, 0);
             return (
-              <tr key={criterion.id}>
-                <th scope="row" className={ROW_HEAD}>
+              <TableRow key={criterion.id}>
+                <TableHead scope="row" className="align-top font-medium whitespace-normal text-(--ink)">
                   {criterion.name}
-                </th>
-                <td className={`${TD} whitespace-nowrap`}>
+                </TableHead>
+                <TableCell className="whitespace-nowrap">
                   <Side clearly={p1Clearly} slightly={p1Slightly} of={total} />
-                </td>
-                <td className={TD}>
+                </TableCell>
+                <TableCell>
                   <Percent share={shareOf(same, total)} />
-                </td>
-                <td className={`${TD} whitespace-nowrap`}>
+                </TableCell>
+                <TableCell className="whitespace-nowrap">
                   <Side clearly={p0Clearly} slightly={p0Slightly} of={total} />
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             );
           })}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
 
 import type { JobRow } from "../api";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 const STATE_FILTERS = ["all", "queued", "running", "failed", "succeeded", "cancelled"] as const;
 const UNFINISHED = new Set(["queued", "running"]);
@@ -66,31 +67,31 @@ export function JobsCard({
       )}
       {rows.length > 0 && (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase text-(--muted)">
-              <tr>
-                <th className="py-1 pr-4">Job</th>
-                <th className="py-1 pr-4">State</th>
-                <th className="py-1 pr-4">Runs</th>
-                <th className="py-1 pr-4">Last error</th>
-                <th className="py-1 pr-4" />
-              </tr>
-            </thead>
-            <tbody>
+          <Table className="w-full text-left text-sm">
+            <TableHeader className="text-xs uppercase text-(--muted)">
+              <TableRow>
+                <TableHead className="py-1 pr-4">Job</TableHead>
+                <TableHead className="py-1 pr-4">State</TableHead>
+                <TableHead className="py-1 pr-4">Runs</TableHead>
+                <TableHead className="py-1 pr-4">Last error</TableHead>
+                <TableHead className="py-1 pr-4" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.map((job) => (
-                <tr key={job.job_id} className="border-t border-(--line) align-top">
-                  <td className="py-2 pr-4">
+                <TableRow key={job.job_id} className="border-t border-(--line) align-top">
+                  <TableCell className="py-2 pr-4">
                     <div className="font-mono text-xs text-(--ink)">{job.kind}</div>
                     <div className="font-mono text-xs text-(--muted)">{job.subject ?? job.job_id}</div>
-                  </td>
-                  <td className="py-2 pr-4">
+                  </TableCell>
+                  <TableCell className="py-2 pr-4">
                     <StateBadge state={job.state} />
-                  </td>
-                  <td className="py-2 pr-4">{job.attempts}</td>
-                  <td className="py-2 pr-4 max-w-xs text-xs text-(--muted)">
+                  </TableCell>
+                  <TableCell className="py-2 pr-4">{job.attempts}</TableCell>
+                  <TableCell className="py-2 pr-4 max-w-xs text-xs text-(--muted)">
                     {job.last_error ?? "—"}
-                  </td>
-                  <td className="py-2 pr-4 text-right">
+                  </TableCell>
+                  <TableCell className="py-2 pr-4 text-right">
                     {UNFINISHED.has(job.state) && (
                       <Button variant="destructive"
                         size="sm"
@@ -104,11 +105,11 @@ export function JobsCard({
                         Cancel
                       </Button>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
     </Card>

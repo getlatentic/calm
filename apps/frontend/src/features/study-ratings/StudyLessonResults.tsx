@@ -1,5 +1,5 @@
 import { Section } from "@/shared/components/ui/Section";
-import { ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
+
 
 import { FigureCard } from "@/features/experiments/components/charts/FigureCard";
 
@@ -9,6 +9,7 @@ import { FavourableShares, Part2Choices } from "./ProportionTables";
 import { Part1Chart, Part2Chart } from "./StudyResultsCharts";
 import { InstrumentCriterion, LessonResults } from "./types";
 import { useStudyInstrument, useStudyLessonResults } from "./useStudyRatings";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 function Mean({ mean, n }: { mean: number; n: number }) {
   return (
@@ -33,48 +34,48 @@ function Part1Means({
     );
   return (
     <div className="overflow-x-auto">
-      <table className={TABLE}>
-        <thead>
-          <tr>
-            <th className={`${TH} w-2/5`}>Criterion</th>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-2/5">Criterion</TableHead>
             {conditions.map((condition) => (
-              <th key={condition} className={TH}>
+              <TableHead key={condition} >
                 {condition}
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {criteria.map((criterion) => (
-            <tr key={criterion.id}>
-              <th scope="row" className={ROW_HEAD}>
+            <TableRow key={criterion.id}>
+              <TableHead scope="row" className="align-top font-medium whitespace-normal text-(--ink)">
                 {criterion.name}
-              </th>
+              </TableHead>
               {conditions.map((condition) => {
                 const found = cell(criterion.id, condition);
                 return (
-                  <td key={condition} className={TD}>
+                  <TableCell key={condition} >
                     {found ? <Mean mean={found.mean} n={found.n} /> : "—"}
-                  </td>
+                  </TableCell>
                 );
               })}
-            </tr>
+            </TableRow>
           ))}
-          <tr>
-            <th scope="row" className={`${ROW_HEAD} font-semibold`}>
+          <TableRow>
+            <TableHead scope="row" className="align-top font-medium whitespace-normal text-(--ink) font-semibold">
               All criteria
-            </th>
+            </TableHead>
             {conditions.map((condition) => {
               const found = overall.get(condition);
               return (
-                <td key={condition} className={TD}>
+                <TableCell key={condition} >
                   {found ? <Mean mean={found.mean} n={found.n} /> : "—"}
-                </td>
+                </TableCell>
               );
             })}
-          </tr>
-        </tbody>
-      </table>
+          </TableRow>
+        </TableBody>
+      </Table>
     </div>
   );
 }

@@ -1,11 +1,12 @@
 import { useSearchParams } from "@/shared/router";
 
 import { AdminPageHeader } from "@/features/admin/AdminPageHeader";
-import { ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
+
 import { Input } from "@/shared/components/ui/input";
 import { OptionSelect } from "@/shared/components/ui/option-select";
 
 import { useResearchLearnerDirectory } from "../hooks/useResearchLearnerDirectory";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 // A Select item cannot carry an empty value, so "no filter" uses this one.
 const ALL = "all";
@@ -88,28 +89,28 @@ export function ResearchLearnerDirectoryPage() {
         <p className="text-sm text-(--ink-2)">No learners match these filters.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className={TABLE}>
-            <thead>
-              <tr>
-                <th className={TH}>Name</th>
-                <th className={TH}>Student ID</th>
-                <th className={TH}>Class</th>
-                <th className={TH}>Year</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Student ID</TableHead>
+                <TableHead>Class</TableHead>
+                <TableHead>Year</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {learners.map((learner) => (
-                <tr key={learner.student_id}>
-                  <th scope="row" className={ROW_HEAD}>
+                <TableRow key={learner.student_id}>
+                  <TableHead scope="row" className="align-top font-medium whitespace-normal text-(--ink)">
                     {learner.full_name}
-                  </th>
-                  <td className={`${TD} text-(--ink-2)`}>{learner.sign_in_id ?? "No sign-in"}</td>
-                  <td className={`${TD} text-(--ink-2)`}>{learner.class_name ?? "No class"}</td>
-                  <td className={`${TD} text-(--ink-2)`}>{learner.grade}</td>
-                </tr>
+                  </TableHead>
+                  <TableCell className="text-(--ink-2)">{learner.sign_in_id ?? "No sign-in"}</TableCell>
+                  <TableCell className="text-(--ink-2)">{learner.class_name ?? "No class"}</TableCell>
+                  <TableCell className="text-(--ink-2)">{learner.grade}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
     </main>

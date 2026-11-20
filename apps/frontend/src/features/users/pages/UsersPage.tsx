@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useExperiments } from "@/features/experiments/hooks/useExperiments";
 import { Button } from "@/shared/components/ui/button";
 import { OptionSelect } from "@/shared/components/ui/option-select";
-import { TABLE, TD, TH, ROW_HEAD } from "@/shared/components/ui/table";
+
 import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 import { AdminPageHeader } from "@/features/admin/AdminPageHeader";
@@ -12,6 +12,7 @@ import { RoleCell } from "../components/RoleCell";
 import { useUsers } from "../hooks/useUsers";
 import { ONBOARDABLE_ROLES, OnboardableRole, UserSummary } from "../types";
 import { CreateUserForm } from "./CreateUserForm";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 // A toggle cannot carry an empty value, so "every role" has this one.
 const ALL_ROLES = "all";
@@ -131,21 +132,21 @@ function UserTable({ users }: { users: UserSummary[] }) {
   const currentUserId = me?.teacher_id ?? null;
   return (
     <div className="overflow-x-auto">
-      <table className={TABLE}>
-        <thead>
-          <tr>
-            <th className={TH}>Name</th>
-            <th className={TH}>Email</th>
-            <th className={TH}>Sign-in</th>
-            <th className={TH}>Role</th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Name</TableHead>
+            <TableHead>Email</TableHead>
+            <TableHead>Sign-in</TableHead>
+            <TableHead>Role</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {users.map((user) => (
             <UserRow key={user.id} user={user} currentUserId={currentUserId} />
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }
@@ -155,21 +156,21 @@ function UserTable({ users }: { users: UserSummary[] }) {
 function UserRow({ user, currentUserId }: { user: UserSummary; currentUserId: string | null }) {
   const profileId = user.rater_id ?? user.student_id ?? null;
   return (
-    <tr>
-      <th scope="row" className={ROW_HEAD}>
+    <TableRow>
+      <TableHead scope="row" className="align-top font-medium whitespace-normal text-(--ink)">
         {user.full_name ?? "—"}
-      </th>
-      <td className={`${TD} text-(--ink-2)`}>{user.email ?? "—"}</td>
-      <td className={`${TD} text-(--ink-2)`}>{signInLabel(user.auth_id)}</td>
-      <td className={TD}>
+      </TableHead>
+      <TableCell className="text-(--ink-2)">{user.email ?? "—"}</TableCell>
+      <TableCell className="text-(--ink-2)">{signInLabel(user.auth_id)}</TableCell>
+      <TableCell>
         <RoleCell user={user} currentUserId={currentUserId} />
         {profileId ? (
           <div className="mt-1 text-xs text-(--muted)">
             {profileId}
           </div>
         ) : null}
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }
 

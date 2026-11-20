@@ -1,6 +1,6 @@
 import { Section } from "@/shared/components/ui/Section";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
-import { ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
+
 import { FigureCard } from "@/features/experiments/components/charts/FigureCard";
 
 import { objectiveSeries } from "./chartData";
@@ -8,6 +8,7 @@ import { FavourableChart, SpreadChart } from "./ProportionCharts";
 import { FavourableShares, Part2Choices } from "./ProportionTables";
 import { ObjectiveLinesChart, Part1Chart, Part2Chart } from "./StudyResultsCharts";
 import { useStudyInstrument, useStudyWideResults } from "./useStudyRatings";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 /** Each objective's means by condition, the numbers behind the objective chart. */
 function ObjectiveTable({ series }: { series: ReturnType<typeof objectiveSeries> }) {
@@ -18,33 +19,33 @@ function ObjectiveTable({ series }: { series: ReturnType<typeof objectiveSeries>
         Each objective&apos;s means · {series.length} objectives
       </CollapsibleTrigger>
       <CollapsibleContent className="mt-3 overflow-x-auto">
-        <table className={TABLE}>
-          <thead>
-            <tr>
-              <th className={`${TH} w-1/2`}>Objective</th>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-1/2">Objective</TableHead>
               {conditions.map((condition) => (
-                <th key={condition} className={TH}>
+                <TableHead key={condition} >
                   {condition}
-                </th>
+                </TableHead>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {series.map((each) => (
-              <tr key={each.key}>
-                <td className={ROW_HEAD}>
+              <TableRow key={each.key}>
+                <TableCell className="align-top font-medium whitespace-normal text-(--ink)">
                   {each.text}
                   <p className="font-mono text-xs font-normal text-(--muted)">{each.lesson}</p>
-                </td>
+                </TableCell>
                 {conditions.map((condition) => (
-                  <td key={condition} className={TD}>
+                  <TableCell key={condition} >
                     {each.means[condition]?.toFixed(2) ?? "—"}
-                  </td>
+                  </TableCell>
                 ))}
-              </tr>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </CollapsibleContent>
     </Collapsible>
   );

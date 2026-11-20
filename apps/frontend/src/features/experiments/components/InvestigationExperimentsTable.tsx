@@ -1,9 +1,10 @@
 import { Link } from "@/shared/router";
 
-import { LINK, ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
+import { LINK } from "@/shared/components/ui/link-style";
 import type { StudyRatingsTally } from "@/features/study-ratings/types";
 
 import { InvestigationExperimentRow } from "../lib/experiments";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 const placeOf = (experiment: InvestigationExperimentRow) =>
   [experiment.school_name, experiment.subject_name].filter(Boolean).join(" · ") || "—";
@@ -31,48 +32,48 @@ export function InvestigationExperimentsTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className={TABLE}>
-        <thead>
-          <tr>
-            <th className={TH}>Topic</th>
-            {showPlace ? <th className={TH}>School · subject</th> : null}
-            {showStatus ? <th className={TH}>Status</th> : null}
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Topic</TableHead>
+            {showPlace ? <TableHead>School · subject</TableHead> : null}
+            {showStatus ? <TableHead>Status</TableHead> : null}
             {showRatings ? (
               <>
-                <th className={TH}>Scores</th>
-                <th className={TH}>Comparisons</th>
-                <th className={TH}>Raters</th>
+                <TableHead>Scores</TableHead>
+                <TableHead>Comparisons</TableHead>
+                <TableHead>Raters</TableHead>
               </>
             ) : null}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.map((row) => {
             const counts = row.plan_version_id ? tally.get(row.plan_version_id) : undefined;
             return (
-              <tr key={row.experiment_id}>
-                <td className={ROW_HEAD}>
+              <TableRow key={row.experiment_id}>
+                <TableCell className="align-top font-medium whitespace-normal text-(--ink)">
                   <Link href={`/research/experiments/${row.experiment_id}`} className={LINK}>
                     {row.lesson_title ?? row.experiment_code}
                   </Link>
                   {row.is_sandbox ? (
                     <span className="ml-2 text-xs font-normal text-(--muted)">sandbox</span>
                   ) : null}
-                </td>
-                {showPlace ? <td className={`${TD} text-(--ink-2)`}>{placeOf(row)}</td> : null}
-                {showStatus ? <td className={`${TD} text-(--ink-2)`}>{row.status}</td> : null}
+                </TableCell>
+                {showPlace ? <TableCell className="text-(--ink-2)">{placeOf(row)}</TableCell> : null}
+                {showStatus ? <TableCell className="text-(--ink-2)">{row.status}</TableCell> : null}
                 {showRatings ? (
                   <>
-                    <td className={TD}>{counts?.scores ?? 0}</td>
-                    <td className={TD}>{counts?.judgements ?? 0}</td>
-                    <td className={TD}>{counts?.raters ?? 0}</td>
+                    <TableCell>{counts?.scores ?? 0}</TableCell>
+                    <TableCell>{counts?.judgements ?? 0}</TableCell>
+                    <TableCell>{counts?.raters ?? 0}</TableCell>
                   </>
                 ) : null}
-              </tr>
+              </TableRow>
             );
           })}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

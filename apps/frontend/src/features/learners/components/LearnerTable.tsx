@@ -2,6 +2,7 @@ import { Link } from "@/shared/router";
 
 import { BAND_LABEL } from "../lib/bands";
 import { ClassLearner } from "../types";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 function Chevron() {
   return (
@@ -67,44 +68,44 @@ export function LearnerTable({
   }
 
   return (
-    <table className="w-full border border-(--line) bg-(--surface) text-left text-sm">
-      <thead className="bg-(--sunken) text-[11px] uppercase tracking-[0.12em] text-(--faint)">
-        <tr>
-          <th className="px-4 py-2 font-semibold">Name</th>
-          <th className="px-4 py-2 font-semibold">Band</th>
-          <th className="px-4 py-2 font-semibold">Last test</th>
-          <th className="px-4 py-2 font-semibold">Notes</th>
-          <th className="w-10" />
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-(--line)">
+    <Table className="w-full border border-(--line) bg-(--surface) text-left text-sm">
+      <TableHeader className="bg-(--sunken) text-[11px] uppercase tracking-[0.12em] text-(--faint)">
+        <TableRow>
+          <TableHead className="px-4 py-2 font-semibold">Name</TableHead>
+          <TableHead className="px-4 py-2 font-semibold">Band</TableHead>
+          <TableHead className="px-4 py-2 font-semibold">Last test</TableHead>
+          <TableHead className="px-4 py-2 font-semibold">Notes</TableHead>
+          <TableHead className="w-10" />
+        </TableRow>
+      </TableHeader>
+      <TableBody className="divide-y divide-(--line)">
         {learners.map((learner) => (
-          <tr key={learner.student_id} className="relative hover:bg-(--sunken)">
-            <td className="px-4 py-3 font-semibold text-(--ink)">
+          <TableRow key={learner.student_id} className="relative hover:bg-(--sunken)">
+            <TableCell className="px-4 py-3 font-semibold text-(--ink)">
               <Link
                 href={`/app/learners/${learner.student_id}`}
                 className="after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-(--accent)"
               >
                 {learner.full_name}
               </Link>
-            </td>
-            <td className="px-4 py-3 text-(--ink-2)">
+            </TableCell>
+            <TableCell className="px-4 py-3 text-(--ink-2)">
               {learner.last_test
                 ? BAND_LABEL[learner.last_test.band]
                 : "Not answered"}
-            </td>
-            <td className="px-4 py-3 text-(--ink-2)">
+            </TableCell>
+            <TableCell className="px-4 py-3 text-(--ink-2)">
               {learner.last_test ? lastTestScore(learner.last_test) : "—"}
-            </td>
-            <td className="px-4 py-3 text-(--ink-2)">
+            </TableCell>
+            <TableCell className="px-4 py-3 text-(--ink-2)">
               <Notes learner={learner} />
-            </td>
-            <td className="pr-4">
+            </TableCell>
+            <TableCell className="pr-4">
               <Chevron />
-            </td>
-          </tr>
+            </TableCell>
+          </TableRow>
         ))}
-      </tbody>
-    </table>
+      </TableBody>
+    </Table>
   );
 }

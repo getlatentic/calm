@@ -2,9 +2,10 @@ import { Link } from "@/shared/router";
 
 import { Section } from "@/shared/components/ui/Section";
 import { Button } from "@/shared/components/ui/button";
-import { LINK, ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
+import { LINK } from "@/shared/components/ui/link-style";
 
 import { ExperimentConditionRun, ExperimentExecution } from "../lib/experiments";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 const succeeded = (run: ExperimentConditionRun | undefined) =>
   Boolean(run?.artefact_id && /succeed|complete|done/i.test(run.status));
@@ -30,27 +31,27 @@ export function StudyDraws({
   return (
     <Section title="Class revision notes" aside={`${conditions.length} conditions × ${draws.length} draws`}>
       <div className="overflow-x-auto">
-        <table className={TABLE}>
-          <thead>
-            <tr>
-              <th className={TH}>Condition</th>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Condition</TableHead>
               {draws.map((draw) => (
-                <th key={draw.execution_id} className={TH}>
+                <TableHead key={draw.execution_id} >
                   Draw {draw.attempt_number}
-                </th>
+                </TableHead>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {conditions.map((condition) => (
-              <tr key={condition}>
-                <th scope="row" className={ROW_HEAD}>
+              <TableRow key={condition}>
+                <TableHead scope="row" className="align-top font-medium whitespace-normal text-(--ink)">
                   {condition}
-                </th>
+                </TableHead>
                 {draws.map((draw) => {
                   const run = runOf(draw, condition);
                   return (
-                    <td key={draw.execution_id} className={TD}>
+                    <TableCell key={draw.execution_id} >
                       {run && succeeded(run) ? (
                         <span className="flex gap-4">
                           <Link
@@ -71,13 +72,13 @@ export function StudyDraws({
                       ) : (
                         <span className="text-(--muted)">{run?.status ?? "—"}</span>
                       )}
-                    </td>
+                    </TableCell>
                   );
                 })}
-              </tr>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </Section>
   );

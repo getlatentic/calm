@@ -1,6 +1,7 @@
 import { Link } from "@/shared/router";
 
 import { EvaluationHypothesis, EvaluationPacketQueueItem } from "../types";
+import { Table, TableBody, TableCell, TableRow } from "@/shared/components/ui/table";
 
 type RaterQueueTableProps = {
   hypothesis: EvaluationHypothesis;
@@ -28,30 +29,30 @@ function PacketGroup({
         {label} ({packets.length})
       </h3>
       <div className="overflow-x-auto">
-        <table className="w-full border-separate border-spacing-y-2 text-left text-sm">
-          <tbody>
+        <Table className="w-full border-separate border-spacing-y-2 text-left text-sm">
+          <TableBody>
             {packets.map((packet) => (
-              <tr key={packet.evaluation_packet_id} className="rounded-2xl bg-(--surface)">
-                <td className="px-3 py-3">
+              <TableRow key={packet.evaluation_packet_id} className="rounded-2xl bg-(--surface)">
+                <TableCell className="px-3 py-3">
                   <div className="font-semibold text-[color:var(--ink)]">
                     {packet.candidate_label
                       ? `${packet.candidate_label} · ${packet.packet_code}`
                       : packet.packet_code}
                   </div>
                   <div className="text-xs text-[color:var(--muted)]">{packet.status}</div>
-                </td>
-                <td className="px-3 py-3 text-right">
+                </TableCell>
+                <TableCell className="px-3 py-3 text-right">
                   <Link
                     className="text-sm font-semibold text-[color:var(--accent-deep)] hover:underline"
                     href={`/research/rater/${hypothesis.toLowerCase()}/${packet.evaluation_packet_id}`}
                   >
                     {actionLabel}
                   </Link>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </section>
   );

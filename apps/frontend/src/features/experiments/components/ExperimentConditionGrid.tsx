@@ -6,6 +6,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/co
 
 import { ExperimentConditionRun } from "../lib/experiments";
 import { conditionErrorSummary } from "../services/executionError";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 type ExperimentConditionGridProps = {
   runs: ExperimentConditionRun[];
@@ -89,16 +90,16 @@ export function ExperimentConditionGrid({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr className="text-left text-[11px] font-medium uppercase tracking-[0.08em] text-(--muted)">
-            <th className="border-b border-(--line) px-2 pb-3.5">Condition</th>
-            <th className="border-b border-(--line) px-2 pb-3.5">Status</th>
-            <th className="border-b border-(--line) px-2 pb-3.5">Pack</th>
-            <th className="border-b border-(--line) px-2 pb-3.5 text-right">Action</th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table className="w-full border-collapse text-sm">
+        <TableHeader>
+          <TableRow className="text-left text-[11px] font-medium uppercase tracking-[0.08em] text-(--muted)">
+            <TableHead className="border-b border-(--line) px-2 pb-3.5">Condition</TableHead>
+            <TableHead className="border-b border-(--line) px-2 pb-3.5">Status</TableHead>
+            <TableHead className="border-b border-(--line) px-2 pb-3.5">Pack</TableHead>
+            <TableHead className="border-b border-(--line) px-2 pb-3.5 text-right">Action</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {uniqueRuns.map((run) => {
             const code = run.condition_code;
             const isC4 = code.toUpperCase() === "C4";
@@ -108,9 +109,9 @@ export function ExperimentConditionGrid({
               ? `${experimentBaseHref}/${code.toLowerCase()}${draw ? `?draw=${draw}` : ""}`
               : null;
             return (
-              <tr key={run.condition_run_id} className="border-b border-(--line) align-top last:border-0">
-                <td className="px-2 py-4 font-semibold text-(--ink)">{code}</td>
-                <td className="px-2 py-4">
+              <TableRow key={run.condition_run_id} className="border-b border-(--line) align-top last:border-0">
+                <TableCell className="px-2 py-4 font-semibold text-(--ink)">{code}</TableCell>
+                <TableCell className="px-2 py-4">
                   <span
                     className={`inline-flex rounded-none px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] ${chipClass(run.status, atTheGate)}`}
                   >
@@ -133,14 +134,14 @@ export function ExperimentConditionGrid({
                       ) : null}
                     </div>
                   ) : null}
-                </td>
-                <td
+                </TableCell>
+                <TableCell
                   className="px-2 py-4 font-mono text-xs text-(--muted)"
                   title={run.artefact_id ?? undefined}
                 >
                   {shortId(run.artefact_id)}
-                </td>
-                <td className="px-2 py-4 text-right">
+                </TableCell>
+                <TableCell className="px-2 py-4 text-right">
                   <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
                     {isFailed && onRetry ? (
                       <Button
@@ -176,12 +177,12 @@ export function ExperimentConditionGrid({
                       </Button>
                     ) : null}
                   </div>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             );
           })}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

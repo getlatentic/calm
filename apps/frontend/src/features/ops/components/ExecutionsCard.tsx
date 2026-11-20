@@ -3,6 +3,7 @@ import { Card } from "@/shared/components/ui/card";
 import { Link } from "@/shared/router";
 
 import type { ExecutionRow } from "../api";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 const STATUS_FILTERS = ["all", "queued", "running", "succeeded", "failed", "created"] as const;
 const RECOVERABLE = new Set(["queued", "failed", "created"]);
@@ -73,20 +74,20 @@ export function ExecutionsCard({
       )}
       {rows.length > 0 && (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase text-(--muted)">
-              <tr>
-                <th className="py-1 pr-4">Experiment</th>
-                <th className="py-1 pr-4">H</th>
-                <th className="py-1 pr-4">Status</th>
-                <th className="py-1 pr-4">Error</th>
-                <th className="py-1 pr-4" />
-              </tr>
-            </thead>
-            <tbody>
+          <Table className="w-full text-left text-sm">
+            <TableHeader className="text-xs uppercase text-(--muted)">
+              <TableRow>
+                <TableHead className="py-1 pr-4">Experiment</TableHead>
+                <TableHead className="py-1 pr-4">H</TableHead>
+                <TableHead className="py-1 pr-4">Status</TableHead>
+                <TableHead className="py-1 pr-4">Error</TableHead>
+                <TableHead className="py-1 pr-4" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.map((e) => (
-                <tr key={e.execution_id} className="border-t border-(--line) align-top">
-                  <td className="py-2 pr-4">
+                <TableRow key={e.execution_id} className="border-t border-(--line) align-top">
+                  <TableCell className="py-2 pr-4">
                     <Link
                       href={`/research/experiments/${e.experiment_id}/results`}
                       className="font-medium text-(--accent) hover:underline"
@@ -94,19 +95,19 @@ export function ExecutionsCard({
                       {e.experiment_code}
                     </Link>
                     <div className="font-mono text-xs text-(--muted)">{e.execution_id}</div>
-                  </td>
-                  <td className="py-2 pr-4">{e.hypothesis}</td>
-                  <td className="py-2 pr-4">
+                  </TableCell>
+                  <TableCell className="py-2 pr-4">{e.hypothesis}</TableCell>
+                  <TableCell className="py-2 pr-4">
                     <StatusBadge status={e.status} />
-                  </td>
-                  <td className="py-2 pr-4 max-w-xs text-xs text-(--muted)">
+                  </TableCell>
+                  <TableCell className="py-2 pr-4 max-w-xs text-xs text-(--muted)">
                     {e.error_category ? (
                       <span title={e.error_message ?? ""}>{e.error_category}</span>
                     ) : (
                       "—"
                     )}
-                  </td>
-                  <td className="py-2 pr-4 text-right">
+                  </TableCell>
+                  <TableCell className="py-2 pr-4 text-right">
                     <div className="flex justify-end gap-2">
                       {RECOVERABLE.has(e.status) && (
                         <Button
@@ -132,11 +133,11 @@ export function ExecutionsCard({
                         </Button>
                       )}
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
     </Card>

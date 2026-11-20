@@ -1,6 +1,7 @@
 import { Link } from "@/shared/router";
 
 import { InvestigationResultsRollup as Rollup } from "../lib/experiments";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 const fmt = (value: number | null) => (value === null ? "—" : value.toFixed(2));
 
@@ -42,35 +43,35 @@ export function InvestigationResultsRollup({
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full border-separate border-spacing-y-2 text-left text-sm">
-          <thead className="text-(--muted)">
-            <tr>
-              <th className="px-3">Experiment</th>
-              <th className="px-3">Packets rated</th>
-              <th className="px-3">Ratings</th>
-              <th className="px-3">Mean</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table className="w-full border-separate border-spacing-y-2 text-left text-sm">
+          <TableHeader className="text-(--muted)">
+            <TableRow>
+              <TableHead className="px-3">Experiment</TableHead>
+              <TableHead className="px-3">Packets rated</TableHead>
+              <TableHead className="px-3">Ratings</TableHead>
+              <TableHead className="px-3">Mean</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rollup.per_experiment.map((row) => (
-              <tr key={row.experiment_id} className="rounded-2xl bg-(--surface)">
-                <td className="px-3 py-2">
+              <TableRow key={row.experiment_id} className="rounded-2xl bg-(--surface)">
+                <TableCell className="px-3 py-2">
                   <Link
                     className="text-(--accent-deep) hover:underline"
                     href={`/research/experiments/${row.experiment_id}/results`}
                   >
                     {row.experiment_id.slice(0, 16)}…
                   </Link>
-                </td>
-                <td className="px-3 py-2 text-(--muted)">
+                </TableCell>
+                <TableCell className="px-3 py-2 text-(--muted)">
                   {row.rated_packet_count}/{row.packet_count}
-                </td>
-                <td className="px-3 py-2 text-(--muted)">{row.total_ratings}</td>
-                <td className="px-3 py-2 font-semibold text-(--ink)">{fmt(row.mean_overall)}</td>
-              </tr>
+                </TableCell>
+                <TableCell className="px-3 py-2 text-(--muted)">{row.total_ratings}</TableCell>
+                <TableCell className="px-3 py-2 font-semibold text-(--ink)">{fmt(row.mean_overall)}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

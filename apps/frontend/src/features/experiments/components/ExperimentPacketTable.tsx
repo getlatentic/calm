@@ -1,6 +1,7 @@
 import { Link } from "@/shared/router";
 
 import { EvaluationPacket } from "../lib/experiments";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 type ExperimentPacketTableProps = {
   packets: EvaluationPacket[];
@@ -49,17 +50,17 @@ export function ExperimentPacketTable({ packets, experimentBaseHref }: Experimen
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr className="text-left text-[11px] font-medium uppercase tracking-[0.08em] text-(--muted)">
-            <th className="border-b border-(--line) px-2 pb-3.5">Packet</th>
-            <th className="border-b border-(--line) px-2 pb-3.5">Status</th>
-            <th className="border-b border-(--line) px-2 pb-3.5">Condition</th>
-            <th className="border-b border-(--line) px-2 pb-3.5">Focal case</th>
-            <th className="border-b border-(--line) px-2 pb-3.5 text-right">Action</th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table className="w-full border-collapse text-sm">
+        <TableHeader>
+          <TableRow className="text-left text-[11px] font-medium uppercase tracking-[0.08em] text-(--muted)">
+            <TableHead className="border-b border-(--line) px-2 pb-3.5">Packet</TableHead>
+            <TableHead className="border-b border-(--line) px-2 pb-3.5">Status</TableHead>
+            <TableHead className="border-b border-(--line) px-2 pb-3.5">Condition</TableHead>
+            <TableHead className="border-b border-(--line) px-2 pb-3.5">Focal case</TableHead>
+            <TableHead className="border-b border-(--line) px-2 pb-3.5 text-right">Action</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {packets.map((packet) => {
             const refs = readExportRefs(packet.export_refs);
             const code = refs.conditionCode;
@@ -68,21 +69,21 @@ export function ExperimentPacketTable({ packets, experimentBaseHref }: Experimen
                 ? `${experimentBaseHref}/${code.toLowerCase()}`
                 : null;
             return (
-              <tr key={packet.packet_id} className="border-b border-(--line) last:border-0">
-                <td className="px-2 py-4">
+              <TableRow key={packet.packet_id} className="border-b border-(--line) last:border-0">
+                <TableCell className="px-2 py-4">
                   <div className="font-medium text-(--ink)" title={packet.packet_id}>
                     {packet.packet_code}
                   </div>
                   <div className="font-mono text-xs text-(--muted)">
                     {shortId(packet.packet_id)}
                   </div>
-                </td>
-                <td className="px-2 py-4">
+                </TableCell>
+                <TableCell className="px-2 py-4">
                   <span className="inline-flex rounded-none bg-(--success-tint) px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-(--success-ink)">
                     {packet.status}
                   </span>
-                </td>
-                <td className="px-2 py-4">
+                </TableCell>
+                <TableCell className="px-2 py-4">
                   {code ? (
                     <span className="inline-flex rounded-none bg-(--accent-soft) px-2.5 py-0.5 text-[11px] font-semibold text-(--accent-deep)">
                       {code}
@@ -90,8 +91,8 @@ export function ExperimentPacketTable({ packets, experimentBaseHref }: Experimen
                   ) : (
                     <span className="text-(--muted)">—</span>
                   )}
-                </td>
-                <td className="px-2 py-4">
+                </TableCell>
+                <TableCell className="px-2 py-4">
                   {refs.focalCaseType ? (
                     <span className="inline-flex rounded-none border border-(--line) px-2.5 py-0.5 text-[11px] font-medium text-(--ink-2)">
                       {refs.focalCaseType}
@@ -99,8 +100,8 @@ export function ExperimentPacketTable({ packets, experimentBaseHref }: Experimen
                   ) : (
                     <span className="text-(--muted)">—</span>
                   )}
-                </td>
-                <td className="px-2 py-4 text-right">
+                </TableCell>
+                <TableCell className="px-2 py-4 text-right">
                   {previewHref ? (
                     <Link
                       href={previewHref}
@@ -111,12 +112,12 @@ export function ExperimentPacketTable({ packets, experimentBaseHref }: Experimen
                   ) : (
                     <span className="text-xs text-(--muted)">—</span>
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             );
           })}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

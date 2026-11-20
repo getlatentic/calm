@@ -1,8 +1,9 @@
 import { Link } from "@/shared/router";
 
-import { LINK, ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
+import { LINK } from "@/shared/components/ui/link-style";
 
 import { ExperimentSummary, experimentTitle } from "../lib/experiments";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 type ExperimentTableProps = {
   experiments: ExperimentSummary[];
@@ -34,18 +35,18 @@ function stateOf(experiment: ExperimentSummary): string {
 export function ExperimentTable({ experiments, openHref }: ExperimentTableProps) {
   return (
     <div className="overflow-x-auto">
-      <table className={TABLE}>
-        <thead>
-          <tr>
-            <th className={TH}>Topic</th>
-            <th className={TH}>Where</th>
-            <th className={TH}>State</th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Topic</TableHead>
+            <TableHead>Where</TableHead>
+            <TableHead>State</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {experiments.map((experiment) => (
-            <tr key={experiment.experiment_id}>
-              <td className={`${ROW_HEAD} max-w-md`}>
+            <TableRow key={experiment.experiment_id}>
+              <TableCell className="align-top font-medium whitespace-normal text-(--ink) max-w-md">
                 <Link
                   className={LINK}
                   href={
@@ -62,18 +63,18 @@ export function ExperimentTable({ experiments, openHref }: ExperimentTableProps)
                     ? ` · ${MODE_LABEL[experiment.evaluation_mode]}`
                     : ""}
                 </p>
-              </td>
-              <td className={`${TD} text-(--ink-2)`}>
+              </TableCell>
+              <TableCell className="text-(--ink-2)">
                 {experiment.school_name ?? "—"}
                 <p className="text-xs text-(--muted)">
                   {join([experiment.grade_level, experiment.subject_name, experiment.term])}
                 </p>
-              </td>
-              <td className={`${TD} text-(--ink-2)`}>{stateOf(experiment)}</td>
-            </tr>
+              </TableCell>
+              <TableCell className="text-(--ink-2)">{stateOf(experiment)}</TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

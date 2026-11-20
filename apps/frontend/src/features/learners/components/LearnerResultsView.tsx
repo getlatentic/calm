@@ -11,6 +11,7 @@ import {
   trendSentence,
 } from "../lib/learnerResults";
 import { LearnerLesson, LearnerResults } from "../types";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 const OVERLINE =
   "text-[11px] font-semibold uppercase tracking-[0.12em] text-(--faint)";
@@ -48,37 +49,37 @@ function LessonsTable({ lessons }: { lessons: LearnerLesson[] }) {
   return (
     <section className="flex flex-col gap-2">
       <h2 className={OVERLINE}>Lessons</h2>
-      <table className="w-full border border-(--line) bg-(--surface) text-left text-sm">
-        <thead className="bg-(--sunken) text-[11px] uppercase tracking-[0.12em] text-(--faint)">
-          <tr>
-            <th className="px-4 py-2 font-semibold">Lesson</th>
-            <th className="px-4 py-2 font-semibold">Test</th>
-            <th className="px-4 py-2 font-semibold">Band</th>
-            <th className="px-4 py-2 font-semibold">Revision note</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-(--line)">
+      <Table className="w-full border border-(--line) bg-(--surface) text-left text-sm">
+        <TableHeader className="bg-(--sunken) text-[11px] uppercase tracking-[0.12em] text-(--faint)">
+          <TableRow>
+            <TableHead className="px-4 py-2 font-semibold">Lesson</TableHead>
+            <TableHead className="px-4 py-2 font-semibold">Test</TableHead>
+            <TableHead className="px-4 py-2 font-semibold">Band</TableHead>
+            <TableHead className="px-4 py-2 font-semibold">Revision note</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody className="divide-y divide-(--line)">
           {lessons.map((lesson) => (
-            <tr key={lesson.lesson_period_id}>
-              <td className="px-4 py-3 text-(--ink)">
+            <TableRow key={lesson.lesson_period_id}>
+              <TableCell className="px-4 py-3 text-(--ink)">
                 <LessonLink
                   title={lesson.lesson_title}
                   periodId={lesson.lesson_period_id}
                 />
-              </td>
-              <td className="whitespace-nowrap px-4 py-3 text-(--ink-2)">
+              </TableCell>
+              <TableCell className="whitespace-nowrap px-4 py-3 text-(--ink-2)">
                 {lesson.band ? scoreText(lesson.correct, lesson.out_of) : ""}
-              </td>
-              <td className="px-4 py-3 text-(--ink-2)">
+              </TableCell>
+              <TableCell className="px-4 py-3 text-(--ink-2)">
                 {lesson.band ? BAND_LABEL[lesson.band] : ""}
-              </td>
-              <td className="whitespace-nowrap px-4 py-3 text-(--ink-2)">
+              </TableCell>
+              <TableCell className="whitespace-nowrap px-4 py-3 text-(--ink-2)">
                 <RevisionNote lesson={lesson} />
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </section>
   );
 }
@@ -130,37 +131,37 @@ export function LearnerResultsView({ results }: { results: LearnerResults }) {
 
       <section className="flex flex-col gap-2">
         <h2 className={OVERLINE}>By objective</h2>
-        <table className="w-full border border-(--line) bg-(--surface) text-left text-sm">
-          <thead className="bg-(--sunken) text-[11px] uppercase tracking-[0.12em] text-(--faint)">
-            <tr>
-              <th className="px-4 py-2 font-semibold">Objective</th>
-              <th className="px-4 py-2 font-semibold">Standing</th>
-              <th className="px-4 py-2 font-semibold">Correct</th>
-              <th className="px-4 py-2 font-semibold">Lesson</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-(--line)">
+        <Table className="w-full border border-(--line) bg-(--surface) text-left text-sm">
+          <TableHeader className="bg-(--sunken) text-[11px] uppercase tracking-[0.12em] text-(--faint)">
+            <TableRow>
+              <TableHead className="px-4 py-2 font-semibold">Objective</TableHead>
+              <TableHead className="px-4 py-2 font-semibold">Standing</TableHead>
+              <TableHead className="px-4 py-2 font-semibold">Correct</TableHead>
+              <TableHead className="px-4 py-2 font-semibold">Lesson</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-(--line)">
             {results.objectives.map((objective, index) => (
-              <tr key={`${objective.lesson_period_id}-${index}`}>
-                <td className="px-4 py-3 font-semibold text-(--ink)">
+              <TableRow key={`${objective.lesson_period_id}-${index}`}>
+                <TableCell className="px-4 py-3 font-semibold text-(--ink)">
                   {objective.objective_text}
-                </td>
-                <td className="px-4 py-3 text-(--ink-2)">
+                </TableCell>
+                <TableCell className="px-4 py-3 text-(--ink-2)">
                   {STANDING_LABEL[objective.band]}
-                </td>
-                <td className="px-4 py-3 text-(--ink-2)">
+                </TableCell>
+                <TableCell className="px-4 py-3 text-(--ink-2)">
                   {scoreText(objective.correct, objective.out_of)}
-                </td>
-                <td className="px-4 py-3 text-(--ink-2)">
+                </TableCell>
+                <TableCell className="px-4 py-3 text-(--ink-2)">
                   <LessonLink
                     title={objective.lesson_title}
                     periodId={objective.lesson_period_id}
                   />
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </section>
 
       {results.lessons.length > 0 ? (
