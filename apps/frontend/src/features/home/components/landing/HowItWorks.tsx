@@ -21,12 +21,14 @@ export function HowItWorks() {
           <li
             key={step.title}
             data-testid="how-it-works-step"
+            data-reveal
             className="relative flex flex-col rounded-2xl border border-(--line) bg-(--surface) p-6 shadow-(--shadow)"
           >
             {index > 0 ? (
               <span
                 aria-hidden="true"
-                className="absolute top-10 -left-4 hidden h-px w-4 bg-(--accent-line) lg:block"
+                data-connector
+                className="absolute top-10 -left-4 hidden h-px w-4 origin-left bg-(--accent-line) lg:block"
               />
             ) : null}
             <span
