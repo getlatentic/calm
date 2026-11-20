@@ -4,11 +4,11 @@ import { Button } from "@/shared/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 
@@ -16,7 +16,7 @@ import { useChangeUserRole } from "../hooks/useUsers";
 import { canChangeRole } from "../services/canChangeRole";
 import { STAFF_ROLE_LABELS, STAFF_ROLES, type StaffRole, type UserSummary } from "../types";
 
-/** A user's row actions, as shadcn's data tables have them: ⋯ opens a menu to change a staff member's role. */
+/** A user's row actions, as shadcn's data tables have them: ⋯ opens the staff roles, the current one checked. */
 export function UserActions({ user, currentUserId }: { user: UserSummary; currentUserId: string | null }) {
   const change = useChangeUserRole();
   if (!canChangeRole(user, currentUserId)) return null;
@@ -33,21 +33,20 @@ export function UserActions({ user, currentUserId }: { user: UserSummary; curren
           <MoreHorizontalIcon />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-40">
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>Change role</DropdownMenuSubTrigger>
-            <DropdownMenuSubContent>
-              <DropdownMenuRadioGroup
-                value={user.role}
-                onValueChange={(role) => change.mutate({ userId: user.id, role: role as StaffRole })}
-              >
-                {STAFF_ROLES.map((role) => (
-                  <DropdownMenuRadioItem key={role} value={role}>
-                    {STAFF_ROLE_LABELS[role]}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Role</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuRadioGroup
+              value={user.role}
+              onValueChange={(role) => change.mutate({ userId: user.id, role: role as StaffRole })}
+            >
+              {STAFF_ROLES.map((role) => (
+                <DropdownMenuRadioItem key={role} value={role}>
+                  {STAFF_ROLE_LABELS[role]}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
