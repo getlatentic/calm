@@ -1,12 +1,20 @@
+import type { UserSummary } from "../types";
+
 /** A learner's account carries a placeholder address on the reserved ``.invalid`` domain, not a real one. */
 export function realEmail(email: string | null | undefined): string | null {
   return email && !email.endsWith(".invalid") ? email : null;
 }
 
-/** How the user signs in: Google, the student ID on a learner's card, or an older access code. */
-export function signInLabel(authId: string): string {
-  const [provider, value] = authId.split("|", 2);
-  if (provider === "google") return "Google";
-  if (provider === "learner" && value) return `Student ID ${value}`;
-  return provider === "code" && value ? `Access code: ${value}` : authId;
+const METHOD_LABEL: Record<UserSummary["sign_in_method"], string> = {
+  google: "Google",
+  student_id: "Student ID",
+  access_code: "Access code",
+  none: "None (study record)",
+  other: "Other",
+};
+
+/** How the user signs in, as the server tells it: never a credential, a learner's student ID at most. */
+export function signInLabel(user: Pick<UserSummary, "sign_in_method" | "sign_in_id">): string {
+  const label = METHOD_LABEL[user.sign_in_method];
+  return user.sign_in_method === "student_id" && user.sign_in_id ? `${label} ${user.sign_in_id}` : label;
 }

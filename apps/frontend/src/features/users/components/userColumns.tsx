@@ -25,9 +25,9 @@ export function userColumns(
     },
     {
       id: "sign-in",
-      header: "Sign-in",
+      header: "Signs in with",
       meta: { cellClassName: "whitespace-nowrap text-muted-foreground" },
-      cell: ({ row }) => signInLabel(row.original.auth_id),
+      cell: ({ row }) => signInLabel(row.original),
     },
     { id: "role", header: "Role", meta: { cellClassName: "text-muted-foreground" }, cell: ({ row }) => roleLabel(row.original.role) },
     {

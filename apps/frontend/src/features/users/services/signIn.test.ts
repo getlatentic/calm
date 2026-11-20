@@ -2,10 +2,12 @@ import { expect, it } from "vitest";
 
 import { realEmail, signInLabel } from "./signIn";
 
-it("says how each kind of account signs in", () => {
-  expect(signInLabel("google|1098765")).toBe("Google");
-  expect(signInLabel("learner|OBI-0838")).toBe("Student ID OBI-0838");
-  expect(signInLabel("code|admin")).toBe("Access code: admin");
+it("says how each kind of account signs in; the server never sends an access code", () => {
+  expect(signInLabel({ sign_in_method: "google" })).toBe("Google");
+  expect(signInLabel({ sign_in_method: "student_id", sign_in_id: "OBI-0838" })).toBe("Student ID OBI-0838");
+  expect(signInLabel({ sign_in_method: "access_code" })).toBe("Access code");
+  expect(signInLabel({ sign_in_method: "none" })).toBe("None (study record)");
+  expect(signInLabel({ sign_in_method: "other" })).toBe("Other");
 });
 
 it("hides the placeholder address of a learner's account", () => {

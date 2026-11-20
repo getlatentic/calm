@@ -14,7 +14,7 @@ afterEach(cleanup);
 
 const user = (role: string, id = "u-1"): UserSummary => ({
   id,
-  auth_id: "google|abc",
+  sign_in_method: "google",
   email: "ada@example.org",
   full_name: "Ada Obi",
   role,

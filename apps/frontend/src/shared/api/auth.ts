@@ -4,6 +4,9 @@ import { apiFetch } from "@/shared/api/client";
 export type AuthMe = {
   role: string;
   auth_id: string;
+  /** How they sign in, without the credential; ``sign_in_id`` is a learner's student ID. */
+  sign_in_method: "google" | "student_id" | "access_code" | "none" | "other";
+  sign_in_id?: string | null;
   email: string | null;
   full_name?: string | null;
   teacher_id?: string | null;

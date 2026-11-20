@@ -51,6 +51,8 @@ async def test_users_come_a_page_at_a_time_by_name_and_narrow_by_role(
     teachers = await _users_page(db, monkeypatch, "role=teacher&page=2&page_size=2")
 
     assert [user["full_name"] for user in first["items"]] == ["Ada", "Bola"]
+    assert "auth_id" not in first["items"][0], "an access code never reaches the browser"
+    assert first["items"][0]["sign_in_method"] == "access_code"
     assert first["total"] == 4
     assert [user["full_name"] for user in teachers["items"]] == ["Dayo"]
     assert teachers["total"] == 3

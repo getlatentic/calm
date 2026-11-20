@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -20,6 +21,7 @@ from app.domains.users.application.onboarding import (
     UserOnboardingStore,
     onboard_user,
 )
+from app.domains.users.application.sign_in_method import SignInMethod, sign_in_method
 from app.domains.users.infrastructure.repository import UserRepository
 from app.shared.auth import Actor, get_actor
 from app.shared.authz import requires
@@ -45,6 +47,9 @@ class AuthMeResponse(BaseModel):
 
     role: str
     auth_id: str
+    #: How the caller signs in, as the user list tells it; ``sign_in_id`` is a learner's student ID.
+    sign_in_method: SignInMethod
+    sign_in_id: str | None = None
     email: str | None = None
     full_name: str | None = None
     # The user's UUID — kept named ``teacher_id`` for frontend compat. It is
@@ -73,9 +78,12 @@ async def get_me(
         elif actor.role == ROLE_STUDENT:
             learner = await LearnerRepository().get_learner_by_user_id(db, actor.teacher_id)
             student_id = learner.student_id if learner is not None else None
+    method, sign_in_id = sign_in_method(actor.auth_id)
     return AuthMeResponse(
         role=actor.role,
         auth_id=actor.auth_id,
+        sign_in_method=method,
+        sign_in_id=sign_in_id,
         email=actor.email,
         full_name=actor.full_name,
         teacher_id=str(actor.teacher_id) if actor.teacher_id is not None else None,
@@ -99,7 +107,9 @@ class UserSummaryResponse(BaseModel):
     """One row in the user list — base fields + the role-linked public id when present."""
 
     id: str
-    auth_id: str
+    # How they sign in, never the credential: ``sign_in_id`` is a learner's student ID only.
+    sign_in_method: SignInMethod
+    sign_in_id: str | None = None
     email: str | None
     full_name: str | None
     role: str
@@ -127,6 +137,32 @@ class UserCreateRequest(StrictRequest):
     student_id: str | None = Field(default=None, max_length=64)
 
 
+def user_summary(
+    user_id: object,
+    auth_id: str,
+    email: str | None,
+    full_name: str | None,
+    role: str,
+    created_at: datetime | None,
+    *,
+    rater_id: str | None = None,
+    student_id: str | None = None,
+) -> UserSummaryResponse:
+    """A user as the user list shows them: how they sign in, never their credential."""
+    method, sign_in_id = sign_in_method(auth_id)
+    return UserSummaryResponse(
+        id=str(user_id),
+        sign_in_method=method,
+        sign_in_id=sign_in_id,
+        email=email,
+        full_name=full_name,
+        role=role,
+        created_at=created_at,
+        rater_id=rater_id,
+        student_id=student_id,
+    )
+
+
 @router.get("/users", response_model=Page[UserSummaryResponse])
 async def list_users(
     role: str | None = None,
@@ -148,14 +184,7 @@ async def list_users(
         db, role=role, user_ids=user_ids, request=request
     )
     items = [
-        UserSummaryResponse(
-            id=str(user.id),
-            auth_id=user.auth_id,
-            email=user.email,
-            full_name=user.full_name,
-            role=user.role,
-            created_at=user.created_at,
-        )
+        user_summary(user.id, user.auth_id, user.email, user.full_name, user.role, user.created_at)
         for user in users
     ]
     return Page.of(items, total, request)
@@ -193,13 +222,13 @@ async def create_user(
     except UserOnboardingError as error:
         raise HTTPException(status_code=error.status_code, detail=error.detail) from error
 
-    return UserSummaryResponse(
-        id=str(user.id),
-        auth_id=user.auth_id,
-        email=user.email,
-        full_name=user.full_name,
-        role=user.role,
-        created_at=user.created_at,
+    return user_summary(
+        user.id,
+        user.auth_id,
+        user.email,
+        user.full_name,
+        user.role,
+        user.created_at,
         rater_id=user.rater_id,
         student_id=user.student_id,
     )

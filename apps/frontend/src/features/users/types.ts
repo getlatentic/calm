@@ -14,7 +14,9 @@ export const ONBOARDABLE_ROLES: readonly OnboardableRole[] = [
  *  for the role that owns them (rater_id for raters, student_id for students). */
 export type UserSummary = {
   id: string;
-  auth_id: string;
+  /** How they sign in, never the credential; ``sign_in_id`` is a learner's student ID only. */
+  sign_in_method: "google" | "student_id" | "access_code" | "none" | "other";
+  sign_in_id?: string | null;
   email: string | null;
   full_name: string | null;
   role: string;
