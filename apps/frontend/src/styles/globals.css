@@ -61,6 +61,7 @@
   --font-body: "IBM Plex Sans", system-ui, sans-serif;
   --font-serif: "IBM Plex Serif", Georgia, serif;
   --font-mono: "IBM Plex Mono", monospace;
+  --radius: 0.625rem;
   --font-wordmark: "Poppins", "IBM Plex Sans", sans-serif;
 }
 
@@ -117,16 +118,14 @@
   --font-body: var(--font-body);
   --font-serif: var(--font-serif);
   --font-mono: var(--font-mono);
-  /* graspy's radius scale: every control 12 (buttons and fields alike), cards 16, panels 20 */
-  --radius-control: 12px;
-  --radius-xs: 6px;
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
-  --radius-2xl: 20px;
-  --radius-3xl: 24px;
-  --radius-4xl: 24px;
+  /* shadcn's radius scale as it ships: every size follows from --radius. */
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 * {

@@ -51,11 +51,8 @@ export const THEME_COLORS = [
   "sidebar-ring",
 ];
 
-/** Radii the theme adds to Tailwind's own. */
-export const THEME_RADII = ["control"];
-
 const twMerge = extendTailwindMerge({
-  extend: { theme: { color: THEME_COLORS, radius: THEME_RADII } },
+  extend: { theme: { color: THEME_COLORS } },
 });
 
 /** Join class names, the later Tailwind class winning over an earlier one it conflicts with. */
