@@ -2,7 +2,7 @@ import { Link } from "@/shared/router";
 import { useRouter } from "@/shared/router";
 import { useMemo } from "react";
 
-import { AdminPageHeader } from "@/features/admin/AdminPageHeader";
+import { PageHeader } from "@/shared/components/layouts/PageHeader";
 import { Card } from "@/shared/components/ui/card";
 
 import { SchoolDetailsForm } from "../components/SchoolDetailsForm";
@@ -17,7 +17,7 @@ export function NewResearchSchoolPage() {
 
   return (
     <main className="flex w-full max-w-xl flex-col gap-6">
-      <AdminPageHeader title="New school" lede="Name the school and give it a short code. Add classes and learners after." />
+      <PageHeader title="New school" lede="Name the school and give it a short code. Add classes and learners after." />
 
       <Card size="lg" className="space-y-4">
         <SchoolDetailsForm

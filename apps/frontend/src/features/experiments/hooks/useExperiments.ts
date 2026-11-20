@@ -2,6 +2,7 @@ import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/re
 
 import { useGenerateContent } from "@/features/content/hooks/useContent";
 import { runJob } from "@/shared/api/jobs";
+import { usePagedQuery } from "@/shared/api/usePagedQuery";
 import { followedJobKey, useFollowJob } from "@/shared/hooks/useFollowJob";
 
 import {
@@ -34,20 +35,30 @@ import {
 export const experimentKey = (experimentId: string) => ["experiment", experimentId] as const;
 const executionKey = (executionId: string) => ["experimentExecution", executionId] as const;
 
-/** Lists experiment containers using the current filter state. */
+const filterKey = (filters: ExperimentFilters) => [
+  filters.schoolId,
+  filters.teacherId,
+  filters.teacherWorkspaceId,
+  filters.experimentCode,
+  filters.query,
+  filters.hypothesis,
+  filters.status,
+];
+
+/** The newest 100 experiments matching the filters, the most the API sends at once: for pickers and a teacher's own lessons. */
 export const useExperiments = (filters: ExperimentFilters) =>
   useQuery({
-    queryKey: [
-      "experiments",
-      filters.schoolId,
-      filters.teacherWorkspaceId,
-      filters.experimentCode,
-      filters.query,
-      filters.hypothesis,
-      filters.status,
-    ],
-    queryFn: () => listExperiments(filters),
+    queryKey: ["experiments", "first", ...filterKey(filters)],
+    queryFn: async () => (await listExperiments(filters, 1, 100)).items,
     placeholderData: (previousData) => previousData,
+  });
+
+/** The experiments matching the filters, a page at a time, for the experiments list. */
+export const useExperimentPage = (filters: ExperimentFilters) =>
+  usePagedQuery({
+    queryKey: ["experiments", "page"],
+    filters: filterKey(filters),
+    fetchPage: (page) => listExperiments(filters, page),
   });
 
 /** Fetches a single experiment detail payload. */

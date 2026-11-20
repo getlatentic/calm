@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { AdminPageHeader } from "@/features/admin/AdminPageHeader";
+import { PageHeader } from "@/shared/components/layouts/PageHeader";
 import { useExperiments } from "@/features/experiments/hooks/useExperiments";
 import { PAGE_SIZE } from "@/shared/api/page";
 import { DataTable } from "@/shared/components/data-table/DataTable";
@@ -39,7 +39,7 @@ export function UsersPage() {
     <ListPage
       header={
         <div className="flex shrink-0 flex-col gap-4">
-          <AdminPageHeader
+          <PageHeader
             title="Users"
             lede="Every account. Change a staff member's role here; raters and students keep theirs."
             action={<Button onClick={() => setCreating((value) => !value)}>{creating ? "Cancel" : "Add user"}</Button>}

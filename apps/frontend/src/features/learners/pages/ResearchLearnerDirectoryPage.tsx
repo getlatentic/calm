@@ -1,4 +1,4 @@
-import { AdminPageHeader } from "@/features/admin/AdminPageHeader";
+import { PageHeader } from "@/shared/components/layouts/PageHeader";
 import { PAGE_SIZE } from "@/shared/api/page";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import { DataTablePager } from "@/shared/components/data-table/DataTablePager";
@@ -32,7 +32,7 @@ export function ResearchLearnerDirectoryPage() {
   return (
     <ListPage
       header={
-        <AdminPageHeader
+        <PageHeader
           title="All learners"
           lede={`${total} ${total === 1 ? "learner" : "learners"} across every school${
             experimentContextQuery.data ? `, in ${experimentContextQuery.data.experiment_code}` : ""

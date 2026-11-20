@@ -616,3 +616,13 @@ export type ExperimentStatistics = {
   inter_rater: { krippendorff_alpha: number | null; n_raters: number; n_items: number };
   notes: string[];
 };
+
+/** How many filters narrow the list, beyond the search box and a hypothesis the lane locks. */
+export const activeExperimentFilterCount = (filters: ExperimentFilters, lockedHypothesis?: Hypothesis) =>
+  [
+    filters.schoolId,
+    filters.teacherWorkspaceId,
+    filters.experimentCode,
+    filters.status,
+    lockedHypothesis ? "" : filters.hypothesis,
+  ].filter(Boolean).length;

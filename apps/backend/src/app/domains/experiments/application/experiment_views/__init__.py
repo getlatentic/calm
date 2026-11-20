@@ -22,9 +22,6 @@ from app.domains.experiments.application.experiment_views.experiment import (
     experiment_view,
     list_experiment_views,
 )
-from app.domains.experiments.application.experiment_views.experiment_response import (
-    matches_experiment_query,
-)
 from app.domains.experiments.application.experiment_views.options import (
     list_workspace_lesson_approved_versions,
     list_workspace_lesson_options,
@@ -52,7 +49,6 @@ __all__ = [
     "list_workspace_lesson_approved_versions",
     "list_workspace_lesson_options",
     "list_workspace_options",
-    "matches_experiment_query",
     "render_evaluation_packet_response",
     "resolve_synthetic_students_context",
 ]

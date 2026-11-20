@@ -1,5 +1,6 @@
 import type { JobAccepted } from "@/shared/api/jobs";
 import { API_BASE_URL, apiFetch, apiFetchBlob } from "@/shared/api/client";
+import { PAGE_SIZE, type Page } from "@/shared/api/page";
 import { approveContent, findContent } from "@/features/content/api/content";
 import type { ContentItem } from "@/features/content/types";
 
@@ -126,10 +127,12 @@ const normalizeExecution = (
   ),
 });
 
-/** Lists experiments using the active filter state. */
-export const listExperiments = async (filters: ExperimentFilters) => {
-  const query = buildExperimentQuery(filters);
-  return apiFetch<ExperimentSummary[]>(`/experiments${query ? `?${query}` : ""}`);
+/** One page of the experiments matching the filters, newest first. */
+export const listExperiments = async (filters: ExperimentFilters, page: number, pageSize = PAGE_SIZE) => {
+  const params = new URLSearchParams(buildExperimentQuery(filters));
+  params.set("page", String(page));
+  params.set("page_size", String(pageSize));
+  return apiFetch<Page<ExperimentSummary>>(`/experiments?${params.toString()}`);
 };
 
 /** Creates a new lesson-scoped experiment container (researcher; no plan yet). */
