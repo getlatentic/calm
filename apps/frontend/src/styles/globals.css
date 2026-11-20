@@ -133,6 +133,17 @@
   box-sizing: border-box;
 }
 
+/* As shadcn's theme does: a border drawn without a colour is the line colour, never the text's. */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--line);
+  }
+}
+
 body {
   margin: 0;
   min-height: 100vh;
