@@ -8,8 +8,9 @@ import { TranscriptText } from "./TranscriptText";
 import { type Transcript, type TranscriptKind, cleaningsOf, roleOf } from "./studyData";
 import { type LessonRecord, useLessonObjectives } from "./useLessonRecord";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
+import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
 
-const Waiting = () => <p className="text-sm text-(--muted)">Loading…</p>;
+const Waiting = () => <TableSkeleton label="Loading" />;
 const Missing = () => <p className="text-sm text-(--muted)">Not published for this lesson.</p>;
 
 const ofKind = (transcripts: Transcript[], kind: TranscriptKind) =>

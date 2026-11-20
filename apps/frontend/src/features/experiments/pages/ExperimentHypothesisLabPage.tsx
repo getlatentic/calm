@@ -25,6 +25,7 @@ import { useDownloadPackPdf } from "../hooks/useDownloadLessonPlanPdf";
 import { useSyntheticProgress } from "../hooks/useSyntheticProgress";
 import { Hypothesis } from "../lib/experiments";
 import { studyDraws, studyRunOf } from "../lib/studyRecord";
+import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
 
 type ExperimentHypothesisLabPageProps = {
   experimentId: string;
@@ -87,7 +88,7 @@ export function ExperimentHypothesisLabPage({
   if (experimentQuery.isLoading) {
     return (
       <main className="w-full py-8">
-        <p className="text-sm text-[color:var(--muted)]">Loading {hypothesis} lab…</p>
+        <TableSkeleton label={`Loading the ${hypothesis} lab`} />
       </main>
     );
   }

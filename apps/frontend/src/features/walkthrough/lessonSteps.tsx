@@ -13,8 +13,9 @@ import { Part2Review } from "@/features/study-review/Part2Review";
 import { usePackManifest } from "@/features/study-review/usePackManifest";
 
 import { LessonRecord, useLessonObjectives } from "./useLessonRecord";
+import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
 
-const Waiting = () => <p className="text-sm text-(--muted)">Loading…</p>;
+const Waiting = () => <TableSkeleton label="Loading" />;
 
 /** The lesson as the teacher set it up: where it sits in the scheme of work, and the plan. */
 export function LessonStep({ experimentId }: { experimentId: string }) {

@@ -2,6 +2,7 @@ import { Link } from "@/shared/router";
 
 import { InvestigationResultsRollup as Rollup } from "../lib/experiments";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
+import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
 
 const fmt = (value: number | null) => (value === null ? "—" : value.toFixed(2));
 
@@ -23,7 +24,7 @@ export function InvestigationResultsRollup({
   isLoading: boolean;
 }) {
   if (isLoading) {
-    return <p className="text-sm text-(--muted)">Loading results…</p>;
+    return <TableSkeleton label="Loading results" />;
   }
   if (!rollup || rollup.experiment_count === 0) {
     return (

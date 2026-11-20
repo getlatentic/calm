@@ -4,6 +4,7 @@ import {
   StatContrast,
 } from "../lib/experiments";
 import { Card } from "@/shared/components/ui/card";
+import { TableSkeleton } from "@/shared/components/data-table/TableSkeleton";
 
 const fmt = (value: number | null | undefined, digits = 2) =>
   value === null || value === undefined ? "—" : value.toFixed(digits);
@@ -47,7 +48,7 @@ export function ExperimentStatistics({
   statistics: ExperimentStatisticsData | undefined;
   isLoading: boolean;
 }) {
-  if (isLoading) return <p className="text-sm text-(--muted)">Computing statistics…</p>;
+  if (isLoading) return <TableSkeleton label="Computing statistics" />;
   if (!statistics) return null;
 
   const { h1, h2, inter_rater, notes } = statistics;
