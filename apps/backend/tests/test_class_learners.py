@@ -195,6 +195,24 @@ async def test_each_learner_shows_their_latest_test_for_this_subject(client) -> 
 
 
 @pytest.mark.asyncio
+async def test_the_class_comes_a_page_at_a_time_searched_and_in_the_order_asked(client) -> None:  # type: ignore[no-untyped-def]
+    http, _ = client
+    url = f"/teaching/workspaces/{WORKSPACE}/learners/page"
+
+    first = (await http.get(f"{url}?page_size=2")).json()
+    by_name = (await http.get(f"{url}?order=name")).json()
+    searched = (await http.get(f"{url}?search=%20KEL%20")).json()
+
+    def names(page: dict) -> list[str]:  # type: ignore[type-arg]
+        return [row["full_name"] for row in page["items"]]
+
+    assert names(first) == ["Ibrahim S.", "Adaeze O."], "on track before ready for extension"
+    assert (first["total"], first["notes_to_review"]) == (3, 0)
+    assert names(by_name) == ["Adaeze O.", "Ibrahim S.", "Kelechi N."]
+    assert names(searched) == ["Kelechi N."]
+
+
+@pytest.mark.asyncio
 async def test_a_teacher_cannot_read_another_teachers_class(client) -> None:  # type: ignore[no-untyped-def]
     http, caller = client
     caller["actor"] = Actor(role="teacher", auth_id="code|o", teacher_id=OTHER_TEACHER)
