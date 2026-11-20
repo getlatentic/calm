@@ -67,3 +67,20 @@ def objective_outcomes(student_id: str, results: JsonObject) -> list[ObjectiveOu
         )
         for state in states
     ]
+
+
+def _share(outcome: ObjectiveOutcome) -> float:
+    if outcome.correct is None or not outcome.out_of:
+        return 1.0
+    return outcome.correct / outcome.out_of
+
+
+def weakest(outcomes: list[ObjectiveOutcome]) -> ObjectiveOutcome | None:
+    """The objective the learner most needs help with; None when every one is a strength.
+
+    The greatest need first, then the lowest share of its questions right.
+    """
+    needing = [outcome for outcome in outcomes if outcome.band != "extend"]
+    if not needing:
+        return None
+    return min(needing, key=lambda outcome: (BAND_ORDER.index(outcome.band), _share(outcome)))

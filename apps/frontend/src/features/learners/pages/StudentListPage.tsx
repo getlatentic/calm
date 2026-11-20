@@ -7,6 +7,7 @@ import { ORDER_LABEL, type LearnerOrder } from "@/features/learners/lib/learnerO
 import { AddLearnerDialog } from "@/features/learners/components/AddLearnerDialog";
 import { ClassActions } from "@/features/learners/components/ClassActions";
 import { EmptyClass } from "@/features/learners/components/EmptyClass";
+import { LearnerFilters } from "@/features/learners/components/LearnerFilters";
 import { PAGE_SIZE } from "@/shared/api/page";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import { DataTablePager } from "@/shared/components/data-table/DataTablePager";
@@ -22,7 +23,7 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 
 /** ``/app/learners``: the open class, a page at a time, those needing the most help first. */
 export function LearnerListPage() {
-  const { query, page, setPage, search, setSearch, order, setOrder } = useLearnerList();
+  const { query, page, setPage, search, setSearch, order, setOrder, filter, setFilter } = useLearnerList();
   const [adding, setAdding] = useState(false);
   const total = query.data?.total ?? 0;
   // Unknown until the first page arrives, so the table's skeleton shows meanwhile.
@@ -30,7 +31,10 @@ export function LearnerListPage() {
   const notesToReview = query.data?.notes_to_review ?? 0;
   const view = tableView(
     { isLoading: query.isLoading, isError: query.isError, rows: query.data?.items },
-    { empty: `No learner\u2019s name holds \u201c${search.trim()}\u201d.`, error: "The learners did not load. Refresh to try again." },
+    {
+      empty: search.trim() ? `No learner\u2019s name holds \u201c${search.trim()}\u201d.` : "No learners here.",
+      error: "The learners did not load. Refresh to try again.",
+    },
   );
 
   return (
@@ -40,12 +44,13 @@ export function LearnerListPage() {
         header={
           <PageHeader
             title="Learners"
-            lede={[
-              classSize >= 0 ? plural(classSize, "learner") : null,
-              notesToReview > 0 ? `${plural(notesToReview, "note")} to review` : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+            lede={
+              classSize > 0
+                ? `${plural(classSize, "learner")}, those who need the most help first, by their latest class test`
+                : classSize === 0
+                  ? "No learners yet"
+                  : undefined
+            }
             action={
               // An empty class offers Add learner in its empty state instead.
               classSize > 0 ? (
@@ -60,13 +65,20 @@ export function LearnerListPage() {
         toolbar={
           classSize === 0 ? null : (
           <>
+            <LearnerFilters
+              value={filter}
+              onChange={setFilter}
+              classSize={Math.max(classSize, 0)}
+              counts={query.data?.band_counts}
+              notesToReview={notesToReview}
+            />
             <Input
               type="search"
               aria-label="Search learners"
               placeholder="Search learners"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              className="h-8 w-64"
+              className="h-8 w-full sm:ml-auto sm:w-56"
             />
             <OptionSelect
               aria-label="Sort"

@@ -3,11 +3,12 @@ import { ChevronRightIcon } from "lucide-react";
 
 import { Link } from "@/shared/router";
 
-import { BAND_LABEL } from "../lib/bands";
-import type { ClassLearner } from "../types";
+import { initialsOf } from "@/shared/components/layouts/initials";
+import { Avatar, AvatarFallback } from "@/shared/components/ui/avatar";
 
-const lastTestScore = (test: NonNullable<ClassLearner["last_test"]>): string =>
-  test.correct === null ? "Taken" : `${test.correct} of ${test.out_of}`;
+import { objectiveShort } from "../lib/objectiveText";
+import type { ClassLearner } from "../types";
+import { RecentTrend, ScoreBar, StandingBadge } from "./LearnerScores";
 
 /** Where a learner's notes stand: some to review, all approved, or none made yet. */
 function Notes({ learner }: { learner: ClassLearner }) {
@@ -26,26 +27,45 @@ function Notes({ learner }: { learner: ClassLearner }) {
 export const LEARNER_COLUMNS: ColumnDef<ClassLearner>[] = [
   {
     id: "name",
-    header: "Name",
+    header: "Learner",
     meta: { cellClassName: "font-medium text-foreground" },
     cell: ({ row }) => (
-      <Link href={`/app/learners/${row.original.student_id}`} className="after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-primary">
-        {row.original.full_name}
-      </Link>
+      <span className="flex items-center gap-3">
+        <Avatar size="sm" aria-hidden="true">
+          <AvatarFallback>{initialsOf(row.original.full_name)}</AvatarFallback>
+        </Avatar>
+        <Link href={`/app/learners/${row.original.student_id}`} className="after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-primary">
+          {row.original.full_name}
+        </Link>
+      </span>
     ),
   },
+  { id: "standing", header: "Standing", meta: { cellClassName: "whitespace-nowrap" }, cell: ({ row }) => <StandingBadge learner={row.original} /> },
   {
-    id: "band",
-    header: "Band",
-    meta: { cellClassName: "whitespace-nowrap text-muted-foreground" },
-    cell: ({ row }) => (row.original.last_test ? BAND_LABEL[row.original.last_test.band] : "Not answered"),
+    id: "weakest",
+    header: "Weakest objective",
+    meta: { className: "max-md:hidden", cellClassName: "max-w-72 whitespace-normal text-muted-foreground" },
+    cell: ({ row }) =>
+      row.original.weakest_objective ? (
+        <span className="line-clamp-2" title={row.original.weakest_objective}>
+          {objectiveShort(row.original.weakest_objective)}
+        </span>
+      ) : (
+        "—"
+      ),
   },
   {
     id: "last-test",
     header: "Last test",
-    meta: { cellClassName: "whitespace-nowrap text-muted-foreground" },
-    cell: ({ row }) => (row.original.last_test ? lastTestScore(row.original.last_test) : "—"),
+    meta: { cellClassName: "whitespace-nowrap" },
+    cell: ({ row }) => (row.original.last_test ? <ScoreBar score={row.original.last_test} /> : <span className="text-muted-foreground">—</span>),
   },
-  { id: "notes", header: "Notes", meta: { cellClassName: "whitespace-nowrap text-muted-foreground" }, cell: ({ row }) => <Notes learner={row.original} /> },
+  {
+    id: "recent",
+    header: "Last 3",
+    meta: { className: "max-xl:hidden", cellClassName: "whitespace-nowrap" },
+    cell: ({ row }) => <RecentTrend recent={row.original.recent} />,
+  },
+  { id: "notes", header: "Notes", meta: { className: "max-sm:hidden", cellClassName: "whitespace-nowrap text-muted-foreground" }, cell: ({ row }) => <Notes learner={row.original} /> },
   { id: "open", meta: { className: "w-10" }, cell: () => <ChevronRightIcon aria-hidden="true" className="size-4 text-muted-foreground" /> },
 ];

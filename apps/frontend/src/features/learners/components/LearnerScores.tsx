@@ -1,0 +1,63 @@
+import { ArrowDownIcon, ArrowRightIcon, ArrowUpIcon } from "lucide-react";
+
+import { Badge } from "@/shared/components/ui/badge";
+import { cn } from "@/shared/lib/utils";
+
+import { BAND_BADGE, BAND_FILL, BAND_LABEL } from "../lib/bands";
+import { scoreText, shareOf, trendOf, type Trend } from "../lib/trend";
+import type { ClassLearner, TestScore } from "../types";
+
+/** The learner's band from their latest test, or that they have not been tested. */
+export function StandingBadge({ learner }: { learner: ClassLearner }) {
+  if (!learner.last_test) return <span className="text-muted-foreground">Not tested yet</span>;
+  const band = learner.last_test.band;
+  return <Badge variant={BAND_BADGE[band]}>{BAND_LABEL[band]}</Badge>;
+}
+
+/** A score and a bar of how much of the test it is. */
+export function ScoreBar({ score }: { score: TestScore }) {
+  const share = shareOf(score);
+  return (
+    <span className="inline-flex items-center gap-2 text-foreground">
+      <span className="w-10 tabular-nums">{scoreText(score)}</span>
+      {share === null ? null : (
+        <span aria-hidden="true" className="h-1.5 w-14 overflow-hidden rounded-full bg-muted">
+          <span className={cn("block h-full", BAND_FILL[score.band])} style={{ width: `${Math.round(share * 100)}%` }} />
+        </span>
+      )}
+    </span>
+  );
+}
+
+const TREND: Record<Trend, { label: string; Icon: typeof ArrowUpIcon; className: string }> = {
+  up: { label: "Going up", Icon: ArrowUpIcon, className: "text-primary" },
+  down: { label: "Going down", Icon: ArrowDownIcon, className: "text-destructive" },
+  level: { label: "Holding level", Icon: ArrowRightIcon, className: "text-muted-foreground" },
+};
+
+/** Which way the latest test went, as an arrow with its meaning for screen readers. */
+function TrendArrow({ trend }: { trend: Trend }) {
+  const { Icon, label, className } = TREND[trend];
+  return <Icon role="img" aria-label={label} className={cn("size-3.5", className)} />;
+}
+
+/** The newest tests as small bars, oldest first, and which way the latest went. */
+export function RecentTrend({ recent }: { recent: TestScore[] }) {
+  if (recent.length === 0) return <span className="text-muted-foreground">—</span>;
+  const trend = trendOf(recent);
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span aria-hidden="true" className="flex h-5 items-end gap-1">
+        {recent.map((score, index) => (
+          <span key={index} className="relative block h-full w-1.5 overflow-hidden rounded-sm bg-muted">
+            <span
+              className={cn("absolute inset-x-0 bottom-0 block", BAND_FILL[score.band])}
+              style={{ height: `${Math.max(10, Math.round((shareOf(score) ?? 0.5) * 100))}%` }}
+            />
+          </span>
+        ))}
+      </span>
+      {trend ? <TrendArrow trend={trend} /> : null}
+    </span>
+  );
+}
