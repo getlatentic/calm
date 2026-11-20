@@ -26,7 +26,7 @@ it("offers Google sign-in and the study", () => {
   render(<HomePage />);
 
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-    "Turn your curriculum into ready-to-teach lessons.",
+    "Plan lessons faster with curriculum-aligned AI.",
   );
   expect(screen.getByRole("button", { name: /Sign in with Google/ })).toBeTruthy();
   expect(screen.getByRole("link", { name: "Explore the study" }).getAttribute("href")).toBe("/study");
