@@ -26,7 +26,6 @@ it("changes a staff member's role from the row's menu", async () => {
   render(<UserActions user={user("teacher")} currentUserId="me" />);
 
   fireEvent.click(screen.getByRole("button", { name: "Actions for Ada Obi" }));
-  fireEvent.click(await screen.findByRole("menuitem", { name: "Change role" }));
   fireEvent.click(await screen.findByRole("menuitemradio", { name: STAFF_ROLE_LABELS.research_manager }));
 
   expect(change.mutate).toHaveBeenCalledWith({ userId: "u-1", role: "research_manager" });
