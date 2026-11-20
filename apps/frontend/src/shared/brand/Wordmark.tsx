@@ -1,6 +1,8 @@
 import { BRAND } from "./brand";
 
 const SIZES = {
+  /** In an app's top bar, beside the page's own name. */
+  sm: "text-[18px]",
   md: "text-[24px]",
   lg: "text-[34px]",
 };
