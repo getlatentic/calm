@@ -40,15 +40,9 @@ from app.domains.assessments.schemas import (
     ExitTicketSubmissionResponse,
 )
 from app.domains.learners.application.identity import student_id_of
-from app.shared.auth import (
-    ROLE_ADMIN,
-    ROLE_RESEARCH_MANAGER,
-    ROLE_TEACHER,
-    Actor,
-    get_actor,
-    require_teacher_or_manager,
-)
+from app.shared.auth import Actor, get_actor, require_teacher_or_manager
 from app.shared.authz import requires
+from app.shared.roles import ROLE_ADMIN, ROLE_RESEARCH_MANAGER, ROLE_TEACHER
 
 router = APIRouter(prefix="/assessments", tags=["assessments"])
 

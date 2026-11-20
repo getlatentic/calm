@@ -22,8 +22,9 @@ from app.domains.artefacts.types.lesson_plan.application.ownership import (
     teacher_owns_lesson_period,
     teacher_owns_plan_version,
 )
-from app.shared.auth import ROLE_TEACHER, Actor, actor_for_credentials
+from app.shared.auth import Actor, actor_for_credentials
 from app.shared.authz import enforce
+from app.shared.roles import ROLE_TEACHER
 
 #: What the app's own writer records as having made its drafts.
 APP = "app"

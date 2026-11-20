@@ -55,9 +55,10 @@ from app.domains.learners.infrastructure.repository import LearnerRepository
 from app.infra import progress
 from app.infra.jobs.kinds import GENERATE_LESSON_PLAN
 from app.infra.jobs.queue import JobQueue
-from app.shared.auth import ROLE_TEACHER, Actor
+from app.shared.auth import Actor
 from app.shared.authz import requires
 from app.shared.paging import Page, PageRequest, page_request
+from app.shared.roles import ROLE_TEACHER
 
 if TYPE_CHECKING:
     from calm.lesson_plan.validation.validator_service import (

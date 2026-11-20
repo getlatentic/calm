@@ -23,7 +23,8 @@ from app.domains.users.application.google_sign_in import (
 from app.domains.users.application.sign_in_accounts import GoogleIdentity
 from app.domains.users.infrastructure.sign_in_store import SqlAlchemySignInAccounts
 from app.domains.users.models import SignInHandoff, SignInSession, User
-from app.shared.auth import ROLE_ANONYMOUS, actor_for_session
+from app.shared.auth import actor_for_session
+from app.shared.roles import ROLE_ANONYMOUS
 from app.shared.time import utc_now
 
 ADA = GoogleIdentity(uid="google-ada", email="ada@example.org", name="Ada Obi")

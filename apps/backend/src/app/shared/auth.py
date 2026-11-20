@@ -21,14 +21,14 @@ from app.domains.users.application.service import UserApplicationService
 from app.domains.users.application.session_tokens import hash_token
 from app.domains.users.infrastructure import sign_in_store
 from app.domains.users.models import User
+from app.shared.roles import (
+    ROLE_ADMIN,
+    ROLE_ANONYMOUS,
+    ROLE_RESEARCH_MANAGER,
+    ROLE_STUDENT,
+    ROLE_TEACHER,
+)
 from app.shared.time import utc_now
-
-ROLE_RESEARCH_MANAGER = "research_manager"
-ROLE_TEACHER = "teacher"
-ROLE_ADMIN = "admin"
-ROLE_RATER = "rater"
-ROLE_STUDENT = "student"
-ROLE_ANONYMOUS = "anonymous"
 
 
 @dataclass(frozen=True)

@@ -53,8 +53,9 @@ from app.domains.teaching.application.study_results_service import StudyResultsS
 from app.infra import progress
 from app.infra.jobs.kinds import GENERATE_CONTENT
 from app.infra.jobs.queue import JobQueue
-from app.shared.auth import ROLE_TEACHER, Actor
+from app.shared.auth import Actor
 from app.shared.authz import requires
+from app.shared.roles import ROLE_TEACHER
 from app.shared.schema_base import StrictRequest
 
 logger = logging.getLogger(__name__)

@@ -22,7 +22,8 @@ from typing import Protocol
 
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.infrastructure.models import Experiment
-from app.shared.auth import ROLE_ADMIN, Actor
+from app.shared.auth import Actor
+from app.shared.roles import ROLE_ADMIN
 
 
 class ExperimentAccessReader(Protocol):

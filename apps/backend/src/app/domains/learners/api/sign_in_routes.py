@@ -14,7 +14,8 @@ from app.domains.learners.application import sign_in
 from app.domains.learners.application.service import LearnerApplicationError
 from app.domains.learners.domain.student_ids import starting_password, surname_of
 from app.domains.learners.infrastructure.sign_in_store import SqlAlchemyLearnerSignIns
-from app.shared.auth import ROLE_STUDENT, Actor, get_actor
+from app.shared.auth import Actor, get_actor
+from app.shared.roles import ROLE_STUDENT
 from app.shared.schema_base import StrictRequest
 from app.shared.time import utc_now
 

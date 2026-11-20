@@ -48,15 +48,15 @@ from app.domains.users.application.service import (  # noqa: E402
     UserAlreadyExistsError,
     UserApplicationService,
 )
-from app.shared.auth import (  # noqa: E402
+from app.shared.authz import grant_role_to_user  # noqa: E402
+from app.shared.ids import PublicIdPrefix, new_public_id  # noqa: E402
+from app.shared.roles import (  # noqa: E402
     ROLE_ADMIN,
     ROLE_RATER,
     ROLE_RESEARCH_MANAGER,
     ROLE_STUDENT,
     ROLE_TEACHER,
 )
-from app.shared.authz import grant_role_to_user  # noqa: E402
-from app.shared.ids import PublicIdPrefix, new_public_id  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, stream=sys.stdout, format="%(message)s")
 logger = logging.getLogger("seed_minimal_users")
