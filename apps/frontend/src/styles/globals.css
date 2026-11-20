@@ -105,7 +105,8 @@
   --font-body: var(--font-body);
   --font-serif: var(--font-serif);
   --font-mono: var(--font-mono);
-  /* Graspy radius scale: fields 10, buttons 14, cards 16, panels 20 */
+  /* graspy's radius scale: every control 12 (buttons and fields alike), cards 16, panels 20 */
+  --radius-control: 12px;
   --radius-xs: 6px;
   --radius-sm: 10px;
   --radius-md: 14px;
