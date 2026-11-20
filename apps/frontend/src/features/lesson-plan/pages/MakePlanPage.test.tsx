@@ -10,6 +10,11 @@ const state = vi.hoisted(() => ({
   isGenerating: false,
   generateError: null as unknown,
   replace: vi.fn(),
+  draft: { job: null as null | { state: string; result: Record<string, unknown> | null }, running: false },
+}));
+
+vi.mock("@/shared/hooks/useFollowJob", () => ({
+  useFollowJob: () => state.draft,
 }));
 
 vi.mock("../hooks/usePlanGenerator", () => ({
@@ -45,6 +50,7 @@ afterEach(() => {
   state.replace.mockReset();
   state.isGenerating = false;
   state.generateError = null;
+  state.draft = { job: null, running: false };
 });
 
 const open = (address = "/app/lessons/P-1/plan/new") =>
@@ -116,5 +122,14 @@ it("opened from an idea, starts the agent once and drops the request from the ad
 
 it("opened plainly, waits for the teacher to choose", () => {
   open();
+  expect(state.generate).not.toHaveBeenCalled();
+});
+
+it("shows a draft already running for the lesson, as when the page is reloaded mid-draft", () => {
+  state.draft = { job: { state: "running", result: null }, running: true };
+  open();
+
+  expect(screen.queryByRole("button", { name: "Generate" })).toBeNull();
+  expect(screen.getByText("Quantitative reasoning")).toBeTruthy();
   expect(state.generate).not.toHaveBeenCalled();
 });

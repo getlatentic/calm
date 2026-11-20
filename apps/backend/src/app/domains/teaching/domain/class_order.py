@@ -67,7 +67,7 @@ def standing(learner: _Learner) -> Standing:
 
 def by_standing(learners: Sequence[_Learner]) -> dict[str, int]:
     """How many learners stand in each band, and how many have no test yet."""
-    counts = dict.fromkeys(STANDINGS, 0)
+    counts: dict[str, int] = dict.fromkeys(STANDINGS, 0)
     for learner in learners:
         counts[standing(learner)] += 1
     return counts
