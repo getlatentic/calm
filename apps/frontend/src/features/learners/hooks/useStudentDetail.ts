@@ -1,5 +1,7 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+
+import { learnerRecordQuery } from "../lib/learnerRecordQuery";
 import { useForm, useWatch } from "react-hook-form";
 
 import { apiFetch } from "@/shared/api/client";
@@ -15,23 +17,17 @@ import {
   toApiPayload,
 } from "../services/studentService";
 
-export function useLearnerDetail(learnerId: string) {
+/** A learner's record and the form that edits it; ``onSaved`` runs once a change is stored. */
+export function useLearnerDetail(learnerId: string, onSaved?: () => void) {
   const [formError, setFormError] = useState<string | null>(null);
 
-  const form = useForm<LearnerFormState>({
-    defaultValues: emptyForm(),
-  });
-
-  const learnerQuery = useQuery({
-    queryKey: ["learner", learnerId],
-    queryFn: () =>
-      apiFetch<LearnerProfile>(`/learners/${learnerId}`),
-    enabled: Boolean(learnerId),
-  });
-
-  useEffect(() => {
-    if (learnerQuery.data) form.reset(mapProfileToForm(learnerQuery.data));
-  }, [learnerQuery.data, form]);
+  const learnerQuery = useQuery(learnerRecordQuery(learnerId));
+  const saved = useMemo(
+    () => (learnerQuery.data ? mapProfileToForm(learnerQuery.data) : undefined),
+    [learnerQuery.data],
+  );
+  // ``values`` keeps the form on the stored record, from its first render and after each save.
+  const form = useForm<LearnerFormState>({ defaultValues: saved ?? emptyForm(), values: saved });
 
   const watchedGrade =
     useWatch({ control: form.control, name: "grade" }) || "SS1";
@@ -99,8 +95,8 @@ export function useLearnerDetail(learnerId: string) {
       ),
     onSuccess: () => {
       setFormError(null);
-      // Invalidate query to refresh data
-      learnerQuery.refetch();
+      void learnerQuery.refetch();
+      onSaved?.();
     },
 
     onError: (error) => {

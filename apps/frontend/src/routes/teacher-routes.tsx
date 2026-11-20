@@ -11,7 +11,7 @@ import { useExperimentSummary } from "@/features/experiments/hooks/useExperiment
 import { TeacherLessonPrepPage } from "@/features/experiments/pages/TeacherLessonPrepPage";
 import { NewLearnerPage } from "@/features/learners/pages/NewStudentPage";
 import { SignInCardsPage } from "@/features/learners/pages/SignInCardsPage";
-import { LearnerDetailPage } from "@/features/learners/pages/StudentDetailPage";
+import { LearnerDetailPage, LEARNER_TABS, type LearnerTab } from "@/features/learners/pages/StudentDetailPage";
 import { AccountPage } from "@/features/settings/AccountPage";
 import { PreferencesPage } from "@/features/settings/PreferencesPage";
 import { SettingsLayout } from "@/features/settings/SettingsLayout";
@@ -54,8 +54,9 @@ function WorkspaceSettingsRoute() {
 }
 
 function LearnerDetailRoute() {
-  const { learnerId = "" } = useParams();
-  return <LearnerDetailPage learnerId={learnerId} />;
+  const { learnerId = "", tab = "lessons" } = useParams();
+  const known = LEARNER_TABS.some((each) => each.tab === tab);
+  return <LearnerDetailPage learnerId={learnerId} tab={(known ? tab : "lessons") as LearnerTab} />;
 }
 
 function LessonHomeRoute() {
@@ -223,6 +224,7 @@ export const teacherRoutes: RouteObject[] = [
   { path: "learners/new", element: <NewLearnerPage /> },
   { path: "learners/sign-in-cards", element: <SignInCardsPage /> },
   { path: "learners/:learnerId", element: <LearnerDetailRoute /> },
+  { path: "learners/:learnerId/:tab", element: <LearnerDetailRoute /> },
   { path: "lessons", element: <ClassLandingPage /> },
   { path: "lessons/:lessonPeriodId", element: <LessonHomeRoute /> },
   {
