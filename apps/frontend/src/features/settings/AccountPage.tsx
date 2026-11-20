@@ -11,7 +11,7 @@ export function AccountPage() {
   const rows: [string, string][] = [
     ["Name", me.full_name ?? "—"],
     ["Email", me.email ?? "—"],
-    ["Signs in with", signInLabel(me.auth_id)],
+    ["Signs in with", signInLabel(me)],
     ["Role", roleLabel(me.role)],
   ];
   return (
