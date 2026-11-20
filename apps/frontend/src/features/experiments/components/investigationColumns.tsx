@@ -10,7 +10,7 @@ export const INVESTIGATION_COLUMNS: ColumnDef<InvestigationSummary>[] = [
   {
     id: "study",
     header: "Study",
-    meta: { className: "font-medium whitespace-normal text-(--ink)" },
+    meta: { cellClassName: "font-medium whitespace-normal text-(--ink)" },
     cell: ({ row: { original: study } }) => (
       <>
         <Link href={`/research/investigations/${study.investigation_id}`} className={LINK}>
@@ -24,7 +24,7 @@ export const INVESTIGATION_COLUMNS: ColumnDef<InvestigationSummary>[] = [
   {
     id: "status",
     header: "Status",
-    meta: { className: "capitalize text-(--ink-2)" },
+    meta: { cellClassName: "capitalize text-(--ink-2)" },
     cell: ({ row }) => row.original.status,
   },
 ];

@@ -10,7 +10,7 @@ export const SCHOOL_COLUMNS: ColumnDef<ResearchSchool>[] = [
   {
     id: "school",
     header: "School",
-    meta: { className: "font-medium text-(--ink)" },
+    meta: { cellClassName: "font-medium text-(--ink)" },
     cell: ({ row: { original: school } }) => (
       <>
         <Link href={`/admin/schools/${school.id}/details`} className={LINK}>
@@ -23,14 +23,14 @@ export const SCHOOL_COLUMNS: ColumnDef<ResearchSchool>[] = [
   {
     id: "term",
     header: "Term · Year",
-    meta: { className: "text-(--ink-2)" },
+    meta: { cellClassName: "text-(--ink-2)" },
     cell: ({ row: { original: school } }) => `${school.current_term ?? "—"} · ${school.default_academic_year ?? "—"}`,
   },
-  { id: "classes", header: "Classes", meta: { className: "text-(--ink-2)" }, cell: ({ row }) => row.original.class_count },
+  { id: "classes", header: "Classes", meta: { cellClassName: "text-(--ink-2)" }, cell: ({ row }) => row.original.class_count },
   {
     id: "workspaces",
     header: "Workspaces",
-    meta: { className: "text-(--ink-2)" },
+    meta: { cellClassName: "text-(--ink-2)" },
     cell: ({ row }) => row.original.workspace_count,
   },
 ];

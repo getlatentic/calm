@@ -35,7 +35,7 @@ export function experimentColumns(openHref: (experiment: ExperimentSummary) => s
     {
       id: "topic",
       header: "Topic",
-      meta: { className: "max-w-md font-medium whitespace-normal text-(--ink)" },
+      meta: { className: "max-w-md", cellClassName: "font-medium whitespace-normal text-(--ink)" },
       cell: ({ row: { original: experiment } }) => (
         <>
           <Link className={LINK} href={openHref(experiment)}>
@@ -50,7 +50,7 @@ export function experimentColumns(openHref: (experiment: ExperimentSummary) => s
     {
       id: "where",
       header: "Where",
-      meta: { className: "text-(--ink-2)" },
+      meta: { cellClassName: "text-(--ink-2)" },
       cell: ({ row: { original: experiment } }) => (
         <>
           {experiment.school_name ?? "—"}
@@ -61,7 +61,7 @@ export function experimentColumns(openHref: (experiment: ExperimentSummary) => s
     {
       id: "state",
       header: "State",
-      meta: { className: "text-(--ink-2)" },
+      meta: { cellClassName: "text-(--ink-2)" },
       cell: ({ row }) => experimentState(row.original),
     },
   ];

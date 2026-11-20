@@ -518,6 +518,24 @@ async def test_only_a_researcher_changes_the_default_generator_and_never_a_nativ
 
 
 @pytest.mark.asyncio
+async def test_the_generators_list_pages_and_says_which_cannot_become_the_default(client) -> None:  # type: ignore[no-untyped-def]
+    http, _ = client
+
+    everything = (await http.get("/content/generators?page_size=100")).json()
+    first_two = (await http.get("/content/generators?page=1&page_size=2")).json()
+
+    notes = {
+        row["ref"]: (row["status"], row["locked"])
+        for row in everything["items"]
+        if row["type"] == "revision-note" and row["level"] == "class"
+    }
+    assert notes == {"2026-09-02": ("default", False), "2026-08-25": ("available", True)}
+    assert everything["total"] == len(everything["items"])
+    assert first_two["items"] == everything["items"][:2]
+    assert first_two["total"] == everything["total"]
+
+
+@pytest.mark.asyncio
 async def test_a_teacher_switches_an_optional_material_off_and_on_for_themselves(  # type: ignore[no-untyped-def]
     client, monkeypatch
 ) -> None:
