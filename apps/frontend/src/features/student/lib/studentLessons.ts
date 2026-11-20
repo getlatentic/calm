@@ -90,6 +90,30 @@ export const sortArtefactsByCreatedAt = (artefacts: ArtefactSummary[]) =>
     return bTime - aTime;
   });
 
-/** A learner's lessons to act on now, across every subject: an assessment to take or a revision note to read. */
-export const lessonsToDo = (subjects: SubjectSyllabus[]): SyllabusLesson[] =>
-  subjects.flatMap((subject) => subject.lessons).filter((lesson) => lesson.status === "open" || lesson.status === "ready");
+
+/** What a learner sees first: one lesson to act on, the notes to read, and older tests set aside. */
+export type LearnerToday = {
+  /** The newest open test, or, with none open, the newest revision note to read. */
+  now: SyllabusLesson | null;
+  notes: SyllabusLesson[];
+  /** Open tests from before the newest: a learner who joins late starts with this week's. */
+  earlier: SyllabusLesson[];
+  /** They have not taken a test yet. */
+  firstVisit: boolean;
+};
+
+const TAKEN = new Set(["generating", "awaiting_review", "ready"]);
+const newestFirst = (a: SyllabusLesson, b: SyllabusLesson) => (b.week ?? 0) - (a.week ?? 0);
+
+export function learnerToday(subjects: SubjectSyllabus[]): LearnerToday {
+  const lessons = subjects.flatMap((subject) => subject.lessons);
+  const open = lessons.filter((lesson) => lesson.status === "open").sort(newestFirst);
+  const notes = lessons.filter((lesson) => lesson.status === "ready").sort(newestFirst);
+  const now = open[0] ?? notes[0] ?? null;
+  return {
+    now,
+    notes: notes.filter((lesson) => lesson !== now),
+    earlier: open.slice(1),
+    firstVisit: !lessons.some((lesson) => TAKEN.has(lesson.status)),
+  };
+}

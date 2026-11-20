@@ -3,6 +3,7 @@ import { usePathname, useRouter } from "@/shared/router";
 import type { ReactNode } from "react";
 
 import { NeedsAClass } from "@/features/class-setup/NeedsAClass";
+import ChangePasswordPage from "@/features/student/pages/ChangePasswordPage";
 import { isAdminPath } from "@/features/admin/adminPages";
 import { TeacherShell, type ShellSession } from "@/features/teaching-workspace/components/TeacherShell";
 import { hasPanel } from "@/features/teaching-workspace/lib/pagesWithPanel";
@@ -95,6 +96,9 @@ export function ResearchShell({ children }: ResearchShellProps) {
     void endSession().finally(refreshAuthMe);
     router.push("/app");
   };
+
+  // A learner still on their starting password chooses their own first, on a page of its own.
+  if (actor?.password_change_required) return <ChangePasswordPage />;
 
   // The H1/H2 rater packet workspace is a deliberately immersive, full-screen
   // tool — its own sidebar, slide-in drawer and h-screen layout live in

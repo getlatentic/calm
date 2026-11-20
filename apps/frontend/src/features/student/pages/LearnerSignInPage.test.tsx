@@ -13,7 +13,10 @@ const api = vi.hoisted(() => ({ signInLearner: vi.fn(), changeLearnerPassword: v
 const auth = vi.hoisted(() => ({ setSessionToken: vi.fn() }));
 vi.mock("../api/learnerSignIn", () => api);
 vi.mock("@/shared/lib/auth", () => auth);
-vi.mock("@/shared/hooks/useAuthMe", () => ({ useRefreshAuthMe: () => refresh }));
+vi.mock("@/shared/hooks/useAuthMe", () => ({
+  useRefreshAuthMe: () => refresh,
+  useAuthMe: () => ({ data: { full_name: "Ada Obi" } }),
+}));
 vi.mock("@/shared/brand/Wordmark", () => ({ Wordmark: () => null }));
 vi.mock("@/shared/router", () => ({
   useRouter: () => router,
@@ -57,18 +60,20 @@ it("says when the student ID and password do not match", async () => {
 it("changes the starting password only when the new one is typed the same twice", async () => {
   api.changeLearnerPassword.mockResolvedValue(undefined);
   render(<ChangePasswordPage />, { wrapper });
+  expect(screen.getByRole("heading", { name: "Hi Ada, choose your password" })).toBeTruthy();
+  expect(screen.getByText(/Signed in as Ada Obi/)).toBeTruthy();
   const type = (label: string, value: string) =>
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
   type("Password on your card", "obi");
   type("New password", "sunflower7");
   type("New password again", "sunflower8");
-  fireEvent.click(screen.getByRole("button", { name: "Save password" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
   expect((await screen.findByRole("alert")).textContent).toBe("The two new passwords are not the same.");
   expect(api.changeLearnerPassword).not.toHaveBeenCalled();
 
   type("New password again", "sunflower7");
-  fireEvent.click(screen.getByRole("button", { name: "Save password" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
   await waitFor(() => expect(refresh).toHaveBeenCalled());
   expect(api.changeLearnerPassword).toHaveBeenCalledWith("obi", "sunflower7");
 });
