@@ -66,7 +66,7 @@ export default function InvitePage() {
         <Link href="/" className="self-start no-underline">
           <Wordmark />
         </Link>
-        <h1 className="text-[32px] font-light tracking-[-0.01em] text-(--ink)">You're invited</h1>
+        <h1 className="text-[32px] font-semibold tracking-[-0.02em] text-(--ink)">You're invited</h1>
         {isLoading ? null : signedIn ? (
           <Invitation token={token} />
         ) : (

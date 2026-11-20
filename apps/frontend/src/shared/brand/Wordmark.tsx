@@ -1,28 +1,34 @@
 import { BRAND } from "./brand";
 
-/** graspy's sprout: two leaves rising from one stem. */
+/** graspy's sprout: two leaves rising from one stem, in graspy blue. */
 export function SproutMark({ size = 22 }: { size?: number }) {
   return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" aria-hidden="true">
-      <path d="M12 22V11.5" stroke="#0F7838" strokeWidth="2.2" strokeLinecap="round" />
-      <path d="M12 13.5C12 8 7.5 4.5 2.6 5.1C2.6 10.6 6.5 14.1 12 13.5Z" fill="#6BC62A" />
-      <path d="M12 11.5C12 6.2 16 2.8 21.4 3.4C21.4 8.9 17 12.1 12 11.5Z" fill="#0F7838" />
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="#2893C8" aria-hidden="true">
+      <path d="M12 22V12" stroke="#2893C8" strokeWidth="2" strokeLinecap="round" />
+      <path d="M12 14C12 9 8 5.7 3.4 6.3 3.4 11.3 7 14.5 12 14Z" />
+      <path d="M12 12C12 7.3 15.6 4.1 20.6 4.7 20.6 9.7 16.6 12.7 12 12Z" />
     </svg>
   );
 }
 
+const SIZES = {
+  md: { mark: 22, name: "text-[17px]", maker: "text-[13px]" },
+  lg: { mark: 32, name: "text-[24px]", maker: "text-[17px]" },
+};
+
 /** "CALM by graspy": the product name with its maker. ``compact`` drops the maker. */
-export function Wordmark({ compact = false }: { compact?: boolean }) {
+export function Wordmark({ compact = false, size = "md" }: { compact?: boolean; size?: keyof typeof SIZES }) {
+  const scale = SIZES[size];
   return (
     <span className="inline-flex items-center gap-2" aria-label={`${BRAND.name} by ${BRAND.maker}`}>
-      <SproutMark />
-      <span className="font-(family-name:--font-display) text-[17px] font-bold tracking-[0.06em] text-(--ink)">
+      <SproutMark size={scale.mark} />
+      <span className={`font-(family-name:--font-display) font-bold tracking-[0.06em] text-(--ink) ${scale.name}`}>
         {BRAND.name}
       </span>
       {compact ? null : (
-        <span className="text-[13px] text-(--ink-2)">
+        <span className={`text-(--ink-2) ${scale.maker}`}>
           by{" "}
-          <span className="font-(family-name:--font-wordmark) font-extrabold tracking-[-0.01em] text-(--accent)">
+          <span className="font-(family-name:--font-wordmark) font-extrabold tracking-[-0.01em] text-[#2893C8]">
             {BRAND.maker}
           </span>
         </span>

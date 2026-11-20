@@ -34,18 +34,23 @@ it("offers Google sign-in and the study", () => {
   expect(screen.queryByText(/access code/i)).toBeNull();
 });
 
-it("shows how one objective is carried, what the teacher approves and the study", () => {
+it("walks one objective to each learner, with every step the teacher approves, and the study", () => {
   render(<HomePage />);
 
-  const thread = screen.getByRole("figure", { name: /One objective in every material/ });
-  expect(
-    within(thread).getAllByText("Convert improper fractions to mixed fractions and vice versa"),
-  ).toHaveLength(4);
+  const steps = screen.getAllByTestId("how-it-works-step");
+  expect(steps.map((step) => within(step).getByRole("heading", { level: 3 }).textContent)).toEqual([
+    "Curriculum objective",
+    "Lesson plan",
+    "Class materials",
+    "Learner notes",
+  ]);
+  expect(screen.getAllByText("You approve")).toHaveLength(3);
   for (const heading of [
     "One objective, from the plan to each learner",
-    "You stay the teacher",
-    "Built and tested in a Nigerian classroom",
+    "A note for each learner",
+    "Tested in a Nigerian classroom",
   ]) {
     expect(screen.getByRole("heading", { level: 2, name: heading })).toBeTruthy();
   }
+  expect(screen.getByRole("link", { name: /Open data/ }).getAttribute("target")).toBe("_blank");
 });

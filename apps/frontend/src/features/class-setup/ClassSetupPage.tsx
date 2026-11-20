@@ -187,7 +187,7 @@ export function ClassSetupPage() {
   return (
     <main className="mx-auto flex w-full max-w-[480px] flex-col gap-6 px-4 py-10 sm:px-6">
       <div className="flex flex-col gap-2">
-        <h1 className="text-[28px] font-light tracking-[-0.01em] text-(--ink)">Set up a class</h1>
+        <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-(--ink)">Set up a class</h1>
         <p className="text-sm text-(--ink-2)">It gets the curriculum's scheme of work for every term.</p>
       </div>
       {body()}

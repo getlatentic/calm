@@ -1,11 +1,13 @@
 import { useEffect } from "react";
 
-import { Wordmark } from "@/shared/brand/Wordmark";
+import { SignInHeading, SignInLayout } from "@/shared/components/site/SignInLayout";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 import { Link, useRouter, useSearchParams } from "@/shared/router";
 
 import { GoogleButton } from "../components/landing/GoogleButton";
 import { useGoogleSignIn } from "../hooks/useGoogleSignIn";
+
+const DESK = { src: "/brand/still-life.webp", width: 800, height: 923 };
 
 /** ``/sign-in``: sign in with Google. Google's sign-in comes back here when it does not finish. */
 export default function SignInPage() {
@@ -19,25 +21,27 @@ export default function SignInPage() {
   }, [me, router]);
 
   return (
-    <main className="min-h-screen bg-(--bg) px-4 py-10 sm:px-6">
-      <div className="mx-auto flex w-full max-w-[400px] flex-col gap-6">
-        <Link href="/" className="self-start no-underline">
-          <Wordmark />
-        </Link>
-        <h1 className="text-[32px] font-light tracking-[-0.01em] text-(--ink)">Sign in</h1>
-        <GoogleButton onClick={google.signIn} busy={google.busy} label="Continue with Google" />
+    <SignInLayout art={DESK}>
+      <SignInHeading title="Sign in to CALM" line="Lesson plans, class materials and a note for every learner." />
+      <div className="flex flex-col gap-3">
+        <GoogleButton
+          onClick={google.signIn}
+          busy={google.busy}
+          label="Continue with Google"
+          className="w-full text-base lg:text-lg"
+        />
         {failed ? (
-          <p role="alert" data-testid="sign-in-error" className="text-sm text-(--danger-ink)">
+          <p role="alert" data-testid="sign-in-error" className="text-sm font-medium text-(--danger)">
             Google sign-in did not finish. Try again.
           </p>
         ) : null}
-        <p className="text-sm text-(--ink-2)">
-          A student?{" "}
-          <Link href="/student" className="text-(--accent-deep) underline">
-            Sign in with your student ID
-          </Link>
-        </p>
+        <Link
+          href="/student"
+          className="inline-flex h-12 w-full items-center justify-center rounded-md border-2 border-(--ink) text-base font-semibold text-(--ink) no-underline hover:bg-white/40 lg:text-lg"
+        >
+          I&apos;m a student
+        </Link>
       </div>
-    </main>
+    </SignInLayout>
   );
 }
