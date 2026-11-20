@@ -15,11 +15,11 @@ export function Hero() {
             Aligned with the curriculum. Approved by the teacher.
           </p>
           <h1 className="mt-4 max-w-[17ch] text-[clamp(36px,4.6vw,54px)] font-semibold leading-[1.08] tracking-[-0.03em] text-(--ink)">
-            One lesson plan. Class materials and a note for every learner.
+            Write your lesson plans and class materials with AI.
           </h1>
           <p className="mt-6 max-w-[46ch] text-lg leading-relaxed text-(--ink)">
-            CALM writes the lesson note and class test from your plan, then a revision note for each
-            learner from their test. You approve each one before learners see it.
+            CALM drafts lesson plans, lesson notes and class tests from the NERDC scheme of work, then a
+            revision note for each learner. You review and approve everything before learners see it.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
             <GoogleButton onClick={google.signIn} busy={google.busy} className="w-full sm:w-auto" />
