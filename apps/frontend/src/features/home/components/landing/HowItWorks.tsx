@@ -3,17 +3,17 @@ import { CheckIcon } from "lucide-react";
 import { Section } from "@/shared/components/site/Section";
 
 const STEPS = [
-  { title: "Curriculum objective", body: "Each lesson starts from an objective in the NERDC scheme of work.", approved: false },
-  { title: "Lesson plan", body: "CALM drafts the plan for that objective.", approved: true },
-  { title: "Class materials", body: "A lesson note and a class test, written from your plan.", approved: true },
-  { title: "Learner notes", body: "A revision note for each learner, from their class test.", approved: true },
+  { title: "Pick an objective", body: "From the NERDC JSS1 Mathematics scheme of work.", approved: false },
+  { title: "Make the lesson plan", body: "Write it, import yours, or let CALM draft it.", approved: true },
+  { title: "Review class materials", body: "CALM writes the lesson note and class test from your plan.", approved: true },
+  { title: "Review learner notes", body: "Each learner's class test decides what their note covers.", approved: true },
 ];
 
 export function HowItWorks() {
   return (
     <Section
       id="how-it-works"
-      title="One objective, from the plan to each learner"
+      title="How CALM works"
       lede="Nothing reaches a learner until you approve it."
     >
       <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -21,8 +21,14 @@ export function HowItWorks() {
           <li
             key={step.title}
             data-testid="how-it-works-step"
-            className="flex flex-col rounded-2xl border border-(--line) bg-(--surface) p-6 shadow-(--shadow)"
+            className="relative flex flex-col rounded-2xl border border-(--line) bg-(--surface) p-6 shadow-(--shadow)"
           >
+            {index > 0 ? (
+              <span
+                aria-hidden="true"
+                className="absolute top-10 -left-4 hidden h-px w-4 bg-(--accent-line) lg:block"
+              />
+            ) : null}
             <span
               aria-hidden="true"
               className="grid size-9 place-items-center rounded-full bg-(--accent-soft) font-serif text-base font-semibold text-(--accent-deep)"

@@ -26,11 +26,12 @@ it("offers Google sign-in and the study", () => {
   render(<HomePage />);
 
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-    "Aligned with the curriculum. Approved by the teacher.",
+    "One lesson plan. Class materials and a note for every learner.",
   );
+  expect(screen.getByText("Aligned with the curriculum. Approved by the teacher.")).toBeTruthy();
   expect(screen.getByRole("button", { name: /Sign in with Google/ })).toBeTruthy();
-  const studyLinks = screen.getAllByRole("link", { name: "Explore the study" });
-  expect(studyLinks.map((link) => link.getAttribute("href"))).toEqual(["/study", "/study"]);
+  expect(screen.getByRole("link", { name: "Explore the study" }).getAttribute("href")).toBe("/study");
+  expect(screen.getByRole("link", { name: "Read the study" }).getAttribute("href")).toBe("/study");
   expect(screen.queryByText(/access code/i)).toBeNull();
 });
 
@@ -39,16 +40,16 @@ it("walks one objective to each learner, with every step the teacher approves, a
 
   const steps = screen.getAllByTestId("how-it-works-step");
   expect(steps.map((step) => within(step).getByRole("heading", { level: 3 }).textContent)).toEqual([
-    "Curriculum objective",
-    "Lesson plan",
-    "Class materials",
-    "Learner notes",
+    "Pick an objective",
+    "Make the lesson plan",
+    "Review class materials",
+    "Review learner notes",
   ]);
   expect(screen.getAllByText("You approve")).toHaveLength(3);
   for (const heading of [
-    "One objective, from the plan to each learner",
+    "How CALM works",
     "A note for each learner",
-    "Tested in a Nigerian classroom",
+    "Studied in a Nigerian JSS1 class",
   ]) {
     expect(screen.getByRole("heading", { level: 2, name: heading })).toBeTruthy();
   }

@@ -21,7 +21,7 @@ export default function SignInPage() {
 
   return (
     <SignInLayout aside={<ProductStack />}>
-      <SignInHeading title="Sign in to CALM" line="Lesson plans, class materials and a note for every learner." />
+      <SignInHeading title="Sign in to CALM" line="Teachers sign in with their Google account." />
       <div className="flex flex-col gap-3">
         <GoogleButton
           onClick={google.signIn}
@@ -38,7 +38,7 @@ export default function SignInPage() {
           href="/student"
           className="inline-flex h-12 items-center justify-center rounded-md border border-(--line-2) bg-(--surface) px-5 font-semibold text-(--ink) no-underline shadow-(--shadow) hover:bg-(--sunken) w-full text-base lg:text-lg"
         >
-          I&apos;m a student
+          Sign in with a student ID
         </Link>
       </div>
     </SignInLayout>
