@@ -1,86 +1,68 @@
-import { Link } from "@/shared/router";
+import { ChevronRightIcon } from "lucide-react";
 
 import { LessonStatus, SyllabusLesson } from "@/features/student/hooks/useStudentSyllabus";
 import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { Badge } from "@/shared/components/ui/badge";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/components/ui/empty";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemTitle,
+} from "@/shared/components/ui/item";
+import { Link } from "@/shared/router";
 
 type LessonSyllabusListProps = {
   lessons: SyllabusLesson[];
   loading?: boolean;
 };
 
-const STATUS: Record<LessonStatus, { label: string; className: string; hint: string }> = {
-  not_released: {
-    label: "Not available yet",
-    className: "bg-muted text-muted-foreground/70",
-    hint: "Your teacher hasn't released this assessment yet — check back soon.",
-  },
-  open: {
-    label: "Assessment open",
-    className: "bg-muted text-muted-foreground",
-    hint: "Take the exit assessment to unlock your personalised revision note.",
-  },
-  generating: {
-    label: "Preparing note",
-    className: "bg-warning/10 text-warning",
-    hint: "Assessment submitted — your revision note is being prepared.",
-  },
-  awaiting_review: {
-    label: "Awaiting teacher",
-    className: "bg-accent text-primary",
-    hint: "Your revision note is ready and waiting for your teacher to approve it.",
-  },
-  ready: {
-    label: "Revision note ready",
-    className: "bg-success/10 text-success",
-    hint: "Your personalised revision note is ready.",
-  },
+export const LESSON_STATUS: Record<
+  LessonStatus,
+  { label: string; variant: "secondary" | "outline" | "success"; hint: string }
+> = {
+  not_released: { label: "Not open yet", variant: "outline", hint: "Your teacher opens its test after the lesson." },
+  open: { label: "Test open", variant: "secondary", hint: "Take the test to get your revision note." },
+  generating: { label: "Making your note", variant: "outline", hint: "Your revision note is being made." },
+  awaiting_review: { label: "With your teacher", variant: "outline", hint: "Your teacher is checking your note." },
+  ready: { label: "Note ready", variant: "success", hint: "Your revision note is ready to read." },
 };
 
-/**
- * The selected subject's lessons (syllabus map). Each lesson is a link to its
- * own page (assessment → survey → revision note); the row shows the current status
- * at a glance.
- */
+export const lessonHref = (lesson: SyllabusLesson) => `/learn/lesson/${lesson.versionId}`;
+
+/** Lessons as rows, each opening its own page (test, then revision note), with where it stands. */
 export default function LessonSyllabusList({ lessons, loading = false }: LessonSyllabusListProps) {
-  if (loading) {
-    return <ContentSkeleton label="Loading lessons" />;
-  }
+  if (loading) return <ContentSkeleton label="Loading lessons" />;
   if (lessons.length === 0) {
     return (
-      <p className="border border-dashed border-border bg-card px-5 py-8 text-center text-sm text-muted-foreground">
-        No lessons are ready in this subject yet. Check back soon.
-      </p>
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyTitle>No lessons yet</EmptyTitle>
+          <EmptyDescription>A lesson appears here once your teacher opens its test.</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     );
   }
   return (
-    <ul className="divide-y divide-border border border-border bg-card">
+    <ItemGroup className="gap-2">
       {lessons.map((lesson) => {
-        const status = STATUS[lesson.status];
+        const status = LESSON_STATUS[lesson.status];
         return (
-          <li key={lesson.versionId}>
-            <Link
-              href={`/learn/lesson/${lesson.versionId}`}
-              className="flex flex-wrap items-center justify-between gap-4 p-5 transition-colors hover:bg-muted"
-            >
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70">
-                    Week {lesson.week ?? "—"}
-                  </span>
-                  <span className={`px-2 py-0.5 text-[11px] font-medium ${status.className}`}>
-                    {status.label}
-                  </span>
-                </div>
-                <p className="mt-1 font-semibold text-foreground">{lesson.title}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{status.hint}</p>
-              </div>
-              <span aria-hidden className="shrink-0 text-lg text-muted-foreground/70">
-                →
-              </span>
-            </Link>
-          </li>
+          <Item key={lesson.versionId} variant="outline" render={<Link href={lessonHref(lesson)} />}>
+            <ItemContent>
+              <ItemDescription>Week {lesson.week ?? "—"}</ItemDescription>
+              <ItemTitle>{lesson.title}</ItemTitle>
+              <ItemDescription>{status.hint}</ItemDescription>
+            </ItemContent>
+            <ItemActions>
+              <Badge variant={status.variant}>{status.label}</Badge>
+              <ChevronRightIcon aria-hidden="true" className="size-4 text-muted-foreground" />
+            </ItemActions>
+          </Item>
         );
       })}
-    </ul>
+    </ItemGroup>
   );
 }

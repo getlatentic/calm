@@ -3,21 +3,33 @@ import type { ReactNode } from "react";
 import { Wordmark } from "@/shared/brand/Wordmark";
 import { Link } from "@/shared/router";
 
+const HOME_LINK = (
+  <Link href="/" className="text-sm font-medium text-muted-foreground no-underline hover:text-foreground">
+    Back to home
+  </Link>
+);
+
 /**
- * The sign-in screens: the logo and a way home along the top, then the form. Below lg the form is
- * centred near the top and ``aside`` is hidden; from lg the form takes the left column and ``aside``
- * sits beside it.
+ * The sign-in screens: the logo and, in the corner, a way home or whatever ``corner`` holds; then
+ * the form. Below lg the form is centred near the top and ``aside`` is hidden; from lg the form
+ * takes the left column and ``aside`` sits beside it.
  */
-export function SignInLayout({ aside, children }: { aside?: ReactNode; children: ReactNode }) {
+export function SignInLayout({
+  aside,
+  corner = HOME_LINK,
+  children,
+}: {
+  aside?: ReactNode;
+  corner?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <main className="flex min-h-dvh flex-col bg-accent text-foreground">
       <header className="mx-auto flex h-16 w-full max-w-[1120px] items-center justify-between px-6 sm:px-8">
         <Link href="/" className="no-underline">
           <Wordmark />
         </Link>
-        <Link href="/" className="text-sm font-medium text-muted-foreground no-underline hover:text-foreground">
-          Back to home
-        </Link>
+        {corner}
       </header>
       <div className="mx-auto grid w-full max-w-[1120px] flex-1 gap-24 px-6 pt-12 pb-16 sm:px-8 lg:grid-cols-[480px_1fr] lg:items-center lg:pt-0">
         <div className="mx-auto flex w-full max-w-[400px] flex-col gap-8 lg:mx-0">{children}</div>
