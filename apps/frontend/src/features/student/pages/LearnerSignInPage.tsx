@@ -14,7 +14,7 @@ import { signInLearner } from "../api/learnerSignIn";
 
 export const STUDENT_HOME = "/research/student";
 
-const TABLET = { src: "/brand/tablet.webp", width: 640, height: 640 };
+const TABLET = { src: "/brand/tablet.webp", width: 640, height: 616 };
 
 /** ``/student``: a learner signs in with the student ID and password on their card. */
 export default function LearnerSignInPage() {

@@ -2,8 +2,8 @@ import { Link } from "@/shared/router";
 
 import { useGoogleSignIn } from "../../hooks/useGoogleSignIn";
 import { SkyGround } from "@/shared/components/site/SkyGround";
-import { ApprovedNotePreview } from "./ApprovedNotePreview";
 import { GoogleButton } from "./GoogleButton";
+import { ProductStack } from "./ProductStack";
 
 export function Hero() {
   const google = useGoogleSignIn("/research");
@@ -30,16 +30,7 @@ export function Hero() {
             </Link>
           </div>
         </div>
-        <div className="relative mx-auto w-full max-w-[460px] lg:mr-0">
-          <img
-            src="/brand/still-life.webp"
-            alt=""
-            width={800}
-            height={923}
-            className="w-full rounded-[28px]"
-          />
-          <ApprovedNotePreview className="-mt-20 mx-4 sm:absolute sm:bottom-8 sm:-left-12 sm:mx-0 sm:mt-0 sm:w-[320px]" />
-        </div>
+        <ProductStack className="mx-auto lg:mr-6" />
       </div>
     </section>
   );
