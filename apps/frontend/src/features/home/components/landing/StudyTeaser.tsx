@@ -8,8 +8,8 @@ import { Link } from "@/shared/router";
 export function StudyTeaser() {
   return (
     <Section
-      title="Tested in a Nigerian classroom"
-      lede="A classroom study in JSS1 Mathematics. Expert raters scored the materials, and the data is open."
+      title="Studied in a Nigerian JSS1 class"
+      lede="Six Mathematics lessons were taught, and four expert raters scored the revision notes. The methods and data are open."
     >
       <StudyFigures />
       <div className="mt-8 flex flex-wrap gap-3">
@@ -17,7 +17,7 @@ export function StudyTeaser() {
           href="/study"
           className="inline-flex h-11 items-center rounded-md bg-(--accent) px-5 text-[15px] font-semibold text-white no-underline hover:bg-(--accent-bright)"
         >
-          Explore the study
+          Read the study
         </Link>
         <a
           href={OPEN_DATA_URL}
