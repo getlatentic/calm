@@ -3,6 +3,8 @@
 @import "tailwindcss";
 /* The enter and leave animations of the shadcn components (data-open:animate-in, ...). */
 @import "tw-animate-css";
+/* shadcn's variants for Base UI's data attributes (data-open, data-checked, data-horizontal, ...). */
+@import "shadcn/tailwind.css";
 /* The renderers of @calm/react use these tokens and utilities too. */
 @source "../../../../packages/calm-react/src";
 /* KaTeX styles — paired with rehype-katex used inside ExplanationBlock /

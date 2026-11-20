@@ -64,6 +64,7 @@
     "eslint-plugin-react-hooks": "^6",
     "globals": "^16",
     "jsdom": "^29.1.1",
+    "shadcn": "^4.23.0",
     "tailwindcss": "^4",
     "typescript": "^5",
     "typescript-eslint": "^8",

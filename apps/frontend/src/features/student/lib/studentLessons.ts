@@ -1,3 +1,5 @@
+import type { SubjectSyllabus, SyllabusLesson } from "../hooks/useStudentSyllabus";
+
 export type StudentSummary = {
   student_id: string;
   full_name: string;
@@ -23,12 +25,6 @@ export type ArtefactSummary = {
   topic?: string | null;
   subtopic?: string | null;
   created_at?: string | null;
-};
-
-export type SubjectFilterOption = {
-  value: string;
-  label: string;
-  count: number;
 };
 
 /** Raw per-student pack artefact from the API (the student endpoint returns approved-only). */
@@ -94,19 +90,6 @@ export const sortArtefactsByCreatedAt = (artefacts: ArtefactSummary[]) =>
     return bTime - aTime;
   });
 
-export const getSubjectOptions = (artefacts: ArtefactSummary[]) => {
-  const counts = new Map<string, number>();
-  artefacts.forEach((artefact) => {
-    const subject = formatSubject(artefact.subject);
-    counts.set(subject, (counts.get(subject) ?? 0) + 1);
-  });
-  const options = Array.from(counts.entries())
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([subject, count]) => ({ value: subject, label: subject, count }));
-  return [{ value: "all", label: "All subjects", count: artefacts.length }, ...options];
-};
-
-export const filterArtefactsBySubject = (artefacts: ArtefactSummary[], subject: string) => {
-  if (subject === "all") return artefacts;
-  return artefacts.filter((artefact) => formatSubject(artefact.subject) === subject);
-};
+/** A learner's lessons to act on now, across every subject: an assessment to take or a revision note to read. */
+export const lessonsToDo = (subjects: SubjectSyllabus[]): SyllabusLesson[] =>
+  subjects.flatMap((subject) => subject.lessons).filter((lesson) => lesson.status === "open" || lesson.status === "ready");
