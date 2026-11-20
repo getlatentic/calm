@@ -39,7 +39,7 @@ it("shows a rater's role without a menu", () => {
   render(<RoleCell user={user("rater")} currentUserId="me" />);
 
   expect(screen.queryByRole("combobox")).toBeNull();
-  expect(screen.getByText("rater")).toBeTruthy();
+  expect(screen.getByText("Rater")).toBeTruthy();
 });
 
 it("shows your own role without a menu", () => {
