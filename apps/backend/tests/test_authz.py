@@ -22,13 +22,13 @@ import pytest
 from casbin import StringAdapter
 
 from app.shared import authz
-from app.shared.auth import (
+from app.shared.auth import Actor
+from app.shared.roles import (
     ROLE_ADMIN,
     ROLE_ANONYMOUS,
     ROLE_RATER,
     ROLE_RESEARCH_MANAGER,
     ROLE_TEACHER,
-    Actor,
 )
 from migrations.data.casbin_policy_seed import _CAPABILITY_POLICIES
 

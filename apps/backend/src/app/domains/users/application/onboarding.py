@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
-from app.shared.auth import ROLE_RATER, ROLE_STUDENT
+from app.shared.roles import ROLE_RATER, ROLE_STUDENT
 
 
 class UserOnboardingError(Exception):

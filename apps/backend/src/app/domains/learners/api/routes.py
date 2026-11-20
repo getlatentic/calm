@@ -15,9 +15,10 @@ from app.domains.learners.schemas import (
     LearnerResponse,
     LearnerUpdateRequest,
 )
-from app.shared.auth import ROLE_STUDENT, Actor, get_actor
+from app.shared.auth import Actor, get_actor
 from app.shared.authz import enforce, requires
 from app.shared.paging import Page, PageRequest, page_request
+from app.shared.roles import ROLE_STUDENT
 
 if TYPE_CHECKING:
     # Type-annotation-only — see ``api ↛ models`` rule.

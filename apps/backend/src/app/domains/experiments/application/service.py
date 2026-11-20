@@ -33,9 +33,10 @@ from app.domains.experiments.infrastructure.models import (
 )
 from app.domains.teaching.models import TeacherWorkspace
 from app.domains.teaching.models.syllabus import LessonPeriod
-from app.shared.auth import ROLE_TEACHER, Actor
+from app.shared.auth import Actor
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.paging import PageRequest
+from app.shared.roles import ROLE_TEACHER
 
 
 class InvestigationIdentity(Protocol):

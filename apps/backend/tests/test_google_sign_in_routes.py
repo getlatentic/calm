@@ -23,7 +23,7 @@ from app.config import CONFIG
 from app.db.deps import get_db
 from app.domains.users.application import google_sign_in
 from app.domains.users.infrastructure import google_oidc
-from app.shared.auth import ROLE_ANONYMOUS
+from app.shared.roles import ROLE_ANONYMOUS
 
 ISSUER = google_oidc.GOOGLE_ISSUER
 FRONTEND = "http://localhost:3000"

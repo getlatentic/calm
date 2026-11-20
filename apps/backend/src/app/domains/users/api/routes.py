@@ -21,17 +21,16 @@ from app.domains.users.application.onboarding import (
     onboard_user,
 )
 from app.domains.users.infrastructure.repository import UserRepository
-from app.shared.auth import (
+from app.shared.auth import Actor, get_actor
+from app.shared.authz import requires
+from app.shared.paging import Page, PageRequest, page_request
+from app.shared.roles import (
     ROLE_ADMIN,
     ROLE_RATER,
     ROLE_RESEARCH_MANAGER,
     ROLE_STUDENT,
     ROLE_TEACHER,
-    Actor,
-    get_actor,
 )
-from app.shared.authz import requires
-from app.shared.paging import Page, PageRequest, page_request
 from app.shared.schema_base import StrictRequest, UtcDatetime
 
 router = APIRouter(prefix="/auth", tags=["auth"])

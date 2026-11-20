@@ -7,6 +7,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
+from app.domains.users.infrastructure.repository import UserRepository
 from app.domains.users.models import User
 from app.main import app
 from app.shared import authz
@@ -53,3 +54,19 @@ async def test_users_come_a_page_at_a_time_by_name_and_narrow_by_role(
     assert first["total"] == 4
     assert [user["full_name"] for user in teachers["items"]] == ["Dayo"]
     assert teachers["total"] == 3
+
+
+async def test_only_teachers_and_admins_can_be_given_a_class(db: AsyncSession) -> None:
+    for name, role in [
+        ("Bola", "teacher"),
+        ("Ada", "admin"),
+        ("Chidi", "student"),
+        ("Dayo", "rater"),
+        ("Efe", "research_manager"),
+    ]:
+        db.add(User(auth_id=f"code|{name}", email=f"{name}@x.test", full_name=name, role=role))
+    await db.commit()
+
+    staff = await UserRepository().list_teaching_staff(db)
+
+    assert [user.full_name for user in staff] == ["Ada", "Bola"]

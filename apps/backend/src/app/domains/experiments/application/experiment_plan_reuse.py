@@ -25,7 +25,8 @@ from app.domains.experiments.application.experiment_authoring_store import (
 )
 from app.domains.experiments.application.lesson_ownership import assert_actor_owns_lesson
 from app.domains.experiments.application.service import ExperimentApplicationQueries
-from app.shared.auth import ROLE_TEACHER, Actor
+from app.shared.auth import Actor
+from app.shared.roles import ROLE_TEACHER
 
 
 @dataclass(frozen=True)

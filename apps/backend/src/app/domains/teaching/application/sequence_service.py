@@ -21,7 +21,8 @@ from app.domains.teaching.schemas import (
     SchemeOfWorkUpdateRequest,
     TermClassSubjectResponse,
 )
-from app.shared.auth import ROLE_ADMIN, ROLE_RESEARCH_MANAGER, ROLE_TEACHER, Actor
+from app.shared.auth import Actor
+from app.shared.roles import ROLE_ADMIN, ROLE_RESEARCH_MANAGER, ROLE_TEACHER
 
 
 @dataclass(frozen=True)

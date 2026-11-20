@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.users.models import User
 from app.shared.paging import PageRequest, fetch_page
+from app.shared.roles import ROLE_ADMIN, ROLE_TEACHER
 
 
 class UserRepository:
@@ -18,8 +19,13 @@ class UserRepository:
         result = await db.execute(select(User).where(User.auth_id == auth_id))
         return result.scalars().first()
 
-    async def list_users(self, db: AsyncSession) -> list[User]:
-        result = await db.execute(select(User).order_by(User.full_name.asc(), User.email.asc()))
+    async def list_teaching_staff(self, db: AsyncSession) -> list[User]:
+        """The users who can be given a class to teach, teachers and admins, by name."""
+        result = await db.execute(
+            select(User)
+            .where(User.role.in_((ROLE_TEACHER, ROLE_ADMIN)))
+            .order_by(User.full_name.asc(), User.email.asc())
+        )
         return list(result.scalars().all())
 
     async def page_of_users(

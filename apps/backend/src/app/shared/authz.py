@@ -32,11 +32,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.deps import get_db
 from app.db.session import engine
 from app.domains.teaching.models import TeacherWorkspace
-from app.shared.auth import (
-    ROLE_ANONYMOUS,
-    Actor,
-    get_actor,
-)
+from app.shared.auth import Actor, get_actor
+from app.shared.roles import ROLE_ANONYMOUS
 from app.shared.teaching_access import still_teaches
 
 MODEL_PATH = str(Path(__file__).with_name("auth_model.conf"))

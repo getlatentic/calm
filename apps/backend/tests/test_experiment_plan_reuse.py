@@ -21,7 +21,8 @@ from app.domains.experiments.application.experiment_plan_reuse import (
     ExperimentPlanReuse,
     PlanReuseRequest,
 )
-from app.shared.auth import ROLE_RESEARCH_MANAGER, ROLE_TEACHER, Actor
+from app.shared.auth import Actor
+from app.shared.roles import ROLE_RESEARCH_MANAGER, ROLE_TEACHER
 
 pytestmark = pytest.mark.asyncio
 

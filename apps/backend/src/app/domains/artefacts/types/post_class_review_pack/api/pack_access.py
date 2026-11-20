@@ -18,7 +18,8 @@ from app.domains.artefacts.types.lesson_plan.application.ownership import (
     teacher_owns_plan_version,
 )
 from app.domains.learners.application.identity import student_id_of
-from app.shared.auth import ROLE_ADMIN, ROLE_RESEARCH_MANAGER, ROLE_STUDENT, ROLE_TEACHER, Actor
+from app.shared.auth import Actor
+from app.shared.roles import ROLE_ADMIN, ROLE_RESEARCH_MANAGER, ROLE_STUDENT, ROLE_TEACHER
 
 if TYPE_CHECKING:
     # Type-annotation-only — see ``api ↛ models`` rule.
