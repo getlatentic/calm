@@ -21,7 +21,10 @@ class OpsHealthResponse(BaseModel):
     jobs; with one online and every slot full, it means the runners are busy.
     """
 
+    #: The runners online now.
     runners: list[RunnerInfo]
+    #: Runners that stopped within the last day: an API restart leaves one behind each time.
+    stopped_runners: int
     counts: dict[str, int]
     oldest_queued_age_seconds: float | None
     slots_per_runner: int
@@ -51,6 +54,20 @@ class ExecutionRow(BaseModel):
     error_message: str | None
     created_at: str | None
     updated_at: str | None
+
+
+class JobPage(BaseModel):
+    items: list[JobRow]
+    total: int
+    page: int
+    page_size: int
+
+
+class ExecutionPage(BaseModel):
+    items: list[ExecutionRow]
+    total: int
+    page: int
+    page_size: int
 
 
 class OpsActionResponse(BaseModel):

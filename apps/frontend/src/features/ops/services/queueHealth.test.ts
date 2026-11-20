@@ -18,6 +18,7 @@ function runner(overrides: Partial<RunnerInfo> = {}): RunnerInfo {
 function health(overrides: Partial<OpsHealth> = {}): OpsHealth {
   return {
     runners: [runner()],
+    stopped_runners: 0,
     counts: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
     oldest_queued_age_seconds: null,
     slots_per_runner: 4,

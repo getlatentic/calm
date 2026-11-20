@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from calm_study.design.types import ExecutionStatus
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
@@ -42,19 +42,22 @@ def _row(
 
 
 async def recent_executions(
-    db: AsyncSession, *, limit: int = 50, status: str | None = None
-) -> list[dict[str, Any]]:
-    """Most-recent executions joined to their experiment, newest first."""
-    stmt = (
-        select(ExperimentExecution, Experiment.experiment_id, Experiment.experiment_code)
-        .join(Experiment, Experiment.id == ExperimentExecution.experiment_db_id)
-        .order_by(ExperimentExecution.created_at.desc())
-        .limit(limit)
+    db: AsyncSession, *, status: str | None = None, page: int = 1, page_size: int = 25
+) -> tuple[list[dict[str, Any]], int]:
+    """One page of executions with their experiment, newest first; and how many in all."""
+    stmt = select(ExperimentExecution, Experiment.experiment_id, Experiment.experiment_code).join(
+        Experiment, Experiment.id == ExperimentExecution.experiment_db_id
     )
     if status:
         stmt = stmt.where(ExperimentExecution.status == status)
-    rows = (await db.execute(stmt)).all()
-    return [_row(execution, exp_id, exp_code) for execution, exp_id, exp_code in rows]
+    total = await db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    paged = (
+        stmt.order_by(ExperimentExecution.created_at.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    )
+    rows = (await db.execute(paged)).all()
+    return [_row(execution, exp_id, exp_code) for execution, exp_id, exp_code in rows], int(total)
 
 
 async def redispatch(db: AsyncSession, execution_id: str) -> dict[str, Any]:
