@@ -76,7 +76,7 @@ export function ExperimentDetailSummary({
         <StatCard label="Teacher" value={experiment.teacher_name ?? "—"} />
       </div>
 
-      <Card className="p-4">
+      <Card size="sm"><CardContent>
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
           Research details
         </p>
@@ -86,7 +86,7 @@ export function ExperimentDetailSummary({
           <p>Plan version ID: {experiment.plan_version_id ?? "Not yet authored"}</p>
           <p>Lesson period ID: {experiment.lesson_period_id ?? "—"}</p>
         </div>
-      </Card>
+      </CardContent></Card>
     </CardContent></Card>
   );
 }

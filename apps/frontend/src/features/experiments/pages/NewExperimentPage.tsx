@@ -190,15 +190,12 @@ export function NewExperimentPage() {
       <Card><CardContent className="space-y-5">
         <div className={`grid gap-3 ${stepCols}`}>
           {steps.map((step, index) => (
-            <Card
-              key={step}
-              className="p-4"
-            >
+            <Card key={step} size="sm"><CardContent>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                 Step {index + 1}
               </p>
               <p className="mt-2 text-sm font-semibold text-foreground">{step}</p>
-            </Card>
+            </CardContent></Card>
           ))}
         </div>
 

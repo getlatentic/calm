@@ -69,7 +69,7 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
             />
           </div>
         ) : (
-          <Card className="py-6"><CardContent className="px-4 text-center">
+          <Card><CardContent className="text-center">
             <p className="text-sm font-medium text-foreground">Not yet evaluated</p>
             <p className="mt-1 text-sm text-muted-foreground">
               {concluded

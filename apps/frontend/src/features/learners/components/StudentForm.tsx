@@ -112,7 +112,7 @@ export function StudentForm({
   "use no memo"; // react-hook-form 7 fills a registered input only when register() runs again on render.
   return (
     <Card className="flex h-full flex-col">
-      <CardHeader className="shrink-0 px-0 pt-0">
+      <CardHeader className="shrink-0">
         <CardTitle>
           {selectedLearnerId ? "Edit learner" : "Add learner"}
         </CardTitle>
@@ -121,7 +121,8 @@ export function StudentForm({
         </CardDescription>
       </CardHeader>
 
-      <form onSubmit={onSubmit} className="flex-1 overflow-y-auto px-1">
+      <CardContent className="min-h-0 flex-1 overflow-y-auto">
+      <form onSubmit={onSubmit}>
         <div className="space-y-6">
           {/* Section: Basic Identity */}
           <div className="bg-muted/50 p-4 rounded-lg">
@@ -301,6 +302,7 @@ export function StudentForm({
           </div>
         </div>
       </form>
+      </CardContent>
     </Card>
   );
 }

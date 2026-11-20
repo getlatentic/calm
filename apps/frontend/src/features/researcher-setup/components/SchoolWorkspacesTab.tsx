@@ -64,17 +64,14 @@ export function SchoolWorkspacesTab({
           </p>
         ) : (
           workspaces.map((workspace) => (
-            <Card
-              key={workspace.workspace_id}
-              className="p-4 text-sm text-muted-foreground"
-            >
+            <Card key={workspace.workspace_id} size="sm"><CardContent className="text-muted-foreground">
               <p className="font-semibold text-foreground">{workspace.workspace_name}</p>
               <p className="mt-1">
                 {workspace.class_name} · {workspace.subject_name} · {workspace.term} ·{" "}
                 {workspace.academic_year}
               </p>
               <p className="mt-1">{workspace.teacher_name ?? "Teacher"}</p>
-            </Card>
+            </CardContent></Card>
           ))
         )}
       </div>

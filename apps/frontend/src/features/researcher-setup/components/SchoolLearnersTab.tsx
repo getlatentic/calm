@@ -1,7 +1,9 @@
 import { Link } from "@/shared/router";
 import { useEffect, useMemo, useState } from "react";
 
+import { buttonVariants } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/components/ui/empty";
 import { Label } from "@/shared/components/ui/label";
 import { OptionSelect } from "@/shared/components/ui/option-select";
 
@@ -44,18 +46,17 @@ export function SchoolLearnersTab({ schoolId }: SchoolLearnersTabProps) {
       </div>
 
       {noClasses ? (
-        <Card className="border-dashed p-6 text-center">
-          <p className="text-sm font-semibold text-foreground">No classes yet.</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Add a class workspace first, then come back here to enrol its learners.
-          </p>
-          <Link
-            href={`/admin/schools/${schoolId}/classes`}
-            className="mt-3 inline-flex text-sm font-semibold text-primary hover:underline"
-          >
-            Go to Classes →
-          </Link>
-        </Card>
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyTitle>No classes yet</EmptyTitle>
+            <EmptyDescription>Add a class first, then enrol its learners here.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Link href={`/admin/schools/${schoolId}/classes`} className={buttonVariants({ variant: "outline" })}>
+              Go to Classes
+            </Link>
+          </EmptyContent>
+        </Empty>
       ) : (
         <>
           <div className="space-y-2">
@@ -90,15 +91,12 @@ export function SchoolLearnersTab({ schoolId }: SchoolLearnersTabProps) {
               <p className="text-sm text-muted-foreground">Select a class to view learners.</p>
             ) : learnersQuery.data?.items.length ? (
               learnersQuery.data.items.map((learner) => (
-                <Card
-                  key={learner.student_id}
-                  className="p-4 text-sm text-muted-foreground"
-                >
+                <Card key={learner.student_id} size="sm"><CardContent className="text-muted-foreground">
                   <p className="font-semibold text-foreground">{learner.full_name}</p>
                   <p className="mt-1">
                     {learner.code ?? learner.student_id} · {learner.track}
                   </p>
-                </Card>
+                </CardContent></Card>
               ))
             ) : (
               <p className="text-sm text-muted-foreground">No learners in this class yet.</p>

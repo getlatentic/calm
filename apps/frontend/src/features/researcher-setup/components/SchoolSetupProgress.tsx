@@ -55,7 +55,7 @@ export function SchoolSetupProgress({
   }
 
   return (
-    <Card size="sm" className="py-3"><CardContent>
+    <Card size="sm"><CardContent>
       <nav
         aria-label="School setup progress"
         className="flex flex-wrap items-center gap-x-3 gap-y-3"
