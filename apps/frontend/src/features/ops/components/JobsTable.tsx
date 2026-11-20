@@ -32,9 +32,8 @@ export function JobsTable({
   const rows = data?.items ?? [];
   return (
     <section className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-(--ink)">Jobs</h2>
-        <StateFilter label="Job state" states={STATES} value={state} onChange={onState} />
+      <div className="flex flex-wrap items-center gap-3">
+                <StateFilter label="Job state" states={STATES} value={state} onChange={onState} />
       </div>
       {isLoading ? <p className="text-sm text-(--ink-2)">Loading jobs…</p> : null}
       {!isLoading && rows.length === 0 ? <p className="text-sm text-(--ink-2)">No jobs in this state.</p> : null}

@@ -28,7 +28,9 @@ import { RaterLandingPage } from "@/features/evaluation/pages/RaterLandingPage";
 import { RaterPacketPage } from "@/features/evaluation/pages/RaterPacketPage";
 import { RaterQueuePage } from "@/features/evaluation/pages/RaterQueuePage";
 import { ResearchHome } from "@/features/home/pages/ResearchHome";
+import { OpsJobsPage } from "@/features/ops/pages/OpsJobsPage";
 import { OpsPage } from "@/features/ops/pages/OpsPage";
+import { OpsRunsPage } from "@/features/ops/pages/OpsRunsPage";
 import { PluginsPage } from "@/features/plugins/pages/PluginsPage";
 import { ResearchLearnerDirectoryPage } from "@/features/learners/pages/ResearchLearnerDirectoryPage";
 import { RaterAssignmentsPage } from "@/features/rater-assignments/pages/RaterAssignmentsPage";
@@ -262,6 +264,8 @@ export const adminRoutes: RouteObject[] = [
   { path: "schools/:schoolId/learners", element: <SchoolSetupSectionRoute section="learners" /> },
   { path: "learners", element: <ResearchLearnerDirectoryPage /> },
   { path: "ops", element: <OpsPage /> },
+  { path: "ops/jobs", element: <OpsJobsPage /> },
+  { path: "ops/runs", element: <OpsRunsPage /> },
 ];
 
 /** ``/learn/*``: a learner's lessons, assessments and revision notes. */
