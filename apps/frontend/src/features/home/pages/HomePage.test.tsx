@@ -16,6 +16,7 @@ vi.mock("@/shared/hooks/useAuthMe", () => ({
   useAuthMe: () => ({ data: { role: "anonymous" } }),
   useRefreshAuthMe: () => vi.fn(),
 }));
+vi.mock("../motion/useLandingMotion", () => ({ useLandingMotion: () => undefined }));
 vi.mock("@/shared/auth/googleSignIn", () => ({
   googleSignInUrl: vi.fn(),
 }));
@@ -28,8 +29,8 @@ it("offers Google sign-in and the study", () => {
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
     "Plan lessons faster with curriculum-aligned AI.",
   );
-  expect(screen.getByRole("button", { name: /Sign in with Google/ })).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Explore the study" }).getAttribute("href")).toBe("/study");
+  expect(screen.getAllByRole("button", { name: /Sign in with Google/ })).toHaveLength(2);
+  expect(screen.getByRole("link", { name: "See how it works" }).getAttribute("href")).toBe("#how-it-works");
   expect(screen.getByRole("link", { name: "Read the study" }).getAttribute("href")).toBe("/study");
   expect(screen.queryByText(/access code/i)).toBeNull();
 });
@@ -48,9 +49,14 @@ it("walks one objective to each learner, with every step the teacher approves, a
   for (const heading of [
     "How CALM works",
     "A note for each learner",
-    "Studied in a Nigerian JSS1 class",
+    "Tested and evaluated by experts",
   ]) {
     expect(screen.getByRole("heading", { level: 2, name: heading })).toBeTruthy();
   }
   expect(screen.getByRole("link", { name: /Open data/ }).getAttribute("target")).toBe("_blank");
+  expect(screen.getAllByTestId("criterion-score").map((row) => row.textContent)).toEqual([
+    "Matches the curriculum objective92.1%",
+    "Follows the teacher's lesson plan87.4%",
+    "Instructional quality92.8%",
+  ]);
 });
