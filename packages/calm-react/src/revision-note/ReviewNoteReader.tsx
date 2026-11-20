@@ -32,7 +32,7 @@ export function ReviewNoteReader({
 
   if (!section) {
     return (
-      <p className="text-sm text-(--muted)">
+      <p className="text-sm text-muted-foreground">
         This revision note has no sections yet.
       </p>
     );
@@ -41,7 +41,7 @@ export function ReviewNoteReader({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-semibold text-(--muted)">
+        <span className="text-xs font-semibold text-muted-foreground">
           Section {index + 1} of {total}
         </span>
         <div className="flex flex-wrap gap-1.5" aria-hidden>
@@ -50,10 +50,10 @@ export function ReviewNoteReader({
               key={dot.step_id}
               className={`h-2.5 w-2.5 rounded-full ${
                 dotIndex === index
-                  ? "bg-(--accent)"
+                  ? "bg-primary"
                   : dotIndex < index
-                    ? "bg-(--accent)/40"
-                    : "bg-(--line)"
+                    ? "bg-primary/40"
+                    : "bg-border"
               }`}
             />
           ))}

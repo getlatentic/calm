@@ -40,7 +40,7 @@ export default function LearnerSignInPage() {
         <SignInHeading title="Student sign-in" line="Your student ID and first password are on the card your teacher gave you." />
         <form onSubmit={submit} className="flex flex-col gap-4">
           <Label className="flex flex-col items-stretch gap-2 font-normal">
-            <span className="text-sm font-semibold text-(--ink)">Student ID</span>
+            <span className="text-sm font-semibold text-foreground">Student ID</span>
             <Input
               required
               autoComplete="username"
@@ -53,7 +53,7 @@ export default function LearnerSignInPage() {
             />
           </Label>
           <Label className="flex flex-col items-stretch gap-2 font-normal">
-            <span className="text-sm font-semibold text-(--ink)">Password</span>
+            <span className="text-sm font-semibold text-foreground">Password</span>
             <Input
               required
               type="password"
@@ -67,14 +67,14 @@ export default function LearnerSignInPage() {
             Sign in
           </Button>
           {signIn.isError ? (
-            <p role="alert" className="text-sm text-(--danger-ink)">
+            <p role="alert" className="text-sm text-destructive">
               {errorDetail(signIn.error, "Signing in did not work. Try again.")}
             </p>
           ) : null}
         </form>
-      <p className="text-center text-sm text-(--ink-2) lg:text-left">
+      <p className="text-center text-sm text-muted-foreground lg:text-left">
         A teacher?{" "}
-        <Link href="/sign-in" className="font-semibold text-(--accent-deep) underline">
+        <Link href="/sign-in" className="font-semibold text-primary underline">
           Sign in with Google
         </Link>
       </p>

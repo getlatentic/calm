@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "@/shared/router";
 
 import { Button } from "@/shared/components/ui/button";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 import type { ClassworkCoverage } from "../api/manualClasswork";
 import { ManualClassworkItemCard } from "../components/ManualClassworkItemCard";
@@ -20,7 +20,7 @@ import {
   useDeriveMisconceptions,
 } from "../hooks/useManualClasswork";
 
-const labelClass = "text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)";
+const labelClass = "text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
 
 /**
  * Manual classwork entry (FD-02): the teacher transcribes the lesson's real
@@ -117,54 +117,54 @@ export default function ManualClassworkEntryPage({
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-8">
       <header className="space-y-1">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
           Manual classwork
         </p>
-        <h1 className="text-2xl font-semibold text-(--ink)">Enter the lesson&apos;s classwork</h1>
-        <p className="text-sm text-(--muted)">
+        <h1 className="text-2xl font-semibold text-foreground">Enter the lesson&apos;s classwork</h1>
+        <p className="text-sm text-muted-foreground">
           Transcribe the classwork the teacher already gave, tagged to this lesson&apos;s objectives.
           It becomes the post-class diagnostic — no separate assessment is generated.
         </p>
       </header>
 
       {context.isLoading ? (
-        <Card size="lg">
-          <p className="text-sm text-(--muted)">Loading lesson…</p>
-        </Card>
+        <Card><CardContent>
+          <p className="text-sm text-muted-foreground">Loading lesson…</p>
+        </CardContent></Card>
       ) : context.isError || !context.data ? (
-        <Card size="lg">
-          <p className="text-sm text-(--danger-ink)">Could not load this lesson&apos;s classwork.</p>
-        </Card>
+        <Card><CardContent>
+          <p className="text-sm text-destructive">Could not load this lesson&apos;s classwork.</p>
+        </CardContent></Card>
       ) : released ? (
-        <Card size="lg" className="space-y-2">
+        <Card><CardContent className="space-y-2">
           <p className={labelClass}>Locked</p>
-          <p className="text-sm text-(--ink)">
+          <p className="text-sm text-foreground">
             This assessment has been released to students, so its classwork is frozen and can no
             longer be edited.
           </p>
           <Link
             href={`/app/experiment-plans/${experimentId}`}
-            className="text-sm font-semibold text-(--accent-deep) hover:underline"
+            className="text-sm font-semibold text-primary hover:underline"
           >
             ← Back to lesson preparation
           </Link>
-        </Card>
+        </CardContent></Card>
       ) : (
         <>
-          <Card size="lg" className="space-y-1">
+          <Card><CardContent className="space-y-1">
             <p className={labelClass}>Lesson</p>
-            <h2 className="text-lg font-semibold text-(--ink)">
+            <h2 className="text-lg font-semibold text-foreground">
               {context.data.subtopic || context.data.topic}
             </h2>
-            <p className="text-sm text-(--muted)">
+            <p className="text-sm text-muted-foreground">
               {[context.data.subject, context.data.topic].filter(Boolean).join(" · ")}
             </p>
-            <p className="text-xs text-(--muted)">
+            <p className="text-xs text-muted-foreground">
               {objectives.length} objective{objectives.length === 1 ? "" : "s"} to tag your items to.
             </p>
-          </Card>
+          </CardContent></Card>
 
-          <Card size="lg" className="space-y-4">
+          <Card><CardContent className="space-y-4">
             <div className="flex items-center justify-between">
               <p className={labelClass}>Classwork items</p>
               <div className="flex items-center gap-2">
@@ -187,11 +187,11 @@ export default function ManualClassworkEntryPage({
               </div>
             </div>
             {derive.isError ? (
-              <p className="text-sm text-(--danger-ink)">
+              <p className="text-sm text-destructive">
                 Could not suggest misconceptions — please try again.
               </p>
             ) : null}
-            <p className="text-xs text-(--muted)">
+            <p className="text-xs text-muted-foreground">
               &ldquo;Suggest misconceptions&rdquo; uses AI to propose a tag for each wrong option —
               review and edit them; they only save when you save the classwork.
             </p>
@@ -210,23 +210,23 @@ export default function ManualClassworkEntryPage({
                 }
               />
             ))}
-          </Card>
+          </CardContent></Card>
 
           {issues.length > 0 ? (
-            <Card className="border border-(--warning-ink)/30 bg-(--warning-tint)/30">
-              <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-(--warning-ink)">
+            <Card className="border border-warning/30 bg-warning/30"><CardContent>
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-warning">
                 Before you can save
               </p>
-              <ul className="list-disc space-y-1 pl-5 text-sm text-(--ink-2)">
+              <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
                 {issues.map((issue) => (
                   <li key={issue}>{issue}</li>
                 ))}
               </ul>
-            </Card>
+            </CardContent></Card>
           ) : null}
 
           {createError ? (
-            <p className="text-sm text-(--danger-ink)">{createError}</p>
+            <p className="text-sm text-destructive">{createError}</p>
           ) : null}
 
           {coverage ? (
@@ -257,7 +257,7 @@ function CoverageReport({
 }) {
   const gaps = coverage.objectives_without_items.length;
   return (
-    <Card size="lg" className="space-y-3">
+    <Card><CardContent className="space-y-3">
       <p className={labelClass}>
         Saved — {coverage.total_items} item{coverage.total_items === 1 ? "" : "s"} across{" "}
         {coverage.objectives.length} objective{coverage.objectives.length === 1 ? "" : "s"}
@@ -265,31 +265,31 @@ function CoverageReport({
       <ul className="space-y-1 text-sm">
         {coverage.objectives.map((objective) => (
           <li key={objective.lesson_objective_id} className="flex items-center justify-between gap-3">
-            <span className="text-(--ink-2)">
+            <span className="text-muted-foreground">
               {objectiveText.get(objective.lesson_objective_id) ?? objective.lesson_objective_id}
             </span>
             {objective.has_items ? (
-              <span className="text-(--muted)">
+              <span className="text-muted-foreground">
                 {objective.item_count} item{objective.item_count === 1 ? "" : "s"}
               </span>
             ) : (
-              <span className="font-semibold text-(--warning-ink)">no items — no diagnostic signal</span>
+              <span className="font-semibold text-warning">no items — no diagnostic signal</span>
             )}
           </li>
         ))}
       </ul>
       {gaps > 0 ? (
-        <p className="text-xs text-(--warning-ink)">
+        <p className="text-xs text-warning">
           {gaps} objective{gaps === 1 ? "" : "s"} have no classwork — those objectives won&apos;t be
           diagnosed. Add items, or continue if that&apos;s intended.
         </p>
       ) : null}
       <Link
         href={`/app/experiment-plans/${experimentId}`}
-        className="text-sm font-semibold text-(--accent-deep) hover:underline"
+        className="text-sm font-semibold text-primary hover:underline"
       >
         ← Back to lesson preparation
       </Link>
-    </Card>
+    </CardContent></Card>
   );
 }

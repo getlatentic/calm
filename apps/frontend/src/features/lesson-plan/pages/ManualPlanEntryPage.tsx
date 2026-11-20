@@ -6,7 +6,7 @@ import { planPath } from "../lib/planPaths";
 
 import { AttachmentField } from "@/shared/components/ui/AttachmentField";
 import { Button } from "@/shared/components/ui/button";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
 import { RichContentEditor } from "@/shared/components/ui/RichContentEditor";
 import { Textarea } from "@/shared/components/ui/textarea";
@@ -29,7 +29,7 @@ import {
 } from "../manualDraft";
 
 const labelClass =
-  "text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)";
+  "text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
 
 /**
  * Manual lesson-plan entry (FD-01): a teacher or researcher transcribes a
@@ -111,36 +111,36 @@ export default function ManualPlanEntryPage({
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-8">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold text-(--ink)">
+        <h1 className="text-2xl font-semibold text-foreground">
           {experimentId
             ? "Enter a teacher-authored plan"
             : "Write the plan by hand"}
         </h1>
-        <p className="text-xs text-(--muted)">
+        <p className="text-xs text-muted-foreground">
           The lesson and its curriculum objective are fixed.
         </p>
       </header>
 
       {context.isLoading ? (
-        <Card size="lg">
-          <p className="text-sm text-(--muted)">Loading lesson…</p>
-        </Card>
+        <Card><CardContent>
+          <p className="text-sm text-muted-foreground">Loading lesson…</p>
+        </CardContent></Card>
       ) : context.isError || !context.data ? (
-        <Card size="lg">
-          <p className="text-sm text-(--danger-ink)">
+        <Card><CardContent>
+          <p className="text-sm text-destructive">
             Could not load that lesson.
           </p>
-        </Card>
+        </CardContent></Card>
       ) : (
         <>
           {experimentId ? (
             <>
-              <Card size="lg" className="space-y-1">
+              <Card><CardContent className="space-y-1">
                 <p className={labelClass}>Lesson</p>
-                <h2 className="text-lg font-semibold text-(--ink)">
+                <h2 className="text-lg font-semibold text-foreground">
                   {context.data.subtopic}
                 </h2>
-                <p className="text-sm text-(--muted)">
+                <p className="text-sm text-muted-foreground">
                   {[
                     context.data.subject,
                     context.data.grade,
@@ -150,10 +150,10 @@ export default function ManualPlanEntryPage({
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
-                <p className="text-sm text-(--ink-2)">
+                <p className="text-sm text-muted-foreground">
                   Topic: {context.data.topic}
                 </p>
-                <p className="text-xs text-(--muted)">
+                <p className="text-xs text-muted-foreground">
                   {context.data.curriculum_objectives.length} curriculum
                   objective
                   {context.data.curriculum_objectives.length === 1
@@ -161,7 +161,7 @@ export default function ManualPlanEntryPage({
                     : "s"}{" "}
                   to map your objectives to.
                 </p>
-              </Card>
+              </CardContent></Card>
 
               <ImportFromDocument
                 sessionId={context.data.session_id}
@@ -178,17 +178,17 @@ export default function ManualPlanEntryPage({
           ) : null}
 
           {experimentId ? (
-            <Card size="lg" className="space-y-2">
+            <Card><CardContent className="space-y-2">
               <AttachmentField
                 value={originalDocId}
                 kind="lesson_plan_document"
                 label="Photo of the teacher's original plan (optional)"
                 onChange={setOriginalDocId}
               />
-            </Card>
+            </CardContent></Card>
           ) : null}
 
-          <Card size="lg" className="space-y-3">
+          <Card><CardContent className="space-y-3">
             <p className={labelClass}>Introduction</p>
             <Input
               value={draft.intro.title}
@@ -205,9 +205,9 @@ export default function ManualPlanEntryPage({
               rows={2}
               placeholder="How the lesson opens / prior knowledge activated"
             />
-          </Card>
+          </CardContent></Card>
 
-          <Card size="lg" className="space-y-4">
+          <Card><CardContent className="space-y-4">
             <div className="flex items-center justify-between">
               <p className={labelClass}>Objectives</p>
               <Button
@@ -241,9 +241,9 @@ export default function ManualPlanEntryPage({
                 }
               />
             ))}
-          </Card>
+          </CardContent></Card>
 
-          <Card size="lg" className="space-y-2">
+          <Card><CardContent className="space-y-2">
             <span className={labelClass}>Evaluation summary</span>
             <Textarea
               rows={2}
@@ -252,9 +252,9 @@ export default function ManualPlanEntryPage({
                 patch({ evaluationSummary: event.target.value })
               }
             />
-          </Card>
+          </CardContent></Card>
 
-          <Card size="lg" className="space-y-5">
+          <Card><CardContent className="space-y-5">
             <div className="space-y-1">
               <StringListField
                 label="Common misconceptions to address while teaching"
@@ -277,25 +277,25 @@ export default function ManualPlanEntryPage({
               items={draft.references}
               onChange={(items) => patch({ references: items })}
             />
-          </Card>
+          </CardContent></Card>
 
           {experimentId && issues.length > 0 ? (
             <Card
-              className="border border-(--warning-ink)/30 bg-(--warning-tint)/30"
-            >
-              <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-(--warning-ink)">
+       className="border border-warning/30 bg-warning/30"
+     ><CardContent>
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-warning">
                 Before you can create the plan
               </p>
-              <ul className="list-disc space-y-1 pl-5 text-sm text-(--ink-2)">
+              <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
                 {issues.map((issue) => (
                   <li key={issue}>{issue}</li>
                 ))}
               </ul>
-            </Card>
+            </CardContent></Card>
           ) : null}
 
           {createError ? (
-            <p className="text-sm text-(--danger-ink)">
+            <p className="text-sm text-destructive">
               {createError || "Could not create the plan."}
             </p>
           ) : null}
@@ -315,8 +315,8 @@ export default function ManualPlanEntryPage({
               }
             />
           ) : (
-            <div className="sticky bottom-0 -mx-1 flex items-center gap-3 border border-(--line-2) bg-(--surface) px-4 py-3">
-              <p className="flex-1 text-sm text-(--ink)">
+            <div className="sticky bottom-0 -mx-1 flex items-center gap-3 border border-input bg-card px-4 py-3">
+              <p className="flex-1 text-sm text-foreground">
                 {issues.length > 0 ? (
                   <>
                     <span className="font-semibold">
@@ -359,12 +359,12 @@ function ConfirmFreeze({
   onFreeze: () => void;
 }) {
   return (
-    <Card size="lg" className="space-y-2">
-      <p className="text-sm text-(--ink)">
+    <Card><CardContent className="space-y-2">
+      <p className="text-sm text-foreground">
         Draft created (version <span className="font-mono">{versionId}</span>).
       </p>
       {isFrozen ? (
-        <p className="text-sm text-(--accent-deep)">
+        <p className="text-sm text-primary">
           Plan confirmed and frozen. No diagnostic was generated — add the
           teacher&apos;s classwork next.
         </p>
@@ -373,7 +373,7 @@ function ConfirmFreeze({
           Confirm &amp; freeze (no diagnostic)
         </Button>
       )}
-      {error ? <p className="text-sm text-(--danger-ink)">{error}</p> : null}
-    </Card>
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+    </CardContent></Card>
   );
 }

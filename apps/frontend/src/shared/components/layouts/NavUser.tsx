@@ -22,7 +22,7 @@ export function NavUser({ actor, onSignOut, settingsHref }: { actor: AuthMe; onS
   const name = actor.full_name ?? actor.email ?? actor.auth_id;
   const identity = (
     <>
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-(--accent) text-xs font-semibold text-white">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-semibold text-white">
         {initialsFrom(actor)}
       </span>
       <span className="grid flex-1 text-left text-sm leading-tight">
@@ -43,7 +43,7 @@ export function NavUser({ actor, onSignOut, settingsHref }: { actor: AuthMe; onS
           </DropdownMenuTrigger>
           <DropdownMenuContent side={isMobile ? "bottom" : "right"} align="end" sideOffset={4} className="min-w-56">
             <DropdownMenuGroup>
-              <DropdownMenuLabel className="flex items-center gap-2 font-normal text-(--ink)">{identity}</DropdownMenuLabel>
+              <DropdownMenuLabel className="flex items-center gap-2 font-normal text-foreground">{identity}</DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => router.push(settingsHref)}>

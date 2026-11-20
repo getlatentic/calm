@@ -10,7 +10,7 @@ import { ResearchResultsSummary } from "../components/ResearchResultsSummary";
 import { SyntheticProxyCard } from "../components/SyntheticProxyCard";
 import { useExperiment } from "../hooks/useExperiments";
 import { useExperimentRatings, useExperimentStatistics } from "../hooks/useExperimentResults";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 /**
  * Results tab: what the run produced, split by provenance. The Expert zone (reported)
@@ -38,7 +38,7 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
 
   if (!hasRun) {
     return (
-      <p className="mt-4 rounded-2xl border border-dashed border-(--line) bg-(--panel)/40 px-4 py-8 text-center text-sm text-(--muted)">
+      <p className="mt-4 rounded-2xl border border-dashed border-border bg-muted/40 px-4 py-8 text-center text-sm text-muted-foreground">
         Nothing to show yet. Start a run on the <span className="font-semibold">Run</span> tab —
         generation summary, expert ratings, and statistics appear here once it has run.
       </p>
@@ -69,14 +69,14 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
             />
           </div>
         ) : (
-          <Card className="px-4 py-6 text-center">
-            <p className="text-sm font-medium text-(--ink)">Not yet evaluated</p>
-            <p className="mt-1 text-sm text-(--muted)">
+          <Card className="py-6"><CardContent className="px-4 text-center">
+            <p className="text-sm font-medium text-foreground">Not yet evaluated</p>
+            <p className="mt-1 text-sm text-muted-foreground">
               {concluded
                 ? "No expert ratings were recorded before this experiment ended."
                 : "No expert raters have scored this experiment. Invite raters, or import offline ratings below. These are the only numbers reported in the study."}
             </p>
-          </Card>
+          </CardContent></Card>
         )}
       </Section>
 

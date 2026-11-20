@@ -14,15 +14,15 @@ export function ClassworkByObjective({
   return (
     <div className="space-y-6">
       {classwork.script ? (
-        <p className="text-sm text-(--ink-2)">
+        <p className="text-sm text-muted-foreground">
           Teacher&apos;s total: {classwork.script.teacher_total}
         </p>
       ) : (
-        <p className="text-sm text-(--muted)">This learner&apos;s script was not captured.</p>
+        <p className="text-sm text-muted-foreground">This learner&apos;s script was not captured.</p>
       )}
       {covered.map((objective) => (
         <section key={objective.id} className="space-y-3">
-          <h3 className="font-medium text-(--ink)">{objective.text}</h3>
+          <h3 className="font-medium text-foreground">{objective.text}</h3>
           <ClassworkAnswers classwork={classwork} objectiveId={objective.id} />
         </section>
       ))}

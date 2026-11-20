@@ -3,20 +3,20 @@ import { Link } from "@/shared/router";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 import { useExperiments } from "../hooks/useExperiments";
 import { ExperimentSummary } from "../lib/experiments";
 
 /** Maps an experiment status string to a Badge variant. */
-function statusVariant(status: string): "success" | "warning" | "destructive" | "default" {
+function statusVariant(status: string): "success" | "warning" | "destructive" | "secondary" {
   const value = status.toLowerCase();
   if (value.includes("fail")) return "destructive";
   if (value.includes("run") || value.includes("queue")) return "warning";
   if (value.includes("succeed") || value.includes("complete") || value.includes("ready")) {
     return "success";
   }
-  return "default";
+  return "secondary";
 }
 
 type SchemeGroup = {
@@ -58,57 +58,57 @@ export function StoryNavigatorPage() {
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
           Experiment stories
         </p>
-        <h1 className="text-2xl font-semibold text-(--ink)">Browse by scheme of work</h1>
-        <p className="text-sm text-(--muted)">
+        <h1 className="text-2xl font-semibold text-foreground">Browse by scheme of work</h1>
+        <p className="text-sm text-muted-foreground">
           Pick a subject and lesson to walk its experiment story end to end — rendered artefacts,
           with every generated step traceable to its raw LLM calls.
         </p>
       </header>
 
       {experimentsQuery.isLoading ? (
-        <p className="text-sm text-(--muted)">Loading experiments…</p>
+        <p className="text-sm text-muted-foreground">Loading experiments…</p>
       ) : null}
       {experimentsQuery.isError ? (
-        <p className="text-sm text-(--danger-ink)">Couldn&apos;t load experiments.</p>
+        <p className="text-sm text-destructive">Couldn&apos;t load experiments.</p>
       ) : null}
 
       {!experimentsQuery.isLoading && experiments.length === 0 ? (
-        <Card className="border-dashed p-8 text-center">
-          <h2 className="text-lg font-semibold text-(--ink)">No experiments yet.</h2>
-          <p className="mt-2 text-sm text-(--muted)">
+        <Card className="border-dashed [--card-spacing:--spacing(8)]"><CardContent className="text-center">
+          <h2 className="text-lg font-semibold text-foreground">No experiments yet.</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
             Create one from an approved baseline, then return to walk its story.
           </p>
           <Link
-            className="mt-3 inline-block text-sm font-semibold text-(--accent-deep) hover:underline"
+            className="mt-3 inline-block text-sm font-semibold text-primary hover:underline"
             href="/research/experiments/new"
           >
             New experiment →
           </Link>
-        </Card>
+        </CardContent></Card>
       ) : null}
 
       {groups.map((group) => (
-        <Card key={group.key} size="lg" className="space-y-3">
+        <Card key={group.key}><CardContent className="space-y-3">
           <div>
-            <h2 className="text-lg font-semibold text-(--ink)">{group.label}</h2>
+            <h2 className="text-lg font-semibold text-foreground">{group.label}</h2>
             {group.subtitle ? (
-              <p className="text-xs text-(--muted)">{group.subtitle}</p>
+              <p className="text-xs text-muted-foreground">{group.subtitle}</p>
             ) : null}
           </div>
-          <ul className="divide-y divide-(--line)">
+          <ul className="divide-y divide-border">
             {group.experiments.map((experiment) => (
               <li
                 key={experiment.experiment_id}
                 className="flex flex-wrap items-center justify-between gap-3 py-3"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-(--ink)">
+                  <p className="truncate text-sm font-medium text-foreground">
                     {experiment.lesson_title ?? experiment.experiment_code}
                   </p>
-                  <p className="text-xs text-(--muted)">{experiment.experiment_code}</p>
+                  <p className="text-xs text-muted-foreground">{experiment.experiment_code}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge variant={statusVariant(experiment.status)}>{experiment.status}</Badge>
@@ -119,7 +119,7 @@ export function StoryNavigatorPage() {
               </li>
             ))}
           </ul>
-        </Card>
+        </CardContent></Card>
       ))}
     </div>
   );

@@ -3,7 +3,7 @@ import { Link } from "@/shared/router";
 
 import { useStudyStories } from "../hooks/useStudyStories";
 import type { StudyStory } from "../types";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 function place(story: StudyStory): string {
   return [story.term, story.week != null ? `Week ${story.week}` : null]
@@ -18,14 +18,14 @@ function StoryCard({ story }: { story: StudyStory }) {
       className="group block h-full no-underline"
     >
       <Card
-        size="sm"
-        className="h-full transition-colors group-hover:border-(--accent)"
-      >
-        <span className="block text-xs text-(--ink-2)">{place(story)}</span>
-        <span className="mt-1 block font-semibold text-(--ink)">
+    size="sm"
+    className="h-full transition-colors group-hover:border-primary"
+  ><CardContent>
+        <span className="block text-xs text-muted-foreground">{place(story)}</span>
+        <span className="mt-1 block font-semibold text-foreground">
           {story.lesson_title}
         </span>
-      </Card>
+      </CardContent></Card>
     </Link>
   );
 }
@@ -34,16 +34,16 @@ function Stories() {
   const view = useStudyStories();
   switch (view.kind) {
     case "loading":
-      return <p className="text-sm text-(--ink-2)">Loading…</p>;
+      return <p className="text-sm text-muted-foreground">Loading…</p>;
     case "error":
       return (
-        <p className="text-sm text-(--danger-ink)">
+        <p className="text-sm text-destructive">
           The stories didn&apos;t load. Refresh to try again.
         </p>
       );
     case "empty":
       return (
-        <p className="text-sm text-(--ink-2)">No stories are published yet.</p>
+        <p className="text-sm text-muted-foreground">No stories are published yet.</p>
       );
     case "list":
       return (

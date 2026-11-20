@@ -23,18 +23,18 @@ export function generatorColumns({
       header: "Content type",
       cell: ({ row: { original: generator } }) => (
         <>
-          <div className="text-(--ink)">{generator.type_label}</div>
-          <div className="font-mono text-xs text-(--ink-2)">
+          <div className="text-foreground">{generator.type_label}</div>
+          <div className="font-mono text-xs text-muted-foreground">
             {generator.type} · {generator.level}
           </div>
         </>
       ),
     },
-    { id: "generator", header: "Generator", meta: { cellClassName: "font-mono text-xs text-(--ink-2)" }, cell: ({ row }) => row.original.ref },
+    { id: "generator", header: "Generator", meta: { cellClassName: "font-mono text-xs text-muted-foreground" }, cell: ({ row }) => row.original.ref },
     {
       id: "made-with",
       header: "Made with",
-      meta: { cellClassName: "text-(--ink-2)" },
+      meta: { cellClassName: "text-muted-foreground" },
       cell: ({ row: { original: generator } }) =>
         [
           generator.harness === "dspy-pipeline" ? "DSPy pipeline" : "Content engine",

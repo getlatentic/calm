@@ -115,7 +115,7 @@ export function McpAppFrame({ view, revision }: { view: LoadedView; revision: st
   return (
     <div className="relative">
       {shown ? null : (
-        <p className="absolute left-0 top-0 text-sm text-(--muted)" data-mcp-view-loading>
+        <p className="absolute left-0 top-0 text-sm text-muted-foreground" data-mcp-view-loading>
           Loading…
         </p>
       )}

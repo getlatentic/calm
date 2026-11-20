@@ -29,12 +29,12 @@ function Invitation({ token }: { token: string }) {
     },
   });
 
-  if (preview.isError) return <p className="text-sm text-(--danger)">{errorDetail(preview.error, "This invitation could not be found.")}</p>;
-  if (!preview.data) return <p className="text-sm text-(--ink-2)">Loading…</p>;
+  if (preview.isError) return <p className="text-sm text-destructive">{errorDetail(preview.error, "This invitation could not be found.")}</p>;
+  if (!preview.data) return <p className="text-sm text-muted-foreground">Loading…</p>;
   const invite = preview.data;
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-(--ink)">
+      <p className="text-sm text-foreground">
         {invite.invited_by} invited {invite.email} to <strong>{invite.workspace}</strong>.
       </p>
       {invite.status === "pending" ? (
@@ -42,10 +42,10 @@ function Invitation({ token }: { token: string }) {
           Join workspace
         </Button>
       ) : (
-        <p className="text-sm text-(--ink-2)">{CLOSED[invite.status]}</p>
+        <p className="text-sm text-muted-foreground">{CLOSED[invite.status]}</p>
       )}
       {join.isError ? (
-        <p role="alert" className="text-sm text-(--danger)">
+        <p role="alert" className="text-sm text-destructive">
           {errorDetail(join.error, "You could not join.")}
         </p>
       ) : null}
@@ -61,17 +61,17 @@ export default function InvitePage() {
   const signedIn = me !== undefined && me.role !== "anonymous";
 
   return (
-    <main className="min-h-screen bg-(--bg) px-4 py-10 sm:px-6">
+    <main className="min-h-screen bg-background px-4 py-10 sm:px-6">
       <div className="mx-auto flex w-full max-w-[440px] flex-col gap-6">
         <Link href="/" className="self-start no-underline">
           <Wordmark />
         </Link>
-        <h1 className="text-[32px] font-semibold tracking-[-0.02em] text-(--ink)">You're invited</h1>
+        <h1 className="text-[32px] font-semibold tracking-[-0.02em] text-foreground">You're invited</h1>
         {isLoading ? null : signedIn ? (
           <Invitation token={token} />
         ) : (
           <>
-            <p className="text-sm text-(--ink-2)">Sign in with the Google account the invitation was sent to.</p>
+            <p className="text-sm text-muted-foreground">Sign in with the Google account the invitation was sent to.</p>
             <GoogleButton onClick={google.signIn} busy={google.busy} label="Continue with Google" />
           </>
         )}

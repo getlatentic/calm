@@ -32,13 +32,13 @@ export function RoleLanding({
   return (
     <main className="flex w-full flex-col gap-8 py-8">
       <header className="space-y-2">
-        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
           {eyebrow}
         </div>
-        <h1 className="text-3xl font-semibold tracking-tight text-(--ink)">
+        <h1 className="text-3xl font-semibold tracking-tight text-foreground">
           {title}
         </h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-(--muted)">
+        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
           {lede}
         </p>
       </header>
@@ -50,12 +50,12 @@ export function RoleLanding({
           <li key={card.href}>
             <Link
               href={card.href}
-              className="block h-full border border-(--line) bg-(--surface) p-5 transition hover:border-[color:var(--accent)]"
+              className="block h-full border border-border bg-card p-5 transition hover:border-primary"
             >
-              <p className="text-base font-semibold text-(--ink)">
+              <p className="text-base font-semibold text-foreground">
                 {card.label}
               </p>
-              <p className="mt-1 text-sm text-(--muted)">{card.body}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{card.body}</p>
             </Link>
           </li>
         ))}

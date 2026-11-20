@@ -16,7 +16,7 @@ export function DataTablePager({
   const first = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const last = Math.min(page * pageSize, total);
   return (
-    <nav aria-label="Pages" className="mt-auto flex shrink-0 items-center justify-between gap-3 pt-3 text-sm text-(--ink-2)">
+    <nav aria-label="Pages" className="mt-auto flex shrink-0 items-center justify-between gap-3 pt-3 text-sm text-muted-foreground">
       <span>
         {first}–{last} of {total}
       </span>

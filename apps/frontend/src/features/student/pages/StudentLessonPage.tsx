@@ -7,7 +7,7 @@ import {
   useStudentSyllabus,
   SyllabusLesson,
 } from "@/features/student/hooks/useStudentSyllabus";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 type StageState = "done" | "now" | "waiting" | "locked";
 
@@ -16,24 +16,24 @@ const STAGE_STYLE: Record<
   { ring: string; label: string; labelClass: string }
 > = {
   done: {
-    ring: "border-(--success-ink) bg-(--success-tint) text-(--success-ink)",
+    ring: "border-success bg-success/10 text-success",
     label: "Done",
-    labelClass: "text-(--success-ink)",
+    labelClass: "text-success",
   },
   now: {
-    ring: "border-(--accent) bg-(--accent-soft) text-(--accent-deep)",
+    ring: "border-primary bg-accent text-primary",
     label: "Now",
-    labelClass: "text-(--accent-deep)",
+    labelClass: "text-primary",
   },
   waiting: {
-    ring: "border-(--line) bg-(--surface) text-(--muted)",
+    ring: "border-border bg-card text-muted-foreground",
     label: "Waiting",
-    labelClass: "text-(--muted)",
+    labelClass: "text-muted-foreground",
   },
   locked: {
-    ring: "border-(--line) bg-(--surface) text-(--faint)",
+    ring: "border-border bg-card text-muted-foreground/70",
     label: "Locked",
-    labelClass: "text-(--faint)",
+    labelClass: "text-muted-foreground/70",
   },
 };
 
@@ -135,29 +135,29 @@ export function StudentLessonPage({
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
       <Link
         href="/learn"
-        className="text-sm text-(--accent-deep) hover:underline"
+        className="text-sm text-primary hover:underline"
       >
         ← All my lessons
       </Link>
 
       {lessonsQuery.isLoading && !lesson ? (
-        <p className="text-sm text-(--muted)">Loading lesson…</p>
+        <p className="text-sm text-muted-foreground">Loading lesson…</p>
       ) : !lesson ? (
-        <p className="text-sm text-(--muted)">
+        <p className="text-sm text-muted-foreground">
           This lesson isn&rsquo;t in your syllabus.
         </p>
       ) : (
         <>
           <header className="space-y-1">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
               {lesson.subject} · Week {lesson.week ?? "—"}
             </p>
-            <h1 className="text-2xl font-semibold text-(--ink)">
+            <h1 className="text-2xl font-semibold text-foreground">
               {lesson.title}
             </h1>
           </header>
 
-          <Card size="sm">
+          <Card size="sm"><CardContent>
             <ol className="space-y-3">
               {lessonStages(lesson).map((stage, index) => {
                 const style = STAGE_STYLE[stage.state];
@@ -168,9 +168,9 @@ export function StudentLessonPage({
                     >
                       {stage.state === "done" ? "✓" : index + 1}
                     </span>
-                    <div className="flex-1 border-b border-(--line)/60 pb-3 last:border-b-0">
+                    <div className="flex-1 border-b border-border/60 pb-3 last:border-b-0">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-sm font-semibold text-(--ink)">
+                        <p className="text-sm font-semibold text-foreground">
                           {stage.title}
                         </p>
                         <span
@@ -179,7 +179,7 @@ export function StudentLessonPage({
                           {style.label}
                         </span>
                       </div>
-                      <p className="mt-0.5 text-xs text-(--muted)">
+                      <p className="mt-0.5 text-xs text-muted-foreground">
                         {stage.detail}
                       </p>
                       {stage.action ? (
@@ -195,7 +195,7 @@ export function StudentLessonPage({
                 );
               })}
             </ol>
-          </Card>
+          </CardContent></Card>
         </>
       )}
     </main>

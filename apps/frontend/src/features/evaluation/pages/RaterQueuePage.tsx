@@ -29,7 +29,7 @@ export function RaterQueuePage({ hypothesis }: { hypothesis: EvaluationHypothesi
       {!isHydrated ? null : session ? (
         <WorkQueueTable queue={queue} empty="No revision notes are ready for review yet." />
       ) : (
-        <p className="text-sm text-(--ink-2)">Sign in with your rater account to view this queue.</p>
+        <p className="text-sm text-muted-foreground">Sign in with your rater account to view this queue.</p>
       )}
     </ListPage>
   );

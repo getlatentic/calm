@@ -2,7 +2,7 @@ import { Link } from "@/shared/router";
 import { useRouter } from "@/shared/router";
 
 import { buttonVariants, Button } from "@/shared/components/ui/button";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 import { useAuthorExperimentPlan, useFreezeExperimentPlan } from "../hooks/useExperiments";
 
@@ -60,16 +60,16 @@ export function ExperimentPlanGate({
 
   if (!planVersionId) {
     return (
-      <Card size="lg" className="space-y-3 border border-(--warning-ink)/30 bg-(--warning-tint)/30">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--warning-ink)">
+      <Card className="border border-warning/30 bg-warning/30"><CardContent className="space-y-3">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-warning">
           Lesson plan · awaiting you
         </p>
-        <p className="text-sm text-(--ink)">
+        <p className="text-sm text-foreground">
           This lesson has no plan yet. Author the plan with AI, or enter a
           teacher-authored plan by hand — then read it through and accept it.
         </p>
         {author.isError ? (
-          <p className="text-sm text-(--danger-ink)">{errorMessage(author.error)}</p>
+          <p className="text-sm text-destructive">{errorMessage(author.error)}</p>
         ) : null}
         <div className="flex items-center gap-4">
           <Button isLoading={author.isPending} onClick={() => void handleAuthor()}>
@@ -77,28 +77,28 @@ export function ExperimentPlanGate({
           </Button>
           <Link
             href={`/app/experiment-plans/${experimentId}/manual`}
-            className="text-sm font-semibold text-(--accent-deep) hover:underline"
+            className="text-sm font-semibold text-primary hover:underline"
           >
             or enter it manually →
           </Link>
           <Link
             href={`/app/experiment-plans/${experimentId}/reuse`}
-            className="text-sm font-semibold text-(--accent-deep) hover:underline"
+            className="text-sm font-semibold text-primary hover:underline"
           >
             or reuse an existing plan →
           </Link>
         </div>
-      </Card>
+      </CardContent></Card>
     );
   }
 
   if (navigateToReviewOnAuthor) {
     return (
-      <Card size="lg" className="space-y-3 border border-(--accent)/40 bg-(--accent-soft)/40">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
+      <Card className="border border-primary/40 bg-accent/40"><CardContent className="space-y-3">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
           Lesson plan · draft
         </p>
-        <p className="text-sm text-(--ink)">
+        <p className="text-sm text-foreground">
           The plan is drafted. Read it through and accept it when you&apos;re satisfied.
         </p>
         <Link
@@ -107,25 +107,25 @@ export function ExperimentPlanGate({
         >
           Review the draft →
         </Link>
-      </Card>
+      </CardContent></Card>
     );
   }
 
   return (
-    <Card size="lg" className="space-y-3 border border-(--accent)/40 bg-(--accent-soft)/40">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
+    <Card className="border border-primary/40 bg-accent/40"><CardContent className="space-y-3">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
         Lesson plan · draft
       </p>
-      <p className="text-sm text-(--ink)">
+      <p className="text-sm text-foreground">
         The plan is drafted. <span className="font-semibold">Accept it</span> when
         you&apos;re satisfied to lock it in.
       </p>
       {freeze.isError ? (
-        <p className="text-sm text-(--danger-ink)">{errorMessage(freeze.error)}</p>
+        <p className="text-sm text-destructive">{errorMessage(freeze.error)}</p>
       ) : null}
       <Button isLoading={freeze.isPending} onClick={() => freeze.mutate(null)}>
         Accept the plan
       </Button>
-    </Card>
+    </CardContent></Card>
   );
 }

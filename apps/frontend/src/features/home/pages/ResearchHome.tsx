@@ -39,7 +39,7 @@ export function ResearchHome() {
   }
   // ``anonymous`` is caught by the gate; this is a defensive fallthrough only.
   return (
-    <main className="py-10 text-sm text-(--muted)">
+    <main className="py-10 text-sm text-muted-foreground">
       Your account doesn&apos;t have a role yet.
     </main>
   );

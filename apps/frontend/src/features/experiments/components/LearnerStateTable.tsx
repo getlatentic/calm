@@ -11,7 +11,7 @@ export function LearnerStateTable({
   states: ObjectiveStateRow[];
   objectives: { id: string; text: string }[];
 }) {
-  if (states.length === 0) return <p className="text-sm text-(--muted)">No learner state kept.</p>;
+  if (states.length === 0) return <p className="text-sm text-muted-foreground">No learner state kept.</p>;
   const text = new Map(objectives.map((objective) => [objective.id, objective.text]));
   return (
     <div className="overflow-x-auto">
@@ -26,12 +26,12 @@ export function LearnerStateTable({
         <TableBody>
           {states.map((state) => (
             <TableRow key={state.objectiveId}>
-              <TableCell className="align-top font-medium whitespace-normal text-(--ink)">{text.get(state.objectiveId) ?? state.objectiveId}</TableCell>
+              <TableCell className="align-top font-medium whitespace-normal text-foreground">{text.get(state.objectiveId) ?? state.objectiveId}</TableCell>
               <TableCell className="capitalize">{state.band ?? "—"}</TableCell>
-              <TableCell className="text-(--ink-2)">
+              <TableCell className="text-muted-foreground">
                 {state.mastery ?? "—"}
                 {state.misconception ? (
-                  <p className="text-xs text-(--muted)">{state.misconception}</p>
+                  <p className="text-xs text-muted-foreground">{state.misconception}</p>
                 ) : null}
               </TableCell>
             </TableRow>

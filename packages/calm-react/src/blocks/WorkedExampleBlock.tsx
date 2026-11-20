@@ -9,18 +9,18 @@ export function WorkedExampleBlock({
   block: WorkedExampleBlockType;
 }) {
   return (
-    <div className="my-6 rounded-lg border-l-4 border-accent-solid bg-surface-sunken p-5">
-      <div className="mb-3 font-bold uppercase tracking-wider text-accent-solid text-xs">
+    <div className="my-6 rounded-lg border-l-4 border-primary bg-muted p-5">
+      <div className="mb-3 font-bold uppercase tracking-wider text-primary text-xs">
         Worked Example
       </div>
-      <div className="prose prose-sm mb-4 font-medium text-ink">
+      <div className="prose prose-sm mb-4 font-medium text-foreground">
         <RichText text={block.problem} prepare={stripSourceCitations} />
       </div>
 
       <div className="space-y-3">
         {block.steps.map((step, idx) => (
           <div key={idx} className="flex gap-3">
-            <div className="shrink-0 flex h-6 w-6 items-center justify-center rounded-none bg-accent-soft text-xs font-bold text-accent-deep">
+            <div className="shrink-0 flex h-6 w-6 items-center justify-center rounded-none bg-accent text-xs font-bold text-primary">
               {idx + 1}
             </div>
             <div className="prose prose-sm text-muted-ink">
@@ -30,9 +30,9 @@ export function WorkedExampleBlock({
         ))}
       </div>
 
-      <div className="mt-4 border-t border-line pt-3">
-        <span className="font-bold text-ink">Answer: </span>
-        <div className="inline-block font-mono text-accent-deep align-middle prose prose-sm max-w-none">
+      <div className="mt-4 border-t border-border pt-3">
+        <span className="font-bold text-foreground">Answer: </span>
+        <div className="inline-block font-mono text-primary align-middle prose prose-sm max-w-none">
           <RichText text={block.final_answer} prepare={stripSourceCitations} />
         </div>
       </div>

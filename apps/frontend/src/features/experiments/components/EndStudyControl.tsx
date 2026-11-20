@@ -21,7 +21,7 @@ export function EndStudyControl({ isEnded, endedBy, onEnd, isEnding }: EndStudyC
     return (
       <div className="flex items-center gap-2">
         <Badge variant="success">Ended</Badge>
-        {endedBy ? <span className="text-xs text-(--muted)">by {endedBy}</span> : null}
+        {endedBy ? <span className="text-xs text-muted-foreground">by {endedBy}</span> : null}
       </div>
     );
   }
@@ -29,7 +29,7 @@ export function EndStudyControl({ isEnded, endedBy, onEnd, isEnding }: EndStudyC
   if (confirming) {
     return (
       <div className="flex items-center gap-2">
-        <span className="text-xs text-(--muted)">End this study?</span>
+        <span className="text-xs text-muted-foreground">End this study?</span>
         <Button size="sm" variant="destructive" onClick={onEnd} isLoading={isEnding}>
           Confirm end
         </Button>
@@ -42,7 +42,7 @@ export function EndStudyControl({ isEnded, endedBy, onEnd, isEnding }: EndStudyC
 
   return (
     <div className="flex items-center gap-2">
-      <Badge variant="accent">Active</Badge>
+      <Badge variant="default">Active</Badge>
       <Button size="sm" variant="secondary" onClick={() => setConfirming(true)}>
         End study
       </Button>

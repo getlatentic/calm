@@ -20,7 +20,7 @@ export function InlineMathView({ node, updateAttributes, deleteNode, selected }:
       as="span"
       contentEditable={false}
       className={`group relative inline-flex items-center rounded-sm align-middle ${
-        selected ? "ring-1 ring-(--accent)" : ""
+        selected ? "ring-1 ring-primary" : ""
       }`}
     >
       <MathField
@@ -35,7 +35,7 @@ export function InlineMathView({ node, updateAttributes, deleteNode, selected }:
         aria-label="Remove equation"
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => deleteNode()}
-        className="ml-0.5 hidden size-5 text-ink-2 hover:text-danger group-hover:inline-flex"
+        className="ml-0.5 hidden size-5 text-muted-foreground hover:text-destructive group-hover:inline-flex"
       >
         <XIcon />
       </Button>

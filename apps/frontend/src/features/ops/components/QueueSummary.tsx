@@ -4,7 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { JobState, OpsHealth } from "../api";
 import { readQueueHealth } from "../services/queueHealth";
 
-const DOT = { ok: "bg-(--success-ink)", warn: "bg-(--accent)", danger: "bg-(--danger-ink)" } as const;
+const DOT = { ok: "bg-success", warn: "bg-primary", danger: "bg-destructive" } as const;
 const STATES: JobState[] = ["queued", "running", "failed", "succeeded", "cancelled"];
 
 const since = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : "—");
@@ -49,14 +49,14 @@ export function QueueSummary({ health }: { health: OpsHealth }) {
                     <TableCell>
                       {runner.running} of {runner.slots}
                     </TableCell>
-                    <TableCell className="text-(--ink-2)">{since(runner.started_at)}</TableCell>
+                    <TableCell className="text-muted-foreground">{since(runner.started_at)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           ) : null}
           {health.stopped_runners > 0 ? (
-            <p className="text-xs text-(--ink-2)">
+            <p className="text-xs text-muted-foreground">
               {health.stopped_runners} {health.stopped_runners === 1 ? "runner" : "runners"} stopped in the
               last day, each left by a restart of the API.
             </p>

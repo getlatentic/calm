@@ -18,12 +18,12 @@ function SentLink({ sent }: { sent: InviteSent }) {
     setCopied(true);
   };
   return (
-    <div className="flex flex-col gap-2 border border-(--line) bg-(--sunken) p-3">
-      <p className="text-xs text-(--ink-2)">
+    <div className="flex flex-col gap-2 border border-border bg-muted p-3">
+      <p className="text-xs text-muted-foreground">
         {sent.invite.emailed ? `Emailed to ${sent.invite.email}.` : `Not emailed. Send ${sent.invite.email} this link:`}
       </p>
       <div className="flex items-center gap-2">
-        <code className="min-w-0 flex-1 truncate text-xs text-(--ink)">{sent.link}</code>
+        <code className="min-w-0 flex-1 truncate text-xs text-foreground">{sent.link}</code>
         <Button size="sm" variant="outline" onClick={() => void copy()}>
           {copied ? "Copied" : "Copy link"}
         </Button>
@@ -48,14 +48,14 @@ function InviteForm({ invite }: { invite: ReturnType<typeof useWorkspace>["invit
           onChange={(event) => setEmail(event.target.value)}
           placeholder="Teacher's email"
           aria-label="Teacher's email"
-          className="h-auto flex-1 rounded-none px-3 py-2 text-sm text-(--ink)"
+          className="h-auto flex-1 rounded-none px-3 py-2 text-sm text-foreground"
         />
         <Button type="submit" size="sm" isLoading={invite.isPending}>
           Invite
         </Button>
       </div>
       {invite.isError ? (
-        <p role="alert" className="text-xs text-(--danger)">
+        <p role="alert" className="text-xs text-destructive">
           {errorDetail(invite.error, "The invitation could not be made.")}
         </p>
       ) : null}
@@ -67,19 +67,19 @@ function InviteForm({ invite }: { invite: ReturnType<typeof useWorkspace>["invit
 function WorkspacePanel({ summary }: { summary: WorkspaceSummary }) {
   const { workspace, isError, invite, revoke, remove } = useWorkspace(summary.id);
   const owner = summary.role === "owner";
-  if (isError) return <p className="text-sm text-(--danger)">{summary.name} could not be loaded.</p>;
+  if (isError) return <p className="text-sm text-destructive">{summary.name} could not be loaded.</p>;
   return (
-    <article className="flex flex-col gap-4 border border-(--line) bg-(--surface) p-4">
+    <article className="flex flex-col gap-4 border border-border bg-card p-4">
       <header className="flex items-baseline justify-between gap-3">
-        <h3 className="text-sm font-semibold text-(--ink)">{summary.name}</h3>
-        <span className="text-xs text-(--ink-2)">{owner ? "Owner" : "Teacher"}</span>
+        <h3 className="text-sm font-semibold text-foreground">{summary.name}</h3>
+        <span className="text-xs text-muted-foreground">{owner ? "Owner" : "Teacher"}</span>
       </header>
-      <ul className="flex flex-col divide-y divide-(--line)" aria-label={`Members of ${summary.name}`}>
+      <ul className="flex flex-col divide-y divide-border" aria-label={`Members of ${summary.name}`}>
         {(workspace?.members ?? []).map((member) => (
           <li key={member.user_id} className="flex items-center justify-between gap-3 py-2">
             <div className="flex min-w-0 flex-col">
-              <span className="truncate text-sm text-(--ink)">{member.name || member.email}</span>
-              <span className="truncate text-xs text-(--ink-2)">
+              <span className="truncate text-sm text-foreground">{member.name || member.email}</span>
+              <span className="truncate text-xs text-muted-foreground">
                 {member.role === "owner" ? "Owner" : "Teacher"}
                 {member.email ? ` · ${member.email}` : ""}
               </span>
@@ -101,7 +101,7 @@ function WorkspacePanel({ summary }: { summary: WorkspaceSummary }) {
       {owner && workspace && workspace.invites.length > 0 ? (
         <ul className="flex flex-col gap-1" aria-label="Open invitations">
           {workspace.invites.map((open) => (
-            <li key={open.id} className="flex items-center justify-between gap-3 text-xs text-(--ink-2)">
+            <li key={open.id} className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
               <span className="truncate">
                 {open.email} · until {day(open.expires_at)}
               </span>
@@ -129,7 +129,7 @@ export function WorkspacesSection() {
   if (!workspaces || workspaces.length === 0) return null;
   return (
     <section aria-label="Workspaces" className="flex flex-col gap-3">
-      <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-(--faint)">
+      <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">
         Workspaces
       </h2>
       {workspaces.map((workspace) => (

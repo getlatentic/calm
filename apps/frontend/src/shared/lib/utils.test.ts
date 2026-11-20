@@ -12,14 +12,14 @@ it("knows every colour the theme names", () => {
 });
 
 it("lets a later theme colour replace an earlier one", () => {
-  expect(cn("border border-transparent", "border-line-2")).toBe("border border-line-2");
-  expect(cn("bg-surface", "bg-sunken")).toBe("bg-sunken");
+  expect(cn("border border-transparent", "border-input")).toBe("border border-input");
+  expect(cn("bg-card", "bg-muted")).toBe("bg-muted");
 });
 
 it("gives an outline button its border even where its classes are used on a link", async () => {
   const { buttonVariants } = await import("@/shared/components/ui/button");
   const classes = buttonVariants({ variant: "outline" }).split(" ");
 
-  expect(classes).toContain("border-line-2");
+  expect(classes).toContain("border-border");
   expect(classes).not.toContain("border-transparent");
 });

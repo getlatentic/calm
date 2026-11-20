@@ -32,11 +32,11 @@ export function TeacherSyllabusRoute() {
   >({ type: "IDLE" });
 
   return (
-    <div className="flex flex-col h-full bg-(--sunken)/50">
+    <div className="flex flex-col h-full bg-muted/50">
       {/* Header */}
       <header className="px-8 py-6 bg-white border-b border-border">
         <div className="max-w-5xl mx-auto">
-          <h1 className="text-2xl font-display font-medium text-(--ink)">
+          <h1 className="text-2xl font-display font-medium text-foreground">
             Syllabus Management
           </h1>
           <p className="text-muted-foreground mt-1">
@@ -51,7 +51,7 @@ export function TeacherSyllabusRoute() {
           <div className="bg-white rounded-xl border border-border p-6">
             <div className="flex items-center justify-between mb-6">
               <div>
-                <h2 className="text-lg font-medium text-(--ink)">
+                <h2 className="text-lg font-medium text-foreground">
                   {currentWorkspace
                     ? `Curriculum: ${formatTeachingWorkspaceLabel(currentWorkspace)}`
                     : "Course Curriculum"}

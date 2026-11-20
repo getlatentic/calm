@@ -15,7 +15,7 @@ const SHORT: Record<RatedSet["state"], string | null> = {
 
 function Returned({ set }: { set: RatedSet }) {
   const short = SHORT[set.state];
-  return short ? <span className="text-(--warning-ink)"> · {short}</span> : null;
+  return short ? <span className="text-warning"> · {short}</span> : null;
 }
 
 /** Part 1: every note by condition and draw, the two raters who scored it, and each rater's load. */
@@ -39,7 +39,7 @@ export function Part1Schedule({ sets, base }: { sets: RatedSet[]; base: string }
           <TableBody>
             {grid.conditions.map((condition) => (
               <TableRow key={condition}>
-                <TableHead scope="row" className="align-top font-medium whitespace-normal text-(--ink)">
+                <TableHead scope="row" className="align-top font-medium whitespace-normal text-foreground">
                   {condition}
                 </TableHead>
                 {grid.draws.map((draw) => (
@@ -72,14 +72,14 @@ export function Part1Schedule({ sets, base }: { sets: RatedSet[]; base: string }
           <TableBody>
             {loads.map((load) => (
               <TableRow key={load.rater}>
-                <TableCell className="align-top font-medium whitespace-normal text-(--ink)">{load.rater}</TableCell>
+                <TableCell className="align-top font-medium whitespace-normal text-foreground">{load.rater}</TableCell>
                 <TableCell className="whitespace-nowrap">
                   {load.notes}
                   {load.short > 0 ? (
-                    <span className="text-(--warning-ink)"> · {load.short} partly answered</span>
+                    <span className="text-warning"> · {load.short} partly answered</span>
                   ) : null}
                 </TableCell>
-                <TableCell className="text-(--ink-2)">
+                <TableCell className="text-muted-foreground">
                   {load.dates.length > 0 ? load.dates.join(" · ") : "—"}
                 </TableCell>
               </TableRow>
@@ -96,7 +96,7 @@ function ComparedBy({ set }: { set: RatedSet }) {
   return (
     <p title={set.date_completed ?? undefined}>
       {set.rater_name}
-      {order ? <span className="text-(--muted)"> · {order}</span> : null}
+      {order ? <span className="text-muted-foreground"> · {order}</span> : null}
       <Returned set={set} />
     </p>
   );
@@ -129,7 +129,7 @@ export function Part2Schedule({
             .sort((a, b) => a.student_id.localeCompare(b.student_id))
             .map((slot) => (
               <TableRow key={slot.focal_case_id}>
-                <TableCell className="align-top font-medium whitespace-normal text-(--ink)">{slot.student_full_name ?? slot.student_id}</TableCell>
+                <TableCell className="align-top font-medium whitespace-normal text-foreground">{slot.student_full_name ?? slot.student_id}</TableCell>
                 <TableCell className="capitalize">{slot.focal_case_type}</TableCell>
                 <TableCell className="whitespace-nowrap">
                   {(learners.get(slot.student_id) ?? []).map((set) => (
@@ -152,7 +152,7 @@ export function Part2Schedule({
 /** A lesson the study's Part 2 left out, and the lessons it did compare. */
 export function NotInPart2({ compared }: { compared: RaterSchedule["compared_lessons"] }) {
   return (
-    <p className="text-sm text-(--ink-2)">
+    <p className="text-sm text-muted-foreground">
       Not in the study&apos;s Part 2
       {compared.length > 0 ? (
         <>

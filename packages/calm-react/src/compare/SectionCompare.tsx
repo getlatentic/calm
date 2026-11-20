@@ -18,13 +18,13 @@ function Cell({ step, label }: { step: ComparePackStep | null; label: string }) 
   return (
     <div className="min-w-0 space-y-3">
       {/* Stacked on a narrow screen, each note names itself; side by side, the sticky row does. */}
-      <p className="text-xs text-(--muted) md:hidden">{label}</p>
+      <p className="text-xs text-muted-foreground md:hidden">{label}</p>
       {step ? (
         step.blocks.map((block, index) => (
           <ContentBlockRenderer key={block.id ?? `${step.step_id}-${index}`} block={block} />
         ))
       ) : (
-        <p className="text-sm text-(--muted)">No section here.</p>
+        <p className="text-sm text-muted-foreground">No section here.</p>
       )}
     </div>
   );
@@ -32,9 +32,9 @@ function Cell({ step, label }: { step: ComparePackStep | null; label: string }) 
 
 function Label({ text, badge }: { text: string; badge?: string }) {
   return (
-    <p className="text-sm font-medium text-(--ink)">
+    <p className="text-sm font-medium text-foreground">
       {text}
-      {badge ? <span className="ml-2 font-normal text-(--muted)">{badge}</span> : null}
+      {badge ? <span className="ml-2 font-normal text-muted-foreground">{badge}</span> : null}
     </p>
   );
 }
@@ -54,14 +54,14 @@ export function SectionCompare({
 }: SectionCompareProps) {
   const rows = alignSections(left, right);
   if (rows.length === 0) {
-    return <p className="text-sm text-(--muted)">Nothing to compare.</p>;
+    return <p className="text-sm text-muted-foreground">Nothing to compare.</p>;
   }
 
   return (
     <div className="space-y-8">
       <div
-        className={`sticky top-0 z-10 hidden grid-cols-2 gap-8 border-b border-(--line) py-2 md:grid ${
-          onSurface ? "bg-(--surface)" : "bg-(--bg)"
+        className={`sticky top-0 z-10 hidden grid-cols-2 gap-8 border-b border-border py-2 md:grid ${
+          onSurface ? "bg-card" : "bg-background"
         }`}
       >
         <Label text={leftLabel} badge={leftBadge} />
@@ -69,7 +69,7 @@ export function SectionCompare({
       </div>
       {rows.map((row) => (
         <section key={row.key} className="space-y-3">
-          <h3 className="font-semibold text-(--ink)">{row.title}</h3>
+          <h3 className="font-semibold text-foreground">{row.title}</h3>
           <div className="grid gap-6 md:grid-cols-2 md:gap-8">
             <Cell step={row.left} label={leftLabel} />
             <Cell step={row.right} label={rightLabel} />

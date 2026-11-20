@@ -44,7 +44,7 @@ export function ReviewBasePackButton({
           : "Review the revision note"}
       </Button>
       {note.isError ? (
-        <span className="text-xs text-(--danger-ink)">
+        <span className="text-xs text-destructive">
           {REFUSALS[parseGenerateError(note.error)] ??
             "Couldn't make it — try again."}
         </span>

@@ -23,14 +23,14 @@ const NAMES: Record<StatusKind, string> = {
 };
 
 const MARK_COLOUR: Record<StatusKind, string> = {
-  needsYou: "text-(--warning)",
-  complete: "text-(--ink)",
-  inProgress: "text-(--ink-2)",
-  waiting: "text-(--ink-2)",
-  notStarted: "text-(--ink-2)",
-  locked: "text-(--faint)",
-  rejected: "text-(--danger)",
-  withdrawn: "text-(--faint)",
+  needsYou: "text-warning",
+  complete: "text-foreground",
+  inProgress: "text-muted-foreground",
+  waiting: "text-muted-foreground",
+  notStarted: "text-muted-foreground",
+  locked: "text-muted-foreground/70",
+  rejected: "text-destructive",
+  withdrawn: "text-muted-foreground/70",
 };
 
 function Glyph({ kind }: { kind: StatusKind }) {
@@ -89,7 +89,7 @@ export function StatusMark({ kind, label }: { kind: StatusKind; label?: string }
 /** Mark and word together, for list rows. The word names the state, so the mark is decorative. */
 export function Status({ kind, children }: { kind: StatusKind; children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-2 text-sm text-(--ink-2)">
+    <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
       <Mark kind={kind} />
       {children}
     </span>

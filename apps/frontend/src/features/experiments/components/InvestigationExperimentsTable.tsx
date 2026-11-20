@@ -22,7 +22,7 @@ export function InvestigationExperimentsTable({
   tallies?: StudyRatingsTally[];
 }) {
   if (experiments.length === 0) {
-    return <p className="text-sm text-(--muted)">No experiments yet.</p>;
+    return <p className="text-sm text-muted-foreground">No experiments yet.</p>;
   }
   const rows = [...experiments].sort((a, b) => a.experiment_code.localeCompare(b.experiment_code));
   const showPlace = new Set(rows.map(placeOf)).size > 1;
@@ -52,16 +52,16 @@ export function InvestigationExperimentsTable({
             const counts = row.plan_version_id ? tally.get(row.plan_version_id) : undefined;
             return (
               <TableRow key={row.experiment_id}>
-                <TableCell className="align-top font-medium whitespace-normal text-(--ink)">
+                <TableCell className="align-top font-medium whitespace-normal text-foreground">
                   <Link href={`/research/experiments/${row.experiment_id}`} className={LINK}>
                     {row.lesson_title ?? row.experiment_code}
                   </Link>
                   {row.is_sandbox ? (
-                    <span className="ml-2 text-xs font-normal text-(--muted)">sandbox</span>
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">sandbox</span>
                   ) : null}
                 </TableCell>
-                {showPlace ? <TableCell className="text-(--ink-2)">{placeOf(row)}</TableCell> : null}
-                {showStatus ? <TableCell className="text-(--ink-2)">{row.status}</TableCell> : null}
+                {showPlace ? <TableCell className="text-muted-foreground">{placeOf(row)}</TableCell> : null}
+                {showStatus ? <TableCell className="text-muted-foreground">{row.status}</TableCell> : null}
                 {showRatings ? (
                   <>
                     <TableCell>{counts?.scores ?? 0}</TableCell>

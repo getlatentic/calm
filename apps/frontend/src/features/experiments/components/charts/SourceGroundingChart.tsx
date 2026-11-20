@@ -16,7 +16,7 @@ import { AUDIT_CRITERION_LABELS, CHART, labelFor } from "./chartTheme";
 export function SourceGroundingChart({ audit }: { audit: SourceAuditDescriptives }) {
   if (!audit || audit.n_ratings === 0) {
     return (
-      <p className="py-8 text-center text-sm text-[color:var(--muted)]">
+      <p className="py-8 text-center text-sm text-muted-foreground">
         No source-grounding ratings yet (C2–C4 audit).
       </p>
     );

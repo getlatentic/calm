@@ -14,7 +14,7 @@ import { useLessonHome } from "../hooks/useLessonHome";
 import { waitingOn, type HomeRow } from "../lib/lessonHome";
 
 const OVERLINE =
-  "text-[11px] font-semibold uppercase tracking-[0.12em] text-(--faint)";
+  "text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70";
 
 function Section({
   title,
@@ -29,7 +29,7 @@ function Section({
   return (
     <section className="flex flex-col gap-2">
       <h2 className={OVERLINE}>{title}</h2>
-      <ul className="border border-(--line) bg-(--surface)">
+      <ul className="border border-border bg-card">
         {rows.map((row) => (
           <HomeRowView key={row.key} row={row} planVersionId={planVersionId} />
         ))}
@@ -68,7 +68,7 @@ export function LessonHomePage({ lessonPeriodId }: { lessonPeriodId: string }) {
         <div className="flex flex-col gap-4">
           <CreationsInProgress planVersionId={home.planVersionId} />
           <LessonConversations lessonPeriodId={lessonPeriodId} />
-          <p className="text-xs text-(--faint)">
+          <p className="text-xs text-muted-foreground/70">
             Each material has its own chat with the agent. Open a material to
             talk to it.
           </p>
@@ -81,19 +81,19 @@ export function LessonHomePage({ lessonPeriodId }: { lessonPeriodId: string }) {
     <WorkspacePage panel={panel}>
       <div className="flex flex-col gap-5">
         <header className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold text-(--ink)">
+          <h1 className="text-2xl font-semibold text-foreground">
             {home.lesson?.title ?? "Lesson"}
           </h1>
-          {home.lesson ? <p className="text-xs text-(--ink-2)">Week {home.lesson.week}</p> : null}
+          {home.lesson ? <p className="text-xs text-muted-foreground">Week {home.lesson.week}</p> : null}
         </header>
 
         {home.isError ? (
-          <p className="text-sm text-(--danger)">
+          <p className="text-sm text-destructive">
             Couldn&apos;t load this lesson.
           </p>
         ) : null}
         {home.isLoading ? (
-          <p className="text-sm text-(--ink-2)">Loading lesson…</p>
+          <p className="text-sm text-muted-foreground">Loading lesson…</p>
         ) : null}
         {!home.isLoading ? (
           <>

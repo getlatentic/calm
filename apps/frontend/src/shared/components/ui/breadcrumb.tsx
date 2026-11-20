@@ -92,7 +92,7 @@ function BreadcrumbSeparator({
          
          
          
-          className="cn-rtl-flip"
+          className="rtl:rotate-180"
         />
       )}
     </li>

@@ -12,7 +12,7 @@ import { StudentPackGenerationStatusRow } from "../types";
 function StatusBadge({ status }: { status?: StudentPackGenerationStatusRow }) {
   if (!status) return null;
   if (isGenerationInFlight(status.status)) {
-    return <Badge variant="accent">Generating…</Badge>;
+    return <Badge variant="default">Generating…</Badge>;
   }
   if (status.status === "failed") {
     return (
@@ -40,14 +40,14 @@ export function MissingPackPanel({ planVersionId }: { planVersionId: string }) {
   if (isLoading || students.length === 0) return null;
 
   return (
-    <section className="space-y-3 rounded-2xl border border-(--warning-tint) bg-(--warning-tint)/60 p-4">
+    <section className="space-y-3 rounded-2xl border border-warning/10 bg-warning/60 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-(--ink)">
+          <h2 className="text-sm font-semibold text-foreground">
             {students.length} student{students.length === 1 ? "" : "s"} awaiting
             a pack
           </h2>
-          <p className="text-[11px] text-(--muted)">
+          <p className="text-[11px] text-muted-foreground">
             Submitted the exit assessment but have no pack yet — regenerate via
             the same worker. Each lands as{" "}
             <span className="font-medium">pending</span> for review.
@@ -67,7 +67,7 @@ export function MissingPackPanel({ planVersionId }: { planVersionId: string }) {
         </div>
       </div>
 
-      <ul className="divide-y divide-amber-200/70 rounded-xl border border-(--warning-tint)/70 bg-(--surface)">
+      <ul className="divide-y divide-amber-200/70 rounded-xl border border-warning/70 bg-card">
         {students.map((student) => {
           const status = byStudent.get(student.student_id);
           const generating = isGenerationInFlight(status?.status);
@@ -76,7 +76,7 @@ export function MissingPackPanel({ planVersionId }: { planVersionId: string }) {
               key={student.student_id}
               className="flex items-center justify-between gap-3 px-3 py-2"
             >
-              <span className="flex items-center gap-2 text-sm text-(--ink)">
+              <span className="flex items-center gap-2 text-sm text-foreground">
                 {student.full_name}
                 <StatusBadge status={status} />
               </span>

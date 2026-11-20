@@ -51,15 +51,15 @@ export function ReuseLessonPlanPage({
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 py-6">
       <Link
         href={`/app/lessons/${lessonPeriodId}`}
-        className="text-sm text-(--ink-2) hover:text-(--ink)"
+        className="text-sm text-muted-foreground hover:text-foreground"
       >
         ‹ Back to the lesson
       </Link>
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-(--ink)">
+        <h1 className="text-2xl font-semibold text-foreground">
           Use an existing plan
         </h1>
-        <p className="text-sm text-(--ink-2)">
+        <p className="text-sm text-muted-foreground">
           Choose a plan that already exists. It keeps its steps and the wording
           of its objectives. You read it through and accept it as you would any
           plan.
@@ -85,7 +85,7 @@ export function ReuseLessonPlanPage({
         />
       ) : null}
       {reuse.isError ? (
-        <p role="alert" className="text-sm text-(--danger-ink)">
+        <p role="alert" className="text-sm text-destructive">
           {errorMessage(reuse.error)}
         </p>
       ) : null}

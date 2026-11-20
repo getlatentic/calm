@@ -84,8 +84,8 @@ export function ResponseEntryForm({
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold text-(--ink)">Recording for {studentName}</p>
-        <div className="flex gap-0.5 border border-(--line-2) text-xs">
+        <p className="text-sm font-semibold text-foreground">Recording for {studentName}</p>
+        <div className="flex gap-0.5 border border-input text-xs">
           {hasItems ? (
             <ModeTab active={mode === "chosen"} onClick={() => setMode("chosen")}>
               Per question
@@ -116,8 +116,8 @@ export function ResponseEntryForm({
       ) : mode === "chosen" ? (
         <div className="space-y-4">
           {items.map((item, index) => (
-            <fieldset key={item.item_id} className="space-y-2 border border-(--line-2) bg-(--surface) p-3">
-              <legend className="text-sm text-(--ink-2)">
+            <fieldset key={item.item_id} className="space-y-2 border border-input bg-card p-3">
+              <legend className="text-sm text-muted-foreground">
                 {index + 1}. {item.stem}
               </legend>
               <RadioGroup
@@ -128,7 +128,7 @@ export function ResponseEntryForm({
                 }
               >
                 {Object.entries(item.options).map(([key, label]) => (
-                  <Label key={key} className="gap-1 font-normal text-(--ink-2)">
+                  <Label key={key} className="gap-1 font-normal text-muted-foreground">
                     <RadioGroupItem value={key} />
                     <span className="font-semibold">{key}.</span> {label}
                   </Label>
@@ -139,7 +139,7 @@ export function ResponseEntryForm({
         </div>
       ) : (
         <div className="space-y-2">
-          <p className="text-xs text-(--muted)">
+          <p className="text-xs text-muted-foreground">
             Enter how many each student got right per objective. This gives a band but no
             misconception (use Per question or Marked work to capture the mistake).
           </p>
@@ -153,12 +153,12 @@ export function ResponseEntryForm({
             return (
               <div
                 key={objective.lesson_objective_id}
-                className="flex items-center justify-between gap-3 border border-(--line-2) bg-(--surface) px-3 py-2"
+                className="flex items-center justify-between gap-3 border border-input bg-card px-3 py-2"
               >
-                <span className="text-sm text-(--ink-2)">
+                <span className="text-sm text-muted-foreground">
                   {objectiveText.get(objective.lesson_objective_id) || objective.lesson_objective_id}
                 </span>
-                <span className="flex items-center gap-1 text-sm text-(--muted)">
+                <span className="flex items-center gap-1 text-sm text-muted-foreground">
                   <Input
                     className="w-20"
                     type="number"
@@ -214,8 +214,8 @@ function ModeTab({
       className={cn(
         "h-auto rounded-none px-3 py-1 font-semibold",
         active
-          ? "bg-(--accent-soft) text-(--accent-deep) hover:bg-(--accent-soft) hover:text-(--accent-deep)"
-          : "text-(--muted)",
+          ? "bg-accent text-primary hover:bg-accent hover:text-primary"
+          : "text-muted-foreground",
       )}
     >
       {children}

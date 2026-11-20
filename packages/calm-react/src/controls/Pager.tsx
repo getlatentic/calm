@@ -36,7 +36,7 @@ export function Pager({
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       {count > 1 ? (
         <div className="flex shrink-0 items-center justify-between gap-3">
-          <p className="text-xs font-semibold text-(--muted)">
+          <p className="text-xs font-semibold text-muted-foreground">
             {heading ? heading(index) : `${label} ${index + 1} of ${count}`}
           </p>
           <div className="flex gap-2">

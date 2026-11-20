@@ -5,11 +5,11 @@ import { useExperiment } from "../hooks/useExperiments";
 export default function ExperimentRunPage({ experimentId }: { experimentId: string }) {
   const { data: experiment } = useExperiment(experimentId);
   if (experiment?.lifecycle_status === "ended") {
-    return <p className="py-6 text-sm text-(--muted)">Nothing runs on an ended experiment.</p>;
+    return <p className="py-6 text-sm text-muted-foreground">Nothing runs on an ended experiment.</p>;
   }
   return (
     <div className="space-y-4 py-6">
-      <p className="text-sm text-(--muted)">
+      <p className="text-sm text-muted-foreground">
         A dry run with a synthetic teacher, class and raters. It streams on Live; ratings land on
         Results.
       </p>

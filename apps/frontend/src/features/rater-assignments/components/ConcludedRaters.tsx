@@ -18,7 +18,7 @@ export function ConcludedRaters({
   view: ExperimentAssignments;
 }) {
   const { data: schedule, isLoading } = useStudyRaterSchedule(experiment.experiment_id);
-  if (isLoading) return <p className="text-sm text-(--muted)">Loading…</p>;
+  if (isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
 
   const base = `/research/experiments/${experiment.experiment_id}`;
   const sets = schedule?.sets ?? [];
@@ -44,7 +44,7 @@ export function ConcludedRaters({
           <ul className="space-y-2">
             {view.h2.map((slot) => (
               <li key={slot.focal_case_id} className="flex flex-wrap items-center gap-3 text-sm">
-                <span className="font-medium text-(--ink)">
+                <span className="font-medium text-foreground">
                   {slot.student_full_name ?? slot.student_id}
                 </span>
                 <RaterChips raters={slot.raters} />
@@ -52,7 +52,7 @@ export function ConcludedRaters({
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-(--muted)">None.</p>
+          <p className="text-sm text-muted-foreground">None.</p>
         )}
       </Section>
     </>

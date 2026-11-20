@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@/shared/components/ui/button";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 
 import { ExperimentFocalLearnerOption } from "../lib/experiments";
@@ -50,23 +50,23 @@ export function ExperimentFocalLearnerPicker({
   });
 
   return (
-    <Card size="lg" className="space-y-4">
+    <Card><CardContent className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             Focal learners
           </p>
-          <h3 className="mt-1 text-lg font-semibold text-[color:var(--ink)]">
+          <h3 className="mt-1 text-lg font-semibold text-foreground">
             Save the learner shortlist for H2
           </h3>
         </div>
-        <span className="text-sm text-[color:var(--muted)]">
+        <span className="text-sm text-muted-foreground">
           {selectedLearnerIds.length} saved
         </span>
       </div>
 
       {candidates.length === 0 ? (
-        <p className="text-sm text-[color:var(--muted)]">
+        <p className="text-sm text-muted-foreground">
           No learners are available in this workspace yet.
         </p>
       ) : (
@@ -79,8 +79,8 @@ export function ExperimentFocalLearnerPicker({
                   key={candidate.learner_id}
                   className={`rounded-3xl border p-4 transition ${
                     checked
-                      ? "border-[color:var(--accent)] bg-[color:var(--accent-soft)]/40"
-                      : "border-[color:var(--line)] bg-(--surface)"
+                      ? "border-primary bg-accent/40"
+                      : "border-border bg-card"
                   }`}
                 >
                   <div className="flex items-start gap-3">
@@ -91,13 +91,13 @@ export function ExperimentFocalLearnerPicker({
                       onCheckedChange={() => toggleLearner(candidate.learner_id)}
                     />
                     <div className="space-y-1">
-                      <p className="font-semibold text-[color:var(--ink)]">
+                      <p className="font-semibold text-foreground">
                         {candidate.learner_name}
                       </p>
-                      <p className="text-xs text-[color:var(--muted)]">
+                      <p className="text-xs text-muted-foreground">
                         {candidate.learner_id}
                       </p>
-                      <p className="text-xs text-[color:var(--muted)]">
+                      <p className="text-xs text-muted-foreground">
                         {candidate.has_evidence
                           ? `Evidence: ${candidate.latest_diagnostic_id}`
                           : "No learner evidence yet"}
@@ -118,6 +118,6 @@ export function ExperimentFocalLearnerPicker({
           </Button>
         </form>
       )}
-    </Card>
+    </CardContent></Card>
   );
 }

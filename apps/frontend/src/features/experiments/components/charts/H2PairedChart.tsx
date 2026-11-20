@@ -17,7 +17,7 @@ export function H2PairedChart({ pairs }: { pairs: H2Pair[] }) {
   const usable = pairs.filter((pair) => pair.p0 !== null && pair.p1 !== null);
   if (usable.length === 0) {
     return (
-      <p className="py-8 text-center text-sm text-[color:var(--muted)]">
+      <p className="py-8 text-center text-sm text-muted-foreground">
         No paired P0/P1 ratings yet.
       </p>
     );

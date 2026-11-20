@@ -86,9 +86,9 @@ export function MathField({
 
   if (!ready) {
     return inline ? (
-      <span className="px-1 text-xs text-(--muted)">…</span>
+      <span className="px-1 text-xs text-muted-foreground">…</span>
     ) : (
-      <div className="px-3 py-2 text-xs text-(--muted)">Loading math editor…</div>
+      <div className="px-3 py-2 text-xs text-muted-foreground">Loading math editor…</div>
     );
   }
   return createElement("math-field", {
@@ -106,10 +106,10 @@ export function MathField({
       : {
           display: "block",
           width: "100%",
-          border: "1px solid var(--line-2)",
+          border: "1px solid var(--input)",
           padding: "8px 12px",
           fontSize: "1.1rem",
-          background: "var(--surface)",
+          background: "var(--card)",
         },
   });
 }

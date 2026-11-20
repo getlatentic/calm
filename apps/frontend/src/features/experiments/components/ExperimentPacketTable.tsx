@@ -42,7 +42,7 @@ function shortId(id: string): string {
 export function ExperimentPacketTable({ packets, experimentBaseHref }: ExperimentPacketTableProps) {
   if (packets.length === 0) {
     return (
-      <p className="text-sm text-[color:var(--muted)]">
+      <p className="text-sm text-muted-foreground">
         No packets have been exported for this execution yet.
       </p>
     );
@@ -52,7 +52,7 @@ export function ExperimentPacketTable({ packets, experimentBaseHref }: Experimen
     <div className="overflow-x-auto">
       <Table>
         <TableHeader>
-          <TableRow className="font-medium text-(--muted)">
+          <TableRow className="font-medium text-muted-foreground">
             <TableHead>Packet</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Condition</TableHead>
@@ -71,46 +71,46 @@ export function ExperimentPacketTable({ packets, experimentBaseHref }: Experimen
             return (
               <TableRow key={packet.packet_id}>
                 <TableCell>
-                  <div className="font-medium text-(--ink)" title={packet.packet_id}>
+                  <div className="font-medium text-foreground" title={packet.packet_id}>
                     {packet.packet_code}
                   </div>
-                  <div className="font-mono text-xs text-(--muted)">
+                  <div className="font-mono text-xs text-muted-foreground">
                     {shortId(packet.packet_id)}
                   </div>
                 </TableCell>
                 <TableCell>
-                  <span className="inline-flex rounded-none bg-(--success-tint) px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-(--success-ink)">
+                  <span className="inline-flex rounded-none bg-success/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-success">
                     {packet.status}
                   </span>
                 </TableCell>
                 <TableCell>
                   {code ? (
-                    <span className="inline-flex rounded-none bg-(--accent-soft) px-2.5 py-0.5 text-[11px] font-semibold text-(--accent-deep)">
+                    <span className="inline-flex rounded-none bg-accent px-2.5 py-0.5 text-[11px] font-semibold text-primary">
                       {code}
                     </span>
                   ) : (
-                    <span className="text-(--muted)">—</span>
+                    <span className="text-muted-foreground">—</span>
                   )}
                 </TableCell>
                 <TableCell>
                   {refs.focalCaseType ? (
-                    <span className="inline-flex rounded-none border border-(--line) px-2.5 py-0.5 text-[11px] font-medium text-(--ink-2)">
+                    <span className="inline-flex rounded-none border border-border px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
                       {refs.focalCaseType}
                     </span>
                   ) : (
-                    <span className="text-(--muted)">—</span>
+                    <span className="text-muted-foreground">—</span>
                   )}
                 </TableCell>
                 <TableCell className="text-right">
                   {previewHref ? (
                     <Link
                       href={previewHref}
-                      className="text-xs font-semibold text-(--accent-deep) hover:underline"
+                      className="text-xs font-semibold text-primary hover:underline"
                     >
                       Open pack →
                     </Link>
                   ) : (
-                    <span className="text-xs text-(--muted)">—</span>
+                    <span className="text-xs text-muted-foreground">—</span>
                   )}
                 </TableCell>
               </TableRow>

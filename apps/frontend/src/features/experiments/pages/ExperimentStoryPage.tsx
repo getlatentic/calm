@@ -81,9 +81,9 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
       subtitle: "Where the teacher started",
       body: (
         <div className="space-y-1 text-sm">
-          <p className="text-(--muted)">{place.join(" · ")}</p>
-          <p className="text-(--ink)">
-            <span className="text-(--muted)">{curriculum?.topic ?? "Topic"} › </span>
+          <p className="text-muted-foreground">{place.join(" · ")}</p>
+          <p className="text-foreground">
+            <span className="text-muted-foreground">{curriculum?.topic ?? "Topic"} › </span>
             <span className="font-medium">{curriculum?.subtopic ?? lessonTitle}</span>
           </p>
         </div>
@@ -116,7 +116,7 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
           objectives={objectives}
         />
       ) : (
-        <p className="text-sm text-(--muted)">No focal learner for this lesson.</p>
+        <p className="text-sm text-muted-foreground">No focal learner for this lesson.</p>
       ),
     },
     band?.base && band.personalised

@@ -20,7 +20,7 @@ export function ClassTestItems({
 
   if (items.length === 0) {
     return (
-      <p className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-6 text-center text-sm text-(--muted)">
+      <p className="rounded-2xl border border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground">
         No diagnostic items yet for this lesson — generate the assessment to
         start.
       </p>
@@ -32,12 +32,12 @@ export function ClassTestItems({
     return (
       <Pager count={groups.length} label="Objective">
         {(page) => (
-          <div className="relative max-h-[70dvh] overflow-y-auto overscroll-contain rounded-2xl border border-(--line) bg-white px-4 md:max-h-none md:min-h-0 md:flex-1">
-            <p className="sticky top-0 z-10 -mx-4 border-b border-(--line) bg-white px-4 py-3 text-xs font-semibold text-(--accent-deep)">
+          <div className="relative max-h-[70dvh] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-white px-4 md:max-h-none md:min-h-0 md:flex-1">
+            <p className="sticky top-0 z-10 -mx-4 border-b border-border bg-white px-4 py-3 text-xs font-semibold text-primary">
               {objectiveLabel(objectives, groups[page].objectiveId) ||
                 "Questions"}
             </p>
-            <div className="divide-y divide-(--line)">
+            <div className="divide-y divide-border">
               {groups[page].entries.map(({ item, index }) => (
                 <div key={item.item_id || `item-${index}`} className="py-4">
                   <DiagnosticItemBody
@@ -60,7 +60,7 @@ export function ClassTestItems({
       {items.map((item, index) => (
         <article
           key={item.item_id || `item-${index}`}
-          className="rounded-2xl border border-(--line) bg-white p-4"
+          className="rounded-2xl border border-border bg-white p-4"
         >
           <DiagnosticItemBody
             item={item}
@@ -103,7 +103,7 @@ function DiagnosticItemBody({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-(--muted)">
+        <span className="text-xs font-semibold text-muted-foreground">
           {[
             `Q${index + 1}`,
             showObjective
@@ -115,7 +115,7 @@ function DiagnosticItemBody({
         </span>
         <Tag tone="outline">{item.difficulty}</Tag>
       </div>
-      <div className="mt-2 font-medium text-(--ink)">
+      <div className="mt-2 font-medium text-foreground">
         <ClassTestText text={item.stem} />
       </div>
 
@@ -128,15 +128,15 @@ function DiagnosticItemBody({
               key={key}
               className={`flex flex-wrap items-center gap-2 rounded-lg px-2 py-1 text-sm ${
                 isCorrect
-                  ? "bg-(--success-tint) text-(--success-ink)"
-                  : "text-(--ink)"
+                  ? "bg-success/10 text-success"
+                  : "text-foreground"
               }`}
             >
               <span className="font-semibold">{key}.</span>
               <ClassTestText text={text} />
               {isCorrect ? <Tag tone="success">correct</Tag> : null}
               {misconception ? (
-                <span className="text-xs text-(--muted)">
+                <span className="text-xs text-muted-foreground">
                   ↳ {humaniseMisconceptionCode(misconception)}
                 </span>
               ) : null}

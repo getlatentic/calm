@@ -40,9 +40,9 @@ export function SlideThumbnails({
                 onClick={() => onSelect(index)}
                 className={`flex h-14 w-24 flex-col justify-between border p-1.5 text-left ${
                   slide.cover
-                    ? "bg-(--accent-deep) text-white"
-                    : "bg-white text-(--ink)"
-                } ${index === current ? "border-2 border-(--ink)" : "border-(--line)"}`}
+                    ? "bg-primary text-white"
+                    : "bg-white text-foreground"
+                } ${index === current ? "border-2 border-foreground" : "border-border"}`}
               >
                 <span className="text-[9px] font-semibold opacity-70">
                   {index + 1}
@@ -55,7 +55,7 @@ export function SlideThumbnails({
           );
         })}
       </ol>
-      <span className="text-xs text-(--ink-2)">of {slides.length}</span>
+      <span className="text-xs text-muted-foreground">of {slides.length}</span>
     </div>
   );
 }

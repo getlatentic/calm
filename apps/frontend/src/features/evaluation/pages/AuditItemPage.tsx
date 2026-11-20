@@ -1,7 +1,7 @@
 import { Link } from "@/shared/router";
 import { useRouter } from "@/shared/router";
 
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 import { TextbookImage } from "@calm/react";
 
 import { AuditMarkdown } from "../components/AuditMarkdown";
@@ -33,7 +33,7 @@ export function AuditItemPage({ auditItemId }: { auditItemId: string }) {
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
       <div className="flex items-center justify-between">
         <Link
-          className="text-sm font-semibold text-[color:var(--accent-deep)] hover:underline"
+          className="text-sm font-semibold text-primary hover:underline"
           href="/research/rater/audit"
         >
           ← Audit queue
@@ -41,36 +41,36 @@ export function AuditItemPage({ auditItemId }: { auditItemId: string }) {
       </div>
 
       {!isHydrated ? (
-        <p className="text-sm text-[color:var(--muted)]">Restoring rater workspace…</p>
+        <p className="text-sm text-muted-foreground">Restoring rater workspace…</p>
       ) : !session ? (
-        <p className="text-sm text-[color:var(--muted)]">
+        <p className="text-sm text-muted-foreground">
           Open the <Link className="underline" href="/research/rater/audit">audit queue</Link> to sign in first.
         </p>
       ) : itemQuery.isLoading || !detail ? (
-        <p className="text-sm text-[color:var(--muted)]">Loading audit item…</p>
+        <p className="text-sm text-muted-foreground">Loading audit item…</p>
       ) : (
         <div className="space-y-4">
-          <Card size="lg" className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
+          <Card><CardContent className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               Lesson objective
             </p>
-            <p className="text-sm text-[color:var(--ink)]">
+            <p className="text-sm text-foreground">
               {detail.objective_text ?? detail.lesson_objective_id ?? "—"}
             </p>
             {detail.scope_boundary ? (
-              <p className="text-xs text-[color:var(--faint)]">Scope: {detail.scope_boundary}</p>
+              <p className="text-xs text-muted-foreground/70">Scope: {detail.scope_boundary}</p>
             ) : null}
-          </Card>
+          </CardContent></Card>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <Card size="lg" className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
+            <Card><CardContent className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                 Generated excerpt
               </p>
               <AuditMarkdown text={detail.generated_excerpt ?? ""} tone="ink" />
-            </Card>
-            <Card size="lg" className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
+            </CardContent></Card>
+            <Card><CardContent className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                 Cited source {detail.source_record_id ? `(${detail.source_record_id})` : ""}
               </p>
               <AuditMarkdown
@@ -80,25 +80,25 @@ export function AuditItemPage({ auditItemId }: { auditItemId: string }) {
                 tone="muted"
               />
               {detail.figure_url ? (
-                <figure className="mt-2 flex flex-col items-center rounded-md border border-[color:var(--line)] bg-[color:var(--surface-sunken)] p-3">
+                <figure className="mt-2 flex flex-col items-center rounded-md border border-border bg-[color:var(--surface-sunken)] p-3">
                   <TextbookImage
                     src={detail.figure_url}
                     alt={detail.figure_caption ?? "Cited textbook figure"}
                     className="max-h-64 rounded"
                   />
                   {detail.figure_caption ? (
-                    <figcaption className="mt-2 text-xs italic text-[color:var(--muted)]">
+                    <figcaption className="mt-2 text-xs italic text-muted-foreground">
                       {detail.figure_caption}
                     </figcaption>
                   ) : null}
                 </figure>
               ) : null}
-            </Card>
+            </CardContent></Card>
           </div>
 
-          <Card size="lg" className="space-y-3">
-            <h2 className="text-lg font-semibold text-[color:var(--ink)]">Source-grounding score</h2>
-            <p className="text-xs text-[color:var(--muted)]">
+          <Card><CardContent className="space-y-3">
+            <h2 className="text-lg font-semibold text-foreground">Source-grounding score</h2>
+            <p className="text-xs text-muted-foreground">
               0 = fail · 1 = partial/unclear · 2 = pass. Judge the source against the excerpt only.
             </p>
             <AuditRatingForm
@@ -110,7 +110,7 @@ export function AuditItemPage({ auditItemId }: { auditItemId: string }) {
                 })
               }
             />
-          </Card>
+          </CardContent></Card>
         </div>
       )}
     </main>

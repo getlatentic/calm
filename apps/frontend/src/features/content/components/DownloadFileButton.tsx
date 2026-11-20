@@ -23,7 +23,7 @@ export function DownloadFileButton({ contentId }: { contentId: string }) {
         {download.isPending ? "Preparing file…" : "Download file"}
       </Button>
       {download.isError ? (
-        <span role="alert" className="text-xs text-(--danger-ink)">
+        <span role="alert" className="text-xs text-destructive">
           The file could not be prepared. Try again.
         </span>
       ) : null}

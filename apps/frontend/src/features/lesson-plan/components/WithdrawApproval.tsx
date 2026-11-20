@@ -58,22 +58,22 @@ export function WithdrawApproval({
           <DialogTitle>Withdraw approval?</DialogTitle>
         </DialogHeader>
       <div className="flex flex-col gap-4">
-        <p className="text-sm text-(--ink-2)">
+        <p className="text-sm text-muted-foreground">
           Materials already made from this plan, and what students have seen,
           stay as they are. Nothing new can be made until a plan is approved
           again.
         </p>
         {made.length > 0 ? (
-          <ul className="divide-y divide-(--line) border-y border-(--line)">
+          <ul className="divide-y divide-border border-y border-border">
             {made.map((item) => (
               <li
                 key={item.id}
                 className="flex items-center justify-between gap-4 py-2.5 text-sm"
               >
-                <span className="text-(--ink)">
+                <span className="text-foreground">
                   {labels.get(item.type) ?? item.type}
                 </span>
-                <span className="text-xs text-(--ink-2)">
+                <span className="text-xs text-muted-foreground">
                   {REVIEW_WORD[item.review_status]}
                 </span>
               </li>
@@ -82,7 +82,7 @@ export function WithdrawApproval({
         ) : null}
         <Label
           htmlFor="withdraw-reason"
-          className="font-semibold text-(--ink)"
+          className="font-semibold text-foreground"
         >
           Why? Your reason is kept with it.
         </Label>
@@ -92,7 +92,7 @@ export function WithdrawApproval({
           value={reason}
           onChange={(event) => setReason(event.target.value)}
         />
-        {error ? <p className="text-xs text-(--danger-ink)">{error}</p> : null}
+        {error ? <p className="text-xs text-destructive">{error}</p> : null}
         <div className="flex gap-2">
           <Button size="sm" variant="secondary" onClick={onClose}>
             Keep approved

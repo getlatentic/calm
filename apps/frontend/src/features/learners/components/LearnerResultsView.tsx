@@ -14,13 +14,13 @@ import { LearnerLesson, LearnerResults } from "../types";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
 const OVERLINE =
-  "text-[11px] font-semibold uppercase tracking-[0.12em] text-(--faint)";
+  "text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70";
 
 function LessonLink({ title, periodId }: { title: string; periodId: string }) {
   return (
     <Link
       href={lessonHref(periodId)}
-      className="underline underline-offset-2 hover:text-(--accent)"
+      className="underline underline-offset-2 hover:text-primary"
     >
       {title}
     </Link>
@@ -58,22 +58,22 @@ function LessonsTable({ lessons }: { lessons: LearnerLesson[] }) {
             <TableHead>Revision note</TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody className="divide-y divide-(--line)">
+        <TableBody className="divide-y divide-border">
           {lessons.map((lesson) => (
             <TableRow key={lesson.lesson_period_id}>
-              <TableCell className="text-(--ink)">
+              <TableCell className="text-foreground">
                 <LessonLink
                   title={lesson.lesson_title}
                   periodId={lesson.lesson_period_id}
                 />
               </TableCell>
-              <TableCell className="whitespace-nowrap text-(--ink-2)">
+              <TableCell className="whitespace-nowrap text-muted-foreground">
                 {lesson.band ? scoreText(lesson.correct, lesson.out_of) : ""}
               </TableCell>
-              <TableCell className="text-(--ink-2)">
+              <TableCell className="text-muted-foreground">
                 {lesson.band ? BAND_LABEL[lesson.band] : ""}
               </TableCell>
-              <TableCell className="whitespace-nowrap text-(--ink-2)">
+              <TableCell className="whitespace-nowrap text-muted-foreground">
                 <RevisionNote lesson={lesson} />
               </TableCell>
             </TableRow>
@@ -89,7 +89,7 @@ export function LearnerResultsView({ results }: { results: LearnerResults }) {
   if (results.tests.length === 0) {
     return (
       <div className="flex flex-col gap-6">
-        <p className="text-sm text-(--ink-2)">
+        <p className="text-sm text-muted-foreground">
           This learner has not sat a class test for this subject yet.
         </p>
         {results.lessons.length > 0 ? (
@@ -109,7 +109,7 @@ export function LearnerResultsView({ results }: { results: LearnerResults }) {
           {recent.map((test) => (
             <div
               key={test.lesson_period_id}
-              className="flex flex-col gap-1 border border-(--line) bg-(--surface) p-4"
+              className="flex flex-col gap-1 border border-border bg-card p-4"
             >
               <span className="text-sm">
                 <LessonLink
@@ -117,16 +117,16 @@ export function LearnerResultsView({ results }: { results: LearnerResults }) {
                   periodId={test.lesson_period_id}
                 />
               </span>
-              <span className="text-base font-semibold text-(--ink)">
+              <span className="text-base font-semibold text-foreground">
                 {scoreText(test.correct, test.out_of)}
               </span>
-              <span className="text-xs text-(--ink-2)">
+              <span className="text-xs text-muted-foreground">
                 {BAND_LABEL[test.band]}
               </span>
             </div>
           ))}
         </div>
-        {trend ? <p className="text-xs text-(--ink-2)">{trend}</p> : null}
+        {trend ? <p className="text-xs text-muted-foreground">{trend}</p> : null}
       </section>
 
       <section className="flex flex-col gap-2">
@@ -140,19 +140,19 @@ export function LearnerResultsView({ results }: { results: LearnerResults }) {
               <TableHead>Lesson</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody className="divide-y divide-(--line)">
+          <TableBody className="divide-y divide-border">
             {results.objectives.map((objective, index) => (
               <TableRow key={`${objective.lesson_period_id}-${index}`}>
-                <TableCell className="font-medium text-(--ink)">
+                <TableCell className="font-medium text-foreground">
                   {objective.objective_text}
                 </TableCell>
-                <TableCell className="text-(--ink-2)">
+                <TableCell className="text-muted-foreground">
                   {STANDING_LABEL[objective.band]}
                 </TableCell>
-                <TableCell className="text-(--ink-2)">
+                <TableCell className="text-muted-foreground">
                   {scoreText(objective.correct, objective.out_of)}
                 </TableCell>
-                <TableCell className="text-(--ink-2)">
+                <TableCell className="text-muted-foreground">
                   <LessonLink
                     title={objective.lesson_title}
                     periodId={objective.lesson_period_id}

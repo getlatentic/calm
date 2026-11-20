@@ -37,14 +37,14 @@ export function UserMenu({
       <DropdownMenuTrigger
         render={<Button variant="ghost" size="icon" aria-label={`Account menu — ${displayName}`} className="rounded-full" />}
       >
-        <span className="flex size-8 items-center justify-center rounded-full bg-(--accent) text-xs font-semibold text-white">
+        <span className="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-white">
           {initials}
         </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="bottom" align="end" className="min-w-56">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex flex-col gap-0.5 font-normal">
-            <span className="truncate text-sm font-medium text-(--ink)">{displayName}</span>
+            <span className="truncate text-sm font-medium text-foreground">{displayName}</span>
             {subline ? <span className="truncate text-xs text-muted-foreground">{subline}</span> : null}
             <Badge variant="outline" className="mt-1">
               {actor.role}

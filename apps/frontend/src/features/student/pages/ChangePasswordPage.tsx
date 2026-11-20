@@ -35,7 +35,7 @@ export default function ChangePasswordPage() {
       <SignInHeading title="Choose your password" line="Your first password is your surname. Choose one only you know." />
         <form onSubmit={submit} className="flex flex-col gap-4">
           <Label className="flex flex-col items-stretch gap-2 font-normal">
-            <span className="text-sm font-semibold text-(--ink)">Password on your card</span>
+            <span className="text-sm font-semibold text-foreground">Password on your card</span>
             <Input
               required
               type="password"
@@ -46,7 +46,7 @@ export default function ChangePasswordPage() {
             />
           </Label>
           <Label className="flex flex-col items-stretch gap-2 font-normal">
-            <span className="text-sm font-semibold text-(--ink)">New password</span>
+            <span className="text-sm font-semibold text-foreground">New password</span>
             <Input
               required
               type="password"
@@ -58,7 +58,7 @@ export default function ChangePasswordPage() {
             />
           </Label>
           <Label className="flex flex-col items-stretch gap-2 font-normal">
-            <span className="text-sm font-semibold text-(--ink)">New password again</span>
+            <span className="text-sm font-semibold text-foreground">New password again</span>
             <Input
               required
               type="password"
@@ -72,12 +72,12 @@ export default function ChangePasswordPage() {
             Save password
           </Button>
           {mismatch ? (
-            <p role="alert" className="text-sm text-(--danger-ink)">
+            <p role="alert" className="text-sm text-destructive">
               The two new passwords are not the same.
             </p>
           ) : null}
           {change.isError ? (
-            <p role="alert" className="text-sm text-(--danger-ink)">
+            <p role="alert" className="text-sm text-destructive">
               {errorDetail(change.error, "The password could not be saved.")}
             </p>
           ) : null}

@@ -41,7 +41,7 @@ export function SyntheticRunStatus({ progress }: { progress: SyntheticProgressSt
 
   if (present.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-(--line) bg-(--panel)/40 px-3 py-3 text-[11px] text-(--muted)">
+      <div className="rounded-xl border border-dashed border-border bg-muted/40 px-3 py-3 text-[11px] text-muted-foreground">
         No synthetic run yet. Start at step 2 (Generate study packs), or click{" "}
         <span className="font-semibold">Run full synthetic loop</span>. Live progress shows here.
       </div>
@@ -53,18 +53,18 @@ export function SyntheticRunStatus({ progress }: { progress: SyntheticProgressSt
   const event = featured.event;
   const isError = event.type === "error";
   const isDone = event.type === "done";
-  const barColor = isError ? "bg-(--danger-tint)0" : isDone ? "bg-(--success-tint)0" : "bg-(--accent)";
-  const dotColor = isError ? "bg-(--danger-tint)0" : isDone ? "bg-(--success-tint)0" : "bg-(--accent) animate-pulse";
+  const barColor = isError ? "bg-destructive" : isDone ? "bg-success" : "bg-primary";
+  const dotColor = isError ? "bg-destructive" : isDone ? "bg-success" : "bg-primary animate-pulse";
 
   return (
-    <div className="space-y-2 rounded-xl border border-(--line) bg-(--panel)/50 px-3 py-3">
+    <div className="space-y-2 rounded-xl border border-border bg-muted/50 px-3 py-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className={`h-2.5 w-2.5 rounded-none ${dotColor}`} />
-          <span className="text-xs font-semibold text-(--ink)">
+          <span className="text-xs font-semibold text-foreground">
             {FLOW_LABELS[featured.key] ?? featured.key}
           </span>
-          <span className="text-[11px] text-(--muted)">{statusWord(event)}</span>
+          <span className="text-[11px] text-muted-foreground">{statusWord(event)}</span>
         </div>
         <div className="flex gap-1">
           {present
@@ -72,21 +72,21 @@ export function SyntheticRunStatus({ progress }: { progress: SyntheticProgressSt
             .map((entry) => (
               <span
                 key={entry.key}
-                className="rounded-none bg-(--line)/60 px-2 py-0.5 text-[10px] text-(--muted)"
+                className="rounded-none bg-border/60 px-2 py-0.5 text-[10px] text-muted-foreground"
               >
                 {FLOW_LABELS[entry.key] ?? entry.key}: {statusWord(entry.event)}
               </span>
             ))}
         </div>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-none bg-(--line)">
+      <div className="h-2 w-full overflow-hidden rounded-none bg-border">
         <div
           className={`h-full rounded-none transition-all ${barColor}`}
           style={{ width: `${pctOf(event)}%` }}
         />
       </div>
       {event.message ? (
-        <p className={`text-[11px] ${isError ? "text-(--danger)" : "text-(--muted)"}`}>
+        <p className={`text-[11px] ${isError ? "text-destructive" : "text-muted-foreground"}`}>
           {event.message}
         </p>
       ) : null}

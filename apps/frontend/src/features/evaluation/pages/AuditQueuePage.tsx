@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 import { SourceAuditQueueItem } from "../types";
 import { useAuditQueue } from "../hooks/useEvaluation";
@@ -13,17 +13,17 @@ function AuditItemGroup({ items, label }: { items: SourceAuditQueueItem[]; label
   }
   return (
     <section className="space-y-2">
-      <h3 className="text-sm font-semibold text-[color:var(--ink)]">
+      <h3 className="text-sm font-semibold text-foreground">
         {label} ({items.length})
       </h3>
-      <ul className="divide-y divide-[color:var(--line)]">
+      <ul className="divide-y divide-border">
         {items.map((item) => (
           <li key={item.audit_item_id}>
             <Link
-              className="flex items-center justify-between gap-3 py-3 transition hover:text-[color:var(--accent-deep)]"
+              className="flex items-center justify-between gap-3 py-3 transition hover:text-primary"
               href={`/research/rater/audit/${item.audit_item_id}`}
             >
-              <span className="min-w-0 text-sm text-[color:var(--ink)]">
+              <span className="min-w-0 text-sm text-foreground">
                 <span className="font-semibold">{item.objective_text ?? "Objective —"}</span>
                 {" · cited "}
                 {item.source_ref ?? "—"}
@@ -31,8 +31,8 @@ function AuditItemGroup({ items, label }: { items: SourceAuditQueueItem[]; label
               <span
                 className={`shrink-0 rounded-none px-2.5 py-1 text-xs font-semibold ${
                   item.rated
-                    ? "bg-[color:var(--accent-soft)] text-[color:var(--accent-deep)]"
-                    : "bg-[color:var(--panel)] text-[color:var(--muted)]"
+                    ? "bg-accent text-primary"
+                    : "bg-muted text-muted-foreground"
                 }`}
               >
                 {item.rated ? "Scored" : "Needs score"}
@@ -57,31 +57,31 @@ export function AuditQueuePage() {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10">
       <header className="max-w-3xl space-y-3">
-        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
           Source-grounding audit
         </div>
-        <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)]">
+        <h1 className="text-4xl font-semibold tracking-tight text-foreground">
           Source-grounding audit queue
         </h1>
-        <p className="text-base leading-relaxed text-[color:var(--muted)]">
+        <p className="text-base leading-relaxed text-muted-foreground">
           Check whether each cited textbook source actually supports the generated excerpt. This is
           a separate evidence layer from the revision-note quality ratings.
         </p>
       </header>
 
       {!isHydrated ? (
-        <p className="text-sm text-[color:var(--muted)]">Loading your queue…</p>
+        <p className="text-sm text-muted-foreground">Loading your queue…</p>
       ) : !session ? (
-        <p className="text-sm text-[color:var(--muted)]">
+        <p className="text-sm text-muted-foreground">
           Sign in with your rater account to view this queue.
         </p>
       ) : (
-        <Card size="lg" className="space-y-4">
-          <p className="text-sm text-[color:var(--muted)]">
+        <Card><CardContent className="space-y-4">
+          <p className="text-sm text-muted-foreground">
             {pending} of {items.length} audit items still need a score.
           </p>
           {items.length === 0 ? (
-            <p className="text-sm text-[color:var(--muted)]">
+            <p className="text-sm text-muted-foreground">
               No audit items yet. They appear once an experiment has been run and the audit pack
               has been built.
             </p>
@@ -91,7 +91,7 @@ export function AuditQueuePage() {
               <AuditItemGroup items={completed} label="Completed" />
             </div>
           )}
-        </Card>
+        </CardContent></Card>
       )}
     </main>
   );

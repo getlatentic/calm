@@ -5,13 +5,13 @@ import { Link } from "@/shared/router";
 
 import type { HomeRow } from "../lib/lessonHome";
 
-const ROW = "flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-(--line) px-4 py-3 first:border-t-0";
+const ROW = "flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3 first:border-t-0";
 const ACTIONS = "ml-auto flex shrink-0 items-center gap-3";
-const ALTERNATIVE = "whitespace-nowrap text-xs text-(--ink-2) underline hover:text-(--ink)";
+const ALTERNATIVE = "whitespace-nowrap text-xs text-muted-foreground underline hover:text-foreground";
 
 function Chevron() {
   return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" className="shrink-0 text-(--ink-2)">
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" className="shrink-0 text-muted-foreground">
       <path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
     </svg>
   );
@@ -20,8 +20,8 @@ function Chevron() {
 function Text({ title, detail, muted }: { title: string; detail?: string; muted?: boolean }) {
   return (
     <span className="flex min-w-40 flex-1 flex-col">
-      <span className={`text-sm ${muted ? "text-(--faint)" : "font-semibold text-(--ink)"}`}>{title}</span>
-      {detail ? <span className="text-xs text-(--ink-2)">{detail}</span> : null}
+      <span className={`text-sm ${muted ? "text-muted-foreground/70" : "font-semibold text-foreground"}`}>{title}</span>
+      {detail ? <span className="text-xs text-muted-foreground">{detail}</span> : null}
     </span>
   );
 }
@@ -91,7 +91,7 @@ export function HomeRowView({ row, planVersionId }: { row: HomeRow; planVersionI
   if (row.href) {
     return (
       <li>
-        <Link href={row.href} className={`${ROW} hover:bg-(--sunken)`}>
+        <Link href={row.href} className={`${ROW} hover:bg-muted`}>
           {body}
           <Chevron />
         </Link>

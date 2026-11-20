@@ -13,10 +13,10 @@ function Way({
   action: React.ReactNode;
 }) {
   return (
-    <li className="flex items-center gap-4 border-t border-(--line) px-4 py-4 first:border-t-0">
+    <li className="flex items-center gap-4 border-t border-border px-4 py-4 first:border-t-0">
       <div className="min-w-0 flex-1">
-        <h2 className="text-sm font-semibold text-(--ink)">{title}</h2>
-        <p className="text-sm text-(--ink-2)">{detail}</p>
+        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+        <p className="text-sm text-muted-foreground">{detail}</p>
       </div>
       {action}
     </li>
@@ -33,7 +33,7 @@ export function PlanWays({
 }) {
   const quiet = buttonVariants({ variant: "secondary" });
   return (
-    <ul className="border border-(--line) bg-(--surface)">
+    <ul className="border border-border bg-card">
       <Way
         title="Generate with the agent"
         detail="The agent writes it from the scheme of work."

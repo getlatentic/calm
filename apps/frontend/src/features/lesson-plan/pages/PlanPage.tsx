@@ -66,7 +66,7 @@ function decisionOf(
             {check.text}
           </Status>
         ))}
-        <p className="text-xs text-(--faint)">
+        <p className="text-xs text-muted-foreground/70">
           Select text in a step to ask the agent to change it.
         </p>
       </div>
@@ -105,7 +105,7 @@ function whatNextOf(
       : "Plan rejected. What next?",
     detail: `${withdrawn ? "Withdrawn" : "Rejected"}${dayOf(plan.closed_at)}`,
     body: plan.closed_reason ? (
-      <p className="bg-(--sunken) px-3 py-2 text-sm text-(--ink)">
+      <p className="bg-muted px-3 py-2 text-sm text-foreground">
         {plan.closed_reason}
       </p>
     ) : null,
@@ -158,7 +158,7 @@ export function PlanPage({ planId }: { planId: string }) {
     if (loadFailed) {
       return (
         <div className="flex flex-col items-start gap-3 px-8 py-6">
-          <p className="text-sm text-(--danger)">
+          <p className="text-sm text-destructive">
             The plan could not be loaded.
           </p>
           <Button size="sm" variant="secondary" onClick={() => void reload()}>
@@ -168,7 +168,7 @@ export function PlanPage({ planId }: { planId: string }) {
       );
     }
     return (
-      <p className="px-8 py-6 text-sm text-(--ink-2)">
+      <p className="px-8 py-6 text-sm text-muted-foreground">
         {isFetching ? "Loading the plan…" : "This plan was not found."}
       </p>
     );
@@ -241,7 +241,7 @@ export function PlanPage({ planId }: { planId: string }) {
     <WorkspacePage panel={panel}>
       <div className="flex flex-col gap-6">
         {approved ? (
-          <div className="flex items-center gap-3 bg-(--sunken) px-4 py-3 text-sm text-(--ink)">
+          <div className="flex items-center gap-3 bg-muted px-4 py-3 text-sm text-foreground">
             <StatusMark kind="complete" />
             <span className="flex-1">
               Approved{dayOf(planData.approved_at)}. The class materials are
@@ -261,13 +261,13 @@ export function PlanPage({ planId }: { planId: string }) {
         {!approved &&
         !closed &&
         planData.run_metadata?.source === "document_import" ? (
-          <p className="bg-(--sunken) px-4 py-3 text-sm text-(--ink)">
+          <p className="bg-muted px-4 py-3 text-sm text-foreground">
             Imported from your document.
           </p>
         ) : null}
 
         {closed ? (
-          <div className="flex items-center gap-3 bg-(--sunken) px-4 py-3 text-sm text-(--ink)">
+          <div className="flex items-center gap-3 bg-muted px-4 py-3 text-sm text-foreground">
             <StatusMark kind={withdrawn ? "withdrawn" : "rejected"} />
             <span className="flex-1">
               {withdrawn ? "Approval withdrawn" : "Rejected"}
@@ -292,10 +292,10 @@ export function PlanPage({ planId }: { planId: string }) {
 
         <header className="flex items-start justify-between gap-4">
           <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold text-(--ink)">
+            <h1 className="text-2xl font-semibold text-foreground">
               {subtopic ?? topic ?? "Lesson plan"}
             </h1>
-            <p className="text-xs text-(--ink-2)">
+            <p className="text-xs text-muted-foreground">
               {planSubtitle(planData.session_plan)}
             </p>
           </div>
@@ -326,7 +326,7 @@ export function PlanPage({ planId }: { planId: string }) {
         ) : null}
 
         {approveError ? (
-          <p className="text-sm text-(--danger)">{approveError.message}</p>
+          <p className="text-sm text-destructive">{approveError.message}</p>
         ) : null}
 
         {editing ? (

@@ -11,8 +11,8 @@ export function ContentHistory({ contentId }: { contentId: string }) {
   const count = (revisions.data ?? []).length + (approvals.data ?? []).length;
   return (
     <Collapsible className="text-sm">
-      <CollapsibleTrigger className="cursor-pointer text-left text-base font-semibold text-(--ink)">
-        History <span className="text-sm font-normal text-(--ink-2)">· {count}</span>
+      <CollapsibleTrigger className="cursor-pointer text-left text-base font-semibold text-foreground">
+        History <span className="text-sm font-normal text-muted-foreground">· {count}</span>
       </CollapsibleTrigger>
       <CollapsibleContent>
         <ul className="mt-2 space-y-2">
@@ -20,7 +20,7 @@ export function ContentHistory({ contentId }: { contentId: string }) {
             <li key={`r${revision.turn_number}`}>
               <span className="font-semibold">Revision {revision.turn_number}:</span> {revision.feedback}
               {revision.summary ? (
-                <RevisionSummary text={revision.summary} className="text-xs text-(--ink-2)" />
+                <RevisionSummary text={revision.summary} className="text-xs text-muted-foreground" />
               ) : null}
             </li>
           ))}
@@ -31,7 +31,7 @@ export function ContentHistory({ contentId }: { contentId: string }) {
             </li>
           ))}
         </ul>
-        {count === 0 ? <p className="mt-2 text-xs text-(--ink-2)">No revisions or approvals yet.</p> : null}
+        {count === 0 ? <p className="mt-2 text-xs text-muted-foreground">No revisions or approvals yet.</p> : null}
       </CollapsibleContent>
     </Collapsible>
   );

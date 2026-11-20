@@ -1,7 +1,7 @@
 import { Link } from "@/shared/router";
 
 import { buttonVariants, Button } from "@/shared/components/ui/button";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 import { useGenerateContent } from "@/features/content/hooks/useContent";
 
@@ -24,30 +24,30 @@ export function ExperimentLessonNoteGate({ experiment }: { experiment: Experimen
 
   if (!noteId) {
     return (
-      <Card size="lg" className="space-y-3 border border-(--warning-ink)/30 bg-(--warning-tint)/30">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--warning-ink)">
+      <Card className="border border-warning/30 bg-warning/30"><CardContent className="space-y-3">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-warning">
           Lesson note · ready to create
         </p>
-        <p className="text-sm text-(--ink)">
+        <p className="text-sm text-foreground">
           Create the note for each step of your accepted plan. You&apos;ll review and accept it
           next; the class revision note is built from it.
         </p>
         {create.isError ? (
-          <p className="text-sm text-(--danger-ink)">Couldn&apos;t create it — please try again.</p>
+          <p className="text-sm text-destructive">Couldn&apos;t create it — please try again.</p>
         ) : null}
         <Button isLoading={create.isPending} onClick={() => create.create({})}>
           {create.isPending ? "Writing the lesson note…" : "Create the lesson note"}
         </Button>
-      </Card>
+      </CardContent></Card>
     );
   }
 
   return (
-    <Card size="lg" className="space-y-3 border border-(--warning-ink)/30 bg-(--warning-tint)/30">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--warning-ink)">
+    <Card className="border border-warning/30 bg-warning/30"><CardContent className="space-y-3">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-warning">
         Lesson note · awaiting you
       </p>
-      <p className="text-sm text-(--ink)">
+      <p className="text-sm text-foreground">
         Read the note for each step, refine it if you&apos;d like, and accept it when you&apos;re
         satisfied.
       </p>
@@ -57,6 +57,6 @@ export function ExperimentLessonNoteGate({ experiment }: { experiment: Experimen
       >
         Review the lesson note →
       </Link>
-    </Card>
+    </CardContent></Card>
   );
 }

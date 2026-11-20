@@ -39,7 +39,7 @@ export default function SignInPage() {
           <p
             role="alert"
             data-testid="sign-in-error"
-            className="text-sm font-medium text-(--danger)"
+            className="text-sm font-medium text-destructive"
           >
             Google sign-in did not finish. Try again.
           </p>

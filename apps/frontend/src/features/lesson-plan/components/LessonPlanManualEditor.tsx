@@ -14,9 +14,9 @@ import type { EditableSessionPlan } from "../api/manualEdit";
 import { changeCount, editedStepIds } from "../lib/planEdits";
 import { StringListField } from "./StringListField";
 
-const sectionClass = "space-y-3 border-t border-(--line) pt-5";
+const sectionClass = "space-y-3 border-t border-border pt-5";
 const labelClass =
-  "text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)";
+  "text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
 
 type Activity = {
   who: "teacher" | "student";
@@ -103,14 +103,14 @@ export function LessonPlanManualEditor({
 
   return (
     <div className="space-y-6">
-      <p className="bg-(--info-tint) px-4 py-3 text-sm text-(--info-ink)">
+      <p className="bg-accent px-4 py-3 text-sm text-primary">
         Editing. Saving makes a new version.
       </p>
 
       <section className="space-y-3">
         <p className={labelClass}>Objectives</p>
         {objectives.length === 0 ? (
-          <p className="text-xs italic text-(--muted)">No objectives.</p>
+          <p className="text-xs italic text-muted-foreground">No objectives.</p>
         ) : (
           objectives.map((objective, index) => (
             <Textarea
@@ -161,10 +161,10 @@ export function LessonPlanManualEditor({
         onChange={(items) => patch({ references: items })}
       />
 
-      {error ? <p className="text-sm text-(--danger-ink)">{error}</p> : null}
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
-      <div className="sticky bottom-0 flex items-center gap-3 border border-(--line-2) bg-(--surface) px-4 py-3">
-        <p className="flex-1 text-sm text-(--ink)">
+      <div className="sticky bottom-0 flex items-center gap-3 border border-input bg-card px-4 py-3">
+        <p className="flex-1 text-sm text-foreground">
           {changes === 0
             ? "No changes"
             : `${changes} ${changes === 1 ? "change" : "changes"}`}
@@ -172,7 +172,7 @@ export function LessonPlanManualEditor({
         <Button
           variant="link"
           onClick={onCancel}
-          className="h-auto px-0 font-normal text-(--ink-2) underline-offset-2 hover:text-(--ink)"
+          className="h-auto px-0 font-normal text-muted-foreground underline-offset-2 hover:text-foreground"
         >
           Cancel
         </Button>
@@ -224,9 +224,9 @@ function StepEditor({
     );
   };
   return (
-    <div className="space-y-3 border border-(--line-2) p-3">
+    <div className="space-y-3 border border-input p-3">
       <div className="flex items-center gap-2">
-        <span className="text-xs text-(--faint)">{number}</span>
+        <span className="text-xs text-muted-foreground/70">{number}</span>
         <Input
           className="min-w-0 flex-1"
           aria-label={`Step ${number} title`}
@@ -257,7 +257,7 @@ function StepEditor({
         </div>
       ) : null}
       <Collapsible>
-        <CollapsibleTrigger className="cursor-pointer text-left text-xs text-(--ink-2)">
+        <CollapsibleTrigger className="cursor-pointer text-left text-xs text-muted-foreground">
           Lesson content for this step
         </CollapsibleTrigger>
         <CollapsibleContent>

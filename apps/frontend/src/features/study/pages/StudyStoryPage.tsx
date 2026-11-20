@@ -9,12 +9,12 @@ export default function StudyStoryPage({
   experimentId: string;
 }) {
   return (
-    <div className="min-h-screen bg-(--bg)">
+    <div className="min-h-screen bg-background">
       <SiteHeader />
       <main className="mx-auto w-full max-w-[1200px] px-4 pt-6 sm:px-6">
         <Link
           href="/study#stories"
-          className="text-sm text-(--accent-deep) no-underline hover:underline"
+          className="text-sm text-primary no-underline hover:underline"
         >
           ← The study
         </Link>

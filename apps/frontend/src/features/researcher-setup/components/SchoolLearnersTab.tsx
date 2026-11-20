@@ -1,7 +1,7 @@
 import { Link } from "@/shared/router";
 import { useEffect, useMemo, useState } from "react";
 
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 import { Label } from "@/shared/components/ui/label";
 import { OptionSelect } from "@/shared/components/ui/option-select";
 
@@ -33,25 +33,25 @@ export function SchoolLearnersTab({ schoolId }: SchoolLearnersTabProps) {
   }, [classes, selectedClassId]);
 
   return (
-    <Card size="lg" className="space-y-5">
+    <Card><CardContent className="space-y-5">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
           Learners
         </p>
-        <h2 className="mt-1 text-lg font-semibold text-[color:var(--ink)]">
+        <h2 className="mt-1 text-lg font-semibold text-foreground">
           Assign and review learners by class
         </h2>
       </div>
 
       {noClasses ? (
         <Card className="border-dashed p-6 text-center">
-          <p className="text-sm font-semibold text-(--ink)">No classes yet.</p>
-          <p className="mt-1 text-sm text-(--muted)">
+          <p className="text-sm font-semibold text-foreground">No classes yet.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
             Add a class workspace first, then come back here to enrol its learners.
           </p>
           <Link
             href={`/admin/schools/${schoolId}/classes`}
-            className="mt-3 inline-flex text-sm font-semibold text-(--accent-deep) hover:underline"
+            className="mt-3 inline-flex text-sm font-semibold text-primary hover:underline"
           >
             Go to Classes →
           </Link>
@@ -59,7 +59,7 @@ export function SchoolLearnersTab({ schoolId }: SchoolLearnersTabProps) {
       ) : (
         <>
           <div className="space-y-2">
-            <Label className="font-semibold text-[color:var(--ink)]" htmlFor="learners-class">
+            <Label className="font-semibold text-foreground" htmlFor="learners-class">
               Class
             </Label>
             <OptionSelect
@@ -85,27 +85,27 @@ export function SchoolLearnersTab({ schoolId }: SchoolLearnersTabProps) {
           )}
 
           <div className="space-y-3">
-            <h3 className="text-base font-semibold text-[color:var(--ink)]">Current learners</h3>
+            <h3 className="text-base font-semibold text-foreground">Current learners</h3>
             {!selectedClassId ? (
-              <p className="text-sm text-[color:var(--muted)]">Select a class to view learners.</p>
+              <p className="text-sm text-muted-foreground">Select a class to view learners.</p>
             ) : learnersQuery.data?.items.length ? (
               learnersQuery.data.items.map((learner) => (
                 <Card
                   key={learner.student_id}
-                  className="p-4 text-sm text-[color:var(--muted)]"
+                  className="p-4 text-sm text-muted-foreground"
                 >
-                  <p className="font-semibold text-[color:var(--ink)]">{learner.full_name}</p>
+                  <p className="font-semibold text-foreground">{learner.full_name}</p>
                   <p className="mt-1">
                     {learner.code ?? learner.student_id} · {learner.track}
                   </p>
                 </Card>
               ))
             ) : (
-              <p className="text-sm text-[color:var(--muted)]">No learners in this class yet.</p>
+              <p className="text-sm text-muted-foreground">No learners in this class yet.</p>
             )}
           </div>
         </>
       )}
-    </Card>
+    </CardContent></Card>
   );
 }

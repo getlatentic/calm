@@ -39,7 +39,7 @@ export function StartOver({ lessonPeriodId }: { lessonPeriodId: string }) {
       <Button
         variant="link"
         onClick={() => setOpen(true)}
-        className="h-auto self-start p-0 text-xs font-normal text-(--ink-2) underline hover:text-(--ink)"
+        className="h-auto self-start p-0 text-xs font-normal text-muted-foreground underline hover:text-foreground"
       >
         Start this lesson over
       </Button>
@@ -50,17 +50,17 @@ export function StartOver({ lessonPeriodId }: { lessonPeriodId: string }) {
   return (
     <section
       aria-label="Start this lesson over"
-      className="flex flex-col gap-3 border border-(--line) bg-(--surface) p-4"
+      className="flex flex-col gap-3 border border-border bg-card p-4"
     >
-      <h2 className="text-sm font-semibold text-(--ink)">Start this lesson over</h2>
-      {preview.isLoading ? <p className="text-sm text-(--ink-2)">Checking what would go…</p> : null}
-      {preview.isError ? <p className="text-sm text-(--danger)">Couldn&apos;t check this lesson.</p> : null}
+      <h2 className="text-sm font-semibold text-foreground">Start this lesson over</h2>
+      {preview.isLoading ? <p className="text-sm text-muted-foreground">Checking what would go…</p> : null}
+      {preview.isError ? <p className="text-sm text-destructive">Couldn&apos;t check this lesson.</p> : null}
       {blocked.length > 0 ? (
-        <p role="alert" className="text-sm text-(--ink)">
+        <p role="alert" className="text-sm text-foreground">
           {blockedText(blocked)}
         </p>
       ) : preview.data ? (
-        <p className="text-sm text-(--ink)">
+        <p className="text-sm text-foreground">
           {summary
             ? `This clears what was made for the lesson: ${summary}. `
             : "Nothing was made for this lesson yet. "}
@@ -68,7 +68,7 @@ export function StartOver({ lessonPeriodId }: { lessonPeriodId: string }) {
         </p>
       ) : null}
       {clear.isError ? (
-        <p role="alert" className="text-sm text-(--danger)">
+        <p role="alert" className="text-sm text-destructive">
           Couldn&apos;t clear the lesson. Nothing was changed.
         </p>
       ) : null}

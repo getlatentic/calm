@@ -55,15 +55,15 @@ export function LearnerObjectiveStateTable({
 }) {
   if (!states || states.length === 0) return null;
   return (
-    <div className="space-y-3 rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] p-4">
+    <div className="space-y-3 rounded-none border border-border bg-muted p-4">
       <div className="space-y-1">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
           {title}
         </p>
-        <p className="text-xs leading-relaxed text-[color:var(--muted)]">{hint}</p>
+        <p className="text-xs leading-relaxed text-muted-foreground">{hint}</p>
       </div>
       <div className="overflow-x-auto">
-        <Table className="text-[color:var(--ink)]">
+        <Table className="text-foreground">
           <TableHeader>
             <TableRow>
               <TableHead>Objective</TableHead>

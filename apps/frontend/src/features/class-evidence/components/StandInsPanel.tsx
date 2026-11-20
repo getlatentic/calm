@@ -40,7 +40,7 @@ export function StandInsPanel({
   if (rows.length === 0) return null;
   if (standIns.isSuccess) {
     return (
-      <p className="text-sm text-(--ink)">
+      <p className="text-sm text-foreground">
         Notes are being made for {standIns.data.made.length} learners.{" "}
         <Link href="/app/pack-reviews" className="underline">
           Review them
@@ -49,8 +49,8 @@ export function StandInsPanel({
     );
   }
   return (
-    <div className="flex flex-col gap-3 border border-(--line) bg-(--surface) p-4">
-      <p className="text-sm text-(--ink)">
+    <div className="flex flex-col gap-3 border border-border bg-card p-4">
+      <p className="text-sm text-foreground">
         Make a learner&apos;s own revision note from a study learner&apos;s marks. The learner takes those results as theirs.
       </p>
       <ul className="flex flex-col gap-2">
@@ -63,7 +63,7 @@ export function StandInsPanel({
               onValueChange={(value) => choose(at, { student: value })}
               className={SELECT}
             />
-            <span className="text-xs text-(--ink-2)">takes the marks of</span>
+            <span className="text-xs text-muted-foreground">takes the marks of</span>
             <OptionSelect
               aria-label={`Study learner ${at + 1}`}
               options={studyLearners.map((learner) => ({
@@ -87,7 +87,7 @@ export function StandInsPanel({
         </Button>
       </div>
       {standIns.isError ? (
-        <p role="alert" className="text-sm text-(--danger)">
+        <p role="alert" className="text-sm text-destructive">
           {importErrorText(standIns.error.message)}
         </p>
       ) : null}

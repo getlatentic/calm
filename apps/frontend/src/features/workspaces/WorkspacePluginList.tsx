@@ -14,13 +14,13 @@ export function WorkspacePluginList({ workspaceId }: { workspaceId: string }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <h4 className="text-xs font-semibold text-(--ink-2)">Plugins</h4>
-      <ul className="flex flex-col divide-y divide-(--line)" aria-label="Workspace plugins">
+      <h4 className="text-xs font-semibold text-muted-foreground">Plugins</h4>
+      <ul className="flex flex-col divide-y divide-border" aria-label="Workspace plugins">
         {plugins.plugins.map((plugin) => (
           <li key={plugin.folder} className="flex items-center justify-between gap-3 py-2">
             <div className="flex min-w-0 flex-col">
-              <span className="truncate text-sm text-(--ink)">{nameOf(plugin)}</span>
-              <span className="truncate text-xs text-(--ink-2)">{plugin.description}</span>
+              <span className="truncate text-sm text-foreground">{nameOf(plugin)}</span>
+              <span className="truncate text-xs text-muted-foreground">{plugin.description}</span>
             </div>
             {plugins.can_change ? (
               <Button
@@ -34,13 +34,13 @@ export function WorkspacePluginList({ workspaceId }: { workspaceId: string }) {
                 {plugin.added ? "Remove" : "Add"}
               </Button>
             ) : (
-              <span className="shrink-0 text-xs text-(--ink-2)">{plugin.added ? "Added" : "Not added"}</span>
+              <span className="shrink-0 text-xs text-muted-foreground">{plugin.added ? "Added" : "Not added"}</span>
             )}
           </li>
         ))}
       </ul>
       {change.isError ? (
-        <p role="alert" className="text-xs text-(--danger)">
+        <p role="alert" className="text-xs text-destructive">
           {errorDetail(change.error, "The plugin could not be changed.")}
         </p>
       ) : null}

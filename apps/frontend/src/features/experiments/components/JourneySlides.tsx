@@ -27,7 +27,7 @@ function StepList({
       {slides.map((item, i) => (
         <li key={item.title}>
           {item.chapter && item.chapter !== slides[i - 1]?.chapter ? (
-            <p className={`pb-1 text-xs font-medium text-(--muted) ${i > 0 ? "pt-4" : ""}`}>
+            <p className={`pb-1 text-xs font-medium text-muted-foreground ${i > 0 ? "pt-4" : ""}`}>
               {item.chapter}
             </p>
           ) : null}
@@ -37,11 +37,11 @@ function StepList({
             onClick={() => onGo(i)}
             className={`h-auto w-full justify-start gap-0 whitespace-normal rounded-none border-l-2 py-1.5 pr-0 pl-3 text-left hover:bg-transparent ${
               i === current
-                ? "border-(--accent) font-medium text-(--ink)"
-                : "border-transparent font-normal text-(--muted) hover:text-(--ink)"
+                ? "border-primary font-medium text-foreground"
+                : "border-transparent font-normal text-muted-foreground hover:text-foreground"
             }`}
           >
-            <span className="mr-2 tabular-nums text-(--faint)">{i + 1}</span>
+            <span className="mr-2 tabular-nums text-muted-foreground/70">{i + 1}</span>
             {item.title}
           </Button>
         </li>
@@ -97,7 +97,7 @@ export function JourneySlides({
     return () => window.removeEventListener("keydown", onKey);
   }, [slides.length, onIndexChange]);
 
-  if (!slide) return <p className="text-sm text-(--muted)">Nothing to walk through yet.</p>;
+  if (!slide) return <p className="text-sm text-muted-foreground">Nothing to walk through yet.</p>;
 
   return (
     <div className="grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
@@ -118,23 +118,23 @@ export function JourneySlides({
         <StepList slides={slides} current={current} onGo={go} />
       </aside>
 
-      <section className="min-w-0 self-start border border-(--line) bg-(--surface)">
-        <header className="border-b border-(--line) px-6 py-4">
-          <p className="text-xs text-(--muted)">
+      <section className="min-w-0 self-start border border-border bg-card">
+        <header className="border-b border-border px-6 py-4">
+          <p className="text-xs text-muted-foreground">
             {slide.chapter ? `${slide.chapter} · ` : ""}Step {current + 1} of {slides.length}
           </p>
-          <h2 className="text-lg font-semibold text-(--ink)">{slide.title}</h2>
-          {slide.subtitle ? <p className="text-sm text-(--muted)">{slide.subtitle}</p> : null}
+          <h2 className="text-lg font-semibold text-foreground">{slide.title}</h2>
+          {slide.subtitle ? <p className="text-sm text-muted-foreground">{slide.subtitle}</p> : null}
         </header>
         <div className="space-y-4 px-6 py-5">
           {slide.body}
         </div>
-        <footer className="flex items-center justify-between gap-3 border-t border-(--line) px-6 py-3 text-sm">
+        <footer className="flex items-center justify-between gap-3 border-t border-border px-6 py-3 text-sm">
           <Button
             variant="link"
             onClick={() => go(current - 1)}
             disabled={current === 0}
-            className="h-auto px-0 font-normal text-(--muted) hover:text-(--ink) hover:no-underline disabled:invisible"
+            className="h-auto px-0 font-normal text-muted-foreground hover:text-foreground hover:no-underline disabled:invisible"
           >
             ‹ {current > 0 ? slides[current - 1].title : ""}
           </Button>
@@ -142,7 +142,7 @@ export function JourneySlides({
             variant="link"
             onClick={() => go(current + 1)}
             disabled={current === slides.length - 1}
-            className="h-auto px-0 text-(--ink) hover:text-(--accent-deep) hover:no-underline disabled:invisible"
+            className="h-auto px-0 text-foreground hover:text-primary hover:no-underline disabled:invisible"
           >
             {current < slides.length - 1 ? slides[current + 1].title : ""} ›
           </Button>

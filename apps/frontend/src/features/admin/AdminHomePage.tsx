@@ -13,7 +13,7 @@ export function AdminHomePage() {
         {ADMIN_PAGES.map((page) => (
           <li key={page.href}>
             <Link href={page.href} className="block h-full no-underline">
-              <Card className="h-full transition-colors hover:border-(--accent)">
+              <Card className="h-full transition-colors hover:border-primary">
                 <CardHeader>
                   <CardTitle>{page.label}</CardTitle>
                   <CardDescription>{page.body}</CardDescription>

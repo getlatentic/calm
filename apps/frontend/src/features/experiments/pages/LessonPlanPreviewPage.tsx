@@ -1,7 +1,7 @@
 import { Link } from "@/shared/router";
 
 import { Button } from "@/shared/components/ui/button";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 import { LessonNoteSection } from "@/features/content/components/LessonNoteSection";
 import { SessionPlanView } from "@/features/lesson-plan/components/SessionPlanView";
 import { usePlanVersion } from "@/features/lesson-plan/hooks/usePlanVersion";
@@ -27,9 +27,9 @@ export function LessonPlanPreviewPage({ experimentId }: { experimentId: string }
   if (experimentQuery.isLoading || planQuery.isLoading) {
     return (
       <main className="w-full py-4">
-        <Card size="lg">
-          <p className="text-sm text-(--muted)">Loading lesson plan…</p>
-        </Card>
+        <Card><CardContent>
+          <p className="text-sm text-muted-foreground">Loading lesson plan…</p>
+        </CardContent></Card>
       </main>
     );
   }
@@ -37,9 +37,9 @@ export function LessonPlanPreviewPage({ experimentId }: { experimentId: string }
   if (!experiment) {
     return (
       <main className="w-full py-4">
-        <Card size="lg">
-          <p className="text-sm text-(--muted)">Experiment not found.</p>
-        </Card>
+        <Card><CardContent>
+          <p className="text-sm text-muted-foreground">Experiment not found.</p>
+        </CardContent></Card>
       </main>
     );
   }
@@ -47,12 +47,12 @@ export function LessonPlanPreviewPage({ experimentId }: { experimentId: string }
   if (!planVersionId) {
     return (
       <main className="w-full py-4">
-        <Card size="lg" className="space-y-2">
-          <h1 className="text-xl font-semibold text-(--ink)">No lesson plan attached</h1>
-          <p className="text-sm text-(--muted)">
+        <Card><CardContent className="space-y-2">
+          <h1 className="text-xl font-semibold text-foreground">No lesson plan attached</h1>
+          <p className="text-sm text-muted-foreground">
             This experiment doesn&apos;t reference a lesson-plan version yet.
           </p>
-        </Card>
+        </CardContent></Card>
       </main>
     );
   }
@@ -60,16 +60,16 @@ export function LessonPlanPreviewPage({ experimentId }: { experimentId: string }
   if (planQuery.isError || !planQuery.data) {
     return (
       <main className="w-full py-4">
-        <Card size="lg" className="space-y-2">
-          <h1 className="text-xl font-semibold text-(--ink)">Couldn&apos;t load the lesson plan</h1>
-          <p className="text-sm text-(--muted)">Plan version: {planVersionId}</p>
+        <Card><CardContent className="space-y-2">
+          <h1 className="text-xl font-semibold text-foreground">Couldn&apos;t load the lesson plan</h1>
+          <p className="text-sm text-muted-foreground">Plan version: {planVersionId}</p>
           <Link
-            className="text-sm font-semibold text-(--accent-deep) hover:underline"
+            className="text-sm font-semibold text-primary hover:underline"
             href={`/research/experiments/${experimentId}`}
           >
             Back to Overview
           </Link>
-        </Card>
+        </CardContent></Card>
       </main>
     );
   }
@@ -78,14 +78,14 @@ export function LessonPlanPreviewPage({ experimentId }: { experimentId: string }
   return (
     <main className="flex w-full flex-col gap-6 py-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold text-(--ink)" title={plan.version_id ?? planVersionId}>
+        <h2 className="text-lg font-semibold text-foreground" title={plan.version_id ?? planVersionId}>
           Lesson plan
         </h2>
         <Button
           variant="link"
           disabled={downloadPdf.isPending}
           onClick={() => downloadPdf.mutate()}
-          className="h-auto px-0 font-normal text-(--muted) hover:text-(--ink) hover:no-underline"
+          className="h-auto px-0 font-normal text-muted-foreground hover:text-foreground hover:no-underline"
         >
           {downloadPdf.isPending ? "Exporting…" : "PDF"}
         </Button>

@@ -41,33 +41,33 @@ export function NewLearnerPage() {
   return (
     <div className="mx-auto flex w-full max-w-[480px] flex-col gap-6 px-4 py-8 sm:px-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-(--ink)">Add a learner</h1>
-        <p className="text-sm text-(--ink-2)">
+        <h1 className="text-2xl font-semibold text-foreground">Add a learner</h1>
+        <p className="text-sm text-muted-foreground">
           {currentWorkspace ? `To ${formatClassLabel(currentWorkspace)}. ` : ""}They get a student ID to
           sign in with.
         </p>
       </header>
       <form onSubmit={submit} className="flex flex-col gap-4">
         <Label className="flex flex-col items-stretch gap-2 font-normal">
-          <span className="text-xs font-semibold text-(--ink-2)">First name</span>
+          <span className="text-xs font-semibold text-muted-foreground">First name</span>
           <Input required value={firstName} onChange={(event) => setFirstName(event.target.value)} />
         </Label>
         <Label className="flex flex-col items-stretch gap-2 font-normal">
-          <span className="text-xs font-semibold text-(--ink-2)">Surname</span>
+          <span className="text-xs font-semibold text-muted-foreground">Surname</span>
           <Input required value={surname} onChange={(event) => setSurname(event.target.value)} />
         </Label>
         <Button type="submit" className="self-start" isLoading={add.isPending}>
           Add learner
         </Button>
         {add.isError ? (
-          <p role="alert" className="text-sm text-(--danger)">
+          <p role="alert" className="text-sm text-destructive">
             {errorDetail(add.error, "The learner could not be added.")}
           </p>
         ) : null}
       </form>
       {add.data ? (
         <section aria-label="Sign-in card" className="flex flex-col gap-3">
-          <p className="text-sm text-(--ink)">Added. Give {add.data.full_name} this card:</p>
+          <p className="text-sm text-foreground">Added. Give {add.data.full_name} this card:</p>
           <SignInCardView
             fullName={add.data.full_name}
             username={add.data.username}

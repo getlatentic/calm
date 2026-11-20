@@ -20,11 +20,11 @@ const STATUS_ICON: Record<WorkflowStatusKind, string> = {
 
 const STATUS_TONE: Record<WorkflowStatusKind, string> = {
   done: "text-emerald-700",
-  in_progress: "text-(--accent-deep)",
-  ready: "text-(--accent-deep)",
-  pending: "text-(--muted)",
+  in_progress: "text-primary",
+  ready: "text-primary",
+  pending: "text-muted-foreground",
   failed: "text-rose-700",
-  not_applicable: "text-(--muted)",
+  not_applicable: "text-muted-foreground",
 };
 
 function Row({ item, base }: { item: WorkflowItem; base: string }) {
@@ -46,10 +46,10 @@ function Row({ item, base }: { item: WorkflowItem; base: string }) {
         >
           {STATUS_ICON[item.status]}
         </span>
-        <span className="text-sm leading-relaxed text-(--ink)">{item.label}</span>
+        <span className="text-sm leading-relaxed text-foreground">{item.label}</span>
       </span>
       {detail ? (
-        <span className="shrink-0 text-xs text-(--muted)" title={detail}>
+        <span className="shrink-0 text-xs text-muted-foreground" title={detail}>
           {detail}
         </span>
       ) : null}
@@ -57,12 +57,12 @@ function Row({ item, base }: { item: WorkflowItem; base: string }) {
         item.status === "done" ? (
           // Done row → subtle "Preview" affordance (the action is informational,
           // not a call-to-action), so we render it as a ghost button.
-          <span className="shrink-0 rounded-none border border-(--line) px-2.5 py-1 text-xs font-medium text-(--muted) transition group-hover:border-(--accent-deep) group-hover:text-(--accent-deep)">
+          <span className="shrink-0 rounded-none border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground transition group-hover:border-primary group-hover:text-primary">
             {actionLabel} →
           </span>
         ) : (
           // Ready / in_progress / pending → primary action affordance.
-          <span className="shrink-0 rounded-none border border-(--accent-soft) bg-(--accent-soft)/40 px-2.5 py-1 text-xs font-semibold text-(--accent-deep) transition group-hover:bg-(--accent) group-hover:text-white">
+          <span className="shrink-0 rounded-none border border-accent bg-accent/40 px-2.5 py-1 text-xs font-semibold text-primary transition group-hover:bg-primary group-hover:text-white">
             {actionLabel} →
           </span>
         )
@@ -73,14 +73,14 @@ function Row({ item, base }: { item: WorkflowItem; base: string }) {
     return (
       <Link
         href={base + item.href}
-        className="group flex items-baseline gap-3 border-b border-(--line) py-2.5 px-4 transition hover:bg-(--sunken) last:border-b-0"
+        className="group flex items-baseline gap-3 border-b border-border py-2.5 px-4 transition hover:bg-muted last:border-b-0"
       >
         {rowInner}
       </Link>
     );
   }
   return (
-    <div className="flex items-baseline gap-3 border-b border-(--line) py-2.5 px-4 last:border-b-0">
+    <div className="flex items-baseline gap-3 border-b border-border py-2.5 px-4 last:border-b-0">
       {rowInner}
     </div>
   );
@@ -98,27 +98,27 @@ function PhaseAccordion({ phase, base }: { phase: WorkflowPhase; base: string })
   const { done, total } = phaseProgress(phase);
   const allDone = done === total;
   return (
-    <Collapsible className="group border-b border-(--line) last:border-b-0" defaultOpen={!allDone}>
-      <CollapsibleTrigger className="flex w-full cursor-pointer items-baseline justify-between gap-3 bg-(--sunken)/50 px-4 py-3 text-left hover:bg-(--sunken)">
+    <Collapsible className="group border-b border-border last:border-b-0" defaultOpen={!allDone}>
+      <CollapsibleTrigger className="flex w-full cursor-pointer items-baseline justify-between gap-3 bg-muted/50 px-4 py-3 text-left hover:bg-muted">
         <div className="flex min-w-0 items-baseline gap-3">
           <span
-            className="font-mono text-xs text-(--muted) transition-transform group-data-open:rotate-90"
+            className="font-mono text-xs text-muted-foreground transition-transform group-data-open:rotate-90"
             aria-hidden
           >
             ▸
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-(--muted)">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               {phase.title}
             </p>
             {phase.description ? (
-              <p className="mt-0.5 text-xs leading-relaxed text-(--muted)">{phase.description}</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{phase.description}</p>
             ) : null}
           </div>
         </div>
         <p className="shrink-0 text-sm font-semibold tabular-nums">
-          <span className={allDone ? "text-emerald-700" : "text-(--accent-deep)"}>{done}</span>
-          <span className="text-(--muted)"> / {total}</span>
+          <span className={allDone ? "text-emerald-700" : "text-primary"}>{done}</span>
+          <span className="text-muted-foreground"> / {total}</span>
         </p>
       </CollapsibleTrigger>
       <CollapsibleContent className="bg-white">
@@ -155,26 +155,26 @@ export function WorkflowChecklist({
   const pct = summary?.pct ?? (totalItems === 0 ? 0 : Math.round((doneItems / totalItems) * 100));
   return (
     <section
-      className="rounded-none border border-(--line) bg-white"
+      className="rounded-none border border-border bg-white"
       aria-label="Experiment workflow"
     >
       <header className="space-y-3 px-4 py-3">
         <div className="flex items-baseline justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               Workflow
             </p>
-            <p className="text-xs text-(--muted)">
+            <p className="text-xs text-muted-foreground">
               Eighteen steps grouped by phase — rows drill into the relevant tab.
             </p>
           </div>
           <p className="shrink-0 text-sm font-semibold tabular-nums">
             <span className="text-emerald-700">{doneItems}</span>
-            <span className="text-(--muted)"> / {totalItems} done</span>
+            <span className="text-muted-foreground"> / {totalItems} done</span>
           </p>
         </div>
         <div
-          className="h-1.5 w-full bg-(--sunken)"
+          className="h-1.5 w-full bg-muted"
           role="progressbar"
           aria-valuenow={pct}
           aria-valuemin={0}
@@ -182,7 +182,7 @@ export function WorkflowChecklist({
           aria-label={`${doneItems} of ${totalItems} steps done`}
         >
           <div
-            className="h-full bg-(--accent) transition-all"
+            className="h-full bg-primary transition-all"
             style={{ width: `${pct}%` }}
           />
         </div>

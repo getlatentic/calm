@@ -4,10 +4,10 @@ import { ExperimentSummary } from "../lib/experiments";
 import { buildLessonPrepSteps, LessonPrepStatus, StudentNoteProgress } from "../services/lessonPrep";
 
 const STATUS_STYLE: Record<LessonPrepStatus, { ring: string; label: string; labelClass: string }> = {
-  done: { ring: "border-(--success-ink) bg-(--success-tint) text-(--success-ink)", label: "Done", labelClass: "text-(--success-ink)" },
-  current: { ring: "border-(--accent) bg-(--accent-soft) text-(--accent-deep)", label: "Now", labelClass: "text-(--accent-deep)" },
-  auto: { ring: "border-(--line) bg-(--surface) text-(--muted)", label: "Preparing…", labelClass: "text-(--muted)" },
-  upcoming: { ring: "border-(--line) bg-(--surface) text-(--faint)", label: "Later", labelClass: "text-(--faint)" },
+  done: { ring: "border-success bg-success/10 text-success", label: "Done", labelClass: "text-success" },
+  current: { ring: "border-primary bg-accent text-primary", label: "Now", labelClass: "text-primary" },
+  auto: { ring: "border-border bg-card text-muted-foreground", label: "Preparing…", labelClass: "text-muted-foreground" },
+  upcoming: { ring: "border-border bg-card text-muted-foreground/70", label: "Later", labelClass: "text-muted-foreground/70" },
 };
 
 /**
@@ -41,18 +41,18 @@ export function LessonPrepChecklist({
             >
               {step.status === "done" ? "✓" : index + 1}
             </span>
-            <div className="flex-1 border-b border-(--line)/60 pb-3">
+            <div className="flex-1 border-b border-border/60 pb-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-semibold text-(--ink)">{step.title}</p>
+                <p className="text-sm font-semibold text-foreground">{step.title}</p>
                 <span className={`text-[11px] font-semibold uppercase tracking-wide ${style.labelClass}`}>
                   {style.label}
                 </span>
               </div>
-              <p className="mt-0.5 text-xs text-(--muted)">{step.detail}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{step.detail}</p>
               {step.href ? (
                 <Link
                   href={step.href}
-                  className="mt-1 inline-block text-xs font-semibold text-(--accent-deep) hover:underline"
+                  className="mt-1 inline-block text-xs font-semibold text-primary hover:underline"
                 >
                   Open this step →
                 </Link>

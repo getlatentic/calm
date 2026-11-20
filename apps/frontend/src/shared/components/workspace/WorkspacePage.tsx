@@ -12,7 +12,7 @@ export const PanelSlotContext = createContext<HTMLElement | null | undefined>(
 );
 
 export const PANEL_COLUMN_CLASS =
-  "relative w-full shrink-0 border-t border-(--line) bg-(--surface) lg:w-(--panel-width,360px) lg:overflow-y-auto lg:border-l lg:border-t-0";
+  "relative w-full shrink-0 border-t border-border bg-card lg:w-(--panel-width,360px) lg:overflow-y-auto lg:border-l lg:border-t-0";
 
 /** A page inside the teacher shell: the page on the left, the right panel beside it. */
 export function WorkspacePage({

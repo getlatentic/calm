@@ -16,7 +16,7 @@ function ObjectiveTable({ series }: { series: ReturnType<typeof objectiveSeries>
   const conditions = [...new Set(series.flatMap((each) => Object.keys(each.means)))].sort();
   return (
     <Collapsible className="text-sm">
-      <CollapsibleTrigger className="cursor-pointer text-left text-(--muted) hover:text-(--ink)">
+      <CollapsibleTrigger className="cursor-pointer text-left text-muted-foreground hover:text-foreground">
         Each objective&apos;s means · {series.length} objectives
       </CollapsibleTrigger>
       <CollapsibleContent className="mt-3 overflow-x-auto">
@@ -34,9 +34,9 @@ function ObjectiveTable({ series }: { series: ReturnType<typeof objectiveSeries>
           <TableBody>
             {series.map((each) => (
               <TableRow key={each.key}>
-                <TableCell className="align-top font-medium whitespace-normal text-(--ink)">
+                <TableCell className="align-top font-medium whitespace-normal text-foreground">
                   {each.text}
-                  <p className="font-mono text-xs font-normal text-(--muted)">{each.lesson}</p>
+                  <p className="font-mono text-xs font-normal text-muted-foreground">{each.lesson}</p>
                 </TableCell>
                 {conditions.map((condition) => (
                   <TableCell key={condition} >
@@ -62,7 +62,7 @@ export function StudyWideResults({ investigationId }: { investigationId: string 
   const instrumentQuery = useStudyInstrument();
   const results = resultsQuery.data;
   const instrument = instrumentQuery.data;
-  if (resultsQuery.isError || instrumentQuery.isError) return <p className="text-sm text-(--danger-ink)">The study's results did not load. Refresh to try again.</p>;
+  if (resultsQuery.isError || instrumentQuery.isError) return <p className="text-sm text-destructive">The study's results did not load. Refresh to try again.</p>;
   if (!results || !instrument) return <TableSkeleton label="Loading the study's results" />;
   const series = objectiveSeries(results.objectives);
   return (

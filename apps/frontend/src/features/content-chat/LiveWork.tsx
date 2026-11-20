@@ -52,10 +52,10 @@ export function LiveThread({
   const transcript = useLiveTranscript(events, stopped);
   return (
     <section aria-label="The agent at work" className="flex flex-col gap-3">
-      <p className="flex items-center gap-2 text-sm font-semibold text-(--ink)">
+      <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
         <span
           aria-hidden
-          className={`h-2 w-2 rounded-full ${stopped ? "bg-(--danger)" : "animate-pulse bg-(--accent)"}`}
+          className={`h-2 w-2 rounded-full ${stopped ? "bg-destructive" : "animate-pulse bg-primary"}`}
         />
         {stopped ? (
           "Stopped"
@@ -92,31 +92,31 @@ export function LiveWork({
   return (
     <section
       aria-label="The agent at work"
-      className="flex max-h-[30rem] min-h-[12rem] flex-col border border-(--line) bg-(--surface)"
+      className="flex max-h-[30rem] min-h-[12rem] flex-col border border-border bg-card"
     >
-      <header className="flex items-center justify-between gap-3 border-b border-(--line) px-4 py-3">
+      <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div className="flex items-center gap-2.5">
           <span
             aria-hidden
-            className={`h-2 w-2 rounded-full ${stopped ? "bg-(--danger)" : "animate-pulse bg-(--accent)"}`}
+            className={`h-2 w-2 rounded-full ${stopped ? "bg-destructive" : "animate-pulse bg-primary"}`}
           />
-          <h3 className="text-sm font-semibold text-(--ink)">{title}</h3>
+          <h3 className="text-sm font-semibold text-foreground">{title}</h3>
         </div>
         {stopped ? null : (
-          <span className="text-xs text-(--muted)">
+          <span className="text-xs text-muted-foreground">
             <Elapsed />
           </span>
         )}
       </header>
       <div className="flex min-h-0 flex-1 flex-col px-4 py-3">
         {events.length === 0 ? (
-          <p className="text-sm text-(--muted)">Starting the agent…</p>
+          <p className="text-sm text-muted-foreground">Starting the agent…</p>
         ) : (
           <ChatTranscript transcript={transcript} queued={[]} />
         )}
       </div>
       <footer
-        className={`border-t border-(--line) px-4 py-2 text-xs ${stopped ? "text-(--danger-ink)" : "text-(--muted)"}`}
+        className={`border-t border-border px-4 py-2 text-xs ${stopped ? "text-destructive" : "text-muted-foreground"}`}
       >
         {footer}
       </footer>

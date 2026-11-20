@@ -10,11 +10,11 @@ export function RaterStudyBanner({ meta }: { meta?: EvaluationMeta }) {
   }
 
   return (
-    <div className="border-b border-[color:var(--line)] pb-4">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--ink)]">
+    <div className="border-b border-border pb-4">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground">
         {meta.institution_name}
       </p>
-      <p className="mt-1 text-sm leading-6 text-[color:var(--muted)]">{meta.study_title}</p>
+      <p className="mt-1 text-sm leading-6 text-muted-foreground">{meta.study_title}</p>
     </div>
   );
 }

@@ -48,7 +48,7 @@ function Item({ item }: { item: NavItem }) {
       )}
       {marked ? (
         <SidebarMenuBadge className="gap-1.5">
-          {item.waiting ? <span aria-hidden="true" className="size-2 rounded-full bg-(--accent)" /> : null}
+          {item.waiting ? <span aria-hidden="true" className="size-2 rounded-full bg-primary" /> : null}
           {item.count ? item.count : null}
         </SidebarMenuBadge>
       ) : null}

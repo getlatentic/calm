@@ -47,15 +47,15 @@ export function MakePlanPage({ lessonPeriodId }: { lessonPeriodId: string }) {
         <div className="flex flex-col gap-5">
           <Link
             href={`/app/lessons/${lessonPeriodId}`}
-            className="text-xs text-(--ink-2) hover:text-(--ink)"
+            className="text-xs text-muted-foreground hover:text-foreground"
           >
             ‹ Overview
           </Link>
           <header className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold text-(--ink)">
+            <h1 className="text-2xl font-semibold text-foreground">
               Make the lesson plan
             </h1>
-            <p className="text-xs text-(--ink-2)">
+            <p className="text-xs text-muted-foreground">
               You read and approve it before any material is made.
             </p>
           </header>

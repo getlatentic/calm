@@ -46,8 +46,8 @@ export function PacketIntroFrame({
 
   return (
     <div className="flex min-h-0 flex-col gap-4 px-4 py-4 min-[1200px]:h-full min-[1200px]:overflow-hidden min-[1200px]:px-6">
-      <section className="rounded-none border border-[color:var(--line)] bg-white p-6 min-[1200px]:flex-1 min-[1200px]:overflow-y-auto">
-        <div className="flex flex-wrap items-center gap-2 border-b border-[color:var(--line)] pb-4">
+      <section className="rounded-none border border-border bg-white p-6 min-[1200px]:flex-1 min-[1200px]:overflow-y-auto">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border pb-4">
           <StatusPill>{laneLabel}</StatusPill>
           {progress.packetPosition !== null && progress.queueLength > 0 ? (
             <StatusPill>
@@ -61,24 +61,24 @@ export function PacketIntroFrame({
 
         <div className="grid gap-6 pt-6 min-[1200px]:[grid-template-columns:minmax(0,1fr)_22rem_18rem]">
           <div className="space-y-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               Expert rater
             </p>
-            <h1 className="text-3xl font-semibold leading-tight text-[color:var(--ink)]">
+            <h1 className="text-3xl font-semibold leading-tight text-foreground">
               Welcome, {welcomeName}
             </h1>
-            <p className="max-w-xl text-base leading-7 text-[color:var(--muted)]">{headline}</p>
-            <p className="max-w-xl text-sm leading-6 text-[color:var(--muted)]">{description}</p>
+            <p className="max-w-xl text-base leading-7 text-muted-foreground">{headline}</p>
+            <p className="max-w-xl text-sm leading-6 text-muted-foreground">{description}</p>
 
-            <div className="space-y-3 rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] px-4 py-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
+            <div className="space-y-3 rounded-none border border-border bg-muted px-4 py-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                 You will rate
               </p>
-              <ul className="grid gap-2 text-sm text-[color:var(--ink)] sm:grid-cols-2">
+              <ul className="grid gap-2 text-sm text-foreground sm:grid-cols-2">
                 {criteria.map((criterion) => (
                   <li
                     key={criterion}
-                    className="rounded-none border border-[color:var(--line)] bg-white px-3 py-2"
+                    className="rounded-none border border-border bg-white px-3 py-2"
                   >
                     {criterion}
                   </li>
@@ -87,11 +87,11 @@ export function PacketIntroFrame({
             </div>
           </div>
 
-          <div className="space-y-4 min-[1200px]:border-l min-[1200px]:border-[color:var(--line)] min-[1200px]:pl-6">
+          <div className="space-y-4 min-[1200px]:border-l min-[1200px]:border-border min-[1200px]:pl-6">
             {middleColumn}
           </div>
 
-          <div className="space-y-4 min-[1200px]:border-l min-[1200px]:border-[color:var(--line)] min-[1200px]:pl-6">
+          <div className="space-y-4 min-[1200px]:border-l min-[1200px]:border-border min-[1200px]:pl-6">
             {objectivesColumn}
           </div>
         </div>
@@ -111,7 +111,7 @@ export function PacketIntroFrame({
 
 function StatusPill({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)]">
+    <span className="inline-flex rounded-none border border-border bg-muted px-3 py-1.5 text-xs font-semibold text-foreground">
       {children}
     </span>
   );

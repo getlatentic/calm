@@ -36,12 +36,12 @@ const ContextCard = ({
   tone?: "default" | "accent";
 }) => (
   <div className="min-w-0 px-4 py-3">
-    <p className="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
+    <p className="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
       {label}
     </p>
     <div
       className={`mt-2 text-sm leading-5 ${
-        tone === "accent" ? "text-[color:var(--accent-deep)]" : "text-[color:var(--ink)]"
+        tone === "accent" ? "text-primary" : "text-foreground"
       }`}
     >
       {children}
@@ -70,18 +70,18 @@ export function H2PacketHeader({
   const showSecondaryLessonLine = lessonSubtitle && lessonTitle && lessonTitle !== lessonSubtitle;
 
   return (
-    <section className="shrink-0 rounded-none border border-[color:var(--line)] bg-white px-4 py-3">
+    <section className="shrink-0 rounded-none border border-border bg-white px-4 py-3">
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p className="text-sm font-medium text-[color:var(--muted)]">
+            <p className="text-sm font-medium text-muted-foreground">
               Section {activeIndex + 1} of {sectionCount}
             </p>
-            <p className="text-sm font-medium text-[color:var(--accent-deep)]">
+            <p className="text-sm font-medium text-primary">
               {objectiveCount} objective{objectiveCount === 1 ? "" : "s"} in scope
             </p>
             {activeSectionTitle ? (
-              <p className="text-sm text-[color:var(--muted)]">{activeSectionTitle}</p>
+              <p className="text-sm text-muted-foreground">{activeSectionTitle}</p>
             ) : null}
           </div>
           {onOpenPacketBrief ? (
@@ -92,30 +92,30 @@ export function H2PacketHeader({
         </div>
 
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold text-[color:var(--ink)] sm:text-2xl">
+          <h1 className="text-xl font-semibold text-foreground sm:text-2xl">
             Compare the candidate versions
           </h1>
-          <p className="mt-1 text-sm leading-6 text-[color:var(--muted)]">
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">
             Decide how well each candidate version fits this learner without losing the lesson
             goal.
           </p>
         </div>
 
-        <div className="min-w-0 rounded-none border border-[color:var(--line)] bg-[color:var(--panel)]">
+        <div className="min-w-0 rounded-none border border-border bg-muted">
           <div className="grid gap-0 sm:grid-cols-2 min-[1200px]:grid-cols-4">
-            <div className="border-b border-[color:var(--line)] sm:border-r sm:last:border-r-0 min-[1200px]:border-b-0 min-[1200px]:border-r">
+            <div className="border-b border-border sm:border-r sm:last:border-r-0 min-[1200px]:border-b-0 min-[1200px]:border-r">
               <ContextCard label="Lesson focus">
-                <p className="font-semibold text-[color:var(--ink)]">{lessonFocus}</p>
+                <p className="font-semibold text-foreground">{lessonFocus}</p>
                 {showSecondaryLessonLine ? (
-                  <p className="mt-1 text-xs leading-5 text-[color:var(--muted)]">{lessonTitle}</p>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">{lessonTitle}</p>
                 ) : null}
               </ContextCard>
             </div>
 
-            <div className="border-b border-[color:var(--line)] min-[1200px]:border-b-0 min-[1200px]:border-r">
+            <div className="border-b border-border min-[1200px]:border-b-0 min-[1200px]:border-r">
               <ContextCard label="Active objective">
                 <p>{activeObjectiveText}</p>
-                <p className="mt-2 text-xs leading-5 text-[color:var(--muted)]">
+                <p className="mt-2 text-xs leading-5 text-muted-foreground">
                   {activeObjectiveMisconception?.trim()
                     ? `Recorded misconception: ${activeObjectiveMisconception.trim()}`
                     : "No misconception recorded — mark Misconception help N/A."}
@@ -123,15 +123,15 @@ export function H2PacketHeader({
               </ContextCard>
             </div>
 
-            <div className="border-b border-[color:var(--line)] sm:border-r sm:border-b-0 min-[1200px]:border-r">
+            <div className="border-b border-border sm:border-r sm:border-b-0 min-[1200px]:border-r">
               <ContextCard label="Learner profile in view">
                 <div className="space-y-1.5">
-                  <p className="font-semibold text-[color:var(--ink)]">{learnerSummary}</p>
+                  <p className="font-semibold text-foreground">{learnerSummary}</p>
                   {learnerTraitSummary ? (
-                    <p className="text-xs leading-5 text-[color:var(--muted)]">{learnerTraitSummary}</p>
+                    <p className="text-xs leading-5 text-muted-foreground">{learnerTraitSummary}</p>
                   ) : null}
                   {masteredSection ? (
-                    <p className="text-xs leading-5 text-[color:var(--muted)]">
+                    <p className="text-xs leading-5 text-muted-foreground">
                       Already secure: {masteredSection}
                     </p>
                   ) : null}

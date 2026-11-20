@@ -10,15 +10,15 @@ export function ImportPlanPage({ lessonPeriodId }: { lessonPeriodId: string }) {
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 py-6">
       <Link
         href={makePlanPath(lessonPeriodId)}
-        className="text-xs text-(--ink-2) hover:text-(--ink)"
+        className="text-xs text-muted-foreground hover:text-foreground"
       >
         ‹ Make the lesson plan
       </Link>
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-(--ink)">
+        <h1 className="text-2xl font-semibold text-foreground">
           Import a plan document
         </h1>
-        <p className="text-xs text-(--ink-2)">
+        <p className="text-xs text-muted-foreground">
           Paste your plan or upload a file.
         </p>
       </header>

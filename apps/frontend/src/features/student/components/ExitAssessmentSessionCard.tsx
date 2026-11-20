@@ -5,7 +5,7 @@ import {
   type SurveyScaleOption,
 } from "@/features/student/components/SurveyScaleSelect";
 import type { AssessmentFormValues } from "@/features/student/hooks/useExitAssessment";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 /** 1-5 answer options per the learner-model survey spec (session level). */
 const INTEREST_OPTIONS: readonly SurveyScaleOption[] = [
@@ -34,8 +34,8 @@ export function ExitAssessmentSessionCard({
   form: UseFormReturn<AssessmentFormValues>;
 }) {
   return (
-    <Card as="article" className="p-5">
-      <h3 className="mb-3 font-semibold text-(--ink)">
+    <Card as="article" className="[--card-spacing:--spacing(5)]"><CardContent>
+      <h3 className="mb-3 font-semibold text-foreground">
         About today&apos;s lesson
       </h3>
       {/* One survey question per row, matching the objective cards. */}
@@ -53,6 +53,6 @@ export function ExitAssessmentSessionCard({
           options={AFFECT_OPTIONS}
         />
       </div>
-    </Card>
+    </CardContent></Card>
   );
 }

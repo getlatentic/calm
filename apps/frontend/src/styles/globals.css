@@ -10,110 +10,90 @@
    (`$10^{6}$`, `$5\\times10^{6}$`) renders as real math, not raw LaTeX. */
 @import "katex/dist/katex.min.css";
 
-/* CALM by graspy: graspy's current tokens (graspy-ai content/design/tokens.json).
-   Deep blue fills actions, a lighter blue carries links; green means approved or finished, nothing else.
-   The pale sky is the ground of the sign-in and the hero. IBM Plex Sans throughout, IBM Plex Serif (font-serif) for
-   figures, Poppins only in the graspy wordmark. */
+/* CALM's theme in shadcn's names (ui.shadcn.com/docs/theming), carrying graspy's colours: the deep
+   blue is primary, green means approved or finished and nothing else, the pale sky is the ground of
+   the sign-in and the hero. success, warning and the sky shades are added the way shadcn adds a colour.
+   IBM Plex Sans throughout, IBM Plex Serif (font-serif) for figures, Poppins only in the wordmark. */
 :root {
-  /* Surfaces */
-  --bg: #f5f8fa;
-  --surface: #ffffff;
-  --sunken: #eef1f4;
-  --panel: #eef1f4;
+  --radius: 0.625rem;
+  --background: #f5f8fa;
+  --foreground: #12232e;
+  --card: #ffffff;
+  --card-foreground: #12232e;
+  --popover: #ffffff;
+  --popover-foreground: #12232e;
+  --primary: #1f7099;
+  --primary-foreground: #ffffff;
+  --secondary: #eef1f4;
+  --secondary-foreground: #12232e;
+  --muted: #eef1f4;
+  --muted-foreground: #5a6672;
+  --accent: #eaf4fa;
+  --accent-foreground: #175573;
+  --destructive: #c0392b;
+  --border: #e5e9ee;
+  --input: #c9d2da;
+  --ring: #1f7099;
+  --success: #0f7838;
+  --success-foreground: #ffffff;
+  --warning: #8a6416;
+  --warning-foreground: #ffffff;
   --sky: #d4edfb;
   --sky-deep: #96d5f6;
   --sky-wave: #a9dcf7;
-  /* Ink + neutrals */
-  --ink: #12232e;
-  --ink-2: #5a6672;
-  --muted: #5a6672;
-  --faint: #8a95a0;
-  --line: #e5e9ee;
-  --line-2: #c9d2da;
-  /* Accent (graspy blue) */
-  --accent: #1f7099;
-  --accent-bright: #175573;
-  --accent-deep: #1f6f9c;
-  --accent-soft: #eaf4fa;
-  --accent-line: #cfe7f3;
-  /* Growth: approved or finished */
-  --growth: #0f7838;
-  --growth-soft: #eaf7e4;
-  --growth-ink: #0f7838;
-  /* Semantic status */
-  --success: #0f7838;
-  --success-tint: #eaf7e4;
-  --success-ink: #0f7838;
-  --info: #1f7099;
-  --info-tint: #eaf4fa;
-  --info-ink: #1f6f9c;
-  --warning: #f7c700;
-  --warning-tint: #fdf3d6;
-  --warning-ink: #8a6416;
-  --danger: #c0392b;
-  --danger-tint: #fbebe8;
-  --danger-ink: #962d22;
+  --sidebar: #eef1f4;
+  --sidebar-foreground: #12232e;
+  --sidebar-primary: #1f7099;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e5e9ee;
+  --sidebar-accent-foreground: #12232e;
+  --sidebar-border: #e5e9ee;
+  --sidebar-ring: #1f7099;
   /* Elevation: cards sit, what floats lifts */
   --shadow: 0 1px 2px rgba(18, 35, 46, 0.06), 0 4px 12px rgba(18, 35, 46, 0.06);
   --shadow-lift: 0 2px 4px rgba(18, 35, 46, 0.08), 0 10px 24px rgba(18, 35, 46, 0.12);
-  /* Type */
   --font-display: "IBM Plex Sans", system-ui, sans-serif;
   --font-body: "IBM Plex Sans", system-ui, sans-serif;
   --font-serif: "IBM Plex Serif", Georgia, serif;
   --font-mono: "IBM Plex Mono", monospace;
-  --radius: 0.625rem;
   --font-wordmark: "Poppins", "IBM Plex Sans", sans-serif;
 }
 
 @theme inline {
-  --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-sunken: var(--sunken);
-  --color-panel: var(--panel);
-  --color-ink: var(--ink);
-  --color-ink-2: var(--ink-2);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
-  --color-faint: var(--faint);
+  --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
-  --color-accent-bright: var(--accent-bright);
-  --color-accent-deep: var(--accent-deep);
-  --color-accent-soft: var(--accent-soft);
-  --color-accent-line: var(--accent-line);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
   --color-sky: var(--sky);
   --color-sky-deep: var(--sky-deep);
   --color-sky-wave: var(--sky-wave);
-  --color-line: var(--line);
-  --color-line-2: var(--line-2);
-  --color-success: var(--success);
-  --color-success-tint: var(--success-tint);
-  --color-success-ink: var(--success-ink);
-  --color-info: var(--info);
-  --color-info-tint: var(--info-tint);
-  --color-info-ink: var(--info-ink);
-  --color-warning: var(--warning);
-  --color-warning-tint: var(--warning-tint);
-  --color-warning-ink: var(--warning-ink);
-  --color-danger: var(--danger);
-  --color-danger-tint: var(--danger-tint);
-  --color-danger-ink: var(--danger-ink);
-  --color-growth: var(--growth);
-  --color-growth-soft: var(--growth-soft);
-  --color-growth-ink: var(--growth-ink);
-  --color-shadow: var(--shadow);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
   --shadow-lift: var(--shadow-lift);
-  --color-border: var(--line);
-  /* shadcn's own names, for the components taken as they ship (sidebar, breadcrumb, tooltip). */
-  --color-background: var(--bg);
-  --color-foreground: var(--ink);
-  --color-muted-foreground: var(--ink-2);
-  --color-sidebar: var(--sunken);
-  --color-sidebar-foreground: var(--ink);
-  --color-sidebar-primary: var(--accent);
-  --color-sidebar-primary-foreground: #ffffff;
-  --color-sidebar-accent: var(--line);
-  --color-sidebar-accent-foreground: var(--ink);
-  --color-sidebar-border: var(--line);
-  --color-sidebar-ring: var(--accent);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
   --font-serif: var(--font-serif);
@@ -139,7 +119,7 @@
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--line);
+    border-color: var(--border);
   }
 }
 
@@ -147,8 +127,8 @@ body {
   margin: 0;
   min-height: 100vh;
   font-family: var(--font-body);
-  color: var(--ink);
-  background: var(--bg);
+  color: var(--foreground);
+  background: var(--background);
   overflow-x: hidden;
 }
 
@@ -187,7 +167,7 @@ body {
    directory). Fades a soft accent wash back to transparent. */
 @keyframes highlight {
   0% {
-    background-color: var(--accent-soft);
+    background-color: var(--accent);
   }
   100% {
     background-color: transparent;
@@ -259,18 +239,18 @@ body {
   margin: 1.25rem 0 0.25rem;
 }
 .prose blockquote {
-  border-left: 2px solid var(--line);
+  border-left: 2px solid var(--border);
   padding-left: 0.75rem;
   margin: 0.5rem 0;
-  color: var(--muted);
+  color: var(--muted-foreground);
 }
 .prose :not(pre) > code {
   font-size: 0.8125rem;
-  color: var(--ink-2);
+  color: var(--muted-foreground);
 }
 .prose th,
 .prose td {
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--border);
   padding: 0.25rem 0.75rem 0.25rem 0;
   text-align: left;
   vertical-align: top;

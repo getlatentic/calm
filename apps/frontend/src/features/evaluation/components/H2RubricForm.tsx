@@ -91,10 +91,10 @@ const WorkspacePane = ({
   headerDetail?: ReactNode;
   children: ReactNode;
 }) => (
-  <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-none border border-[color:var(--line)] bg-[color:var(--panel)]">
-    <header className="shrink-0 border-b border-[color:var(--line)] px-4 py-3">
-      <p className="text-sm font-semibold text-[color:var(--ink)]">{title}</p>
-      <p className="mt-1 text-sm leading-6 text-[color:var(--muted)]">{description}</p>
+  <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-none border border-border bg-muted">
+    <header className="shrink-0 border-b border-border px-4 py-3">
+      <p className="text-sm font-semibold text-foreground">{title}</p>
+      <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
       {headerDetail ? <div className="mt-3">{headerDetail}</div> : null}
     </header>
     <div className="min-h-0 p-4 min-[1200px]:overflow-y-auto">{children}</div>
@@ -124,25 +124,25 @@ const RatingBand = ({
   sectionStatus: string;
   showWarning: boolean;
 }) => (
-  <section className="rounded-none border border-[color:var(--line)] bg-[color:var(--panel)]">
-    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[color:var(--line)] px-4 py-3">
+  <section className="rounded-none border border-border bg-muted">
+    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
       <div>
-        <p className="text-sm font-semibold text-[color:var(--ink)]">Section rating</p>
-        <p className="mt-0.5 text-sm leading-6 text-[color:var(--muted)]">
+        <p className="text-sm font-semibold text-foreground">Section rating</p>
+        <p className="mt-0.5 text-sm leading-6 text-muted-foreground">
           {isRevealed
             ? "Score each candidate independently."
             : "Read every candidate version above first, then reveal the scoring controls."}
         </p>
       </div>
-      <p className="text-xs font-medium text-[color:var(--accent-deep)]">{sectionStatus}</p>
+      <p className="text-xs font-medium text-primary">{sectionStatus}</p>
     </header>
 
     <div className="p-4">
       {isRevealed ? (
         <div className="grid gap-3 md:grid-cols-2">{children}</div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-none border border-dashed border-[color:var(--line)] bg-white px-4 py-4">
-          <p className="text-sm leading-6 text-[color:var(--muted)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-none border border-dashed border-border bg-white px-4 py-4">
+          <p className="text-sm leading-6 text-muted-foreground">
             Open the scoring controls when you are ready to judge this section.
           </p>
           <Button onClick={onRateNow} size="sm" type="button">
@@ -152,10 +152,10 @@ const RatingBand = ({
       )}
     </div>
 
-    <div className="border-t border-[color:var(--line)] bg-(--surface) px-4 py-4">
+    <div className="border-t border-border bg-card px-4 py-4">
       {showWarning ? (
-        <div className="mb-4 rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] px-4 py-3">
-          <p className="text-sm leading-6 text-[color:var(--muted)]">
+        <div className="mb-4 rounded-none border border-border bg-muted px-4 py-3">
+          <p className="text-sm leading-6 text-muted-foreground">
             This section is not fully rated yet. Rate it now or skip it and return before the
             final save.
           </p>
@@ -200,13 +200,13 @@ const RatingGroup = ({
   status: string;
   children: ReactNode;
 }) => (
-  <div className="space-y-2 rounded-none border border-[color:var(--line)] bg-(--surface) p-3">
+  <div className="space-y-2 rounded-none border border-border bg-card p-3">
     <div className="space-y-1">
-      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--accent-deep)]">
+      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
         {title}
       </p>
-      <p className="text-xs leading-5 text-[color:var(--muted)]">{subtitle}</p>
-      <p className="text-[11px] font-medium text-[color:var(--accent-deep)]">{status}</p>
+      <p className="text-xs leading-5 text-muted-foreground">{subtitle}</p>
+      <p className="text-[11px] font-medium text-primary">{status}</p>
     </div>
     {children}
   </div>
@@ -464,25 +464,25 @@ export function H2RubricForm({
     >
       {isFinalStep ? (
         <>
-          <section className="shrink-0 rounded-none border border-[color:var(--line)] bg-white px-5 py-4">
+          <section className="shrink-0 rounded-none border border-border bg-white px-5 py-4">
             <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
               <div className="min-w-0 flex-1 space-y-2">
-                <p className="text-sm font-medium text-[color:var(--muted)]">Finalize this revision note</p>
-                <h1 className="text-2xl font-semibold text-[color:var(--ink)]">
+                <p className="text-sm font-medium text-muted-foreground">Finalize this revision note</p>
+                <h1 className="text-2xl font-semibold text-foreground">
                   Finish the candidate comparison
                 </h1>
-                <p className="text-sm leading-6 text-[color:var(--muted)]">
+                <p className="text-sm leading-6 text-muted-foreground">
                   Review any missing sections, then save the revision note.
                 </p>
               </div>
-              <div className="rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] px-4 py-3 xl:w-[22rem] xl:shrink-0">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--muted)]">
+              <div className="rounded-none border border-border bg-muted px-4 py-3 xl:w-[22rem] xl:shrink-0">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                   Completion
                 </p>
-                <p className="mt-2 text-base font-semibold text-[color:var(--ink)]">
+                <p className="mt-2 text-base font-semibold text-foreground">
                   {ratedCount} of {detail.sections.length} sections rated
                 </p>
-                <p className="mt-2 text-sm text-[color:var(--muted)]">
+                <p className="mt-2 text-sm text-muted-foreground">
                   {canFinalize
                     ? "All section comparisons are complete."
                     : "You need to finish every section before saving."}
@@ -491,33 +491,33 @@ export function H2RubricForm({
             </div>
           </section>
 
-          <section className="rounded-none border border-[color:var(--line)] bg-white p-4 min-[1200px]:flex-1 min-[1200px]:min-h-0 min-[1200px]:overflow-hidden">
+          <section className="rounded-none border border-border bg-white p-4 min-[1200px]:flex-1 min-[1200px]:min-h-0 min-[1200px]:overflow-hidden">
             <div className="flex flex-col gap-4 min-[1200px]:h-full min-[1200px]:min-h-0 min-[1200px]:flex-row">
-              <div className="min-h-0 min-w-0 flex-1 rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] p-4 min-[1200px]:overflow-y-auto">
+              <div className="min-h-0 min-w-0 flex-1 rounded-none border border-border bg-muted p-4 min-[1200px]:overflow-y-auto">
                 <div className="space-y-3">
-                  <p className="text-sm font-semibold text-[color:var(--ink)]">Section checklist</p>
+                  <p className="text-sm font-semibold text-foreground">Section checklist</p>
                   {detail.sections.map((section, index) => {
                     const complete = isSectionAllRated(candidateScores, sectionFormKey(index));
                     return (
                       <Button
                         key={section.section_id}
-                        className="h-auto w-full justify-between whitespace-normal rounded-none border-[color:var(--line)] bg-white px-4 py-3 text-left font-normal hover:border-[color:var(--accent)] hover:bg-white"
+                        className="h-auto w-full justify-between whitespace-normal rounded-none border-border bg-white px-4 py-3 text-left font-normal hover:border-primary hover:bg-white"
                         onClick={() => goToStep(index)}
                         variant="ghost"
                       >
                         <div className="space-y-1">
-                          <p className="text-sm font-semibold text-[color:var(--ink)]">
+                          <p className="text-sm font-semibold text-foreground">
                             {section.title ?? `Section ${index + 1}`}
                           </p>
-                          <p className="text-sm text-[color:var(--muted)]">
+                          <p className="text-sm text-muted-foreground">
                             {section.objective_text ?? "Objective not available"}
                           </p>
                         </div>
                         <span
                           className={`rounded-none px-3 py-1 text-xs font-semibold ${
                             complete
-                              ? "bg-[color:var(--accent-soft)] text-[color:var(--accent-deep)]"
-                              : "bg-white text-[color:var(--muted)]"
+                              ? "bg-accent text-primary"
+                              : "bg-white text-muted-foreground"
                           }`}
                         >
                           {complete ? "Rated" : "Needs rating"}
@@ -528,7 +528,7 @@ export function H2RubricForm({
                 </div>
               </div>
 
-              <div className="min-h-0 shrink-0 rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] p-4 min-[1200px]:w-[22rem] min-[1200px]:overflow-y-auto">
+              <div className="min-h-0 shrink-0 rounded-none border border-border bg-muted p-4 min-[1200px]:w-[22rem] min-[1200px]:overflow-y-auto">
                 <div className="space-y-6">
                   <EvaluationDisclosure
                     defaultOpen={false}
@@ -561,7 +561,7 @@ export function H2RubricForm({
                   </EvaluationDisclosure>
 
                   {!canFinalize ? (
-                    <div className="rounded-none border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--muted)]">
+                    <div className="rounded-none border border-border bg-white px-4 py-3 text-sm text-muted-foreground">
                       Finish these sections before saving:{" "}
                       {missingSections
                         .map((section) => section.title ?? section.objective_text ?? section.section_id)
@@ -569,8 +569,8 @@ export function H2RubricForm({
                     </div>
                   ) : null}
 
-                  <div className="space-y-3 border-t border-[color:var(--line)] pt-4">
-                    <p className="text-sm text-[color:var(--muted)]">{statusMessage}</p>
+                  <div className="space-y-3 border-t border-border pt-4">
+                    <p className="text-sm text-muted-foreground">{statusMessage}</p>
                     <div className="flex flex-wrap items-center justify-end gap-2">
                       {showSaveAction ? (
                         <Button disabled={!canSave} isLoading={isSaving} size="sm" type="submit">
@@ -616,7 +616,7 @@ export function H2RubricForm({
             sectionCount={detail.sections.length}
           />
 
-          <section className="rounded-none border border-[color:var(--line)] bg-white p-3 min-[1200px]:flex-1 min-[1200px]:min-h-0 min-[1200px]:overflow-y-auto">
+          <section className="rounded-none border border-border bg-white p-3 min-[1200px]:flex-1 min-[1200px]:min-h-0 min-[1200px]:overflow-y-auto">
             <div className="flex flex-col gap-3">
               {/* The candidate versions take the FULL width, side by side, so the
                   rater can compare them properly; the rating band sits below. */}
@@ -632,11 +632,11 @@ export function H2RubricForm({
                         description="One candidate version of this section for this learner."
                         headerDetail={
                           index === 0 ? (
-                            <div className="rounded-none border border-[color:var(--line)] bg-white px-3 py-3">
-                              <p className="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
+                            <div className="rounded-none border border-border bg-white px-3 py-3">
+                              <p className="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                                 Learner context in view
                               </p>
-                              <p className="mt-2 text-sm font-semibold text-[color:var(--ink)]">
+                              <p className="mt-2 text-sm font-semibold text-foreground">
                                 {learnerProfileText}
                               </p>
                             </div>
@@ -647,11 +647,11 @@ export function H2RubricForm({
                         {step ? (
                           <ReviewPackStepCard step={step} tone="candidate" />
                         ) : (
-                          <div className="rounded-none border border-dashed border-[color:var(--danger)] bg-[color:var(--danger-tint)] p-4">
-                            <p className="text-sm font-semibold text-[color:var(--danger)]">
+                          <div className="rounded-none border border-dashed border-destructive bg-destructive/10 p-4">
+                            <p className="text-sm font-semibold text-destructive">
                               No section from this candidate
                             </p>
-                            <p className="mt-1 text-sm text-[color:var(--ink)]">
+                            <p className="mt-1 text-sm text-foreground">
                               {candidate.label} has no section for this objective. Penalise its
                               lesson-goal score accordingly.
                             </p>

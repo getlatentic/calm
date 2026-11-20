@@ -188,8 +188,8 @@ export function ExperimentShell({
     <div className="space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 space-y-1">
-          <nav className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-(--muted)">
-            <Link href="/research" className="hover:text-(--accent-deep)">
+          <nav className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+            <Link href="/research" className="hover:text-primary">
               Studies
             </Link>
             {workspaceLabel ? (
@@ -198,7 +198,7 @@ export function ExperimentShell({
                 {experiment?.investigation_id ? (
                   <Link
                     href={`/research/investigations/${experiment.investigation_id}`}
-                    className="max-w-[28ch] truncate hover:text-(--accent-deep)"
+                    className="max-w-[28ch] truncate hover:text-primary"
                     title={experiment.investigation_code ?? workspaceLabel}
                   >
                     {workspaceLabel}
@@ -212,7 +212,7 @@ export function ExperimentShell({
             ) : null}
             <span aria-hidden>›</span>
             <span
-              className="max-w-[24ch] truncate font-mono text-[11px] font-semibold tracking-tight text-(--accent-deep)"
+              className="max-w-[24ch] truncate font-mono text-[11px] font-semibold tracking-tight text-primary"
               title={experimentCode}
             >
               {experimentCode}
@@ -220,12 +220,12 @@ export function ExperimentShell({
             {activeTab && activeTab.slug !== "" ? (
               <>
                 <span aria-hidden>›</span>
-                <span className="font-medium text-(--ink-2)">{activeTab.label}</span>
+                <span className="font-medium text-muted-foreground">{activeTab.label}</span>
               </>
             ) : previewLabel ? (
               <>
                 <span aria-hidden>›</span>
-                <span className="font-medium text-(--ink-2)">{previewLabel}</span>
+                <span className="font-medium text-muted-foreground">{previewLabel}</span>
               </>
             ) : null}
           </nav>
@@ -234,7 +234,7 @@ export function ExperimentShell({
               same string twice. The lesson tells the rater "what is this study
               about" in plain English. */}
           <h1
-            className="truncate text-2xl font-semibold tracking-tight text-(--ink)"
+            className="truncate text-2xl font-semibold tracking-tight text-foreground"
             title={lessonSubtitle}
           >
             {lessonSubtitle}
@@ -243,7 +243,7 @@ export function ExperimentShell({
         <div className="flex shrink-0 items-center gap-2">
           {experiment?.is_sandbox ? (
             <span
-              className="inline-flex items-center whitespace-nowrap rounded-none border border-(--warning-ink) bg-(--warning-tint) px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-(--warning-ink)"
+              className="inline-flex items-center whitespace-nowrap rounded-none border border-warning bg-warning/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-warning"
               title="Sandbox experiment — throwaway/test. Excluded from the investigation rollup and real reporting."
             >
               Sandbox
@@ -251,7 +251,7 @@ export function ExperimentShell({
           ) : null}
           {rehearsed ? (
             <span
-              className="inline-flex items-center whitespace-nowrap rounded-none border border-dashed border-(--accent) px-2.5 py-1 text-[11px] font-semibold text-(--accent-deep)"
+              className="inline-flex items-center whitespace-nowrap rounded-none border border-dashed border-primary px-2.5 py-1 text-[11px] font-semibold text-primary"
               title="A synthetic dry run produced proxy ratings. These are excluded from reported expert results."
             >
               ⟳ Rehearsed

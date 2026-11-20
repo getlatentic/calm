@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 import { LessonContentCard } from "@/features/content/components/LessonContentCard";
 
@@ -54,26 +54,26 @@ export function TeacherLessonPrepPage({ experimentId }: { experimentId: string }
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-6 py-8">
       <Link
         href="/app/experiment-plans"
-        className="text-sm text-(--accent-deep) hover:underline"
+        className="text-sm text-primary hover:underline"
       >
         ← All lessons to prepare
       </Link>
 
       {experimentQuery.isLoading || !experiment ? (
-        <Card size="lg">
-          <p className="text-sm text-(--muted)">Loading lesson…</p>
-        </Card>
+        <Card><CardContent>
+          <p className="text-sm text-muted-foreground">Loading lesson…</p>
+        </CardContent></Card>
       ) : (
         <>
           <header className="space-y-1">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
               Lesson preparation
             </p>
-            <h1 className="text-2xl font-semibold text-(--ink)">{lessonHeading(experiment).name}</h1>
-            <p className="text-sm text-(--muted)">{lessonHeading(experiment).where}</p>
+            <h1 className="text-2xl font-semibold text-foreground">{lessonHeading(experiment).name}</h1>
+            <p className="text-sm text-muted-foreground">{lessonHeading(experiment).where}</p>
           </header>
 
-          <Card size="lg" className="space-y-5">
+          <Card><CardContent className="space-y-5">
             <LessonPrepChecklist
               experiment={experiment}
               studentNotes={studentNotes}
@@ -88,7 +88,7 @@ export function TeacherLessonPrepPage({ experimentId }: { experimentId: string }
             <ExperimentLessonNoteGate experiment={experiment} />
             <ExperimentBasePackGate experiment={experiment} />
             <ExperimentAssessmentGate experiment={experiment} assessment={assessment} />
-          </Card>
+          </CardContent></Card>
           {experiment.plan_version_id && experiment.baseline_approved_by ? (
             <LessonContentCard
               planVersionId={experiment.plan_version_id}

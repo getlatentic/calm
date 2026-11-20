@@ -8,8 +8,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 function Percent({ share }: { share: Share }) {
   return (
     <span className="whitespace-nowrap">
-      <span className="font-medium text-(--ink)">{share.percent.toFixed(1)}%</span>
-      <span className="ml-1.5 text-xs text-(--muted)">
+      <span className="font-medium text-foreground">{share.percent.toFixed(1)}%</span>
+      <span className="ml-1.5 text-xs text-muted-foreground">
         {share.count}/{share.of}
       </span>
     </span>
@@ -38,14 +38,14 @@ function ShareRows({
   return (
     <>
       <TableRow>
-        <TableHead scope="row" className="align-top font-medium whitespace-normal text-(--ink)">
+        <TableHead scope="row" className="align-top font-medium whitespace-normal text-foreground">
           {name}
         </TableHead>
         {cells(favourable)}
       </TableRow>
       {paired ? (
         <TableRow>
-          <TableHead scope="row" className="pl-4 text-left font-normal text-(--muted)">
+          <TableHead scope="row" className="pl-4 text-left font-normal text-muted-foreground">
             both raters
           </TableHead>
           {cells(bothFavourable)}
@@ -106,7 +106,7 @@ function Side({ clearly, slightly, of }: { clearly: number; slightly: number; of
     <>
       <Percent share={shareOf(clearly + slightly, of)} />
       {clearly + slightly > 0 ? (
-        <span className="ml-1.5 text-xs text-(--muted)">{clearly} clearly</span>
+        <span className="ml-1.5 text-xs text-muted-foreground">{clearly} clearly</span>
       ) : null}
     </>
   );
@@ -138,7 +138,7 @@ export function Part2Choices({
             const total = counts.reduce((sum, count) => sum + count, 0);
             return (
               <TableRow key={criterion.id}>
-                <TableHead scope="row" className="align-top font-medium whitespace-normal text-(--ink)">
+                <TableHead scope="row" className="align-top font-medium whitespace-normal text-foreground">
                   {criterion.name}
                 </TableHead>
                 <TableCell className="whitespace-nowrap">

@@ -73,7 +73,7 @@ export function LearnerDetailPage({ learnerId }: StudentDetailPageProps) {
           />
         }
       >
-        <p className="text-sm text-(--ink-2)">Loading learner details...</p>
+        <p className="text-sm text-muted-foreground">Loading learner details...</p>
       </WorkspacePage>
     );
   }
@@ -88,7 +88,7 @@ export function LearnerDetailPage({ learnerId }: StudentDetailPageProps) {
           />
         }
       >
-        <p className="text-sm text-(--danger)">Failed to load learner.</p>
+        <p className="text-sm text-destructive">Failed to load learner.</p>
       </WorkspacePage>
     );
   }

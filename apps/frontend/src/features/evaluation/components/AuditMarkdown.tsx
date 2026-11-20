@@ -18,7 +18,7 @@ export function AuditMarkdown({
   text: string;
   tone?: "ink" | "muted";
 }) {
-  const color = tone === "muted" ? "var(--muted)" : "var(--ink)";
+  const color = tone === "muted" ? "var(--muted-foreground)" : "var(--foreground)";
   return (
     <div
       className="prose prose-sm max-w-none leading-6"

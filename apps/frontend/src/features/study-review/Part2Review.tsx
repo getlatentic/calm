@@ -59,7 +59,7 @@ function Classwork({
   const questions = classwork.questions.filter((q) => q.lesson_objective_id === objectiveId).length;
   return (
     <Collapsible className="text-sm">
-      <CollapsibleTrigger className="cursor-pointer text-left text-(--muted) hover:text-(--ink)">
+      <CollapsibleTrigger className="cursor-pointer text-left text-muted-foreground hover:text-foreground">
         The learner&apos;s class work · {questions} {questions === 1 ? "question" : "questions"}
       </CollapsibleTrigger>
       <CollapsibleContent className="mt-3">
@@ -96,9 +96,9 @@ export function Part2Review({
   const ratings = useStudyRatings(p1Id);
   const instrument = useStudyInstrument();
   const loading = [plan, classwork, p0, p1, ratings, instrument].some((query) => query.isLoading);
-  if (loading || note.isLoading) return <p className="text-sm text-(--muted)">Loading…</p>;
+  if (loading || note.isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
   if (!plan.data || !classwork.data || !p0.data || !p1.data || !ratings.data || !instrument.data) {
-    return <p className="text-sm text-(--danger-ink)">Couldn&apos;t load this comparison.</p>;
+    return <p className="text-sm text-destructive">Couldn&apos;t load this comparison.</p>;
   }
   const objectives = lessonObjectives(plan.data.session_plan);
   const compared = comparedObjectives(objectives, classwork.data);
@@ -132,7 +132,7 @@ export function Part2Review({
               <div className="min-w-0 space-y-2">
                 <Subhead>Class work</Subhead>
                 {state?.misconception ? (
-                  <p className="text-sm text-(--ink-2)">{state.misconception}</p>
+                  <p className="text-sm text-muted-foreground">{state.misconception}</p>
                 ) : null}
                 <Classwork classwork={classwork.data} objectiveId={objective.id} />
               </div>
@@ -158,7 +158,7 @@ export function Part2Review({
           <div className="space-y-2">
             {others.map((objective) => (
               <Collapsible key={objective.id} className="text-sm">
-                <CollapsibleTrigger className="cursor-pointer text-left text-(--ink) hover:text-(--accent-deep)">
+                <CollapsibleTrigger className="cursor-pointer text-left text-foreground hover:text-primary">
                   {objective.text}
                 </CollapsibleTrigger>
                 <CollapsibleContent className="mt-3">

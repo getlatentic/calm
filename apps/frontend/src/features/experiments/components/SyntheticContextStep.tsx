@@ -31,17 +31,17 @@ export function SyntheticContextStep({
   ].filter((part, index, all) => Boolean(part) && all.indexOf(part) === index);
   return (
     <div className="flex items-start gap-3">
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-none bg-(--accent) text-xs font-semibold text-white">
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-none bg-primary text-xs font-semibold text-white">
         1
       </span>
       <div className="space-y-0.5">
-        <p className="text-xs font-semibold text-(--ink)">Lesson context (subtopic)</p>
-        <p className="text-[11px] text-(--muted)">
+        <p className="text-xs font-semibold text-foreground">Lesson context (subtopic)</p>
+        <p className="text-[11px] text-muted-foreground">
           {parts.length ? parts.join(" · ") : "Lesson context unavailable"}
           {context?.lessonTitle ? ` — ${context.lessonTitle}` : ""}
         </p>
         {defaults ? (
-          <p className="text-[11px] text-(--muted)">
+          <p className="text-[11px] text-muted-foreground">
             Configured default: {defaults.term} · {defaults.subtopic}
           </p>
         ) : null}

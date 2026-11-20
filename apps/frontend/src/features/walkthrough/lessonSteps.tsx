@@ -31,9 +31,9 @@ export function LessonStep({ experimentId }: { experimentId: string }) {
   return (
     <div className="space-y-6">
       <div className="space-y-1 text-sm">
-        <p className="text-(--muted)">{place.join(" · ")}</p>
-        <p className="text-(--ink)">
-          <span className="text-(--muted)">{curriculum?.topic} › </span>
+        <p className="text-muted-foreground">{place.join(" · ")}</p>
+        <p className="text-foreground">
+          <span className="text-muted-foreground">{curriculum?.topic} › </span>
           <span className="font-medium">{curriculum?.subtopic}</span>
         </p>
       </div>
@@ -67,7 +67,7 @@ export function GroundingStep({ record, draw }: { record: LessonRecord; draw: nu
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
-        <span className="text-(--muted)">beside C3</span>
+        <span className="text-muted-foreground">beside C3</span>
       </div>
       <SectionCompare
         leftLabel={`${left} · draw ${draw}`}

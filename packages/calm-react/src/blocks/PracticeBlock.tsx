@@ -42,17 +42,17 @@ export function PracticeBlock({ block }: { block: PracticeBlockType }) {
   return (
     <div
       ref={containerRef}
-      className="my-6 border-t border-[color:var(--line)] pt-5"
+      className="my-6 border-t border-border pt-5"
     >
-      <div className="mb-3 font-bold uppercase tracking-wider text-[color:var(--ink)] text-xs">
+      <div className="mb-3 font-bold uppercase tracking-wider text-foreground text-xs">
         Your Turn
       </div>
-      <div className="prose prose-sm mb-4 text-[color:var(--ink)]">
+      <div className="prose prose-sm mb-4 text-foreground">
         <RichText text={block.question} prepare={stripSourceCitations} />
       </div>
 
       {showAnswer ? (
-        <div className="rounded bg-[color:var(--accent-soft)] p-3 text-sm text-[color:var(--accent-deep)] animate-in fade-in">
+        <div className="rounded bg-accent p-3 text-sm text-primary animate-in fade-in">
           <span className="font-bold">Answer: </span>
           <div className="inline-block align-middle prose prose-sm max-w-none">
             <RichText text={block.answer} prepare={stripSourceCitations} />
@@ -61,14 +61,14 @@ export function PracticeBlock({ block }: { block: PracticeBlockType }) {
       ) : (
         <button
           onClick={() => setShowAnswer(true)}
-          className="rounded-md bg-[color:var(--surface-raised)] px-4 py-2 text-sm font-medium text-[color:var(--ink)] border border-[color:var(--line)] hover:bg-[color:var(--surface-sunken)] transition-colors"
+          className="rounded-md bg-[color:var(--surface-raised)] px-4 py-2 text-sm font-medium text-foreground border border-border hover:bg-[color:var(--surface-sunken)] transition-colors"
         >
           Check Answer
         </button>
       )}
 
       {block.hints && block.hints.length > 0 && (
-        <div className="mt-4 text-xs text-[color:var(--muted)]">
+        <div className="mt-4 text-xs text-muted-foreground">
           <details>
             <summary className="cursor-pointer hover:underline">
               Need a hint?

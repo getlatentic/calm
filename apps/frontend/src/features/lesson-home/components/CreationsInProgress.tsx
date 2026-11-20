@@ -62,16 +62,16 @@ export function CreationsInProgress({
 
   return (
     <section aria-label="In progress" className="flex flex-col gap-2">
-      <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-(--faint)">
+      <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">
         In progress
       </h3>
-      <ul className="flex flex-col border border-(--line)">
+      <ul className="flex flex-col border border-border">
         {creations.map((creation) => {
           const isOpen = open === creation.info.type;
           return (
             <li
               key={creation.info.type}
-              className="border-t border-(--line) first:border-t-0"
+              className="border-t border-border first:border-t-0"
             >
               <Button
                 variant="ghost"
@@ -81,12 +81,12 @@ export function CreationsInProgress({
               >
                 <span
                   aria-hidden="true"
-                  className={`size-2 shrink-0 rounded-full ${creation.stopped ? "bg-(--danger)" : "animate-pulse bg-(--accent)"}`}
+                  className={`size-2 shrink-0 rounded-full ${creation.stopped ? "bg-destructive" : "animate-pulse bg-primary"}`}
                 />
-                <span className="flex-1 font-semibold text-(--ink)">
+                <span className="flex-1 font-semibold text-foreground">
                   {creation.info.label}
                 </span>
-                <span className="text-xs text-(--ink-2)">
+                <span className="text-xs text-muted-foreground">
                   {creation.stopped ? "Stopped" : "Writing"}
                 </span>
               </Button>

@@ -30,16 +30,16 @@ export function AppHeader() {
   const linkClass = (active: boolean) =>
     `border-b-2 pb-1 transition-colors ${
       active
-        ? "border-(--accent) font-medium text-(--ink)"
-        : "border-transparent text-(--ink-2) hover:text-(--ink)"
+        ? "border-primary font-medium text-foreground"
+        : "border-transparent text-muted-foreground hover:text-foreground"
     }`;
 
   return (
-    <header className="sticky top-0 z-20 border-b border-(--line) bg-(--bg)">
+    <header className="sticky top-0 z-20 border-b border-border bg-background">
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6 py-3">
         <div className="flex items-center gap-4">
           <Link
-            className="font-(family-name:--font-display) text-base font-semibold tracking-[-0.01em] text-(--ink) no-underline"
+            className="font-(family-name:--font-display) text-base font-semibold tracking-[-0.01em] text-foreground no-underline"
             href="/"
           >
             <Wordmark size="sm" />

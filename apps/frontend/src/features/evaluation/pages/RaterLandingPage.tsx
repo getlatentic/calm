@@ -37,7 +37,7 @@ export function RaterLandingPage() {
       {!isHydrated ? null : session ? (
         <WorkQueueTable queue={queue} empty="Nothing is ready for review yet. Items appear once a researcher assigns work to you." />
       ) : (
-        <p className="text-sm text-(--ink-2)">Sign in with your rater account to review revision notes.</p>
+        <p className="text-sm text-muted-foreground">Sign in with your rater account to review revision notes.</p>
       )}
     </ListPage>
   );

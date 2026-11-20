@@ -38,14 +38,14 @@ export function StudentReviewNotePage() {
   const [downloadError, setDownloadError] = useState(false);
 
   if (!artefactId) {
-    return <p className="mx-auto max-w-3xl px-6 py-8 text-sm text-(--muted)">No revision note selected.</p>;
+    return <p className="mx-auto max-w-3xl px-6 py-8 text-sm text-muted-foreground">No revision note selected.</p>;
   }
   if (isLoading) {
-    return <p className="mx-auto max-w-3xl px-6 py-8 text-sm text-(--muted)">Loading your revision note…</p>;
+    return <p className="mx-auto max-w-3xl px-6 py-8 text-sm text-muted-foreground">Loading your revision note…</p>;
   }
   if (isError || !manifest) {
     return (
-      <p className="mx-auto max-w-3xl px-6 py-8 text-sm text-(--muted)">
+      <p className="mx-auto max-w-3xl px-6 py-8 text-sm text-muted-foreground">
         We couldn&rsquo;t load your revision note right now. Please refresh in a moment.
       </p>
     );
@@ -69,7 +69,7 @@ export function StudentReviewNotePage() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
       <div className="flex items-center justify-between gap-3">
-        <Link href={lessonHref} className="text-sm text-(--accent-deep) hover:underline">
+        <Link href={lessonHref} className="text-sm text-primary hover:underline">
           ← Back to lesson
         </Link>
         <Button variant="outline" size="sm" onClick={exportPdf} isLoading={downloading}>
@@ -78,17 +78,17 @@ export function StudentReviewNotePage() {
       </div>
 
       <header className="space-y-1">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
           Revision note
         </p>
-        <h1 className="text-2xl font-semibold text-(--ink)">
+        <h1 className="text-2xl font-semibold text-foreground">
           {manifest.subtopic || manifest.topic || "Revision note"}
         </h1>
-        <p className="text-sm text-(--muted)">{noteMeta(manifest)}</p>
+        <p className="text-sm text-muted-foreground">{noteMeta(manifest)}</p>
       </header>
 
       {downloadError ? (
-        <p className="text-sm text-(--danger-ink)">
+        <p className="text-sm text-destructive">
           We couldn&rsquo;t generate the PDF just now. Please try again.
         </p>
       ) : null}

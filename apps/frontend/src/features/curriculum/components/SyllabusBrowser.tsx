@@ -109,8 +109,8 @@ export const SyllabusBrowser = ({
               key={week.id}
               className={`rounded-xl border transition-all duration-300 overflow-hidden ${
                 isExpanded || hasSelectedSession
-                  ? "bg-white border-accent/20 ring-1 ring-accent/5"
-                  : "bg-(--surface) border-transparent hover:border-border hover:bg-(--surface)"
+                  ? "bg-white border-primary/20 ring-1 ring-primary/5"
+                  : "bg-card border-transparent hover:border-border hover:bg-card"
               }`}
             >
               {/* Accordion Header */}
@@ -126,8 +126,8 @@ export const SyllabusBrowser = ({
                   <div
                     className={`h-10 w-10 rounded-lg flex items-center justify-center text-sm font-bold border transition-colors ${
                       isExpanded
-                        ? "bg-accent text-white border-accent"
-                        : "bg-white text-muted-foreground border-border group-hover/header:border-accent/50 group-hover/header:text-accent"
+                        ? "bg-primary text-white border-primary"
+                        : "bg-white text-muted-foreground border-border group-hover/header:border-primary/50 group-hover/header:text-primary"
                     }`}
                   >
                     W{week.week_number}
@@ -231,7 +231,7 @@ export const SyllabusBrowser = ({
                         }}
                         className={`group/item relative flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all duration-200 ${
                           isSelected && !isEditable
-                            ? "bg-(--accent-soft)/80 border-(--accent-soft)"
+                            ? "bg-accent/80 border-accent"
                             : "bg-transparent border-transparent hover:bg-muted/20 hover:border-border/50"
                         }`}
                       >
@@ -241,8 +241,8 @@ export const SyllabusBrowser = ({
                               hasPlan && !isEditable
                                 ? "bg-green-100 text-green-600"
                                 : isSelected && !isEditable
-                                ? "bg-accent"
-                                : "bg-muted-foreground/30"
+                                ? "bg-primary"
+                                : "bg-muted/30"
                             }`}
                           >
                             {hasPlan && !isEditable && (
@@ -255,7 +255,7 @@ export const SyllabusBrowser = ({
                             <p
                               className={`text-sm font-medium truncate ${
                                 isSelected && !isEditable
-                                  ? "text-accent-deep"
+                                  ? "text-primary"
                                   : "text-foreground"
                               }`}
                             >
@@ -271,7 +271,7 @@ export const SyllabusBrowser = ({
 
                         {/* Edit Actions */}
                         {isEditable && (
-                          <div className="absolute right-2 top-2 opacity-0 group-hover/item:opacity-100 flex items-center gap-1 bg-(--surface) backdrop-blur rounded-md border p-0.5 transition-opacity">
+                          <div className="absolute right-2 top-2 opacity-0 group-hover/item:opacity-100 flex items-center gap-1 bg-card backdrop-blur rounded-md border p-0.5 transition-opacity">
                             {onEditDay && (
                               <Button
                                 variant="ghost"
@@ -318,10 +318,10 @@ export const SyllabusBrowser = ({
                   {isEditable && onAddDay && (
                     <Button
                       variant="ghost"
-                      className="w-full h-auto gap-2 p-2 mt-2 text-xs font-medium text-muted-foreground border border-dashed border-line-2 rounded-lg hover:bg-muted/30 hover:text-foreground hover:border-border transition-colors group/add"
+                      className="w-full h-auto gap-2 p-2 mt-2 text-xs font-medium text-muted-foreground border border-dashed border-input rounded-lg hover:bg-muted/30 hover:text-foreground hover:border-border transition-colors group/add"
                       onClick={() => onAddDay(week.id, week.week_number)}
                     >
-                      <PlusIcon className="size-3 group-hover/add:text-accent" />
+                      <PlusIcon className="size-3 group-hover/add:text-primary" />
                       Add Session to Week {week.week_number}
                     </Button>
                   )}

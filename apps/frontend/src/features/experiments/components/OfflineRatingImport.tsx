@@ -12,7 +12,7 @@ import { Textarea } from "@/shared/components/ui/textarea";
 
 import { importRatings } from "../lib/api";
 import { RatingImportResult, RatingImportRow } from "../lib/experiments";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 type FormValues = { payload: string };
 
@@ -62,13 +62,13 @@ export function OfflineRatingImport() {
   });
 
   return (
-    <Card size="sm">
+    <Card size="sm"><CardContent>
       <Collapsible>
-        <CollapsibleTrigger className="cursor-pointer text-left text-base font-semibold text-(--ink)">
+        <CollapsibleTrigger className="cursor-pointer text-left text-base font-semibold text-foreground">
           Import offline ratings
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <p className="mt-2 text-xs text-(--muted)">
+          <p className="mt-2 text-xs text-muted-foreground">
             Paste a JSON array of {`{packet_code, rater_name, overall_score}`}{" "}
             rows.
           </p>
@@ -81,10 +81,10 @@ export function OfflineRatingImport() {
           <div className="mt-2 flex items-center justify-between gap-3">
             <div className="text-xs">
               {parseError ? (
-                <span className="text-(--danger)">{parseError}</span>
+                <span className="text-destructive">{parseError}</span>
               ) : null}
               {result ? (
-                <span className="text-(--muted)">
+                <span className="text-muted-foreground">
                   Imported {result.imported}, updated {result.updated}, skipped{" "}
                   {result.skipped}
                   {result.errors.length
@@ -98,7 +98,7 @@ export function OfflineRatingImport() {
             </Button>
           </div>
           {result && result.errors.length ? (
-            <ul className="mt-2 max-h-32 space-y-0.5 overflow-auto text-xs text-(--danger)">
+            <ul className="mt-2 max-h-32 space-y-0.5 overflow-auto text-xs text-destructive">
               {result.errors.map((error) => (
                 <li key={error}>{error}</li>
               ))}
@@ -106,6 +106,6 @@ export function OfflineRatingImport() {
           ) : null}
         </CollapsibleContent>
       </Collapsible>
-    </Card>
+    </CardContent></Card>
   );
 }

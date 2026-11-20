@@ -3,15 +3,15 @@ import { NoteText } from "@calm/react";
 
 import { ClassworkAnswer, LearnerClasswork } from "./types";
 
-const MARK_VARIANT: Record<string, "success" | "warning" | "default"> = {
+const MARK_VARIANT: Record<string, "success" | "warning" | "secondary"> = {
   correct: "success",
   incorrect: "warning",
 };
 
 function Mark({ answer }: { answer: ClassworkAnswer | undefined }) {
-  if (!answer) return <Badge variant="default">not attempted</Badge>;
+  if (!answer) return <Badge variant="secondary">not attempted</Badge>;
   return (
-    <Badge variant={MARK_VARIANT[answer.mark] ?? "default"}>
+    <Badge variant={MARK_VARIANT[answer.mark] ?? "secondary"}>
       {answer.mark}
       {answer.uncertain ? " (mark unclear)" : ""}
     </Badge>
@@ -33,32 +33,32 @@ export function ClassworkAnswers({
   const questions = classwork.questions.filter((q) => q.lesson_objective_id === objectiveId);
   const answers = new Map((classwork.script?.answers ?? []).map((answer) => [answer.n, answer]));
   if (questions.length === 0) {
-    return <p className="text-sm text-(--muted)">No class work question was set on it.</p>;
+    return <p className="text-sm text-muted-foreground">No class work question was set on it.</p>;
   }
   return (
     <ol className="space-y-3">
       {questions.map((question) => {
         const answer = answers.get(question.n);
         return (
-          <li key={question.n} className="space-y-1 border-t border-(--line) pt-2 first:border-t-0 first:pt-0">
+          <li key={question.n} className="space-y-1 border-t border-border pt-2 first:border-t-0 first:pt-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-(--muted)">Question {question.n}</p>
+              <p className="text-xs text-muted-foreground">Question {question.n}</p>
               <Mark answer={answer} />
             </div>
             <NoteText text={question.text} />
             {question.answer ? (
-              <div className="text-xs text-(--muted)">
+              <div className="text-xs text-muted-foreground">
                 Expected answer:
                 <NoteText text={question.answer} />
               </div>
             ) : null}
             {answer?.working ? (
-              <div className="rounded-md bg-(--sunken) p-2">
+              <div className="rounded-md bg-muted p-2">
                 <NoteText text={answer.working} />
               </div>
             ) : null}
             {answer?.misconception_code ? (
-              <p className="text-sm text-(--ink-2)">
+              <p className="text-sm text-muted-foreground">
                 <span className="font-mono text-xs">{answer.misconception_code}</span>
                 {answer.misconception_why ? ` — ${answer.misconception_why}` : ""}
               </p>

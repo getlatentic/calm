@@ -11,8 +11,8 @@ const short = (sha: string) => sha.slice(0, 7);
 function Row({ term, children }: { term: string; children: ReactNode }) {
   return (
     <>
-      <dt className="text-(--muted)">{term}</dt>
-      <dd className="text-(--ink)">{children}</dd>
+      <dt className="text-muted-foreground">{term}</dt>
+      <dd className="text-foreground">{children}</dd>
     </>
   );
 }
@@ -43,7 +43,7 @@ export function ProvenanceSection({ experimentId }: { experimentId: string }) {
   return (
     <Section title="Provenance">
       {generation.length === 0 && !source ? (
-        <p className="text-sm text-(--muted)">Nothing generated yet.</p>
+        <p className="text-sm text-muted-foreground">Nothing generated yet.</p>
       ) : (
         <dl className="grid grid-cols-[9rem_1fr] gap-x-6 gap-y-2 text-sm">
           {source ? (
@@ -61,7 +61,7 @@ export function ProvenanceSection({ experimentId }: { experimentId: string }) {
                       >
                         {dataset.repo}
                       </a>
-                      <span className="ml-2 font-mono text-xs text-(--muted)">
+                      <span className="ml-2 font-mono text-xs text-muted-foreground">
                         @ {short(dataset.revision)}
                       </span>
                     </li>
@@ -73,7 +73,7 @@ export function ProvenanceSection({ experimentId }: { experimentId: string }) {
                   dateStyle: "medium",
                 })}
                 <span
-                  className="ml-2 font-mono text-xs text-(--muted)"
+                  className="ml-2 font-mono text-xs text-muted-foreground"
                   title={`importer sha256 ${source.importer_sha256}`}
                 >
                   importer {short(source.importer_sha256)}

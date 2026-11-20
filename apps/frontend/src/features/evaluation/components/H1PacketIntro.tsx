@@ -44,13 +44,13 @@ export function H1PacketIntro({
       middleColumn={
         <>
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               Current lesson
             </p>
-            <p className="text-2xl font-semibold leading-snug text-[color:var(--ink)]">
+            <p className="text-2xl font-semibold leading-snug text-foreground">
               {detail.lesson_title ?? "Lesson focus unavailable"}
             </p>
-            {lessonMeta ? <p className="text-base text-[color:var(--muted)]">{lessonMeta}</p> : null}
+            {lessonMeta ? <p className="text-base text-muted-foreground">{lessonMeta}</p> : null}
           </div>
 
           <dl className="space-y-4">
@@ -64,10 +64,10 @@ export function H1PacketIntro({
       objectivesColumn={
         <>
           <div className="flex items-center justify-between gap-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               Lesson objectives
             </p>
-            <p className="text-sm font-medium text-[color:var(--accent-deep)]">
+            <p className="text-sm font-medium text-primary">
               {detail.objectives.length} objective{detail.objectives.length === 1 ? "" : "s"} in scope
             </p>
           </div>

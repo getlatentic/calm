@@ -14,7 +14,7 @@ import {
 } from "../api/importPlan";
 
 const LABEL =
-  "text-[11px] font-semibold uppercase tracking-[0.12em] text-(--faint)";
+  "text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70";
 
 /**
  * Write the plan from the teacher's own document instead of entering it by hand. The app
@@ -48,7 +48,7 @@ export function ImportFromDocument({
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-4 border border-(--line) bg-(--surface) p-4">
+      <div className="flex flex-col gap-4 border border-border bg-card p-4">
         <label className="flex flex-col gap-2">
           <span className={LABEL}>Paste the plan</span>
           <Textarea
@@ -65,11 +65,11 @@ export function ImportFromDocument({
             type="file"
             accept={READABLE_DOCUMENTS}
             aria-label="The plan's file"
-            className="text-sm text-(--ink-2)"
+            className="text-sm text-muted-foreground"
             disabled={importing.isPending}
             onChange={(event) => setFile(event.target.files?.[0] ?? null)}
           />
-          <span className="text-xs text-(--faint)">
+          <span className="text-xs text-muted-foreground/70">
             {READABLE_DOCUMENTS.replaceAll(",", "  ")}
           </span>
         </label>
@@ -88,7 +88,7 @@ export function ImportFromDocument({
           </Link>
         ) : null}
         {importing.isError ? (
-          <span role="alert" className="text-xs text-(--danger-ink)">
+          <span role="alert" className="text-xs text-destructive">
             {errorDetail(importing.error, "Could not import the plan.")}
           </span>
         ) : null}

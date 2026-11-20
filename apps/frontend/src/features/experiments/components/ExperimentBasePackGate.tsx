@@ -1,7 +1,7 @@
 import { Link } from "@/shared/router";
 
 import { buttonVariants, Button } from "@/shared/components/ui/button";
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 import { useCreateReviewNote, useFollowExecution } from "../hooks/useExperiments";
 import type { ExperimentSummary } from "../lib/experiments";
@@ -38,55 +38,55 @@ export function ExperimentBasePackGate({ experiment }: { experiment: ExperimentS
   // teacher's explicit create / re-create step.
   if (!readiness.base_pack_ready && (!buildStarted || buildFailed)) {
     return (
-      <Card size="lg" className="space-y-3 border border-(--warning-ink)/30 bg-(--warning-tint)/30">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--warning-ink)">
+      <Card className="border border-warning/30 bg-warning/30"><CardContent className="space-y-3">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-warning">
           Class revision note · {buildFailed ? "needs another try" : "ready to create"}
         </p>
         {buildFailed ? (
-          <p className="text-sm text-(--ink)">
+          <p className="text-sm text-foreground">
             The last attempt to build the class revision note didn&apos;t finish. Run it again to
             regenerate it from your accepted lesson.
           </p>
         ) : (
-          <p className="text-sm text-(--ink)">
+          <p className="text-sm text-foreground">
             Create the class revision note from your accepted plan and lesson note. You&apos;ll
             review and accept it next, before your students&apos; personalised notes are built
             from it.
           </p>
         )}
         {create.isError ? (
-          <p className="text-sm text-(--danger-ink)">Couldn&apos;t start it — please try again.</p>
+          <p className="text-sm text-destructive">Couldn&apos;t start it — please try again.</p>
         ) : null}
         <Button isLoading={create.isPending} onClick={() => create.mutate()}>
           {buildFailed ? "Try again" : "Create the class revision note"}
         </Button>
-      </Card>
+      </CardContent></Card>
     );
   }
 
   // Build running but the note isn't ready yet.
   if (!readiness.base_pack_ready || !readiness.base_pack_artefact_id) {
     return (
-      <Card size="lg" className="space-y-2 border border-(--line) bg-(--surface)">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--muted)">
+      <Card className="border border-border bg-card"><CardContent className="space-y-2">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
           Class revision note · preparing
         </p>
-        <p className="text-sm text-(--muted)">
+        <p className="text-sm text-muted-foreground">
           The revision note for your class is being prepared from your accepted lesson. It
           will appear here for your review when it is ready, in a minute or two.
         </p>
-      </Card>
+      </CardContent></Card>
     );
   }
 
   const reviewHref = `/app/pack-reviews/${readiness.base_pack_artefact_id}`;
 
   return (
-    <Card size="lg" className="space-y-3 border border-(--warning-ink)/30 bg-(--warning-tint)/30">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--warning-ink)">
+    <Card className="border border-warning/30 bg-warning/30"><CardContent className="space-y-3">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-warning">
         Class revision note · awaiting you
       </p>
-      <p className="text-sm text-(--ink)">
+      <p className="text-sm text-foreground">
         The revision note generated from your lesson is ready. Read it through, refine it
         if you&apos;d like, and accept it when you&apos;re satisfied — your students&apos;
         personalised revision notes are built from the note you accept.
@@ -97,6 +97,6 @@ export function ExperimentBasePackGate({ experiment }: { experiment: ExperimentS
       >
         Review the revision note →
       </Link>
-    </Card>
+    </CardContent></Card>
   );
 }

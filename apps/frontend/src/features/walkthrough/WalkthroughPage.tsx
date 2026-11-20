@@ -20,7 +20,7 @@ import { useLessonTranscripts, useStudyDesign } from "./useStudyData";
 import { useWalkthroughState } from "./useWalkthroughState";
 
 const NotInPart2 = () => (
-  <p className="text-sm text-(--ink-2)">
+  <p className="text-sm text-muted-foreground">
     This lesson was not in the study&apos;s Part 2. Choose a lesson with learners to see this step.
   </p>
 );
@@ -53,7 +53,7 @@ export default function WalkthroughPage({ investigationId }: { investigationId: 
     record.learners.find((each) => each.learner_id === state.learner) ?? record.learners[0];
   const draw = record.draws.includes(state.draw) ? state.draw : (record.draws[0] ?? 1);
 
-  if (!investigation || !lesson) return <p className="text-sm text-(--muted)">Loading…</p>;
+  if (!investigation || !lesson) return <p className="text-sm text-muted-foreground">Loading…</p>;
 
   const lessonStep = (body: ReactElement) => (record.experiment ? body : null);
   const learnerStep = (body: ReactElement) => (learner ? body : <NotInPart2 />);

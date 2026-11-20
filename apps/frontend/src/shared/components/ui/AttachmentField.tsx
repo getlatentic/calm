@@ -56,7 +56,7 @@ export function AttachmentField({
 
   return (
     <div className="space-y-2">
-      <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)">
+      <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
         {label}
       </span>
       {previewUrl ? (
@@ -64,9 +64,9 @@ export function AttachmentField({
           <img
             src={previewUrl}
             alt="Attached original"
-            className="max-h-32 rounded-sm border border-(--line-2)"
+            className="max-h-32 rounded-sm border border-input"
           />
-          <Button variant="ghost" size="sm" onClick={clear} className="hover:text-danger">
+          <Button variant="ghost" size="sm" onClick={clear} className="hover:text-destructive">
             Remove
           </Button>
         </div>
@@ -77,12 +77,12 @@ export function AttachmentField({
           accept="image/png,image/jpeg,image/webp,image/gif"
           disabled={uploading}
           onChange={(event) => void onSelect(event.target.files?.[0])}
-          className="block text-sm text-(--ink-2) file:mr-3 file:border file:border-(--line-2) file:bg-(--surface-2) file:px-3 file:py-1 file:text-xs file:font-semibold"
+          className="block text-sm text-muted-foreground file:mr-3 file:border file:border-input file:bg-(--surface-2) file:px-3 file:py-1 file:text-xs file:font-semibold"
         />
       )}
-      {uploading ? <p className="text-xs text-(--muted)">Uploading…</p> : null}
-      {value && !uploading ? <p className="text-xs text-(--accent-deep)">Attached ✓</p> : null}
-      {error ? <p className="text-xs text-(--danger-ink)">{error}</p> : null}
+      {uploading ? <p className="text-xs text-muted-foreground">Uploading…</p> : null}
+      {value && !uploading ? <p className="text-xs text-primary">Attached ✓</p> : null}
+      {error ? <p className="text-xs text-destructive">{error}</p> : null}
     </div>
   );
 }

@@ -48,11 +48,11 @@ export function HypothesisLabRedirect({ hypothesis }: { hypothesis: "h1" | "h2" 
 /** Unmatched paths — Next served its default 404 here. */
 export function NotFoundRoute() {
   return (
-    <main className="mx-auto max-w-md py-20 text-center text-sm text-(--muted)">
-      <h1 className="mb-2 text-lg font-semibold text-(--ink)">Page not found</h1>
+    <main className="mx-auto max-w-md py-20 text-center text-sm text-muted-foreground">
+      <h1 className="mb-2 text-lg font-semibold text-foreground">Page not found</h1>
       <p>
         Nothing lives at this address.{" "}
-        <a className="font-semibold text-(--accent-deep) underline" href="/app">
+        <a className="font-semibold text-primary underline" href="/app">
           Go to the workspace
         </a>
         .

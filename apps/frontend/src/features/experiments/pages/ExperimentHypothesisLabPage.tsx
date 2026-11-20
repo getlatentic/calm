@@ -1,7 +1,7 @@
 import { Link } from "@/shared/router";
 import { useMemo } from "react";
 
-import { Card } from "@/shared/components/ui/card";
+import { Card, CardContent } from "@/shared/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import { Section } from "@/shared/components/ui/Section";
 
@@ -96,18 +96,18 @@ export function ExperimentHypothesisLabPage({
   if (experimentQuery.isError || !experiment) {
     return (
       <main className="w-full py-8">
-        <Card size="lg">
-          <h1 className="text-2xl font-semibold text-[color:var(--ink)]">Experiment not found</h1>
-          <p className="mt-2 text-sm text-[color:var(--muted)]">
+        <Card><CardContent>
+          <h1 className="text-2xl font-semibold text-foreground">Experiment not found</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
             We could not load the requested {hypothesis} lab.
           </p>
           <Link
-            className="mt-4 inline-flex text-sm font-semibold text-[color:var(--accent-deep)] hover:underline"
+            className="mt-4 inline-flex text-sm font-semibold text-primary hover:underline"
             href="/research"
           >
             Back to research
           </Link>
-        </Card>
+        </CardContent></Card>
       </main>
     );
   }
@@ -130,7 +130,7 @@ export function ExperimentHypothesisLabPage({
   return (
     <div className="flex w-full flex-col gap-6 py-4">
       {concluded ? null : (
-        <p className="text-sm text-(--muted)">
+        <p className="text-sm text-muted-foreground">
           {hypothesis === "H1"
             ? "Curriculum alignment: C0–C3 against the approved baseline; C4 is the teacher-reviewed class note."
             : "Personalisation: each focal learner's P0 base against their P1."}
@@ -139,7 +139,7 @@ export function ExperimentHypothesisLabPage({
 
       {concluded ? (
         hypothesis === "H2" && !latest ? (
-          <p className="text-sm text-(--ink-2)">
+          <p className="text-sm text-muted-foreground">
             {fromTheStudy ? "Not in the study's Part 2." : "H2 was not run before this experiment ended."}
           </p>
         ) : null
@@ -213,12 +213,12 @@ export function ExperimentHypothesisLabPage({
 
       {/* Prior attempts demoted to a collapsed disclosure (not a prominent list). */}
       {executions.length > 1 && !draws ? (
-        <Collapsible className="rounded-none border border-dashed border-(--line) px-4 py-2 text-sm">
-          <CollapsibleTrigger className="cursor-pointer text-left font-semibold text-(--ink)">
+        <Collapsible className="rounded-none border border-dashed border-border px-4 py-2 text-sm">
+          <CollapsibleTrigger className="cursor-pointer text-left font-semibold text-foreground">
             Previous attempts ({executions.length - 1})
           </CollapsibleTrigger>
           <CollapsibleContent>
-            <p className="mt-1 mb-2 text-xs text-(--muted)">
+            <p className="mt-1 mb-2 text-xs text-muted-foreground">
               Only the latest attempt is used for results. Older attempts are kept for provenance.
             </p>
             <ExperimentExecutionHistory

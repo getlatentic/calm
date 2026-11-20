@@ -22,13 +22,13 @@ export default function LessonPreviewPage({
 
   if (isLoading) {
     return (
-      <p className="p-8 text-sm text-(--muted)">Loading lesson preview…</p>
+      <p className="p-8 text-sm text-muted-foreground">Loading lesson preview…</p>
     );
   }
   if (isError || !pack) {
     return (
       <main className="mx-auto max-w-[40rem] p-8 text-center">
-        <h1 className="text-xl font-semibold text-(--ink)">
+        <h1 className="text-xl font-semibold text-foreground">
           Lesson preview not found
         </h1>
         <Link href={BACK_HREF} className="mt-4 inline-block">
@@ -41,7 +41,7 @@ export default function LessonPreviewPage({
   return (
     <main className="mx-auto w-full max-w-[48rem] p-6 md:p-8">
       <header className="mb-6 flex items-center justify-between gap-3">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
           Phase 2 · Lesson preview
         </p>
         <Link href={BACK_HREF}>
