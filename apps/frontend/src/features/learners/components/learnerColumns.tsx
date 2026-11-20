@@ -13,8 +13,8 @@ const lastTestScore = (test: NonNullable<ClassLearner["last_test"]>): string =>
 function Notes({ learner }: { learner: ClassLearner }) {
   if (learner.notes_to_review > 0) {
     return (
-      <span className="flex items-center gap-2">
-        <span aria-hidden="true" className="size-2 rounded-full bg-(--accent)" />
+      <span className="inline-flex items-center gap-2">
+        <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-(--accent)" />
         {learner.notes_to_review} to review
       </span>
     );
@@ -37,15 +37,15 @@ export const LEARNER_COLUMNS: ColumnDef<ClassLearner>[] = [
   {
     id: "band",
     header: "Band",
-    meta: { cellClassName: "text-(--ink-2)" },
+    meta: { cellClassName: "whitespace-nowrap text-(--ink-2)" },
     cell: ({ row }) => (row.original.last_test ? BAND_LABEL[row.original.last_test.band] : "Not answered"),
   },
   {
     id: "last-test",
     header: "Last test",
-    meta: { cellClassName: "text-(--ink-2)" },
+    meta: { cellClassName: "whitespace-nowrap text-(--ink-2)" },
     cell: ({ row }) => (row.original.last_test ? lastTestScore(row.original.last_test) : "—"),
   },
-  { id: "notes", header: "Notes", meta: { cellClassName: "text-(--ink-2)" }, cell: ({ row }) => <Notes learner={row.original} /> },
+  { id: "notes", header: "Notes", meta: { cellClassName: "whitespace-nowrap text-(--ink-2)" }, cell: ({ row }) => <Notes learner={row.original} /> },
   { id: "open", meta: { className: "w-10" }, cell: () => <ChevronRightIcon aria-hidden="true" className="size-4 text-(--ink-2)" /> },
 ];
