@@ -11,11 +11,12 @@ export function Hero() {
     <section className="overflow-hidden bg-(--sky)">
       <div className="mx-auto grid w-full max-w-[1200px] items-center gap-12 px-4 py-[clamp(56px,8vw,104px)] sm:px-6 lg:grid-cols-2">
         <div>
-          <h1 className="max-w-[16ch] text-[clamp(38px,4.8vw,58px)] font-semibold leading-[1.08] tracking-[-0.03em] text-(--ink)">
-            Plan lessons faster with curriculum-aligned AI.
+          <h1 className="text-balance text-[clamp(36px,4.4vw,56px)] font-semibold leading-[1.08] tracking-[-0.03em] text-(--ink)">
+            Plan lessons faster with <span className="whitespace-nowrap">curriculum-aligned</span> AI.
           </h1>
           <p className="mt-6 max-w-[40ch] text-lg leading-relaxed text-(--ink)">
-            Lesson plans, class materials and a revision note for every learner, approved by you.
+            Lesson plans, slides, tests and personalised revision for every learner. You approve all of
+            it.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
             <GoogleButton onClick={google.signIn} busy={google.busy} className="w-full sm:w-auto" />
