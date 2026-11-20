@@ -17,7 +17,7 @@ export function QueueSummary({ health }: { health: OpsHealth }) {
       <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
         {STATES.map((state) => (
           <Card key={state} size="sm">
-            <CardHeader className="gap-1 p-0">
+            <CardHeader className="gap-1">
               <CardDescription className="capitalize">{state}</CardDescription>
               <CardTitle className="font-serif text-3xl">{health.counts[state]}</CardTitle>
             </CardHeader>
@@ -25,14 +25,14 @@ export function QueueSummary({ health }: { health: OpsHealth }) {
         ))}
       </div>
       <Card>
-        <CardHeader className="p-0">
+        <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <span aria-hidden="true" className={`size-2 rounded-full ${DOT[verdict.tone]}`} />
             {verdict.headline}
           </CardTitle>
           <CardDescription>{verdict.detail}</CardDescription>
         </CardHeader>
-        <CardContent className="mt-4 flex flex-col gap-3 p-0">
+        <CardContent className="flex flex-col gap-3">
           {health.runners.length > 0 ? (
             <Table>
               <TableHeader>
