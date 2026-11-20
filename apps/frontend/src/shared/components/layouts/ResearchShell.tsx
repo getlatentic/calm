@@ -8,6 +8,7 @@ import { TeacherShell } from "@/features/teaching-workspace/components/TeacherSh
 import { hasPanel } from "@/features/teaching-workspace/lib/pagesWithPanel";
 import { ResearchManagerGate } from "@/shared/components/layouts/ResearchManagerGate";
 import { ResearchRoleGuard } from "@/shared/components/layouts/ResearchRoleGuard";
+import { NavUser } from "./NavUser";
 import { UserMenu } from "@/shared/components/layouts/UserMenu";
 import { useAuthMe, useRefreshAuthMe } from "@/shared/hooks/useAuthMe";
 import { Wordmark } from "@/shared/brand/Wordmark";
@@ -121,12 +122,7 @@ export function ResearchShell({ children }: ResearchShellProps) {
         fillsFrame={hasPanel(pathname)}
         userMenu={
           isAuthenticated && actor ? (
-            <UserMenu
-              actor={actor}
-              onSignOut={signOut}
-              variant="row"
-              settingsHref="/app/settings"
-            />
+            <NavUser actor={actor} onSignOut={signOut} settingsHref="/app/settings" />
           ) : null
         }
       >

@@ -1,7 +1,15 @@
-import { Button } from "@/shared/components/ui/button";
+import {
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from "@/shared/components/ui/sidebar";
 import { Link } from "@/shared/router";
 
-export type SidebarItem = {
+export type NavItem = {
   label: string;
   /** Present for a page link. Absent for an item that acts (switching class). */
   href?: string;
@@ -17,83 +25,52 @@ export type SidebarItem = {
   working?: boolean;
 };
 
-export type SidebarGroup = { heading?: string; items: SidebarItem[] };
+export type NavGroup = { heading?: string; items: NavItem[] };
 
-const ROW =
-  "flex w-full items-center justify-between gap-3 border-l-2 px-4 py-2 text-left text-sm";
-
-function Row({ item }: { item: SidebarItem }) {
-  const tone = item.active
-    ? "border-(--ink) font-semibold text-(--ink)"
-    : item.disabled
-      ? "border-transparent text-(--faint)"
-      : "border-transparent text-(--ink-2) hover:text-(--ink)";
-  const trailing =
-    item.count || item.waiting || item.working ? (
-      <span className="flex items-center gap-2 text-xs text-(--faint)">
-        {item.waiting ? (
-          <span
-            aria-hidden="true"
-            className="size-2 rounded-full bg-(--accent)"
-          />
-        ) : null}
-        {item.count ? item.count : null}
-      </span>
-    ) : null;
-
-  if (item.disabled) {
-    return (
-      <span aria-disabled="true" className={`${ROW} ${tone}`}>
-        {item.label}
-        {trailing}
-      </span>
-    );
-  }
-  if (item.href) {
-    return (
-      <Link
-        href={item.href}
-        aria-current={item.active ? "page" : undefined}
-        className={`${ROW} ${tone}`}
-      >
-        {item.label}
-        {trailing}
-      </Link>
-    );
-  }
+function Item({ item }: { item: NavItem }) {
+  const marked = item.count || item.waiting;
   return (
-    <Button
-      variant="ghost"
-      onClick={item.onSelect}
-      className={`${ROW} h-auto rounded-none font-normal whitespace-normal hover:bg-transparent ${tone}`}
-    >
-      {item.label}
-      {trailing}
-    </Button>
+    <SidebarMenuItem>
+      {item.disabled ? (
+        <SidebarMenuButton aria-disabled="true" disabled render={<span />}>
+          {item.label}
+        </SidebarMenuButton>
+      ) : item.href ? (
+        <SidebarMenuButton
+          isActive={item.active}
+          aria-current={item.active ? "page" : undefined}
+          render={<Link href={item.href} />}
+        >
+          {item.label}
+        </SidebarMenuButton>
+      ) : (
+        <SidebarMenuButton onClick={item.onSelect}>{item.label}</SidebarMenuButton>
+      )}
+      {marked ? (
+        <SidebarMenuBadge className="gap-1.5">
+          {item.waiting ? <span aria-hidden="true" className="size-2 rounded-full bg-(--accent)" /> : null}
+          {item.count ? item.count : null}
+        </SidebarMenuBadge>
+      ) : null}
+    </SidebarMenuItem>
   );
 }
 
-/** The sidebar's navigation: groups of rows, no status marks, one selected row. */
-export function SidebarNav({
-  groups,
-  label,
-}: {
-  groups: SidebarGroup[];
-  label: string;
-}) {
+/** The sidebar's navigation as shadcn sidebar groups: a label, then one row per page or class. */
+export function SidebarNav({ groups, label }: { groups: NavGroup[]; label: string }) {
   return (
-    <nav aria-label={label} className="flex flex-col gap-4">
+    <nav aria-label={label}>
       {groups.map((group, index) => (
-        <div key={group.heading ?? index} className="flex flex-col">
-          {group.heading ? (
-            <p className="px-4 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-(--faint)">
-              {group.heading}
-            </p>
-          ) : null}
-          {group.items.map((item) => (
-            <Row key={item.label} item={item} />
-          ))}
-        </div>
+        <SidebarGroup key={group.heading ?? index}>
+          {group.heading ? <SidebarGroupLabel>{group.heading}</SidebarGroupLabel> : null}
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {group.items.map((item) => (
+                <Item key={item.label} item={item} />
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
       ))}
     </nav>
   );

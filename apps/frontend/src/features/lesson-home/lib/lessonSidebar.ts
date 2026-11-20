@@ -1,6 +1,6 @@
 import type {
-  SidebarGroup,
-  SidebarItem,
+  NavGroup,
+  NavItem,
 } from "@/shared/components/workspace/SidebarNav";
 
 import type { HomeRow } from "./lessonHome";
@@ -16,8 +16,8 @@ export function lessonSidebarGroups(
   rows: { plan: HomeRow; materials: HomeRow[]; learners: HomeRow[] },
   pathname: string,
   working: ReadonlySet<string> = new Set(),
-): SidebarGroup[] {
-  const item = (row: HomeRow, opensPlan = false): SidebarItem => {
+): NavGroup[] {
+  const item = (row: HomeRow, opensPlan = false): NavItem => {
     if (row.status === "locked") return { label: row.title, disabled: true };
     const href = row.href ?? row.action?.href ?? lessonHome;
     const here =
