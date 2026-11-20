@@ -1,4 +1,5 @@
 import { apiFetch, apiFetchBlob } from "@/shared/api/client";
+import { PAGE_SIZE } from "@/shared/api/page";
 
 import {
   EvaluationHypothesis,
@@ -8,6 +9,8 @@ import {
   EvaluationRating,
   EvaluationRatingSaveRequest,
   MyQueue,
+  WorkKind,
+  WorkQueuePage,
   SourceAuditItemDetail,
   SourceAuditQueueItem,
   SourceAuditRating,
@@ -113,3 +116,10 @@ export const downloadH2PacketWorksheet = async (packetId: string, raterId: strin
 
 /** Fetches the actor-rater's assignments grouped by hypothesis (Phase H). */
 export const getMyQueue = async () => apiFetch<MyQueue>("/evaluation/my-queue");
+
+/** One page of a rater's work, still to rate first; ``kind`` keeps one kind of item. */
+export const getWorkQueue = async (raterId: string, kind: WorkKind | null, page: number) => {
+  const params = new URLSearchParams({ rater_id: raterId, page: String(page), page_size: String(PAGE_SIZE) });
+  if (kind) params.set("kind", kind);
+  return apiFetch<WorkQueuePage>(`/evaluation/work-queue?${params.toString()}`);
+};

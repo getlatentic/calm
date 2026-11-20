@@ -1,3 +1,4 @@
+import type { Page } from "@/shared/api/page";
 import { ContentBlock } from "@calm/react";
 
 export type EvaluationHypothesis = "H1" | "H2";
@@ -344,3 +345,11 @@ export type MyQueue = {
   h2: MyQueueLine[];
   audit: MyQueueLine[];
 };
+
+/** What a rater is asked to do, in plain words: never a hypothesis or condition. */
+export type WorkKind = "revision_note" | "learner_comparison" | "source_check";
+
+export type WorkItem = { kind: WorkKind; item_id: string; label: string; done: boolean };
+
+/** One page of a rater's work, how much is still to rate, and the next item to open. */
+export type WorkQueuePage = Page<WorkItem> & { to_rate: number; next_item: WorkItem | null };

@@ -8,17 +8,20 @@ import type { Page } from "./page";
  * change, so a new filter never lands on a page past its end. The page on screen stays while
  * the next one loads.
  */
-export function usePagedQuery<Row>({
+export function usePagedQuery<Result extends Page<unknown>>({
   queryKey,
   filters,
   fetchPage,
   refetchInterval,
+  enabled = true,
 }: {
   queryKey: QueryKey;
   /** The filters the list is narrowed by; a change returns to page 1. */
   filters: readonly unknown[];
-  fetchPage: (page: number) => Promise<Page<Row>>;
+  fetchPage: (page: number) => Promise<Result>;
   refetchInterval?: number;
+  /** False holds the request until what it needs is known. */
+  enabled?: boolean;
 }) {
   const filterKey = JSON.stringify(filters);
   const [page, setPage] = useState(1);
@@ -32,6 +35,7 @@ export function usePagedQuery<Row>({
     queryFn: () => fetchPage(page),
     placeholderData: keepPreviousData,
     refetchInterval,
+    enabled,
   });
   return { query, page, setPage };
 }
