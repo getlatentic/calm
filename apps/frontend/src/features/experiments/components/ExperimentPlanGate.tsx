@@ -1,7 +1,7 @@
 import { Link } from "@/shared/router";
 import { useRouter } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/button";
+import { buttonVariants, Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
 
 import { useAuthorExperimentPlan, useFreezeExperimentPlan } from "../hooks/useExperiments";
@@ -103,7 +103,7 @@ export function ExperimentPlanGate({
         </p>
         <Link
           href={reviewHref}
-          className="inline-flex h-9 items-center bg-(--accent) px-4 text-sm font-semibold text-white transition hover:bg-(--accent-bright)"
+          className={buttonVariants()}
         >
           Review the draft →
         </Link>

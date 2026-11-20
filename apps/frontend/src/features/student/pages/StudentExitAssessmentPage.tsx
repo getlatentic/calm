@@ -10,6 +10,7 @@ import { ExitAssessmentSessionCard } from "@/features/student/components/ExitAss
 import { ExitAssessmentSubmittedPanel } from "@/features/student/components/ExitAssessmentResult";
 import { useStudentAuth } from "@/features/student/context/StudentContext";
 import { useExitAssessment } from "@/features/student/hooks/useExitAssessment";
+import { Card } from "@/shared/components/ui/card";
 
 /**
  * Student-facing MCQ exit assessment: pick the finished lesson, answer the
@@ -79,21 +80,21 @@ export default function StudentExitAssessmentPage() {
           {questionsQuery.isLoading && <p className="text-(--muted)">Loading questions…</p>}
 
           {questionsQuery.isError && (
-            <div className="rounded-2xl border border-(--line) bg-(--surface) p-5">
+            <Card className="p-5">
               <p className="text-(--ink)">Your teacher hasn&apos;t released this assessment yet.</p>
               <p className="mt-1 text-sm text-(--muted)">
                 Check back once they&apos;ve sent it to your class.
               </p>
-            </div>
+            </Card>
           )}
 
           {questionsQuery.isSuccess && !hasItems && (
-            <div className="rounded-2xl border border-(--line) bg-(--surface) p-5">
+            <Card className="p-5">
               <p className="text-(--ink)">Your teacher hasn&apos;t sent this lesson&apos;s test yet.</p>
               <p className="mt-1 text-sm text-(--muted)">
                 Check back once they&apos;ve sent it to your class.
               </p>
-            </div>
+            </Card>
           )}
 
           {/* Screen 1 — the test: one flat numbered list, objective tags stay
@@ -115,13 +116,13 @@ export default function StudentExitAssessmentPage() {
           {/* Screen 2 — the post-class survey, grouped per objective. */}
           {phase === "survey" && (
             <div className="flex flex-col gap-4">
-              <div className="rounded-2xl border border-(--line) bg-(--surface) p-5">
+              <Card className="p-5">
                 <p className="font-medium text-(--ink)">Your answers are in! ✅</p>
                 <p className="mt-1 text-sm text-(--muted)">
                   One last thing — tell us how the lesson felt. There are no right or
                   wrong answers here.
                 </p>
-              </div>
+              </Card>
               {objectives.map((objective, index) => (
                 <ExitAssessmentObjectiveCard
                   key={objective.lesson_objective_id}

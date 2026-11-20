@@ -6,6 +6,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Textarea } from "@/shared/components/ui/textarea";
 
 import { DiagnosticRevisionTurn } from "../types";
+import { Card } from "@/shared/components/ui/card";
 
 type DiagnosticRevisionChatPanelProps = {
   turns: DiagnosticRevisionTurn[];
@@ -35,7 +36,7 @@ export function DiagnosticRevisionChatPanel({
   };
 
   return (
-    <section className="space-y-4 rounded-2xl border border-(--line) bg-(--surface) p-5">
+    <Card as="section" className="space-y-4 p-5">
       <div className="flex items-center justify-between">
         <h3 className="text-base font-semibold text-(--ink)">Revise with feedback</h3>
         <Badge variant="accent">
@@ -86,6 +87,6 @@ export function DiagnosticRevisionChatPanel({
           Send revision
         </Button>
       </div>
-    </section>
+    </Card>
   );
 }

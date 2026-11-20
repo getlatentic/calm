@@ -1,5 +1,6 @@
 import { Wordmark } from "@/shared/brand/Wordmark";
 import { Link } from "@/shared/router";
+import { buttonVariants } from "@/shared/components/ui/button";
 
 export function SiteHeader() {
   return (
@@ -19,7 +20,7 @@ export function SiteHeader() {
         </Link>
         <Link
           href="/sign-in"
-          className="inline-flex h-10 items-center rounded-md bg-(--accent) px-4 text-sm font-semibold text-white no-underline hover:bg-(--accent-bright)"
+          className={buttonVariants()}
         >
           Sign in
         </Link>

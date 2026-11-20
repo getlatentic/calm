@@ -7,6 +7,7 @@ import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { Picker } from "@/shared/components/ui/Picker";
 import { Link } from "@/shared/router";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
+import { Badge } from "@/shared/components/ui/badge";
 
 type PlanVersionSummary = {
   plan_id: string;
@@ -95,24 +96,13 @@ export function TeacherLessonPreviewListRoute() {
   const pageRows = compiledVersions.slice(pageStart, pageStart + pageSize);
 
   return (
-    <main className="page">
-      <header className="generator__header animate-fade-up">
-        <div>
-          <div className="pill">Phase 2 · Lesson Preview</div>
-          <h1>Preview compiled lesson steps.</h1>
-          <p>Filter by grade, subject, term, or week to review a compiled pack.</p>
-        </div>
+    <main className="flex w-full flex-col gap-6">
+      <header className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold text-(--ink)">Lesson previews</h1>
+        <p className="text-sm text-(--ink-2)">Filter by class, subject, term or week to open a compiled pack.</p>
       </header>
 
-      <section className="panel animate-fade-up delay-1">
-        <div className="panel__title">
-          <h2>Compiled Lessons</h2>
-          <span>Preview a compiled pack for the selected filters.</span>
-        </div>
-        <div className="flex flex-col rounded-2xl border border-dashed border-(--line) bg-(--surface) p-4">
-          <div className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
-            Filters
-          </div>
+      <section className="flex flex-col gap-4">
           <div className="grid gap-3 lg:grid-cols-4">
             <Picker
               label="Class"
@@ -143,34 +133,27 @@ export function TeacherLessonPreviewListRoute() {
               value={week || ALL}
             />
           </div>
-        </div>
-        {planVersionsQuery.isLoading && <p className="hint">Loading packs…</p>}
-        {planVersionsQuery.isError && <p className="hint error">Failed to load packs.</p>}
+        {planVersionsQuery.isLoading && <p className="text-sm text-(--ink-2)">Loading packs…</p>}
+        {planVersionsQuery.isError && <p className="text-sm text-(--danger-ink)">The packs did not load. Refresh to try again.</p>}
         {!planVersionsQuery.isLoading && compiledVersions.length === 0 && (
-          <div className="empty-state">
-            <h3>No compiled packs yet.</h3>
-            <p>Compile a pack in Lesson Plan to preview it here.</p>
-          </div>
+          <p className="text-sm text-(--ink-2)">No compiled packs yet. Compile one from a lesson plan to preview it here.</p>
         )}
         {pageRows.length > 0 && (
           <div className="overflow-x-auto">
-            <Table className="w-full border-separate border-spacing-y-3 text-left text-sm">
-              <TableHeader className="text-(--muted)">
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableHead className="px-4">Lesson</TableHead>
-                  <TableHead className="px-4">Week/Day</TableHead>
-                  <TableHead className="px-4">Status</TableHead>
-                  <TableHead className="px-4">Pack</TableHead>
-                  <TableHead className="px-4">Action</TableHead>
+                  <TableHead>Lesson</TableHead>
+                  <TableHead>Week/Day</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Pack</TableHead>
+                  <TableHead>Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {pageRows.map((version) => (
-                  <TableRow
-                    key={version.version_id}
-                    className="rounded-2xl bg-(--surface)"
-                  >
-                    <TableCell className="px-4 py-3">
+                  <TableRow key={version.version_id}>
+                    <TableCell>
                       <div className="font-semibold">
                         {version.subtopic ?? version.session_id}
                       </div>
@@ -178,18 +161,18 @@ export function TeacherLessonPreviewListRoute() {
                         {version.topic ?? "Lesson"}
                       </div>
                     </TableCell>
-                    <TableCell className="px-4 py-3 text-sm text-(--muted)">
+                    <TableCell className="text-sm text-(--muted)">
                       Week {version.week ?? "?"} · Day {version.day_index ?? "?"}
                     </TableCell>
-                    <TableCell className="px-4 py-3">
-                      <span className={`status-pill ${version.status}`}>
-                        {version.status.toUpperCase()}
-                      </span>
+                    <TableCell>
+                      <Badge variant={version.status === "approved" ? "success" : "outline"}>
+                        {version.status}
+                      </Badge>
                     </TableCell>
-                    <TableCell className="px-4 py-3 text-sm text-(--muted)">
+                    <TableCell className="text-sm text-(--muted)">
                       {version.artefact_id ?? "—"}
                     </TableCell>
-                    <TableCell className="px-4 py-3">
+                    <TableCell>
                       <div className="flex flex-wrap items-center gap-2">
                         {version.artefact_id && (
                           <Link

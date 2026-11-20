@@ -6,6 +6,7 @@ import { RaterQueueTable } from "../components/RaterQueueTable";
 import { useEvaluationQueue } from "../hooks/useEvaluation";
 import { useRaterSession } from "../hooks/useRaterSession";
 import { EvaluationHypothesis } from "../types";
+import { buttonVariants } from "@/shared/components/ui/button";
 
 type RaterQueuePageProps = {
   hypothesis: EvaluationHypothesis;
@@ -48,7 +49,7 @@ export function RaterQueuePage({ hypothesis }: RaterQueuePageProps) {
             <div className="flex flex-wrap items-center gap-3">
               {nextPacket ? (
                 <Link
-                  className="inline-flex items-center rounded-none bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
+                  className={buttonVariants()}
                   href={`/research/rater/${hypothesis.toLowerCase()}/${nextPacket.evaluation_packet_id}`}
                 >
                   Continue next revision note

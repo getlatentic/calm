@@ -17,7 +17,11 @@ interface SignedIn {
 function takeHandoffCode(): string | null {
   const code = new URLSearchParams(window.location.hash.slice(1)).get("code");
   if (window.location.hash) {
-    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    window.history.replaceState(
+      window.history.state,
+      "",
+      window.location.pathname + window.location.search,
+    );
   }
   return code;
 }
@@ -31,7 +35,11 @@ export default function SignInDonePage() {
   // A query, not an effect: the code works once, and a query runs once for its key.
   const handoff = useQuery({
     queryKey: ["sign-in-handoff", code],
-    queryFn: () => apiFetch<SignedIn>("/auth/oidc/handoff", { method: "POST", body: JSON.stringify({ code }) }),
+    queryFn: () =>
+      apiFetch<SignedIn>("/auth/oidc/handoff", {
+        method: "POST",
+        body: JSON.stringify({ code }),
+      }),
     enabled: code !== null,
     retry: false,
     staleTime: Infinity,

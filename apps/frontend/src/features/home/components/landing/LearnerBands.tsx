@@ -1,4 +1,5 @@
 import { Section } from "@/shared/components/site/Section";
+import { Card } from "@/shared/components/ui/card";
 
 /** The three bands CALM writes for (calm.learners.building and calm.revision_note.adaptation_parameters). */
 const BANDS = [
@@ -6,7 +7,8 @@ const BANDS = [
     name: "Needs more practice",
     score: "Below 50%",
     note: "Step-by-step explanations, every line of the example worked, easier questions first.",
-    example: "Write 7/4 as a mixed fraction. Hint: how many times does 4 go into 7?",
+    example:
+      "Write 7/4 as a mixed fraction. Hint: how many times does 4 go into 7?",
   },
   {
     name: "On track",
@@ -31,20 +33,24 @@ export function LearnerBands() {
     >
       <ul className="grid gap-4 md:grid-cols-3">
         {BANDS.map((band) => (
-          <li
-            key={band.name}
-            data-reveal
-            className="flex flex-col rounded-2xl border border-(--line) bg-(--surface) p-6 shadow-(--shadow)"
-          >
-            <p className="text-lg font-semibold text-(--ink)">{band.name}</p>
-            <p className="mt-1 text-sm text-(--ink-2)">{band.score} on the class test</p>
-            <p className="mt-4 text-[15px] leading-relaxed text-(--ink)">{band.note}</p>
-            <p className="mt-auto pt-5">
-              <span className="block rounded-lg bg-(--accent-soft) px-4 py-3 text-[15px] text-(--ink)">
-                <span className="block text-xs font-semibold text-(--accent-deep)">Example question</span>
-                {band.example}
-              </span>
-            </p>
+          <li key={band.name} data-reveal>
+            <Card className="flex h-full flex-col shadow-(--shadow)">
+              <p className="text-lg font-semibold text-(--ink)">{band.name}</p>
+              <p className="mt-1 text-sm text-(--ink-2)">
+                {band.score} on the class test
+              </p>
+              <p className="mt-4 text-[15px] leading-relaxed text-(--ink)">
+                {band.note}
+              </p>
+              <p className="mt-auto pt-5">
+                <span className="block rounded-lg bg-(--accent-soft) px-4 py-3 text-[15px] text-(--ink)">
+                  <span className="block text-xs font-semibold text-(--accent-deep)">
+                    Example question
+                  </span>
+                  {band.example}
+                </span>
+              </p>
+            </Card>
           </li>
         ))}
       </ul>

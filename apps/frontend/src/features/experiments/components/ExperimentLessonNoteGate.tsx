@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/button";
+import { buttonVariants, Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
 
 import { useGenerateContent } from "@/features/content/hooks/useContent";
@@ -53,7 +53,7 @@ export function ExperimentLessonNoteGate({ experiment }: { experiment: Experimen
       </p>
       <Link
         href={`/app/content/${noteId}`}
-        className="inline-flex h-9 items-center bg-(--accent) px-4 text-sm font-semibold text-white transition hover:bg-(--accent-bright)"
+        className={buttonVariants()}
       >
         Review the lesson note →
       </Link>

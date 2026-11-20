@@ -6,6 +6,7 @@ import { ContentTypeSlug } from "@calm/react";
 import { Audience, ContentSummary, ContentTypeInfo } from "@/features/content/types";
 import { CreateMaterial } from "./CreateMaterial";
 import { MaterialRow } from "./MaterialRow";
+import { Card } from "@/shared/components/ui/card";
 
 function ContentRow({
   info,
@@ -99,9 +100,9 @@ export function LessonContentCard({
   return (
     <>
       {SECTIONS.map((section) => (
-        <section
+        <Card as="section"
           key={section.audience}
-          className="space-y-3 rounded-2xl border border-(--line) bg-(--surface) p-5"
+          className="space-y-3 p-5"
         >
           <div className="space-y-1">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
@@ -127,7 +128,7 @@ export function LessonContentCard({
                 />
               ))}
           </ul>
-        </section>
+        </Card>
       ))}
     </>
   );

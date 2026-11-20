@@ -3,10 +3,24 @@ import { Controller, UseFormReturn } from "react-hook-form";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
-import { OptionSelect, type Option } from "@/shared/components/ui/option-select";
+import {
+  OptionSelect,
+  type Option,
+} from "@/shared/components/ui/option-select";
 import { cn } from "@/shared/lib/utils";
 
 import { LearnerFormState } from "../types";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/shared/components/ui/card";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+} from "@/shared/components/ui/field";
 
 type SelectField =
   | "class_id"
@@ -102,11 +116,15 @@ export function StudentForm({
 }: StudentFormProps) {
   "use no memo"; // react-hook-form 7 fills a registered input only when register() runs again on render.
   return (
-    <div className="panel animate-fade-up delay-2 h-full flex flex-col">
-      <div className="panel__title shrink-0">
-        <h2>{selectedLearnerId ? "Edit Learner" : "Create Learner"}</h2>
-        <span>Capture subject slots and learning preferences for Phase 3.</span>
-      </div>
+    <Card className="flex h-full flex-col">
+      <CardHeader className="shrink-0 px-0 pt-0">
+        <CardTitle>
+          {selectedLearnerId ? "Edit learner" : "Add learner"}
+        </CardTitle>
+        <CardDescription>
+          Subjects and how the learner likes to learn.
+        </CardDescription>
+      </CardHeader>
 
       <form onSubmit={onSubmit} className="flex-1 overflow-y-auto px-1">
         <div className="space-y-6">
@@ -116,7 +134,7 @@ export function StudentForm({
               Identity
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="field">
+              <Field>
                 <Label htmlFor="learner-code">Learner ID (Code)</Label>
                 <div className="relative">
                   <Input
@@ -131,11 +149,11 @@ export function StudentForm({
                     </p>
                   )}
                 </div>
-              </div>
-              <div className="field">
+              </Field>
+              <Field>
                 <Label htmlFor="learner-full-name">Full name</Label>
                 <Input id="learner-full-name" {...form.register("full_name")} />
-              </div>
+              </Field>
             </div>
           </div>
 
@@ -145,15 +163,15 @@ export function StudentForm({
               Academic Classification
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="field">
+              <Field>
                 <Label htmlFor="learner-grade">Grade</Label>
                 <Input id="learner-grade" {...form.register("grade")} />
-              </div>
-              <div className="field">
+              </Field>
+              <Field>
                 <Label htmlFor="learner-track">Track</Label>
                 <Input id="learner-track" {...form.register("track")} />
-              </div>
-              <div className="field">
+              </Field>
+              <Field>
                 <Label htmlFor="learner-class">Class</Label>
                 <FormSelect
                   form={form}
@@ -162,7 +180,7 @@ export function StudentForm({
                   emptyLabel="Select class"
                   options={classOptions}
                 />
-              </div>
+              </Field>
             </div>
           </div>
 
@@ -172,7 +190,7 @@ export function StudentForm({
               Subject Selection
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-              <div className="field">
+              <Field>
                 <Label htmlFor="learner-field-of-study">Field of study</Label>
                 <FormSelect
                   form={form}
@@ -182,8 +200,8 @@ export function StudentForm({
                   options={asOptions(fieldsOfStudy)}
                   onChange={onFieldOfStudyChange}
                 />
-              </div>
-              <div className="field">
+              </Field>
+              <Field>
                 <Label htmlFor="learner-trade-subject">Trade subject</Label>
                 <FormSelect
                   form={form}
@@ -192,16 +210,16 @@ export function StudentForm({
                   emptyLabel="Select trade"
                   options={asOptions(tradeSubjects)}
                 />
-              </div>
+              </Field>
             </div>
 
-            <div className="field">
+            <Field>
               <Label>Field core subjects (pick 3)</Label>
-              <div className="chip-grid">
+              <div className="flex flex-wrap gap-2">
                 {fieldOptions.length === 0 && (
-                  <p className="hint">
+                  <FieldDescription>
                     Choose a field of study to see options.
-                  </p>
+                  </FieldDescription>
                 )}
                 {fieldOptions.map((subject) => (
                   <Button
@@ -219,17 +237,17 @@ export function StudentForm({
                   </Button>
                 ))}
               </div>
-            </div>
+            </Field>
 
             {/* Subject Mix Summary */}
-            <div className="meta-card mt-4">
+            <Card size="sm" className="mt-4">
               <span>Subject mix</span>
               <strong>
                 {subjectSummary.length
                   ? subjectSummary.join(" · ")
                   : "No subjects selected"}
               </strong>
-            </div>
+            </Card>
           </div>
 
           {/* Section: Personalization */}
@@ -238,7 +256,7 @@ export function StudentForm({
               Learning Personalization
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="field">
+              <Field>
                 <Label htmlFor="learner-language-level">Language level</Label>
                 <FormSelect
                   form={form}
@@ -247,8 +265,8 @@ export function StudentForm({
                   emptyLabel="Default"
                   options={LANGUAGE_LEVELS}
                 />
-              </div>
-              <div className="field">
+              </Field>
+              <Field>
                 <Label htmlFor="learner-pace">Pace</Label>
                 <FormSelect
                   form={form}
@@ -257,23 +275,23 @@ export function StudentForm({
                   emptyLabel="Default"
                   options={PACES}
                 />
-              </div>
-              <div className="field">
+              </Field>
+              <Field>
                 <Label htmlFor="learner-time-budget">Time budget (mins)</Label>
                 <Input
                   id="learner-time-budget"
                   type="number"
                   {...form.register("time_budget_minutes")}
                 />
-              </div>
+              </Field>
             </div>
           </div>
 
-          {formError && <p className="hint error">{formError}</p>}
+          {formError && <FieldError>{formError}</FieldError>}
         </div>
 
         <div className="sticky bottom-0 bg-surface py-4 mt-6 border-t border-line">
-          <div className="output__actions">
+          <div className="flex justify-end gap-2 pt-4">
             <Button
               className="w-full md:w-auto"
               type="submit"
@@ -282,12 +300,12 @@ export function StudentForm({
               {isBusy
                 ? "Saving..."
                 : selectedLearnerId
-                  ? "Save Changes"
-                  : "Create Learner"}
+                  ? "Save changes"
+                  : "Add learner"}
             </Button>
           </div>
         </div>
       </form>
-    </div>
+    </Card>
   );
 }

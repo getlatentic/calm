@@ -32,7 +32,9 @@ export function RaterHome({ greeting }: { greeting: string }) {
 
   if (isLoading) {
     return (
-      <main className="py-10 text-sm text-(--muted)">Loading your assignments…</main>
+      <main className="py-10 text-sm text-(--muted)">
+        Loading your assignments…
+      </main>
     );
   }
 
@@ -51,7 +53,9 @@ export function RaterHome({ greeting }: { greeting: string }) {
   }
   if (queue && queue.audit.length > 0) {
     const auditCount = queue.audit.length;
-    const adjudicatorCount = queue.audit.filter((line) => line.is_adjudicator).length;
+    const adjudicatorCount = queue.audit.filter(
+      (line) => line.is_adjudicator,
+    ).length;
     const detail =
       adjudicatorCount > 0
         ? `${auditCount} item${auditCount === 1 ? "" : "s"} (${adjudicatorCount} as adjudicator) · ${AUDIT_CARD.body}`
@@ -70,9 +74,9 @@ export function RaterHome({ greeting }: { greeting: string }) {
             Welcome, {greeting}
           </h1>
           <p className="max-w-2xl text-sm leading-relaxed text-(--muted)">
-            You have no assignments yet. A researcher will allocate lessons, focal
-            learners, or source-audit items to you; once that&apos;s done, the relevant
-            queues will appear here.
+            You have no assignments yet. A researcher will allocate lessons,
+            focal learners, or source-audit items to you; once that&apos;s done,
+            the relevant queues will appear here.
           </p>
         </header>
       </main>

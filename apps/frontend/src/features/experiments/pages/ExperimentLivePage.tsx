@@ -1,5 +1,6 @@
 import { useExperiment } from "../hooks/useExperiments";
 import { useSyntheticLog } from "../hooks/useSyntheticLog";
+import { Card } from "@/shared/components/ui/card";
 
 const FLOW_LABEL: Record<string, string> = {
   generation: "generation",
@@ -33,7 +34,7 @@ export default function ExperimentLivePage({ experimentId }: { experimentId: str
       {entries.length === 0 ? (
         <p className="py-6 text-sm text-(--muted)">No activity yet. Runs started on Test show here.</p>
       ) : (
-        <div className="max-h-[30rem] space-y-1 overflow-y-auto rounded-2xl border border-(--line) bg-(--surface) p-3 text-xs">
+        <Card className="max-h-[30rem] space-y-1 overflow-y-auto p-3 text-xs">
           {entries.map((entry, index) => (
             <div key={index} className="flex items-baseline gap-3">
               <span className="w-20 shrink-0 font-semibold text-(--accent-deep)">
@@ -47,7 +48,7 @@ export default function ExperimentLivePage({ experimentId }: { experimentId: str
               </span>
             </div>
           ))}
-        </div>
+        </Card>
       )}
     </div>
   );
