@@ -14,6 +14,5 @@ export function useMediaQuery(query: string): boolean {
   );
 }
 
-/** Tailwind's ``md`` and ``lg`` breakpoints. */
-export const MD_UP = "(min-width: 768px)";
+/** Tailwind's ``lg`` breakpoint. */
 export const LG_UP = "(min-width: 1024px)";

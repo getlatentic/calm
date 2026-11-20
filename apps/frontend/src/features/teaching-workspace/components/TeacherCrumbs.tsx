@@ -1,36 +1,48 @@
 import { useSchemeOfWork } from "@/features/curriculum/hooks/useSchemeOfWork";
 import { lessonOf } from "@/features/lesson-home/lib/lessonHome";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/shared/components/ui/breadcrumb";
+import { Link } from "@/shared/router";
+
 import { useTeachingWorkspace } from "../context/TeachingWorkspaceContext";
 import { useLessonScope } from "../hooks/useLessonScope";
 
-/** Where the teacher is: the class and term, and inside a lesson the class and the lesson's name. */
+/** Where the teacher is: the class and term, and inside a lesson the class, then the lesson. */
 export function TeacherCrumbs() {
   const { currentWorkspace } = useTeachingWorkspace();
   const { lessonPeriodId } = useLessonScope();
   const scheme = useSchemeOfWork(currentWorkspace?.term_class_subject_id);
   if (!currentWorkspace) return null;
 
-  const classAndSubject = [
-    currentWorkspace.class_name,
-    currentWorkspace.subject_name,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const classAndSubject = [currentWorkspace.class_name, currentWorkspace.subject_name].filter(Boolean).join(" · ");
   const lesson = lessonPeriodId ? lessonOf(scheme.data, lessonPeriodId) : null;
-  if (lesson) {
-    return (
-      <p className="hidden min-w-0 items-center gap-2 text-sm sm:flex">
-        <span className="shrink-0 text-(--faint)">{classAndSubject}</span>
-        <span aria-hidden="true" className="text-(--faint)">
-          /
-        </span>
-        <span className="truncate font-semibold text-(--ink)">{lesson.title}</span>
-      </p>
-    );
-  }
   return (
-    <p className="hidden truncate text-sm font-semibold text-(--ink) sm:block">
-      {[classAndSubject, currentWorkspace.term].filter(Boolean).join(" · ")}
-    </p>
+    <Breadcrumb className="min-w-0">
+      <BreadcrumbList className="flex-nowrap">
+        {lesson ? (
+          <>
+            <BreadcrumbItem className="hidden shrink-0 sm:inline-flex">
+              <BreadcrumbLink render={<Link href="/app/lessons" />}>{classAndSubject}</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator className="hidden sm:block" />
+            <BreadcrumbItem className="min-w-0">
+              <BreadcrumbPage className="truncate">{lesson.title}</BreadcrumbPage>
+            </BreadcrumbItem>
+          </>
+        ) : (
+          <BreadcrumbItem className="min-w-0">
+            <BreadcrumbPage className="truncate">
+              {[classAndSubject, currentWorkspace.term].filter(Boolean).join(" · ")}
+            </BreadcrumbPage>
+          </BreadcrumbItem>
+        )}
+      </BreadcrumbList>
+    </Breadcrumb>
   );
 }

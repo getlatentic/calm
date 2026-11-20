@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { SidebarProvider } from "@/shared/components/ui/sidebar";
+
 import { SidebarNav } from "./SidebarNav";
 
 afterEach(cleanup);
@@ -10,7 +12,9 @@ afterEach(cleanup);
 function renderNav(groups: Parameters<typeof SidebarNav>[0]["groups"]) {
   return render(
     <MemoryRouter>
-      <SidebarNav label="Class" groups={groups} />
+      <SidebarProvider>
+        <SidebarNav label="Class" groups={groups} />
+      </SidebarProvider>
     </MemoryRouter>,
   );
 }

@@ -101,6 +101,18 @@
   --color-shadow: var(--shadow);
   --shadow-lift: var(--shadow-lift);
   --color-border: var(--line);
+  /* shadcn's own names, for the components taken as they ship (sidebar, breadcrumb, tooltip). */
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+  --color-muted-foreground: var(--ink-2);
+  --color-sidebar: var(--sunken);
+  --color-sidebar-foreground: var(--ink);
+  --color-sidebar-primary: var(--accent);
+  --color-sidebar-primary-foreground: #ffffff;
+  --color-sidebar-accent: var(--line);
+  --color-sidebar-accent-foreground: var(--ink);
+  --color-sidebar-border: var(--line);
+  --color-sidebar-ring: var(--accent);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
   --font-serif: var(--font-serif);

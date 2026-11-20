@@ -5,7 +5,7 @@ import { classLearnersQuery } from "@/features/learners/lib/classLearnersQuery";
 import { LessonSidebar } from "@/features/lesson-home/components/LessonSidebar";
 import {
   SidebarNav,
-  type SidebarGroup,
+  type NavGroup,
 } from "@/shared/components/workspace/SidebarNav";
 import { ADMIN_HOME, ADMIN_PAGES } from "@/features/admin/adminPages";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
@@ -34,7 +34,7 @@ const LISTS_THAT_FOLLOW_THE_CLASS = [
 ];
 
 /** For an admin: the admin home and its tools, under the classes. */
-function adminGroup(pathname: string): SidebarGroup {
+function adminGroup(pathname: string): NavGroup {
   const pages = [{ href: ADMIN_HOME, label: "Admin home" }, ...ADMIN_PAGES];
   // The longest matching page is the one open: "/admin/users" is Users, not School setup.
   const open = pages
@@ -80,7 +80,7 @@ export function TeacherSidebar() {
     return lastLesson ? <LessonSidebar lessonPeriodId={lastLesson} /> : null;
   if (lessonPeriodId) return <LessonSidebar lessonPeriodId={lessonPeriodId} />;
 
-  const groups: SidebarGroup[] = [
+  const groups: NavGroup[] = [
     {
       heading: [currentWorkspace.class_name, currentWorkspace.subject_name]
         .filter(Boolean)

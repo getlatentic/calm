@@ -20,8 +20,8 @@ export function LessonSidebar({ lessonPeriodId }: { lessonPeriodId: string }) {
   );
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1 px-4">
+    <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1 px-4 pt-2">
         <Link
           href="/app/lessons"
           className="text-xs text-(--ink-2) hover:text-(--ink)"
