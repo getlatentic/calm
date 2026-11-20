@@ -20,11 +20,11 @@ export function Hero() {
             CALM turns your lesson plan into a lesson note, a class test and a revision note for each
             learner.
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <GoogleButton onClick={google.signIn} busy={google.busy} />
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <GoogleButton onClick={google.signIn} busy={google.busy} className="w-full sm:w-auto" />
             <Link
               href="/study"
-              className="inline-flex h-12 items-center rounded-md border-2 border-(--ink) px-5 text-[15px] font-semibold text-(--ink) no-underline hover:bg-white/40"
+              className="inline-flex h-12 items-center justify-center rounded-md border border-(--line-2) bg-(--surface) px-5 text-[15px] font-semibold text-(--ink) no-underline shadow-(--shadow) hover:bg-(--sunken) w-full sm:w-auto"
             >
               Explore the study
             </Link>
