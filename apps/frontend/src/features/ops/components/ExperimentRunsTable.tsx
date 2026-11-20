@@ -39,9 +39,8 @@ export function ExperimentRunsTable({
   const rows = data?.items ?? [];
   return (
     <section className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-(--ink)">Experiment runs</h2>
-        <StateFilter label="Run status" states={STATES} value={status} onChange={onStatus} />
+      <div className="flex flex-wrap items-center gap-3">
+                <StateFilter label="Run status" states={STATES} value={status} onChange={onStatus} />
       </div>
       {isLoading ? <p className="text-sm text-(--ink-2)">Loading runs…</p> : null}
       {!isLoading && rows.length === 0 ? <p className="text-sm text-(--ink-2)">No runs in this state.</p> : null}
