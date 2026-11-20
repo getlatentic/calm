@@ -1,4 +1,4 @@
-import { AdminPageHeader } from "@/features/admin/AdminPageHeader";
+import { PageHeader } from "@/shared/components/layouts/PageHeader";
 import { PAGE_SIZE } from "@/shared/api/page";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import { DataTablePager } from "@/shared/components/data-table/DataTablePager";
@@ -23,7 +23,7 @@ export function ResearchSchoolSetupPage() {
   return (
     <ListPage
       header={
-        <AdminPageHeader
+        <PageHeader
           title="Schools"
           lede={`${total} ${total === 1 ? "school" : "schools"}: teachers' own workspaces and the study school.`}
           action={

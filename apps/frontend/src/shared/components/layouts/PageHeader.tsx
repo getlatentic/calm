@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-/** An admin page's heading, the same as a teaching page's: a title, one short line, an action. */
-export function AdminPageHeader({ title, lede, action }: { title: string; lede?: string; action?: ReactNode }) {
+/** A page's heading: a title, one short line, an action. */
+export function PageHeader({ title, lede, action }: { title: string; lede?: string; action?: ReactNode }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div className="flex flex-col gap-1">

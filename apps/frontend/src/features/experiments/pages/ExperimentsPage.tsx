@@ -1,14 +1,20 @@
-import { Link } from "@/shared/router";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
-import { Button } from "@/shared/components/ui/button";
+import { PAGE_SIZE } from "@/shared/api/page";
+import { DataTable } from "@/shared/components/data-table/DataTable";
+import { DataTablePager } from "@/shared/components/data-table/DataTablePager";
+import { ListPage } from "@/shared/components/data-table/ListPage";
+import { tableView } from "@/shared/components/data-table/tableView";
+import { PageHeader } from "@/shared/components/layouts/PageHeader";
+import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
 import { Input } from "@/shared/components/ui/input";
+import { Link } from "@/shared/router";
 
 import { ExperimentFilterBar } from "../components/ExperimentFilterBar";
-import { ExperimentTable } from "../components/ExperimentTable";
-import { useExperiments, useExperimentWorkspaces } from "../hooks/useExperiments";
-import { ExperimentFilters, Hypothesis } from "../lib/experiments";
+import { experimentColumns } from "../components/experimentColumns";
+import { useExperimentPage, useExperimentWorkspaces } from "../hooks/useExperiments";
+import { activeExperimentFilterCount, type ExperimentFilters, type Hypothesis } from "../lib/experiments";
 
 type ExperimentsPageProps = {
   title?: string;
@@ -16,91 +22,63 @@ type ExperimentsPageProps = {
   actionPathPrefix?: string;
 };
 
-/** Renders the researcher experiment list with label-driven filters. */
-export function ExperimentsPage({
-  title = "Experiments",
-  hypothesis,
-  actionPathPrefix,
-}: ExperimentsPageProps) {
-  const initialFilters = useMemo<ExperimentFilters>(
-    () => ({
-      schoolId: "",
-      teacherWorkspaceId: "",
-      experimentCode: "",
-      query: "",
-      hypothesis: hypothesis ?? "",
-      status: "",
-    }),
-    [hypothesis],
-  );
-  const [filters, setFilters] = useState<ExperimentFilters>(initialFilters);
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const experimentsQuery = useExperiments(filters);
-  const workspacesQuery = useExperimentWorkspaces();
+const noFilters = (hypothesis?: Hypothesis): ExperimentFilters => ({
+  schoolId: "",
+  teacherWorkspaceId: "",
+  experimentCode: "",
+  query: "",
+  hypothesis: hypothesis ?? "",
+  status: "",
+});
 
-  const experiments = useMemo(() => experimentsQuery.data ?? [], [experimentsQuery.data]);
-  const workspaces = useMemo(() => workspacesQuery.data ?? [], [workspacesQuery.data]);
-  // Count active filters (other than the quick search + the lane's locked hypothesis).
-  const activeFilterCount = [
-    filters.schoolId,
-    filters.teacherWorkspaceId,
-    filters.experimentCode,
-    filters.status,
-    hypothesis ? "" : filters.hypothesis,
-  ].filter(Boolean).length;
+/** Every experiment, a page at a time, searchable and filterable; a hypothesis lane locks its hypothesis. */
+export function ExperimentsPage({ title = "Experiments", hypothesis, actionPathPrefix = "/research/experiments" }: ExperimentsPageProps) {
+  const [filters, setFilters] = useState(() => noFilters(hypothesis));
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const { query, page, setPage } = useExperimentPage(filters);
+  const workspacesQuery = useExperimentWorkspaces();
+  const total = query.data?.total ?? 0;
+  const filterCount = activeExperimentFilterCount(filters, hypothesis);
+  const view = tableView(
+    { isLoading: query.isLoading, isError: query.isError, rows: query.data?.items },
+    { empty: "No experiments match.", error: "The experiments did not load. Refresh to try again." },
+  );
 
   return (
-    <main className="flex w-full flex-col gap-6 py-8">
-      <h1 className="text-2xl font-semibold text-(--ink)">
-        {hypothesis ? `${title} · ${hypothesis}` : title}
-      </h1>
-
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-2">
+    <ListPage
+      header={
+        <PageHeader
+          title={hypothesis ? `${title} · ${hypothesis}` : title}
+          lede={`${total} ${total === 1 ? "experiment" : "experiments"}`}
+          action={
+            <Link href="/research/experiments/new" className={buttonVariants()}>
+              New experiment
+            </Link>
+          }
+        />
+      }
+      toolbar={
+        <>
           <Input
+            aria-label="Search experiments"
             value={filters.query ?? ""}
             onChange={(event) => setFilters({ ...filters, query: event.target.value })}
             placeholder="Search lesson, school, teacher…"
-            className="min-w-[12rem] flex-1 basis-0"
+            className="h-8 max-w-sm"
           />
-          <Button
-            variant="link"
-            onClick={() => setFiltersOpen(true)}
-            className="h-auto px-0 font-normal text-(--muted) hover:text-(--ink) hover:no-underline"
-          >
-            Filters{activeFilterCount ? ` (${activeFilterCount})` : ""}
+          <Button variant="outline" size="sm" onClick={() => setFiltersOpen(true)}>
+            Filters{filterCount ? ` (${filterCount})` : ""}
           </Button>
-          <span className="ml-auto text-sm text-[color:var(--muted)]">
-            {experiments.length} {experiments.length === 1 ? "result" : "results"}
-          </span>
-        </div>
-
-        {experimentsQuery.isLoading && (
-          <p className="text-sm text-[color:var(--muted)]">Loading experiments…</p>
-        )}
-        {experimentsQuery.isError && (
-          <p className="text-sm text-(--danger-ink)">Failed to load experiments.</p>
-        )}
-        {!experimentsQuery.isLoading && experiments.length === 0 && (
-          <p className="text-sm text-(--muted)">
-            No experiments.{" "}
-            <Link className="text-(--accent-deep) hover:underline" href="/research/experiments/new">
-              New experiment
-            </Link>
-          </p>
-        )}
-
-        {experiments.length > 0 && (
-          <ExperimentTable
-            experiments={experiments}
-            openHref={
-              actionPathPrefix
-                ? (experiment) => `${actionPathPrefix}/${experiment.experiment_id}`
-                : undefined
-            }
-          />
-        )}
-      </div>
+        </>
+      }
+    >
+      <DataTable
+        label="Experiments"
+        columns={experimentColumns((experiment) => `${actionPathPrefix}/${experiment.experiment_id}`)}
+        view={view}
+        getRowId={(experiment) => experiment.experiment_id}
+      />
+      <DataTablePager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
 
       <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
         <DialogContent className="sm:max-w-2xl">
@@ -111,11 +89,11 @@ export function ExperimentsPage({
             filters={filters}
             onChange={setFilters}
             lockedHypothesis={hypothesis}
-            onReset={() => setFilters(initialFilters)}
-            workspaces={workspaces}
+            onReset={() => setFilters(noFilters(hypothesis))}
+            workspaces={workspacesQuery.data ?? []}
           />
         </DialogContent>
       </Dialog>
-    </main>
+    </ListPage>
   );
 }

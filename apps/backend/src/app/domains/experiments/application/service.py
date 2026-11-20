@@ -35,6 +35,7 @@ from app.domains.teaching.models import TeacherWorkspace
 from app.domains.teaching.models.syllabus import LessonPeriod
 from app.shared.auth import ROLE_TEACHER, Actor
 from app.shared.ids import PublicIdPrefix, new_public_id
+from app.shared.paging import PageRequest
 
 
 class InvestigationIdentity(Protocol):
@@ -70,7 +71,9 @@ class ExperimentApplicationQueries(Protocol):
         self, *, plan_version_id: str
     ) -> tuple[object, PlanIdentity] | None: ...
 
-    async def list_experiments(self, *, filters: ExperimentListFilters) -> Sequence[Experiment]: ...
+    async def page_of_experiments(
+        self, *, filters: ExperimentListFilters, request: PageRequest
+    ) -> tuple[list[Experiment], int]: ...
 
 
 class ReviewNoteLauncher(Protocol):
@@ -441,29 +444,6 @@ class ExperimentApplicationService:
             )
         )
         return experiment
-
-    async def list_experiments(
-        self,
-        *,
-        filters: ExperimentListFilters,
-    ) -> list[Experiment]:
-        experiments = await self.repository.list_experiments(filters=filters)
-        if filters.school_id is None:
-            return list(experiments)
-
-        matching: list[Experiment] = []
-        for experiment in experiments:
-            workspace = await self.repository.get_workspace(experiment.teacher_workspace_id)
-            school = (
-                workspace.term_class_subject.classroom.school
-                if workspace
-                and workspace.term_class_subject
-                and workspace.term_class_subject.classroom
-                else None
-            )
-            if school is not None and school.id == filters.school_id:
-                matching.append(experiment)
-        return matching
 
     async def get_experiment(
         self,
