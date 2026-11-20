@@ -82,7 +82,7 @@ it("shows the band in words, the score, what they most need, and which way they 
   renderTable([ADAEZE]);
 
   expect(screen.getByText("Needs more practice")).toBeTruthy();
-  expect(screen.getByText("2/5")).toBeTruthy();
+  expect(screen.getByText("2 of 5")).toBeTruthy();
   expect(screen.getByText("Add fractions with unlike denominators")).toBeTruthy();
   expect(screen.getByRole("img", { name: "Going down" })).toBeTruthy();
 });

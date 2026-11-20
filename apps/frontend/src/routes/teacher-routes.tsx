@@ -55,9 +55,10 @@ function WorkspaceSettingsRoute() {
 }
 
 function LearnerDetailRoute() {
-  const { learnerId = "", tab = "lessons" } = useParams();
+  const { learnerId = "", tab = "overview" } = useParams();
+  // Progress was a tab of its own; the overview holds it now.
   const known = LEARNER_TABS.some((each) => each.tab === tab);
-  return <LearnerDetailPage learnerId={learnerId} tab={(known ? tab : "lessons") as LearnerTab} />;
+  return <LearnerDetailPage learnerId={learnerId} tab={(known ? tab : "overview") as LearnerTab} />;
 }
 
 function LessonHomeRoute() {

@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, expect, it } from "vitest";
 
 import type { LearnerResults } from "../types";
-import { LearnerLessons, LearnerProgress } from "./LearnerResults";
+import { LearnerLessons } from "./LearnerResults";
 
 afterEach(cleanup);
 
@@ -81,7 +81,6 @@ const RESULTS: LearnerResults = {
 const renderResults = (results: LearnerResults) =>
   render(
     <MemoryRouter>
-      <LearnerProgress results={results} />
       <LearnerLessons lessons={results.lessons} />
     </MemoryRouter>,
   );
@@ -91,29 +90,8 @@ it("links each lesson back to the lesson", () => {
 
   const links = screen.getAllByRole("link", { name: "Mixed fractions" });
 
-  expect(links.length).toBe(3);
+  expect(links.length).toBe(1);
   expect(links[0].getAttribute("href")).toBe("/app/lessons/p2");
-});
-
-it("names the standing of each objective in words", () => {
-  renderResults(RESULTS);
-
-  expect(screen.getByText("Gap")).toBeTruthy();
-  expect(screen.getByText("Strength")).toBeTruthy();
-});
-
-it("says where the scores are heading", () => {
-  renderResults(RESULTS);
-
-  expect(
-    screen.getByText("Scores fell from 4 to 2 over the last 2 lessons."),
-  ).toBeTruthy();
-});
-
-it("says so when the learner has not sat a test", () => {
-  renderResults({ ...RESULTS, tests: [], objectives: [] });
-
-  expect(screen.getByText(/has not sat a class test/)).toBeTruthy();
 });
 
 it("says where each lesson's revision note stands", () => {

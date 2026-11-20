@@ -4,7 +4,8 @@ import { Badge } from "@/shared/components/ui/badge";
 import { cn } from "@/shared/lib/utils";
 
 import { BAND_BADGE, BAND_FILL, BAND_LABEL } from "../lib/bands";
-import { scoreText, shareOf, trendOf, type Trend } from "../lib/trend";
+import { scoreText } from "../lib/learnerResults";
+import { shareOf, trendOf, type Trend } from "../lib/trend";
 import type { ClassLearner, TestScore } from "../types";
 
 /** The learner's band from their latest test, or that they have not been tested. */
@@ -19,7 +20,7 @@ export function ScoreBar({ score }: { score: TestScore }) {
   const share = shareOf(score);
   return (
     <span className="inline-flex items-center gap-2 text-foreground">
-      <span className="w-10 tabular-nums">{scoreText(score)}</span>
+      <span className="w-12 whitespace-nowrap tabular-nums">{scoreText(score.correct, score.out_of)}</span>
       {share === null ? null : (
         <span aria-hidden="true" className="h-1.5 w-14 overflow-hidden rounded-full bg-muted">
           <span className={cn("block h-full", BAND_FILL[score.band])} style={{ width: `${Math.round(share * 100)}%` }} />
