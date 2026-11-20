@@ -46,6 +46,6 @@ export const STAFF_ROLES = ["teacher", "research_manager", "admin"] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
 export const STAFF_ROLE_LABELS: Record<StaffRole, string> = {
   teacher: "Teacher",
-  research_manager: "Research manager",
+  research_manager: "Researcher",
   admin: "Admin",
 };

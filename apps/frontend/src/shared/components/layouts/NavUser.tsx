@@ -1,4 +1,4 @@
-import { ChevronsUpDownIcon, LogOutIcon, SettingsIcon } from "lucide-react";
+import { ChevronsUpDownIcon, LogOutIcon, SettingsIcon, UserIcon } from "lucide-react";
 
 import type { AuthMe } from "@/shared/api/auth";
 import {
@@ -46,7 +46,11 @@ export function NavUser({ actor, onSignOut, settingsHref }: { actor: AuthMe; onS
               <DropdownMenuLabel className="flex items-center gap-2 font-normal text-foreground">{identity}</DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => router.push(settingsHref)}>
+            <DropdownMenuItem onClick={() => router.push(`${settingsHref}/account`)}>
+              <UserIcon />
+              Account
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => router.push(`${settingsHref}/preferences`)}>
               <SettingsIcon />
               Settings
             </DropdownMenuItem>

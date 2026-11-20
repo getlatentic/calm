@@ -14,13 +14,12 @@ export function WorkspacePluginList({ workspaceId }: { workspaceId: string }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <h4 className="text-xs font-semibold text-muted-foreground">Plugins</h4>
-      <ul className="flex flex-col divide-y divide-border" aria-label="Workspace plugins">
+      <ul className="flex flex-col divide-y rounded-lg border" aria-label="Workspace plugins">
         {plugins.plugins.map((plugin) => (
-          <li key={plugin.folder} className="flex items-center justify-between gap-3 py-2">
+          <li key={plugin.folder} className="flex items-center justify-between gap-3 px-4 py-3">
             <div className="flex min-w-0 flex-col">
               <span className="truncate text-sm text-foreground">{nameOf(plugin)}</span>
-              <span className="truncate text-xs text-muted-foreground">{plugin.description}</span>
+              <span className="truncate text-sm text-muted-foreground">{plugin.description}</span>
             </div>
             {plugins.can_change ? (
               <Button

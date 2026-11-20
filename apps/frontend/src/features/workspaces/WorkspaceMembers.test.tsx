@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import type { Workspace } from "./api";
-import { WorkspacesSection } from "./WorkspacesSection";
+import { WorkspaceMembers } from "./WorkspaceMembers";
 
 const api = vi.hoisted(() => ({
   getWorkspaces: vi.fn(),
@@ -52,7 +52,7 @@ it("lets the owner invite by email, and shows the link when no email went out", 
     invite: { ...OWN.invites[0], email: "dayo@example.org", emailed: false },
     link: "http://localhost:3000/invites/tok",
   });
-  render(<WorkspacesSection />, { wrapper });
+  render(<WorkspaceMembers workspaceId="w1" />, { wrapper });
 
   fireEvent.change(await screen.findByLabelText("Teacher's email"), {
     target: { value: "dayo@example.org" },
@@ -69,7 +69,7 @@ it("lets the owner invite by email, and shows the link when no email went out", 
 it("shows a teacher who belongs, with no invite form and no remove buttons", async () => {
   api.getWorkspaces.mockResolvedValue([{ id: "w1", name: OWN.name, role: "teacher" }]);
   api.getWorkspace.mockResolvedValue({ ...OWN, role: "teacher", invites: [] });
-  render(<WorkspacesSection />, { wrapper });
+  render(<WorkspaceMembers workspaceId="w1" />, { wrapper });
 
   expect(await screen.findByText("Bisi")).toBeTruthy();
   expect(screen.queryByLabelText("Teacher's email")).toBeNull();
