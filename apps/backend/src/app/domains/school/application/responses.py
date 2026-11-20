@@ -7,6 +7,7 @@ is produced regardless of which service answers the request.
 
 from __future__ import annotations
 
+from app.domains.school.domain.school_kind import school_kind
 from app.domains.school.models.core import GradeLevel, Subject
 from app.domains.school.models.structure import Class, School
 from app.domains.school.models.subject_offerings import TermClassSubject
@@ -30,6 +31,7 @@ def school_response(
         id=school.id,
         name=school.name,
         school_code=school.code,
+        kind=school_kind(school.code),
         default_academic_year=school.default_academic_year,
         current_term=school.current_term,
         created_at=school.created_at,

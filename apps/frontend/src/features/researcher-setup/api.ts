@@ -7,6 +7,7 @@ import {
   CreateSchoolWorkspaceRequest,
   ResearchLearnerList,
   ResearchSchool,
+  SchoolKind,
   SchoolClass,
   SchoolSetupCatalog,
   SchoolSetupWorkspace,
@@ -14,9 +15,12 @@ import {
   UpdateSchoolRequest,
 } from "./types";
 
-/** One page of schools, newest first. */
-export const listResearchSchools = async (page: number) =>
-  apiFetch<Page<ResearchSchool>>(`/school/schools?page=${page}&page_size=${PAGE_SIZE}`);
+/** One page of schools, newest first, of one kind or both. */
+export const listResearchSchools = async (kind: SchoolKind | null, page: number) => {
+  const params = new URLSearchParams({ page: String(page), page_size: String(PAGE_SIZE) });
+  if (kind) params.set("kind", kind);
+  return apiFetch<Page<ResearchSchool>>(`/school/schools?${params.toString()}`);
+};
 
 /** Creates a new school. */
 export const createResearchSchool = async (payload: CreateSchoolRequest) =>

@@ -22,6 +22,7 @@ from app.domains.school.application.responses import (
     teacher_option_response,
     workspace_response,
 )
+from app.domains.school.domain.school_kind import SchoolKind
 from app.domains.school.infrastructure.repository import SchoolRepository
 from app.domains.school.models.structure import School
 from app.domains.school.schemas import (
@@ -90,10 +91,10 @@ class SchoolApplicationService:
         ]
 
     async def page_of_schools(
-        self, *, db: AsyncSession, request: PageRequest
+        self, *, db: AsyncSession, request: PageRequest, kind: SchoolKind | None = None
     ) -> Page[SchoolResponse]:
-        """One page of schools, newest first, with their class and workspace counts."""
-        rows, total = await self.repository.page_of_schools_with_counts(db, request)
+        """One page of schools, newest first, of one kind or both, with their counts."""
+        rows, total = await self.repository.page_of_schools_with_counts(db, request, kind)
         items = [
             school_response(school, class_count=class_total, workspace_count=workspace_total)
             for school, class_total, workspace_total in rows

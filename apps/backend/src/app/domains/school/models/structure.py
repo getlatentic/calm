@@ -24,7 +24,8 @@ class School(Base):
     __tablename__ = "schools"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    name: Mapped[str] = mapped_column(String(128), unique=True, index=True)
+    # Not unique: two teachers of one name each own "<name>'s classes"; the code is unique.
+    name: Mapped[str] = mapped_column(String(128), index=True)
     code: Mapped[str] = mapped_column(String(32), unique=True, index=True)
     default_academic_year: Mapped[str | None] = mapped_column(String(32), nullable=True)
     current_term: Mapped[str | None] = mapped_column(String(32), nullable=True)

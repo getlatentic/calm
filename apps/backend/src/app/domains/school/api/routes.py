@@ -13,6 +13,7 @@ from app.domains.school.application import SchoolApplicationError, SchoolApplica
 from app.domains.school.application.workspace_provisioning_service import (
     WorkspaceProvisioningApplicationService,
 )
+from app.domains.school.domain.school_kind import SchoolKind
 from app.domains.school.schemas import (
     ClassResponse,
     SchoolCreateRequest,
@@ -50,11 +51,12 @@ async def list_classes(
 
 @router.get("/schools", response_model=Page[SchoolResponse])
 async def list_schools(
+    kind: SchoolKind | None = None,
     request: PageRequest = Depends(page_request),
     db: AsyncSession = Depends(get_db),
     _actor: Actor = Depends(requires(obj="school:*", act="read")),
 ) -> Page[SchoolResponse]:
-    return await SchoolApplicationService().page_of_schools(db=db, request=request)
+    return await SchoolApplicationService().page_of_schools(db=db, request=request, kind=kind)
 
 
 @router.post("/schools", response_model=SchoolResponse)

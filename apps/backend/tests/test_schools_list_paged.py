@@ -6,6 +6,7 @@ from datetime import timedelta
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
@@ -16,6 +17,7 @@ from app.shared import authz
 from app.shared.auth import Actor, get_actor
 from app.shared.paging import MAX_PAGE_SIZE, PageRequest
 from app.shared.time import utc_now
+from migrations.data.personal_workspace_names import rename_personal_workspaces
 
 pytestmark = pytest.mark.asyncio
 
@@ -33,6 +35,42 @@ async def test_schools_come_newest_first_a_page_at_a_time(db: AsyncSession) -> N
     assert [school.school_code for school in first.items] == ["NEW", "MID"]
     assert [school.school_code for school in last.items] == ["OLD"]
     assert (first.total, first.page, first.page_size) == (3, 1, 2)
+
+
+async def test_schools_and_personal_workspaces_are_told_apart(db: AsyncSession) -> None:
+    db.add_all(
+        [
+            School(name="Ada Obi's classes", code="T-0123456789abcdef"),
+            School(name="Ada Obi's classes", code="T-fedcba9876543210"),
+            School(name="Kings College", code="KC"),
+        ]
+    )
+    await db.commit()
+    service = SchoolApplicationService()
+
+    schools = await service.page_of_schools(db=db, request=PageRequest(1, 10), kind="school")
+    personal = await service.page_of_schools(db=db, request=PageRequest(1, 10), kind="personal")
+
+    assert [(s.name, s.kind) for s in schools.items] == [("Kings College", "school")]
+    assert [s.kind for s in personal.items] == ["personal", "personal"], "two teachers, one name"
+
+
+async def test_personal_workspace_names_lose_the_id_they_once_carried(db: AsyncSession) -> None:
+    db.add_all(
+        [
+            School(name="Ada Obi's classes (0123abcd)", code="T-0123abcd45678901"),
+            School(name="Kings College (Lagos)", code="KCL"),
+        ]
+    )
+    await db.flush()
+    conn = await db.connection()
+
+    renamed = await conn.run_sync(rename_personal_workspaces)
+    again = await conn.run_sync(rename_personal_workspaces)
+    names = sorted((await db.execute(select(School.name))).scalars())
+
+    assert (renamed, again) == (1, 0)
+    assert names == ["Ada Obi's classes", "Kings College (Lagos)"], "a real school keeps its name"
 
 
 async def test_a_page_larger_than_the_limit_is_refused(

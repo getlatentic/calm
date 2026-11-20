@@ -5,12 +5,16 @@ export type ResearchSchool = {
   id: string;
   name: string;
   school_code: string;
+  /** A real school, or the personal workspace a teacher gets when they sign up. */
+  kind: SchoolKind;
   default_academic_year?: string | null;
   current_term?: string | null;
   class_count: number;
   workspace_count: number;
   created_at?: string | null;
 };
+
+export type SchoolKind = "school" | "personal";
 
 /** URL-backed tabs for selected-school setup. */
 export type SchoolSetupTab = "details" | "classes" | "learners";

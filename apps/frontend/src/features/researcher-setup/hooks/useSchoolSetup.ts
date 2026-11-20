@@ -19,12 +19,13 @@ import {
   CreateResearchLearnerRequest,
   CreateSchoolRequest,
   CreateSchoolWorkspaceRequest,
+  SchoolKind,
   UpdateSchoolRequest,
 } from "../types";
 
 /** The schools, a page at a time, newest first. */
-export const useResearchSchools = () =>
-  usePagedQuery({ queryKey: ["researchSchools"], filters: [], fetchPage: listResearchSchools });
+export const useResearchSchools = (kind: SchoolKind | null) =>
+  usePagedQuery({ queryKey: ["researchSchools"], filters: [kind], fetchPage: (page) => listResearchSchools(kind, page) });
 
 /** Loads a single school for the selected-school page. */
 export const useResearchSchool = (schoolId?: string) =>
