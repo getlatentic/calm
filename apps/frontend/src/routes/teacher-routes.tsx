@@ -9,7 +9,6 @@ import { TeacherExperimentPlanReviewPage } from "@/features/experiments/pages/Te
 import { TeacherExperimentPlansPage } from "@/features/experiments/pages/TeacherExperimentPlansPage";
 import { useExperimentSummary } from "@/features/experiments/hooks/useExperiments";
 import { TeacherLessonPrepPage } from "@/features/experiments/pages/TeacherLessonPrepPage";
-import { NewLearnerPage } from "@/features/learners/pages/NewStudentPage";
 import { SignInCardsPage } from "@/features/learners/pages/SignInCardsPage";
 import { LearnerDetailPage, LEARNER_TABS, type LearnerTab } from "@/features/learners/pages/StudentDetailPage";
 import { AccountPage } from "@/features/settings/AccountPage";
@@ -221,7 +220,7 @@ export const teacherRoutes: RouteObject[] = [
     ],
   },
   { path: "learners", element: <LearnerListPage /> },
-  { path: "learners/new", element: <NewLearnerPage /> },
+  { path: "learners/new", element: <Navigate to="/app/learners" replace /> },
   { path: "learners/sign-in-cards", element: <SignInCardsPage /> },
   { path: "learners/:learnerId", element: <LearnerDetailRoute /> },
   { path: "learners/:learnerId/:tab", element: <LearnerDetailRoute /> },
