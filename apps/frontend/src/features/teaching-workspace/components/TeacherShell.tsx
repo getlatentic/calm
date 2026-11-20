@@ -63,7 +63,7 @@ export function TeacherShell({
           </div>
         </PanelSlotContext.Provider>
       ) : (
-        <div className="mx-auto w-full max-w-[1200px] px-6 py-5">
+        <div className="mx-auto flex min-h-0 w-full max-w-[1200px] flex-1 flex-col px-6 py-5">
           {children}
         </div>
       )}

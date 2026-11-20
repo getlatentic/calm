@@ -4,11 +4,25 @@ import { cn } from "@/shared/lib/utils";
 
 // shadcn's Table in the graspy tokens: a bordered white box, a tinted header row, hairline rows.
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+function Table({
+  className,
+  containerClassName,
+  containerRef,
+  ...props
+}: React.ComponentProps<"table"> & {
+  /** Classes for the box around the table, e.g. a height for a table that scrolls within. */
+  containerClassName?: string;
+  /** The box that scrolls, for a virtualized body. */
+  containerRef?: React.Ref<HTMLDivElement>;
+}) {
   return (
     <div
+      ref={containerRef}
       data-slot="table-container"
-      className="relative w-full overflow-x-auto rounded-lg border border-(--line) bg-(--surface)"
+      className={cn(
+        "relative w-full overflow-x-auto rounded-lg border border-(--line) bg-(--surface)",
+        containerClassName,
+      )}
     >
       <table data-slot="table" className={cn("w-full caption-bottom text-sm", className)} {...props} />
     </div>
@@ -58,7 +72,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
 
 function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   return (
-    <td data-slot="table-cell" className={cn("px-3 py-2.5 align-top first:pl-4 last:pr-4", className)} {...props} />
+    <td data-slot="table-cell" className={cn("px-3 py-2.5 align-middle first:pl-4 last:pr-4", className)} {...props} />
   );
 }
 

@@ -140,8 +140,8 @@ export function ResearchShell({ children }: ResearchShellProps) {
   }
 
   return (
-    <div className="min-h-screen bg-(--bg)">
-      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 px-4 py-4 sm:px-6">
+    <div className="flex h-screen flex-col bg-(--bg)">
+      <div className="mx-auto w-full max-w-[1200px] shrink-0 px-4 pt-4 sm:px-6">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-(--line) pb-3">
           <Link
             href="/research"
@@ -173,9 +173,14 @@ export function ResearchShell({ children }: ResearchShellProps) {
             </nav>
           ) : null}
         </header>
-        <ResearchManagerGate>
-          <ResearchRoleGuard>{children}</ResearchRoleGuard>
-        </ResearchManagerGate>
+      </div>
+      {/* The page scrolls under the header; a list page fills it and scrolls its table within. */}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex h-full w-full max-w-[1200px] flex-col px-4 pt-4 pb-4 sm:px-6">
+          <ResearchManagerGate>
+            <ResearchRoleGuard>{children}</ResearchRoleGuard>
+          </ResearchManagerGate>
+        </div>
       </div>
     </div>
   );

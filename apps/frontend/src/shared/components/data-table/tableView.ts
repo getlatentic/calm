@@ -1,0 +1,19 @@
+/**
+ * What a data table shows, decided once from its query: still loading, failed, nothing to
+ * show, or rows. A table renders exactly one of these, never two at once.
+ */
+export type TableView<Row> =
+  | { state: "loading" }
+  | { state: "error"; message: string }
+  | { state: "empty"; message: string }
+  | { state: "rows"; rows: Row[] };
+
+export function tableView<Row>(
+  query: { isLoading: boolean; isError: boolean; rows: Row[] | undefined },
+  messages: { empty: string; error?: string },
+): TableView<Row> {
+  if (query.isLoading) return { state: "loading" };
+  if (query.isError) return { state: "error", message: messages.error ?? "This list did not load. Refresh to try again." };
+  if (!query.rows?.length) return { state: "empty", message: messages.empty };
+  return { state: "rows", rows: query.rows };
+}
