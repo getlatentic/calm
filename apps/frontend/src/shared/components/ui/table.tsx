@@ -2,19 +2,21 @@ import * as React from "react";
 
 import { cn } from "@/shared/lib/utils";
 
-// shadcn's Table, set in the graspy tokens: quiet sentence-case headers, hairline rows, and no
-// outside padding on the outer columns, so a table's text lines up with the heading above it.
+// shadcn's Table in the graspy tokens: a bordered white box, a tinted header row, hairline rows.
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
-    <div data-slot="table-container" className="relative w-full overflow-x-auto">
+    <div
+      data-slot="table-container"
+      className="relative w-full overflow-x-auto rounded-lg border border-(--line) bg-(--surface)"
+    >
       <table data-slot="table" className={cn("w-full caption-bottom text-sm", className)} {...props} />
     </div>
   );
 }
 
 function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
-  return <thead data-slot="table-header" className={cn("[&_tr]:border-b", className)} {...props} />;
+  return <thead data-slot="table-header" className={cn("bg-(--bg) [&_tr]:border-b", className)} {...props} />;
 }
 
 function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
@@ -46,7 +48,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "px-3 py-2 text-left align-middle font-medium whitespace-nowrap text-(--ink-2) first:pl-0 last:pr-0",
+        "h-10 px-3 text-left align-middle font-medium whitespace-nowrap text-(--ink-2) first:pl-4 last:pr-4",
         className,
       )}
       {...props}
@@ -56,7 +58,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
 
 function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   return (
-    <td data-slot="table-cell" className={cn("px-3 py-2.5 align-top first:pl-0 last:pr-0", className)} {...props} />
+    <td data-slot="table-cell" className={cn("px-3 py-2.5 align-top first:pl-4 last:pr-4", className)} {...props} />
   );
 }
 

@@ -1,17 +1,14 @@
 import { apiFetch } from "@/shared/api/client";
+import { PAGE_SIZE, type Page } from "@/shared/api/page";
 
 import type { PickableLearner, StaffRole, UserCreateRequest, UserSummary } from "./types";
 
-/** Lists every user; optional ``role`` and ``experimentId`` filter server-side. */
-export const listUsers = async (
-  role?: string | null,
-  experimentId?: string | null
-) => {
-  const params = new URLSearchParams();
+/** One page of users by name; optional ``role`` and ``experimentId`` narrow it server-side. */
+export const listUsers = async (role: string | null, experimentId: string | null, page: number) => {
+  const params = new URLSearchParams({ page: String(page), page_size: String(PAGE_SIZE) });
   if (role) params.set("role", role);
   if (experimentId) params.set("experiment_id", experimentId);
-  const query = params.size > 0 ? `?${params.toString()}` : "";
-  return apiFetch<UserSummary[]>(`/auth/users${query}`);
+  return apiFetch<Page<UserSummary>>(`/auth/users?${params.toString()}`);
 };
 
 /** Onboards a user. For role=rater the server also creates the EvaluationRater. */

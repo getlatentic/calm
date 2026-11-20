@@ -12,19 +12,19 @@ export type TabItem = {
   gapBefore?: boolean;
 };
 
-/** A page's tabs as links: shadcn's line Tabs, each tab opening its own page. */
+/** A page's tabs as links: shadcn's Tabs, each tab opening its own page. */
 export function TabBar({ tabs, label }: { tabs: TabItem[]; label: string }) {
   const active = tabs.find((tab) => tab.active)?.href ?? null;
   return (
-    <Tabs value={active} className="-mx-1 overflow-x-auto border-b border-(--line)">
-      <TabsList variant="line" aria-label={label} className="min-w-max px-1">
+    <Tabs value={active} className="overflow-x-auto">
+      <TabsList aria-label={label} className="min-w-max">
         {tabs.map((tab) => (
           <TabsTrigger
             key={tab.href}
             value={tab.href}
             nativeButton={false}
             render={<Link href={tab.href} title={tab.hint} aria-current={tab.active ? "page" : undefined} />}
-            className={`flex-none px-3 no-underline ${tab.gapBefore ? "ml-4" : ""}`}
+            className={`flex-none px-3 no-underline ${tab.gapBefore ? "ml-3" : ""}`}
           >
             {tab.label}
           </TabsTrigger>

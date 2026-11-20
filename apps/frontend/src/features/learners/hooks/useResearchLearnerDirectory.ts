@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+
+import { PAGE_SIZE } from "@/shared/api/page";
 
 import {
   getResearchLearnerExperimentContext,
@@ -41,9 +43,17 @@ export function useResearchLearnerDirectory({
     queryKey: ["researchLearnerClasses", schoolId || "all"],
     queryFn: () => listResearchLearnerClasses(schoolId || undefined),
   });
+  const [page, setPage] = useState(1);
+  // A new filter starts again from the first page.
+  const [filtersAtPage, setFiltersAtPage] = useState(`${grade}|${classId}`);
+  if (filtersAtPage !== `${grade}|${classId}`) {
+    setFiltersAtPage(`${grade}|${classId}`);
+    setPage(1);
+  }
   const learnersQuery = useQuery({
-    queryKey: ["researchLearnerList", grade, classId],
-    queryFn: () => listResearchLearners({ grade, classId }),
+    queryKey: ["researchLearnerList", grade, classId, page],
+    queryFn: () => listResearchLearners({ grade, classId, page, pageSize: PAGE_SIZE }),
+    placeholderData: keepPreviousData,
   });
 
   const workspaces = useMemo(() => workspacesQuery.data ?? [], [workspacesQuery.data]);
@@ -92,6 +102,8 @@ export function useResearchLearnerDirectory({
     workspacesQuery,
     classesQuery,
     learnersQuery,
+    page,
+    setPage,
     experimentContextQuery,
     workspaces,
     classes,

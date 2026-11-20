@@ -15,6 +15,7 @@ export function StateFilter({
   return (
     <ToggleGroup
       aria-label={label}
+      variant="outline"
       size="sm"
       spacing={1}
       value={[value]}
