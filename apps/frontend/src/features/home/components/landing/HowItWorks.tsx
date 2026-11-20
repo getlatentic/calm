@@ -3,7 +3,7 @@ import { CheckIcon } from "lucide-react";
 import { Section } from "@/shared/components/site/Section";
 
 const STEPS = [
-  { title: "Pick an objective", body: "From the NERDC JSS1 Mathematics scheme of work.", approved: false },
+  { title: "Pick an objective", body: "An objective from your curriculum's scheme of work.", approved: false },
   { title: "Make the lesson plan", body: "Write it, import yours, or let CALM draft it.", approved: true },
   { title: "Review class materials", body: "CALM writes the lesson note and class test from your plan.", approved: true },
   { title: "Review learner notes", body: "Each learner's class test decides what their note covers.", approved: true },
