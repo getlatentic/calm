@@ -1,54 +1,30 @@
 import { MoreHorizontalIcon } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/shared/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 
-import { useChangeUserRole } from "../hooks/useUsers";
 import { canChangeRole } from "../services/canChangeRole";
-import { STAFF_ROLE_LABELS, STAFF_ROLES, type StaffRole, type UserSummary } from "../types";
+import type { UserSummary } from "../types";
 
-/** A user's row actions, as shadcn's data tables have them: ⋯ opens the staff roles, the current one checked. */
-export function UserActions({ user, currentUserId }: { user: UserSummary; currentUserId: string | null }) {
-  const change = useChangeUserRole();
+/** A user's row actions, as shadcn's data tables have them: ⋯ opens what can be done to the user. */
+export function UserActions({
+  user,
+  currentUserId,
+  onChangeRole,
+}: {
+  user: UserSummary;
+  currentUserId: string | null;
+  onChangeRole: (user: UserSummary) => void;
+}) {
   if (!canChangeRole(user, currentUserId)) return null;
-  const name = user.full_name ?? user.email ?? "this user";
   return (
-    <div className="flex items-center justify-end gap-2">
-      {change.isError ? (
-        <span role="alert" className="text-xs text-destructive">
-          The role did not change.
-        </span>
-      ) : null}
-      <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${name}`} disabled={change.isPending} />}>
-          <MoreHorizontalIcon />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-40">
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>Role</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuRadioGroup
-              value={user.role}
-              onValueChange={(role) => change.mutate({ userId: user.id, role: role as StaffRole })}
-            >
-              {STAFF_ROLES.map((role) => (
-                <DropdownMenuRadioItem key={role} value={role}>
-                  {STAFF_ROLE_LABELS[role]}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${user.full_name ?? user.email ?? "this user"}`} />}>
+        <MoreHorizontalIcon />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-40">
+        <DropdownMenuItem onClick={() => onChangeRole(user)}>Change role…</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

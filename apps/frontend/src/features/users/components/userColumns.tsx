@@ -5,8 +5,11 @@ import type { UserSummary } from "../types";
 import { roleLabel } from "../services/roleLabel";
 import { UserActions } from "./UserActions";
 
-/** The users table's columns; ``currentUserId`` keeps you from changing your own role. */
-export function userColumns(currentUserId: string | null): ColumnDef<UserSummary>[] {
+/** The users table's columns; ``currentUserId`` keeps you from changing your own role, ``onChangeRole`` opens the dialog. */
+export function userColumns(
+  currentUserId: string | null,
+  onChangeRole: (user: UserSummary) => void,
+): ColumnDef<UserSummary>[] {
   return [
     {
       id: "name",
@@ -30,7 +33,7 @@ export function userColumns(currentUserId: string | null): ColumnDef<UserSummary
     {
       id: "actions",
       meta: { className: "w-12 text-right" },
-      cell: ({ row }) => <UserActions user={row.original} currentUserId={currentUserId} />,
+      cell: ({ row }) => <UserActions user={row.original} currentUserId={currentUserId} onChangeRole={onChangeRole} />,
     },
   ];
 }
