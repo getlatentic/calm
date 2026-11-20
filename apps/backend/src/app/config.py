@@ -111,17 +111,21 @@ class JobsConfig(BaseModel):
 
 
 class SignInConfig(BaseModel):
-    """Google sign-in, through the Firebase project CALM shares with Graspy."""
+    """Sign in with Google, through Google's OpenID Connect provider."""
 
     model_config = ConfigDict(frozen=True)
 
-    # A public project id, not a secret: it is the audience every Firebase ID token names.
-    firebase_project_id: str = "graspy-f482e"
-    # Google publishes the keys that sign Firebase ID tokens here.
-    firebase_keys_url: str = (
-        "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"
+    google_issuer: str = "https://accounts.google.com"
+    # The OAuth client "CALM" in the graspy Google Cloud project. Its id is public; its secret
+    # is in GOOGLE_OAUTH_CLIENT_SECRET.
+    google_client_id: str = (
+        "110976513007-7ooe4buq7pn77unovg6vl70veq4qfo4q.apps.googleusercontent.com"
     )
-    keys_timeout_seconds: float = 10.0
+    google_timeout_seconds: float = 10.0
+    # The visitor has this long at Google before the sign-in must start again.
+    attempt_minutes: int = 10
+    # The code that carries a finished sign-in back to the frontend works once, this soon.
+    handoff_seconds: int = 120
     # A sign-in lasts this long; the visitor signs in with Google again after it.
     session_days: int = 30
 

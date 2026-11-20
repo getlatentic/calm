@@ -1,15 +1,15 @@
-"""The rows behind Google sign-in: users found by Google account or email, and sessions."""
+"""The rows behind Google sign-in: users found by Google account or email, sessions, handoffs."""
 
 from __future__ import annotations
 
 import uuid
 from datetime import datetime
 
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.users.application.sign_in_accounts import ROLE_TEACHER, Account
-from app.domains.users.models import SignInSession, User
+from app.domains.users.models import SignInHandoff, SignInSession, User
 
 
 async def user_for_session(db: AsyncSession, token_hash: str, now: datetime) -> User | None:
@@ -33,13 +33,18 @@ class SqlAlchemySignInAccounts:
             )
         )
         found = sorted(rows.all(), key=lambda row: row.auth_id != auth_id)
-        return Account(user_id=found[0].id, role=found[0].role) if found else None
+        if not found:
+            return None
+        return Account(user_id=found[0].id, role=found[0].role, auth_id=found[0].auth_id)
 
     async def add_teacher(self, *, auth_id: str, email: str, full_name: str | None) -> Account:
         user = User(auth_id=auth_id, email=email, full_name=full_name, role=ROLE_TEACHER)
         self._db.add(user)
         await self._db.flush()
-        return Account(user_id=user.id, role=user.role)
+        return Account(user_id=user.id, role=user.role, auth_id=user.auth_id)
+
+    async def relink(self, user_id: uuid.UUID, auth_id: str) -> None:
+        await self._db.execute(update(User).where(User.id == user_id).values(auth_id=auth_id))
 
     async def end_expired_sessions(self, user_id: uuid.UUID, now: datetime) -> None:
         await self._db.execute(
@@ -59,3 +64,30 @@ class SqlAlchemySignInAccounts:
 
     async def end_session(self, token_hash: str) -> None:
         await self._db.execute(delete(SignInSession).where(SignInSession.token_hash == token_hash))
+
+    async def stage_handoff(
+        self, *, user_id: uuid.UUID, code_hash: str, now: datetime, expires_at: datetime
+    ) -> None:
+        # Codes nobody came back for go when the next one is made; the index keeps it cheap.
+        await self._db.execute(delete(SignInHandoff).where(SignInHandoff.expires_at <= now))
+        self._db.add(SignInHandoff(code_hash=code_hash, user_id=user_id, expires_at=expires_at))
+
+    async def take_handoff(self, code_hash: str, now: datetime) -> Account | None:
+        found = (
+            await self._db.execute(
+                select(User.id, User.role, User.auth_id)
+                .join(SignInHandoff, SignInHandoff.user_id == User.id)
+                .where(SignInHandoff.code_hash == code_hash, SignInHandoff.expires_at > now)
+            )
+        ).first()
+        if found is None:
+            return None
+        # Through the session's connection, in its transaction: a cursor result has a rowcount.
+        connection = await self._db.connection()
+        taken = await connection.execute(
+            delete(SignInHandoff).where(SignInHandoff.code_hash == code_hash)
+        )
+        # Two requests with one code: only the one whose delete removed the row gets in.
+        if taken.rowcount != 1:
+            return None
+        return Account(user_id=found.id, role=found.role, auth_id=found.auth_id)

@@ -42,6 +42,7 @@ export default function ChangePasswordPage() {
               required
               type="password"
               autoComplete="current-password"
+              data-testid="card-password"
               value={current}
               onChange={(event) => setCurrent(event.target.value)}
             />
@@ -53,6 +54,7 @@ export default function ChangePasswordPage() {
               type="password"
               autoComplete="new-password"
               minLength={MIN_LENGTH}
+              data-testid="new-password"
               value={next}
               onChange={(event) => setNext(event.target.value)}
             />
@@ -64,10 +66,11 @@ export default function ChangePasswordPage() {
               type="password"
               autoComplete="new-password"
               value={again}
+              data-testid="new-password-again"
               onChange={(event) => setAgain(event.target.value)}
             />
           </Label>
-          <Button type="submit" isLoading={change.isPending} className="self-start">
+          <Button type="submit" data-testid="save-password" isLoading={change.isPending} className="self-start">
             Save password
           </Button>
           {mismatch ? (

@@ -21,7 +21,12 @@ OPEN_ON_PURPOSE: dict[tuple[str, str], str] = {
     ("GET", "/study/stories"): "the published study's lessons",
     ("GET", "/evaluation/study-ratings/instrument"): "the published rating instrument",
     ("GET", "/evaluation/study-ratings/tally"): "counts of the published study's ratings",
-    ("POST", "/auth/google"): "signing in is how a visitor gets a session",
+    ("GET", "/auth/oidc/google/start"): "signing in is how a visitor gets a session",
+    (
+        "GET",
+        "/auth/oidc/google/callback",
+    ): "Google sends the visitor back here to finish signing in",
+    ("POST", "/auth/oidc/handoff"): "trades a one-time sign-in code for a session",
     ("POST", "/auth/learner"): "a learner signs in with their student ID to get a session",
     ("POST", "/auth/sign-out"): "ends only the session its own bearer token names",
     ("POST", "/events"): "client telemetry",

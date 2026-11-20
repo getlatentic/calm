@@ -9,7 +9,7 @@ import tseslint from "typescript-eslint";
 const NOT_IN_A_RENDERER = [
   { group: ["react-router", "react-router-*"], message: "A renderer takes links as props." },
   { group: ["@tanstack/*"], message: "A renderer takes its data as props; the host fetches it." },
-  { group: ["@/*", "@app/*", "firebase", "firebase/*"], message: "A renderer imports nothing of the app." },
+  { group: ["@/*", "@app/*"], message: "A renderer imports nothing of the app." },
 ];
 
 export default defineConfig([

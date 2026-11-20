@@ -2,6 +2,7 @@ import type { RouteObject } from "react-router";
 import { Navigate, Outlet, useParams } from "react-router";
 
 import HomePage from "@/features/home/pages/HomePage";
+import SignInDonePage from "@/features/home/pages/SignInDonePage";
 import SignInPage from "@/features/home/pages/SignInPage";
 import LearnerSignInPage from "@/features/student/pages/LearnerSignInPage";
 import InvitePage from "@/features/workspaces/InvitePage";
@@ -42,6 +43,7 @@ export const routes: RouteObject[] = [
       { path: "/", element: <HomePage /> },
       { path: "/home", element: <HomePage /> },
       { path: "/sign-in", element: <SignInPage /> },
+      { path: "/sign-in/done", element: <SignInDonePage /> },
       { path: "/student", element: <LearnerSignInPage /> },
       { path: "/invites/:token", element: <InvitePage /> },
       { path: "/study", element: <StudyPage /> },
