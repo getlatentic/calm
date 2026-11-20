@@ -10,7 +10,7 @@ const PAGES_WITH_PANEL = [
   // The queue of personalised notes.
   /^\/app\/pack-reviews$/,
   // The class's learners, and one learner on any of their tabs; "new" is the form to add one.
-  /^\/app\/learners(?:\/(?!new$)[^/]+(?:\/(?:lessons|progress|details))?)?$/,
+  /^\/app\/learners(?:\/(?!new$)[^/]+(?:\/(?:overview|lessons|progress|details))?)?$/,
 ];
 
 export const hasPanel = (pathname: string): boolean =>
