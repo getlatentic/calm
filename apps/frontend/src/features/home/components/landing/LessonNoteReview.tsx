@@ -8,8 +8,8 @@ export function LessonNoteReview({ className = "" }: { className?: string }) {
       <div className="overflow-hidden rounded-2xl border border-(--accent-line) bg-(--surface) shadow-(--shadow-lift)">
         <div className="flex items-center justify-between gap-3 border-b border-(--line) px-6 py-3">
           <span className="text-sm font-semibold text-(--ink)">Lesson note · Mixed fractions</span>
-          <span className="shrink-0 whitespace-nowrap rounded-full bg-(--warning-tint) px-2.5 py-0.5 text-xs font-semibold text-(--warning-ink)">
-            Waiting for you
+          <span className="shrink-0 whitespace-nowrap rounded-full border border-(--accent-line) bg-(--accent-soft) px-2.5 py-0.5 text-xs font-semibold text-(--accent-deep)">
+            Ready for review
           </span>
         </div>
         <div className="space-y-3 px-6 py-5 text-[15px] leading-relaxed text-(--ink)">

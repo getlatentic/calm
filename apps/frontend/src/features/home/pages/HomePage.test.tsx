@@ -26,7 +26,7 @@ it("offers Google sign-in and the study", () => {
   render(<HomePage />);
 
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-    "Write your lesson plans and class materials with AI.",
+    "Write your lessons with AI.",
   );
   expect(screen.getByText("Aligned with the curriculum. Approved by the teacher.")).toBeTruthy();
   expect(screen.getByRole("button", { name: /Sign in with Google/ })).toBeTruthy();
