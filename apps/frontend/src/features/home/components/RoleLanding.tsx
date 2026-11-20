@@ -22,15 +22,25 @@ type RoleLandingProps = {
 };
 
 /** Shared layout for the non-researcher role homes — a header + a card grid. */
-export function RoleLanding({ eyebrow, title, lede, cards, topContent }: RoleLandingProps) {
+export function RoleLanding({
+  eyebrow,
+  title,
+  lede,
+  cards,
+  topContent,
+}: RoleLandingProps) {
   return (
     <main className="flex w-full flex-col gap-8 py-8">
       <header className="space-y-2">
         <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
           {eyebrow}
         </div>
-        <h1 className="text-3xl font-semibold tracking-tight text-(--ink)">{title}</h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-(--muted)">{lede}</p>
+        <h1 className="text-3xl font-semibold tracking-tight text-(--ink)">
+          {title}
+        </h1>
+        <p className="max-w-2xl text-sm leading-relaxed text-(--muted)">
+          {lede}
+        </p>
       </header>
 
       {topContent}
@@ -42,7 +52,9 @@ export function RoleLanding({ eyebrow, title, lede, cards, topContent }: RoleLan
               href={card.href}
               className="block h-full border border-(--line) bg-(--surface) p-5 transition hover:border-[color:var(--accent)]"
             >
-              <p className="text-base font-semibold text-(--ink)">{card.label}</p>
+              <p className="text-base font-semibold text-(--ink)">
+                {card.label}
+              </p>
               <p className="mt-1 text-sm text-(--muted)">{card.body}</p>
             </Link>
           </li>

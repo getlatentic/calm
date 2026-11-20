@@ -15,6 +15,7 @@ import {
   useCreateSchoolSetupWorkspace,
 } from "../hooks/useSchoolSetup";
 import type { SchoolSetupTab } from "../types";
+import { buttonVariants } from "@/shared/components/ui/button";
 
 type ResearchSchoolSetupDetailPageProps = {
   schoolId: string;
@@ -83,7 +84,7 @@ export function ResearchSchoolSetupDetailPage({
             School directory
           </Link>
           <Link
-            className="rounded-none bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[color:var(--accent-deep)]"
+            className={buttonVariants()}
             href={`/research/experiments/new?schoolId=${school.id}`}
           >
             Create experiment

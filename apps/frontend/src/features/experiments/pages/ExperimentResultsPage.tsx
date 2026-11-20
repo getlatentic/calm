@@ -10,6 +10,7 @@ import { ResearchResultsSummary } from "../components/ResearchResultsSummary";
 import { SyntheticProxyCard } from "../components/SyntheticProxyCard";
 import { useExperiment } from "../hooks/useExperiments";
 import { useExperimentRatings, useExperimentStatistics } from "../hooks/useExperimentResults";
+import { Card } from "@/shared/components/ui/card";
 
 /**
  * Results tab: what the run produced, split by provenance. The Expert zone (reported)
@@ -68,14 +69,14 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
             />
           </div>
         ) : (
-          <div className="rounded-2xl border border-(--line) bg-(--surface) px-4 py-6 text-center">
+          <Card className="px-4 py-6 text-center">
             <p className="text-sm font-medium text-(--ink)">Not yet evaluated</p>
             <p className="mt-1 text-sm text-(--muted)">
               {concluded
                 ? "No expert ratings were recorded before this experiment ended."
                 : "No expert raters have scored this experiment. Invite raters, or import offline ratings below. These are the only numbers reported in the study."}
             </p>
-          </div>
+          </Card>
         )}
       </Section>
 

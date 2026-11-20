@@ -3,6 +3,7 @@ import {
   GroupStat,
   StatContrast,
 } from "../lib/experiments";
+import { Card } from "@/shared/components/ui/card";
 
 const fmt = (value: number | null | undefined, digits = 2) =>
   value === null || value === undefined ? "—" : value.toFixed(digits);
@@ -53,7 +54,7 @@ export function ExperimentStatistics({
 
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <div className="rounded-2xl border border-(--line) bg-(--surface) p-4">
+      <Card className="p-4">
         <h3 className="text-sm font-semibold text-(--ink)">H1 · Curriculum grounding (C0→C3)</h3>
         <div className="mt-2 divide-y divide-(--line)">
           {Object.keys(h1.conditions).map((code) => (
@@ -64,9 +65,9 @@ export function ExperimentStatistics({
           <p className="text-xs text-(--muted)">Omnibus p: {fmt(h1.kruskal_p)}</p>
           <ContrastLine label="Strongest vs C0" contrast={h1.c0_vs_strongest} />
         </div>
-      </div>
+      </Card>
 
-      <div className="rounded-2xl border border-(--line) bg-(--surface) p-4">
+      <Card className="p-4">
         <h3 className="text-sm font-semibold text-(--ink)">H2 · Personalisation (P0→P1)</h3>
         <p className="mt-0.5 text-xs text-(--muted)">
           Paired: each rater scored the base (P0) and personalised (P1) pack for the same learner.
@@ -89,9 +90,9 @@ export function ExperimentStatistics({
             </p>
           )}
         </div>
-      </div>
+      </Card>
 
-      <div className="rounded-2xl border border-(--line) bg-(--surface) p-4 md:col-span-2">
+      <Card className="p-4 md:col-span-2">
         <h3 className="text-sm font-semibold text-(--ink)">Inter-rater reliability</h3>
         <p className="mt-1 text-sm text-(--muted)">
           Krippendorff&apos;s α (ordinal):{" "}
@@ -107,7 +108,7 @@ export function ExperimentStatistics({
             ))}
           </ul>
         ) : null}
-      </div>
+      </Card>
     </div>
   );
 }

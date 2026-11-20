@@ -14,6 +14,7 @@ import {
 import { useSyntheticProgress } from "../hooks/useSyntheticProgress";
 import { LessonContext, SyntheticContextStep } from "./SyntheticContextStep";
 import { SyntheticRunStatus } from "./SyntheticRunStatus";
+import { Card } from "@/shared/components/ui/card";
 
 const LIVE = "Running live below — no need to refresh.";
 
@@ -82,7 +83,7 @@ export function SyntheticTestPanel({
   );
 
   return (
-    <div className="space-y-4 rounded-2xl border border-(--line) bg-(--surface) p-4">
+    <Card className="space-y-4 p-4">
       <div className="space-y-1">
         <p className="text-xs font-semibold uppercase tracking-wide text-(--accent-deep)">
           Pre-test (synthetic) — dry run
@@ -190,6 +191,6 @@ export function SyntheticTestPanel({
           {status}
         </p>
       ) : null}
-    </div>
+    </Card>
   );
 }

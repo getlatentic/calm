@@ -10,7 +10,10 @@ export type StoriesView =
   | { kind: "list"; stories: StudyStory[] };
 
 export function useStudyStories(): StoriesView {
-  const query = useQuery({ queryKey: ["studyStories"], queryFn: listStudyStories });
+  const query = useQuery({
+    queryKey: ["studyStories"],
+    queryFn: listStudyStories,
+  });
   if (query.isPending) return { kind: "loading" };
   if (query.isError) return { kind: "error" };
   if (query.data.length === 0) return { kind: "empty" };

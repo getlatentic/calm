@@ -3,6 +3,8 @@ import { ArrowUpRightIcon } from "lucide-react";
 import { OPEN_DATA_URL } from "@/shared/brand/brand";
 import { Section } from "@/shared/components/site/Section";
 import { Link } from "@/shared/router";
+import { Card } from "@/shared/components/ui/card";
+import { buttonVariants } from "@/shared/components/ui/button";
 
 /**
  * Part 1 of the study: every answered rating (1,212 of 1,224 cells) from the canonical results
@@ -23,25 +25,48 @@ export function StudyTeaser() {
       lede="Four expert raters scored CALM's revision notes for six Mathematics lessons on each criterion, from 1 to 5."
     >
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
-        <div data-reveal className="rounded-2xl border border-(--line) bg-(--surface) p-8 shadow-(--shadow)">
-          <p data-count={RATED_HIGH} className="font-serif text-[64px] font-semibold leading-none tracking-[-0.02em] text-(--ink)">
+        <Card data-reveal className="p-8 shadow-(--shadow)">
+          <p
+            data-count={RATED_HIGH}
+            className="font-serif text-[64px] font-semibold leading-none tracking-[-0.02em] text-(--ink)"
+          >
             {RATED_HIGH}
           </p>
           <p className="mt-3 text-lg text-(--ink)">rated 4 or 5 out of 5</p>
           <p className="mt-1 text-sm text-(--ink-2)">
-            across <span className="font-semibold text-(--ink)">{RATINGS.toLocaleString("en")}</span> expert ratings
+            across{" "}
+            <span className="font-semibold text-(--ink)">
+              {RATINGS.toLocaleString("en")}
+            </span>{" "}
+            expert ratings
           </p>
-          <p className="mt-6 border-t border-(--line) pt-4 text-sm text-(--ink-2)">6 lessons · 9 learners · 4 expert raters</p>
-        </div>
-        <ul data-reveal className="flex flex-col justify-center gap-6 rounded-2xl border border-(--line) bg-(--surface) p-8 shadow-(--shadow)">
+          <p className="mt-6 border-t border-(--line) pt-4 text-sm text-(--ink-2)">
+            6 lessons · 9 learners · 4 expert raters
+          </p>
+        </Card>
+        <ul
+          data-reveal
+          className="flex flex-col justify-center gap-6 rounded-2xl border border-(--line) bg-(--surface) p-8 shadow-(--shadow)"
+        >
           {CRITERIA.map((criterion) => (
             <li key={criterion.name} data-testid="criterion-score">
               <div className="flex items-baseline justify-between gap-4">
-                <span className="text-[15px] font-semibold text-(--ink)">{criterion.name}</span>
-                <span className="font-serif text-xl font-semibold text-(--ink)">{criterion.share}%</span>
+                <span className="text-[15px] font-semibold text-(--ink)">
+                  {criterion.name}
+                </span>
+                <span className="font-serif text-xl font-semibold text-(--ink)">
+                  {criterion.share}%
+                </span>
               </div>
-              <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-(--sunken)">
-                <span data-bar className="block h-full origin-left rounded-full bg-(--accent)" style={{ width: `${criterion.share}%` }} />
+              <div
+                aria-hidden="true"
+                className="mt-2 h-2 overflow-hidden rounded-full bg-(--sunken)"
+              >
+                <span
+                  data-bar
+                  className="block h-full origin-left rounded-full bg-(--accent)"
+                  style={{ width: `${criterion.share}%` }}
+                />
               </div>
             </li>
           ))}
@@ -50,7 +75,7 @@ export function StudyTeaser() {
       <div className="mt-8 flex flex-wrap gap-3">
         <Link
           href="/study"
-          className="inline-flex h-11 items-center rounded-md bg-(--accent) px-5 text-[15px] font-semibold text-white no-underline hover:bg-(--accent-bright)"
+          className={buttonVariants({ size: "lg" })}
         >
           Read the study
         </Link>
@@ -58,7 +83,7 @@ export function StudyTeaser() {
           href={OPEN_DATA_URL}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-11 items-center gap-1.5 rounded-md border border-(--line-2) bg-(--surface) px-5 text-[15px] font-semibold text-(--ink) no-underline hover:bg-(--sunken)"
+          className={buttonVariants({ size: "lg", variant: "outline" })}
         >
           Open data
           <ArrowUpRightIcon aria-hidden="true" className="size-4" />

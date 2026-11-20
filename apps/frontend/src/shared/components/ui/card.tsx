@@ -14,10 +14,15 @@ const SPACING: Record<CardSize, string> = {
 function Card({
   className,
   size = "default",
+  as: Element = "div",
   ...props
-}: React.ComponentProps<"div"> & { size?: CardSize }) {
+}: React.ComponentProps<"div"> & {
+  size?: CardSize;
+  /** The element the card is: a ``section`` or an ``article`` where the content is one. */
+  as?: "div" | "section" | "article";
+}) {
   return (
-    <div
+    <Element
       data-slot="card"
       data-size={size}
       className={cn(

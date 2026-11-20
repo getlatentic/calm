@@ -1,5 +1,7 @@
 import { Link } from "@/shared/router";
 
+import { Tabs, TabsList, TabsTrigger } from "./tabs";
+
 export type TabItem = {
   href: string;
   label: string;
@@ -10,29 +12,24 @@ export type TabItem = {
   gapBefore?: boolean;
 };
 
-/** A page's tabs: one line, the current tab underlined, scrolling sideways when narrow. */
+/** A page's tabs as links: shadcn's line Tabs, each tab opening its own page. */
 export function TabBar({ tabs, label }: { tabs: TabItem[]; label: string }) {
+  const active = tabs.find((tab) => tab.active)?.href ?? null;
   return (
-    <nav className="-mx-1 overflow-x-auto border-b border-(--line)" aria-label={label}>
-      <div className="flex min-w-max px-1">
+    <Tabs value={active} className="-mx-1 overflow-x-auto border-b border-(--line)">
+      <TabsList variant="line" aria-label={label} className="min-w-max px-1">
         {tabs.map((tab) => (
-          <Link
+          <TabsTrigger
             key={tab.href}
-            href={tab.href}
-            title={tab.hint}
-            aria-current={tab.active ? "page" : undefined}
-            className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition ${
-              tab.gapBefore ? "ml-4" : ""
-            } ${
-              tab.active
-                ? "border-(--accent) text-(--ink)"
-                : "border-transparent text-(--muted) hover:text-(--ink)"
-            }`}
+            value={tab.href}
+            nativeButton={false}
+            render={<Link href={tab.href} title={tab.hint} aria-current={tab.active ? "page" : undefined} />}
+            className={`flex-none px-3 no-underline ${tab.gapBefore ? "ml-4" : ""}`}
           >
             {tab.label}
-          </Link>
+          </TabsTrigger>
         ))}
-      </div>
-    </nav>
+      </TabsList>
+    </Tabs>
   );
 }

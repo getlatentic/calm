@@ -44,7 +44,7 @@ export function SchoolLearnersTab({ schoolId }: SchoolLearnersTabProps) {
       </div>
 
       {noClasses ? (
-        <div className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-6 text-center">
+        <Card className="border-dashed p-6 text-center">
           <p className="text-sm font-semibold text-(--ink)">No classes yet.</p>
           <p className="mt-1 text-sm text-(--muted)">
             Add a class workspace first, then come back here to enrol its learners.
@@ -55,7 +55,7 @@ export function SchoolLearnersTab({ schoolId }: SchoolLearnersTabProps) {
           >
             Go to Classes →
           </Link>
-        </div>
+        </Card>
       ) : (
         <>
           <div className="space-y-2">
@@ -90,15 +90,15 @@ export function SchoolLearnersTab({ schoolId }: SchoolLearnersTabProps) {
               <p className="text-sm text-[color:var(--muted)]">Select a class to view learners.</p>
             ) : learnersQuery.data?.data.length ? (
               learnersQuery.data.data.map((learner) => (
-                <div
+                <Card
                   key={learner.student_id}
-                  className="rounded-3xl border border-[color:var(--line)] bg-(--surface) p-4 text-sm text-[color:var(--muted)]"
+                  className="p-4 text-sm text-[color:var(--muted)]"
                 >
                   <p className="font-semibold text-[color:var(--ink)]">{learner.full_name}</p>
                   <p className="mt-1">
                     {learner.code ?? learner.student_id} · {learner.track}
                   </p>
-                </div>
+                </Card>
               ))
             ) : (
               <p className="text-sm text-[color:var(--muted)]">No learners in this class yet.</p>

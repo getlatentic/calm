@@ -15,7 +15,9 @@ export default function StudyPage() {
           <h1 className="text-[clamp(34px,5vw,52px)] font-semibold leading-tight tracking-[-0.03em] text-(--ink)">
             The study
           </h1>
-          <p className="mt-3 text-[17px] text-(--ink-2)">JSS1 Mathematics, in a Nigerian school.</p>
+          <p className="mt-3 text-[17px] text-(--ink-2)">
+            JSS1 Mathematics, in a Nigerian school.
+          </p>
           <div className="mt-10">
             <StudyFigures />
           </div>

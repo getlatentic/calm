@@ -4,6 +4,7 @@ import { Link } from "@/shared/router";
 
 import type { PlanOutline } from "../hooks/useDraftingProgress";
 import { writePlanPath } from "../lib/planPaths";
+import { Badge } from "@/shared/components/ui/badge";
 
 const LABEL =
   "text-[11px] font-semibold uppercase tracking-[0.12em] text-(--faint)";
@@ -37,13 +38,13 @@ export function PlanWriting({
           <h1 className="text-2xl font-semibold text-(--ink)">{title}</h1>
           <p className="text-xs text-(--ink-2)">Writing the plan</p>
         </div>
-        <span className="inline-flex items-center gap-2 border border-(--line-2) bg-(--surface) px-2.5 py-1 text-xs font-medium text-(--ink)">
+        <Badge variant="outline" className="gap-2 text-(--ink)">
           <span
             aria-hidden
             className="h-2 w-2 animate-pulse rounded-full bg-(--accent)"
           />
           <Elapsed />
-        </span>
+        </Badge>
       </header>
       {objectives.length > 0 ? (
         <section aria-label="Objectives" className="flex flex-col gap-2">

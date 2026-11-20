@@ -2,6 +2,7 @@ import { Label } from "@/shared/components/ui/label";
 import { OptionSelect } from "@/shared/components/ui/option-select";
 
 import type { CurriculumChoice, UnmappedObjective } from "../api/reusePlan";
+import { Card } from "@/shared/components/ui/card";
 
 /** For each lesson objective with no curriculum objective yet, choose one of this lesson's. */
 export function CurriculumChoices({
@@ -16,7 +17,7 @@ export function CurriculumChoices({
   onChoose: (lessonObjectiveId: string, curriculumObjectiveId: string) => void;
 }) {
   return (
-    <section className="space-y-3 rounded-2xl border border-(--line) bg-(--surface) p-5">
+    <Card as="section" className="space-y-3 p-5">
       <h2 className="text-base font-semibold text-(--ink)">
         Which curriculum objective does each objective serve?
       </h2>
@@ -48,6 +49,6 @@ export function CurriculumChoices({
           </li>
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }

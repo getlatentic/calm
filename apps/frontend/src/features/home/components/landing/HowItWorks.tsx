@@ -1,12 +1,29 @@
 import { CheckIcon } from "lucide-react";
 
 import { Section } from "@/shared/components/site/Section";
+import { Card } from "@/shared/components/ui/card";
 
 const STEPS = [
-  { title: "Pick an objective", body: "An objective from your curriculum's scheme of work.", approved: false },
-  { title: "Make the lesson plan", body: "Write it, import yours, or let CALM draft it.", approved: true },
-  { title: "Review class materials", body: "CALM writes the lesson note and class test from your plan.", approved: true },
-  { title: "Review learner notes", body: "Each learner's class test decides what their note covers.", approved: true },
+  {
+    title: "Pick an objective",
+    body: "An objective from your curriculum's scheme of work.",
+    approved: false,
+  },
+  {
+    title: "Make the lesson plan",
+    body: "Write it, import yours, or let CALM draft it.",
+    approved: true,
+  },
+  {
+    title: "Review class materials",
+    body: "CALM writes the lesson note and class test from your plan.",
+    approved: true,
+  },
+  {
+    title: "Review learner notes",
+    body: "Each learner's class test decides what their note covers.",
+    approved: true,
+  },
 ];
 
 export function HowItWorks() {
@@ -22,7 +39,7 @@ export function HowItWorks() {
             key={step.title}
             data-testid="how-it-works-step"
             data-reveal
-            className="relative flex flex-col rounded-2xl border border-(--line) bg-(--surface) p-6 shadow-(--shadow)"
+            className="relative"
           >
             {index > 0 ? (
               <span
@@ -31,20 +48,26 @@ export function HowItWorks() {
                 className="absolute top-10 -left-4 hidden h-px w-4 origin-left bg-(--accent-line) lg:block"
               />
             ) : null}
-            <span
-              aria-hidden="true"
-              className="grid size-9 place-items-center rounded-full bg-(--accent-soft) font-serif text-base font-semibold text-(--accent-deep)"
-            >
-              {index + 1}
-            </span>
-            <h3 className="mt-5 text-lg font-semibold text-(--ink)">{step.title}</h3>
-            <p className="mt-2 text-[15px] leading-relaxed text-(--ink-2)">{step.body}</p>
-            {step.approved ? (
-              <p className="mt-auto inline-flex items-center gap-1.5 self-start pt-5 text-sm font-semibold text-(--growth-ink)">
-                <CheckIcon aria-hidden="true" className="size-4" />
-                You approve
+            <Card className="flex h-full flex-col shadow-(--shadow)">
+              <span
+                aria-hidden="true"
+                className="grid size-9 place-items-center rounded-full bg-(--accent-soft) font-serif text-base font-semibold text-(--accent-deep)"
+              >
+                {index + 1}
+              </span>
+              <h3 className="mt-5 text-lg font-semibold text-(--ink)">
+                {step.title}
+              </h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-(--ink-2)">
+                {step.body}
               </p>
-            ) : null}
+              {step.approved ? (
+                <p className="mt-auto inline-flex items-center gap-1.5 self-start pt-5 text-sm font-semibold text-(--growth-ink)">
+                  <CheckIcon aria-hidden="true" className="size-4" />
+                  You approve
+                </p>
+              ) : null}
+            </Card>
           </li>
         ))}
       </ol>

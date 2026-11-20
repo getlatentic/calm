@@ -13,7 +13,11 @@ export function FinalCall() {
         <h2 className="text-[clamp(28px,3.2vw,36px)] font-semibold leading-tight tracking-[-0.025em] text-(--ink)">
           Plan your next lesson with CALM.
         </h2>
-        <GoogleButton onClick={google.signIn} busy={google.busy} className="w-full md:w-auto" />
+        <GoogleButton
+          onClick={google.signIn}
+          busy={google.busy}
+          className="w-full md:w-auto"
+        />
       </div>
     </section>
   );

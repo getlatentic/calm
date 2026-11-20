@@ -28,6 +28,7 @@ const ROLE_FILTERS: readonly { value: string; label: string }[] = [
 
 /** Admin-only: every user across every role, filterable, with a quick onboard form. */
 export function UsersPage() {
+  const { data: me } = useAuthMe();
   const [roleFilter, setRoleFilter] = useState<string>(ALL_ROLES);
   const [experimentFilter, setExperimentFilter] = useState<string>("");
   const [creating, setCreating] = useState(false);
@@ -73,7 +74,7 @@ export function UsersPage() {
         ))}
       </ToggleGroup>
 
-      {roleFilter === "student" ? (
+      {roleFilter === "student" && me?.is_research_manager ? (
         <ExperimentFilter
           value={experimentFilter}
           onChange={setExperimentFilter}

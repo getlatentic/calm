@@ -6,6 +6,7 @@ import { Button } from "@/shared/components/ui/button";
 
 import { useTeachingWorkspace } from "../context/TeachingWorkspaceContext";
 import { useWorkspaceLessons } from "../hooks/useWorkspaceLessons";
+import { Card } from "@/shared/components/ui/card";
 
 /**
  * Teacher "lessons to create" to-do: the subtopics in the current workspace that
@@ -59,37 +60,37 @@ export default function TeacherTodoPage() {
             {todo.length} of {lessons.length} lessons still need a plan.
           </p>
           {todo.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-8 text-center">
+            <Card className="border-dashed p-8 text-center">
               <h3 className="font-semibold text-(--ink)">All caught up 🎉</h3>
               <p className="mt-1 text-sm text-(--muted)">
                 Every lesson in this class has a plan.
               </p>
-            </div>
+            </Card>
           ) : (
             <ul className="space-y-2">
               {todo.map((lesson) => (
-                <li
-                  key={lesson.lesson_period_id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-(--line) bg-(--surface) p-4"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-(--ink)">
-                        {lesson.lesson_title}
-                      </span>
-                      {lesson.under_research_study ? (
-                        <Badge variant="accent">Under research study</Badge>
-                      ) : null}
+                <li key={lesson.lesson_period_id}>
+                  <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-(--ink)">
+                          {lesson.lesson_title}
+                        </span>
+                        {lesson.under_research_study ? (
+                          <Badge variant="accent">Under research study</Badge>
+                        ) : null}
+                      </div>
+                      <p className="text-xs text-(--muted)">
+                        Week {lesson.week_number} · Period{" "}
+                        {lesson.period_number}
+                      </p>
                     </div>
-                    <p className="text-xs text-(--muted)">
-                      Week {lesson.week_number} · Period {lesson.period_number}
-                    </p>
-                  </div>
-                  <Link href={makePlanPath(lesson.lesson_period_id)}>
-                    <Button size="sm" variant="secondary">
-                      Create plan
-                    </Button>
-                  </Link>
+                    <Link href={makePlanPath(lesson.lesson_period_id)}>
+                      <Button size="sm" variant="secondary">
+                        Create plan
+                      </Button>
+                    </Link>
+                  </Card>
                 </li>
               ))}
             </ul>

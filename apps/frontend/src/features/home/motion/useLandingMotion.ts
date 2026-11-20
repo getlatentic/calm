@@ -9,12 +9,23 @@ const EASE = "power2.out";
 const ONCE = { start: "top 85%", once: true };
 
 function revealOnScroll(element: Element) {
-  gsap.from(element, { y: 16, autoAlpha: 0, duration: 0.6, ease: EASE, scrollTrigger: { trigger: element, ...ONCE } });
+  gsap.from(element, {
+    y: 16,
+    autoAlpha: 0,
+    duration: 0.6,
+    ease: EASE,
+    scrollTrigger: { trigger: element, ...ONCE },
+  });
 }
 
 function fillBars(scope: HTMLElement) {
   scope.querySelectorAll("[data-bar]").forEach((bar) => {
-    gsap.from(bar, { scaleX: 0, duration: 0.9, ease: EASE, scrollTrigger: { trigger: bar, ...ONCE } });
+    gsap.from(bar, {
+      scaleX: 0,
+      duration: 0.9,
+      ease: EASE,
+      scrollTrigger: { trigger: bar, ...ONCE },
+    });
   });
 }
 
@@ -50,8 +61,20 @@ export function useLandingMotion(scope: RefObject<HTMLElement | null>) {
       if (!root || typeof window.matchMedia !== "function") return;
       const media = gsap.matchMedia();
       media.add("(prefers-reduced-motion: no-preference)", () => {
-        gsap.from("[data-hero]", { y: 16, autoAlpha: 0, duration: 0.55, ease: EASE, stagger: 0.1 });
-        gsap.from("[data-hero-card]", { y: 16, autoAlpha: 0, duration: 0.65, ease: EASE, delay: 0.25 });
+        gsap.from("[data-hero]", {
+          y: 16,
+          autoAlpha: 0,
+          duration: 0.55,
+          ease: EASE,
+          stagger: 0.1,
+        });
+        gsap.from("[data-hero-card]", {
+          y: 16,
+          autoAlpha: 0,
+          duration: 0.65,
+          ease: EASE,
+          delay: 0.25,
+        });
         gsap.utils.toArray<Element>("[data-reveal]").forEach(revealOnScroll);
         gsap.from("[data-connector]", {
           scaleX: 0,

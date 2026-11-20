@@ -6,7 +6,15 @@ import { afterEach, expect, it, vi } from "vitest";
 import StudyPage from "./StudyPage";
 
 vi.mock("@/shared/router", () => ({
-  Link: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) => (
+  Link: ({
+    href,
+    children,
+    className,
+  }: {
+    href: string;
+    children: React.ReactNode;
+    className?: string;
+  }) => (
     <a href={href} className={className}>
       {children}
     </a>
@@ -14,14 +22,21 @@ vi.mock("@/shared/router", () => ({
 }));
 vi.mock("../api", () => ({
   listStudyStories: async () => [
-    { experiment_id: "e-4", lesson_title: "Mixed fractions", term: "First Term", week: 4 },
+    {
+      experiment_id: "e-4",
+      lesson_title: "Mixed fractions",
+      term: "First Term",
+      week: 4,
+    },
   ],
 }));
 
 afterEach(cleanup);
 
 function renderPage() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   render(
     <QueryClientProvider client={client}>
       <StudyPage />

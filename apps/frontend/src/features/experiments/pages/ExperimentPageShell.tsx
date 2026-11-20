@@ -2,6 +2,7 @@ import { Link } from "@/shared/router";
 import type { ReactNode } from "react";
 
 import { Card } from "@/shared/components/ui/card";
+import { buttonVariants } from "@/shared/components/ui/button";
 
 type ExperimentPageShellProps = {
   children: ReactNode;
@@ -33,7 +34,7 @@ export function ExperimentPageShell({ children }: ExperimentPageShellProps) {
             </Link>
             <Link
               href="/experiments/new"
-              className="rounded-none bg-[color:var(--accent)] px-4 py-2 text-white hover:bg-[color:var(--accent-deep)]"
+              className={buttonVariants()}
             >
               New experiment
             </Link>

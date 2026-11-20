@@ -5,6 +5,7 @@ import { ClassTestText } from "@calm/react";
 import { RadioGroup, RadioGroupItem } from "@/shared/components/ui/radio-group";
 import type { ExitAssessmentObjective } from "@/features/student/api/exitAssessment";
 import type { AssessmentFormValues } from "@/features/student/hooks/useExitAssessment";
+import { Card } from "@/shared/components/ui/card";
 
 /**
  * The MCQ items as ONE flat, continuously numbered list — the objective each
@@ -28,42 +29,41 @@ export function ExitAssessmentQuestionList({
         objective.items.map((item, itemIndex) => {
           const fieldIndex = (itemOffsets[objectiveIndex] ?? 0) + itemIndex;
           return (
-            <li
-              key={item.item_id}
-              className="rounded-2xl border border-(--line) bg-(--surface) p-5"
-            >
-              <div className="flex gap-1 text-sm font-medium text-(--ink)">
-                <span className="font-semibold">{fieldIndex + 1}.</span>
-                <ClassTestText text={item.stem} />
-              </div>
-              <Controller
-                control={control}
-                name={`answers.${fieldIndex}.selected_option`}
-                render={({ field }) => (
-                  <RadioGroup
-                    name={field.name}
-                    value={field.value || null}
-                    onValueChange={(value) => field.onChange(value)}
-                    className="mt-2 flex flex-col gap-1"
-                  >
-                    {Object.entries(item.options).map(([key, text]) => (
-                      <label
-                        key={key}
-                        className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm ${field.value === key ? "border-(--accent) bg-(--accent-soft)" : "border-(--line)"}`}
-                      >
-                        <RadioGroupItem value={key} className="mt-0.5" />
-                        <span className="flex gap-1 text-(--ink)">
-                          <span className="font-semibold">{key}.</span>
-                          <ClassTestText text={text} />
-                        </span>
-                      </label>
-                    ))}
-                  </RadioGroup>
-                )}
-              />
+            <li key={item.item_id}>
+              <Card className="p-5">
+                <div className="flex gap-1 text-sm font-medium text-(--ink)">
+                  <span className="font-semibold">{fieldIndex + 1}.</span>
+                  <ClassTestText text={item.stem} />
+                </div>
+                <Controller
+                  control={control}
+                  name={`answers.${fieldIndex}.selected_option`}
+                  render={({ field }) => (
+                    <RadioGroup
+                      name={field.name}
+                      value={field.value || null}
+                      onValueChange={(value) => field.onChange(value)}
+                      className="mt-2 flex flex-col gap-1"
+                    >
+                      {Object.entries(item.options).map(([key, text]) => (
+                        <label
+                          key={key}
+                          className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm ${field.value === key ? "border-(--accent) bg-(--accent-soft)" : "border-(--line)"}`}
+                        >
+                          <RadioGroupItem value={key} className="mt-0.5" />
+                          <span className="flex gap-1 text-(--ink)">
+                            <span className="font-semibold">{key}.</span>
+                            <ClassTestText text={text} />
+                          </span>
+                        </label>
+                      ))}
+                    </RadioGroup>
+                  )}
+                />
+              </Card>
             </li>
           );
-        })
+        }),
       )}
     </ol>
   );

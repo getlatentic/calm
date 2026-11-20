@@ -1,5 +1,6 @@
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 import { Link } from "@/shared/router";
+import { Card } from "@/shared/components/ui/card";
 
 type StepState = "done" | "current" | "todo";
 
@@ -18,11 +19,19 @@ type SchoolSetupProgressProps = {
 
 /** A numbered progress rail above the school-setup tabs: details, then a class and teacher, then
  *  learners, and for a researcher an experiment. Learners need a class first. */
-export function SchoolSetupProgress({ schoolId, workspaceCount }: SchoolSetupProgressProps) {
+export function SchoolSetupProgress({
+  schoolId,
+  workspaceCount,
+}: SchoolSetupProgressProps) {
   const { data: actor } = useAuthMe();
   const hasWorkspace = workspaceCount > 0;
   const steps: Step[] = [
-    { n: 1, label: "School details", href: `/admin/schools/${schoolId}/details`, state: "done" },
+    {
+      n: 1,
+      label: "School details",
+      href: `/admin/schools/${schoolId}/details`,
+      state: "done",
+    },
     {
       n: 2,
       label: "Add a class & teacher",
@@ -37,39 +46,51 @@ export function SchoolSetupProgress({ schoolId, workspaceCount }: SchoolSetupPro
     },
   ];
   if (actor?.is_research_manager) {
-    steps.push({ n: 4, label: "Create experiment", href: `/research/experiments/new?schoolId=${schoolId}`, state: "todo" });
+    steps.push({
+      n: 4,
+      label: "Create experiment",
+      href: `/research/experiments/new?schoolId=${schoolId}`,
+      state: "todo",
+    });
   }
 
   return (
-    <nav
-      aria-label="School setup progress"
-      className="flex flex-wrap items-center gap-x-3 gap-y-3 rounded-2xl border border-(--line) bg-(--surface) px-4 py-3"
-    >
-      {steps.map((step, index) => (
-        <div key={step.n} className="flex items-center gap-3">
-          <Link href={step.href} className="flex items-center gap-2">
-            <span className={markerClass(step.state)}>
-              {step.state === "done" ? "✓" : step.n}
-            </span>
-            <span className={labelClass(step.state)}>{step.label}</span>
-          </Link>
-          {index < steps.length - 1 && (
-            <span className="text-(--muted)" aria-hidden>
-              →
-            </span>
-          )}
-        </div>
-      ))}
-    </nav>
+    <Card size="sm" className="py-3">
+      <nav
+        aria-label="School setup progress"
+        className="flex flex-wrap items-center gap-x-3 gap-y-3"
+      >
+        {steps.map((step, index) => (
+          <div key={step.n} className="flex items-center gap-3">
+            <Link href={step.href} className="flex items-center gap-2">
+              <span className={markerClass(step.state)}>
+                {step.state === "done" ? "✓" : step.n}
+              </span>
+              <span className={labelClass(step.state)}>{step.label}</span>
+            </Link>
+            {index < steps.length - 1 && (
+              <span className="text-(--muted)" aria-hidden>
+                →
+              </span>
+            )}
+          </div>
+        ))}
+      </nav>
+    </Card>
   );
 }
 
-const MARKER_BASE = "flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ";
+const MARKER_BASE =
+  "flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ";
 
 function markerClass(state: StepState): string {
-  if (state === "done") return MARKER_BASE + "bg-[color:var(--accent)] text-white";
+  if (state === "done")
+    return MARKER_BASE + "bg-[color:var(--accent)] text-white";
   if (state === "current")
-    return MARKER_BASE + "border-2 border-[color:var(--accent)] text-[color:var(--accent-deep)]";
+    return (
+      MARKER_BASE +
+      "border-2 border-[color:var(--accent)] text-[color:var(--accent-deep)]"
+    );
   return MARKER_BASE + "border border-(--line) text-(--muted)";
 }
 

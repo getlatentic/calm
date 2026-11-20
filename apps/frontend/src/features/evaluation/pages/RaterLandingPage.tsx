@@ -6,6 +6,7 @@ import { RaterStudyBanner } from "../components/RaterStudyBanner";
 import { RaterWorkItem, RaterWorkQueueTable } from "../components/RaterWorkQueueTable";
 import { useAuditQueue, useEvaluationMeta, useEvaluationQueue } from "../hooks/useEvaluation";
 import { useRaterSession } from "../hooks/useRaterSession";
+import { buttonVariants } from "@/shared/components/ui/button";
 
 /**
  * Renders the rater's home: ONE flat queue of everything assigned to them, as a
@@ -81,7 +82,7 @@ export function RaterLandingPage() {
             </div>
             {nextItem ? (
               <Link
-                className="inline-flex items-center rounded-none bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
+                className={buttonVariants()}
                 href={nextItem.href}
               >
                 Continue next item →

@@ -3,6 +3,7 @@ import { Link } from "@/shared/router";
 import { Button } from "@/shared/components/ui/button";
 
 import type { ExitAssessmentObjective } from "@/features/student/api/exitAssessment";
+import { Card } from "@/shared/components/ui/card";
 
 type Props = {
   objectives: ExitAssessmentObjective[];
@@ -22,7 +23,7 @@ export function ExitAssessmentSubmittedPanel({
   alreadySubmitted = false,
 }: Props) {
   return (
-    <div className="rounded-2xl border border-(--line) bg-(--surface) p-5">
+    <Card className="p-5">
       <p className="font-medium text-(--ink)">
         {alreadySubmitted
           ? "You have already taken this assessment."
@@ -49,6 +50,6 @@ export function ExitAssessmentSubmittedPanel({
           <Button>Back to my lessons</Button>
         </Link>
       </div>
-    </div>
+    </Card>
   );
 }

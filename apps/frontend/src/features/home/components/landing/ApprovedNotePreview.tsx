@@ -1,14 +1,20 @@
 import { CheckIcon } from "lucide-react";
 
 /** What a teacher ends up with: one learner's revision note on the lesson's objective, approved. */
-export function ApprovedNotePreview({ className = "" }: { className?: string }) {
+export function ApprovedNotePreview({
+  className = "",
+}: {
+  className?: string;
+}) {
   return (
     <figure
       aria-label="A learner's revision note on the lesson's objective, approved by the teacher"
       className={`rounded-2xl border border-(--line) bg-(--surface) p-5 shadow-(--shadow-lift) ${className}`}
     >
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-semibold text-(--ink-2)">Chika&apos;s revision note</span>
+        <span className="text-xs font-semibold text-(--ink-2)">
+          Chika&apos;s revision note
+        </span>
         <span className="rounded-full border border-(--accent-line) bg-(--accent-soft) px-2.5 py-0.5 text-xs font-medium text-(--accent-deep)">
           On track
         </span>
