@@ -74,7 +74,7 @@ class LearnerApplicationService:
         field_of_study: str | None,
         page: int,
         page_size: int,
-    ) -> tuple[list[tuple[LearnerProfile, str | None]], int]:
+    ) -> tuple[list[tuple[LearnerProfile, str | None, str | None]], int]:
         return await self.repository.list_learners(
             db,
             grade=grade,

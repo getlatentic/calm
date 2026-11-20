@@ -23,8 +23,6 @@ export function ResearchLearnerDirectoryPage() {
     setClassId,
     grade,
     setGrade,
-    track,
-    setTrack,
     schoolsQuery,
     experimentContextQuery,
     workspaces,
@@ -47,7 +45,7 @@ export function ResearchLearnerDirectoryPage() {
         }.`}
       />
 
-      <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-5">
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <OptionSelect
           aria-label="School"
           options={[
@@ -82,7 +80,6 @@ export function ResearchLearnerDirectoryPage() {
           onValueChange={(value) => setClassId(fromAll(value))}
         />
         <Input aria-label="Year" placeholder="Year" value={grade} onChange={(e) => setGrade(e.target.value)} />
-        <Input aria-label="Track" placeholder="Track" value={track} onChange={(e) => setTrack(e.target.value)} />
       </div>
 
       {learnersQuery.isLoading ? (
@@ -95,9 +92,9 @@ export function ResearchLearnerDirectoryPage() {
             <thead>
               <tr>
                 <th className={TH}>Name</th>
-                <th className={TH}>ID</th>
+                <th className={TH}>Student ID</th>
                 <th className={TH}>Class</th>
-                <th className={TH}>Year · Track</th>
+                <th className={TH}>Year</th>
               </tr>
             </thead>
             <tbody>
@@ -106,11 +103,9 @@ export function ResearchLearnerDirectoryPage() {
                   <th scope="row" className={ROW_HEAD}>
                     {learner.full_name}
                   </th>
-                  <td className={`${TD} text-(--ink-2)`}>{learner.code ?? learner.student_id}</td>
+                  <td className={`${TD} text-(--ink-2)`}>{learner.sign_in_id ?? "No sign-in"}</td>
                   <td className={`${TD} text-(--ink-2)`}>{learner.class_name ?? "No class"}</td>
-                  <td className={`${TD} text-(--ink-2)`}>
-                    {learner.grade} · {learner.track}
-                  </td>
+                  <td className={`${TD} text-(--ink-2)`}>{learner.grade}</td>
                 </tr>
               ))}
             </tbody>

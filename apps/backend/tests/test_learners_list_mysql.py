@@ -51,3 +51,45 @@ async def test_list_learners_rejects_malformed_class_id(db) -> None:
             page_size=10,
         )
     assert info.value.status_code == 422
+
+
+async def test_each_learner_comes_with_the_student_id_they_sign_in_with(db) -> None:
+    from app.domains.learners.models import LearnerProfile, LearnerSignIn
+    from app.domains.users.models import User
+    from app.shared.time import utc_now
+
+    user = User(
+        auth_id="learner|OBI-0838",
+        email="obi-0838@x.invalid",
+        full_name="Chika Obi",
+        role="student",
+    )
+    db.add(user)
+    await db.flush()
+    db.add(
+        LearnerSignIn(user_id=user.id, username="OBI-0838", password_hash="x", changed_at=utc_now())
+    )
+    db.add_all(
+        [
+            LearnerProfile(
+                student_id="ST-SIGNS-IN",
+                full_name="Chika Obi",
+                grade="JSS1",
+                track="General",
+                user_id=user.id,
+            ),
+            LearnerProfile(
+                student_id="ST-STUDY-99", full_name="Study learner", grade="JSS1", track="General"
+            ),
+        ]
+    )
+    await db.commit()
+
+    rows, _total = await LearnerApplicationService().list_learners(
+        db=db, grade=None, track=None, class_id=None, field_of_study=None, page=1, page_size=10
+    )
+
+    assert {learner.student_id: sign_in_id for learner, _class, sign_in_id in rows} == {
+        "ST-SIGNS-IN": "OBI-0838",
+        "ST-STUDY-99": None,
+    }
