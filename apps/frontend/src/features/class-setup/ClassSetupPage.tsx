@@ -93,7 +93,7 @@ function SetupForm({
       setWorkspace({ id: teaching_workspace_id });
       await queryClient.invalidateQueries({ queryKey: ["teaching", "workspaces"] });
       await queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "teaching"] });
-      router.replace("/app/lessons");
+      router.replace("/app/home");
     },
   });
   const submit = (event: FormEvent) => {

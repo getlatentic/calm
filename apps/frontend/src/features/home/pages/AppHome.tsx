@@ -4,8 +4,8 @@ import { useAuthMe } from "@/shared/hooks/useAuthMe";
 
 /** Where each role starts, from ``/app``: the one address every sign-in returns to. */
 const START: Record<string, string> = {
-  teacher: "/app/lessons",
-  admin: "/app/lessons",
+  teacher: "/app/home",
+  admin: "/app/home",
   research_manager: "/research",
   rater: "/research/rater",
   student: "/learn",

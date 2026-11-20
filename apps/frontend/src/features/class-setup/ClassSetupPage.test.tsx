@@ -58,7 +58,7 @@ it("sets up the class in the owned workspace and opens it on the term taught now
   fireEvent.click(screen.getByRole("button", { name: "Second Term" }));
   fireEvent.click(screen.getByRole("button", { name: "Set up class" }));
 
-  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/app/lessons"));
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/app/home"));
   expect(api.addClass).toHaveBeenCalledWith("ws-own", {
     course_id: "c-maths",
     name: "JSS1 Gold",
@@ -109,7 +109,7 @@ it("adds a subject to an existing class from the curricula of its grade it is no
   expect(offered).toEqual(["JSS1 Basic Science"]);
   expect(screen.queryByLabelText("Class name")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Add subject" }));
-  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/app/lessons"));
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/app/home"));
   expect(api.addSubject).toHaveBeenCalledWith("ws-own", "cl-gold", { course_id: "c-science", term: "First Term" });
   expect(setWorkspace).toHaveBeenCalledWith({ id: "tw-2" });
 });

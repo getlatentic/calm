@@ -22,7 +22,7 @@ export function ResearchHome() {
   }
   if (role === "teacher" || role === "admin") {
     // A teacher, and an admin who teaches too, opens into the class they last used.
-    return <Navigate to="/app/lessons" replace />;
+    return <Navigate to="/app/home" replace />;
   }
   if (role === "rater") {
     return <RaterHome greeting={greeting} />;
