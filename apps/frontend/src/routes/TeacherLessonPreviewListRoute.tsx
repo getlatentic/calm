@@ -1,228 +1,72 @@
-import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 
-import { ReviewBasePackButton } from "@/features/pack-review/components/ReviewBasePackButton";
-import { apiFetch } from "@/shared/api/client";
-import { Button, buttonVariants } from "@/shared/components/ui/button";
-import { Picker } from "@/shared/components/ui/Picker";
-import { Link } from "@/shared/router";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
-import { Badge } from "@/shared/components/ui/badge";
-
-type PlanVersionSummary = {
-  plan_id: string;
-  version_id: string;
-  session_id: string;
-  subject: string;
-  track: string;
-  grade: string;
-  term?: string | null;
-  week?: number | null;
-  day_index?: number | null;
-  topic?: string | null;
-  subtopic?: string | null;
-  status: string;
-  artefact_id?: string | null;
-};
+import { listLessonPreviews, type LessonPreviewFilters } from "@/features/lesson-preview/api";
+import { LESSON_PREVIEW_COLUMNS } from "@/features/lesson-preview/lessonPreviewColumns";
+import { PAGE_SIZE } from "@/shared/api/page";
+import { usePagedQuery } from "@/shared/api/usePagedQuery";
+import { DataTable } from "@/shared/components/data-table/DataTable";
+import { DataTablePager } from "@/shared/components/data-table/DataTablePager";
+import { ListPage } from "@/shared/components/data-table/ListPage";
+import { tableView } from "@/shared/components/data-table/tableView";
+import { PageHeader } from "@/shared/components/layouts/PageHeader";
+import { OptionSelect } from "@/shared/components/ui/option-select";
 
 const ALL = "all";
+const NO_FILTERS: LessonPreviewFilters = { subject: "", grade: "", term: "", week: "" };
 
-/** A filter's options: "all" first, then each value as its own label. */
-const filterOptions = (allLabel: string, values: { value: string; label: string }[]) => [
+const withAll = (allLabel: string, values: string[], label = (value: string) => value) => [
   { value: ALL, label: allLabel },
-  ...values,
+  ...values.map((value) => ({ value, label: label(value) })),
 ];
 
-const asOption = (value: string) => ({ value, label: value });
+const FILTERS: { key: keyof LessonPreviewFilters; label: string; options: { value: string; label: string }[] }[] = [
+  { key: "grade", label: "Class", options: withAll("All classes", ["SS1"]) },
+  { key: "subject", label: "Subject", options: withAll("All subjects", ["Mathematics (General)", "Mathematics (Further)"]) },
+  { key: "term", label: "Term", options: withAll("All terms", ["First Term", "Second Term", "Third Term"]) },
+  {
+    key: "week",
+    label: "Week",
+    options: withAll(
+      "All weeks",
+      Array.from({ length: 13 }, (_, index) => String(index + 1)),
+      (week) => `Week ${week}`,
+    ),
+  },
+];
 
-const GRADE_OPTIONS = filterOptions("All grades", ["SS1"].map(asOption));
-const SUBJECT_OPTIONS = filterOptions(
-  "All subjects",
-  ["Mathematics (General)", "Mathematics (Further)"].map(asOption)
-);
-const TERM_OPTIONS = filterOptions(
-  "All terms",
-  ["First Term", "Second Term", "Third Term"].map(asOption)
-);
-const WEEK_OPTIONS = filterOptions(
-  "All weeks",
-  Array.from({ length: 13 }, (_, index) => ({
-    value: String(index + 1),
-    label: `Week ${index + 1}`,
-  }))
-);
-
-/** `/app/lesson-preview` — moved verbatim from the Next page
- *  module (route-layer component; composes pack-review + shared api). */
+/** ``/app/lesson-preview``: the lessons compiled into a class pack, a page at a time, to open one. */
 export function TeacherLessonPreviewListRoute() {
-  const [subject, setSubject] = useState("");
-  const [grade, setGrade] = useState("");
-  const [term, setTerm] = useState("");
-  const [week, setWeek] = useState("");
-  const [pageIndex, setPageIndex] = useState(0);
-
-  const track = useMemo(
-    () => (subject ? (subject.includes("Further") ? "Further" : "General") : ""),
-    [subject]
-  );
-
-  const planVersionsQuery = useQuery({
-    queryKey: ["lessonPreviewPlanVersions", subject, term, week, grade, track],
-    queryFn: () => {
-      const params = new URLSearchParams();
-      if (subject) params.set("subject", subject);
-      if (track) params.set("track", track);
-      if (grade) params.set("grade", grade);
-      if (term) params.set("term", term);
-      if (week) params.set("week", week);
-      const query = params.toString();
-      return apiFetch<PlanVersionSummary[]>(`/artefacts/lesson-plans${query ? `?${query}` : ""}`);
-    },
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const { query, page, setPage } = usePagedQuery({
+    queryKey: ["lessonPreviews"],
+    filters: [filters.subject, filters.grade, filters.term, filters.week],
+    fetchPage: (next) => listLessonPreviews(filters, next),
   });
-
-  const compiledVersions = useMemo(
-    () => planVersionsQuery.data?.filter((version) => version.artefact_id) ?? [],
-    [planVersionsQuery.data]
+  const view = tableView(
+    { isLoading: query.isLoading, isError: query.isError, rows: query.data?.items },
+    {
+      empty: "No compiled packs match. Compile one from a lesson plan to preview it here.",
+      error: "The packs did not load. Refresh to try again.",
+    },
   );
-
-  const filterSetter = (set: (value: string) => void) => (next: string) => {
-    set(next === ALL ? "" : next);
-    setPageIndex(0);
-  };
-
-  const pageSize = 8;
-  const totalPages = Math.max(1, Math.ceil(compiledVersions.length / pageSize));
-  const pageStart = pageIndex * pageSize;
-  const pageRows = compiledVersions.slice(pageStart, pageStart + pageSize);
 
   return (
-    <main className="flex w-full flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-(--ink)">Lesson previews</h1>
-        <p className="text-sm text-(--ink-2)">Filter by class, subject, term or week to open a compiled pack.</p>
-      </header>
-
-      <section className="flex flex-col gap-4">
-          <div className="grid gap-3 lg:grid-cols-4">
-            <Picker
-              label="Class"
-              onChange={filterSetter(setGrade)}
-              options={GRADE_OPTIONS}
-              stacked
-              value={grade || ALL}
-            />
-            <Picker
-              label="Subject"
-              onChange={filterSetter(setSubject)}
-              options={SUBJECT_OPTIONS}
-              stacked
-              value={subject || ALL}
-            />
-            <Picker
-              label="Term"
-              onChange={filterSetter(setTerm)}
-              options={TERM_OPTIONS}
-              stacked
-              value={term || ALL}
-            />
-            <Picker
-              label="Week"
-              onChange={filterSetter(setWeek)}
-              options={WEEK_OPTIONS}
-              stacked
-              value={week || ALL}
-            />
-          </div>
-        {planVersionsQuery.isLoading && <p className="text-sm text-(--ink-2)">Loading packs…</p>}
-        {planVersionsQuery.isError && <p className="text-sm text-(--danger-ink)">The packs did not load. Refresh to try again.</p>}
-        {!planVersionsQuery.isLoading && compiledVersions.length === 0 && (
-          <p className="text-sm text-(--ink-2)">No compiled packs yet. Compile one from a lesson plan to preview it here.</p>
-        )}
-        {pageRows.length > 0 && (
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Lesson</TableHead>
-                  <TableHead>Week/Day</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Pack</TableHead>
-                  <TableHead>Action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {pageRows.map((version) => (
-                  <TableRow key={version.version_id}>
-                    <TableCell>
-                      <div className="font-semibold">
-                        {version.subtopic ?? version.session_id}
-                      </div>
-                      <div className="text-xs text-(--muted)">
-                        {version.topic ?? "Lesson"}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-sm text-(--muted)">
-                      Week {version.week ?? "?"} · Day {version.day_index ?? "?"}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={version.status === "approved" ? "success" : "outline"}>
-                        {version.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-sm text-(--muted)">
-                      {version.artefact_id ?? "—"}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {version.artefact_id && (
-                          <Link
-                            className={buttonVariants({ variant: "ghost", size: "sm" })}
-                            href={`/app/lesson-preview/${version.artefact_id}`}
-                          >
-                            Preview
-                          </Link>
-                        )}
-                        <ReviewBasePackButton planVersionId={version.version_id} />
-                        <Link
-                          className={buttonVariants({ variant: "ghost", size: "sm" })}
-                          href={`/app/diagnostics/${version.version_id}`}
-                        >
-                          Review assessment
-                        </Link>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-        {compiledVersions.length > pageSize && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
-            <span className="text-(--muted)">
-              Page {pageIndex + 1} of {totalPages}
-            </span>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setPageIndex((prev) => Math.max(prev - 1, 0))}
-                disabled={pageIndex === 0}
-              >
-                Previous
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setPageIndex((prev) => Math.min(prev + 1, totalPages - 1))}
-                disabled={pageIndex >= totalPages - 1}
-              >
-                Next
-              </Button>
-            </div>
-          </div>
-        )}
-      </section>
-    </main>
+    <ListPage
+      header={<PageHeader title="Lesson previews" lede="Open a lesson's compiled pack, its review or its assessment." />}
+      toolbar={FILTERS.map((filter) => (
+        <OptionSelect
+          key={filter.key}
+          aria-label={filter.label}
+          size="sm"
+          className="w-auto min-w-36"
+          options={filter.options}
+          value={filters[filter.key] || ALL}
+          onValueChange={(value) => setFilters({ ...filters, [filter.key]: value === ALL ? "" : value })}
+        />
+      ))}
+    >
+      <DataTable label="Lesson previews" columns={LESSON_PREVIEW_COLUMNS} view={view} getRowId={(lesson) => lesson.version_id} />
+      <DataTablePager page={page} pageSize={PAGE_SIZE} total={query.data?.total ?? 0} onPage={setPage} />
+    </ListPage>
   );
 }

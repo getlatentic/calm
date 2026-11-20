@@ -56,15 +56,18 @@ from app.domains.artefacts.types.lesson_plan.application.ports import (
     SessionPlanValidatorPort,
 )
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
+    PlanVersionRow,
     approve_plan_version,
     build_session_context,
     get_plan_row,
     latest_compiled_artefact_id,
     latest_compiled_artefact_ids,
     list_plan_version_rows,
+    page_of_compiled_plan_versions,
     persist_plan_version,
     persist_revised_plan_version,
 )
+from app.shared.paging import Page, PageRequest
 
 logger = logging.getLogger(__name__)
 
@@ -249,6 +252,26 @@ class LessonPlanApplicationService:
             latest_only=latest_only,
             limit=limit,
         )
+        return await self._summaries(rows)
+
+    async def page_of_previews(
+        self,
+        request: PageRequest,
+        *,
+        subject: str | None,
+        track: str | None,
+        grade: str | None,
+        term: str | None,
+        week: int | None,
+    ) -> Page[PlanVersionSummary]:
+        """One page of the plan versions compiled into a class pack, newest first."""
+        rows, total = await page_of_compiled_plan_versions(
+            self._db, request, subject=subject, track=track, grade=grade, term=term, week=week
+        )
+        return Page.of(await self._summaries(rows), total, request)
+
+    async def _summaries(self, rows: list[PlanVersionRow]) -> list[PlanVersionSummary]:
+        """Each version as the lists show it, with its latest compiled class pack."""
         version_ids = [plan_version.version_id for plan_version, *_ in rows]
         pack_map = await latest_compiled_artefact_ids(self._db, version_ids=version_ids)
 
