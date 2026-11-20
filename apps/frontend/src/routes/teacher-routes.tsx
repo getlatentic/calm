@@ -16,6 +16,7 @@ import { PreferencesPage } from "@/features/settings/PreferencesPage";
 import { SettingsLayout } from "@/features/settings/SettingsLayout";
 import { WorkspaceSettingsPage, WORKSPACE_TABS, type WorkspaceTab } from "@/features/workspaces/WorkspaceSettingsPage";
 import { LearnerListPage } from "@/features/learners/pages/StudentListPage";
+import { ClassHomePage } from "@/features/class-home/pages/ClassHomePage";
 import { ClassLandingPage } from "@/features/class-landing/pages/ClassLandingPage";
 import { LessonEvidencePage } from "@/features/class-evidence/pages/LessonEvidencePage";
 import { LessonLearnerEvidencePage } from "@/features/class-evidence/pages/LessonLearnerEvidencePage";
@@ -225,6 +226,7 @@ export const teacherRoutes: RouteObject[] = [
   { path: "learners/sign-in-cards", element: <SignInCardsPage /> },
   { path: "learners/:learnerId", element: <LearnerDetailRoute /> },
   { path: "learners/:learnerId/:tab", element: <LearnerDetailRoute /> },
+  { path: "home", element: <ClassHomePage /> },
   { path: "lessons", element: <ClassLandingPage /> },
   { path: "lessons/:lessonPeriodId", element: <LessonHomeRoute /> },
   {

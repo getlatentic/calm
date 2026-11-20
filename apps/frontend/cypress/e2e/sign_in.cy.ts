@@ -58,16 +58,15 @@ const withSession = <T extends object>(path: string, method = "GET", body?: obje
   );
 
 describe("signing in", () => {
-  it("a new teacher signs in with Google, sets up a class, and a learner of theirs signs in", () => {
+  it("a new teacher signs in with Google to a class made for them, and a learner of theirs signs in", () => {
     const teacher = newPerson();
     cy.visit("/sign-in");
     signInAtGoogle(teacher);
 
-    cy.location("pathname", { timeout: 20000 }).should("eq", "/app/setup");
+    cy.location("pathname", { timeout: 20000 }).should("eq", "/app/home");
     cy.location("hash").should("eq", "");
-    cy.get("[data-testid=class-name]").type("JSS1 Gold");
-    cy.get("[data-testid=class-setup-submit]").click();
-    cy.location("pathname", { timeout: 20000 }).should("eq", "/app/lessons");
+    cy.get("[data-testid=home-ask]").should("be.visible");
+    cy.get("[data-testid=home-idea]").first().should("contain.text", "Plan");
 
     withSession<WorkspaceSummary[]>("/workspaces")
       .then(([own]) => withSession<Teaching>(`/workspaces/${own.id}/teaching`))

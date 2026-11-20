@@ -17,6 +17,7 @@ import { useWaitingByClass } from "../hooks/useWaitingByClass";
 import { formatClassLabel } from "../lib/labels";
 
 const PAGES = [
+  { href: "/app/home", label: "Home", under: [] },
   // The lesson-plan page is where a lesson is planned, so it belongs under Lessons.
   {
     href: "/app/lessons",
@@ -28,6 +29,7 @@ const PAGES = [
 
 /** Switching class keeps a teacher on the list page they were reading, now for the new class. */
 const LISTS_THAT_FOLLOW_THE_CLASS = [
+  "/app/home",
   "/app/lessons",
   "/app/lesson-plan",
   "/app/lesson-preview",
