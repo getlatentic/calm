@@ -1,11 +1,17 @@
 import { apiFetch } from "@/shared/api/client";
+import { PAGE_SIZE, type Page } from "@/shared/api/page";
 
-import type { PluginFiles, PluginRevision } from "./types";
+import type { GeneratorRow, PluginFiles, PluginRevision } from "./types";
 
 const PLUGINS = "/content/plugins";
 
-export const listPlugins = (): Promise<PluginRevision[]> =>
-  apiFetch<PluginRevision[]>(PLUGINS);
+/** One page of plugins at their latest revision, each content type's plugins together. */
+export const listPlugins = (page: number) =>
+  apiFetch<Page<PluginRevision>>(`${PLUGINS}?page=${page}&page_size=${PAGE_SIZE}`);
+
+/** One page of every live content type's generators. */
+export const listGenerators = (page: number) =>
+  apiFetch<Page<GeneratorRow>>(`/content/generators?page=${page}&page_size=${PAGE_SIZE}`);
 
 /** Installs every type and generator the folder makes: one revision for each. */
 export const installPlugin = (files: PluginFiles): Promise<PluginRevision[]> =>

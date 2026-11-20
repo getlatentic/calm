@@ -6,7 +6,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DataTable } from "./DataTable";
 
 type Fruit = { id: string; name: string };
-const COLUMNS: ColumnDef<Fruit>[] = [{ id: "name", header: "Name", cell: ({ row }) => row.original.name }];
+const COLUMNS: ColumnDef<Fruit>[] = [
+  {
+    id: "name",
+    header: "Name",
+    meta: { className: "text-right", cellClassName: "font-mono" },
+    cell: ({ row }) => row.original.name,
+  },
+];
 
 function renderTable(view: Parameters<typeof DataTable<Fruit>>[0]["view"], highlightRowId?: string) {
   render(
@@ -50,5 +57,17 @@ describe("DataTable", () => {
     expect(within(table).getByText("Apple")).toBeTruthy();
     expect(within(table).getByText("Banana").closest("tr")?.className).toContain("animate-highlight");
     expect(within(table).getByText("Apple").closest("tr")?.className).not.toContain("animate-highlight");
+  });
+
+  it("aligns a column's header and cells alike but styles the text of its cells only", () => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(400);
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(600);
+    const table = renderTable({ state: "rows", rows: [{ id: "a", name: "Apple" }] });
+    const header = within(table).getByRole("columnheader", { name: "Name" });
+    const cell = within(table).getByText("Apple");
+    expect(header.className).toContain("text-right");
+    expect(header.className).not.toContain("font-mono");
+    expect(cell.className).toContain("text-right");
+    expect(cell.className).toContain("font-mono");
   });
 });

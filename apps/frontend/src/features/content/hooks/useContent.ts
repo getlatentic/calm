@@ -58,7 +58,10 @@ export function useSetDefaultGenerator() {
       level: Level;
       generator: string;
     }) => setDefaultGenerator(choice.type, choice.level, choice.generator),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.types }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: keys.types });
+      void queryClient.invalidateQueries({ queryKey: ["generators"] });
+    },
   });
 }
 

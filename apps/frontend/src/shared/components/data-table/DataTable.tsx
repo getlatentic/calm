@@ -113,7 +113,10 @@ export function DataTable<Row>({
               className={row.id === highlightRowId ? "animate-highlight" : undefined}
             >
               {row.getVisibleCells().map((cell) => (
-                <TableCell key={cell.id} className={cell.column.columnDef.meta?.className}>
+                <TableCell
+                  key={cell.id}
+                  className={cn(cell.column.columnDef.meta?.className, cell.column.columnDef.meta?.cellClassName)}
+                >
                   {flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </TableCell>
               ))}
