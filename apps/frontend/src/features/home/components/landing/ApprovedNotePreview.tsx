@@ -8,7 +8,7 @@ export function ApprovedNotePreview({ className = "" }: { className?: string }) 
       className={`rounded-2xl border border-(--line) bg-(--surface) p-5 shadow-(--shadow-lift) ${className}`}
     >
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-semibold text-(--ink-2)">Revision note · Chika</span>
+        <span className="text-xs font-semibold text-(--ink-2)">Chika&apos;s revision note</span>
         <span className="rounded-full border border-(--accent-line) bg-(--accent-soft) px-2.5 py-0.5 text-xs font-medium text-(--accent-deep)">
           On track
         </span>
@@ -20,7 +20,7 @@ export function ApprovedNotePreview({ className = "" }: { className?: string }) 
       </p>
       <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-(--growth-soft) px-3 py-1 text-sm font-semibold text-(--growth-ink)">
         <CheckIcon aria-hidden="true" className="size-4" />
-        Approved by the teacher
+        Teacher approved
       </p>
     </figure>
   );

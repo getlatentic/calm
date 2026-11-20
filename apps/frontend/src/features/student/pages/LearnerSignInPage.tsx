@@ -5,10 +5,10 @@ import { errorDetail } from "@/shared/api/errors";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
-import { SignInHeading, SignInLayout } from "@/shared/components/site/SignInLayout";
+import { SignInHeading, SignInLayout, SignInPicture } from "@/shared/components/site/SignInLayout";
 import { useRefreshAuthMe } from "@/shared/hooks/useAuthMe";
 import { setSessionToken } from "@/shared/lib/auth";
-import { useRouter } from "@/shared/router";
+import { Link, useRouter } from "@/shared/router";
 
 import { signInLearner } from "../api/learnerSignIn";
 
@@ -36,7 +36,7 @@ export default function LearnerSignInPage() {
   };
 
   return (
-    <SignInLayout art={TABLET}>
+    <SignInLayout aside={<SignInPicture {...TABLET} />}>
         <SignInHeading title="Student sign-in" line="Your student ID and first password are on the card your teacher gave you." />
         <form onSubmit={submit} className="flex flex-col gap-4">
           <Label className="flex flex-col items-stretch gap-2 font-normal">
@@ -63,7 +63,7 @@ export default function LearnerSignInPage() {
               onChange={(event) => setPassword(event.target.value)}
             />
           </Label>
-          <Button type="submit" data-testid="student-sign-in" isLoading={signIn.isPending} size="lg" className="h-12 w-full text-base lg:text-lg">
+          <Button type="submit" data-testid="student-sign-in" isLoading={signIn.isPending} size="lg" className="h-12 w-full text-base">
             Sign in
           </Button>
           {signIn.isError ? (
@@ -72,6 +72,12 @@ export default function LearnerSignInPage() {
             </p>
           ) : null}
         </form>
+      <p className="text-sm text-(--ink-2)">
+        A teacher?{" "}
+        <Link href="/sign-in" className="font-semibold text-(--accent-deep) underline">
+          Sign in with Google
+        </Link>
+      </p>
     </SignInLayout>
   );
 }

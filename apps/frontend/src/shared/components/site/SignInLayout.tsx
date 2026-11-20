@@ -3,54 +3,51 @@ import type { ReactNode } from "react";
 import { Wordmark } from "@/shared/brand/Wordmark";
 import { Link } from "@/shared/router";
 
-import { SkyGround } from "./SkyGround";
-
-export type SignInArt = { src: string; width: number; height: number };
-
 /**
- * graspy's sign-in screen: the sky, the logo, the form, and beside it from lg a transparent cut-out
- * picture or, with ``aside``, CALM's own cards. ``aside`` shows from lg only.
+ * The sign-in screens: the logo and a way home along the top, the form in its own column, and from
+ * lg ``aside`` beside it. On a phone the form sits near the top and ``aside`` is hidden.
  */
-export function SignInLayout({
-  art,
-  aside,
-  children,
-}: {
-  art?: SignInArt;
-  aside?: ReactNode;
-  children: ReactNode;
-}) {
+export function SignInLayout({ aside, children }: { aside?: ReactNode; children: ReactNode }) {
   return (
-    <main className="relative isolate flex min-h-dvh flex-col items-center justify-center gap-8 overflow-x-hidden bg-(--sky) px-5 py-8 text-(--ink) sm:px-10 lg:grid lg:grid-cols-2 lg:grid-rows-[1fr_auto_1fr] lg:gap-x-16 lg:gap-y-0 lg:px-20">
-      <SkyGround />
-      <Link href="/" className="no-underline lg:absolute lg:start-20 lg:top-14">
-        <Wordmark size="lg" />
-      </Link>
-      {art ? (
-        <img
-          src={art.src}
-          alt=""
-          width={art.width}
-          height={art.height}
-          className="max-h-[28dvh] w-auto object-contain lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:max-h-[64dvh] lg:self-center lg:justify-self-center"
-        />
-      ) : null}
-      {aside ? (
-        <div className="hidden lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:flex lg:items-center lg:justify-center">
-          {aside}
-        </div>
-      ) : null}
-      <div className="flex w-full max-w-sm flex-col gap-6 lg:col-start-1 lg:row-start-2 lg:max-w-md">{children}</div>
+    <main className="flex min-h-dvh flex-col bg-(--accent-soft) text-(--ink)">
+      <header className="mx-auto flex h-16 w-full max-w-[1120px] items-center justify-between px-6 sm:px-8">
+        <Link href="/" className="no-underline">
+          <Wordmark />
+        </Link>
+        <Link href="/" className="text-sm font-medium text-(--ink-2) no-underline hover:text-(--ink)">
+          Back to home
+        </Link>
+      </header>
+      <div className="mx-auto grid w-full max-w-[1120px] flex-1 gap-24 px-6 pt-12 pb-16 sm:px-8 lg:grid-cols-[480px_1fr] lg:items-center lg:pt-0">
+        <div className="flex w-full max-w-[400px] flex-col gap-8">{children}</div>
+        {aside ? <div className="hidden justify-center lg:flex">{aside}</div> : null}
+      </div>
     </main>
   );
 }
 
-/** The heading and the line under it, centred on a phone and to the left from lg. */
+/** The page heading and the line under it. */
 export function SignInHeading({ title, line }: { title: string; line?: string }) {
   return (
-    <div className="flex flex-col gap-2 text-center lg:gap-3 lg:text-start">
-      <h1 className="text-balance text-3xl font-semibold tracking-[-0.02em] lg:text-5xl">{title}</h1>
-      {line ? <p className="text-pretty lg:text-lg">{line}</p> : null}
+    <div className="flex flex-col gap-2">
+      <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.02em] lg:text-[40px]">{title}</h1>
+      {line ? <p className="text-base text-(--ink-2)">{line}</p> : null}
     </div>
   );
+}
+
+/** "or", between two ways to sign in. */
+export function SignInDivider() {
+  return (
+    <div aria-hidden="true" className="flex items-center gap-3 text-sm text-(--ink-2)">
+      <span className="h-px flex-1 bg-(--line-2)" />
+      or
+      <span className="h-px flex-1 bg-(--line-2)" />
+    </div>
+  );
+}
+
+/** A transparent cut-out picture for ``aside``. */
+export function SignInPicture({ src, width, height }: { src: string; width: number; height: number }) {
+  return <img src={src} alt="" width={width} height={height} className="max-h-[60dvh] w-auto object-contain" />;
 }

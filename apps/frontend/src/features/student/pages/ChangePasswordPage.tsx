@@ -5,7 +5,7 @@ import { errorDetail } from "@/shared/api/errors";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
-import { SignInHeading, SignInLayout } from "@/shared/components/site/SignInLayout";
+import { SignInHeading, SignInLayout, SignInPicture } from "@/shared/components/site/SignInLayout";
 import { useRefreshAuthMe } from "@/shared/hooks/useAuthMe";
 
 import { changeLearnerPassword } from "../api/learnerSignIn";
@@ -31,7 +31,7 @@ export default function ChangePasswordPage() {
   };
 
   return (
-    <SignInLayout art={TABLET}>
+    <SignInLayout aside={<SignInPicture {...TABLET} />}>
       <SignInHeading title="Choose your password" line="Your first password is your surname. Choose one only you know." />
         <form onSubmit={submit} className="flex flex-col gap-4">
           <Label className="flex flex-col items-stretch gap-2 font-normal">
@@ -68,7 +68,7 @@ export default function ChangePasswordPage() {
               onChange={(event) => setAgain(event.target.value)}
             />
           </Label>
-          <Button type="submit" data-testid="save-password" isLoading={change.isPending} size="lg" className="h-12 w-full text-base lg:text-lg">
+          <Button type="submit" data-testid="save-password" isLoading={change.isPending} size="lg" className="h-12 w-full text-base">
             Save password
           </Button>
           {mismatch ? (
