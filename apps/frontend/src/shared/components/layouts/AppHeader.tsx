@@ -42,7 +42,7 @@ export function AppHeader() {
             className="font-(family-name:--font-display) text-base font-semibold tracking-[-0.01em] text-(--ink) no-underline"
             href="/"
           >
-            <Wordmark compact />
+            <Wordmark />
           </Link>
         </div>
         <nav className="flex flex-wrap items-center gap-6 text-sm" aria-label="Primary">

@@ -36,7 +36,7 @@ export function TeacherShell({
             href="/research"
             className="shrink-0 whitespace-nowrap font-(family-name:--font-display) text-base font-semibold tracking-[-0.01em] text-(--ink) no-underline hover:opacity-80"
           >
-            <Wordmark compact />
+            <Wordmark />
           </Link>
           {signedIn ? <TeacherCrumbs /> : null}
         </>
