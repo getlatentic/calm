@@ -19,11 +19,10 @@ async def create_personal_workspace(
 ) -> uuid.UUID:
     """Make the teacher's own workspace, with them as its owner; flushed, not committed.
 
-    School names are unique, so the name carries part of the teacher's id.
+    Its code, unique like every school's, carries part of the teacher's id; its name does not.
     """
-    name = f"{teacher_name}'s classes"[:118]
     school = School(
-        name=f"{name} ({teacher_id.hex[:8]})",
+        name=f"{teacher_name}'s classes"[:128],
         code=f"{OWN_SCHOOL_CODE_PREFIX}{teacher_id.hex[:16]}",
     )
     db.add(school)

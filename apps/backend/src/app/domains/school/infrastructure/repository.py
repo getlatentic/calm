@@ -15,9 +15,11 @@ from collections.abc import Sequence
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.school.domain.school_kind import SchoolKind
 from app.domains.school.models.core import AcademicYear, GradeLevel, Subject
 from app.domains.school.models.structure import Class, Course, School
 from app.domains.school.models.subject_offerings import TermClassSubject
+from app.domains.teaching.domain import OWN_SCHOOL_CODE_PREFIX
 from app.domains.teaching.models import TeacherWorkspace
 from app.domains.users.models import User
 from app.shared.paging import PageRequest, fetch_page
@@ -70,7 +72,7 @@ class SchoolRepository:
     # ===== School CRUD =====
 
     async def page_of_schools_with_counts(
-        self, db: AsyncSession, request: PageRequest
+        self, db: AsyncSession, request: PageRequest, kind: SchoolKind | None = None
     ) -> tuple[list[SchoolWithCountsRow], int]:
         """One page of schools, newest first, with class and workspace counts; and the total."""
         class_count = func.count(func.distinct(Class.id))
@@ -90,6 +92,9 @@ class SchoolRepository:
             .group_by(School.id)
             .order_by(School.created_at.desc(), School.name.asc())
         )
+        if kind is not None:
+            personal = School.code.startswith(OWN_SCHOOL_CODE_PREFIX, autoescape=True)
+            stmt = stmt.where(personal if kind == "personal" else ~personal)
         rows, total = await fetch_page(db, stmt, request)
         return [(school, classes, workspaces) for school, classes, workspaces in rows], total
 

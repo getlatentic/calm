@@ -63,7 +63,7 @@ async def test_a_new_person_becomes_a_teacher_who_owns_an_empty_workspace(
     )
     own_school = await db.get(School, membership.school_id)
     assert membership.role is WorkspaceRole.OWNER
-    assert own_school.name.startswith("Ada Obi's classes")
+    assert own_school.name == "Ada Obi's classes"
     assert own_school.code.startswith("T-")
     assert list(await db.scalars(select(Class).where(Class.school_id == own_school.id))) == []
     assert (

@@ -6,6 +6,7 @@ import uuid
 
 from pydantic import BaseModel, Field
 
+from app.domains.school.domain.school_kind import SchoolKind
 from app.shared.schema_base import UtcDatetime
 
 
@@ -22,6 +23,8 @@ class SchoolResponse(BaseModel):
     id: uuid.UUID
     name: str
     school_code: str
+    #: A real school, or a teacher's personal workspace.
+    kind: SchoolKind = "school"
     default_academic_year: str | None = None
     current_term: str | None = None
     created_at: UtcDatetime | None = None
