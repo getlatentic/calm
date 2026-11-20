@@ -46,7 +46,7 @@ export default function OnBehalfEntryPage({
     () => new Set([...(context.data?.submitted_student_ids ?? []), ...submittedLocal]),
     [context.data, submittedLocal]
   );
-  const learners = roster.data?.data ?? [];
+  const learners = roster.data?.items ?? [];
   const available = learners.filter((learner) => !submitted.has(learner.student_id));
   const selected = learners.find((learner) => learner.student_id === selectedStudentId);
 

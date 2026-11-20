@@ -3,12 +3,13 @@ from __future__ import annotations
 import uuid
 from typing import cast
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.learners.models.learner import LearnerProfile
 from app.domains.learners.models.sign_in import LearnerSignIn
 from app.domains.school.models.structure import Class
+from app.shared.paging import PageRequest, fetch_page
 
 
 class LearnerRepository:
@@ -47,14 +48,14 @@ class LearnerRepository:
         track: str | None,
         class_id: uuid.UUID | None,
         field_of_study: str | None,
-        page: int,
-        page_size: int,
+        request: PageRequest,
     ) -> tuple[list[tuple[LearnerProfile, str | None, str | None]], int]:
-        """Each learner with their class name and the student ID they sign in with, if any."""
+        """One page of learners, newest first, with class name and sign-in ID; and the total."""
         stmt = (
             select(LearnerProfile, Class.name.label("class_name"), LearnerSignIn.username)
             .outerjoin(Class, LearnerProfile.class_id == Class.id)
             .outerjoin(LearnerSignIn, LearnerSignIn.user_id == LearnerProfile.user_id)
+            .order_by(LearnerProfile.created_at.desc())
         )
         if grade:
             stmt = stmt.filter(LearnerProfile.grade == grade)
@@ -65,17 +66,10 @@ class LearnerRepository:
         if field_of_study:
             stmt = stmt.filter(LearnerProfile.field_of_study == field_of_study)
 
-        count_stmt = select(func.count()).select_from(stmt.subquery())
-        total = await db.scalar(count_stmt) or 0
-
-        paginated_stmt = (
-            stmt.order_by(LearnerProfile.created_at.desc())
-            .offset((page - 1) * page_size)
-            .limit(page_size)
-        )
-        result = await db.execute(paginated_stmt)
-        rows = cast(list[tuple[LearnerProfile, str | None, str | None]], list(result.all()))
-        return rows, int(total)
+        rows, total = await fetch_page(db, stmt, request)
+        return [
+            (learner, class_name, sign_in_id) for learner, class_name, sign_in_id in rows
+        ], total
 
     async def get_learner_by_id_or_code(
         self,

@@ -18,6 +18,7 @@ from app.domains.learners.application import (
     LearnerApplicationError,
     LearnerApplicationService,
 )
+from app.shared.paging import PageRequest
 
 pytestmark = pytest.mark.asyncio
 
@@ -31,8 +32,7 @@ async def test_list_learners_accepts_str_class_id(db) -> None:
         track=None,
         class_id=str(uuid.uuid4()),
         field_of_study=None,
-        page=1,
-        page_size=10,
+        request=PageRequest(page=1, page_size=10),
     )
     assert total == 0
     assert rows == []
@@ -47,8 +47,7 @@ async def test_list_learners_rejects_malformed_class_id(db) -> None:
             track=None,
             class_id="not-a-uuid",
             field_of_study=None,
-            page=1,
-            page_size=10,
+            request=PageRequest(page=1, page_size=10),
         )
     assert info.value.status_code == 422
 
@@ -86,7 +85,12 @@ async def test_each_learner_comes_with_the_student_id_they_sign_in_with(db) -> N
     await db.commit()
 
     rows, _total = await LearnerApplicationService().list_learners(
-        db=db, grade=None, track=None, class_id=None, field_of_study=None, page=1, page_size=10
+        db=db,
+        grade=None,
+        track=None,
+        class_id=None,
+        field_of_study=None,
+        request=PageRequest(page=1, page_size=10),
     )
 
     assert {learner.student_id: sign_in_id for learner, _class, sign_in_id in rows} == {

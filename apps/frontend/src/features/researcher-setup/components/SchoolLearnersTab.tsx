@@ -88,8 +88,8 @@ export function SchoolLearnersTab({ schoolId }: SchoolLearnersTabProps) {
             <h3 className="text-base font-semibold text-[color:var(--ink)]">Current learners</h3>
             {!selectedClassId ? (
               <p className="text-sm text-[color:var(--muted)]">Select a class to view learners.</p>
-            ) : learnersQuery.data?.data.length ? (
-              learnersQuery.data.data.map((learner) => (
+            ) : learnersQuery.data?.items.length ? (
+              learnersQuery.data.items.map((learner) => (
                 <Card
                   key={learner.student_id}
                   className="p-4 text-sm text-[color:var(--muted)]"

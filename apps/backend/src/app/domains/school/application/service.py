@@ -35,6 +35,7 @@ from app.domains.school.schemas import (
     SubjectOptionResponse,
 )
 from app.domains.users.application import UserApplicationService
+from app.shared.paging import Page, PageRequest
 
 DEFAULT_TERMS = ["First Term", "Second Term", "Third Term"]
 DEFAULT_ACADEMIC_YEARS = ["2025/2026", "2024/2025"]
@@ -88,13 +89,16 @@ class SchoolApplicationService:
             for classroom, grade_name, row_school_id, school_name, school_code in rows
         ]
 
-    async def list_schools(self, *, db: AsyncSession) -> list[SchoolResponse]:
-        """List schools with their class + workspace counts."""
-        rows = await self.repository.list_schools_with_counts(db)
-        return [
+    async def page_of_schools(
+        self, *, db: AsyncSession, request: PageRequest
+    ) -> Page[SchoolResponse]:
+        """One page of schools, newest first, with their class and workspace counts."""
+        rows, total = await self.repository.page_of_schools_with_counts(db, request)
+        items = [
             school_response(school, class_count=class_total, workspace_count=workspace_total)
             for school, class_total, workspace_total in rows
         ]
+        return Page.of(items, total, request)
 
     async def create_school(
         self,

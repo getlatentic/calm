@@ -20,6 +20,7 @@ from app.domains.school.models.structure import Class, Course, School
 from app.domains.school.models.subject_offerings import TermClassSubject
 from app.domains.teaching.models import TeacherWorkspace
 from app.domains.users.models import User
+from app.shared.paging import PageRequest, fetch_page
 
 # ----- Composite-row aliases (the join shapes returned by the join queries below) -----
 
@@ -68,8 +69,10 @@ class SchoolRepository:
 
     # ===== School CRUD =====
 
-    async def list_schools_with_counts(self, db: AsyncSession) -> list[SchoolWithCountsRow]:
-        """List schools with derived class + workspace counts."""
+    async def page_of_schools_with_counts(
+        self, db: AsyncSession, request: PageRequest
+    ) -> tuple[list[SchoolWithCountsRow], int]:
+        """One page of schools, newest first, with class and workspace counts; and the total."""
         class_count = func.count(func.distinct(Class.id))
         workspace_count = func.count(func.distinct(TeacherWorkspace.id))
         stmt = (
@@ -87,8 +90,8 @@ class SchoolRepository:
             .group_by(School.id)
             .order_by(School.created_at.desc(), School.name.asc())
         )
-        result = await db.execute(stmt)
-        return [tuple(row) for row in result.all()]
+        rows, total = await fetch_page(db, stmt, request)
+        return [(school, classes, workspaces) for school, classes, workspaces in rows], total
 
     async def find_school_conflict(
         self,

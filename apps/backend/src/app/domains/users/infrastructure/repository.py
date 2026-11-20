@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.users.models import User
+from app.shared.paging import PageRequest, fetch_page
 
 
 class UserRepository:
@@ -27,22 +28,16 @@ class UserRepository:
         *,
         role: str | None,
         user_ids: set[uuid.UUID] | None,
-        page: int,
-        page_size: int,
+        request: PageRequest,
     ) -> tuple[list[User], int]:
         """One page of users by name, narrowed to a role and to some users; and the total."""
-        statement = select(User)
+        statement = select(User).order_by(User.full_name.asc(), User.email.asc())
         if role:
             statement = statement.where(User.role == role)
         if user_ids is not None:
             statement = statement.where(User.id.in_(user_ids))
-        total = await db.scalar(select(func.count()).select_from(statement.subquery())) or 0
-        paged = (
-            statement.order_by(User.full_name.asc(), User.email.asc())
-            .offset((page - 1) * page_size)
-            .limit(page_size)
-        )
-        return list((await db.execute(paged)).scalars().all()), int(total)
+        rows, total = await fetch_page(db, statement, request)
+        return [user for (user,) in rows], total
 
     async def create_user(
         self,

@@ -30,6 +30,7 @@ export function DataTable<Row>({
   getRowId,
   height = "fill",
   label,
+  highlightRowId,
 }: {
   columns: ColumnDef<Row>[];
   view: TableView<Row>;
@@ -37,6 +38,8 @@ export function DataTable<Row>({
   height?: keyof typeof HEIGHT;
   /** Names the table for assistive technology. */
   label: string;
+  /** A row to flash once, such as a record just created. */
+  highlightRowId?: string | null;
 }) {
   "use no memo"; // TanStack Table and Virtual return mutable objects the compiler must not cache.
   const scroller = useRef<HTMLDivElement>(null);
@@ -103,7 +106,12 @@ export function DataTable<Row>({
         {items.map((item) => {
           const row = rows[item.index];
           return (
-            <TableRow key={row.id} data-index={item.index} ref={virtualizer.measureElement}>
+            <TableRow
+              key={row.id}
+              data-index={item.index}
+              ref={virtualizer.measureElement}
+              className={row.id === highlightRowId ? "animate-highlight" : undefined}
+            >
               {row.getVisibleCells().map((cell) => (
                 <TableCell key={cell.id} className={cell.column.columnDef.meta?.className}>
                   {flexRender(cell.column.columnDef.cell, cell.getContext())}

@@ -1,3 +1,5 @@
+import type { Page } from "@/shared/api/page";
+
 /** Researcher-facing school record. */
 export type ResearchSchool = {
   id: string;
@@ -119,12 +121,7 @@ export type ResearchLearner = {
 };
 
 /** Paginated learner response used by the researcher setup learner tab. */
-export type ResearchLearnerList = {
-  data: ResearchLearner[];
-  total: number;
-  page: number;
-  page_size: number;
-};
+export type ResearchLearnerList = Page<ResearchLearner>;
 
 /** Suggests a school code from the current school name. */
 export const suggestSchoolCode = (value: string) =>

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -31,6 +31,7 @@ from app.shared.auth import (
     get_actor,
 )
 from app.shared.authz import requires
+from app.shared.paging import Page, PageRequest, page_request
 from app.shared.schema_base import StrictRequest, UtcDatetime
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -127,22 +128,14 @@ class UserCreateRequest(StrictRequest):
     student_id: str | None = Field(default=None, max_length=64)
 
 
-class UserPage(BaseModel):
-    items: list[UserSummaryResponse]
-    total: int
-    page: int
-    page_size: int
-
-
-@router.get("/users", response_model=UserPage)
+@router.get("/users", response_model=Page[UserSummaryResponse])
 async def list_users(
     role: str | None = None,
     experiment_id: str | None = None,
-    page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=25, ge=1, le=100),
+    request: PageRequest = Depends(page_request),
     db: AsyncSession = Depends(get_db),
     _actor: Actor = Depends(requires(obj="auth/user:*", act="read")),
-) -> UserPage:
+) -> Page[UserSummaryResponse]:
     """One page of users, by name, optionally narrowed to a role and to one experiment's students.
 
     ``experiment_id`` keeps the logins bound to a student profile that appears in any focal case
@@ -153,7 +146,7 @@ async def list_users(
         student_ids = await ExperimentRepository(db).list_student_ids_for_experiment(experiment_id)
         user_ids = set(await LearnerRepository().list_user_ids_for_student_ids(db, student_ids))
     users, total = await UserRepository().page_of_users(
-        db, role=role, user_ids=user_ids, page=page, page_size=page_size
+        db, role=role, user_ids=user_ids, request=request
     )
     items = [
         UserSummaryResponse(
@@ -166,7 +159,7 @@ async def list_users(
         )
         for user in users
     ]
-    return UserPage(items=items, total=total, page=page, page_size=page_size)
+    return Page.of(items, total, request)
 
 
 @router.post("/users", response_model=UserSummaryResponse)

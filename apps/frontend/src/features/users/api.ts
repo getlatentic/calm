@@ -25,10 +25,8 @@ export const changeUserRole = async (userId: string, role: StaffRole) =>
     body: JSON.stringify({ role }),
   });
 
-/** Lists learner profiles for the student-login picker (first 200 by name). */
+/** Lists learner profiles for the student-login picker: the newest 100, the most the API sends at once. */
 export const listPickableLearners = async () => {
-  const response = await apiFetch<{ data: PickableLearner[] }>(
-    "/learners?page=1&page_size=200"
-  );
-  return response.data;
+  const response = await apiFetch<Page<PickableLearner>>("/learners?page=1&page_size=100");
+  return response.items;
 };

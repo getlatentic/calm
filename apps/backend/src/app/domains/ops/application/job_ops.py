@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import CONFIG
 from app.infra.jobs.claims import finish
 from app.infra.jobs.models import UNFINISHED, Job, JobRunner, JobState
+from app.shared.paging import FIRST_PAGE, PageRequest, fetch_page
 from app.shared.time import as_utc, utc_now
 
 #: A runner reports every ten seconds; one silent for three reports is taken to be gone.
@@ -70,20 +71,14 @@ def _runner(runner: JobRunner, now: datetime) -> dict[str, Any]:
 
 
 async def recent_jobs(
-    db: AsyncSession, *, state: str | None = None, page: int = 1, page_size: int = 25
+    db: AsyncSession, *, state: str | None = None, request: PageRequest = FIRST_PAGE
 ) -> tuple[list[dict[str, Any]], int]:
     """One page of jobs, unfinished first, then newest first; and how many there are in all."""
-    statement = select(Job)
+    statement = select(Job).order_by(Job.state.in_(UNFINISHED).desc(), Job.created_at.desc())
     if state:
         statement = statement.where(Job.state == state)
-    total = await db.scalar(select(func.count()).select_from(statement.subquery())) or 0
-    unfinished_first = Job.state.in_(UNFINISHED).desc()
-    paged = (
-        statement.order_by(unfinished_first, Job.created_at.desc())
-        .offset((page - 1) * page_size)
-        .limit(page_size)
-    )
-    return [_job(job) for job in (await db.execute(paged)).scalars()], int(total)
+    rows, total = await fetch_page(db, statement, request)
+    return [_job(job) for (job,) in rows], total
 
 
 def _job(job: Job) -> dict[str, Any]:

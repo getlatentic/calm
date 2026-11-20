@@ -58,10 +58,7 @@ export function useResearchLearnerDirectory({
   const { query: learnersQuery, page, setPage } = usePagedQuery({
     queryKey: ["researchLearnerList"],
     filters: [grade, classId],
-    fetchPage: async (next) => {
-      const response = await listResearchLearners({ grade, classId, page: next, pageSize: PAGE_SIZE });
-      return { items: response.data, total: response.total, page: response.page, page_size: response.page_size };
-    },
+    fetchPage: (next) => listResearchLearners({ grade, classId, page: next, pageSize: PAGE_SIZE }),
   });
 
   const chooseWorkspace = (next: string) => {

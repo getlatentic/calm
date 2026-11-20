@@ -172,6 +172,10 @@ body {
   }
 }
 
+.animate-highlight {
+  animation: highlight 2.4s ease-out both;
+}
+
 .prose mjx-container[jax="SVG"] {
   display: inline !important;
   margin: 0 0.06em;
@@ -295,7 +299,8 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .calm-thread-segment {
+  .calm-thread-segment,
+  .animate-highlight {
     animation: none;
   }
 }
