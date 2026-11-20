@@ -1,8 +1,10 @@
+import { useState } from "react";
+
 import { LearnersPanel } from "@/features/learners/components/LearnersPanel";
 import { LEARNER_COLUMNS } from "@/features/learners/components/learnerColumns";
 import { useLearnerList } from "@/features/learners/hooks/useStudentList";
 import { ORDER_LABEL, type LearnerOrder } from "@/features/learners/lib/learnerOrder";
-import { ADD_LEARNER_PATH } from "@/features/learners/lib/paths";
+import { AddLearnerDialog } from "@/features/learners/components/AddLearnerDialog";
 import { ClassActions } from "@/features/learners/components/ClassActions";
 import { EmptyClass } from "@/features/learners/components/EmptyClass";
 import { PAGE_SIZE } from "@/shared/api/page";
@@ -11,17 +13,17 @@ import { DataTablePager } from "@/shared/components/data-table/DataTablePager";
 import { ListPage } from "@/shared/components/data-table/ListPage";
 import { tableView } from "@/shared/components/data-table/tableView";
 import { PageHeader } from "@/shared/components/layouts/PageHeader";
-import { buttonVariants } from "@/shared/components/ui/button";
+import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { OptionSelect } from "@/shared/components/ui/option-select";
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
-import { Link } from "@/shared/router";
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 /** ``/app/learners``: the open class, a page at a time, those needing the most help first. */
 export function LearnerListPage() {
   const { query, page, setPage, search, setSearch, order, setOrder } = useLearnerList();
+  const [adding, setAdding] = useState(false);
   const total = query.data?.total ?? 0;
   // Unknown until the first page arrives, so the table's skeleton shows meanwhile.
   const classSize = query.data?.class_size ?? -1;
@@ -48,9 +50,7 @@ export function LearnerListPage() {
               // An empty class offers Add learner in its empty state instead.
               classSize > 0 ? (
                 <div className="flex items-center gap-2">
-                  <Link href={ADD_LEARNER_PATH} className={buttonVariants()}>
-                    Add learner
-                  </Link>
+                  <Button onClick={() => setAdding(true)}>Add learner</Button>
                   <ClassActions />
                 </div>
               ) : null
@@ -84,7 +84,7 @@ export function LearnerListPage() {
         }
       >
         {classSize === 0 ? (
-          <EmptyClass />
+          <EmptyClass onAdd={() => setAdding(true)} />
         ) : (
           <>
             <DataTable label="Learners" columns={LEARNER_COLUMNS} view={view} getRowId={(learner) => learner.student_id} />
@@ -92,6 +92,7 @@ export function LearnerListPage() {
           </>
         )}
       </ListPage>
+      <AddLearnerDialog open={adding} onOpenChange={setAdding} />
     </WorkspacePage>
   );
 }
