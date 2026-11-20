@@ -1,83 +1,79 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
-import SubjectFilterPills from "@/features/student/components/SubjectFilterPills";
 import LessonSyllabusList from "@/features/student/components/LessonSyllabusList";
-import { useStudentWorkspace } from "@/features/student/hooks/useStudentWorkspace";
-import { useStudentSyllabus } from "@/features/student/hooks/useStudentSyllabus";
 import { useStudentAuth } from "@/features/student/context/StudentContext";
-import { Button } from "@/shared/components/ui/button";
+import { useStudentSyllabus } from "@/features/student/hooks/useStudentSyllabus";
+import { useStudentWorkspace } from "@/features/student/hooks/useStudentWorkspace";
+import { PageHeader } from "@/shared/components/layouts/PageHeader";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 
+import { lessonsToDo } from "../lib/studentLessons";
+
+/** ``/learn``: a learner's lessons, what to do now on one tab and every lesson by subject on the other. */
 export default function StudentWorkspacePage() {
-  const { student, studentId, logout } = useStudentAuth();
+  const { studentId } = useStudentAuth();
   const { packs } = useStudentWorkspace(studentId);
   const { subjects, lessonsQuery } = useStudentSyllabus(studentId, packs);
-
-  const [activeSubject, setActiveSubject] = useState<string | null>(null);
-  const currentSubject = activeSubject ?? subjects[0]?.subject ?? null;
-  const lessons = subjects.find((s) => s.subject === currentSubject)?.lessons ?? [];
-  const subjectOptions = subjects.map((s) => ({
-    value: s.subject,
-    label: s.subject,
-    count: s.lessons.length,
-  }));
-
-  // Lessons the student can act on right now: an assessment to take, or an
-  // approved revision note to read. Surfaced up top so they go straight in.
-  const needsAttention = useMemo(
-    () =>
-      subjects
-        .flatMap((s) => s.lessons)
-        .filter((lesson) => lesson.status === "open" || lesson.status === "ready"),
-    [subjects]
-  );
-
-  const workspaceLabel = student?.grade ? `${student.grade} Student workspace` : "Student workspace";
+  const toDo = lessonsToDo(subjects);
+  const [tab, setTab] = useState<string | null>(null);
+  const openTab = tab ?? (toDo.length > 0 ? "to-do" : "all");
 
   return (
-    <main className="mx-auto w-full max-w-[1200px] px-4 pb-12 pt-6 sm:px-6 sm:pb-16 sm:pt-10">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-2xl">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-            {workspaceLabel}
-          </p>
-          <h1 data-testid="student-home" className="mt-1 text-3xl font-semibold text-foreground">Your lessons</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Open a lesson to take its assessment and read your revision note.
-          </p>
-        </div>
-        <Button variant="outline" size="sm" onClick={logout} className="rounded-none text-sm font-normal text-muted-foreground">
-          Log out
-        </Button>
-      </div>
-
-      {lessonsQuery.isError && (
-        <div className="mt-8 border border-destructive/10 bg-destructive/10 px-5 py-4 text-sm text-destructive">
-          We couldn&rsquo;t load your lessons right now. Please refresh in a moment.
-        </div>
-      )}
-
-      {/* What to do now — actionable lessons, straight to the lesson page. */}
-      {needsAttention.length > 0 ? (
-        <section className="mt-8">
-          <h2 className="mb-3 text-sm font-semibold text-foreground">Needs your attention</h2>
-          <LessonSyllabusList lessons={needsAttention} />
-        </section>
+    <main data-testid="student-home" className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pt-6 pb-12 sm:px-6 sm:pt-10">
+      <PageHeader
+        title="Your lessons"
+        lede="Open a lesson to take its assessment and read your revision note."
+      />
+      {lessonsQuery.isError ? (
+        <p role="alert" className="text-sm text-destructive">
+          Your lessons did not load. Refresh in a moment.
+        </p>
       ) : null}
-
-      {/* All lessons, by subject. */}
-      <section className="mt-10">
-        <h2 className="mb-3 text-sm font-semibold text-foreground">All lessons</h2>
-        {subjectOptions.length > 0 ? (
-          <nav className="mb-4">
-            <SubjectFilterPills
-              options={subjectOptions}
-              active={currentSubject ?? ""}
-              onSelect={setActiveSubject}
-            />
-          </nav>
-        ) : null}
-        <LessonSyllabusList lessons={lessons} loading={lessonsQuery.isLoading} />
-      </section>
+      <Tabs value={openTab} onValueChange={(next) => setTab(String(next))}>
+        <TabsList>
+          <TabsTrigger value="to-do">To do{toDo.length > 0 ? ` (${toDo.length})` : ""}</TabsTrigger>
+          <TabsTrigger value="all">All lessons</TabsTrigger>
+        </TabsList>
+        <TabsContent value="to-do" className="pt-4">
+          {toDo.length > 0 ? (
+            <LessonSyllabusList lessons={toDo} />
+          ) : (
+            <p className="text-sm text-muted-foreground">Nothing to do now. A lesson appears here when its assessment opens or its revision note is ready.</p>
+          )}
+        </TabsContent>
+        <TabsContent value="all" className="flex flex-col gap-4 pt-4">
+          <AllLessons subjects={subjects} loading={lessonsQuery.isLoading} />
+        </TabsContent>
+      </Tabs>
     </main>
+  );
+}
+
+function AllLessons({ subjects, loading }: { subjects: ReturnType<typeof useStudentSyllabus>["subjects"]; loading: boolean }) {
+  const [chosen, setChosen] = useState<string | null>(null);
+  const subject = chosen ?? subjects[0]?.subject ?? null;
+  const lessons = subjects.find((each) => each.subject === subject)?.lessons ?? [];
+  return (
+    <>
+      {subjects.length > 1 ? (
+        <ToggleGroup
+          aria-label="Subject"
+          variant="outline"
+          size="sm"
+          spacing={1}
+          value={subject ? [subject] : []}
+          onValueChange={(next) => next[0] && setChosen(next[0])}
+          className="flex-wrap"
+        >
+          {subjects.map((each) => (
+            <ToggleGroupItem key={each.subject} value={each.subject}>
+              {each.subject} ({each.lessons.length})
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      ) : null}
+      <LessonSyllabusList lessons={lessons} loading={loading} />
+    </>
   );
 }
