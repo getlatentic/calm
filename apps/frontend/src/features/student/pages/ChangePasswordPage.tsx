@@ -11,7 +11,7 @@ import { useRefreshAuthMe } from "@/shared/hooks/useAuthMe";
 import { changeLearnerPassword } from "../api/learnerSignIn";
 
 const MIN_LENGTH = 6;
-const TABLET = { src: "/brand/tablet.webp", width: 640, height: 640 };
+const TABLET = { src: "/brand/tablet.webp", width: 640, height: 616 };
 
 /** A learner on their starting password chooses their own before anything else. */
 export default function ChangePasswordPage() {

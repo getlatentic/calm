@@ -5,9 +5,8 @@ import { useAuthMe } from "@/shared/hooks/useAuthMe";
 import { Link, useRouter, useSearchParams } from "@/shared/router";
 
 import { GoogleButton } from "../components/landing/GoogleButton";
+import { ProductStack } from "../components/landing/ProductStack";
 import { useGoogleSignIn } from "../hooks/useGoogleSignIn";
-
-const DESK = { src: "/brand/still-life.webp", width: 800, height: 923 };
 
 /** ``/sign-in``: sign in with Google. Google's sign-in comes back here when it does not finish. */
 export default function SignInPage() {
@@ -21,7 +20,7 @@ export default function SignInPage() {
   }, [me, router]);
 
   return (
-    <SignInLayout art={DESK}>
+    <SignInLayout aside={<ProductStack />}>
       <SignInHeading title="Sign in to CALM" line="Lesson plans, class materials and a note for every learner." />
       <div className="flex flex-col gap-3">
         <GoogleButton
