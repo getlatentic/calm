@@ -8,6 +8,7 @@ it up teaches it; the owner assigns any other member to it (``class_teaching``).
 from __future__ import annotations
 
 import uuid
+from datetime import date
 
 from app.domains.school.application.class_setup_ports import (
     ClassSetupStore,
@@ -16,6 +17,7 @@ from app.domains.school.application.class_setup_ports import (
 from app.domains.school.application.errors import SchoolApplicationError
 from app.domains.school.application.workspaces import Person
 from app.domains.school.domain.membership import WorkspaceRole
+from app.domains.school.domain.term_of_year import term_of_year
 
 #: The longest class name the classes table keeps.
 NAME_LIMIT = 32
@@ -41,6 +43,31 @@ async def add_class(
         school_id=school_id, name=class_name, grade_level_id=curriculum.grade_level_id
     )
     return await _open(store, school_id, class_id, curriculum, current_term, caller)
+
+
+async def set_up_first_class(
+    store: ClassSetupStore, *, school_id: uuid.UUID, caller: Person, today: date
+) -> uuid.UUID | None:
+    """A new teacher's class, when one curriculum is all a class can be set up from.
+
+    Then no question has more than one answer: the class takes that curriculum, is named for its
+    grade and opens on the term ``today`` falls in. Answers the class workspace, or None when
+    there is a choice for the teacher to make.
+    """
+    curricula = await store.curricula()
+    if len(curricula) != 1:
+        return None
+    curriculum = curricula[0]
+    term = term_of_year(today, await store.terms())
+    current_term = term if term in curriculum.terms else curriculum.terms[0]
+    return await add_class(
+        store,
+        school_id=school_id,
+        caller=caller,
+        course_id=curriculum.course_id,
+        name=curriculum.grade,
+        current_term=current_term,
+    )
 
 
 async def add_subject(

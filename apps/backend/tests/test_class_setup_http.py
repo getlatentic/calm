@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
 from app.domains.school.domain.membership import WorkspaceRole
+from app.domains.school.infrastructure.class_setup_store import SqlAlchemyClassSetup
 from app.domains.school.models import SchoolMember
 from app.domains.school.models.core import GradeLevel, Subject
 from app.domains.school.models.structure import Class, Course, School
@@ -116,7 +117,7 @@ def _no_role_grants(monkeypatch: pytest.MonkeyPatch) -> None:
 
 async def _signed_up(db: AsyncSession, identity: GoogleIdentity) -> User:
     accounts = SqlAlchemySignInAccounts(db)
-    code = await hand_off_google_sign_in(db, accounts, identity)
+    code = await hand_off_google_sign_in(db, accounts, SqlAlchemyClassSetup(db), identity)
     signed_in = await open_handed_off_session(db, accounts, code)
     assert signed_in is not None
     return await db.get(User, signed_in.user_id)
