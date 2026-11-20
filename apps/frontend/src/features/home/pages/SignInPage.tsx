@@ -36,7 +36,7 @@ export default function SignInPage() {
         ) : null}
         <Link
           href="/student"
-          className="inline-flex h-12 w-full items-center justify-center rounded-md border-2 border-(--ink) text-base font-semibold text-(--ink) no-underline hover:bg-white/40 lg:text-lg"
+          className="inline-flex h-12 items-center justify-center rounded-md border border-(--line-2) bg-(--surface) px-5 font-semibold text-(--ink) no-underline shadow-(--shadow) hover:bg-(--sunken) w-full text-base lg:text-lg"
         >
           I&apos;m a student
         </Link>
