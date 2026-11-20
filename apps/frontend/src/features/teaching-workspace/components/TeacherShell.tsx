@@ -1,4 +1,4 @@
-import { PanelRightIcon } from "lucide-react";
+import { MenuIcon, PanelLeftIcon, PanelRightIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { Wordmark } from "@/shared/brand/Wordmark";
@@ -13,7 +13,7 @@ import {
   SidebarInset,
   SidebarProvider,
   SidebarRail,
-  SidebarTrigger,
+  useSidebar,
 } from "@/shared/components/ui/sidebar";
 import { PanelResizer } from "@/shared/components/workspace/PanelResizer";
 import { usePanelWidth } from "@/shared/components/workspace/panelWidth";
@@ -65,7 +65,7 @@ export function TeacherShell({
         <header className="flex h-12 shrink-0 items-center gap-2 border-b border-(--line) px-4">
           {signedIn ? (
             <>
-              <SidebarTrigger className="-ml-1" />
+              <NavigationTrigger />
               <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
               <TeacherCrumbs />
             </>
@@ -90,6 +90,19 @@ export function TeacherShell({
         )}
       </SidebarInset>
     </SidebarProvider>
+  );
+}
+
+/** On a phone the sidebar is the menu, opened by a hamburger beside CALM; on a wider screen the panel icon collapses it. */
+function NavigationTrigger() {
+  const { isMobile, toggleSidebar } = useSidebar();
+  return (
+    <>
+      <Button variant="ghost" size="icon-sm" className="-ml-1" onClick={toggleSidebar} aria-label={isMobile ? "Open menu" : "Toggle sidebar"}>
+        {isMobile ? <MenuIcon /> : <PanelLeftIcon />}
+      </Button>
+      {isMobile ? home : null}
+    </>
   );
 }
 
