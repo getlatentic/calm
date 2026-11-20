@@ -57,6 +57,7 @@ from app.infra.jobs.kinds import GENERATE_LESSON_PLAN
 from app.infra.jobs.queue import JobQueue
 from app.shared.auth import ROLE_TEACHER, Actor
 from app.shared.authz import requires
+from app.shared.paging import Page, PageRequest, page_request
 
 if TYPE_CHECKING:
     from calm.lesson_plan.validation.validator_service import (
@@ -212,6 +213,23 @@ async def list_lesson_plan_versions(
         teacher_id=teacher_id,
         latest_only=latest_only,
         limit=limit,
+    )
+
+
+@router.get("/previews", response_model=Page[PlanVersionSummary])
+async def list_lesson_previews(
+    subject: str | None = None,
+    track: str | None = None,
+    grade: str | None = None,
+    term: str | None = None,
+    week: int | None = None,
+    request: PageRequest = Depends(page_request),
+    _actor: Actor = Depends(requires(obj="lesson_plan:*", act="read")),
+    service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
+) -> Page[PlanVersionSummary]:
+    """One page of the lessons compiled into a class pack, newest first."""
+    return await service.page_of_previews(
+        request, subject=subject, track=track, grade=grade, term=term, week=week
     )
 
 
