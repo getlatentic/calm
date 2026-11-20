@@ -1,52 +1,58 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
 import { Link } from "@/shared/router";
 
 import { WorkspaceShell } from "./WorkspaceShell";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+/** A screen at least as wide as ``minWidth`` answers its media queries. */
+function screenWidth(width: number) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: width >= Number(/min-width: (\d+)px/.exec(query)?.[1] ?? 0),
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
 
 function renderShell() {
   return render(
     <MemoryRouter initialEntries={["/lessons"]}>
-      <WorkspaceShell
-        top={<span>CALM</span>}
-        sidebar={<Link href="/learners">Learners</Link>}
-      >
+      <WorkspaceShell top={<span>CALM</span>} sidebar={<Link href="/learners">Learners</Link>}>
         <p>The page</p>
       </WorkspaceShell>
     </MemoryRouter>,
   );
 }
 
-const sidebar = () => document.getElementById("workspace-sidebar");
-
-it("keeps the sidebar behind the Menu button on a narrow screen", () => {
+it("keeps the navigation beside the page on a wide screen", () => {
+  screenWidth(1280);
   renderShell();
-  const menu = screen.getByRole("button", { name: "Menu" });
 
-  expect(menu.getAttribute("aria-expanded")).toBe("false");
-  expect(sidebar()?.className).toMatch(/(^| )hidden( |$)/);
-
-  fireEvent.click(menu);
-
-  expect(screen.getByRole("button", { name: "Close" }).getAttribute("aria-expanded")).toBe("true");
-  expect(sidebar()?.className).not.toMatch(/(^| )hidden( |$)/);
+  expect(screen.getByRole("navigation", { name: "Workspace" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Open navigation" })).toBeNull();
 });
 
-it("closes the menu when the teacher opens a page from it", () => {
+it("slides the navigation in from the left on a narrow screen, and closes it on a page", async () => {
+  screenWidth(400);
   renderShell();
-  fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+  expect(screen.queryByRole("navigation", { name: "Workspace" })).toBeNull();
 
-  fireEvent.click(screen.getByRole("link", { name: "Learners" }));
+  fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
+  fireEvent.click(await screen.findByRole("link", { name: "Learners" }));
 
-  expect(screen.getByRole("button", { name: "Menu" }).getAttribute("aria-expanded")).toBe("false");
+  await waitFor(() => expect(screen.queryByRole("navigation", { name: "Workspace" })).toBeNull());
+  expect(screen.getByText("The page")).toBeTruthy();
 });
 
-it("has no Menu button when there is no sidebar", () => {
+it("has no navigation button when there is no sidebar", () => {
+  screenWidth(400);
   render(
     <MemoryRouter>
       <WorkspaceShell top={<span>CALM</span>}>
@@ -55,5 +61,5 @@ it("has no Menu button when there is no sidebar", () => {
     </MemoryRouter>,
   );
 
-  expect(screen.queryByRole("button", { name: "Menu" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Open navigation" })).toBeNull();
 });
