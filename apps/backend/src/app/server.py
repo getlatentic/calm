@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse
 from app.cors import build_cors_origin_regex
 from app.domains.content.infrastructure.wiring import build_content_mcp_server
 from app.domains.content_engine.mcp.server import http_route
+from app.domains.users.infrastructure.google_oidc import issuer_from
 from app.dspy_setup import configure_dspy
 from app.lifespan import lifespan
 from app.router import api_router
@@ -24,6 +25,8 @@ MCP_PATH = "/mcp"
 
 
 def create_app() -> FastAPI:
+    # A server told to trust any sign-in provider but Google or a localhost test one stops here.
+    issuer_from(os.environ)
     configure_dspy()
     app = FastAPI(title="Backend API", version="0.1.0", lifespan=lifespan)
     _allow_the_frontend(app)

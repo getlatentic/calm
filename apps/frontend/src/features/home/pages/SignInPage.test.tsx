@@ -1,61 +1,53 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import SignInPage from "./SignInPage";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
-const api = vi.hoisted(() => ({ apiFetch: vi.fn() }));
-const auth = vi.hoisted(() => ({ setSessionToken: vi.fn() }));
-const google = vi.hoisted(() => ({ prepareGoogleSignIn: vi.fn(), googleIdToken: vi.fn() }));
+const search = vi.hoisted(() => ({ params: new URLSearchParams() }));
 
 vi.mock("@/shared/router", () => ({
   useRouter: () => router,
+  useSearchParams: () => search.params,
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
 }));
-vi.mock("@/shared/api/client", () => ({ apiFetch: api.apiFetch }));
-vi.mock("@/shared/lib/auth", () => auth);
-vi.mock("@/shared/auth/googleSignIn", () => google);
-vi.mock("@/shared/hooks/useAuthMe", () => ({
-  useAuthMe: () => ({ data: { role: "anonymous" } }),
-  useRefreshAuthMe: () => vi.fn(),
-}));
+vi.mock("@/shared/api/client", () => ({ API_BASE_URL: "https://api.example/api" }));
+vi.mock("@/shared/hooks/useAuthMe", () => ({ useAuthMe: () => ({ data: { role: "anonymous" } }) }));
 
-beforeEach(() => vi.clearAllMocks());
-afterEach(cleanup);
-
-it("signs in with Google: the API's session is kept and the workspace opens", async () => {
-  google.googleIdToken.mockResolvedValue("firebase-id-token");
-  api.apiFetch.mockResolvedValue({ session_token: "session-1", role: "teacher", new_account: true });
-  render(<SignInPage />);
-
-  fireEvent.click(screen.getByRole("button", { name: /Continue with Google/ }));
-
-  await waitFor(() => expect(router.push).toHaveBeenCalledWith("/research"));
-  expect(api.apiFetch).toHaveBeenCalledWith("/auth/google", {
-    method: "POST",
-    body: JSON.stringify({ id_token: "firebase-id-token" }),
-  });
-  expect(auth.setSessionToken).toHaveBeenCalledWith("session-1");
+const assign = vi.fn();
+beforeEach(() => {
+  vi.clearAllMocks();
+  search.params = new URLSearchParams();
+  vi.stubGlobal("location", { ...window.location, origin: "https://calm.example", assign });
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
 });
 
-it("says so when Google sign-in does not finish, and stays put", async () => {
-  google.googleIdToken.mockResolvedValue("firebase-id-token");
-  api.apiFetch.mockRejectedValue(new Error("401"));
+it("sends the browser through the API to Google, to come back to the workspace", () => {
   render(<SignInPage />);
 
-  fireEvent.click(screen.getByRole("button", { name: /Continue with Google/ }));
+  fireEvent.click(screen.getByTestId("google-sign-in"));
 
-  expect((await screen.findByRole("alert")).textContent).toBe(
-    "Google sign-in did not finish. Try again.",
+  expect(assign).toHaveBeenCalledWith(
+    "https://api.example/api/auth/oidc/google/start?origin=https%3A%2F%2Fcalm.example&next=%2Fresearch",
   );
-  expect(auth.setSessionToken).not.toHaveBeenCalled();
-  expect(router.push).not.toHaveBeenCalled();
+  expect(screen.getByTestId("google-sign-in").textContent).toContain("Signing in");
 });
 
-it("offers Google only, with no access code", () => {
+it("says so when Google sign-in did not finish", () => {
+  search.params = new URLSearchParams("error=failed");
   render(<SignInPage />);
 
-  expect(screen.getByRole("button", { name: /Continue with Google/ })).toBeTruthy();
+  expect(screen.getByTestId("sign-in-error")).toBeTruthy();
+});
+
+it("says nothing when the visitor turned Google sign-in down", () => {
+  search.params = new URLSearchParams("error=cancelled");
+  render(<SignInPage />);
+
+  expect(screen.queryByTestId("sign-in-error")).toBeNull();
   expect(screen.queryByLabelText("Access code")).toBeNull();
 });

@@ -12,6 +12,7 @@ ROLE_TEACHER = "teacher"
 
 @dataclass(frozen=True)
 class GoogleIdentity:
+    #: The issuer's ``sub``: the Google account, which keeps it when its email changes.
     uid: str
     email: str
     name: str | None
@@ -21,6 +22,7 @@ class GoogleIdentity:
 class Account:
     user_id: uuid.UUID
     role: str
+    auth_id: str
 
 
 class SignInAccounts(Protocol):
@@ -30,6 +32,8 @@ class SignInAccounts(Protocol):
 
     async def add_teacher(self, *, auth_id: str, email: str, full_name: str | None) -> Account: ...
 
+    async def relink(self, user_id: uuid.UUID, auth_id: str) -> None: ...
+
     async def end_expired_sessions(self, user_id: uuid.UUID, now: datetime) -> None: ...
 
     def stage_session(
@@ -37,3 +41,9 @@ class SignInAccounts(Protocol):
     ) -> None: ...
 
     async def end_session(self, token_hash: str) -> None: ...
+
+    async def stage_handoff(
+        self, *, user_id: uuid.UUID, code_hash: str, now: datetime, expires_at: datetime
+    ) -> None: ...
+
+    async def take_handoff(self, code_hash: str, now: datetime) -> Account | None: ...

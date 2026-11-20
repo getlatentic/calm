@@ -22,7 +22,7 @@ export function GoogleButton({
   label?: string;
 }) {
   return (
-    <Button onClick={onClick} disabled={busy} size="lg" className="h-12 gap-3 px-5 text-[15px] font-semibold">
+    <Button data-testid="google-sign-in" onClick={onClick} disabled={busy} size="lg" className="h-12 gap-3 px-5 text-[15px] font-semibold">
       <span className="grid size-7 place-items-center rounded-full bg-white">
         <GoogleG />
       </span>

@@ -3,35 +3,38 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import AsyncIterator
 from datetime import timedelta
 
 import pytest
-import pytest_asyncio
-from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.deps import get_db
 from app.domains.school.domain.membership import WorkspaceRole
 from app.domains.school.models import SchoolMember
 from app.domains.school.models.structure import Class, School
 from app.domains.teaching.models import TeacherWorkspace
-from app.domains.users.api import sign_in_routes
 from app.domains.users.application import google_sign_in
-from app.domains.users.application.google_sign_in import SignedIn, sign_in_with_google, sign_out
+from app.domains.users.application.google_sign_in import (
+    SignedIn,
+    hand_off_google_sign_in,
+    open_handed_off_session,
+    sign_out,
+)
 from app.domains.users.application.sign_in_accounts import GoogleIdentity
-from app.domains.users.infrastructure.firebase_tokens import InvalidGoogleTokenError
 from app.domains.users.infrastructure.sign_in_store import SqlAlchemySignInAccounts
-from app.domains.users.models import SignInSession, User
+from app.domains.users.models import SignInHandoff, SignInSession, User
 from app.shared.auth import ROLE_ANONYMOUS, actor_for_session
 from app.shared.time import utc_now
 
 ADA = GoogleIdentity(uid="google-ada", email="ada@example.org", name="Ada Obi")
 
 
-async def _sign_in(db: AsyncSession) -> SignedIn:
-    return await sign_in_with_google(db, SqlAlchemySignInAccounts(db), ADA)
+async def _sign_in(db: AsyncSession, identity: GoogleIdentity = ADA) -> SignedIn:
+    accounts = SqlAlchemySignInAccounts(db)
+    code = await hand_off_google_sign_in(db, accounts, identity)
+    signed_in = await open_handed_off_session(db, accounts, code)
+    assert signed_in is not None
+    return signed_in
 
 
 @pytest.fixture(autouse=True)
@@ -52,7 +55,7 @@ async def test_a_new_person_becomes_a_teacher_who_owns_an_empty_workspace(
     signed_in = await _sign_in(db)
 
     user = await db.get(User, signed_in.user_id)
-    assert signed_in.created and user.role == "teacher" and user.auth_id == "google|google-ada"
+    assert user.role == "teacher" and user.auth_id == "google|google-ada"
     assert grants == [(user.id, "teacher")]
     [membership] = list(
         await db.scalars(select(SchoolMember).where(SchoolMember.user_id == user.id))
@@ -80,7 +83,7 @@ async def test_signing_in_again_reaches_the_same_account_and_keeps_both_sessions
 
     second = await _sign_in(db)
 
-    assert not second.created and second.user_id == first.user_id
+    assert second.user_id == first.user_id
     assert second.session_token != first.session_token
     schools = list(await db.scalars(select(School)))
     assert len(schools) == 1
@@ -100,9 +103,11 @@ async def test_a_verified_email_that_already_has_an_account_signs_in_to_it(
 
     signed_in = await _sign_in(db)
 
-    assert not signed_in.created and signed_in.user_id == researcher.id
+    assert signed_in.user_id == researcher.id
     assert (await actor_for_session(db, signed_in.session_token)).role == "research_manager"
     assert list(await db.scalars(select(School))) == []
+    await db.refresh(researcher)
+    assert researcher.auth_id == "code|researcher", "a study account keeps its access code"
 
 
 @pytest.mark.asyncio
@@ -120,10 +125,28 @@ async def test_staff_an_admin_added_by_email_sign_in_with_google_in_their_role(
 
     signed_in = await _sign_in(db)
 
-    assert not signed_in.created and signed_in.user_id == researcher.id
+    assert signed_in.user_id == researcher.id
     assert (await actor_for_session(db, signed_in.session_token)).role == "research_manager"
     assert grants == [], "no teacher role and no personal workspace for staff"
     assert list(await db.scalars(select(School))) == []
+    await db.refresh(researcher)
+    assert researcher.auth_id == "google|google-ada", "the Google account now names the login"
+
+
+@pytest.mark.asyncio
+async def test_a_teacher_from_firebase_sign_in_keeps_their_account(db: AsyncSession) -> None:
+    teacher = User(
+        auth_id="google|Xf3aFirebaseUid0000000000", email="ada@example.org", role="teacher"
+    )
+    db.add(teacher)
+    await db.commit()
+
+    signed_in = await _sign_in(db)
+    again = await _sign_in(db, GoogleIdentity(uid="google-ada", email="ada@new.example", name=None))
+
+    await db.refresh(teacher)
+    assert signed_in.user_id == teacher.id and teacher.auth_id == "google|google-ada"
+    assert again.user_id == teacher.id, "found by the Google account once its email changes"
 
 
 @pytest.mark.asyncio
@@ -143,42 +166,17 @@ async def test_a_session_ends_when_signed_out_or_expired(db: AsyncSession) -> No
     assert (await actor_for_session(db, old.session_token)).role == ROLE_ANONYMOUS
 
 
-@pytest_asyncio.fixture
-async def client(db: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[AsyncClient]:
-    from app.main import app
-
-    async def verify(token: str) -> GoogleIdentity:
-        if token != "a-good-firebase-id-token":
-            raise InvalidGoogleTokenError("bad")
-        return ADA
-
-    monkeypatch.setattr(sign_in_routes, "verify_google_token", verify)
-    app.dependency_overrides[get_db] = lambda: db
-    try:
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as http:
-            yield http
-    finally:
-        app.dependency_overrides.pop(get_db, None)
-
-
 @pytest.mark.asyncio
-async def test_the_session_from_google_sign_in_identifies_the_caller(client: AsyncClient) -> None:
+async def test_a_handoff_code_opens_one_session_and_only_while_fresh(db: AsyncSession) -> None:
+    accounts = SqlAlchemySignInAccounts(db)
+    stale = [await hand_off_google_sign_in(db, accounts, ADA) for _ in range(2)]
+    await db.execute(update(SignInHandoff).values(expires_at=utc_now() - timedelta(seconds=1)))
+    fresh = await hand_off_google_sign_in(db, accounts, ADA)
 
-    signed_in = await client.post("/auth/google", json={"id_token": "a-good-firebase-id-token"})
-    body = signed_in.json()
-    bearer = {"Authorization": f"Bearer {body['session_token']}"}
-    me = await client.get("/auth/me", headers=bearer)
-    out = await client.post("/auth/sign-out", headers=bearer)
-    after = await client.get("/auth/me", headers=bearer)
+    first = await open_handed_off_session(db, accounts, fresh)
+    replayed = await open_handed_off_session(db, accounts, fresh)
 
-    assert signed_in.status_code == 200 and body["role"] == "teacher" and body["new_account"]
-    assert me.json()["role"] == "teacher" and me.json()["email"] == "ada@example.org"
-    assert out.status_code == 204
-    assert after.json()["role"] == ROLE_ANONYMOUS
-
-
-@pytest.mark.asyncio
-async def test_a_google_sign_in_that_does_not_check_out_is_refused(client: AsyncClient) -> None:
-    refused = await client.post("/auth/google", json={"id_token": "a-forged-firebase-id-token"})
-
-    assert refused.status_code == 401
+    assert first is not None and replayed is None
+    for code in stale:
+        assert await open_handed_off_session(db, accounts, code) is None
+    assert list(await db.scalars(select(SignInHandoff))) == [], "expired codes are swept"

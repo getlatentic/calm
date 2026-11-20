@@ -48,6 +48,7 @@ export default function LearnerSignInPage() {
               autoComplete="username"
               autoCapitalize="characters"
               placeholder="OBI-4821"
+              data-testid="student-id"
               value={username}
               onChange={(event) => setUsername(event.target.value)}
               className="font-mono"
@@ -59,11 +60,12 @@ export default function LearnerSignInPage() {
               required
               type="password"
               autoComplete="current-password"
+              data-testid="student-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
             />
           </Label>
-          <Button type="submit" isLoading={signIn.isPending} className="self-start">
+          <Button type="submit" data-testid="student-sign-in" isLoading={signIn.isPending} className="self-start">
             Sign in
           </Button>
           {signIn.isError ? (

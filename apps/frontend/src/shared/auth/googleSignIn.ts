@@ -1,44 +1,16 @@
-import type { Auth } from "firebase/auth";
+import { API_BASE_URL } from "@/shared/api/client";
 
-import { FIREBASE_CONFIG } from "./firebaseConfig";
-
-// The only module that imports Firebase, on demand, so the first page load does not carry it.
-
-let started: Promise<Auth> | null = null;
-
-function firebaseAuth(): Promise<Auth> {
-  started ??= (async () => {
-    const [{ initializeApp }, firebase] = await Promise.all([
-      import("firebase/app"),
-      import("firebase/auth"),
-    ]);
-    const auth = firebase.initializeAuth(initializeApp(FIREBASE_CONFIG, "calm"), {
-      persistence: [firebase.browserLocalPersistence],
-      popupRedirectResolver: firebase.browserPopupRedirectResolver,
-    });
-    await auth.authStateReady();
-    return auth;
-  })();
-  return started;
+/**
+ * Where Google sign-in starts: the API sends the browser on to Google, and Google's reply comes
+ * back to ``/sign-in/done`` here, which opens ``next``.
+ */
+export function googleSignInUrl(next: string): string {
+  const query = new URLSearchParams({ origin: window.location.origin, next });
+  return `${API_BASE_URL}/auth/oidc/google/start?${query.toString()}`;
 }
 
-/** Load Firebase ahead of the click: Safari and phones block a popup opened after an await. */
-export function prepareGoogleSignIn(): void {
-  void firebaseAuth().catch(() => undefined);
-}
-
-/** Open Google's sign-in popup; the Firebase ID token for the account chosen. */
-export async function googleIdToken(): Promise<string> {
-  const [auth, { GoogleAuthProvider, signInWithPopup }] = await Promise.all([
-    firebaseAuth(),
-    import("firebase/auth"),
-  ]);
-  const { user } = await signInWithPopup(auth, new GoogleAuthProvider());
-  return user.getIdToken();
-}
-
-export async function signOutOfGoogle(): Promise<void> {
-  if (!started) return;
-  const [auth, { signOut }] = await Promise.all([started, import("firebase/auth")]);
-  await signOut(auth);
+/** A page of this site to open after sign-in; anything else opens the default. */
+export function safeNext(next: string | null, fallback = "/research"): string {
+  if (!next?.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return fallback;
+  return next;
 }

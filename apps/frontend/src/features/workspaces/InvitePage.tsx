@@ -57,7 +57,7 @@ function Invitation({ token }: { token: string }) {
 export default function InvitePage() {
   const { token } = useParams<{ token: string }>();
   const { data: me, isLoading } = useAuthMe();
-  const google = useGoogleSignIn(() => undefined);
+  const google = useGoogleSignIn(`/invites/${token}`);
   const signedIn = me !== undefined && me.role !== "anonymous";
 
   return (
@@ -72,12 +72,7 @@ export default function InvitePage() {
         ) : (
           <>
             <p className="text-sm text-(--ink-2)">Sign in with the Google account the invitation was sent to.</p>
-            <GoogleButton onClick={() => void google.signIn()} busy={google.busy} label="Continue with Google" />
-            {google.error ? (
-              <p role="alert" className="text-sm text-(--danger-ink)">
-                {google.error}
-              </p>
-            ) : null}
+            <GoogleButton onClick={google.signIn} busy={google.busy} label="Continue with Google" />
           </>
         )}
       </div>

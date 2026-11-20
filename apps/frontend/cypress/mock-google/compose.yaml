@@ -1,0 +1,12 @@
+# A stand-in for Google's sign-in, for the Cypress specs only: an OpenID Connect provider that
+# signs in whoever is typed into its login form. The API trusts it only when GOOGLE_OIDC_ISSUER
+# names it, and only on localhost (apps/backend/src/app/domains/users/infrastructure/google_oidc.py).
+#
+#   docker compose -f apps/frontend/cypress/mock-google/compose.yaml up -d
+services:
+  mock-google:
+    image: ghcr.io/navikt/mock-oauth2-server:6.1.4
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      JSON_CONFIG: '{"interactiveLogin": true}'

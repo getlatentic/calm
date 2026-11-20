@@ -20,7 +20,7 @@ vi.mock("@/shared/hooks/useAuthMe", () => ({
   useRefreshAuthMe: () => vi.fn(),
 }));
 vi.mock("@/features/home/hooks/useGoogleSignIn", () => ({
-  useGoogleSignIn: () => ({ signIn: vi.fn(), busy: false, error: null }),
+  useGoogleSignIn: () => ({ signIn: vi.fn(), busy: false }),
 }));
 vi.mock("./api", () => api);
 
