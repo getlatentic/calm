@@ -7,6 +7,8 @@ import {
   SidebarNav,
   type SidebarGroup,
 } from "@/shared/components/workspace/SidebarNav";
+import { ADMIN_HOME, ADMIN_PAGES } from "@/features/admin/adminPages";
+import { useAuthMe } from "@/shared/hooks/useAuthMe";
 import { usePathname, useRouter } from "@/shared/router";
 
 import { useLessonScope } from "../hooks/useLessonScope";
@@ -17,23 +19,41 @@ import { formatClassLabel } from "../lib/labels";
 const PAGES = [
   // The lesson-plan page is where a lesson is planned, so it belongs under Lessons.
   {
-    href: "/research/teacher/lessons",
+    href: "/app/lessons",
     label: "Lessons",
-    under: ["/research/teacher/lesson-plan"],
+    under: ["/app/lesson-plan"],
   },
-  { href: "/research/teacher/learners", label: "Learners", under: [] },
+  { href: "/app/learners", label: "Learners", under: [] },
 ];
 
 /** Switching class keeps a teacher on the list page they were reading, now for the new class. */
 const LISTS_THAT_FOLLOW_THE_CLASS = [
-  "/research/teacher/lessons",
-  "/research/teacher/lesson-plan",
-  "/research/teacher/lesson-preview",
+  "/app/lessons",
+  "/app/lesson-plan",
+  "/app/lesson-preview",
 ];
 
-/** The teacher's sidebar: inside a lesson, the lesson; otherwise this class's pages, then the other classes. */
+/** For an admin: the admin home and its tools, under the classes. */
+function adminGroup(pathname: string): SidebarGroup {
+  const pages = [{ href: ADMIN_HOME, label: "Admin home" }, ...ADMIN_PAGES];
+  // The longest matching page is the one open: "/admin/users" is Users, not School setup.
+  const open = pages
+    .filter((page) => pathname === page.href || pathname.startsWith(`${page.href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+  return {
+    heading: "Admin",
+    items: pages.map((page) => ({ label: page.label, href: page.href, active: page === open })),
+  };
+}
+
+/**
+ * The teacher's sidebar: inside a lesson, the lesson; otherwise this class's pages, then the other
+ * classes, and for an admin the admin tools.
+ */
 export function TeacherSidebar() {
   const pathname = usePathname();
+  const { data: actor } = useAuthMe();
+  const isAdmin = actor?.role === "admin";
   const router = useRouter();
   const { workspaces, currentWorkspace, setWorkspace, isLoading } =
     useTeachingWorkspace();
@@ -52,7 +72,10 @@ export function TeacherSidebar() {
   );
   const waiting = useWaitingByClass(others.map((workspace) => workspace.id));
 
-  if (isLoading || !currentWorkspace) return null;
+  if (isLoading) return null;
+  if (!currentWorkspace) {
+    return isAdmin ? <SidebarNav label="Admin" groups={[adminGroup(pathname)]} /> : null;
+  }
   if (resolving)
     return lastLesson ? <LessonSidebar lessonPeriodId={lastLesson} /> : null;
   if (lessonPeriodId) return <LessonSidebar lessonPeriodId={lessonPeriodId} />;
@@ -94,6 +117,8 @@ export function TeacherSidebar() {
       })),
     });
   }
+
+  if (isAdmin) groups.push(adminGroup(pathname));
 
   return <SidebarNav label="Class" groups={groups} />;
 }

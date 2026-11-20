@@ -9,7 +9,7 @@ import { useSyllabusMutations } from "@/features/curriculum/hooks/useSyllabusMut
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import { formatTeachingWorkspaceLabel } from "@/features/teaching-workspace/lib/labels";
 
-/** `/research/teacher/syllabus` — moved verbatim from the Next page module
+/** `/app/syllabus` — moved verbatim from the Next page module
  *  (route-layer component: it composes across features, which feature modules
  *  themselves must not do). */
 export function TeacherSyllabusRoute() {

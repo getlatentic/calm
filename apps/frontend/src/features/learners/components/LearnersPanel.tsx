@@ -22,7 +22,7 @@ export function LearnersPanel({
             detail: `${notesToReview} to review${whose ? ` for ${whose}` : ""}`,
             actions: (
               <Link
-                href="/research/teacher/pack-reviews"
+                href="/app/pack-reviews"
                 className={buttonVariants({ variant: "secondary", size: "sm" })}
               >
                 Review

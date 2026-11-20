@@ -10,7 +10,7 @@ import { getDiagnosticQuestions } from "../lib/api";
 /**
  * Researcher-facing READ-ONLY preview of the exit-ticket diagnostic the
  * students take. Renders the MCQ items grouped by lesson objective — same
- * data the student takes in `/research/student/exit-assessment`, but without the
+ * data the student takes in `/learn/exit-assessment`, but without the
  * answer-capture controls and with all options visible (no answer key —
  * the diagnostic items don't carry answers in this payload).
  */

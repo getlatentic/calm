@@ -8,6 +8,7 @@ from datetime import datetime
 from typing import Protocol
 
 ROLE_TEACHER = "teacher"
+ROLE_ADMIN = "admin"
 
 
 @dataclass(frozen=True)

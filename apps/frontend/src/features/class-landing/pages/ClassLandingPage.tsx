@@ -94,7 +94,7 @@ function Week({
           {week.lessons.map((lesson) => (
             <li key={lesson.id} className="border-t border-(--line)">
               <Link
-                href={`/research/teacher/lessons/${lesson.id}`}
+                href={`/app/lessons/${lesson.id}`}
                 className="flex items-center gap-4 py-2.5 pl-20 pr-4 hover:bg-(--line)/40"
               >
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -172,7 +172,7 @@ export function ClassLandingPage() {
             detail: `${packs.packs.length} to review`,
             actions: (
               <Link
-                href="/research/teacher/pack-reviews"
+                href="/app/pack-reviews"
                 className={buttonVariants({ variant: "secondary", size: "sm" })}
               >
                 Review
@@ -250,7 +250,7 @@ export function ClassLandingPage() {
               </span>
             </div>
             <Link
-              href={`/research/teacher/lessons/${waitingMost.id}`}
+              href={`/app/lessons/${waitingMost.id}`}
               className={buttonVariants({ size: "sm" })}
             >
               {waitingMost.action}
@@ -268,7 +268,7 @@ export function ClassLandingPage() {
               </span>
             </div>
             <Link
-              href={`/research/teacher/lessons/${toStart.id}`}
+              href={`/app/lessons/${toStart.id}`}
               className={buttonVariants({ size: "sm" })}
             >
               Start planning

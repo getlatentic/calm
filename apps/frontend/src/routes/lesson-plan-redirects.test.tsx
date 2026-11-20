@@ -18,7 +18,7 @@ function visit(entry: string) {
       <Routes>
         <Route
           path="/lesson-plan"
-          element={<NavigateWithSearch to="/research/teacher/lesson-plan" />}
+          element={<NavigateWithSearch to="/app/lesson-plan" />}
         />
         <Route path="/lesson-plan/:planId" element={<LegacyLessonPlanRedirect />} />
         <Route path="*" element={<Where />} />
@@ -29,10 +29,10 @@ function visit(entry: string) {
 
 it("sends the top-level generator to the teacher route and keeps the query", () => {
   visit("/lesson-plan?session_id=S-1");
-  expect(screen.getByText("/research/teacher/lesson-plan?session_id=S-1")).toBeTruthy();
+  expect(screen.getByText("/app/lesson-plan?session_id=S-1")).toBeTruthy();
 });
 
 it("sends a plan to the teacher route that edits it", () => {
   visit("/lesson-plan/LPV-1?tab=edit");
-  expect(screen.getByText("/research/teacher/lesson-plan/LPV-1?tab=edit")).toBeTruthy();
+  expect(screen.getByText("/app/lesson-plan/LPV-1?tab=edit")).toBeTruthy();
 });

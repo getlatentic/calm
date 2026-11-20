@@ -82,7 +82,7 @@ export function LearnerTable({
           <tr key={learner.student_id} className="relative hover:bg-(--sunken)">
             <td className="px-4 py-3 font-semibold text-(--ink)">
               <Link
-                href={`/research/teacher/learners/${learner.student_id}`}
+                href={`/app/learners/${learner.student_id}`}
                 className="after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-(--accent)"
               >
                 {learner.full_name}

@@ -17,9 +17,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
-from app.domains.school.application.personal_workspace import create_personal_workspace
+from app.domains.school.application.personal_workspace import (
+    create_personal_workspace,
+    owns_a_workspace,
+)
 from app.domains.users.application.session_tokens import hash_token
 from app.domains.users.application.sign_in_accounts import (
+    ROLE_ADMIN,
     ROLE_TEACHER,
     Account,
     GoogleIdentity,
@@ -73,12 +77,28 @@ async def _create_teacher(
     return account
 
 
+# Roles that teach in a workspace of their own. An admin teaches too.
+_TEACHES = (ROLE_TEACHER, ROLE_ADMIN)
+
+
+async def _with_own_workspace(db: AsyncSession, account: Account, identity: GoogleIdentity) -> None:
+    """Give an existing teacher or admin who owns no workspace one, as a new teacher has."""
+    if account.role not in _TEACHES or await owns_a_workspace(db, account.user_id):
+        return
+    await create_personal_workspace(
+        db, teacher_id=account.user_id, teacher_name=identity.name or identity.email.split("@")[0]
+    )
+    await db.commit()
+
+
 async def _account(
     db: AsyncSession, accounts: SignInAccounts, identity: GoogleIdentity
 ) -> tuple[Account, bool]:
     existing = await accounts.find(auth_id=_auth_id(identity), email=identity.email)
     if existing is not None:
-        return await _relinked(accounts, existing, _auth_id(identity)), False
+        account = await _relinked(accounts, existing, _auth_id(identity))
+        await _with_own_workspace(db, account, identity)
+        return account, False
     try:
         return await _create_teacher(db, accounts, identity), True
     except IntegrityError:

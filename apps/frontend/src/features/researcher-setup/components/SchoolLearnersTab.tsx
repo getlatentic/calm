@@ -50,7 +50,7 @@ export function SchoolLearnersTab({ schoolId }: SchoolLearnersTabProps) {
             Add a class workspace first, then come back here to enrol its learners.
           </p>
           <Link
-            href={`/research/setup/${schoolId}/classes`}
+            href={`/admin/schools/${schoolId}/classes`}
             className="mt-3 inline-flex text-sm font-semibold text-(--accent-deep) hover:underline"
           >
             Go to Classes →

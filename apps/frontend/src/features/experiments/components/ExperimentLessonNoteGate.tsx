@@ -52,7 +52,7 @@ export function ExperimentLessonNoteGate({ experiment }: { experiment: Experimen
         satisfied.
       </p>
       <Link
-        href={`/research/teacher/content/${noteId}`}
+        href={`/app/content/${noteId}`}
         className="inline-flex h-9 items-center bg-(--accent) px-4 text-sm font-semibold text-white transition hover:bg-(--accent-bright)"
       >
         Review the lesson note →

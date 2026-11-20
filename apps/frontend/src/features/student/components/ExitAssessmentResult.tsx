@@ -45,7 +45,7 @@ export function ExitAssessmentSubmittedPanel({
           : "Your personalised revision note is being prepared. It will appear in your lessons once your teacher has reviewed and approved it."}
       </p>
       <div className="mt-4">
-        <Link href="/research/student">
+        <Link href="/learn">
           <Button>Back to my lessons</Button>
         </Link>
       </div>

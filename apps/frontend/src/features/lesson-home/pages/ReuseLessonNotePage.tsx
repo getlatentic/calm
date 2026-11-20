@@ -157,14 +157,14 @@ export function ReuseLessonNotePage({
       reuseLessonNote(sourceId, home.planVersionId as string),
     onSuccess: (result) => {
       void queryClient.invalidateQueries({ queryKey: ["content"] });
-      router.push(`/research/teacher/content/${result.content_id}`);
+      router.push(`/app/content/${result.content_id}`);
     },
   });
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 py-6">
       <Link
-        href={`/research/teacher/lessons/${lessonPeriodId}`}
+        href={`/app/lessons/${lessonPeriodId}`}
         className="text-sm text-(--ink-2) hover:text-(--ink)"
       >
         ‹ Back to the lesson

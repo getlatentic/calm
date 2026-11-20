@@ -115,7 +115,7 @@ it("opens a week to its lessons, each lesson one link to its page", () => {
     screen
       .getByRole("link", { name: /Meaning of fraction/ })
       .getAttribute("href"),
-  ).toBe("/research/teacher/lessons/P1");
+  ).toBe("/app/lessons/P1");
 });
 
 it("tells a class with nothing planned to open a week and then a lesson", () => {
@@ -207,7 +207,7 @@ it("offers the first lesson with no plan as where to start", () => {
   expect(screen.getByText("Meaning of fraction")).toBeTruthy();
   expect(
     screen.getByRole("link", { name: "Start planning" }).getAttribute("href"),
-  ).toBe("/research/teacher/lessons/P1");
+  ).toBe("/app/lessons/P1");
 });
 
 it("puts what has waited longest on a card, with the button that reviews it", () => {
@@ -225,7 +225,7 @@ it("puts what has waited longest on a card, with the button that reviews it", ()
 
   expect(
     screen.getByRole("link", { name: "Review slides" }).getAttribute("href"),
-  ).toBe("/research/teacher/lessons/P1");
+  ).toBe("/app/lessons/P1");
   expect(screen.queryByRole("link", { name: "Start planning" })).toBeNull();
 });
 

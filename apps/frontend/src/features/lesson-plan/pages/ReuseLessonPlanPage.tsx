@@ -41,7 +41,7 @@ export function ReuseLessonPlanPage({
       {
         onSuccess: (result) => {
           if (result.status === "reused")
-            router.push(`/research/teacher/lesson-plan/${result.plan.plan_id}`);
+            router.push(`/app/lesson-plan/${result.plan.plan_id}`);
         },
       },
     );
@@ -50,7 +50,7 @@ export function ReuseLessonPlanPage({
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 py-6">
       <Link
-        href={`/research/teacher/lessons/${lessonPeriodId}`}
+        href={`/app/lessons/${lessonPeriodId}`}
         className="text-sm text-(--ink-2) hover:text-(--ink)"
       >
         ‹ Back to the lesson

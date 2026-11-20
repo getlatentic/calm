@@ -70,7 +70,7 @@ export function LearnerListPage() {
               Sign-in cards
             </Link>
             <Link
-              href="/research/teacher/learners/new"
+              href="/app/learners/new"
               className={buttonVariants({ variant: "secondary", size: "sm" })}
             >
               Add learner

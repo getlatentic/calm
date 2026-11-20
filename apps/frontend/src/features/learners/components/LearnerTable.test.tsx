@@ -42,7 +42,7 @@ it("opens a learner from the name, with no button on the row", () => {
 
   expect(
     screen.getByRole("link", { name: "Adaeze O." }).getAttribute("href"),
-  ).toBe("/research/teacher/learners/ST-1");
+  ).toBe("/app/learners/ST-1");
   expect(screen.queryByRole("button")).toBeNull();
 });
 

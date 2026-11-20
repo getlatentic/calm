@@ -37,7 +37,7 @@ export function ReusePlanPage({ experimentId }: { experimentId: string }) {
         onSuccess: (result) => {
           if (result.status === "reused") {
             router.push(
-              `/research/teacher/experiment-plans/${experimentId}/plan`,
+              `/app/experiment-plans/${experimentId}/plan`,
             );
           }
         },
@@ -48,7 +48,7 @@ export function ReusePlanPage({ experimentId }: { experimentId: string }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 py-8">
       <Link
-        href={`/research/teacher/experiment-plans/${experimentId}`}
+        href={`/app/experiment-plans/${experimentId}`}
         className="text-sm text-(--accent-deep) hover:underline"
       >
         ← Back to the lesson

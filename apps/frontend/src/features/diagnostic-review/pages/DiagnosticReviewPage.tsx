@@ -40,7 +40,7 @@ export default function DiagnosticReviewPage({ planVersionId }: { planVersionId:
           {generateFailed ? (
             <span className="text-sm text-(--danger-ink)">Couldn&apos;t write the items — try again.</span>
           ) : null}
-          <Link href="/research/teacher/lesson-preview">
+          <Link href="/app/lesson-preview">
             <Button variant="ghost">Back to lessons</Button>
           </Link>
           <Button

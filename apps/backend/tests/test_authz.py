@@ -23,12 +23,14 @@ from casbin import StringAdapter
 
 from app.shared import authz
 from app.shared.auth import (
+    ROLE_ADMIN,
     ROLE_ANONYMOUS,
     ROLE_RATER,
     ROLE_RESEARCH_MANAGER,
     ROLE_TEACHER,
     Actor,
 )
+from migrations.data.casbin_policy_seed import _CAPABILITY_POLICIES
 
 # Stable test identities. UUIDs go straight into the ``g`` rows so the in-memory
 # enforcer sees the same subject the production ``enforce()`` would compute.
@@ -36,6 +38,7 @@ RESEARCHER_ID = uuid.UUID(int=1)
 TEACHER_JANE_ID = uuid.UUID(int=2)
 TEACHER_BOB_ID = uuid.UUID(int=3)
 RATER_RHEA_ID = uuid.UUID(int=4)
+ADMIN_ADA_ID = uuid.UUID(int=5)
 WORKSPACE_JANE_ID = uuid.UUID(int=10)
 WORKSPACE_BOB_ID = uuid.UUID(int=11)
 
@@ -45,6 +48,7 @@ WORKSPACE_BOB_ID = uuid.UUID(int=11)
 # researcher surfaces) and NO ``c4_decision:*`` verb (C4 is now ``pack:* approve``).
 POLICY_TEXT = f"""
 p, researcher, *, *, allow
+p, admin, *, *, allow
 p, teacher, lesson_plan:*, author_plan, allow
 p, teacher, lesson_plan:*, freeze_plan, allow
 p, teacher, learner:*, read, allow
@@ -68,6 +72,7 @@ g, {RESEARCHER_ID}, researcher
 g, {TEACHER_JANE_ID}, teacher
 g, {TEACHER_BOB_ID}, teacher
 g, {RATER_RHEA_ID}, rater
+g, {ADMIN_ADA_ID}, admin
 """.strip()
 
 
@@ -176,6 +181,29 @@ async def test_teacher_denied_for_undeclared_capabilities(obj: str, act: str, re
     actor = _actor(role=ROLE_TEACHER, user_id=TEACHER_JANE_ID)
     with pytest.raises(authz._Forbidden):
         await authz.enforce(actor, obj=obj, act=act, db=_NO_DB)
+
+
+# ===== Admin: every permission, teaching included =====
+
+
+def test_the_seed_gives_admin_every_permission() -> None:
+    admin_rows = [row for row in _CAPABILITY_POLICIES if row[0] == authz.CASBIN_ROLE_ADMIN]
+    assert admin_rows == [(authz.CASBIN_ROLE_ADMIN, "*", "*")]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("obj", "act"),
+    [
+        ("lesson_plan:LPV-1", "author_plan"),
+        ("content:any", "approve"),
+        ("school:S-1", "read"),
+        ("auth/user:any", "create"),
+    ],
+)
+async def test_admin_teaches_and_manages_in_any_workspace(obj: str, act: str) -> None:
+    actor = _actor(role=ROLE_ADMIN, user_id=ADMIN_ADA_ID)
+    await authz.enforce(actor, obj=obj, act=act, db=_NO_DB, dom=f"workspace|{WORKSPACE_JANE_ID}")
 
 
 # ===== Scope short-circuits =====

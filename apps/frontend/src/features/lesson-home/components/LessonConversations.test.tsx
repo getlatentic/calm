@@ -22,15 +22,15 @@ afterEach(cleanup);
 it("lists the plan's conversation and each made material's, and leaves out what is not made", () => {
   state.rows = {
     plan: row("plan", "Lesson plan", {
-      href: "/research/teacher/lesson-plan/LP-1",
+      href: "/app/lesson-plan/LP-1",
     }),
     materials: [
       row("lesson-note", "Lesson note", {
-        href: "/research/teacher/content/C-1",
+        href: "/app/content/C-1",
       }),
       row("revision-note", "Revision note", {
         status: "needsYou",
-        action: { label: "Review", href: "/research/teacher/content/C-3" },
+        action: { label: "Review", href: "/app/content/C-3" },
       }),
       row("slide-deck", "Slides", {
         status: "notStarted",
@@ -38,7 +38,7 @@ it("lists the plan's conversation and each made material's, and leaves out what 
       }),
       row("class-test", "Class test", {
         status: "locked",
-        href: "/research/teacher/content/C-2",
+        href: "/app/content/C-2",
       }),
     ],
     learners: [],
@@ -54,9 +54,9 @@ it("lists the plan's conversation and each made material's, and leaves out what 
       .getAllByRole("link")
       .map((link) => [link.textContent, link.getAttribute("href")]),
   ).toEqual([
-    ["Lesson planOpen chat", "/research/teacher/lesson-plan/LP-1"],
-    ["Lesson noteOpen chat", "/research/teacher/content/C-1"],
-    ["Revision noteOpen chat", "/research/teacher/content/C-3"],
+    ["Lesson planOpen chat", "/app/lesson-plan/LP-1"],
+    ["Lesson noteOpen chat", "/app/content/C-1"],
+    ["Revision noteOpen chat", "/app/content/C-3"],
   ]);
 });
 
@@ -66,7 +66,7 @@ it("lists no conversation for a plan that has not been started", () => {
       status: "notStarted",
       action: {
         label: "Create plan",
-        href: "/research/teacher/lesson-plan/new?session_id=S",
+        href: "/app/lesson-plan/new?session_id=S",
       },
     }),
     materials: [],

@@ -52,7 +52,7 @@ export function ResearchSchoolSetupDetailPage({
           </p>
           <Link
             className="mt-4 inline-flex text-sm font-semibold text-[color:var(--accent-deep)] hover:underline"
-            href="/research/setup"
+            href="/admin/schools"
           >
             Back to school directory
           </Link>
@@ -78,7 +78,7 @@ export function ResearchSchoolSetupDetailPage({
         <div className="flex flex-wrap items-center gap-3">
           <Link
             className="rounded-none border border-[color:var(--line)] px-4 py-2 text-sm font-semibold text-[color:var(--ink)] hover:border-[color:var(--accent)]"
-            href="/research/setup"
+            href="/admin/schools"
           >
             School directory
           </Link>

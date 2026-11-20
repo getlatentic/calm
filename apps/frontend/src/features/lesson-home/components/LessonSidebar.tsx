@@ -12,7 +12,7 @@ export function LessonSidebar({ lessonPeriodId }: { lessonPeriodId: string }) {
   const pathname = usePathname();
   const { currentWorkspace } = useTeachingWorkspace();
   const home = useLessonHome(lessonPeriodId);
-  const lessonHome = `/research/teacher/lessons/${lessonPeriodId}`;
+  const lessonHome = `/app/lessons/${lessonPeriodId}`;
   const working = new Set(
     useCreationsInProgress(home.planVersionId)
       .filter((creation) => creation.running)
@@ -23,7 +23,7 @@ export function LessonSidebar({ lessonPeriodId }: { lessonPeriodId: string }) {
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1 px-4">
         <Link
-          href="/research/teacher/lessons"
+          href="/app/lessons"
           className="text-xs text-(--ink-2) hover:text-(--ink)"
         >
           ‹{" "}

@@ -8,8 +8,8 @@ import { useLessonsToPrepare } from "../hooks/useLessonsToPrepare";
 import { lessonHeading } from "../lib/lessonHeading";
 
 const TABS = [
-  { href: "/research/teacher/experiment-plans", label: "To prepare", view: "to-prepare" },
-  { href: "/research/teacher/experiment-plans/all", label: "All lessons", view: "all" },
+  { href: "/app/experiment-plans", label: "To prepare", view: "to-prepare" },
+  { href: "/app/experiment-plans/all", label: "All lessons", view: "all" },
 ] as const;
 
 /**
@@ -39,7 +39,7 @@ export function TeacherExperimentPlansPage({ view }: { view: (typeof TABS)[numbe
           accept the class revision note built from it, then accept each student&apos;s
           personalised revision note once they&apos;ve taken the assessment.
         </p>
-        <Link href="/research" className="inline-block pt-1 text-sm text-(--accent-deep) hover:underline">
+        <Link href="/app" className="inline-block pt-1 text-sm text-(--accent-deep) hover:underline">
           ← Back to workspace
         </Link>
       </header>
@@ -75,7 +75,7 @@ export function TeacherExperimentPlansPage({ view }: { view: (typeof TABS)[numbe
           {shown.map(({ experiment, doneCount, total, current }) => (
             <Link
               key={experiment.experiment_id}
-              href={`/research/teacher/experiment-plans/${experiment.experiment_id}`}
+              href={`/app/experiment-plans/${experiment.experiment_id}`}
               className="block"
             >
               <Card size="lg"

@@ -5,7 +5,7 @@ import { Button } from "@/shared/components/ui/button";
 import { PackManifestPreview } from "../components/PackManifestPreview";
 import { usePackReview } from "../hooks/usePackReview";
 
-const BACK_HREF = "/research/teacher/lesson-preview";
+const BACK_HREF = "/app/lesson-preview";
 
 /**
  * Read-only teacher preview of one compiled lesson's revision note. Renders the

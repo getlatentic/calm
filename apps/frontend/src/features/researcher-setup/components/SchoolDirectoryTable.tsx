@@ -1,6 +1,8 @@
 import { Link } from "@/shared/router";
 import { useMemo } from "react";
 
+import { LINK, ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
+
 import type { ResearchSchool } from "../types";
 
 type SchoolDirectoryTableProps = {
@@ -22,50 +24,35 @@ function sortSchools(schools: ResearchSchool[], highlightId?: string | null): Re
   });
 }
 
-/** The research school directory as a table — name + code, term/year, counts, and a
- *  link into each school's setup. */
+/** The schools as a table: name and code, term and year, counts; the name opens the school. */
 export function SchoolDirectoryTable({ schools, highlightId }: SchoolDirectoryTableProps) {
   const rows = useMemo(() => sortSchools(schools, highlightId), [schools, highlightId]);
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-(--line) bg-(--surface)">
-      <table className="w-full text-left text-sm">
-        <thead className="border-b border-(--line) text-xs uppercase tracking-[0.12em] text-(--muted)">
+    <div className="overflow-x-auto">
+      <table className={TABLE}>
+        <thead>
           <tr>
-            <th className="px-4 py-3 font-semibold">School</th>
-            <th className="px-4 py-3 font-semibold">Term · Year</th>
-            <th className="px-4 py-3 font-semibold">Classes</th>
-            <th className="px-4 py-3 font-semibold">Workspaces</th>
-            <th className="px-4 py-3" />
+            <th className={TH}>School</th>
+            <th className={TH}>Term · Year</th>
+            <th className={TH}>Classes</th>
+            <th className={TH}>Workspaces</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((school) => (
-            <tr
-              key={school.id}
-              className={`border-b border-(--line) last:border-0 transition hover:bg-[color:var(--accent-soft)] ${
-                school.id === highlightId ? "animate-highlight" : ""
-              }`}
-            >
-              <td className="px-4 py-3">
-                <Link href={`/research/setup/${school.id}/details`} className="block">
-                  <span className="font-semibold text-(--ink)">{school.name}</span>{" "}
-                  <span className="text-(--muted)">({school.school_code})</span>
+            <tr key={school.id} className={school.id === highlightId ? "animate-highlight" : undefined}>
+              <th scope="row" className={ROW_HEAD}>
+                <Link href={`/admin/schools/${school.id}/details`} className={LINK}>
+                  {school.name}
                 </Link>
-              </td>
-              <td className="px-4 py-3 text-(--muted)">
+                <span className="ml-2 font-normal text-(--ink-2)">{school.school_code}</span>
+              </th>
+              <td className={`${TD} text-(--ink-2)`}>
                 {school.current_term ?? "—"} · {school.default_academic_year ?? "—"}
               </td>
-              <td className="px-4 py-3 text-(--muted)">{school.class_count}</td>
-              <td className="px-4 py-3 text-(--muted)">{school.workspace_count}</td>
-              <td className="px-4 py-3 text-right">
-                <Link
-                  href={`/research/setup/${school.id}/details`}
-                  className="text-sm font-semibold text-(--accent-deep) hover:underline"
-                >
-                  Open →
-                </Link>
-              </td>
+              <td className={`${TD} text-(--ink-2)`}>{school.class_count}</td>
+              <td className={`${TD} text-(--ink-2)`}>{school.workspace_count}</td>
             </tr>
           ))}
         </tbody>

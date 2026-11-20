@@ -51,7 +51,7 @@ export function StudentReviewNotePage() {
     );
   }
 
-  const lessonHref = `/research/student/lesson/${manifest.plan_version_id}`;
+  const lessonHref = `/learn/lesson/${manifest.plan_version_id}`;
 
   const exportPdf = async () => {
     setDownloading(true);

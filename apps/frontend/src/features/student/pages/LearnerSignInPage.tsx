@@ -12,7 +12,7 @@ import { Link, useRouter } from "@/shared/router";
 
 import { signInLearner } from "../api/learnerSignIn";
 
-export const STUDENT_HOME = "/research/student";
+export const STUDENT_HOME = "/learn";
 
 const TABLET = { src: "/brand/tablet.webp", width: 640, height: 616 };
 

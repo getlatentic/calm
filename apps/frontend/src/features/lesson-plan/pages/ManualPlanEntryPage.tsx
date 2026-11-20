@@ -97,7 +97,7 @@ export default function ManualPlanEntryPage({
         },
         {
           onSuccess: () =>
-            router.push(`/research/teacher/experiment-plans/${experimentId}`),
+            router.push(`/app/experiment-plans/${experimentId}`),
         },
       );
       return;
@@ -169,7 +169,7 @@ export default function ManualPlanEntryPage({
                 onImported={(plan) =>
                   experimentId
                     ? router.push(
-                        `/research/teacher/experiment-plans/${experimentId}`,
+                        `/app/experiment-plans/${experimentId}`,
                       )
                     : setCreatedVersionId(plan.plan_version_id)
                 }

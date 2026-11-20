@@ -40,9 +40,9 @@ export function buildLessonPrepSteps(
   // Whether the class revision note's background build has been kicked off.
   const noteBuildStarted = experiment.h1_summary.execution_count > 0;
 
-  const planReviewHref = `/research/teacher/experiment-plans/${experiment.experiment_id}/plan`;
+  const planReviewHref = `/app/experiment-plans/${experiment.experiment_id}/plan`;
   const noteReviewHref = readiness.base_pack_artefact_id
-    ? `/research/teacher/pack-reviews/${readiness.base_pack_artefact_id}`
+    ? `/app/pack-reviews/${readiness.base_pack_artefact_id}`
     : undefined;
 
   return [
@@ -68,7 +68,7 @@ export function buildLessonPrepSteps(
       status: lessonNoteApproved ? "done" : lessonNoteId ? "current" : "upcoming",
       href:
         lessonNoteId && !lessonNoteApproved
-          ? `/research/teacher/content/${lessonNoteId}`
+          ? `/app/content/${lessonNoteId}`
           : undefined,
     },
     {
@@ -119,7 +119,7 @@ export function buildLessonPrepSteps(
           ? `${awaiting} awaiting you — read each one, ask for revisions if needed, and accept it before the student sees it.`
           : "Read each student's note, ask for revisions if needed, and accept it before they can see it.",
       status: awaiting > 0 ? "current" : made > 0 ? "done" : "upcoming",
-      href: awaiting > 0 ? "/research/teacher/pack-reviews" : undefined,
+      href: awaiting > 0 ? "/app/pack-reviews" : undefined,
     },
   ];
 }

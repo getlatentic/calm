@@ -27,7 +27,7 @@ it("opens a note from the button on its learner's line", () => {
   expect(screen.getByText("Adaeze O.")).toBeTruthy();
   expect(screen.getByText("Week 9 · Mixed fractions · Mathematics · JSS1")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Review" }).getAttribute("href")).toBe(
-    "/research/teacher/pack-reviews/A-1",
+    "/app/pack-reviews/A-1",
   );
 });
 
@@ -44,5 +44,5 @@ it("lists approved notes with an Open button", () => {
     </MemoryRouter>,
   );
 
-  expect(screen.getByRole("link", { name: "Open" }).getAttribute("href")).toBe("/research/teacher/pack-reviews/A-1");
+  expect(screen.getByRole("link", { name: "Open" }).getAttribute("href")).toBe("/app/pack-reviews/A-1");
 });

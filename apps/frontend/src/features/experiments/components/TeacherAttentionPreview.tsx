@@ -26,7 +26,7 @@ export function TeacherAttentionPreview() {
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-(--ink)">Needs your attention</h2>
         <Link
-          href="/research/teacher/experiment-plans"
+          href="/app/experiment-plans"
           className="text-xs font-semibold text-(--accent-deep) hover:underline"
         >
           See all ({pending.length}) →
@@ -36,7 +36,7 @@ export function TeacherAttentionPreview() {
         {top.map(({ experiment, doneCount, total, current }) => (
           <li key={experiment.experiment_id}>
             <Link
-              href={`/research/teacher/experiment-plans/${experiment.experiment_id}`}
+              href={`/app/experiment-plans/${experiment.experiment_id}`}
               className="flex items-center justify-between gap-4 p-4 transition-colors hover:bg-(--sunken)"
             >
               <div className="min-w-0">

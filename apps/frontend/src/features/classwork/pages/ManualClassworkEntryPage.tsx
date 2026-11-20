@@ -143,7 +143,7 @@ export default function ManualClassworkEntryPage({
             longer be edited.
           </p>
           <Link
-            href={`/research/teacher/experiment-plans/${experimentId}`}
+            href={`/app/experiment-plans/${experimentId}`}
             className="text-sm font-semibold text-(--accent-deep) hover:underline"
           >
             ← Back to lesson preparation
@@ -285,7 +285,7 @@ function CoverageReport({
         </p>
       ) : null}
       <Link
-        href={`/research/teacher/experiment-plans/${experimentId}`}
+        href={`/app/experiment-plans/${experimentId}`}
         className="text-sm font-semibold text-(--accent-deep) hover:underline"
       >
         ← Back to lesson preparation

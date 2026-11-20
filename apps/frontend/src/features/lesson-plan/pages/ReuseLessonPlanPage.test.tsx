@@ -76,7 +76,7 @@ it("uses the chosen plan on this lesson, and opens the saved draft", () => {
     status: "reused",
     plan: { plan_id: "LP-9", version_id: "LPV-9" },
   });
-  expect(state.push).toHaveBeenCalledWith("/research/teacher/lesson-plan/LP-9");
+  expect(state.push).toHaveBeenCalledWith("/app/lesson-plan/LP-9");
 });
 
 it("names the lesson the plan is for", () => {

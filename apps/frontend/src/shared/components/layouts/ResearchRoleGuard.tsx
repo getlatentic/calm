@@ -11,17 +11,14 @@ import { useAuthMe } from "@/shared/hooks/useAuthMe";
  * real enforcement (every researcher API 403s for other roles); this guard
  * stops the UI from even mounting a page the caller can't use.
  *
- * Note: admin holds `experiment:* read` in Casbin purely for the
- * user-management "students in experiment X" filter — that does NOT extend to
- * the experiments UI, which stays researcher-only here.
+ * Note: admin holds every Casbin permission and teaches like any teacher; the
+ * experiments UI still stays researcher-only here.
  */
 const AREA_RULES: { prefix: string; allowed: readonly string[] }[] = [
-  { prefix: "/research/teacher", allowed: ["teacher", "research_manager"] },
-  { prefix: "/research/student", allowed: ["student", "research_manager"] },
+  { prefix: "/app", allowed: ["teacher", "admin", "research_manager"] },
+  { prefix: "/admin", allowed: ["admin", "research_manager"] },
+  { prefix: "/learn", allowed: ["student", "research_manager"] },
   { prefix: "/research/rater", allowed: ["rater", "research_manager"] },
-  { prefix: "/research/setup", allowed: ["admin", "research_manager"] },
-  { prefix: "/research/learners", allowed: ["admin", "research_manager"] },
-  { prefix: "/research/ops", allowed: ["admin", "research_manager"] },
 ];
 
 /** Everything under `/research` not claimed above (experiments, h1, h2,
@@ -33,7 +30,8 @@ const RESEARCHER_ONLY = ["research_manager"] as const;
  * (the `/research` home itself — it branches by role).
  */
 function allowedRolesFor(pathname: string): readonly string[] | null {
-  if (pathname === "/research") return null;
+  // The two homes branch by role, so every signed-in role may open them.
+  if (pathname === "/research" || pathname === "/app") return null;
   const rule = AREA_RULES.find(
     ({ prefix }) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
@@ -72,7 +70,7 @@ export function ResearchRoleGuard({ children }: { children: ReactNode }) {
             left off.
           </p>
           <Link
-            href="/research"
+            href="/app"
             className="inline-block font-semibold text-(--accent-deep) underline hover:no-underline"
           >
             Go to your home

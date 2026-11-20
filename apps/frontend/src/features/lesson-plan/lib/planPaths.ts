@@ -1,4 +1,4 @@
-const LESSONS = "/research/teacher/lessons";
+const LESSONS = "/app/lessons";
 
 /** Where each way of making a lesson's plan lives. They sit under the lesson so its sidebar stays. */
 export const makePlanPath = (lessonPeriodId: string): string =>
@@ -12,4 +12,4 @@ export const reusePlanPath = (lessonPeriodId: string): string =>
 
 /** A plan's own page, opened by the plan's id or one of its versions'. */
 export const planPath = (planId: string): string =>
-  `/research/teacher/lesson-plan/${planId}`;
+  `/app/lesson-plan/${planId}`;

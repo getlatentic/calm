@@ -100,7 +100,7 @@ it("lists the lesson note of the chosen lesson, and copies it onto this plan", a
   fireEvent.click(screen.getByRole("button", { name: "Use this note" }));
 
   await waitFor(() =>
-    expect(state.push).toHaveBeenCalledWith("/research/teacher/content/AT-NEW"),
+    expect(state.push).toHaveBeenCalledWith("/app/content/AT-NEW"),
   );
   expect(state.reuse).toHaveBeenCalledWith("AT-1", "LPV-NEW");
 });

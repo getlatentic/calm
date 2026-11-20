@@ -20,7 +20,7 @@ export function SchoolSetupTabs({ activeTab, schoolId }: SchoolSetupTabsProps) {
       {tabs.map((tab) => (
         <Link
           key={tab.id}
-          href={`/research/setup/${schoolId}/${tab.id}`}
+          href={`/admin/schools/${schoolId}/${tab.id}`}
           className={`-mb-px border-b-2 pb-2 font-medium transition-colors ${
             activeTab === tab.id
               ? "border-(--accent) text-(--ink)"

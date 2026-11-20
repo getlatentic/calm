@@ -7,7 +7,7 @@ import { Link } from "@/shared/router";
 import type { ClassSubject, Member, WorkspaceClass } from "./api";
 import { useWorkspaceTeaching } from "./useWorkspaces";
 
-const SETUP_PATH = "/research/teacher/setup";
+const SETUP_PATH = "/app/setup";
 
 type Assign = ReturnType<typeof useWorkspaceTeaching>["assign"];
 

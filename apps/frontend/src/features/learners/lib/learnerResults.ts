@@ -29,8 +29,8 @@ export function scoreText(correct: number | null, outOf: number | null): string 
 
 /** Where a lesson opens for the teacher. */
 export const lessonHref = (lessonPeriodId: string): string =>
-  `/research/teacher/lessons/${encodeURIComponent(lessonPeriodId)}`;
+  `/app/lessons/${encodeURIComponent(lessonPeriodId)}`;
 
 /** Where a revision note opens for the teacher to review. */
 export const noteHref = (artefactId: string): string =>
-  `/research/teacher/pack-reviews/${encodeURIComponent(artefactId)}`;
+  `/app/pack-reviews/${encodeURIComponent(artefactId)}`;

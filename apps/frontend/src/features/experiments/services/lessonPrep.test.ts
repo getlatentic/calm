@@ -41,7 +41,7 @@ describe("buildLessonPrepSteps", () => {
 
     expect(statusOf(steps, "Review & accept the lesson note")).toMatchObject({
       status: "current",
-      href: "/research/teacher/content/AT-note",
+      href: "/app/content/AT-note",
     });
     expect(statusOf(steps, "Create the class revision note")?.status).toBe("upcoming");
   });
@@ -97,7 +97,7 @@ describe("buildLessonPrepSteps", () => {
 
       expect(statusOf(steps, REVIEW)).toMatchObject({
         status: "current",
-        href: "/research/teacher/pack-reviews",
+        href: "/app/pack-reviews",
       });
     });
 

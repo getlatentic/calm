@@ -7,8 +7,8 @@ import { useInvestigations, usePublishedStudy } from "../hooks/useInvestigations
 /** Research pages that aren't a study. */
 const ELSEWHERE = [
   { href: "/research/experiments", label: "All experiments" },
-  { href: "/research/setup", label: "School setup" },
-  { href: "/research/learners", label: "Study roster" },
+  { href: "/admin/schools", label: "School setup" },
+  { href: "/admin/learners", label: "Study roster" },
 ];
 
 /** Research home: every study, the ones still running first. A study is what you open. */

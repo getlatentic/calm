@@ -1,3 +1,4 @@
+import { useAuthMe } from "@/shared/hooks/useAuthMe";
 import { Link } from "@/shared/router";
 
 type StepState = "done" | "current" | "todo";
@@ -15,32 +16,29 @@ type SchoolSetupProgressProps = {
   workspaceCount: number;
 };
 
-/** A numbered progress rail above the school-setup tabs. Makes the dependency order
- *  explicit: details → class & teacher → learners → experiment. You can't add learners
- *  before a class workspace exists, or run an experiment before a class is set up. */
+/** A numbered progress rail above the school-setup tabs: details, then a class and teacher, then
+ *  learners, and for a researcher an experiment. Learners need a class first. */
 export function SchoolSetupProgress({ schoolId, workspaceCount }: SchoolSetupProgressProps) {
+  const { data: actor } = useAuthMe();
   const hasWorkspace = workspaceCount > 0;
   const steps: Step[] = [
-    { n: 1, label: "School details", href: `/research/setup/${schoolId}/details`, state: "done" },
+    { n: 1, label: "School details", href: `/admin/schools/${schoolId}/details`, state: "done" },
     {
       n: 2,
       label: "Add a class & teacher",
-      href: `/research/setup/${schoolId}/classes`,
+      href: `/admin/schools/${schoolId}/classes`,
       state: hasWorkspace ? "done" : "current",
     },
     {
       n: 3,
       label: "Add learners",
-      href: `/research/setup/${schoolId}/learners`,
+      href: `/admin/schools/${schoolId}/learners`,
       state: hasWorkspace ? "current" : "todo",
     },
-    {
-      n: 4,
-      label: "Create experiment",
-      href: `/research/experiments/new?schoolId=${schoolId}`,
-      state: "todo",
-    },
   ];
+  if (actor?.is_research_manager) {
+    steps.push({ n: 4, label: "Create experiment", href: `/research/experiments/new?schoolId=${schoolId}`, state: "todo" });
+  }
 
   return (
     <nav

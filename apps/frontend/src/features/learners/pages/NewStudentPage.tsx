@@ -12,9 +12,9 @@ import { Link } from "@/shared/router";
 import { addLearner } from "../api/signIns";
 import { SignInCardView } from "../components/SignInCardView";
 
-export const SIGN_IN_CARDS_PATH = "/research/teacher/learners/sign-in-cards";
+export const SIGN_IN_CARDS_PATH = "/app/learners/sign-in-cards";
 
-/** ``/research/teacher/learners/new``: add a learner to the open class, with their sign-in. */
+/** ``/app/learners/new``: add a learner to the open class, with their sign-in. */
 export function NewLearnerPage() {
   const { currentWorkspace } = useTeachingWorkspace();
   const queryClient = useQueryClient();

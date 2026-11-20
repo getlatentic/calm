@@ -63,11 +63,11 @@ describe("signing in", () => {
     cy.visit("/sign-in");
     signInAtGoogle(teacher);
 
-    cy.location("pathname", { timeout: 20000 }).should("eq", "/research/teacher/setup");
+    cy.location("pathname", { timeout: 20000 }).should("eq", "/app/setup");
     cy.location("hash").should("eq", "");
     cy.get("[data-testid=class-name]").type("JSS1 Gold");
     cy.get("[data-testid=class-setup-submit]").click();
-    cy.location("pathname", { timeout: 20000 }).should("eq", "/research/teacher/lessons");
+    cy.location("pathname", { timeout: 20000 }).should("eq", "/app/lessons");
 
     withSession<WorkspaceSummary[]>("/workspaces")
       .then(([own]) => withSession<Teaching>(`/workspaces/${own.id}/teaching`))

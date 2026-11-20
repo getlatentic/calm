@@ -2,7 +2,7 @@ import { useGoogleSignIn } from "../../hooks/useGoogleSignIn";
 import { GoogleButton } from "./GoogleButton";
 
 export function FinalCall() {
-  const google = useGoogleSignIn("/research");
+  const google = useGoogleSignIn("/app");
 
   return (
     <section className="bg-(--sky)">

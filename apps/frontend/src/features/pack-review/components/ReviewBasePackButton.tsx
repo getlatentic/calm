@@ -34,7 +34,7 @@ export function ReviewBasePackButton({
           void note
             .createAsync({})
             .then((made) =>
-              router.push(`/research/teacher/pack-reviews/${made.content_id}`),
+              router.push(`/app/pack-reviews/${made.content_id}`),
             )
             .catch(() => undefined)
         }
