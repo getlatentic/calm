@@ -151,34 +151,33 @@ function UserTable({ users }: { users: UserSummary[] }) {
   );
 }
 
-/** One user row. The role-linked id (EVR / STU) appears as muted subtext under
- *  the role badge — a reference handle, not a link. */
+/** One user: name, email, how they sign in, and their role. */
 function UserRow({ user, currentUserId }: { user: UserSummary; currentUserId: string | null }) {
-  const profileId = user.rater_id ?? user.student_id ?? null;
   return (
-    <TableRow>
-      <TableHead scope="row" className="align-top font-medium whitespace-normal text-(--ink)">
+    <TableRow className="h-13">
+      <TableHead scope="row" className="align-middle font-medium text-(--ink)">
         {user.full_name ?? "—"}
       </TableHead>
-      <TableCell className="text-(--ink-2)">{user.email ?? "—"}</TableCell>
-      <TableCell className="text-(--ink-2)">{signInLabel(user.auth_id)}</TableCell>
-      <TableCell>
+      <TableCell className="align-middle text-(--ink-2)">{realEmail(user.email) ?? "—"}</TableCell>
+      <TableCell className="align-middle whitespace-nowrap text-(--ink-2)">{signInLabel(user.auth_id)}</TableCell>
+      <TableCell className="align-middle">
         <RoleCell user={user} currentUserId={currentUserId} />
-        {profileId ? (
-          <div className="mt-1 text-xs text-(--muted)">
-            {profileId}
-          </div>
-        ) : null}
       </TableCell>
     </TableRow>
   );
 }
 
-/** How the user signs in: Google, or the access code an older account still has. */
-function signInLabel(authId: string): string {
+/** A learner's account carries a placeholder address on the reserved ``.invalid`` domain, not a real one. */
+function realEmail(email: string | null | undefined): string | null {
+  return email && !email.endsWith(".invalid") ? email : null;
+}
+
+/** How the user signs in: Google, the student ID on a learner's card, or an older access code. */
+export function signInLabel(authId: string): string {
   const [provider, value] = authId.split("|", 2);
   if (provider === "google") return "Google";
-  return provider === "code" && value ? `code: ${value}` : authId;
+  if (provider === "learner" && value) return `Student ID ${value}`;
+  return provider === "code" && value ? `Access code: ${value}` : authId;
 }
 
 // Re-export the onboardable roles enum constant so the form's import is local.

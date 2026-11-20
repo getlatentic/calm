@@ -15,6 +15,8 @@ type OptionSelectProps = {
   disabled?: boolean;
   id?: string;
   className?: string;
+  /** ``sm`` for a select inside a table row or toolbar of small controls. */
+  size?: "sm" | "default";
   "aria-label"?: string;
   "aria-labelledby"?: string;
 };
@@ -28,6 +30,7 @@ export function OptionSelect({
   disabled,
   id,
   className,
+  size = "default",
   ...aria
 }: OptionSelectProps) {
   return (
@@ -39,7 +42,7 @@ export function OptionSelect({
       }}
       disabled={disabled}
     >
-      <SelectTrigger id={id} className={cn("w-full", className)} {...aria}>
+      <SelectTrigger id={id} size={size} className={cn("w-full", className)} {...aria}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
