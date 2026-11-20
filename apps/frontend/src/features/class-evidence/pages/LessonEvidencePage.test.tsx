@@ -12,10 +12,10 @@ const learners: ClassLearner[] = [
     student_id: "S-1",
     full_name: "Adaeze O.",
     notes_to_review: 0,
-    notes_approved: 0,
+    notes_approved: 0, recent: [], weakest_objective: null,
     last_test: { lesson_title: "Fractions", band: "remediate", correct: 2, out_of: 5, taken_at: "2026-11-04T00:00:00Z" },
   },
-  { student_id: "S-2", full_name: "Kelechi N.", last_test: null, notes_to_review: 0, notes_approved: 0 },
+  { student_id: "S-2", full_name: "Kelechi N.", last_test: null, notes_to_review: 0, notes_approved: 0, recent: [], weakest_objective: null },
 ];
 
 vi.mock("../hooks/useLessonEvidence", () => ({

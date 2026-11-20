@@ -83,10 +83,20 @@ class LastClassTestResponse(BaseModel):
     taken_at: UtcDatetime
 
 
+class TestScoreResponse(BaseModel):
+    band: ObjectiveBand
+    correct: int | None
+    out_of: int | None
+
+
 class ClassLearnerResponse(BaseModel):
     student_id: str
     full_name: str
     last_test: LastClassTestResponse | None
+    #: Their newest class tests, oldest first, to show which way they are going.
+    recent: list[TestScoreResponse] = []
+    #: In their latest test, the objective they most need help with; none when all are strengths.
+    weakest_objective: str | None = None
     notes_to_review: int = 0
     notes_approved: int = 0
 
@@ -100,6 +110,8 @@ class ClassLearnerPage(Page[ClassLearnerResponse]):
 
     class_size: int
     notes_to_review: int
+    #: How many of the whole class are in each band by their latest test; "untested" for none yet.
+    band_counts: dict[str, int]
 
 
 class LearnerTestResponse(BaseModel):

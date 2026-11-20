@@ -16,7 +16,13 @@ from app.domains.teaching.application import (
 from app.domains.teaching.application.learner_answers import LearnerAnswers
 from app.domains.teaching.application.lesson_start_over import LessonStartOver
 from app.domains.teaching.application.study_results_service import StudyResultsService
-from app.domains.teaching.domain.class_order import LearnerOrder, arranged
+from app.domains.teaching.domain.class_order import (
+    LearnerOrder,
+    Standing,
+    arranged,
+    by_standing,
+    kept,
+)
 from app.domains.teaching.schemas import (
     ClassLearnerPage,
     ClassLearnersResponse,
@@ -69,14 +75,17 @@ async def class_learner_page(
     workspace_id: uuid.UUID,
     search: str = Query(default="", max_length=128),
     order: LearnerOrder = LearnerOrder.ATTENTION,
+    standing: Standing | None = None,
+    to_review: bool = False,
     request: PageRequest = Depends(page_request),
     actor: Actor = Depends(get_actor),
     db: AsyncSession = Depends(get_db),
 ) -> ClassLearnerPage:
-    """One page of the class, searched by name, those needing the most help first or by name.
+    """One page of the class: those needing the most help first, or by name.
 
-    Cut from the whole class: the order rests on each learner's latest band, worked out from
-    their test results, and a class is a roster of tens.
+    Searched by name, and kept to one standing or to the learners with notes waiting. Cut from
+    the whole class: the order rests on each learner's latest band, worked out from their test
+    results, and a class is a roster of tens.
     """
     await enforce(actor, obj="learner:*", act="read", db=db, dom=f"workspace|{workspace_id}")
     try:
@@ -85,7 +94,8 @@ async def class_learner_page(
         )
     except TeachingSequenceApplicationError as error:
         raise HTTPException(status_code=error.status_code, detail=error.detail) from error
-    found = arranged(everyone.learners, search=search, order=order)
+    chosen = kept(everyone.learners, only=standing, to_review=to_review)
+    found = arranged(chosen, search=search, order=order)
     return ClassLearnerPage(
         items=found[request.offset : request.offset + request.page_size],
         total=len(found),
@@ -93,6 +103,7 @@ async def class_learner_page(
         page_size=request.page_size,
         class_size=len(everyone.learners),
         notes_to_review=sum(learner.notes_to_review for learner in everyone.learners),
+        band_counts=by_standing(everyone.learners),
     )
 
 

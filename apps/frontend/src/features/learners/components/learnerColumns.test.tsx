@@ -30,13 +30,18 @@ const ADAEZE: ClassLearner = {
   },
   notes_to_review: 1,
   notes_approved: 0,
+  recent: [
+    { band: "reinforce", correct: 6, out_of: 10 },
+    { band: "remediate", correct: 2, out_of: 5 },
+  ],
+  weakest_objective: "Add fractions with unlike denominators",
 };
 const KELECHI: ClassLearner = {
   student_id: "ST-2",
   full_name: "Kelechi N.",
   last_test: null,
   notes_to_review: 0,
-  notes_approved: 0,
+  notes_approved: 0, recent: [], weakest_objective: null,
 };
 
 function renderTable(learners: ClassLearner[]) {
@@ -73,18 +78,20 @@ it("says so when a search leaves nobody", () => {
   expect(screen.getByText(/No learners to show/)).toBeTruthy();
 });
 
-it("shows the band in words and the score", () => {
+it("shows the band in words, the score, what they most need, and which way they are going", () => {
   renderTable([ADAEZE]);
 
   expect(screen.getByText("Needs more practice")).toBeTruthy();
-  expect(screen.getByText("2 of 5")).toBeTruthy();
+  expect(screen.getByText("2/5")).toBeTruthy();
+  expect(screen.getByText("Add fractions with unlike denominators")).toBeTruthy();
+  expect(screen.getByRole("img", { name: "Going down" })).toBeTruthy();
 });
 
-it("says a learner has not answered rather than leaving the cells empty", () => {
+it("says a learner has not been tested rather than leaving the cells empty", () => {
   renderTable([KELECHI]);
 
-  expect(screen.getByText("Not answered")).toBeTruthy();
-  expect(screen.getByText("—")).toBeTruthy();
+  expect(screen.getByText("Not tested yet")).toBeTruthy();
+  expect(screen.getAllByText("—").length).toBeGreaterThan(0);
 });
 
 it("says where a learner's notes stand", () => {
@@ -95,7 +102,7 @@ it("says where a learner's notes stand", () => {
       student_id: "ST-3",
       full_name: "Ibrahim S.",
       notes_to_review: 0,
-      notes_approved: 2,
+      notes_approved: 2, recent: [], weakest_objective: null,
     },
     KELECHI,
   ]);

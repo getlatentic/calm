@@ -94,6 +94,10 @@ export type ClassLearner = {
     out_of: number | null;
     taken_at: string;
   } | null;
+  /** Their newest class tests, oldest first. */
+  recent: TestScore[];
+  /** In their latest test, the objective they most need help with; null when all are strengths. */
+  weakest_objective: string | null;
   /** The learner's personalised notes waiting for the teacher, and those already approved. */
   notes_to_review: number;
   notes_approved: number;
@@ -103,7 +107,17 @@ export type ClassLearnersResponse = { learners: ClassLearner[] };
 
 /** One page of a class, with the notes waiting across the whole class. */
 /** One page of a class: how many the class holds, and the notes waiting across it. */
-export type ClassLearnerPage = Page<ClassLearner> & { class_size: number; notes_to_review: number };
+export type TestScore = { band: ClassBand; correct: number | null; out_of: number | null };
+
+/** Where a learner stands on the list: their latest test's band, or not tested yet. */
+export type Standing = ClassBand | "untested";
+
+export type ClassLearnerPage = Page<ClassLearner> & {
+  class_size: number;
+  notes_to_review: number;
+  /** How many of the whole class stand in each band. */
+  band_counts: Record<Standing, number>;
+};
 
 export type LearnerTest = {
   lesson_period_id: string;
