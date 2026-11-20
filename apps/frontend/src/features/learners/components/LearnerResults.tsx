@@ -2,6 +2,7 @@ import { Link } from "@/shared/router";
 
 import { BAND_LABEL, STANDING_LABEL } from "../lib/bands";
 import { buttonVariants } from "@/shared/components/ui/button";
+import { Card, CardContent } from "@/shared/components/ui/card";
 
 import {
   lessonHref,
@@ -13,8 +14,7 @@ import {
 import { LearnerLesson, LearnerResults } from "../types";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
 
-const OVERLINE =
-  "text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70";
+const HEADING = "text-sm font-medium text-foreground";
 
 function LessonLink({ title, periodId }: { title: string; periodId: string }) {
   return (
@@ -45,10 +45,11 @@ function RevisionNote({ lesson }: { lesson: LearnerLesson }) {
   return <span>No note yet</span>;
 }
 
-function LessonsTable({ lessons }: { lessons: LearnerLesson[] }) {
+/** Each lesson the learner was taught: their test, their band, and where their revision note stands. */
+export function LearnerLessons({ lessons }: { lessons: LearnerLesson[] }) {
+  if (lessons.length === 0) return <p className="text-sm text-muted-foreground">No lesson has been taught to this learner yet.</p>;
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className={OVERLINE}>Lessons</h2>
+    <section aria-label="Lessons" className="flex flex-col gap-2">
       <Table>
         <TableHeader>
           <TableRow>
@@ -61,7 +62,7 @@ function LessonsTable({ lessons }: { lessons: LearnerLesson[] }) {
         <TableBody className="divide-y divide-border">
           {lessons.map((lesson) => (
             <TableRow key={lesson.lesson_period_id}>
-              <TableCell className="text-foreground">
+              <TableCell className="whitespace-normal text-foreground">
                 <LessonLink
                   title={lesson.lesson_title}
                   periodId={lesson.lesson_period_id}
@@ -84,19 +85,10 @@ function LessonsTable({ lessons }: { lessons: LearnerLesson[] }) {
   );
 }
 
-/** How a learner is doing: the latest scores, every objective, then each lesson and its revision note. */
-export function LearnerResultsView({ results }: { results: LearnerResults }) {
+/** How a learner is doing: their latest scores and where they stand on every objective. */
+export function LearnerProgress({ results }: { results: LearnerResults }) {
   if (results.tests.length === 0) {
-    return (
-      <div className="flex flex-col gap-6">
-        <p className="text-sm text-muted-foreground">
-          This learner has not sat a class test for this subject yet.
-        </p>
-        {results.lessons.length > 0 ? (
-          <LessonsTable lessons={results.lessons} />
-        ) : null}
-      </div>
-    );
+    return <p className="text-sm text-muted-foreground">This learner has not sat a class test for this subject yet.</p>;
   }
   const recent = recentTests(results.tests);
   const trend = trendSentence(recent);
@@ -104,13 +96,11 @@ export function LearnerResultsView({ results }: { results: LearnerResults }) {
   return (
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-2">
-        <h2 className={OVERLINE}>Recent scores</h2>
+        <h2 className={HEADING}>Recent scores</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {recent.map((test) => (
-            <div
-              key={test.lesson_period_id}
-              className="flex flex-col gap-1 border border-border bg-card p-4"
-            >
+            <Card key={test.lesson_period_id} size="sm">
+              <CardContent className="flex flex-col gap-1">
               <span className="text-sm">
                 <LessonLink
                   title={test.lesson_title}
@@ -123,14 +113,15 @@ export function LearnerResultsView({ results }: { results: LearnerResults }) {
               <span className="text-xs text-muted-foreground">
                 {BAND_LABEL[test.band]}
               </span>
-            </div>
+              </CardContent>
+            </Card>
           ))}
         </div>
         {trend ? <p className="text-xs text-muted-foreground">{trend}</p> : null}
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className={OVERLINE}>By objective</h2>
+        <h2 className={HEADING}>By objective</h2>
         <Table>
           <TableHeader>
             <TableRow>
@@ -143,7 +134,7 @@ export function LearnerResultsView({ results }: { results: LearnerResults }) {
           <TableBody className="divide-y divide-border">
             {results.objectives.map((objective, index) => (
               <TableRow key={`${objective.lesson_period_id}-${index}`}>
-                <TableCell className="font-medium text-foreground">
+                <TableCell className="whitespace-normal font-medium text-foreground">
                   {objective.objective_text}
                 </TableCell>
                 <TableCell className="text-muted-foreground">
@@ -152,7 +143,7 @@ export function LearnerResultsView({ results }: { results: LearnerResults }) {
                 <TableCell className="text-muted-foreground">
                   {scoreText(objective.correct, objective.out_of)}
                 </TableCell>
-                <TableCell className="text-muted-foreground">
+                <TableCell className="whitespace-normal text-muted-foreground">
                   <LessonLink
                     title={objective.lesson_title}
                     periodId={objective.lesson_period_id}
@@ -163,10 +154,6 @@ export function LearnerResultsView({ results }: { results: LearnerResults }) {
           </TableBody>
         </Table>
       </section>
-
-      {results.lessons.length > 0 ? (
-        <LessonsTable lessons={results.lessons} />
-      ) : null}
     </div>
   );
 }

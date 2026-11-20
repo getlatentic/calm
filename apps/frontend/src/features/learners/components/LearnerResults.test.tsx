@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, expect, it } from "vitest";
 
 import type { LearnerResults } from "../types";
-import { LearnerResultsView } from "./LearnerResultsView";
+import { LearnerLessons, LearnerProgress } from "./LearnerResults";
 
 afterEach(cleanup);
 
@@ -81,7 +81,8 @@ const RESULTS: LearnerResults = {
 const renderResults = (results: LearnerResults) =>
   render(
     <MemoryRouter>
-      <LearnerResultsView results={results} />
+      <LearnerProgress results={results} />
+      <LearnerLessons lessons={results.lessons} />
     </MemoryRouter>,
   );
 

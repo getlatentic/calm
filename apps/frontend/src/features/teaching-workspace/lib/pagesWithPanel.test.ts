@@ -32,6 +32,8 @@ it("fills the frame for a material", () => {
 it("fills the frame for the class's learners and one learner, not for the form to add one", () => {
   expect(hasPanel("/app/learners")).toBe(true);
   expect(hasPanel("/app/learners/ST-1")).toBe(true);
+  expect(hasPanel("/app/learners/ST-1/progress")).toBe(true);
+  expect(hasPanel("/app/learners/ST-1/elsewhere")).toBe(false);
   expect(hasPanel("/app/learners/new")).toBe(false);
 });
 

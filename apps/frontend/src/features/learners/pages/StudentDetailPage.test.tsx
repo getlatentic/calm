@@ -7,6 +7,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { LearnerProfile } from "../types";
@@ -29,7 +30,14 @@ vi.mock(
     useTeachingWorkspace: () => WORKSPACE,
   }),
 );
-vi.mock("@/shared/router", () => ({ useRouter: () => ROUTER }));
+vi.mock("@/shared/router", () => ({
+  useRouter: () => ROUTER,
+  Link: ({ href, children, ...rest }: { href: string; children?: ReactNode }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
 vi.mock("@/shared/api/client", () => ({
   apiFetch: vi.fn(async (path: string) =>
     path.startsWith("/learners/")
@@ -46,22 +54,23 @@ vi.mock("@/shared/api/client", () => ({
 
 afterEach(cleanup);
 
-it("edits the loaded learner, and a cancelled edit reopens with the saved values", async () => {
+it("shows the record on the Details tab, edits it, and a cancelled edit reopens with the saved values", async () => {
   const { container } = render(
     <QueryClientProvider client={new QueryClient()}>
-      <LearnerDetailPage learnerId="stu-7" />
+      <LearnerDetailPage learnerId="stu-7" tab="details" />
     </QueryClientProvider>,
   );
   const field = (name: string) =>
     container.querySelector<HTMLInputElement>(`[name="${name}"]`)!;
   const edit = async () =>
-    fireEvent.click(await screen.findByRole("button", { name: /edit/i }));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+
+  expect(await screen.findByText("General")).toBeTruthy();
 
   await edit();
-  expect([
-    field("full_name").value,
-    field("time_budget_minutes").value,
-  ]).toEqual(["Ada Obi", "30"]);
+  await waitFor(() =>
+    expect([field("full_name").value, field("time_budget_minutes").value]).toEqual(["Ada Obi", "30"]),
+  );
 
   fireEvent.change(field("full_name"), { target: { value: "Someone Else" } });
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
