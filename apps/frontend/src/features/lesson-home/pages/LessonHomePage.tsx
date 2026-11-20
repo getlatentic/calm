@@ -5,8 +5,6 @@ import {
   type NeedsItem,
 } from "@/shared/components/workspace/RightPanel";
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
-import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
-import { formatClassLabel } from "@/features/teaching-workspace/lib/labels";
 
 import { HomeRowView } from "../components/HomeRowView";
 import { StartOver } from "../components/StartOver";
@@ -56,7 +54,6 @@ const needsItem = (row: HomeRow): NeedsItem => ({
 
 /** A lesson: its plan, the materials made from it, and the learners' evidence and notes. */
 export function LessonHomePage({ lessonPeriodId }: { lessonPeriodId: string }) {
-  const { currentWorkspace } = useTeachingWorkspace();
   const home = useLessonHome(lessonPeriodId);
   const waiting = waitingOn([
     home.rows.plan,
@@ -87,10 +84,7 @@ export function LessonHomePage({ lessonPeriodId }: { lessonPeriodId: string }) {
           <h1 className="text-2xl font-semibold text-(--ink)">
             {home.lesson?.title ?? "Lesson"}
           </h1>
-          <p className="text-xs text-(--ink-2)">
-            {home.lesson ? `Week ${home.lesson.week} · ` : ""}
-            {currentWorkspace ? formatClassLabel(currentWorkspace) : ""}
-          </p>
+          {home.lesson ? <p className="text-xs text-(--ink-2)">Week {home.lesson.week}</p> : null}
         </header>
 
         {home.isError ? (

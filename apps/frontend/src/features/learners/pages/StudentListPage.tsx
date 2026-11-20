@@ -3,8 +3,6 @@ import { LEARNER_COLUMNS } from "@/features/learners/components/learnerColumns";
 import { useLearnerList } from "@/features/learners/hooks/useStudentList";
 import { ORDER_LABEL, type LearnerOrder } from "@/features/learners/lib/learnerOrder";
 import { SIGN_IN_CARDS_PATH } from "@/features/learners/pages/NewStudentPage";
-import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
-import { formatClassLabel } from "@/features/teaching-workspace/lib/labels";
 import { PAGE_SIZE } from "@/shared/api/page";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import { DataTablePager } from "@/shared/components/data-table/DataTablePager";
@@ -21,7 +19,6 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 
 /** ``/app/learners``: the open class, a page at a time, those needing the most help first. */
 export function LearnerListPage() {
-  const { currentWorkspace } = useTeachingWorkspace();
   const { query, page, setPage, search, setSearch, order, setOrder } = useLearnerList();
   const total = query.data?.total ?? 0;
   const notesToReview = query.data?.notes_to_review ?? 0;
@@ -38,7 +35,6 @@ export function LearnerListPage() {
           <PageHeader
             title="Learners"
             lede={[
-              currentWorkspace ? formatClassLabel(currentWorkspace) : null,
               plural(total, "learner"),
               notesToReview > 0 ? `${plural(notesToReview, "note")} to review` : null,
             ]
