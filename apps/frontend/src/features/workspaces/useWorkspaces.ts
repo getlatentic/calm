@@ -10,6 +10,7 @@ import {
   removeWorkspacePlugin,
   revokeInvite,
   getTeaching,
+  renameClass,
   setTeaching,
   type Assignment,
   type WorkspacePlugins,
@@ -65,5 +66,13 @@ export function useWorkspaceTeaching(id: string) {
       void queryClient.invalidateQueries({ queryKey: ["teaching", "workspaces"] });
     },
   });
-  return { teaching: query.data, assign };
+  const rename = useMutation({
+    mutationFn: ({ classId, name }: { classId: string; name: string }) => renameClass(id, classId, name),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: teachingKey(id) });
+      // The class's name is in the sidebar, the crumbs and every page that names the class.
+      void queryClient.invalidateQueries({ queryKey: ["teaching", "workspaces"] });
+    },
+  });
+  return { teaching: query.data, assign, rename };
 }

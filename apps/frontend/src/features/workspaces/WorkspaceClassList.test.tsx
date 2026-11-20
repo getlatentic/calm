@@ -7,8 +7,11 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Member } from "./api";
 import { WorkspaceClassList } from "./WorkspaceClassList";
 
-const api = vi.hoisted(() => ({ getTeaching: vi.fn(), setTeaching: vi.fn() }));
+const api = vi.hoisted(() => ({ getTeaching: vi.fn(), setTeaching: vi.fn(), renameClass: vi.fn() }));
 vi.mock("./api", () => api);
+vi.mock("@/features/teaching-workspace/context/TeachingWorkspaceContext", () => ({
+  useTeachingWorkspace: () => ({ workspaces: [], currentWorkspace: null, setWorkspace: vi.fn() }),
+}));
 vi.mock("@/shared/router", () => ({
   Link: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,
 }));
@@ -19,7 +22,8 @@ const gold = (teachers: { user_id: string; name: string }[]) => ({
   class_id: "cl-gold",
   name: "JSS1 Gold",
   grade_level_id: "g1",
-  subjects: [{ course_id: "c-eng", name: "JSS1 English", teachers }],
+  grade: "JSS1",
+  subjects: [{ course_id: "c-eng", name: "JSS1 English", subject: "English", teachers }],
 });
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -62,4 +66,18 @@ it("shows a teacher who teaches each subject, without changing it", async () => 
   expect(await screen.findByText("No teacher yet")).toBeTruthy();
   expect(screen.queryByRole("checkbox")).toBeNull();
   expect(screen.queryByText("Set up a class or subject")).toBeNull();
+});
+
+it("names each subject alone, under the class's grade, and lets the owner rename the class", async () => {
+  api.getTeaching.mockResolvedValue({ classes: [gold([])], can_change: true });
+  api.renameClass.mockResolvedValue(undefined);
+  render(<WorkspaceClassList workspaceId="ws-1" members={[ADA]} />, { wrapper });
+
+  expect(await screen.findByText("English")).toBeTruthy();
+  expect(screen.getByText("Grade JSS1")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Rename" }));
+  fireEvent.change(screen.getByLabelText("Class name"), { target: { value: "JSS1 Blue" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+  await waitFor(() => expect(api.renameClass).toHaveBeenCalledWith("ws-1", "cl-gold", "JSS1 Blue"));
 });

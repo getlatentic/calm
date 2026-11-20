@@ -355,3 +355,39 @@ async def test_a_subject_is_refused_twice_for_another_grade_or_by_a_teacher(
         "not the owner": 403,
         "teacher assigns": 403,
     }
+
+
+@pytest.mark.asyncio
+async def test_the_owner_renames_a_class_and_the_listing_names_grade_and_subject(
+    client: tuple[AsyncClient, list[Actor]], world: dict[str, object]
+) -> None:
+    http, _caller = client
+    await _set_up(http, world)
+    class_id = await _class_id(http, world)
+    path = f"/workspaces/{world['workspace']}/classes/{class_id}"
+
+    renamed = await http.patch(path, json={"name": "  JSS1   Blue "})
+    [blue] = (await http.get(f"/workspaces/{world['workspace']}/teaching")).json()["classes"]
+
+    assert renamed.status_code == 204, renamed.text
+    assert (blue["name"], blue["grade"]) == ("JSS1 Blue", "JSS1"), "spaces are tidied"
+    assert [(s["name"], s["subject"]) for s in blue["subjects"]] == [
+        ("JSS1 Mathematics", "Mathematics")
+    ]
+
+
+@pytest.mark.asyncio
+async def test_only_the_owner_renames_and_never_to_a_name_taken(
+    client: tuple[AsyncClient, list[Actor]], world: dict[str, object]
+) -> None:
+    http, caller = client
+    await _set_up(http, world)
+    class_id = await _class_id(http, world)
+    await _set_up(http, world, name="JSS1 Blue")
+    path = f"/workspaces/{world['workspace']}/classes/{class_id}"
+
+    taken = await http.patch(path, json={"name": "JSS1 Blue"})
+    caller[0] = _actor(world["bisi"])  # type: ignore[arg-type]
+    refused = await http.patch(path, json={"name": "JSS1 Green"})
+
+    assert (taken.status_code, refused.status_code) == (409, 403)

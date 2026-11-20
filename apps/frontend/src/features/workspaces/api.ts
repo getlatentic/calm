@@ -80,12 +80,15 @@ export const removeWorkspacePlugin = (id: string, folder: string) =>
 
 export type SubjectTeacher = { user_id: string; name: string };
 
-export type ClassSubject = { course_id: string; name: string; teachers: SubjectTeacher[] };
+/** ``name`` is the course, such as "JSS1 Mathematics"; ``subject`` is the subject, "Mathematics". */
+export type ClassSubject = { course_id: string; name: string; subject: string; teachers: SubjectTeacher[] };
 
 export type WorkspaceClass = {
   class_id: string;
   name: string;
   grade_level_id: string;
+  /** The grade's name, such as "JSS1". */
+  grade: string;
   subjects: ClassSubject[];
 };
 
@@ -93,6 +96,9 @@ export type WorkspaceClass = {
 export type WorkspaceTeaching = { classes: WorkspaceClass[]; can_change: boolean };
 
 export const getTeaching = (id: string) => apiFetch<WorkspaceTeaching>(`/workspaces/${id}/teaching`);
+
+export const renameClass = (id: string, classId: string, name: string) =>
+  apiFetch<void>(`/workspaces/${id}/classes/${classId}`, { method: "PATCH", body: JSON.stringify({ name }) });
 
 export type Assignment = { classId: string; courseId: string; userId: string; teaches: boolean };
 

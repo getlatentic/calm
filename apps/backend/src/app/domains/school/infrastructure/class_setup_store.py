@@ -169,6 +169,9 @@ class SqlAlchemyClassSetup:
             raise LookupError(f"{curriculum.name} has no {current_term} to open")
         return opened
 
+    async def rename_class(self, class_id: uuid.UUID, name: str) -> None:
+        await self._db.execute(update(Class).where(Class.id == class_id).values(name=name))
+
     async def set_current_term(self, school_id: uuid.UUID, term: str) -> None:
         school = await self._db.get(School, school_id)
         if school is not None:
