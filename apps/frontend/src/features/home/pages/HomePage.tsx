@@ -24,7 +24,7 @@ export default function HomePage() {
     <div className="min-h-screen bg-(--bg)">
       <SiteHeader />
       <main>
-        <Hero onSignedIn={() => router.push("/research")} />
+        <Hero />
         <Section id="how-it-works" title="One objective, from the plan to each learner">
           <AlignmentThread />
         </Section>

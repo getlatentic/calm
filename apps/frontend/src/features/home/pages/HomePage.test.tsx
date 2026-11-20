@@ -17,8 +17,7 @@ vi.mock("@/shared/hooks/useAuthMe", () => ({
   useRefreshAuthMe: () => vi.fn(),
 }));
 vi.mock("@/shared/auth/googleSignIn", () => ({
-  prepareGoogleSignIn: vi.fn(),
-  googleIdToken: vi.fn(),
+  googleSignInUrl: vi.fn(),
 }));
 
 afterEach(cleanup);

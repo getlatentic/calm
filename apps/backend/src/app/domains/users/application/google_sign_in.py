@@ -1,8 +1,9 @@
 """Sign in with Google: find or create the person's account, then open a session.
 
-Anyone with a Google account may sign in. A new person becomes a teacher with a class of their
-own (a copy of the seeded JSS1 Mathematics class). Someone whose verified Google email already
-belongs to an account signs in to that account, with the role it has.
+Anyone with a Google account may sign in. A new person becomes a teacher with an empty workspace
+of their own. Someone whose verified Google email already belongs to an account signs in to that
+account, with the role it has. The finished sign-in reaches the frontend as a code that opens
+one session, once, so the session token itself never travels in a URL.
 """
 
 from __future__ import annotations
@@ -33,11 +34,22 @@ class SignedIn:
     user_id: uuid.UUID
     role: str
     session_token: str
-    created: bool
+
+
+# Accounts a Google sign-in may take over by email: one an admin added before its first
+# sign-in, and one made through Firebase, whose ``google|`` id is a Firebase uid.
+_RELINKABLE = ("email|", "google|")
 
 
 def _auth_id(identity: GoogleIdentity) -> str:
     return f"google|{identity.uid}"
+
+
+async def _relinked(accounts: SignInAccounts, account: Account, auth_id: str) -> Account:
+    if account.auth_id == auth_id or not account.auth_id.startswith(_RELINKABLE):
+        return account
+    await accounts.relink(account.user_id, auth_id)
+    return Account(user_id=account.user_id, role=account.role, auth_id=auth_id)
 
 
 async def _create_teacher(
@@ -66,7 +78,7 @@ async def _account(
 ) -> tuple[Account, bool]:
     existing = await accounts.find(auth_id=_auth_id(identity), email=identity.email)
     if existing is not None:
-        return existing, False
+        return await _relinked(accounts, existing, _auth_id(identity)), False
     try:
         return await _create_teacher(db, accounts, identity), True
     except IntegrityError:
@@ -78,11 +90,31 @@ async def _account(
         return existing, False
 
 
-async def sign_in_with_google(
+async def hand_off_google_sign_in(
     db: AsyncSession, accounts: SignInAccounts, identity: GoogleIdentity
-) -> SignedIn:
-    account, created = await _account(db, accounts, identity)
+) -> str:
+    """The code the frontend trades for a session in ``identity``'s account."""
+    account, _created = await _account(db, accounts, identity)
     now = utc_now()
+    code = secrets.token_urlsafe(32)
+    await accounts.stage_handoff(
+        user_id=account.user_id,
+        code_hash=hash_token(code),
+        now=now,
+        expires_at=now + timedelta(seconds=CONFIG.sign_in.handoff_seconds),
+    )
+    await db.commit()
+    return code
+
+
+async def open_handed_off_session(
+    db: AsyncSession, accounts: SignInAccounts, code: str
+) -> SignedIn | None:
+    """A new session for the account ``code`` names; None once it is used or has expired."""
+    now = utc_now()
+    account = await accounts.take_handoff(hash_token(code), now)
+    if account is None:
+        return None
     token = secrets.token_urlsafe(32)
     await accounts.end_expired_sessions(account.user_id, now)
     accounts.stage_session(
@@ -92,9 +124,7 @@ async def sign_in_with_google(
         expires_at=now + timedelta(days=CONFIG.sign_in.session_days),
     )
     await db.commit()
-    return SignedIn(
-        user_id=account.user_id, role=account.role, session_token=token, created=created
-    )
+    return SignedIn(user_id=account.user_id, role=account.role, session_token=token)
 
 
 async def sign_out(db: AsyncSession, accounts: SignInAccounts, token: str) -> None:
