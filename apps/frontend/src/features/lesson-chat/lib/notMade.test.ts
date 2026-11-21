@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ContentTypeInfo } from "@/features/content/types";
 
 import type { Material } from "./attachments";
-import { makeLabel, makeRequest, notMade } from "./notMade";
+import { makeLabel, makeRequest, notMade, toMake } from "./notMade";
 
 const info = (type: string, label: string, over: Partial<ContentTypeInfo> = {}): ContentTypeInfo =>
   ({
@@ -66,5 +66,26 @@ describe("makeRequest", () => {
   it("asks for the material in a sentence", () => {
     expect(makeRequest("Slides")).toBe("Make the slides.");
     expect(makeRequest("Worked examples")).toBe("Make the worked examples.");
+  });
+});
+
+
+describe("toMake", () => {
+  const types = [info("slide-deck", "Slides"), info("lesson-note", "Lesson note")];
+
+  it("offers the plan, with its other ways, when there is none", () => {
+    expect(toMake("none", types, [], "/plan/new")).toEqual([
+      { type: "lesson-plan", label: "Lesson plan", ways: "/plan/new" },
+    ]);
+  });
+
+  it("offers nothing while the plan waits for review", () => {
+    expect(toMake("draft", types, [], "/plan/new")).toEqual([]);
+  });
+
+  it("offers the materials not made once the plan is approved", () => {
+    expect(toMake("approved", types, [made("slide-deck")], "/plan/new").map((t) => t.type)).toEqual([
+      "lesson-note",
+    ]);
   });
 });

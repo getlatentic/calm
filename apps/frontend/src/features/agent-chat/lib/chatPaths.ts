@@ -10,6 +10,13 @@ export const lessonChatPath = (lessonPeriodId: string, type: string = PLAN_TYPE)
   return type === PLAN_TYPE ? lesson : `${lesson}/${encodeURIComponent(type)}`;
 };
 
+/** The address parameter that opens a lesson chat with something already asked of the agent. */
+export const ASK = "ask";
+
+/** The lesson's chats, started with `request` said to the agent in a new chat. */
+export const lessonChatAsking = (lessonPeriodId: string, request: string): string =>
+  `${lessonChatsPath(lessonPeriodId)}?${ASK}=${encodeURIComponent(request)}`;
+
 /** A chat about the whole lesson, whose agent makes and changes any of its materials. */
 export const lessonChatsPath = (lessonPeriodId: string, chatId?: string): string => {
   const chats = `/app/lessons/${encodeURIComponent(lessonPeriodId)}/chats`;

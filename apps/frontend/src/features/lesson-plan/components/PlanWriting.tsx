@@ -1,9 +1,6 @@
 import { Elapsed } from "@/features/content-chat/LiveWork";
-import { Button, buttonVariants } from "@/shared/components/ui/button";
-import { Link } from "@/shared/router";
 
 import type { PlanOutline } from "../hooks/useDraftingProgress";
-import { writePlanPath } from "../lib/planPaths";
 import { Badge } from "@/shared/components/ui/badge";
 
 const LABEL =
@@ -81,38 +78,6 @@ export function PlanWriting({
           </li>
         </ol>
       </section>
-    </section>
-  );
-}
-
-/** The plan was not made: why, and the ways on. */
-export function PlanFailed({
-  lessonPeriodId,
-  reason,
-  onRetry,
-}: {
-  lessonPeriodId: string;
-  reason: string;
-  onRetry: () => void;
-}) {
-  return (
-    <section
-      role="alert"
-      className="flex flex-col gap-3 border border-destructive bg-destructive/10 p-4"
-    >
-      <h2 className="text-sm font-semibold text-destructive">
-        The plan wasn&apos;t finished
-      </h2>
-      <p className="text-sm text-foreground">{reason}</p>
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={onRetry}>Try again</Button>
-        <Link
-          href={writePlanPath(lessonPeriodId)}
-          className={buttonVariants({ variant: "ghost" })}
-        >
-          Write it by hand instead
-        </Link>
-      </div>
     </section>
   );
 }

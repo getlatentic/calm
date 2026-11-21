@@ -1,9 +1,9 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { ChatLayout } from "@/features/agent-chat/components/ChatLayout";
-import { lessonChatsPath } from "@/features/agent-chat/lib/chatPaths";
+import { ASK, lessonChatsPath } from "@/features/agent-chat/lib/chatPaths";
 import { PageSkeleton } from "@/shared/components/loading/LoadingSkeletons";
-import { useRouter } from "@/shared/router";
+import { useRouter, useSearchParams } from "@/shared/router";
 
 import { LessonChatPicker } from "../components/LessonChatPicker";
 import { LessonComposer } from "../components/LessonComposer";
@@ -22,7 +22,7 @@ function OpenChat({ lessonId, chatId }: { lessonId: string; chatId: string }) {
   const router = useRouter();
   const chats = useLessonChats(lessonId);
   const start = useStartLessonChat(lessonId);
-  const { materials, toMake, isLoading } = useLessonMaterials(lessonId);
+  const { materials, toMake, planState, isLoading } = useLessonMaterials(lessonId);
   const [open, setOpen] = useState<Attached | null>(null);
   const chat = useLessonChat(lessonId, chatId, materials, open);
   const waiting = materials.filter((m) => m.newestVersion > (m.approvedVersion ?? 0)).length;
@@ -36,6 +36,19 @@ function OpenChat({ lessonId, chatId }: { lessonId: string; chatId: string }) {
   useEffect(() => {
     if (shownId !== null) openShown();
   }, [shownId]);
+
+  // Sent here from a page that asks the agent for something: said once, then the address is clean.
+  const asked = useSearchParams().get(ASK);
+  const sent = useRef(false);
+  const sendAsked = useEffectEvent(() => {
+    if (asked === null || sent.current) return;
+    sent.current = true;
+    void chat.ask(asked);
+    router.replace(lessonChatsPath(lessonId, chatId));
+  });
+  useEffect(() => {
+    if (asked !== null) sendAsked();
+  }, [asked]);
 
   const names = new Map((chats.data ?? []).map((c) => [c.chat_id, lessonChatName(c)]));
   const labelOf = (contentId: string) => materials.find((m) => m.contentId === contentId)?.label;
@@ -83,6 +96,7 @@ function OpenChat({ lessonId, chatId }: { lessonId: string; chatId: string }) {
           onChange={(contentId, version) => chat.attach({ contentId, version })}
           toMake={toMake}
           onMake={(item) => void chat.ask(makeRequest(item.label))}
+          planState={planState}
         />
       }
       intro={
@@ -107,13 +121,17 @@ export function LessonChatPage({ lessonId, chatId }: { lessonId: string; chatId:
   const asked = useRef(false);
   const known = chats.data;
 
+  const request = useSearchParams().get(ASK);
   useEffect(() => {
     if (chatId !== null || known === undefined || asked.current) return;
     asked.current = true;
+    const to = (id: string) =>
+      lessonChatsPath(lessonId, id) + (request === null ? "" : `?${ASK}=${encodeURIComponent(request)}`);
     const latest = known[known.length - 1];
-    if (latest) router.replace(lessonChatsPath(lessonId, latest.chat_id));
-    else start.mutate(undefined, { onSuccess: (made) => router.replace(lessonChatsPath(lessonId, made.chat_id)) });
-  }, [chatId, known, lessonId, router, start]);
+    // Something asked for starts a chat of its own; otherwise the latest chat opens.
+    if (latest && request === null) router.replace(to(latest.chat_id));
+    else start.mutate(undefined, { onSuccess: (made) => router.replace(to(made.chat_id)) });
+  }, [chatId, known, lessonId, request, router, start]);
 
   if (chatId === null) {
     return chats.isError ? (

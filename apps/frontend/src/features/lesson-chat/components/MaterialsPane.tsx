@@ -1,8 +1,9 @@
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
+import { Link } from "@/shared/router";
 
 import type { Attached, Material } from "../lib/attachments";
-import type { ToMake } from "../lib/notMade";
+import type { PlanState, ToMake } from "../lib/notMade";
 import { MaterialDetail } from "./MaterialDetail";
 
 const state = (material: Material): string =>
@@ -53,6 +54,11 @@ function NotMade({ toMake, onMake }: { toMake: readonly ToMake[]; onMake: (item:
             data-not-made={item.type}
           >
             <span className="mr-auto text-sm text-foreground">{item.label}</span>
+            {item.ways ? (
+              <Link href={item.ways} className="text-xs text-muted-foreground hover:text-foreground">
+                Import, write or reuse
+              </Link>
+            ) : null}
             <Button size="xs" variant="outline" onClick={() => onMake(item)} data-testid={`make-${item.type}`}>
               + Make
             </Button>
@@ -77,6 +83,7 @@ export function MaterialsPane({
   onChange,
   toMake,
   onMake,
+  planState,
 }: {
   materials: readonly Material[];
   isLoading: boolean;
@@ -91,6 +98,8 @@ export function MaterialsPane({
   toMake: readonly ToMake[];
   /** Ask the chat's agent to make one. */
   onMake: (item: ToMake) => void;
+  /** Where the lesson's plan stands. */
+  planState: PlanState;
 }) {
   if (isLoading) return <p className="text-sm text-muted-foreground">Loading the materials…</p>;
   const opened = open ? materials.find((m) => m.contentId === open.contentId) : undefined;
@@ -126,6 +135,11 @@ export function MaterialsPane({
           ))}
         </ul>
       )}
+      {planState === "draft" ? (
+        <p className="mt-4 text-xs text-muted-foreground">
+          Read the plan and approve it, and the other materials can be made.
+        </p>
+      ) : null}
       <NotMade toMake={toMake} onMake={onMake} />
     </div>
   );

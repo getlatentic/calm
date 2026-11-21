@@ -1,4 +1,5 @@
 import { Button } from "@/shared/components/ui/button";
+import { Link } from "@/shared/router";
 
 import { makeLabel, type ToMake } from "../lib/notMade";
 
@@ -35,6 +36,14 @@ export function LessonIntro({
             </li>
           ))}
         </ul>
+      ) : null}
+      {toMake.find((item) => item.ways) ? (
+        <Link
+          href={toMake.find((item) => item.ways)?.ways as string}
+          className="text-xs text-muted-foreground hover:text-foreground"
+        >
+          Or import, write or reuse a plan
+        </Link>
       ) : null}
     </div>
   );
