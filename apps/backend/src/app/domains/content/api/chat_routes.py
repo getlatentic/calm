@@ -69,6 +69,8 @@ class MessageRequest(BaseModel):
     block_id: str | None = Field(None, max_length=64)
     lesson_objective_id: str | None = Field(None, max_length=64)
     selected_text: str | None = Field(None, max_length=2000)
+    #: The version of the content to change, as the teacher chose it.
+    base_version: int | None = Field(None, ge=1)
 
 
 class Accepted(BaseModel):
@@ -168,7 +170,7 @@ async def send_message(
         )
         if value
     }
-    comment = Comment(body.text.strip(), highlight or None, actor.display_name)
+    comment = Comment(body.text.strip(), highlight or None, actor.display_name, body.base_version)
     return Accepted(waiting=COMMENT_DESK.take(content_id, comment, _desk_chat(chat)))
 
 

@@ -29,6 +29,7 @@ class _Slow:
         instruction: str,
         highlight: JsonObject | None,
         conversation_summary: str,
+        base_version: int | None = None,
     ) -> RevisionExecutionOutcome:
         self.journal.append(f"start {instruction}")
         await asyncio.sleep(0.05)

@@ -350,16 +350,26 @@ async def test_only_a_researcher_adds_a_spec_revision_over_http(client) -> None:
 
 
 @pytest.mark.asyncio
-async def test_an_approval_of_a_version_the_teacher_did_not_see_is_refused(
+async def test_the_teacher_approves_the_version_she_read_and_a_version_never_made_is_refused(
     client, db, monkeypatch
 ) -> None:  # type: ignore[no-untyped-def]
     http, _ = client
     draft = await _make(http, db, monkeypatch, {"plan_version_id": PLAN, "type": "lesson-note"})
     await http.post(f"/content/{draft['id']}/revisions", json={"feedback": "Shorter."})
+    versions = (await http.get(f"/content/{draft['id']}/versions")).json()
 
-    stale = await http.post(f"/content/{draft['id']}/approvals", json={"expected_version": 1})
+    first = await http.post(f"/content/{draft['id']}/approvals", json={"expected_version": 1})
+    first_version = await http.get(f"/content/{draft['id']}/versions/1")
 
-    assert stale.status_code == 409
+    assert [v["number"] for v in versions["versions"]] == [1, 2]
+    # Learners now see version 1; version 2 is still a draft for the teacher to review.
+    assert first.status_code == 201
+    assert (first.json()["approved_version"], first.json()["version"]) == (1, 2)
+    assert first.json()["review_status"] == "pending"
+    assert first_version.json()["content"] == draft["content"]
+    # Refused last: the shared test session rolls back with it.
+    never = await http.post(f"/content/{draft['id']}/approvals", json={"expected_version": 9})
+    assert never.status_code == 409
 
 
 @pytest.mark.asyncio

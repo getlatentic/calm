@@ -24,6 +24,7 @@ from calm.engine.loop import (
     CheckerStoppedError,
     EngineIncompleteError,
     EngineRefusedError,
+    Said,
     WriterStoppedError,
 )
 from calm.engine.tap import Tap, tapping
@@ -52,7 +53,7 @@ class Speaker(Protocol):
         """Whether the message in progress can be stopped now."""
         ...
 
-    async def say(self, message: str, earlier: str = "", pointed: str = "") -> Built: ...
+    async def say(self, said: Said) -> Built: ...
 
     async def stop(self) -> None: ...
 
@@ -70,12 +71,9 @@ class _ClosedError(RuntimeError):
 
 @dataclass
 class _Pending:
-    message: str
-    earlier: str
+    said: Said
     #: Where what the agent does in answering is reported, if anywhere.
     tap: Tap | None = None
-    #: Text the teacher selected without saying where it is, to be found in the draft.
-    pointed: str = ""
     done: asyncio.Future[Built] = field(
         default_factory=lambda: asyncio.get_running_loop().create_future()
     )
@@ -135,9 +133,7 @@ class _Live:
     async def _run(self, speaker: Speaker, pending: _Pending) -> Built:
         """The message said as its own task, so the teacher can stop it without closing the chat."""
         with tapping(pending.tap):
-            self._turn = asyncio.ensure_future(
-                speaker.say(pending.message, pending.earlier, pending.pointed)
-            )
+            self._turn = asyncio.ensure_future(speaker.say(pending.said))
             try:
                 return await self._turn
             except asyncio.CancelledError:
@@ -198,24 +194,14 @@ class LiveConversations:
         live = self._live.get(key)
         return await live.stop_turn() if live is not None else False
 
-    async def say(  # noqa: PLR0913  (a message, and what goes with it)
-        self,
-        key: str,
-        opener: Opener,
-        message: str,
-        earlier: str = "",
-        tap: Tap | None = None,
-        pointed: str = "",
-    ) -> Built:
-        """Say ``message`` in the conversation of ``key``, opened with ``opener`` if it is not.
+    async def say(self, key: str, opener: Opener, said: Said, tap: Tap | None = None) -> Built:
+        """Say ``said`` in the conversation of ``key``, opened with ``opener`` if it is not.
 
-        ``earlier`` is what came before it, for an agent opened new that has not heard it. What
-        the agent does in answering is reported to ``tap``. ``pointed`` is text the teacher
-        selected without saying where it is, which the draft is searched for.
+        What the agent does in answering is reported to ``tap``.
         """
         for _ in range(2):
             live = await self._for(key, opener)
-            pending = _Pending(message, earlier, tap, pointed)
+            pending = _Pending(said, tap)
             live.inbox.put_nowait(pending)
             try:
                 return await pending.done

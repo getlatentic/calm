@@ -9,12 +9,39 @@ from calm.specification.types import (
     ArtefactScope,
     ArtefactType,
 )
+from calm.versions import VersionHistory
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.core.infrastructure.versions import (
+    record_version,
+    version_body,
+    versions_of,
+)
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
+    LessonPlan,
+    PlanVersion,
+)
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import get_plan_row
+from app.domains.artefacts.types.lesson_plan.infrastructure.versions import (
+    plan_history,
+    plan_versions,
+)
 from app.shared.ids import PublicIdPrefix, new_public_id
+
+
+def _stored(artefact: Artefact, manifest: JsonObject | None, version: int) -> StoredContent:
+    recorded = (artefact.artefact_refs or {}).get("specification")
+    revision = recorded.get("revision") if isinstance(recorded, dict) else None
+    return StoredContent(
+        content_id=artefact.artefact_id,
+        kind=artefact.artefact_type,
+        plan_version_id=artefact.plan_version_id,
+        manifest=manifest or {},
+        spec_revision=revision if isinstance(revision, int) else None,
+        version=version,
+    )
 
 
 class SqlAlchemyEngineContent:
@@ -22,18 +49,30 @@ class SqlAlchemyEngineContent:
         self._db = db
 
     async def get(self, content_id: str) -> StoredContent | None:
-        artefact = await self._db.scalar(select(Artefact).where(Artefact.artefact_id == content_id))
+        artefact = await self._artefact(content_id)
+        return None if artefact is None else _stored(artefact, artefact.manifest, artefact.version)
+
+    async def at_version(self, content_id: str, number: int) -> StoredContent | None:
+        artefact = await self._artefact(content_id)
         if artefact is None:
             return None
-        recorded = (artefact.artefact_refs or {}).get("specification")
-        revision = recorded.get("revision") if isinstance(recorded, dict) else None
-        return StoredContent(
-            content_id=artefact.artefact_id,
-            kind=artefact.artefact_type,
-            plan_version_id=artefact.plan_version_id,
-            manifest=artefact.manifest or {},
-            spec_revision=revision if isinstance(revision, int) else None,
+        body = await version_body(self._db, artefact, number)
+        return None if body is None else _stored(artefact, body, number)
+
+    async def history(self, content_id: str) -> VersionHistory | None:
+        artefact = await self._artefact(content_id)
+        if artefact is None:
+            return None
+        approved = (
+            artefact.version if artefact.review_status == ArtefactReviewStatus.APPROVED else None
         )
+        return VersionHistory(tuple(await versions_of(self._db, artefact)), approved)
+
+    async def _artefact(self, content_id: str) -> Artefact | None:
+        found: Artefact | None = await self._db.scalar(
+            select(Artefact).where(Artefact.artefact_id == content_id)
+        )
+        return found
 
     async def add(
         self,
@@ -56,7 +95,14 @@ class SqlAlchemyEngineContent:
         await self._db.flush()
         return artefact.artefact_id
 
-    async def replace(self, content_id: str, manifest: JsonObject) -> None:
+    async def replace(
+        self,
+        content_id: str,
+        manifest: JsonObject,
+        *,
+        based_on: int | None = None,
+        made_in: str | None = None,
+    ) -> None:
         artefact = await self._db.scalar(
             select(Artefact)
             .where(Artefact.artefact_id == content_id)
@@ -65,12 +111,10 @@ class SqlAlchemyEngineContent:
         )
         if artefact is None:
             raise LookupError(f"content_not_found:{content_id}")
-        if artefact.manifest == manifest:
+        base = artefact.version if based_on is None else based_on
+        if await version_body(self._db, artefact, base) == manifest:
             return
-        artefact.manifest = manifest
-        artefact.review_status = ArtefactReviewStatus.PENDING
-        artefact.version = artefact.version + 1
-        await self._db.flush()
+        await record_version(self._db, artefact, manifest, based_on=base, chat_id=made_in)
 
 
 class SqlAlchemyPlanContent:
@@ -84,11 +128,31 @@ class SqlAlchemyPlanContent:
         if row is None or row[1].lesson_period_id is None:
             return None
         version, plan = row
-        return StoredContent(
-            content_id=plan.plan_id,
-            kind=ArtefactType.LESSON_PLAN.value,
-            plan_version_id=version.version_id,
-            manifest=version.session_plan or {},
-            spec_revision=None,
-            session_id=str(plan.lesson_period_id),
-        )
+        versions = [v.version_id for v in await plan_versions(self._db, plan.plan_id)]
+        number = versions.index(version.version_id) + 1 if version.version_id in versions else None
+        return _plan_stored(version, plan, number)
+
+    async def at_version(self, content_id: str, number: int) -> StoredContent | None:
+        row = await get_plan_row(self._db, plan_or_version_id=content_id)
+        if row is None or row[1].lesson_period_id is None:
+            return None
+        versions = await plan_versions(self._db, row[1].plan_id)
+        if not 1 <= number <= len(versions):
+            return None
+        return _plan_stored(versions[number - 1], row[1], number)
+
+    async def history(self, content_id: str) -> VersionHistory | None:
+        row = await get_plan_row(self._db, plan_or_version_id=content_id)
+        return None if row is None else await plan_history(self._db, row[1].plan_id)
+
+
+def _plan_stored(version: PlanVersion, plan: LessonPlan, number: int | None) -> StoredContent:
+    return StoredContent(
+        content_id=plan.plan_id,
+        kind=ArtefactType.LESSON_PLAN.value,
+        plan_version_id=version.version_id,
+        manifest=version.session_plan or {},
+        spec_revision=None,
+        session_id=str(plan.lesson_period_id),
+        version=number,
+    )

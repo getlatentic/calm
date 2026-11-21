@@ -48,8 +48,13 @@ class RevisionExecutor(Protocol):
         instruction: str,
         highlight: JsonObject | None,
         conversation_summary: str,
+        base_version: int | None = None,
     ) -> RevisionExecutionOutcome:
-        """Apply one revision turn to ``subject_id`` and persist the result."""
+        """Apply one revision turn to ``subject_id`` and persist the result.
+
+        ``base_version`` is the version the teacher chose to change; without it the turn changes
+        the version ``calm.versions.base_for_turn`` picks for the chat ``thread_id``.
+        """
 
     async def current_artefact(
         self,

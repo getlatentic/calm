@@ -110,6 +110,7 @@ async def submit_turn(
             thread_id=thread_id,
             instruction=payload.instruction,
             highlight=payload.highlight.model_dump() if payload.highlight else None,
+            base_version=payload.base_version,
         )
     except ArtefactRevisionError as error:
         raise HTTPException(status_code=error.status_code, detail=error.detail) from error

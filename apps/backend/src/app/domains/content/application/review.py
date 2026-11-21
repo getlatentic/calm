@@ -56,6 +56,7 @@ class Revisions(Protocol):
         requested_by: str | None,
         highlight: JsonObject | None = None,
         chat_id: str | None = None,
+        base_version: int | None = None,
     ) -> RevisionRecord: ...
 
     async def history(

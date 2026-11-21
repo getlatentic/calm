@@ -18,6 +18,7 @@ from calm.lesson_plan.session_plan_view import SessionPlanView
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefact_revision.application.errors import ArtefactRevisionError
 from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
 from app.domains.artefact_revision.application.highlight import format_highlight
 
@@ -114,7 +115,11 @@ class DiagnosticRevisionExecutor:
         instruction: str,
         highlight: JsonObject | None,
         conversation_summary: str,
+        base_version: int | None = None,
     ) -> RevisionExecutionOutcome:
+        """Revise the class test's questions in place: they are the version its students answer."""
+        if base_version is not None:
+            raise ArtefactRevisionError(422, "a_class_test_changes_its_current_questions")
         from app.domains.assessments.application.diagnostic_revision import (
             DiagnosticItemForRevision,
         )

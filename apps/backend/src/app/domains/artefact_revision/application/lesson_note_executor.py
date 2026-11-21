@@ -13,10 +13,11 @@ from calm.lesson_note.domain.note import LessonNote, NoteSection
 from calm.lesson_note.errors import UnreadableReplyError
 from calm.specification.shipped.seed import seed_specification
 from calm.specification.specification import ArtefactSpec, ContentSpecification
-from calm.specification.types import ArtefactReviewStatus, ArtefactType
+from calm.specification.types import ArtefactType
 from calm.text.readers import reader_for
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefact_revision.application.base_version import chosen_base
 from app.domains.artefact_revision.application.errors import ArtefactRevisionError
 from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
 from app.domains.artefact_revision.application.highlight import format_highlight
@@ -82,11 +83,19 @@ class LessonNoteRevisionExecutor:
         instruction: str,
         highlight: JsonObject | None,
         conversation_summary: str,
+        base_version: int | None = None,
     ) -> RevisionExecutionOutcome:
         stored = await self._notes.get(db, subject_id)
         if stored is None:
             raise LookupError("artefact_not_found")
-        note = LessonNote.model_validate(stored.manifest)
+        history = await self._notes.history(db, subject_id)
+        base = chosen_base(history, asked=base_version, chat_id=thread_id)
+        body = (
+            stored.manifest
+            if base is None
+            else await self._notes.version_body(db, subject_id, base)
+        )
+        note = LessonNote.model_validate(body)
         plan = await self._notes.plan(db, note.plan_version_id)
         reader = reader_for((plan.grade if plan is not None else None) or "")
         brief = (await self._specification(db, stored.artefact_refs)).brief(reader)
@@ -102,11 +111,14 @@ class LessonNoteRevisionExecutor:
         if [section.step_id for section in sections] != [s.step_id for s in note.sections]:
             raise ValueError("revision_changed_the_note_s_sections")
         manifest = note.model_copy(update={"sections": sections}).model_dump(mode="json")
-        locked = await self._notes.get_for_update(db, stored.artefact_id)
-        target = locked if locked is not None else stored
-        target.manifest = manifest
-        target.review_status = ArtefactReviewStatus.PENDING
-        target.version = target.version + 1
+        await self._notes.revise(
+            db,
+            stored.artefact_id,
+            manifest,
+            summary=change_summary,
+            based_on=base,
+            chat_id=thread_id,
+        )
         return RevisionExecutionOutcome(
             base_version_id=stored.artefact_id,
             result_version_id=stored.artefact_id,
