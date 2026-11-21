@@ -36,13 +36,21 @@ class ClassChatStore(Protocol):
         ...
 
 
-async def class_chats(store: ClassChatStore, workspace_id: uuid.UUID, limit: int) -> list[ClassChat]:
+async def class_chats(
+    store: ClassChatStore, workspace_id: uuid.UUID, limit: int
+) -> list[ClassChat]:
     """The class's lessons with a chat, the latest first."""
     lessons = await store.lessons(workspace_id)
     if not lessons:
         return []
     chats = recent_chats(await store.activity(lessons.keys()), limit)
     return [
-        ClassChat(chat.lesson, lessons[chat.lesson].title, lessons[chat.lesson].week, chat.about, chat.last_at)
+        ClassChat(
+            chat.lesson,
+            lessons[chat.lesson].title,
+            lessons[chat.lesson].week,
+            chat.about,
+            chat.last_at,
+        )
         for chat in chats
     ]

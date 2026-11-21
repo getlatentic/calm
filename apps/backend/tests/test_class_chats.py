@@ -50,7 +50,9 @@ async def _seed(db) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:  # type: ignore[n
             TeacherWorkspace(id=workspace, term_class_subject_id=offering, teacher_id=uuid.uuid4()),
             TeacherWorkspace(id=other, term_class_subject_id=uuid.uuid4(), teacher_id=uuid.uuid4()),
             SchemeOfWork(id=week, term_class_subject_id=offering, week_number=3, title="Fractions"),
-            LessonPeriod(id=talked, scheme_of_work_id=week, period_number=1, title="Adding fractions"),
+            LessonPeriod(
+                id=talked, scheme_of_work_id=week, period_number=1, title="Adding fractions"
+            ),
             LessonPeriod(id=asked, scheme_of_work_id=week, period_number=2),
             LessonPeriod(id=quiet, scheme_of_work_id=week, period_number=3),
             LessonPeriod(id=elsewhere, scheme_of_work_id=uuid.uuid4(), period_number=1),
@@ -86,9 +88,15 @@ async def _seed(db) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:  # type: ignore[n
     await db.flush()
     db.add_all(
         [
-            ChatEvent(thread_db_id=plan_thread.id, kind="user_message", data={}, created_at=_at(10)),
-            ChatEvent(thread_db_id=deck_thread.id, kind="user_message", data={}, created_at=_at(11)),
-            ChatEvent(thread_db_id=stray_thread.id, kind="user_message", data={}, created_at=_at(12)),
+            ChatEvent(
+                thread_db_id=plan_thread.id, kind="user_message", data={}, created_at=_at(10)
+            ),
+            ChatEvent(
+                thread_db_id=deck_thread.id, kind="user_message", data={}, created_at=_at(11)
+            ),
+            ChatEvent(
+                thread_db_id=stray_thread.id, kind="user_message", data={}, created_at=_at(12)
+            ),
         ]
     )
     await db.flush()

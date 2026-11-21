@@ -26,6 +26,8 @@ def test_one_chat_per_lesson_the_latest_first_naming_what_it_was_about_newest_fi
 
 
 def test_cut_to_the_limit_and_empty_without_activity() -> None:
-    activity = [ChatActivity(lesson, "lesson_plan", _at(h)) for h, lesson in ((9, A), (10, B), (11, C))]
+    activity = [
+        ChatActivity(lesson, "lesson_plan", _at(h)) for h, lesson in ((9, A), (10, B), (11, C))
+    ]
     assert [chat.lesson for chat in recent_chats(activity, limit=2)] == [C, B]
     assert recent_chats([], limit=5) == []
