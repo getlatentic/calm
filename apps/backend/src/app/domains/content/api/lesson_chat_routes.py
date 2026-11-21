@@ -7,7 +7,6 @@ and a message can attach materials, each at the version the teacher means.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
 from typing import NoReturn
 
 from calm.json_types import JsonObject
@@ -31,12 +30,18 @@ from app.domains.content.infrastructure.wiring import (
     LIVE_CONVERSATIONS,
     build_lesson_chat_service,
 )
+from app.domains.content_engine.application.chat_title import auto_title
 from app.domains.content_engine.application.comments import Comment
 from app.domains.content_engine.infrastructure.lesson_chat import ATTACHED, LESSON_CHAT, lesson_key
+from app.domains.content_engine.infrastructure.lesson_chat_activity import (
+    ChatActivity,
+    chat_activity,
+)
 from app.domains.content_engine.infrastructure.lesson_snapshot import lesson_snapshot
 from app.shared.auth import Actor, actor_for_credentials
 from app.shared.authz import enforce, requires
 from app.shared.roles import ROLE_TEACHER
+from app.shared.schema_base import UtcDatetime
 
 router = APIRouter(prefix="/lessons", tags=["lesson-chats"])
 
@@ -46,18 +51,27 @@ MOST_ATTACHED = 12
 
 class LessonChatResponse(BaseModel):
     chat_id: str
+    #: Named from the first message; none until one is sent.
     title: str | None
     created_by: str | None
-    created_at: datetime
+    created_at: UtcDatetime
+    #: The last thing said or done in the chat; its start while nothing has been.
+    last_at: UtcDatetime
+    #: The materials the chat made or changed, by content id.
+    materials: list[str]
     working: bool
 
     @classmethod
-    def of(cls, chat: ChatRecord, lesson_id: str) -> LessonChatResponse:
+    def of(
+        cls, chat: ChatRecord, lesson_id: str, activity: ChatActivity | None = None
+    ) -> LessonChatResponse:
         return cls(
             chat_id=chat.chat_id,
             title=chat.title,
             created_by=chat.created_by,
             created_at=chat.created_at,
+            last_at=(activity.last_at if activity and activity.last_at else chat.created_at),
+            materials=list(activity.materials) if activity else [],
             working=bool(LESSON_DESK.standing(lesson_id, chat.chat_id).get("working")),
         )
 
@@ -128,7 +142,8 @@ async def list_chats(
     chats = await build_lesson_chat_service().chats(
         db=db, artefact_type=LESSON_CHAT, subject_id=lesson
     )
-    return [LessonChatResponse.of(chat, lesson) for chat in chats]
+    activity = await chat_activity(db, [chat.chat_id for chat in chats])
+    return [LessonChatResponse.of(chat, lesson, activity.get(chat.chat_id)) for chat in chats]
 
 
 @router.post("/{lesson_id}/chats", response_model=LessonChatResponse, status_code=201)
@@ -167,6 +182,15 @@ async def _attached(
     return [dict(item.model_dump()) for item in attachments]
 
 
+async def _name_after(db: AsyncSession, chat: ChatRecord, text: str) -> None:
+    """A chat with no name is named for what it was first asked."""
+    title = auto_title(text) if chat.title is None else None
+    if title is not None and await build_lesson_chat_service().name_chat_if_unnamed(
+        db=db, thread_id=chat.chat_id, title=title
+    ):
+        await db.commit()
+
+
 @router.post("/{lesson_id}/chats/{chat_id}/messages", response_model=Accepted, status_code=202)
 async def send_message(
     lesson_id: str,
@@ -177,8 +201,9 @@ async def send_message(
 ) -> Accepted:
     """Send a message to the chat's agent. It is taken at once and answered in the background."""
     lesson = await _owned(actor, db, lesson_id)
-    await _chat(build_lesson_chat_service(), db, lesson, chat_id)
+    chat = await _chat(build_lesson_chat_service(), db, lesson, chat_id)
     attached = await _attached(db, lesson, body.attached)
+    await _name_after(db, chat, body.text)
     highlight: JsonObject | None = {ATTACHED: list(attached)} if attached else None
     comment = Comment(body.text.strip(), highlight, actor.display_name)
     return Accepted(waiting=LESSON_DESK.take(lesson, comment, chat_id))

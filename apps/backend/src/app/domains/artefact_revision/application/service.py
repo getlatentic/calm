@@ -104,6 +104,14 @@ class ArtefactRevisionService:
             db, artefact_type, subject_id, slot=0, created_by=created_by, title=None
         )
 
+    async def name_chat_if_unnamed(self, *, db: AsyncSession, thread_id: str, title: str) -> bool:
+        """Give the chat a name when it has none; whether it was given. The caller commits."""
+        thread = await self._thread_or_error(db=db, thread_id=thread_id)
+        if thread.title is not None:
+            return False
+        thread.title = title[:200]
+        return True
+
     async def create_chat(
         self,
         *,
