@@ -11,6 +11,7 @@ from app.db.deps import get_db
 from app.domains.artefacts.core.application.specifications import ContentSpecifications
 from app.domains.artefacts.types.lesson_plan.api.schemas import (
     DraftingProgress,
+    DraftStopped,
     ManualPlanContextResponse,
     OutlineStep,
     PlanGenerateRequest,
@@ -155,6 +156,20 @@ async def generate_plan(
         requested_by=actor.auth_id,
     )
     return JobAccepted(job_id=job_id)
+
+
+@router.delete("/generate", response_model=DraftStopped)
+async def stop_plan_draft(
+    session_id: str,
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
+    service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
+    db: AsyncSession = Depends(get_db),
+) -> DraftStopped:
+    """Stop the lesson's plan draft. Nothing it wrote is saved; asking again starts afresh."""
+    await _own_lesson(actor, db, service, session_id)
+    stopped = await JobQueue(db).cancel(drafting_subject(session_id))
+    await db.commit()
+    return DraftStopped(stopped=bool(stopped))
 
 
 async def _outline(db: AsyncSession, session_id: str) -> PlanOutline | None:

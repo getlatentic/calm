@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
 import type { usePlanChat } from "../hooks/usePlanChat";
-import { PlanThread } from "./PlanThread";
+import { PlanComposer, PlanThread } from "./PlanThread";
 
 const delivered = vi.hoisted(() => vi.fn());
 vi.mock("@/features/mcp-app/viewMessage", () => ({ deliverComment: delivered }));
@@ -29,6 +29,11 @@ const base: Chat = {
   approve: vi.fn(),
   isApproving: false,
   startDraft: vi.fn(),
+  stopDraft: vi.fn(),
+  isStopping: false,
+  held: [],
+  hold: vi.fn(),
+  heldSent: vi.fn(),
   isLoading: false,
 } as unknown as Chat;
 
@@ -84,4 +89,33 @@ it("a failed draft says so and offers another go; with nothing asked, it offers 
   show({ phase: "idle", askedText: null });
   expect(screen.getByText("Plan Rounding to the nearest ten")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Write the plan" })).toBeTruthy();
+});
+
+it("while writing she can stop it; once stopped, nothing is saved and it offers to write again", () => {
+  const stopDraft = vi.fn();
+  show({ stopDraft });
+  fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+  expect(stopDraft).toHaveBeenCalled();
+
+  cleanup();
+  const startDraft = vi.fn();
+  show({ phase: "stopped", startDraft });
+  expect(screen.getByText("Stopped. Nothing was saved.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Write the plan" }));
+  expect(startDraft).toHaveBeenCalled();
+});
+
+it("what she types while it writes is held, shown, and said to go once the plan is written", () => {
+  const hold = vi.fn();
+  render(<PlanComposer chat={{ ...base, hold } as Chat} />);
+  const box = screen.getByRole("textbox", { name: "Ask for a change" });
+  fireEvent.change(box, { target: { value: "  Add a group activity " } });
+  fireEvent.keyDown(box, { key: "Enter" });
+  expect(hold).toHaveBeenCalledWith("Add a group activity");
+  expect((box as HTMLTextAreaElement).value).toBe("");
+
+  cleanup();
+  show({ held: ["Add a group activity"] });
+  expect(screen.getByText("Add a group activity")).toBeTruthy();
+  expect(screen.getByText("Sent once the plan is written")).toBeTruthy();
 });
