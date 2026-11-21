@@ -2,7 +2,6 @@ import { CheckIcon, ClipboardListIcon } from "lucide-react";
 
 import { deliverComment } from "@/features/mcp-app/viewMessage";
 import { parseGenerateError } from "@/features/lesson-plan/lib/generateError";
-import { RestingComposer } from "@/shared/components/chat/ChatComposer";
 import { Button } from "@/shared/components/ui/button";
 import { Link } from "@/shared/router";
 
@@ -134,5 +133,6 @@ export function PlanComposer({ chat }: { chat: PlanChat }) {
   if (chat.phase === "writing") {
     return <HoldingComposer onHold={chat.hold} onStop={chat.stopDraft} isStopping={chat.isStopping} making={PLAN} />;
   }
-  return <RestingComposer hint="Ask for changes once the plan is written" />;
+  // Before anything is asked, and after a draft that saved nothing, the card's button is the way on.
+  return null;
 }

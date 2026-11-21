@@ -257,15 +257,13 @@ export function MadeHeader({
   openHref: string;
 }) {
   return (
-    <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
-      <div className="min-w-0 flex-1">
-        <h2 className="text-2xl font-semibold text-foreground">{title}</h2>
-        <p className="mt-1 text-xs text-muted-foreground">{approved ? "Approved" : "Draft · read it, then approve"}</p>
-      </div>
-      <div className="flex items-center gap-2">
+    <div className="flex flex-col gap-3">
+      <h2 className="text-2xl font-semibold text-foreground">{title}</h2>
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="mr-auto text-xs text-muted-foreground">{approved ? "Approved" : "Draft · read it, then approve"}</p>
         <Link href={openHref} className={buttonVariants({ variant: "ghost", size: "sm" })}>
           <ExternalLinkIcon aria-hidden="true" />
-          Open
+          Full page
         </Link>
         {approved ? (
           <Badge variant="success">Approved</Badge>

@@ -13,7 +13,7 @@ export function waitingItems(weeks: WeekRow[], notesToReview: number): WaitingIt
           {
             key: "notes",
             title: `${notesToReview} personalised ${notesToReview === 1 ? "note" : "notes"} to review`,
-            detail: "Each learner sees theirs once you approve it",
+            detail: "Learners see their notes after approval",
             href: "/app/pack-reviews",
           },
         ]

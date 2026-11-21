@@ -22,7 +22,7 @@ it("lists the notes to review, then each lesson with something waiting", () => {
     {
       key: "notes",
       title: "6 personalised notes to review",
-      detail: "Each learner sees theirs once you approve it",
+      detail: "Learners see their notes after approval",
       href: "/app/pack-reviews",
     },
     { key: "a", title: "Equivalent fractions", detail: "Plan to approve · Week 4", href: "/app/lessons/a" },

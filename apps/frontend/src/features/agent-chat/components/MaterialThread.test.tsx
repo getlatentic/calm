@@ -94,7 +94,7 @@ it("once made: the card says where to read it, and it is approved from the pane'
     </MemoryRouter>,
   );
   expect(screen.getByText("The slides")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Open" }).getAttribute("href")).toBe("/app/content/C-1");
+  expect(screen.getByRole("link", { name: "Full page" }).getAttribute("href")).toBe("/app/content/C-1");
   fireEvent.click(screen.getByRole("button", { name: "Approve slides" }));
   expect(approve).toHaveBeenCalled();
 });

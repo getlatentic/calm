@@ -27,9 +27,9 @@ export function MaterialPane({ chat }: { chat: ReturnType<typeof useMaterialChat
   return (
     <Empty>
       <EmptyHeader>
-        <EmptyTitle>{ended ? "Nothing saved" : `The ${what} will show here`}</EmptyTitle>
+        <EmptyTitle>{ended ? "Nothing saved" : `No ${what} yet`}</EmptyTitle>
         <EmptyDescription>
-          {ended ? "Try again from the chat." : chat.phase === "writing" ? "The agent is at work." : chat.hasPlan ? "Once the agent has finished." : "Once the lesson plan is approved."}
+          {ended ? "Try again from the chat." : chat.phase === "writing" ? "The agent is at work." : `${chat.label} will appear here once made.`}
         </EmptyDescription>
       </EmptyHeader>
     </Empty>
