@@ -108,7 +108,9 @@ class _Draws:
         return None
 
 
-def _server(content: InMemoryContentStore, *, refuse: bool = False) -> MCPServer:
+def _server(
+    content: InMemoryContentStore, *, refuse: bool = False, chat_id: str | None = None
+) -> MCPServer:
     drafting = DraftingService(
         catalogue=_Types(),
         drafts=InMemoryDraftStore(),
@@ -128,7 +130,7 @@ def _server(content: InMemoryContentStore, *, refuse: bool = False) -> MCPServer
         if refuse:
             yield Desk(drafting, "someone", may_make=refused)
         else:
-            yield Desk(drafting, "researcher")
+            yield Desk(drafting, "researcher", chat_id=chat_id)
 
     server = MCPServer("drafts")
     add_draft_tools(server, desks)
@@ -195,3 +197,85 @@ async def test_a_caller_the_desk_refuses_starts_no_draft() -> None:
 
     assert result.is_error
     assert "not your lesson" in text_of(result)
+
+
+async def _made(content: InMemoryContentStore) -> str:
+    """An exit ticket saved as content: its version 1."""
+    async with Client(_server(content)) as client:
+        draft = await _json(client, "start_draft", {"type": TYPE.slug, "plan_version_id": PLAN_ID})
+        for unit in ("lo-fx01-01", "lo-fx01-02"):
+            part = {"question": f"Q {unit}", "answer": "A"}
+            await _json(
+                client, "add_part", {"draft_id": draft["draft_id"], "unit_id": unit, "part": part}
+            )
+        saved = await _json(client, "submit_draft", {"draft_id": draft["draft_id"]})
+    return str(saved["saved_as"])
+
+
+async def _changed(
+    content: InMemoryContentStore, content_id: str, chat: str, answer: str, **base: int
+) -> JsonObject:
+    """One chat's change to the first question's answer: the draft it opened."""
+    async with Client(_server(content, chat_id=chat)) as client:
+        opening: JsonObject = {
+            "type": TYPE.slug,
+            "plan_version_id": PLAN_ID,
+            "content_id": content_id,
+            **base,
+        }
+        draft = await _json(client, "start_draft", opening)
+        part = {"question": "Q lo-fx01-01", "answer": answer}
+        await _json(
+            client,
+            "revise_part",
+            {"draft_id": draft["draft_id"], "unit_id": "lo-fx01-01", "part": part},
+        )
+        await _json(client, "submit_draft", {"draft_id": draft["draft_id"]})
+    return draft
+
+
+def _made_versions(
+    content: InMemoryContentStore, content_id: str
+) -> list[tuple[int, int | None, str | None]]:
+    return [(v.number, v.based_on, v.chat_id) for v, _ in content.versions[content_id]]
+
+
+@pytest.mark.asyncio
+async def test_a_chat_changes_the_version_the_teacher_chose_and_carries_on_from_its_own() -> None:
+    content = InMemoryContentStore()
+    item = await _made(content)
+    content.approved[item] = 1
+    await _changed(content, item, "chat-a", "from a")
+
+    async with Client(_server(content, chat_id="chat-b")) as client:
+        opening: JsonObject = {"type": TYPE.slug, "plan_version_id": PLAN_ID, "content_id": item}
+        unchosen = await client.call_tool("start_draft", opening)
+    assert unchosen.is_error and "choose_version" in text_of(unchosen)
+
+    chosen = await _changed(content, item, "chat-b", "from b", base_version=1)
+    again = await _changed(content, item, "chat-b", "from b again")
+    first = await _changed(content, item, "chat-a", "from a again")
+
+    assert chosen["based_on"] == 1 and again["based_on"] == 3 and first["based_on"] == 2
+    assert _made_versions(content, item) == [
+        (1, None, None),
+        (2, 1, "chat-a"),
+        (3, 1, "chat-b"),
+        (4, 3, "chat-b"),
+        (5, 2, "chat-a"),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_a_version_never_made_is_refused_before_a_draft_opens() -> None:
+    content = InMemoryContentStore()
+    item = await _made(content)
+    async with Client(_server(content)) as client:
+        opening: JsonObject = {
+            "type": TYPE.slug,
+            "plan_version_id": PLAN_ID,
+            "content_id": item,
+            "base_version": 7,
+        }
+        refused = await client.call_tool("start_draft", opening)
+    assert refused.is_error and "has no version 7" in text_of(refused)

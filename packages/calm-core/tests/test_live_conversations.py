@@ -15,7 +15,7 @@ from calm.engine.live import (
     Speaker,
     TooManyConversationsError,
 )
-from calm.engine.loop import Built, EngineIncompleteError
+from calm.engine.loop import Built, EngineIncompleteError, Said
 
 pytestmark = pytest.mark.asyncio
 
@@ -33,7 +33,8 @@ class _Chat:
     async def stop(self) -> None:
         self.journal.append(f"stop {self.name}")
 
-    async def say(self, message: str, earlier: str = "", pointed: str = "") -> Built:
+    async def say(self, said: Said) -> Built:
+        message, earlier = said.text, said.earlier
         self.journal.append(f"{self.name}: {message}" + (f" (after {earlier})" if earlier else ""))
         await asyncio.sleep(self.delay)
         if self.fail is not None:
@@ -66,8 +67,8 @@ class _Desk:
 async def test_a_message_continues_the_open_conversation_and_carries_what_came_before() -> None:
     desk, live = _Desk(), LiveConversations()
 
-    one = await live.say("t1", desk.opener("a"), "one", "turn 1")
-    two = await live.say("t1", desk.opener("a"), "two")
+    one = await live.say("t1", desk.opener("a"), Said("one", "turn 1"))
+    two = await live.say("t1", desk.opener("a"), Said("two"))
     await live.close_all()
 
     assert (one.summary, two.summary) == ("heard one", "heard two")
@@ -77,7 +78,9 @@ async def test_a_message_continues_the_open_conversation_and_carries_what_came_b
 async def test_messages_to_one_conversation_are_taken_one_at_a_time_in_order() -> None:
     desk, live = _Desk(delay=0.02), LiveConversations()
 
-    answers = await asyncio.gather(*(live.say("t1", desk.opener("a"), f"m{i}") for i in range(3)))
+    answers = await asyncio.gather(
+        *(live.say("t1", desk.opener("a"), Said(f"m{i}")) for i in range(3))
+    )
     await live.close_all()
 
     assert [a.summary for a in answers] == ["heard m0", "heard m1", "heard m2"]
@@ -87,10 +90,10 @@ async def test_messages_to_one_conversation_are_taken_one_at_a_time_in_order() -
 async def test_an_idle_conversation_closes_and_the_next_message_opens_another() -> None:
     desk, live = _Desk(), LiveConversations(idle_seconds=0.05)
 
-    await live.say("t1", desk.opener("a"), "first")
+    await live.say("t1", desk.opener("a"), Said("first"))
     await asyncio.sleep(0.2)
     assert not live.is_open("t1")
-    await live.say("t1", desk.opener("b"), "first")
+    await live.say("t1", desk.opener("b"), Said("first"))
     await live.close_all()
 
     assert desk.journal == ["open a", "a: first", "close a", "open b", "b: first", "close b"]
@@ -98,30 +101,30 @@ async def test_an_idle_conversation_closes_and_the_next_message_opens_another() 
 
 async def test_the_oldest_idle_one_makes_room_and_a_working_one_is_not_closed() -> None:
     desk, live = _Desk(), LiveConversations(limit=1)
-    await live.say("t1", desk.opener("a"), "x")
+    await live.say("t1", desk.opener("a"), Said("x"))
 
-    await live.say("t2", desk.opener("b"), "y")
+    await live.say("t2", desk.opener("b"), Said("y"))
     assert desk.journal == ["open a", "a: x", "close a", "open b", "b: y"]
 
     slow = _Desk(delay=0.3)
     busy = LiveConversations(limit=1)
-    working = asyncio.create_task(busy.say("t1", slow.opener("a"), "x"))
+    working = asyncio.create_task(busy.say("t1", slow.opener("a"), Said("x")))
     await asyncio.sleep(0.1)
     with pytest.raises(TooManyConversationsError):
-        await busy.say("t2", slow.opener("b"), "y")
+        await busy.say("t2", slow.opener("b"), Said("y"))
     await working
     await asyncio.gather(live.close_all(), busy.close_all())
 
 
 async def test_a_message_that_can_be_retried_leaves_the_conversation_open() -> None:
     desk, live = _Desk(), LiveConversations()
-    await live.say("t1", desk.opener("a"), "x")
+    await live.say("t1", desk.opener("a"), Said("x"))
     desk.opened[0].fail = EngineIncompleteError("left units without a part")
 
     with pytest.raises(EngineIncompleteError):
-        await live.say("t1", desk.opener("a"), "again")
+        await live.say("t1", desk.opener("a"), Said("again"))
     desk.opened[0].fail = None
-    await live.say("t1", desk.opener("a"), "once more")
+    await live.say("t1", desk.opener("a"), Said("once more"))
     await live.close_all()
 
     assert len(desk.opened) == 1
@@ -130,14 +133,14 @@ async def test_a_message_that_can_be_retried_leaves_the_conversation_open() -> N
 
 async def test_a_message_that_breaks_the_conversation_closes_it() -> None:
     desk, live = _Desk(), LiveConversations()
-    await live.say("t1", desk.opener("a"), "x")
+    await live.say("t1", desk.opener("a"), Said("x"))
     desk.opened[0].fail = ConnectionError("the agent went away")
 
     with pytest.raises(ConnectionError):
-        await live.say("t1", desk.opener("a"), "again")
+        await live.say("t1", desk.opener("a"), Said("again"))
     await asyncio.sleep(0.05)
     assert not live.is_open("t1")
-    await live.say("t1", desk.opener("b"), "fresh")
+    await live.say("t1", desk.opener("b"), Said("fresh"))
     await live.close_all()
 
     assert len(desk.opened) == 2
@@ -152,20 +155,20 @@ async def test_a_conversation_that_cannot_be_opened_says_why() -> None:
         yield  # pragma: no cover
 
     with pytest.raises(LookupError, match="no such content"):
-        await live.say("t1", refuses, "x")
+        await live.say("t1", refuses, Said("x"))
     assert not live.is_open("t1")
 
 
 async def test_a_message_in_progress_can_be_stopped_and_the_conversation_goes_on() -> None:
     desk, live = _Desk(delay=5.0), LiveConversations()
-    working = asyncio.create_task(live.say("t1", desk.opener("a"), "slow"))
+    working = asyncio.create_task(live.say("t1", desk.opener("a"), Said("slow")))
     await asyncio.sleep(0.1)
 
     stopped = await live.stop("t1")
     with pytest.raises(TurnStoppedError):
         await working
     desk.opened[0].delay = 0.0
-    after = await live.say("t1", desk.opener("a"), "again")
+    after = await live.say("t1", desk.opener("a"), Said("again"))
     await live.close_all()
 
     assert stopped is True and after.summary == "heard again"
@@ -174,9 +177,9 @@ async def test_a_message_in_progress_can_be_stopped_and_the_conversation_goes_on
 
 async def test_messages_waiting_behind_the_one_stopped_are_dropped() -> None:
     desk, live = _Desk(delay=5.0), LiveConversations()
-    first = asyncio.create_task(live.say("t1", desk.opener("a"), "first"))
+    first = asyncio.create_task(live.say("t1", desk.opener("a"), Said("first")))
     await asyncio.sleep(0.1)
-    second = asyncio.create_task(live.say("t1", desk.opener("a"), "second"))
+    second = asyncio.create_task(live.say("t1", desk.opener("a"), Said("second")))
     await asyncio.sleep(0.1)
 
     await live.stop("t1")
@@ -190,7 +193,7 @@ async def test_messages_waiting_behind_the_one_stopped_are_dropped() -> None:
 
 async def test_there_is_nothing_to_stop_in_a_conversation_that_is_idle_or_not_open() -> None:
     desk, live = _Desk(), LiveConversations()
-    await live.say("t1", desk.opener("a"), "x")
+    await live.say("t1", desk.opener("a"), Said("x"))
 
     assert await live.stop("t1") is False
     assert await live.stop("nobody") is False
@@ -199,7 +202,7 @@ async def test_there_is_nothing_to_stop_in_a_conversation_that_is_idle_or_not_op
 
 async def test_a_message_that_cannot_be_stopped_runs_on() -> None:
     desk, live = _Desk(delay=0.3), LiveConversations()
-    working = asyncio.create_task(live.say("t1", desk.opener("a"), "saving"))
+    working = asyncio.create_task(live.say("t1", desk.opener("a"), Said("saving")))
     await asyncio.sleep(0.1)
     desk.opened[0].stoppable = False
 

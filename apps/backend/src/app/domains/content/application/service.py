@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from calm.json_types import JsonObject
 from calm.plugins.content_types import BuiltIn, ContentTypeDefinition, Engine, Level
 from calm.revision_note.domain.expert_sources import ExpertSources
+from calm.versions import VersionHistory
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.service import ChatRecord, RevisionRecord
@@ -255,6 +256,18 @@ class ContentService:
         record = await self.record(db, content_id)
         return await self._kind(record).approvals(db, record)
 
+    async def history(self, db: AsyncSession, content_id: str) -> VersionHistory:
+        """Every version of the content, and the one learners see when one is approved."""
+        record = await self.record(db, content_id)
+        return await self._kind(record).history(db, record)
+
+    async def version_body(self, db: AsyncSession, content_id: str, number: int) -> JsonObject:
+        record = await self.record(db, content_id)
+        body = await self._kind(record).version_body(db, record, number)
+        if body is None:
+            raise ContentError(404, "content_version_not_found")
+        return body
+
     async def revise(
         self,
         db: AsyncSession,
@@ -264,6 +277,7 @@ class ContentService:
         requested_by: str | None,
         highlight: JsonObject | None = None,
         chat_id: str | None = None,
+        base_version: int | None = None,
     ) -> RevisionRecord:
         record = await self.record(db, content_id)
         await self._refuse_if_concluded(db, record.plan_version_id)
@@ -277,6 +291,7 @@ class ContentService:
             requested_by=requested_by,
             highlight=highlight,
             chat_id=chat_id,
+            base_version=base_version,
         )
         await kind.revised(db, record)
         return revision

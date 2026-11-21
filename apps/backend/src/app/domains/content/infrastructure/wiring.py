@@ -74,17 +74,24 @@ from app.domains.content_engine.mcp.content_file import ContentFiles
 from app.domains.content_engine.mcp.server import build_content_mcp
 
 
+def _artefact_kind() -> ArtefactContent:
+    store = ArtefactRepository()
+    return ArtefactContent(LifecycleApprover(), store, store)
+
+
 def content_kinds(records: ContentRecords) -> dict[str, ContentKind]:
     """Each built-in type's handler, over the stores and gates it is decided through."""
-    approver, approvals = LifecycleApprover(), ArtefactRepository()
+    # The artefact repository keeps each item's approvals and its versions.
+    approver, store = LifecycleApprover(), ArtefactRepository()
     return {
         BuiltIn.REVISION_NOTE.value: RevisionNoteContent(
-            approver, approvals, learner_notes=LearnerNotes()
+            approver, store, store, learner_notes=LearnerNotes()
         ),
-        BuiltIn.LESSON_NOTE.value: ArtefactContent(approver, approvals),
+        BuiltIn.LESSON_NOTE.value: ArtefactContent(approver, store, store),
         BuiltIn.CLASS_TEST.value: ClassTestContent(
             approver,
-            approvals,
+            store,
+            store,
             questions=ClassTestItems(),
             release=AssessmentRelease(),
             records=records,
@@ -230,7 +237,7 @@ def build_content_service() -> ContentService:
             BuiltIn.CLASS_TEST.value: ClassTestGenerator(),
             BuiltIn.LESSON_NOTE.value: LessonNoteGenerator(),
         },
-        engine_kind=ArtefactContent(LifecycleApprover(), ArtefactRepository()),
+        engine_kind=_artefact_kind(),
         engine_generator=EngineGenerator(build_content_engine(), CHAT_FEED, _open_creation_chat),
         revisions=RevisionConversation(
             build_engine_revision_executor, build_plan_revision_executor

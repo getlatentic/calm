@@ -9,8 +9,10 @@ from __future__ import annotations
 
 from collections import defaultdict
 
+from calm.json_types import JsonObject
 from calm.plugins.content_types import BuiltIn, Level
 from calm.specification.types import ArtefactType
+from calm.versions import VersionHistory
 from calm_study.design.types import ExperimentLifecycleStatus
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,6 +24,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     approve_plan_version,
     close_plan_version,
 )
+from app.domains.artefacts.types.lesson_plan.infrastructure.versions import plan_history
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.records import ContentRecord
 from app.domains.experiments.infrastructure.models import Experiment
@@ -52,6 +55,11 @@ def _review_status(current: PlanVersion) -> str:
 
 def _record(versions: list[PlanVersion]) -> ContentRecord:
     first, latest = versions[0], _current(versions)
+    approved = [
+        number
+        for number, version in enumerate(versions, start=1)
+        if version.status == PlanVersionStatus.APPROVED
+    ]
     origin = _ORIGIN.get(first.source_type)
     return ContentRecord(
         content_id=latest.plan_id,
@@ -74,6 +82,7 @@ def _record(versions: list[PlanVersion]) -> ContentRecord:
         },
         manifest=latest.session_plan or {},
         read_only=any(version.concluded_at is not None for version in versions),
+        approved_version=approved[-1] if approved else None,
     )
 
 
@@ -135,6 +144,18 @@ class PlanVersionFreezer:
             closed_by=closed_by,
             reason=reason,
         )
+
+    async def history(self, db: AsyncSession, plan_id: str) -> VersionHistory:
+        found = await plan_history(db, plan_id)
+        if found is None:
+            raise ContentError(404, "content_not_found")
+        return found
+
+    async def version_body(self, db: AsyncSession, plan_id: str, number: int) -> JsonObject | None:
+        versions = (await _versions_of(db, {plan_id}) or [[]])[0]
+        if not 1 <= number <= len(versions):
+            return None
+        return versions[number - 1].session_plan or {}
 
     async def frozen(self, db: AsyncSession, plan_id: str) -> list[Approval]:
         versions = (await _versions_of(db, {plan_id}) or [[]])[0]

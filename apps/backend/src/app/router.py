@@ -16,6 +16,7 @@ from app.domains.content.api import plugin_routes as content_plugins
 from app.domains.content.api import preference_routes as content_preferences
 from app.domains.content.api import routes as content
 from app.domains.content.api import skill_routes as content_skills
+from app.domains.content.api import version_routes as content_versions
 from app.domains.content.api import workspace_plugin_routes as workspace_plugins
 from app.domains.content_engine.api import routes as plan_imports
 from app.domains.curriculum.api import routes as curriculum
@@ -60,6 +61,7 @@ _DOMAIN_ROUTERS: tuple[APIRouter, ...] = (
     workspace_plugins.router,
     content_preferences.router,
     content_chats.router,
+    content_versions.router,
     content_files.router,
     content.router,
     plan_imports.router,

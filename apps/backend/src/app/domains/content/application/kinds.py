@@ -1,6 +1,7 @@
 """How each content type is read and decided on: one registered handler per type.
 
-Most content is an artefact row, approved through the artefact gate and revised in place.
+Most content is an artefact row, approved through the artefact gate; every change to it is a new
+version, and approving a version makes it what learners see.
 The class test's questions live with grading, its conversation is keyed by its plan version,
 and approving it sends it to students. A lesson plan lives in its own tables: approving it
 freezes its latest version, and revising it adds a version.
@@ -12,9 +13,10 @@ from typing import Protocol
 
 from calm.json_types import JsonObject
 from calm.plugins.content_types import Level
+from calm.versions import VersionHistory
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.application.ports import Approval, ContentApprovals
+from app.domains.artefacts.core.application.ports import Approval, ContentApprovals, ContentVersions
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.records import (
     ClassTestQuestions,
@@ -55,6 +57,16 @@ class ContentKind(Protocol):
 
     async def approvals(self, db: AsyncSession, record: ContentRecord) -> list[Approval]: ...
 
+    async def history(self, db: AsyncSession, record: ContentRecord) -> VersionHistory:
+        """Its versions, and the one learners see when one is approved."""
+        ...
+
+    async def version_body(
+        self, db: AsyncSession, record: ContentRecord, number: int
+    ) -> JsonObject | None:
+        """The body of one version; none when there is no such version."""
+        ...
+
     def revision_subject(self, record: ContentRecord) -> str:
         """What the revision conversation is keyed by."""
         ...
@@ -71,9 +83,12 @@ class ContentKind(Protocol):
 class ArtefactContent:
     """Content stored as an artefact: its manifest is its body, the artefact gate approves it."""
 
-    def __init__(self, approver: Approver, approvals: ContentApprovals) -> None:
+    def __init__(
+        self, approver: Approver, approvals: ContentApprovals, versions: ContentVersions
+    ) -> None:
         self._approver = approver
         self._approvals = approvals
+        self._versions = versions
 
     async def body(self, db: AsyncSession, record: ContentRecord) -> JsonObject:
         return record.manifest
@@ -113,6 +128,17 @@ class ArtefactContent:
     async def approvals(self, db: AsyncSession, record: ContentRecord) -> list[Approval]:
         return await self._approvals.list_approvals(db, record.content_id)
 
+    async def history(self, db: AsyncSession, record: ContentRecord) -> VersionHistory:
+        found = await self._versions.history(db, record.content_id)
+        if found is None:
+            raise ContentError(404, f"unknown_content:{record.content_id}")
+        return found
+
+    async def version_body(
+        self, db: AsyncSession, record: ContentRecord, number: int
+    ) -> JsonObject | None:
+        return await self._versions.version_body(db, record.content_id, number)
+
     def revision_subject(self, record: ContentRecord) -> str:
         return record.content_id
 
@@ -135,9 +161,14 @@ class RevisionNoteContent(ArtefactContent):
     """The revision note: withdrawing the class note withdraws the learner notes made from it."""
 
     def __init__(
-        self, approver: Approver, approvals: ContentApprovals, *, learner_notes: LearnerNotes
+        self,
+        approver: Approver,
+        approvals: ContentApprovals,
+        versions: ContentVersions,
+        *,
+        learner_notes: LearnerNotes,
     ) -> None:
-        super().__init__(approver, approvals)
+        super().__init__(approver, approvals, versions)
         self._learner_notes = learner_notes
 
     async def reject(
@@ -166,12 +197,13 @@ class ClassTestContent(ArtefactContent):
         self,
         approver: Approver,
         approvals: ContentApprovals,
+        versions: ContentVersions,
         *,
         questions: ClassTestQuestions,
         release: ClassTestRelease,
         records: ContentRecords,
     ) -> None:
-        super().__init__(approver, approvals)
+        super().__init__(approver, approvals, versions)
         self._questions = questions
         self._release = release
         self._records = records
@@ -233,6 +265,12 @@ class LessonPlanVersions(Protocol):
 
     async def frozen(self, db: AsyncSession, plan_id: str) -> list[Approval]: ...
 
+    async def history(self, db: AsyncSession, plan_id: str) -> VersionHistory: ...
+
+    async def version_body(
+        self, db: AsyncSession, plan_id: str, number: int
+    ) -> JsonObject | None: ...
+
 
 class LessonPlanContent:
     """A lesson plan: its latest version is its body; approving freezes that version."""
@@ -274,6 +312,14 @@ class LessonPlanContent:
 
     async def approvals(self, db: AsyncSession, record: ContentRecord) -> list[Approval]:
         return await self._versions.frozen(db, record.content_id)
+
+    async def history(self, db: AsyncSession, record: ContentRecord) -> VersionHistory:
+        return await self._versions.history(db, record.content_id)
+
+    async def version_body(
+        self, db: AsyncSession, record: ContentRecord, number: int
+    ) -> JsonObject | None:
+        return await self._versions.version_body(db, record.content_id, number)
 
     def revision_subject(self, record: ContentRecord) -> str:
         return record.content_id

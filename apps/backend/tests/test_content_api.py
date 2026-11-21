@@ -56,7 +56,16 @@ class _Revisions:
         self.calls: list[tuple[str, str]] = []
 
     async def revise(
-        self, db, *, stored_type, subject_id, feedback, requested_by, highlight=None, chat_id=None
+        self,
+        db,
+        *,
+        stored_type,
+        subject_id,
+        feedback,
+        requested_by,
+        highlight=None,
+        chat_id=None,
+        base_version=None,
     ) -> RevisionRecord:  # type: ignore[no-untyped-def]
         self.calls.append((stored_type, subject_id))
         return RevisionRecord(1, feedback, "Changed it.", None, datetime.now(timezone.utc))
@@ -75,7 +84,9 @@ def _service(
         records=records,
         kinds=content_kinds(records),
         generators={t.value: generator for t in BuiltIn if t is not BuiltIn.LESSON_PLAN},
-        engine_kind=ArtefactContent(LifecycleApprover(), ArtefactRepository()),
+        engine_kind=ArtefactContent(
+            LifecycleApprover(), ArtefactRepository(), ArtefactRepository()
+        ),
         engine_generator=generator,
         revisions=revisions or _Revisions(),
     )

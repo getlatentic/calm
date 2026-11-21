@@ -31,6 +31,8 @@ APP = "app"
 
 #: Set while the app's own writer runs: the teacher it writes for, or "" for none.
 _in_process: ContextVar[str | None] = ContextVar("content_engine_in_process", default=None)
+#: Set while the app's writer answers a message in a chat: that chat.
+_in_chat: ContextVar[str | None] = ContextVar("content_engine_in_chat", default=None)
 
 
 class PermissionRefusedError(AccessRefusedError):
@@ -45,6 +47,18 @@ class Caller:
     actor: Actor | None
     #: The teacher whose work this is, recorded as the author of what it saves.
     author: str | None = None
+    #: The chat the work answers a message in; versions it saves say so.
+    chat_id: str | None = None
+
+
+@contextmanager
+def in_chat(chat_id: str) -> Iterator[None]:
+    """Run the app's writer for a message in a chat: what it saves records that chat."""
+    token = _in_chat.set(chat_id)
+    try:
+        yield
+    finally:
+        _in_chat.reset(token)
 
 
 @contextmanager
@@ -69,7 +83,7 @@ async def caller(db: AsyncSession, headers: Mapping[str, str] | None) -> Caller:
     """The app's own writer, else the person the request's access code names."""
     for_teacher = _in_process.get()
     if for_teacher is not None:
-        return Caller(by=APP, actor=None, author=for_teacher or None)
+        return Caller(by=APP, actor=None, author=for_teacher or None, chat_id=_in_chat.get())
     code, authorization = _credentials(headers)
     actor = await actor_for_credentials(db, code=code, authorization=authorization)
     author = str(actor.teacher_id) if actor.teacher_id is not None else None

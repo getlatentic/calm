@@ -170,6 +170,8 @@ class Request:
     student_id: str | None = None
     #: The generator to write with when it is not the type's default: its spec is the draft's.
     generator: str | None = None
+    #: The version of ``content_id`` to revise; without it the version rule picks.
+    base_version: int | None = None
 
     def opening(self) -> JsonObject:
         """The arguments that open the draft."""
@@ -181,8 +183,22 @@ class Request:
             "content_id": self.content_id,
             "student_id": self.student_id,
             "generator": self.generator,
+            "base_version": self.base_version,
         }
         return {name: value for name, value in fields.items() if value is not None}
+
+
+@dataclass(frozen=True)
+class Said:
+    """A teacher's message to a conversation, and what goes with it."""
+
+    text: str
+    #: What came before it, told only to a writer that does not already have it in its history.
+    earlier: str = ""
+    #: Text the teacher selected without saying where it is: the draft is searched for it.
+    pointed: str = ""
+    #: The version of the content to change; without it the version rule picks.
+    base_version: int | None = None
 
 
 class Writer(Protocol):
@@ -296,7 +312,7 @@ class Engine:
         """
         async with self._conversation(request, key, for_teacher) as conversation:
             try:
-                outcome: Built | Exception = await conversation.say(request.feedback)
+                outcome: Built | Exception = await conversation.say(Said(request.feedback))
             except Exception as error:
                 refusal = _refusal_in(error)
                 if refusal is None:
@@ -439,15 +455,14 @@ class Conversation:
         if isinstance(self._kept, Stoppable):
             await self._kept.stop()
 
-    async def say(self, message: str, earlier: str = "", pointed: str = "") -> Built:
-        """Have the writer act on ``message`` and save the version it makes.
-
-        ``earlier`` is what came before the message, told only to a writer that does not already
-        have it in its history. ``pointed`` is text the teacher selected without saying where it
-        is: the draft is searched for it, and the writer is told the unit and field it is in.
-        """
+    async def say(self, said: Said) -> Built:
+        """Have the writer act on what the teacher said and save the version it makes."""
+        message, earlier, pointed = said.text, said.earlier, said.pointed
         before = await self._version()
-        draft = await tool_json(self._client, "start_draft", self._request.opening())
+        opening = self._request.opening()
+        if said.base_version is not None:
+            opening["base_version"] = said.base_version
+        draft = await tool_json(self._client, "start_draft", opening)
         if pointed:
             message = f"{message}\n\n{await self._where(draft, pointed)}"
         request = replace(self._request, feedback=message)

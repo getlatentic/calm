@@ -38,6 +38,7 @@ class Reviser(Protocol):
         requested_by: str | None,
         highlight: JsonObject | None = None,
         chat_id: str | None = None,
+        base_version: int | None = None,
     ) -> RevisionRecord: ...
 
 
@@ -46,6 +47,8 @@ class Comment:
     text: str
     highlight: JsonObject | None
     requested_by: str | None
+    #: The version of the content to change; without it the version rule picks.
+    base_version: int | None = None
 
 
 @dataclass
@@ -112,6 +115,7 @@ class CommentDesk:
                         requested_by=comment.requested_by,
                         highlight=comment.highlight,
                         chat_id=chat_id,
+                        base_version=comment.base_version,
                     )
                 standing.error = None
             except TurnStoppedError:

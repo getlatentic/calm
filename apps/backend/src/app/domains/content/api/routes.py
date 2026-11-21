@@ -91,6 +91,7 @@ def _summary(record: ContentRecord) -> ContentSummary:
         provenance=record.provenance,
         read_only=record.read_only,
         review_reason=record.review_reason,
+        approved_version=record.approved_version,
     )
 
 
@@ -453,6 +454,7 @@ async def revise_content(
             feedback=body.feedback,
             requested_by=actor.display_name,
             highlight=body.highlight.model_dump(exclude_none=True) if body.highlight else None,
+            base_version=body.base_version,
         )
     except ContentError as error:
         _raise(error)

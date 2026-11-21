@@ -67,4 +67,6 @@ class DraftView:
             view["pinned_skills"] = [ref.to_record() for ref in self.spec.skills]
         if draft.source:
             view["source"] = draft.source
+        if draft.based_on is not None:
+            view["based_on"] = draft.based_on
         return view

@@ -59,6 +59,8 @@ class Desk:
     may_plan: Callable[[str], Awaitable[None]] = _allowed
     #: What a submit answers besides what the draft was saved as, such as a download link.
     on_saved: Callable[[str], Awaitable[Payload]] = field(default=_nothing_more)
+    #: The chat the call is made in, recorded on the version a draft saves.
+    chat_id: str | None = None
 
 
 #: Opens the desk of one call, given the call's MCP context.
@@ -119,6 +121,7 @@ def _add_writing(server: MCPServer, desks: Desks) -> None:
         content_id: str | None = None,
         student_id: str | None = None,
         generator: str | None = None,
+        base_version: int | None = None,
     ) -> Payload:
         """Open a draft of a content type for a lesson.
 
@@ -127,7 +130,11 @@ def _add_writing(server: MCPServer, desks: Desks) -> None:
         content_id to revise that content: the draft starts with its parts. Pass student_id to
         write the content for one learner, from the lesson's plan_version_id; the result then
         names learner_uri, the resource to read the learner from. Pass generator to write with a
-        generator that is not the type's default. Returns the draft
+        generator that is not the type's default. Pass base_version to revise one version of
+        content_id. Without it, a chat carries on from the version it last made, else the
+        approved version is revised, or the latest while none is approved; when an approved
+        version has newer drafts, call choose_version so the teacher picks, then start the draft
+        with base_version. Returns the draft
         ID, the brief, the units to write one part each for, the JSON Schema of each kind of
         unit's part, and lesson_uri, the resource to read the lesson from.
         """
@@ -143,6 +150,8 @@ def _add_writing(server: MCPServer, desks: Desks) -> None:
                     source=source or "",
                     content_id=content_id,
                     generator=generator,
+                    base_version=base_version,
+                    made_in=desk.chat_id,
                 )
             )
             return as_payload(view.as_json())

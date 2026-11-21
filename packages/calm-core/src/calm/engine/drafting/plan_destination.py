@@ -54,7 +54,12 @@ class PlanDestination:
         try:
             if draft.saved_as is not None:
                 return await self._planning.revise(
-                    draft.saved_as, session_of(draft), plan.content, generator=generator
+                    draft.saved_as,
+                    session_of(draft),
+                    plan.content,
+                    generator=generator,
+                    based_on=draft.based_on,
+                    made_in=draft.made_in,
                 )
             return await self._planning.save(
                 session_of(draft),
