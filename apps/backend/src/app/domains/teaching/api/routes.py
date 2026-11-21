@@ -25,7 +25,10 @@ from app.domains.teaching.domain.class_order import (
     by_standing,
     kept,
 )
-from app.domains.teaching.infrastructure.class_chat_repository import SqlAlchemyClassChats
+from app.domains.teaching.infrastructure.class_chat_repository import (
+    LESSON_KIND,
+    SqlAlchemyClassChats,
+)
 from app.domains.teaching.schemas import (
     ChatAboutResponse,
     ClassChatResponse,
@@ -141,6 +144,7 @@ async def class_chat_list(
         definition.kind: ChatAboutResponse(type=definition.slug, label=definition.label)
         for definition, _ in await build_content_catalogue().types(db)
     }
+    types[LESSON_KIND] = ChatAboutResponse(type=LESSON_KIND, label="Lesson chat")
     return ClassChatsResponse(
         chats=[
             ClassChatResponse(

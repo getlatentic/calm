@@ -42,6 +42,7 @@ async def _seed(db) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:  # type: ignore[n
         _thread("slide_deck", "A-DECK"),
         _thread("lesson_plan", "P-ELSEWHERE"),
     )
+    lesson_thread = _thread("lesson", talked.hex)
     db.add_all(
         [
             TermClassSubject(
@@ -75,6 +76,7 @@ async def _seed(db) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:  # type: ignore[n
             plan_thread,
             deck_thread,
             stray_thread,
+            lesson_thread,
             Job(
                 job_id=f"J-{uuid.uuid4().hex[:12]}", kind="lesson_plans.generate", args=[],
                 subject=f"lesson:{asked}", state=JobState.CANCELLED, attempts=1, created_at=_at(9),
@@ -97,6 +99,9 @@ async def _seed(db) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:  # type: ignore[n
             ChatEvent(
                 thread_db_id=stray_thread.id, kind="user_message", data={}, created_at=_at(12)
             ),
+            ChatEvent(
+                thread_db_id=lesson_thread.id, kind="user_message", data={}, created_at=_at(13)
+            ),
         ]
     )
     await db.flush()
@@ -110,7 +115,7 @@ async def test_the_class_chats_are_its_lessons_talked_about_the_latest_first(db)
     chats = await class_chats(SqlAlchemyClassChats(db), workspace, limit=10)
 
     assert chats == [
-        ClassChat(talked, "Adding fractions", 3, ("slide_deck", "lesson_plan"), _at(11)),
+        ClassChat(talked, "Adding fractions", 3, ("lesson", "slide_deck", "lesson_plan"), _at(13)),
         ClassChat(asked, "Fractions", 3, ("lesson_plan",), _at(9)),
     ]
 

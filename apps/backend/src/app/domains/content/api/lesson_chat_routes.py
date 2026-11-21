@@ -32,7 +32,7 @@ from app.domains.content.infrastructure.wiring import (
     build_lesson_chat_service,
 )
 from app.domains.content_engine.application.comments import Comment
-from app.domains.content_engine.infrastructure.lesson_chat import ATTACHED, LESSON_CHAT
+from app.domains.content_engine.infrastructure.lesson_chat import ATTACHED, LESSON_CHAT, lesson_key
 from app.domains.content_engine.infrastructure.lesson_snapshot import lesson_snapshot
 from app.shared.auth import Actor, actor_for_credentials
 from app.shared.authz import enforce, requires
@@ -93,17 +93,17 @@ def _raise(error: ArtefactRevisionError) -> NoReturn:
     raise HTTPException(status_code=error.status_code, detail=error.detail) from error
 
 
-async def _owned(actor: Actor, db: AsyncSession, lesson_id: str) -> None:
-    """Refuse a lesson that does not exist, or that a teacher does not teach."""
-    try:
-        period = uuid.UUID(lesson_id)
-    except ValueError as error:
-        raise HTTPException(status_code=404, detail="lesson_not_found") from error
+async def _owned(actor: Actor, db: AsyncSession, lesson_id: str) -> str:
+    """The lesson as its chats name it; refused if there is none or it is not the teacher's."""
+    key = lesson_key(lesson_id)
+    if key is None:
+        raise HTTPException(status_code=404, detail="lesson_not_found")
     if actor.role == ROLE_TEACHER and actor.teacher_id is not None:
         if not await teacher_owns_lesson_period(
-            db, teacher_id=actor.teacher_id, lesson_period_id=period
+            db, teacher_id=actor.teacher_id, lesson_period_id=uuid.UUID(key)
         ):
             raise HTTPException(status_code=403, detail="not_your_class")
+    return key
 
 
 async def _chat(
@@ -124,11 +124,11 @@ async def list_chats(
     db: AsyncSession = Depends(get_db),
 ) -> list[LessonChatResponse]:
     """Every chat about the lesson, the oldest first."""
-    await _owned(actor, db, lesson_id)
+    lesson = await _owned(actor, db, lesson_id)
     chats = await build_lesson_chat_service().chats(
-        db=db, artefact_type=LESSON_CHAT, subject_id=lesson_id
+        db=db, artefact_type=LESSON_CHAT, subject_id=lesson
     )
-    return [LessonChatResponse.of(chat, lesson_id) for chat in chats]
+    return [LessonChatResponse.of(chat, lesson) for chat in chats]
 
 
 @router.post("/{lesson_id}/chats", response_model=LessonChatResponse, status_code=201)
@@ -139,18 +139,18 @@ async def start_chat(
     db: AsyncSession = Depends(get_db),
 ) -> LessonChatResponse:
     """Start another chat about the lesson, with an agent of its own."""
-    await _owned(actor, db, lesson_id)
+    lesson = await _owned(actor, db, lesson_id)
     try:
         chat = await build_lesson_chat_service().create_chat(
             db=db,
             artefact_type=LESSON_CHAT,
-            subject_id=lesson_id,
+            subject_id=lesson,
             created_by=actor.display_name,
             title=body.title,
         )
     except ArtefactRevisionError as error:
         _raise(error)
-    return LessonChatResponse.of(chat, lesson_id)
+    return LessonChatResponse.of(chat, lesson)
 
 
 async def _attached(
@@ -176,12 +176,12 @@ async def send_message(
     db: AsyncSession = Depends(get_db),
 ) -> Accepted:
     """Send a message to the chat's agent. It is taken at once and answered in the background."""
-    await _owned(actor, db, lesson_id)
-    await _chat(build_lesson_chat_service(), db, lesson_id, chat_id)
-    attached = await _attached(db, lesson_id, body.attached)
+    lesson = await _owned(actor, db, lesson_id)
+    await _chat(build_lesson_chat_service(), db, lesson, chat_id)
+    attached = await _attached(db, lesson, body.attached)
     highlight: JsonObject | None = {ATTACHED: list(attached)} if attached else None
     comment = Comment(body.text.strip(), highlight, actor.display_name)
-    return Accepted(waiting=LESSON_DESK.take(lesson_id, comment, chat_id))
+    return Accepted(waiting=LESSON_DESK.take(lesson, comment, chat_id))
 
 
 @router.post("/{lesson_id}/chats/{chat_id}/stop", response_model=Stopped)
@@ -195,9 +195,9 @@ async def stop_chat(
 
     What the agent already saved stays; the next message goes on from there.
     """
-    await _owned(actor, db, lesson_id)
-    await _chat(build_lesson_chat_service(), db, lesson_id, chat_id)
-    dropped = LESSON_DESK.drop_waiting(lesson_id, chat_id)
+    lesson = await _owned(actor, db, lesson_id)
+    await _chat(build_lesson_chat_service(), db, lesson, chat_id)
+    dropped = LESSON_DESK.drop_waiting(lesson, chat_id)
     return Stopped(stopped=await LIVE_CONVERSATIONS.stop(chat_id), dropped=dropped)
 
 
@@ -218,8 +218,8 @@ async def follow_chat(
     async with AsyncSessionLocal() as db:
         actor = await actor_for_credentials(db, code=x_teacher_code, authorization=authorization)
         await enforce(actor, obj="content:*", act="read", db=db)
-        await _owned(actor, db, lesson_id)
-        await _chat(build_lesson_chat_service(), db, lesson_id, chat_id)
+        lesson = await _owned(actor, db, lesson_id)
+        await _chat(build_lesson_chat_service(), db, lesson, chat_id)
     frames = stream(CHAT_FEED, chat_id, after, request.is_disconnected)
     return StreamingResponse(
         frames,

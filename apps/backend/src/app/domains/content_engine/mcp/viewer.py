@@ -19,15 +19,20 @@ _VIEWER_HTML = app_page("viewer.html", ("<!--conversation-->", "viewer_conversat
 
 #: Reads one item as the caller may see it: content, or a draft.
 Read = Callable[[str, Context], Awaitable[Payload]]
+#: Reads one version of an item, or the newest when none is given.
+ReadVersion = Callable[[str, int | None, Context], Awaitable[Payload]]
 
 
-def add_content_viewer(apps: Apps, read_content: Read, read_draft: Read) -> None:
+def add_content_viewer(apps: Apps, read_content: ReadVersion, read_draft: Read) -> None:
     """Add ``show_content`` and ``show_draft``, bound to the viewer page."""
 
     @apps.tool(resource_uri=VIEWER_URI, name="show_content", title="Show content")
-    async def show_content(content_id: str, ctx: Context) -> Payload:
-        """Show content and its review status; hosts with MCP Apps draw it as a page."""
-        return await read_content(content_id, ctx)
+    async def show_content(content_id: str, ctx: Context, version: int | None = None) -> Payload:
+        """Show content and its review status; hosts with MCP Apps draw it as a page.
+
+        Without a version the newest is shown; give one to show that version of the content.
+        """
+        return await read_content(content_id, version, ctx)
 
     @apps.tool(resource_uri=VIEWER_URI, name="show_draft", title="Show draft")
     async def show_draft(draft_id: str, ctx: Context) -> Payload:

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from dataclasses import replace
 
 from calm.engine.drafting.service import DraftingService, LessonRef
 from calm.engine.server import Desk, Desks
@@ -99,8 +100,8 @@ def build_content_mcp(
     apps = Apps()
     add_content_viewer(
         apps,
-        lambda content_id, ctx: _read_content(
-            content, catalogue, sessions, content_id, ctx, ToolError
+        lambda content_id, version, ctx: _read_content(
+            content, catalogue, sessions, content_id, ctx, ToolError, version
         ),
         lambda draft_id, ctx: _read_draft(drafting, sessions, draft_id, ctx),
     )
@@ -247,8 +248,13 @@ async def _read_content(
     content_id: str,
     ctx: Context,
     raising: type[Exception],
+    version: int | None = None,
 ) -> Payload:
-    """One content item, if the caller may read its lesson's content."""
+    """One content item, if the caller may read its lesson's content.
+
+    ``version`` reads that version, where the content's body is its stored manifest; otherwise,
+    or when the content keeps its body elsewhere, the newest version is read.
+    """
     async with sessions() as db:
         signed_in = await _signed_in(db, ctx)
         service = content()
@@ -257,6 +263,8 @@ async def _read_content(
             permit(db, signed_in, "read", plan_version_id=record.plan_version_id), raising
         )
         item = await service.get(db, content_id)
+        if version is not None and version != record.version:
+            item = await _at_version(service, db, item, version, raising)
         return as_payload(content_json(item, await _built_with(catalogue(), db, item)))
 
 
@@ -272,6 +280,25 @@ async def _read_versions(
             permit(db, signed_in, "read", plan_version_id=record.plan_version_id), ToolError
         )
         return record.type, await refusing(service.history(db, content_id), ToolError)
+
+
+async def _at_version(
+    service: ContentService,
+    db: AsyncSession,
+    item: ContentItem,
+    version: int,
+    raising: type[Exception],
+) -> ContentItem:
+    """The item as it was at ``version``; unchanged when its body is not its stored manifest."""
+    record = item.record
+    if item.content != record.manifest:
+        return item
+    body = await refusing(service.version_body(db, record.content_id, version), raising)
+    approved = record.approved_version
+    if approved is None and record.review_status == "approved":
+        approved = record.version
+    status = "approved" if version == approved else "pending"
+    return ContentItem(record=replace(record, version=version, review_status=status), content=body)
 
 
 async def _read_draft(

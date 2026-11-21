@@ -24,6 +24,8 @@ from app.infra.jobs.models import Job
 
 #: What a draft of a lesson's plan is about, as the plan's own chat names it.
 PLAN_KIND = "lesson_plan"
+#: What a chat about the whole lesson is about: the lesson itself, as its thread type names it.
+LESSON_KIND = "lesson"
 
 
 class SqlAlchemyClassChats:
@@ -51,7 +53,24 @@ class SqlAlchemyClassChats:
         return {lesson: LessonName(title, week) for lesson, title, week in rows.all()}
 
     async def activity(self, lessons: Collection[uuid.UUID]) -> list[ChatActivity]:
-        return [*await self._drafts(lessons), *await self._messages(lessons)]
+        return [
+            *await self._drafts(lessons),
+            *await self._messages(lessons),
+            *await self._lesson_chats(lessons),
+        ]
+
+    async def _lesson_chats(self, lessons: Collection[uuid.UUID]) -> list[ChatActivity]:
+        """The chats about a whole lesson: a thread of the lesson, named by the lesson's key."""
+        by_key = {lesson.hex: lesson for lesson in lessons}
+        rows = await self._db.execute(
+            select(RevisionThread.subject_id, func.max(ChatEvent.created_at))
+            .join(ChatEvent, ChatEvent.thread_db_id == RevisionThread.id)
+            .where(
+                RevisionThread.artefact_type == LESSON_KIND, RevisionThread.subject_id.in_(by_key)
+            )
+            .group_by(RevisionThread.subject_id)
+        )
+        return [ChatActivity(by_key[key], LESSON_KIND, at) for key, at in rows.all()]
 
     async def _drafts(self, lessons: Collection[uuid.UUID]) -> list[ChatActivity]:
         by_subject = {drafting_subject(str(lesson)): lesson for lesson in lessons}
