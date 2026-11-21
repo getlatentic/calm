@@ -17,14 +17,13 @@ export function MaterialChatPage({ lessonPeriodId, type }: { lessonPeriodId: str
   const [arriving] = useState(() => readAsk(lessonPeriodId, type)?.start === true);
 
   if (chat.isLoading) return <PageSkeleton label="Opening the chat" className="p-6" />;
-  const what = chat.label.toLowerCase();
   return (
     <ChatLayout
       thread={<MaterialThread chat={chat} />}
       composer={<MaterialComposer chat={chat} />}
       pane={<MaterialPane chat={chat} />}
       paneLabel={chat.label}
-      view={chat.phase === "writing" ? `Watch the ${what} being made` : chat.phase === "done" ? `View the ${what}` : null}
+      paneStatus={chat.phase === "writing" ? "Making" : chat.phase === "done" ? (chat.approved ? "Approved" : "Draft") : null}
       arriving={arriving}
     />
   );

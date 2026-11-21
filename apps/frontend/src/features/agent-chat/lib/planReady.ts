@@ -22,9 +22,7 @@ function holds(plan: PlanShape): string {
 }
 
 /** What the agent says when it has written the plan: what it holds, in one sentence. */
-export const planReadyLine = (plan: PlanShape): string =>
-  `The plan is ready for you to read: ${holds(plan)}. Open it, approve it, or tell me what to change.`;
+export const planReadyLine = (plan: PlanShape): string => `The plan is ready: ${holds(plan)}.`;
 
 /** What the agent says of a plan already there when the chat opens. */
-export const planHeldLine = (plan: PlanShape): string =>
-  `It has ${holds(plan)}. Open it, approve it, or tell me what to change.`;
+export const planHeldLine = (plan: PlanShape): string => `It has ${holds(plan)}.`;

@@ -16,7 +16,7 @@ export function WaitingList({ items }: { items: WaitingItem[] }) {
   return (
     <section data-home="waiting" aria-labelledby="waiting-heading" className="flex flex-col gap-2">
       <h2 id="waiting-heading" className="text-sm font-medium text-muted-foreground">
-        Waiting for you
+        Needs your review
       </h2>
       <ItemGroup className="gap-2">
         {items.map((item) => (

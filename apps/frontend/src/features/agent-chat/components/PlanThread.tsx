@@ -2,30 +2,37 @@ import { CheckIcon, ClipboardListIcon } from "lucide-react";
 
 import { deliverComment } from "@/features/mcp-app/viewMessage";
 import { parseGenerateError } from "@/features/lesson-plan/lib/generateError";
-import { planPath } from "@/features/lesson-plan/lib/planPaths";
-import { Badge } from "@/shared/components/ui/badge";
-import { Button, buttonVariants } from "@/shared/components/ui/button";
+import { RestingComposer } from "@/shared/components/chat/ChatComposer";
+import { Button } from "@/shared/components/ui/button";
 import { Link } from "@/shared/router";
 
 import type { usePlanChat } from "../hooks/usePlanChat";
 import { failureText } from "../lib/failureText";
 import { planHeldLine, planReadyLine } from "../lib/planReady";
-import { ComposerHint, EndedMessage, HeldMessages, HoldingComposer, MadeConversation, WorkingMessage } from "./ChatParts";
+import { useShowPane } from "./ChatLayout";
+import { EndedCard, HeldMessages, HoldingComposer, MadeConversation, WorkingMessage, type Making } from "./ChatParts";
 import { AgentMessage, TeacherMessage } from "./Messages";
 
 type PlanChat = ReturnType<typeof usePlanChat>;
 
 const SUGGESTIONS = ["Make it shorter", "Add a group activity", "Use simpler words for the class"];
 
-/** The plan, once written: open it, approve it, and what she might change. */
+/** What the plan chat makes, in the words its messages use. */
+export const PLAN: Making = { noun: "plan", verb: "write", doing: "writing" };
+
+/**
+ * The plan, once written: what it holds, and what she might change. It is read and approved where
+ * it is shown: beside the chat, or on a phone behind the Plan tab this card opens.
+ */
 function PlanReady({ chat }: { chat: PlanChat }) {
+  const showPane = useShowPane();
   const plan = chat.plan;
   if (!plan) return null;
   return (
     <AgentMessage part="ready">
       {chat.wrote ? (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <CheckIcon aria-hidden="true" className="size-3.5 text-success" /> Wrote the plan
+          <CheckIcon aria-hidden="true" className="size-3.5" /> Wrote the plan
         </p>
       ) : null}
       <p>{chat.wrote ? planReadyLine(plan.session_plan) : planHeldLine(plan.session_plan)}</p>
@@ -35,18 +42,15 @@ function PlanReady({ chat }: { chat: PlanChat }) {
         </span>
         <span className="flex-1">
           <span className="block font-medium">Lesson plan</span>
-          <span className="block text-xs text-muted-foreground">{chat.approved ? "Approved" : "Draft"}</span>
+          <span className="block text-xs text-muted-foreground">
+            {chat.approved ? "Approved" : showPane ? "Draft" : "Draft · read it on the right, then approve"}
+          </span>
         </span>
-        <Link href={planPath(plan.plan_id)} className={buttonVariants({ variant: "outline", size: "sm" })}>
-          Open
-        </Link>
-        {chat.approved ? (
-          <Badge variant="success">Approved</Badge>
-        ) : (
-          <Button size="sm" isLoading={chat.isApproving} onClick={() => chat.approve(plan.version_id)}>
-            Approve
+        {showPane ? (
+          <Button size="sm" onClick={showPane}>
+            {chat.approved ? "View plan" : "Review plan"}
           </Button>
-        )}
+        ) : null}
       </div>
       {chat.approved ? null : (
         <div className="flex flex-wrap gap-1.5" aria-label="Ask for a change">
@@ -90,22 +94,21 @@ function Understood({ chat }: { chat: PlanChat }) {
 
 /**
  * A lesson's chat about its plan, top to bottom: what she asked, the lesson the agent understood,
- * the agent at work, then the plan to open or approve; changes carry on in the plan's own chat.
+ * the agent at work, then the plan to read; changes carry on in the plan's own chat.
  */
 export function PlanThread({ chat }: { chat: PlanChat }) {
   return (
     <div className="flex flex-col gap-4">
       <TeacherMessage>{chat.askedText ?? (chat.lesson ? `Plan ${chat.lesson.title}` : "Plan this lesson")}</TeacherMessage>
       <Understood chat={chat} />
-      {chat.phase === "writing" ? <WorkingMessage lines={chat.lines} /> : null}
+      {chat.phase === "writing" ? <WorkingMessage title="Writing the plan" lines={chat.lines} progress={chat.progress} /> : null}
       {chat.phase === "stopped" || chat.phase === "failed" ? (
-        <EndedMessage
+        <EndedCard
           ended={chat.phase}
-          what="plan"
+          making={PLAN}
           detail={failureText(parseGenerateError(chat.failure))}
           reference={chat.reference}
-          onStart={chat.startDraft}
-          startLabel="Write the plan"
+          onRetry={chat.startDraft}
         />
       ) : null}
       {chat.phase === "idle" && !chat.isLoading ? (
@@ -118,18 +121,18 @@ export function PlanThread({ chat }: { chat: PlanChat }) {
           </div>
         </AgentMessage>
       ) : null}
-      {chat.phase === "done" ? <PlanReady chat={chat} /> : <HeldMessages held={chat.held} what="plan" />}
+      {chat.phase === "done" ? <PlanReady chat={chat} /> : <HeldMessages held={chat.held} making={PLAN} onCancel={chat.unhold} />}
     </div>
   );
 }
 
-/** Where she talks to the agent: the plan's own chat once it is written; while it is, a box that holds her words. */
+/** Where she talks to the agent: the plan's own chat once it is written; while it is, a box that queues her words. */
 export function PlanComposer({ chat }: { chat: PlanChat }) {
   if (chat.phase === "done" && chat.plan) {
     return <MadeConversation contentId={chat.plan.plan_id} held={chat.held} onSent={chat.chatted} onHeldSent={chat.heldSent} />;
   }
   if (chat.phase === "writing") {
-    return <HoldingComposer onHold={chat.hold} onStop={chat.stopDraft} isStopping={chat.isStopping} what="plan" />;
+    return <HoldingComposer onHold={chat.hold} onStop={chat.stopDraft} isStopping={chat.isStopping} making={PLAN} />;
   }
-  return <ComposerHint hint="Ask for changes once the plan is written" />;
+  return <RestingComposer hint="Ask for changes once the plan is written" />;
 }

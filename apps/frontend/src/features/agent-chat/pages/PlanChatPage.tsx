@@ -23,8 +23,8 @@ export function PlanChatPage({ lessonPeriodId }: { lessonPeriodId: string }) {
       thread={<PlanThread chat={chat} />}
       composer={<PlanComposer chat={chat} />}
       pane={<PlanPane chat={chat} />}
-      paneLabel="The plan"
-      view={chat.phase === "writing" ? "Watch the plan being written" : chat.phase === "done" ? "View the plan" : null}
+      paneLabel="Plan"
+      paneStatus={chat.phase === "writing" ? "Writing" : chat.phase === "done" ? (chat.approved ? "Approved" : "Draft") : null}
       arriving={arriving}
     />
   );

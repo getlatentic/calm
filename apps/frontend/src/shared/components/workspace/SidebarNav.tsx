@@ -1,3 +1,10 @@
+import { ChevronRightIcon } from "lucide-react";
+
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/shared/components/ui/collapsible";
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -25,7 +32,8 @@ export type NavItem = {
   working?: boolean;
 };
 
-export type NavGroup = { heading?: string; items: NavItem[] };
+/** A group of rows under a heading; a `folded` group shows only its heading until opened, or while a page in it is. */
+export type NavGroup = { heading?: string; items: NavItem[]; folded?: boolean };
 
 function Item({ item }: { item: NavItem }) {
   const marked = item.count || item.waiting;
@@ -44,11 +52,18 @@ function Item({ item }: { item: NavItem }) {
           {item.label}
         </SidebarMenuButton>
       ) : (
-        <SidebarMenuButton onClick={item.onSelect}>{item.label}</SidebarMenuButton>
+        <SidebarMenuButton onClick={item.onSelect}>
+          {item.label}
+        </SidebarMenuButton>
       )}
       {marked ? (
         <SidebarMenuBadge className="gap-1.5">
-          {item.waiting ? <span aria-hidden="true" className="size-2 rounded-full bg-primary" /> : null}
+          {item.waiting ? (
+            <span
+              aria-hidden="true"
+              className="size-2 rounded-full bg-primary"
+            />
+          ) : null}
           {item.count ? item.count : null}
         </SidebarMenuBadge>
       ) : null}
@@ -56,22 +71,64 @@ function Item({ item }: { item: NavItem }) {
   );
 }
 
+function Rows({ items }: { items: NavItem[] }) {
+  return (
+    <SidebarGroupContent>
+      <SidebarMenu>
+        {items.map((item) => (
+          <Item key={item.label} item={item} />
+        ))}
+      </SidebarMenu>
+    </SidebarGroupContent>
+  );
+}
+
+/** A group that keeps out of the way: its heading opens it. */
+function FoldedGroup({ group }: { group: NavGroup }) {
+  return (
+    <Collapsible
+      defaultOpen={group.items.some((item) => item.active)}
+      render={<SidebarGroup />}
+    >
+      <SidebarGroupLabel
+        render={<CollapsibleTrigger />}
+        className="group/fold w-full cursor-pointer justify-between hover:text-sidebar-foreground"
+      >
+        {group.heading}
+        <ChevronRightIcon
+          aria-hidden="true"
+          className="transition-transform group-data-[panel-open]/fold:rotate-90"
+        />
+      </SidebarGroupLabel>
+      <CollapsibleContent>
+        <Rows items={group.items} />
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
+
 /** The sidebar's navigation as shadcn sidebar groups: a label, then one row per page or class. */
-export function SidebarNav({ groups, label }: { groups: NavGroup[]; label: string }) {
+export function SidebarNav({
+  groups,
+  label,
+}: {
+  groups: NavGroup[];
+  label: string;
+}) {
   return (
     <nav aria-label={label}>
-      {groups.map((group, index) => (
-        <SidebarGroup key={group.heading ?? index}>
-          {group.heading ? <SidebarGroupLabel>{group.heading}</SidebarGroupLabel> : null}
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {group.items.map((item) => (
-                <Item key={item.label} item={item} />
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      ))}
+      {groups.map((group, index) =>
+        group.folded && group.heading ? (
+          <FoldedGroup key={group.heading} group={group} />
+        ) : (
+          <SidebarGroup key={group.heading ?? index}>
+            {group.heading ? (
+              <SidebarGroupLabel>{group.heading}</SidebarGroupLabel>
+            ) : null}
+            <Rows items={group.items} />
+          </SidebarGroup>
+        ),
+      )}
     </nav>
   );
 }

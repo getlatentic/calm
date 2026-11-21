@@ -7,7 +7,7 @@ import {
   type ViewComment,
 } from "@/features/mcp-app/viewMessage";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/shared/components/ui/sheet";
-import { Textarea } from "@/shared/components/ui/textarea";
+import { ChatComposer } from "@/shared/components/chat/ChatComposer";
 
 import { listChats, type ChatHighlight } from "./chatApi";
 import { ChatPicker } from "./ChatPicker";
@@ -156,12 +156,6 @@ export function ContentConversation({
           The chats could not be read.
         </p>
       ) : null}
-      {chatId === null && !chats.isLoading ? (
-        <p className="text-xs text-muted-foreground">
-          Say what to change. The agent that wrote this carries on from where it
-          was.
-        </p>
-      ) : null}
       <ChatTranscript transcript={transcript} queued={queued} />
       {highlight ? (
         <p className="flex items-start gap-2 bg-accent px-2 py-1.5 text-xs text-foreground">
@@ -187,40 +181,17 @@ export function ContentConversation({
           The message was refused. Try again.
         </p>
       ) : null}
-      <div className="sticky bottom-0 space-y-2 border-t border-border bg-card pb-1 pt-3">
-        <Textarea
-          ref={box}
+      {/* The composer sits on the surface it is shown on: the card of a panel, or a page's background. */}
+      <div className="sticky bottom-0 bg-[var(--chat-surface,var(--card))] pt-2 pb-1">
+        <ChatComposer
+          boxRef={box}
           value={text}
-          rows={3}
-          maxLength={4000}
-          onChange={(event) => setText(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey) {
-              event.preventDefault();
-              void submit();
-            }
-          }}
-          placeholder="Message the agent"
-          aria-label="Message the agent"
+          onChange={setText}
+          onSend={() => void submit()}
+          placeholder="Ask for a change"
+          working={busy && chatId !== null ? { onStop: halt, isStopping: stop.isPending } : null}
+          hint={busy ? "Will send when the agent is done" : null}
         />
-        <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            disabled={!text.trim()}
-            onClick={() => void submit()}
-          >
-            {busy ? "Send (queued)" : "Send"}
-          </Button>
-          {busy && chatId !== null ? (
-            <Button
-              size="sm" variant="destructive"
-              isLoading={stop.isPending}
-              onClick={halt}
-            >
-              Stop
-            </Button>
-          ) : null}
-        </div>
       </div>
     </div>
   );

@@ -14,7 +14,7 @@ import { classChatsKey } from "../api/classChats";
 import { chatPhase, draftEnd } from "../lib/chatPhase";
 import { markStarted, readAsk } from "../lib/chatRequest";
 import { failureReference } from "../lib/failureText";
-import { clearHeld, holdMessage, readHeld } from "../lib/heldMessages";
+import { clearHeld, dropHeld, holdMessage, readHeld } from "../lib/heldMessages";
 
 /** The job that drafts a lesson's plan, as the server names its kind. */
 const DRAFT_KIND = "lesson_plans.generate";
@@ -96,10 +96,12 @@ export function usePlanChat(lessonPeriodId: string) {
     isStopping: stop.isPending,
     held,
     hold,
+    unhold: (index: number) => setHeld(dropHeld(lessonPeriodId, index)),
     heldSent,
     chatted,
     lines: progress.lines,
     outline: progress.outline,
+    progress: progress.outline ? { done: progress.outline.written, total: progress.outline.total } : null,
     plan: generator.planData,
     wrote: sawWriting,
     approved: generator.planData?.version_status === "approved",
