@@ -172,6 +172,7 @@ class InMemoryPlanning:
         *,
         source_type: str,
         generator: JsonObject,
+        made_in: str | None = None,
     ) -> str:
         issues = await self.issues(session_id, content)
         if issues:

@@ -142,6 +142,7 @@ class NoLessonPeriods:
         *,
         source_type: str,
         generator: JsonObject,
+        made_in: str | None = None,
     ) -> str:
         raise DraftError("a lesson plan is drafted with calm plan, not from a plan")
 

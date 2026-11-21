@@ -79,10 +79,11 @@ class Planning(Protocol):
         *,
         source_type: str,
         generator: JsonObject,
+        made_in: str | None = None,
     ) -> str:
         """Save ``content`` as a new draft plan version of ``source_type``, made by ``generator``.
 
-        Returns its ID.
+        ``made_in`` is the chat it was made in, if one. Returns its ID.
         """
         ...
 

@@ -410,6 +410,7 @@ class LessonPlanApplicationService:
         original_document_attachment_id: str | None = None,
         generator: JsonObject | None = None,
         imported_from: str | None = None,
+        made_in: str | None = None,
     ) -> PlanGenerateResponse:
         """Persist a hand-entered teacher lesson plan as a new draft version.
 
@@ -468,6 +469,7 @@ class LessonPlanApplicationService:
                             else {}
                         ),
                         **({"generator": generator} if generator is not None else {}),
+                        **({"made_in": made_in} if made_in else {}),
                         **({"imported_from": imported_from} if imported_from else {}),
                     },
                 ),

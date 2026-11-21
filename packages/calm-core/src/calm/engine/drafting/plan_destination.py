@@ -67,6 +67,7 @@ class PlanDestination:
                 draft.author,
                 source_type=DOCUMENT_IMPORT if draft.source else GENERATED,
                 generator=generator,
+                made_in=draft.made_in,
             )
         except PlanRefusedError as error:
             lines = issue_lines(error.issues, plan.places)
