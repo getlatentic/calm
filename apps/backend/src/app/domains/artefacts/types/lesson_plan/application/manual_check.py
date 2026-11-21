@@ -91,7 +91,24 @@ def _requirement_issues(session_plan: JsonObject, context: SessionContext) -> Js
         found["requirements"] = [*requirements]
     if invented := _invented_references(session_plan, context):
         found["references"] = invented
+    elif uncited := _uncited_records(session_plan, context):
+        found["references"] = uncited
     return found
+
+
+def _uncited_records(session_plan: JsonObject, context: SessionContext) -> list[JsonValue]:
+    """A plan that names no textbook record, for a lesson that has records to teach from."""
+    records = [
+        str(record["record_id"])
+        for record in context.textbook_references
+        if record.get("record_id")
+    ]
+    if not records or session_plan.get("references"):
+        return []
+    return [
+        "references: the plan cites no source; list the textbook records you taught from, "
+        f"each by its record id, such as {', '.join(records[:3])}"
+    ]
 
 
 def _invented_references(session_plan: JsonObject, context: SessionContext) -> list[JsonValue]:
