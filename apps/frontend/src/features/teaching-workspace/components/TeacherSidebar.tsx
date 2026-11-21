@@ -115,7 +115,8 @@ export function TeacherSidebar() {
     groups.push({
       heading: "Chats",
       items: recent.map((chat) => {
-        const href = lessonChatPath(chat.lesson_period_id);
+        // A lesson's row opens the chat about what was talked of last.
+        const href = lessonChatPath(chat.lesson_period_id, chat.about[0]?.type);
         return { label: chat.title, href, active: pathname === href };
       }),
     });

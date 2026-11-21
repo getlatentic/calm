@@ -16,15 +16,14 @@ import type { Idea } from "../lib/homeIdeas";
 import { MakingIcon } from "./makingIcon";
 
 /**
- * The things the teacher can make now, each a sentence to click instead of typing. A plan idea is
- * said in the lesson's chat as her own words, and leaves Home with its exit.
+ * The things the teacher can make now, each a sentence to click instead of typing. An idea is said
+ * in the lesson's chat about it as her own words, and leaves Home with its exit.
  */
 export function IdeaList({ ideas, leave }: { ideas: Idea[]; leave: (href: string) => void }) {
   if (ideas.length === 0) return null;
   const choose = (idea: Idea) => (event: React.MouseEvent) => {
-    if (idea.making !== "plan") return;
     event.preventDefault();
-    rememberAsk(idea.lessonId, `${idea.title}: ${idea.detail}`);
+    rememberAsk(idea.lessonId, `${idea.title}: ${idea.detail}`, idea.making === "plan" ? undefined : idea.making);
     leave(idea.href);
   };
   return (

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { hasPanel } from "./pagesWithPanel";
+import { frameOf, hasPanel } from "./pagesWithPanel";
 
 it("fills the frame for the class landing and a lesson's home", () => {
   expect(hasPanel("/app/lessons")).toBe(true);
@@ -39,4 +39,11 @@ it("fills the frame for the class's learners and one learner, not for the form t
 
 it("pads the pages that have no panel yet", () => {
   expect(hasPanel("/app/lesson-plan")).toBe(false);
+});
+
+it("a lesson's chat, about its plan or a material, fills the frame alone", () => {
+  expect(frameOf("/app/lessons/abc/chat")).toBe("full");
+  expect(frameOf("/app/lessons/abc/chat/slide-deck")).toBe("full");
+  expect(frameOf("/app/lessons/abc")).toBe("panel");
+  expect(frameOf("/app/lesson-plan")).toBe("padded");
 });

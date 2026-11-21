@@ -19,3 +19,9 @@ it("reads nothing from a broken entry", () => {
   window.sessionStorage.setItem("calm.chat.l1.held", "{not json");
   expect(readHeld("l1")).toEqual([]);
 });
+
+it("a material's chat holds its messages apart from the plan chat's", () => {
+  holdMessage("l1", "Fewer slides", "slide-deck");
+  expect(readHeld("l1")).toEqual([]);
+  expect(readHeld("l1", "slide-deck")).toEqual(["Fewer slides"]);
+});

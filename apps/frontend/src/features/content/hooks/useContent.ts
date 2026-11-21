@@ -156,6 +156,8 @@ export function useGenerateContent(
     error: mutation.error,
     /** Why the latest attempt stopped, when it did; it stays until the next attempt. */
     failure: stopped ? (job.error ?? `job_${job.state}`) : null,
+    /** How the latest attempt stands, on the server: a reload still finds it. */
+    jobState: job?.state ?? null,
   };
 }
 

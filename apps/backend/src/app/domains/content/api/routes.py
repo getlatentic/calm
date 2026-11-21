@@ -355,6 +355,27 @@ async def reuse_lesson_note(
     return ReusedNote(content_id=content_id)
 
 
+class GenerationStopped(BaseModel):
+    """Whether a generation was under way to stop."""
+
+    stopped: bool
+
+
+@router.delete("/generation", response_model=GenerationStopped)
+async def stop_generation(
+    plan_version_id: str,
+    type: str,
+    level: Level = Level.CLASS,
+    actor: Actor = Depends(requires(obj="content:*", act="create")),
+    db: AsyncSession = Depends(get_db),
+) -> GenerationStopped:
+    """Stop the content's generation. Nothing it wrote is saved; asking again starts afresh."""
+    await _assert_owns(actor, db, plan_version_id)
+    stopped = await JobQueue(db).cancel(generation_subject(plan_version_id, type, level))
+    await db.commit()
+    return GenerationStopped(stopped=bool(stopped))
+
+
 @router.get("/generation-progress", response_model=GenerationProgress)
 async def generation_progress(
     plan_version_id: str,

@@ -87,7 +87,7 @@ export function usePlanChat(lessonPeriodId: string) {
     phase: chatPhase({
       writing,
       hasPlan: Boolean(live && generator.planData),
-      ended: draftEnd(draft.job, generator.generateError),
+      ended: draftEnd(draft.job?.state ?? null, generator.generateError),
     }),
     failure: generator.generateError ?? (draft.job?.state === "failed" ? draft.job.error : null),
     stopDraft: () => stop.mutate(),
