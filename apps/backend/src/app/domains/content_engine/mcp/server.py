@@ -164,6 +164,7 @@ def _desks(
                 may_plan,
                 on_saved,
                 signed_in.chat_id,
+                signed_in.chosen,
             )
 
     return desk

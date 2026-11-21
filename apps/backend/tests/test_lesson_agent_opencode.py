@@ -11,8 +11,11 @@ from typing import Any
 
 import pytest
 from calm.engine.live import LiveConversations
+from calm.specification.types import ArtefactReviewStatus
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.harness import opencode_home
 from app.domains.content_engine.infrastructure.harness.lesson_brief import (
@@ -23,6 +26,7 @@ from app.domains.content_engine.infrastructure.harness.lesson_brief import (
 from app.domains.content_engine.infrastructure.harness.opencode_feed import TOOL_PREFIX
 from app.domains.content_engine.infrastructure.harness.opencode_lesson import OpenCodeLessonAgent
 from app.domains.content_engine.infrastructure.harness.opencode_server import Model
+from app.domains.content_engine.infrastructure.revision import WHICH_VERSION
 from tests.chat_support import feed_over
 from tests.content_engine_support import PLAN, TYPE, part, seed_lesson
 from tests.harness_script import message_text
@@ -76,8 +80,7 @@ async def test_the_lesson_agent_makes_a_material_through_opencode_and_the_chat_r
     system = "\n".join(m["content"] for m in first["messages"] if m["role"] == "system")
     offered = {tool["function"]["name"] for tool in first["tools"]}
     assert as_named_by(LESSON_PROMPT, TOOL_PREFIX) in system
-    assert {f"engine_{name}" for name in LESSON_TOOLS} <= offered
-    assert all(name.startswith("engine_") for name in offered)
+    assert offered == {f"engine_{name}" for name in LESSON_TOOLS}
     users = [message_text(m) for m in first["messages"] if m["role"] == "user"]
     assert PLAN in users[-1] and "## message\nMake worked examples." in users[-1]
 
@@ -92,3 +95,43 @@ async def test_the_lesson_agent_makes_a_material_through_opencode_and_the_chat_r
     views = [e.data for e in events if e.kind == "view"]
     shown = {"content_id": made[0]["content_id"], "version": 1}
     assert views == [{"tool": "show_content", "input": shown}]
+
+
+async def test_the_turn_ends_when_the_agent_shows_the_picker_whatever_it_does_next(
+    db: AsyncSession, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(opencode_home, "SESSIONS_DIR", tmp_path)
+    await seed_lesson(db)
+    await seed_period(db)
+    content = SqlAlchemyEngineContent(db)
+    content_id = await content.add(
+        kind="worked_examples", plan_version_id=PLAN, manifest={"sections": []}, refs={}
+    )
+    artefact = await db.scalar(select(Artefact).where(Artefact.artefact_id == content_id))
+    assert artefact is not None
+    artefact.review_status = ArtefactReviewStatus.APPROVED
+    await db.flush()
+    await content.replace(content_id, {"sections": [], "n": 2}, based_on=1)
+
+    def script(body: dict[str, Any]) -> dict[str, Any]:
+        if not _tool_results(body):
+            return tool_call("engine_choose_version", {"content_id": content_id})
+        return tool_call("engine_list_content_types", {}, call_id=f"more-{len(body['messages'])}")
+
+    feed, live = feed_over(db), LiveConversations()
+    with stub_model(script) as (stub, base_url):
+        executor = lesson_executor(
+            db, OpenCodeLessonAgent(Model("stub-model", base_url, "k")), feed, live
+        )
+        chat = await start_chat(db, executor)
+        await say_in(executor, db, chat, "Change the examples.")
+        await live.close_all()
+
+    events = await feed.since(chat.chat_id, 0)
+    assert [e.kind for e in events if e.kind in ("view", "turn_done", "turn_stopped")] == [
+        "view",
+        "turn_done",
+    ]
+    done = [e for e in events if e.kind == "turn_done"][0]
+    assert done.data["changed"] is False and done.data["summary"] == WHICH_VERSION
+    assert len(stub.requests) <= 3

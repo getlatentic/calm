@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -100,7 +101,7 @@ def _change(content_id: str, title: str, **base: int) -> Step:
         started = await client.call_tool("start_draft", opening)
         if started.is_error:
             return text_of(started)
-        draft = await tool_json(client, "start_draft", opening)
+        draft = json.loads(text_of(started))
         arguments: JsonObject = {
             "draft_id": draft["draft_id"],
             "unit_id": "s2",
@@ -201,6 +202,74 @@ async def test_two_chats_change_one_material_from_the_version_each_was_given(
     user_said = [e for e in await feed.since(chat_b.chat_id, 0) if e.kind == "user_message"][-1]
     assert user_said.data["highlight"] == attached
     assert '"version": 1' in b_agent.messages[-1] and "## attached" in b_agent.messages[-1]
+
+
+async def _make_without_saving(client: Client, _: str) -> str:
+    """Writes every part, then says it is done without calling submit_draft."""
+    draft = await tool_json(client, "start_draft", {"type": TYPE, "plan_version_id": PLAN})
+    for unit in draft["units"]:  # type: ignore[union-attr]
+        arguments: JsonObject = {
+            "draft_id": draft["draft_id"],
+            "unit_id": unit["unit_id"],  # type: ignore[index]
+            "part": part("First"),
+        }
+        await tool_json(client, "add_part", arguments)
+    return "All done, it is ready for you."
+
+
+async def _save_the_open_draft(client: Client, told: str) -> str:
+    draft_id = told.split("Nothing is saved yet: ")[1].split(" ")[0]
+    await tool_json(client, "submit_draft", {"draft_id": draft_id})
+    return "Saved it."
+
+
+async def test_a_turn_that_ends_with_an_unsaved_draft_is_sent_back_until_it_is_saved(
+    db: AsyncSession,
+) -> None:
+    await seed_lesson(db)
+    await seed_period(db)
+    agent = _Agent(_make_without_saving, _save_the_open_draft)
+    feed, live = feed_over(db), LiveConversations()
+    executor = lesson_executor(db, agent, feed, live)
+    chat = await start_chat(db, executor)
+
+    await say_in(executor, db, chat, "Make worked examples.")
+    await live.close_all()
+
+    done = [e for e in await feed.since(chat.chat_id, 0) if e.kind == "turn_done"]
+    assert (
+        len(done) == 1
+        and done[0].data["changed"] is True
+        and done[0].data["summary"] == "Saved it."
+    )
+    assert len(agent.messages) == 2 and "is still open" in agent.messages[1]
+
+
+async def test_an_agent_cannot_pick_the_version_to_change_for_the_teacher(
+    db: AsyncSession,
+) -> None:
+    await seed_lesson(db)
+    await seed_period(db)
+    feed, live = feed_over(db), LiveConversations()
+    a_agent = _Agent(_make)
+    maker = lesson_executor(db, a_agent, feed, live)
+    chat_a = await start_chat(db, maker)
+    await say_in(maker, db, chat_a, "Make worked examples.")
+    content_id = await _made_content_id(feed, chat_a)
+    await _approve(db, content_id)
+    a_agent.then(_change(content_id, "A"))
+    await say_in(maker, db, chat_a, "Change the mixed step.")
+
+    # Chat B's agent names version 2 itself, though the teacher attached nothing.
+    other = lesson_executor(db, _Agent(_change(content_id, "B", base_version=2)), feed, live)
+    chat_b = await start_chat(db, other)
+    await say_in(other, db, chat_b, "Change the mixed step too.")
+    await live.close_all()
+
+    done = [e for e in await feed.since(chat_b.chat_id, 0) if e.kind == "turn_done"][-1]
+    assert done.data["changed"] is False and "choose_version" in str(done.data["summary"])
+    history = await SqlAlchemyEngineContent(db).history(content_id)
+    assert history is not None and [v.number for v in history.versions] == [1, 2]
 
 
 async def test_the_snapshot_lists_each_material_with_the_version_learners_see(

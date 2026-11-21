@@ -42,7 +42,7 @@ class ContentDraftRecord(Base):
     #: The version of the content it revises that it was opened from.
     based_on: Mapped[int | None] = mapped_column(Integer, nullable=True)
     #: The chat whose message opened it.
-    made_in: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    made_in: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
     )
