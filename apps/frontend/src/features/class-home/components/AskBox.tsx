@@ -65,7 +65,7 @@ export function AskBox(props: AskBoxProps) {
             ) : null}
             <InputGroupButton
               type="submit"
-              variant="default"
+              variant={text.trim() ? "default" : "secondary"}
               size="icon-sm"
               className="ml-auto rounded-lg"
               aria-label="Make it"

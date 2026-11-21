@@ -1,7 +1,6 @@
 import { CheckIcon, ClipboardCheckIcon, FileTextIcon } from "lucide-react";
 
 import { parseGenerateError } from "@/features/lesson-plan/lib/generateError";
-import { RestingComposer } from "@/shared/components/chat/ChatComposer";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { Link } from "@/shared/router";
 
@@ -134,5 +133,6 @@ export function MaterialComposer({ chat }: { chat: MaterialChat }) {
   if (chat.phase === "writing") {
     return <HoldingComposer onHold={chat.hold} onStop={chat.stop} isStopping={chat.isStopping} making={making} />;
   }
-  return <RestingComposer hint={`Ask for changes once the ${making.noun} ${chat.label.endsWith("s") ? "are" : "is"} made`} />;
+  // Before anything is asked, and after a draft that saved nothing, the card's button is the way on.
+  return null;
 }

@@ -85,7 +85,7 @@ it("the plan beside the chat is approved from its own header", () => {
     </MemoryRouter>,
   );
   expect(screen.getByText("The plan document")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Open" }).getAttribute("href")).toBe("/app/lesson-plan/LP-1");
+  expect(screen.getByRole("link", { name: "Full page" }).getAttribute("href")).toBe("/app/lesson-plan/LP-1");
   fireEvent.click(screen.getByRole("button", { name: "Approve plan" }));
   expect(approve).toHaveBeenCalledWith("LPV-1");
 });
