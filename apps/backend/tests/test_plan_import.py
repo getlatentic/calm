@@ -9,6 +9,7 @@ from __future__ import annotations
 import copy
 import io
 import json
+from dataclasses import replace
 
 import pytest
 from calm.engine.loop import Engine, EngineIncompleteError, EngineRefusedError, Request, Writer
@@ -316,3 +317,18 @@ def _one_line_pdf(text: str) -> bytes:
         b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objects) + 1, xref)
     )
     return out.getvalue()
+
+
+async def test_a_plan_that_cites_no_record_of_a_lesson_with_records_is_refused() -> None:
+    with_records = replace(
+        CONTEXT, textbook_references=[{"record_id": "ch1-b1", "title": "Adding fractions"}]
+    )
+    plan = _plan(SECTIONS)
+
+    refused = check_manual_plan(with_records, plan, strict=True).issues
+    cited = check_manual_plan(
+        with_records, {**plan, "references": ["ch1-b1: Adding fractions"]}, strict=True
+    )
+
+    assert "ch1-b1" in str(refused["references"])
+    assert "references" not in cited.issues
