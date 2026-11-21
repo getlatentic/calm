@@ -54,6 +54,12 @@ def test_versions_made_beside_one_are_what_it_leaves_out() -> None:
     assert left_out(ONLY_DRAFTS, 3) == []
 
 
+def test_a_version_does_not_leave_out_the_versions_made_from_it() -> None:
+    assert left_out(BRANCHED, 1) == []
+    assert left_out(BRANCHED, 2) == []
+    assert left_out(BRANCHED, 3) == [4]
+
+
 def _made_in(number: int, based_on: int | None, chat: str | None) -> MaterialVersion:
     return MaterialVersion(number=number, based_on=based_on, created_at=None, chat_id=chat)
 

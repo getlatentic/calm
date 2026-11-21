@@ -15,7 +15,9 @@ from calm.engine.drafting.service import DraftingService, LessonRef
 from calm.engine.server import Desk, Desks
 from calm.engine.server import add_draft_tools as add_core_draft_tools
 from calm.specification.specification import ContentSpecification
+from calm.versions import VersionHistory
 from mcp.server import MCPServer
+from mcp.server.apps import Apps
 from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ResourceError, ToolError
 from mcp.server.transport_security import TransportSecuritySettings
@@ -41,7 +43,8 @@ from app.domains.content_engine.mcp.file_tools import add_file_tools
 from app.domains.content_engine.mcp.refusals import Sessions, refusing
 from app.domains.content_engine.mcp.save_tools import SaveToolSet, add_save_tools
 from app.domains.content_engine.mcp.skill_resources import add_skill_resources
-from app.domains.content_engine.mcp.viewer import content_viewer
+from app.domains.content_engine.mcp.version_picker import add_version_picker
+from app.domains.content_engine.mcp.viewer import add_content_viewer
 from app.domains.content_engine.mcp.views import Payload, as_payload, content_json, type_json
 
 INSTRUCTIONS = """\
@@ -61,6 +64,9 @@ Write content of a registered type for one lesson, one part per unit.
 6. Saved content whose type has a file, such as a slide deck, comes back from submit_draft with
    its download. Read the resource content://{content_id}/file, or call
    get_content_file_link(content_id) for a link the teacher opens to download it.
+7. To change saved content, pass content_id to start_draft. When it says the teacher chooses
+   a version, call choose_version(content_id); her choice comes back as her next message.
+   Start the draft again with that base_version.
 
 A type's spec pins the skills its content is written with, and a draft's brief carries them.
 Read skills:// for every skill (skills://?search=working to narrow it), and skill://{slug} for one.
@@ -90,13 +96,18 @@ def build_content_mcp(
     With ``tools``, a plugin can have its type's drafts checked and finished by the tools it lists.
     With ``saves``, a plugin can name the tool that stores its finished drafts.
     """
-    viewer = content_viewer(
+    apps = Apps()
+    add_content_viewer(
+        apps,
         lambda content_id, ctx: _read_content(
             content, catalogue, sessions, content_id, ctx, ToolError
         ),
         lambda draft_id, ctx: _read_draft(drafting, sessions, draft_id, ctx),
     )
-    server = MCPServer("plan-to-tutor-content", instructions=INSTRUCTIONS, extensions=[viewer])
+    add_version_picker(
+        apps, lambda content_id, ctx: _read_versions(content, sessions, content_id, ctx)
+    )
+    server = MCPServer("plan-to-tutor-content", instructions=INSTRUCTIONS, extensions=[apps])
     add_core_draft_tools(server, _desks(drafting, content, sessions, content_files))
     _add_resources(
         server, drafting=drafting, content=content, catalogue=catalogue, sessions=sessions
@@ -247,6 +258,20 @@ async def _read_content(
         )
         item = await service.get(db, content_id)
         return as_payload(content_json(item, await _built_with(catalogue(), db, item)))
+
+
+async def _read_versions(
+    content: Callable[[], ContentService], sessions: Sessions, content_id: str, ctx: Context
+) -> tuple[str, VersionHistory]:
+    """An item's type and versions, if the caller may read its lesson's content."""
+    async with sessions() as db:
+        signed_in = await _signed_in(db, ctx)
+        service = content()
+        record = await refusing(service.record(db, content_id), ToolError)
+        await refusing(
+            permit(db, signed_in, "read", plan_version_id=record.plan_version_id), ToolError
+        )
+        return record.type, await refusing(service.history(db, content_id), ToolError)
 
 
 async def _read_draft(

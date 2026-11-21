@@ -104,11 +104,13 @@ def left_out(versions: Sequence[MaterialVersion], number: int) -> list[int]:
     """The changes this version does not include: versions made beside it, from its own line.
 
     v3 and v4 both made from v2 leave each other out; a version made from v3 is part of v3's
-    change, so only v3 is named.
+    change, so only v3 is named. A version made from this one builds on it, so is not named.
     """
     line = set(lineage(versions, number))
     return sorted(
         version.number
         for version in versions
-        if version.number not in line and version.based_on in line
+        if version.number not in line
+        and version.based_on in line
+        and number not in lineage(versions, version.number)
     )

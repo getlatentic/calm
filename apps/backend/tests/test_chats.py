@@ -243,6 +243,7 @@ async def test_a_second_chat_on_approved_work_with_a_draft_asks_which_version_it
     artefact = await db.scalar(select(Artefact).where(Artefact.artefact_id == content_id))
     assert artefact is not None
     artefact.review_status = ArtefactReviewStatus.APPROVED
+    await db.flush()
     first, second = await _chat(db, content_id), await _chat(db, content_id)
     feed, live = feed_over(db), LiveConversations()
     await _turn(
