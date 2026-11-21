@@ -84,19 +84,9 @@
 <body>
 <main id="root"><p class="waiting">Waiting for the content…</p></main>
 <section id="conversation" hidden></section>
+<!--bridge-->
 <script>
   "use strict";
-
-  // ── The host, over postMessage (MCP Apps) ────────────────────────────────
-  const PROTOCOL_VERSION = "2026-01-26";
-  let nextId = 1;
-  const pending = new Map();
-  function send(message) { window.parent.postMessage({ jsonrpc: "2.0", ...message }, "*"); }
-  function request(method, params) {
-    const id = nextId++;
-    send({ id, method, params });
-    return new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
-  }
 
   // ── Building blocks ──────────────────────────────────────────────────────
   function element(tag, className, text) {
@@ -365,50 +355,18 @@
   }
 
   function contentOf(params) {
-    if (params.structuredContent && params.structuredContent.content_id) return params.structuredContent;
-    const text = (params.content || []).find((block) => block.type === "text");
-    return text ? JSON.parse(text.text) : null;
+    const item = resultOf(params);
+    return item && item.content_id ? item : null;
   }
 
   let shown = null;
-  window.addEventListener("message", (event) => {
-    const message = event.data;
-    if (!message || message.jsonrpc !== "2.0") return;
-    if (message.id !== undefined && pending.has(message.id)) {
-      const { resolve, reject } = pending.get(message.id);
-      pending.delete(message.id);
-      message.error ? reject(new Error(message.error.message)) : resolve(message.result);
-      return;
-    }
-    if (message.method === "ui/notifications/tool-result") {
-      shown = contentOf(message.params || {});
-      if (shown) render(shown);
-    }
+  onToolResult((params) => {
+    shown = contentOf(params);
+    if (shown) render(shown);
   });
   window.addEventListener("load", () => { if (shown) typeset(document.getElementById("root")); });
 
-  request("ui/initialize", {
-    protocolVersion: PROTOCOL_VERSION,
-    appInfo: { name: "CALM content", version: "2" },
-    appCapabilities: {},
-  }).then((result) => {
-    const context = (result && result.hostContext) || {};
-    const variables = (context.styles && context.styles.variables) || {};
-    Object.entries(variables).forEach(([name, cssValue]) =>
-      document.documentElement.style.setProperty(name, cssValue)
-    );
-    if (context.theme) document.documentElement.dataset.theme = context.theme;
-    talk.enable(result && result.hostCapabilities);
-    send({ method: "ui/notifications/initialized", params: {} });
-    // The host sizes the frame to the page, so it is told whenever the page's height changes.
-    let reported = 0;
-    new ResizeObserver(() => {
-      const height = Math.ceil(document.body.getBoundingClientRect().height);
-      if (height === reported) return;
-      reported = height;
-      send({ method: "ui/notifications/size-changed", params: { height } });
-    }).observe(document.body);
-  });
+  startApp({ name: "CALM content", version: "2" }).then((result) => talk.enable(result.hostCapabilities));
 </script>
 <!--conversation-->
 </body>
