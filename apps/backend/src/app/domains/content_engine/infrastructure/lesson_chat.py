@@ -8,11 +8,14 @@ exactly what changed, whatever the agent says.
 
 from __future__ import annotations
 
+import asyncio
 import uuid
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Coroutine
 from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
 from typing import Protocol
 
+from calm.drafts.draft import DraftStatus
+from calm.drafts.turn import TurnStoppedError
 from calm.engine.live import LiveConversations, Speaker, TooManyConversationsError
 from calm.engine.loop import Built, Said, WriterStoppedError
 from calm.engine.tap import AgentChatEvent, Tap
@@ -31,8 +34,11 @@ from app.domains.content.application.records import ContentRecords
 from app.domains.content_engine.application.comments import Sessions
 from app.domains.content_engine.infrastructure.chat import ThreadTap
 from app.domains.content_engine.infrastructure.harness.lesson_brief import lesson_message
+from app.domains.content_engine.infrastructure.harness.opencode_feed import CHOOSE_VERSION
 from app.domains.content_engine.infrastructure.lesson_snapshot import lesson_snapshot
-from app.domains.content_engine.mcp.caller import as_the_app, in_chat
+from app.domains.content_engine.infrastructure.models import ContentDraftRecord
+from app.domains.content_engine.infrastructure.revision import WHICH_VERSION
+from app.domains.content_engine.mcp.caller import as_the_app, chosen_in, in_chat
 
 #: The thread type of a lesson's chats.
 LESSON_CHAT = "lesson"
@@ -48,6 +54,9 @@ def lesson_key(lesson_id: str) -> str | None:
         return None
 
 
+#: How many times a turn that ends with an unsaved draft is sent back to the agent.
+NUDGES = 2
+
 #: A version a chat made: a content item and the number of the version.
 Made = tuple[str, int]
 
@@ -58,6 +67,16 @@ def attachments(highlight: JsonObject | None) -> list[JsonObject]:
     return (
         [item for item in attached if isinstance(item, dict)] if isinstance(attached, list) else []
     )
+
+
+def chosen_bases(highlight: JsonObject | None) -> frozenset[tuple[str, int]]:
+    """The ``(content_id, version)`` pairs a message attaches: the versions she chose."""
+    chosen: set[tuple[str, int]] = set()
+    for item in attachments(highlight):
+        content_id, version = item.get("content_id"), item.get("version")
+        if isinstance(content_id, str) and isinstance(version, int):
+            chosen.add((content_id, version))
+    return frozenset(chosen)
 
 
 async def versions_made_in(db: AsyncSession, chat_id: str, plan_id: str | None) -> set[Made]:
@@ -159,13 +178,14 @@ class LessonChatExecutor:
         before = await self._made(thread_id, plan)
         message = lesson_message(lesson.as_json(), instruction, attachments(highlight))
         try:
-            with in_chat(thread_id):
-                built = await self._live.say(
-                    thread_id,
-                    lambda: self._speaker(subject_id, key or thread_id),
-                    Said(message),
-                    tap,
-                )
+            asking = _EndsWhenAsking(tap, lambda: self._live.stop(thread_id))
+            with in_chat(thread_id), chosen_in(thread_id, chosen_bases(highlight)):
+                built = await self._turn(thread_id, subject_id, key, message, asking)
+        except TurnStoppedError:
+            if not asking.asked:
+                await tap.emit(AgentChatEvent("turn_stopped", {}))
+                raise
+            built = Built(subject_id, WHICH_VERSION, {}, changed=False)
         except Exception as error:
             await tap.emit(AgentChatEvent("turn_failed", {"error": str(error) or "failed"}))
             raise _translated(error) from error
@@ -179,6 +199,37 @@ class LessonChatExecutor:
             validation_passed=True,
         )
 
+    async def _turn(
+        self, thread_id: str, lesson_id: str, key: str | None, message: str, tap: Tap
+    ) -> Built:
+        """The message, then, while the agent leaves a draft unsaved, a nudge to save it."""
+        built = await self._say(thread_id, lesson_id, key, Said(message), tap)
+        for _ in range(NUDGES):
+            open_drafts = await self._unsubmitted(thread_id)
+            if not open_drafts:
+                break
+            nudge = Said(_unsubmitted_note(open_drafts))
+            built = await self._say(thread_id, lesson_id, key, nudge, tap)
+        return built
+
+    async def _say(
+        self, thread_id: str, lesson_id: str, key: str | None, said: Said, tap: Tap
+    ) -> Built:
+        return await self._live.say(
+            thread_id, lambda: self._speaker(lesson_id, key or thread_id), said, tap
+        )
+
+    async def _unsubmitted(self, chat_id: str) -> list[str]:
+        """The drafts this chat opened that are still open: written, but never saved."""
+        async with self._sessions() as db:
+            rows = await db.scalars(
+                select(ContentDraftRecord.draft_id).where(
+                    ContentDraftRecord.made_in == chat_id,
+                    ContentDraftRecord.status == DraftStatus.OPEN.value,
+                )
+            )
+            return list(rows)
+
     async def _made(self, chat_id: str, plan_id: str | None) -> set[Made]:
         """Read in a session of its own: the agent saves in others, which this one cannot see."""
         async with self._sessions() as db:
@@ -190,6 +241,34 @@ class LessonChatExecutor:
             async with Client(self._server()) as client, AsyncExitStack() as stack:
                 kept = await stack.enter_async_context(self._agent().keep(client, key=key))
                 yield _LessonSpeaker(kept, lesson_id)
+
+
+class _EndsWhenAsking:
+    """A tap that ends the turn once the teacher is asked which version to change.
+
+    The agent is told to stop after showing the picker, but whether it does is its choice; the
+    question is hers to answer, so nothing it does after asking is wanted.
+    """
+
+    def __init__(self, tap: Tap, stop: Callable[[], Coroutine[object, object, bool]]) -> None:
+        self._tap = tap
+        self._stop = stop
+        self.asked = False
+        self._ending: asyncio.Task[bool] | None = None
+
+    async def emit(self, event: AgentChatEvent) -> None:
+        await self._tap.emit(event)
+        if event.kind == "view" and event.data.get("tool") == CHOOSE_VERSION and not self.asked:
+            self.asked = True
+            self._ending = asyncio.create_task(self._stop())
+
+
+def _unsubmitted_note(draft_ids: list[str]) -> str:
+    """What the agent is told when it ends a turn with a draft that was never saved."""
+    return (
+        f"Nothing is saved yet: {', '.join(draft_ids)} is still open. Finish it and call "
+        "submit_draft so the teacher can review it. If you meant to leave it, say why."
+    )
 
 
 def _translated(error: Exception) -> Exception:

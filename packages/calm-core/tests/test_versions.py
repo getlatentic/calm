@@ -80,3 +80,17 @@ def test_a_chat_carries_on_from_the_newest_version_it_made() -> None:
 def test_a_chat_that_made_nothing_follows_the_rule_for_a_change() -> None:
     assert base_for_turn(SHARED, chat_id="b") == MustChoose(approved=1, drafts=(2,))
     assert base_for_turn(SHARED) == MustChoose(approved=1, drafts=(2,))
+
+
+def test_a_desk_that_restricts_bases_keeps_only_the_ones_the_teacher_chose() -> None:
+    from calm.engine.server import Desk
+
+    def desk(chosen: frozenset[tuple[str, int]] | None) -> Desk:
+        return Desk(drafting=None, by="app", chosen=chosen)  # type: ignore[arg-type]
+
+    teacher = frozenset({("AT-1", 3)})
+    assert desk(teacher).base_of("AT-1", 3) == 3
+    assert desk(teacher).base_of("AT-1", 2) is None
+    assert desk(teacher).base_of("AT-2", 3) is None
+    assert desk(teacher).base_of("AT-1", None) is None
+    assert desk(None).base_of("AT-1", 2) == 2

@@ -61,6 +61,16 @@ class Desk:
     on_saved: Callable[[str], Awaitable[Payload]] = field(default=_nothing_more)
     #: The chat the call is made in, recorded on the version a draft saves.
     chat_id: str | None = None
+    #: The ``(content_id, version)`` pairs the teacher chose for this message. When set, a
+    #: ``base_version`` the agent passes counts only if it is one of them, so the agent cannot
+    #: pick which version to change for her; none leaves ``base_version`` unrestricted.
+    chosen: frozenset[tuple[str, int]] | None = None
+
+    def base_of(self, content_id: str | None, asked: int | None) -> int | None:
+        """The version a draft is based on: the one asked for, unless it was not the teacher's."""
+        if self.chosen is None or asked is None or (content_id, asked) in self.chosen:
+            return asked
+        return None
 
 
 #: Opens the desk of one call, given the call's MCP context.
@@ -150,7 +160,7 @@ def _add_writing(server: MCPServer, desks: Desks) -> None:
                     source=source or "",
                     content_id=content_id,
                     generator=generator,
-                    base_version=base_version,
+                    base_version=desk.base_of(content_id, base_version),
                     made_in=desk.chat_id,
                 )
             )

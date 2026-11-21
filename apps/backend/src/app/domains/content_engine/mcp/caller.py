@@ -35,6 +35,21 @@ _in_process: ContextVar[str | None] = ContextVar("content_engine_in_process", de
 _in_chat: ContextVar[str | None] = ContextVar("content_engine_in_chat", default=None)
 
 
+#: What the teacher chose for the message each chat is answering, by chat. The writer's connection
+#: outlives a message, so this is read when a call is made, not when the connection opened.
+_CHOSEN: dict[str, frozenset[tuple[str, int]]] = {}
+
+
+@contextmanager
+def chosen_in(chat_id: str, chosen: frozenset[tuple[str, int]]) -> Iterator[None]:
+    """For the message a chat is answering, only these ``(content_id, version)`` bases are hers."""
+    _CHOSEN[chat_id] = chosen
+    try:
+        yield
+    finally:
+        _CHOSEN.pop(chat_id, None)
+
+
 class PermissionRefusedError(AccessRefusedError):
     """The caller's role or classes do not allow the call."""
 
@@ -49,6 +64,8 @@ class Caller:
     author: str | None = None
     #: The chat the work answers a message in; versions it saves say so.
     chat_id: str | None = None
+    #: What the teacher chose for the message being answered, where only she may choose.
+    chosen: frozenset[tuple[str, int]] | None = None
 
 
 @contextmanager
@@ -83,7 +100,14 @@ async def caller(db: AsyncSession, headers: Mapping[str, str] | None) -> Caller:
     """The app's own writer, else the person the request's access code names."""
     for_teacher = _in_process.get()
     if for_teacher is not None:
-        return Caller(by=APP, actor=None, author=for_teacher or None, chat_id=_in_chat.get())
+        chat = _in_chat.get()
+        return Caller(
+            by=APP,
+            actor=None,
+            author=for_teacher or None,
+            chat_id=chat,
+            chosen=_CHOSEN.get(chat) if chat else None,
+        )
     code, authorization = _credentials(headers)
     actor = await actor_for_credentials(db, code=code, authorization=authorization)
     author = str(actor.teacher_id) if actor.teacher_id is not None else None

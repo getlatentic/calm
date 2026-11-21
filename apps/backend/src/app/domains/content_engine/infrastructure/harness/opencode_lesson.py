@@ -17,6 +17,7 @@ from mcp import Client
 
 from app.domains.content_engine.infrastructure.harness.lesson_brief import (
     LESSON_PROMPT,
+    LESSON_TOOLS,
     as_named_by,
 )
 from app.domains.content_engine.infrastructure.harness.opencode import (
@@ -44,9 +45,8 @@ class OpenCodeLessonAgent(Recorded):
     @asynccontextmanager
     async def keep(self, client: Client, *, key: str) -> AsyncIterator[KeptLessonAgent]:
         """One agent for the chat; OpenCode keeps its history under ``key``, so it carries on."""
-        agent = Agent(
-            as_named_by(LESSON_PROMPT, TOOL_PREFIX), STEPS, ("engine_*",), self._temperature
-        )
+        allowed = tuple(f"{TOOL_PREFIX}{tool}" for tool in LESSON_TOOLS)
+        agent = Agent(as_named_by(LESSON_PROMPT, TOOL_PREFIX), STEPS, allowed, self._temperature)
         async with relayed(client) as relay:
             mcp: JsonObject = {
                 "type": "remote",
