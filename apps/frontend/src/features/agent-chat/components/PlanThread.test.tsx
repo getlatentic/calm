@@ -76,12 +76,20 @@ it("a plan already there is spoken of as it is, not as just written", () => {
   expect(screen.getByText(/^It has 1 objective, 1 step, 40 minutes/)).toBeTruthy();
 });
 
-it("a failed draft says so and offers another go; with nothing asked, it offers to write", () => {
+it("a failed draft says so in a card, tries again, and folds the reason away with its reference", () => {
   const startDraft = vi.fn();
-  show({ phase: "failed", failure: new Error('{"detail":"The model stopped answering."}'), startDraft });
-  expect(screen.getByText("I couldn't finish the plan, and nothing was saved.")).toBeTruthy();
-  expect(screen.getByText("Details")).toBeTruthy();
+  show({
+    phase: "failed",
+    failure: new Error('{"detail":"PlanDraftError: The model stopped answering."}'),
+    reference: "Ref JOB-1",
+    startDraft,
+  });
+  expect(screen.getByRole("alert").textContent).toContain("I couldn't finish the plan");
+  expect(screen.getByText("Nothing was saved. Try again in a moment.")).toBeTruthy();
+  expect(screen.queryByText("The model stopped answering.")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Details" }));
   expect(screen.getByText("The model stopped answering.")).toBeTruthy();
+  expect(screen.getByText("Ref JOB-1")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(startDraft).toHaveBeenCalled();
 
@@ -91,16 +99,21 @@ it("a failed draft says so and offers another go; with nothing asked, it offers 
   expect(screen.getByRole("button", { name: "Write the plan" })).toBeTruthy();
 });
 
-it("while writing she can stop it; once stopped, nothing is saved and it offers to write again", () => {
+it("while writing, the composer's round button stops it; once stopped, it offers to write again", () => {
   const stopDraft = vi.fn();
-  show({ stopDraft });
+  render(<PlanComposer chat={{ ...base, stopDraft } as Chat} />);
+  expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Stop" }));
   expect(stopDraft).toHaveBeenCalled();
 
   cleanup();
+  show({});
+  expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+
+  cleanup();
   const startDraft = vi.fn();
   show({ phase: "stopped", startDraft });
-  expect(screen.getByText("Stopped. Nothing was saved.")).toBeTruthy();
+  expect(screen.getByText("You stopped the plan. Nothing was saved.")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Write the plan" }));
   expect(startDraft).toHaveBeenCalled();
 });
@@ -110,6 +123,8 @@ it("what she types while it writes is held, shown, and said to go once the plan 
   render(<PlanComposer chat={{ ...base, hold } as Chat} />);
   const box = screen.getByRole("textbox", { name: "Ask for a change" });
   fireEvent.change(box, { target: { value: "  Add a group activity " } });
+  expect(screen.getByRole("button", { name: "Send" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Stop" })).toBeTruthy();
   fireEvent.keyDown(box, { key: "Enter" });
   expect(hold).toHaveBeenCalledWith("Add a group activity");
   expect((box as HTMLTextAreaElement).value).toBe("");

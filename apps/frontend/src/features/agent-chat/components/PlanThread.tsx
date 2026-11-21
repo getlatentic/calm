@@ -8,6 +8,7 @@ import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { Link } from "@/shared/router";
 
 import type { usePlanChat } from "../hooks/usePlanChat";
+import { failureText } from "../lib/failureText";
 import { planHeldLine, planReadyLine } from "../lib/planReady";
 import { ComposerHint, EndedMessage, HeldMessages, HoldingComposer, MadeConversation, WorkingMessage } from "./ChatParts";
 import { AgentMessage, TeacherMessage } from "./Messages";
@@ -96,12 +97,13 @@ export function PlanThread({ chat }: { chat: PlanChat }) {
     <div className="flex flex-col gap-4">
       <TeacherMessage>{chat.askedText ?? (chat.lesson ? `Plan ${chat.lesson.title}` : "Plan this lesson")}</TeacherMessage>
       <Understood chat={chat} />
-      {chat.phase === "writing" ? <WorkingMessage lines={chat.lines} onStop={chat.stopDraft} isStopping={chat.isStopping} /> : null}
+      {chat.phase === "writing" ? <WorkingMessage lines={chat.lines} /> : null}
       {chat.phase === "stopped" || chat.phase === "failed" ? (
         <EndedMessage
           ended={chat.phase}
           what="plan"
-          detail={parseGenerateError(chat.failure)}
+          detail={failureText(parseGenerateError(chat.failure))}
+          reference={chat.reference}
           onStart={chat.startDraft}
           startLabel="Write the plan"
         />
@@ -126,6 +128,8 @@ export function PlanComposer({ chat }: { chat: PlanChat }) {
   if (chat.phase === "done" && chat.plan) {
     return <MadeConversation contentId={chat.plan.plan_id} held={chat.held} onSent={chat.chatted} onHeldSent={chat.heldSent} />;
   }
-  if (chat.phase === "writing") return <HoldingComposer onHold={chat.hold} what="plan" />;
-  return <ComposerHint start="write the plan" />;
+  if (chat.phase === "writing") {
+    return <HoldingComposer onHold={chat.hold} onStop={chat.stopDraft} isStopping={chat.isStopping} what="plan" />;
+  }
+  return <ComposerHint hint="Ask for changes once the plan is written" />;
 }

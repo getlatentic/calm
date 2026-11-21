@@ -1,4 +1,4 @@
-import { ArrowUpIcon, SquareIcon } from "lucide-react";
+import { ArrowUpIcon, ChevronRightIcon, CircleAlertIcon, SquareIcon } from "lucide-react";
 import { useState } from "react";
 
 import { ContentConversation } from "@/features/content-chat/ContentChat";
@@ -16,54 +16,95 @@ import type { DraftEnd } from "../lib/chatPhase";
 import { heldAsOne } from "../lib/heldMessages";
 import { AgentMessage, TeacherMessage } from "./Messages";
 
-/** The agent at work, and the way to stop it. */
-export function WorkingMessage({ lines, onStop, isStopping }: { lines: ProgressLine[]; onStop: () => void; isStopping: boolean }) {
+/** The agent at work. It is stopped from the composer's button, as any chat is. */
+export function WorkingMessage({ lines }: { lines: ProgressLine[] }) {
   return (
     <AgentMessage part="steps">
       <LiveThread events={lines} />
-      <div>
-        <Button variant="outline" size="sm" isLoading={isStopping} onClick={onStop} data-testid="chat-stop">
-          <SquareIcon aria-hidden="true" className="fill-current" />
-          Stop
-        </Button>
-      </div>
     </AgentMessage>
   );
 }
 
-/**
- * A draft that ended without anything made: she stopped it, or it failed, with the technical
- * reason folded away. Either way it can be asked for again.
- */
+/** The technical reason, for a report: folded under a quiet toggle, with a way to copy it. */
+function FailureDetails({ detail, reference }: { detail: string; reference: string | null }) {
+  const [copied, setCopied] = useState(false);
+  const text = reference ? `${detail}\n${reference}` : detail;
+  const copy = () => {
+    void navigator.clipboard
+      ?.writeText(text)
+      .then(() => setCopied(true))
+      .catch(() => undefined);
+  };
+  return (
+    <div className="relative rounded-lg bg-muted py-2.5 pr-16 pl-3 font-mono text-xs/relaxed break-words text-muted-foreground">
+      <Button variant="outline" size="xs" className="absolute top-1.5 right-1.5 font-sans" onClick={copy}>
+        {copied ? "Copied" : "Copy"}
+      </Button>
+      <p className="text-foreground/80">{detail}</p>
+      {reference ? <p className="mt-1 text-muted-foreground/80">{reference}</p> : null}
+    </div>
+  );
+}
+
+/** A draft that failed: what happened in plain words, a way to try again, and the reason folded away. */
+function FailureCard({
+  what,
+  detail,
+  reference,
+  onRetry,
+}: {
+  what: string;
+  detail: string;
+  reference: string | null;
+  onRetry: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div data-chat="failed" role="alert" className="flex flex-col gap-2.5 rounded-xl border bg-card px-3.5 py-3 text-sm">
+      <div className="flex items-start gap-2.5">
+        <CircleAlertIcon aria-hidden="true" className="mt-0.5 size-4.5 shrink-0 text-destructive" />
+        <div>
+          <p className="font-semibold">I couldn't finish the {what}</p>
+          <p className="text-muted-foreground">Nothing was saved. Try again in a moment.</p>
+        </div>
+      </div>
+      <div className="flex items-center gap-2">
+        <Button size="sm" onClick={onRetry}>
+          Try again
+        </Button>
+        <Button variant="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(!open)} className="text-muted-foreground">
+          <ChevronRightIcon aria-hidden="true" className={open ? "rotate-90 transition-transform" : "transition-transform"} />
+          Details
+        </Button>
+      </div>
+      {open ? <FailureDetails detail={detail} reference={reference} /> : null}
+    </div>
+  );
+}
+
+/** A draft that ended without anything made: she stopped it, or it failed. Either way it can be asked for again. */
 export function EndedMessage({
   ended,
   what,
   detail,
+  reference,
   onStart,
   startLabel,
 }: {
   ended: DraftEnd;
   what: string;
   detail: string;
+  reference: string | null;
   onStart: () => void;
   startLabel: string;
 }) {
+  if (ended === "failed") return <FailureCard what={what} detail={detail} reference={reference} onRetry={onStart} />;
   return (
-    <AgentMessage part={ended}>
-      {ended === "stopped" ? (
-        <p>Stopped. Nothing was saved.</p>
-      ) : (
-        <>
-          <p>I couldn't finish the {what}, and nothing was saved.</p>
-          <details className="text-xs text-muted-foreground">
-            <summary className="cursor-pointer select-none">Details</summary>
-            <p className="mt-1 break-words font-mono">{detail}</p>
-          </details>
-        </>
-      )}
+    <AgentMessage part="stopped">
+      <p className="text-muted-foreground">You stopped the {what}. Nothing was saved.</p>
       <div>
         <Button size="sm" onClick={onStart}>
-          {ended === "stopped" ? startLabel : "Try again"}
+          {startLabel}
         </Button>
       </div>
     </AgentMessage>
@@ -83,13 +124,44 @@ export function HeldMessages({ held, what }: { held: string[]; what: string }) {
   );
 }
 
-/** While it is written: what she types is held, and sent into its chat once it is there. */
-export function HoldingComposer({ onHold, what }: { onHold: (text: string) => void; what: string }) {
+/** The composer's round stop button: it stands where Send stands while the agent works. */
+function StopButton({ onStop, isStopping, quiet }: { onStop: () => void; isStopping: boolean; quiet: boolean }) {
+  return (
+    <InputGroupButton
+      type="button"
+      variant={quiet ? "outline" : "default"}
+      size={quiet ? "icon-xs" : "icon-sm"}
+      className={quiet ? "rounded-full" : "rounded-full bg-foreground text-background hover:bg-foreground/85"}
+      aria-label="Stop"
+      disabled={isStopping}
+      onClick={onStop}
+      data-testid="chat-stop"
+    >
+      <SquareIcon aria-hidden="true" className="size-2.5 fill-current" />
+    </InputGroupButton>
+  );
+}
+
+/**
+ * While it is written: the round button stops it. What she types is held and sent once it is
+ * there; with words in the box, Send takes the round button and Stop steps aside, smaller.
+ */
+export function HoldingComposer({
+  onHold,
+  onStop,
+  isStopping,
+  what,
+}: {
+  onHold: (text: string) => void;
+  onStop: () => void;
+  isStopping: boolean;
+  what: string;
+}) {
   const [text, setText] = useState("");
+  const typed = text.trim().length > 0;
   const send = () => {
-    const message = text.trim();
-    if (!message) return;
-    onHold(message);
+    if (!typed) return;
+    onHold(text.trim());
     setText("");
   };
   return (
@@ -102,7 +174,7 @@ export function HoldingComposer({ onHold, what }: { onHold: (text: string) => vo
       <InputGroup className="rounded-2xl bg-card">
         <InputGroupTextarea
           aria-label="Ask for a change"
-          placeholder={`Ask for a change. It is sent once the ${what} is written.`}
+          placeholder="Ask for a change"
           value={text}
           maxLength={4000}
           onChange={(event) => setText(event.target.value)}
@@ -115,9 +187,15 @@ export function HoldingComposer({ onHold, what }: { onHold: (text: string) => vo
           data-testid="chat-hold"
         />
         <InputGroupAddon align="block-end">
-          <InputGroupButton type="submit" variant="default" size="icon-sm" className="ml-auto rounded-lg" aria-label="Send">
-            <ArrowUpIcon />
-          </InputGroupButton>
+          {typed ? <span className="text-xs text-muted-foreground">Sent once the {what} is written</span> : null}
+          <span className="ml-auto flex items-center gap-1.5">
+            <StopButton onStop={onStop} isStopping={isStopping} quiet={typed} />
+            {typed ? (
+              <InputGroupButton type="submit" variant="default" size="icon-sm" className="rounded-full" aria-label="Send">
+                <ArrowUpIcon />
+              </InputGroupButton>
+            ) : null}
+          </span>
         </InputGroupAddon>
       </InputGroup>
     </form>
@@ -149,11 +227,25 @@ export function MadeConversation({
   );
 }
 
-/** Before anything is being written: where she can ask instead. `start` is what the chat makes, as a verb phrase. */
-export function ComposerHint({ start }: { start: string }) {
+/**
+ * Before anything is being written: the box at rest, saying when she can ask. It is read-only
+ * rather than disabled, so it keeps the composer's look instead of the kit's faded one.
+ */
+export function ComposerHint({ hint }: { hint: string }) {
   return (
-    <p className="rounded-xl border bg-card px-4 py-3 text-sm text-muted-foreground">
-      Say what you need on Home, or {start} here.
-    </p>
+    <InputGroup className="rounded-2xl bg-card">
+      <InputGroupTextarea aria-label="Ask for a change" placeholder={hint} readOnly tabIndex={-1} />
+      <InputGroupAddon align="block-end">
+        <InputGroupButton
+          variant="secondary"
+          size="icon-sm"
+          className="ml-auto cursor-default rounded-full text-muted-foreground"
+          aria-label="Send"
+          aria-disabled="true"
+        >
+          <ArrowUpIcon />
+        </InputGroupButton>
+      </InputGroupAddon>
+    </InputGroup>
   );
 }

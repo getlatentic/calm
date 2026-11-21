@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
 import type { useMaterialChat } from "../hooks/useMaterialChat";
-import { MaterialThread } from "./MaterialThread";
+import { MaterialComposer, MaterialThread } from "./MaterialThread";
 
 vi.mock("@/features/content-chat/LiveWork", () => ({ LiveThread: () => <p>The agent at work</p> }));
 vi.mock("@/features/content-chat/ContentChat", () => ({ ContentConversation: () => null }));
@@ -63,7 +63,7 @@ it("with one, it offers to make it, and while it is made she can stop it", () =>
 
   cleanup();
   const stop = vi.fn();
-  show({ phase: "writing", stop });
+  render(<MaterialComposer chat={{ ...base, phase: "writing", stop } as Chat} />);
   fireEvent.click(screen.getByRole("button", { name: "Stop" }));
   expect(stop).toHaveBeenCalled();
 });

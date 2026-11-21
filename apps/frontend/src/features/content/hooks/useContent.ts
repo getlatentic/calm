@@ -158,6 +158,8 @@ export function useGenerateContent(
     failure: stopped ? (job.error ?? `job_${job.state}`) : null,
     /** How the latest attempt stands, on the server: a reload still finds it. */
     jobState: job?.state ?? null,
+    /** The latest attempt's job, to quote when reporting how it ended. */
+    job,
   };
 }
 
