@@ -112,6 +112,7 @@ class LessonPlanning:
         *,
         source_type: str,
         generator: JsonObject,
+        made_in: str | None = None,
     ) -> str:
         try:
             saved = await lesson_plan_service(self._db).create_manual(
@@ -120,6 +121,7 @@ class LessonPlanning:
                 teacher_id=author,
                 source_type=source_type,
                 generator=generator,
+                made_in=made_in,
             )
         except PlanValidationError as error:
             detail = error.detail

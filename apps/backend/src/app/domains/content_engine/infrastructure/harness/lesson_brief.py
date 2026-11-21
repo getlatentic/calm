@@ -45,6 +45,9 @@ A change is saved only when submit_draft succeeds: never tell her it is done bef
 When start_draft says she must choose a version, call choose_version(content_id) and end your
 turn with one short sentence. Her choice arrives as her next message.
 
+A lesson plan is made the same way, from session_id. Before you submit it, call check_lesson_plan
+with the draft_id and put right every fault it lists; submit only when it lists none.
+
 When her message does not say which material, and she attached none, ask her which in one
 short sentence and stop: do not guess, and do not make a new material to change an existing one.
 
@@ -53,9 +56,13 @@ words: no tool names, ids or JSON in what you say to her.
 """
 
 
+#: A check tool of a type's rule, such as ``check_lesson_plan``, is offered along with the rest.
+CHECK_PREFIX = "check_"
+
+
 def as_named_by(text: str, prefix: str) -> str:
     """``text`` with each tool named as a harness exposes it, such as ``engine_start_draft``."""
-    return re.sub(rf"\b({'|'.join(LESSON_TOOLS)})\b", rf"{prefix}\1", text)
+    return re.sub(rf"\b({'|'.join((*LESSON_TOOLS, 'check_lesson_plan'))})\b", rf"{prefix}\1", text)
 
 
 def _section(name: str, value: object) -> str:

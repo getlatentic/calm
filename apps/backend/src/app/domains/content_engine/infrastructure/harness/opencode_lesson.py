@@ -16,6 +16,7 @@ from calm.json_types import JsonObject
 from mcp import Client
 
 from app.domains.content_engine.infrastructure.harness.lesson_brief import (
+    CHECK_PREFIX,
     LESSON_PROMPT,
     LESSON_TOOLS,
     as_named_by,
@@ -45,7 +46,9 @@ class OpenCodeLessonAgent(Recorded):
     @asynccontextmanager
     async def keep(self, client: Client, *, key: str) -> AsyncIterator[KeptLessonAgent]:
         """One agent for the chat; OpenCode keeps its history under ``key``, so it carries on."""
-        allowed = tuple(f"{TOOL_PREFIX}{tool}" for tool in LESSON_TOOLS)
+        offered = {tool.name for tool in (await client.list_tools()).tools}
+        checks = sorted(name for name in offered if name.startswith(CHECK_PREFIX))
+        allowed = tuple(f"{TOOL_PREFIX}{tool}" for tool in (*LESSON_TOOLS, *checks))
         agent = Agent(as_named_by(LESSON_PROMPT, TOOL_PREFIX), STEPS, allowed, self._temperature)
         async with relayed(client) as relay:
             mcp: JsonObject = {

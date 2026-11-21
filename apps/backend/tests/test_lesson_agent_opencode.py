@@ -19,6 +19,7 @@ from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.content_engine.infrastructure.harness import opencode_home
 from app.domains.content_engine.infrastructure.harness.lesson_brief import (
+    CHECK_PREFIX,
     LESSON_PROMPT,
     LESSON_TOOLS,
     as_named_by,
@@ -80,7 +81,9 @@ async def test_the_lesson_agent_makes_a_material_through_opencode_and_the_chat_r
     system = "\n".join(m["content"] for m in first["messages"] if m["role"] == "system")
     offered = {tool["function"]["name"] for tool in first["tools"]}
     assert as_named_by(LESSON_PROMPT, TOOL_PREFIX) in system
-    assert offered == {f"engine_{name}" for name in LESSON_TOOLS}
+    checks = {name for name in offered if name.startswith(f"engine_{CHECK_PREFIX}")}
+    assert "engine_check_lesson_plan" in checks
+    assert offered == {f"engine_{name}" for name in LESSON_TOOLS} | checks
     users = [message_text(m) for m in first["messages"] if m["role"] == "user"]
     assert PLAN in users[-1] and "## message\nMake worked examples." in users[-1]
 
