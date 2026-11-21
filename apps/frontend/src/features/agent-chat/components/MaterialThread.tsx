@@ -7,6 +7,7 @@ import { Link } from "@/shared/router";
 
 import type { useMaterialChat } from "../hooks/useMaterialChat";
 import { lessonChatPath } from "../lib/chatPaths";
+import { failureText } from "../lib/failureText";
 import { ComposerHint, EndedMessage, HeldMessages, HoldingComposer, MadeConversation, WorkingMessage } from "./ChatParts";
 import { AgentMessage, TeacherMessage } from "./Messages";
 
@@ -90,12 +91,13 @@ export function MaterialThread({ chat }: { chat: MaterialChat }) {
     <div className="flex flex-col gap-4">
       <TeacherMessage>{chat.askedText ?? `Make the ${what}`}</TeacherMessage>
       <Understood chat={chat} />
-      {chat.phase === "writing" ? <WorkingMessage lines={chat.lines} onStop={chat.stop} isStopping={chat.isStopping} /> : null}
+      {chat.phase === "writing" ? <WorkingMessage lines={chat.lines} /> : null}
       {chat.phase === "stopped" || chat.phase === "failed" ? (
         <EndedMessage
           ended={chat.phase}
           what={what}
-          detail={parseGenerateError(chat.failure)}
+          detail={failureText(parseGenerateError(chat.failure))}
+          reference={chat.reference}
           onStart={chat.start}
           startLabel={`Make the ${what}`}
         />
@@ -121,6 +123,8 @@ export function MaterialComposer({ chat }: { chat: MaterialChat }) {
   if (chat.phase === "done" && chat.made) {
     return <MadeConversation contentId={chat.made.id} held={chat.held} onSent={chat.chatted} onHeldSent={chat.heldSent} />;
   }
-  if (chat.phase === "writing") return <HoldingComposer onHold={chat.hold} what={what} />;
-  return chat.hasPlan ? <ComposerHint start={`make the ${what}`} /> : null;
+  if (chat.phase === "writing") {
+    return <HoldingComposer onHold={chat.hold} onStop={chat.stop} isStopping={chat.isStopping} what={what} />;
+  }
+  return <ComposerHint hint={`Ask for changes once the ${what} is made`} />;
 }

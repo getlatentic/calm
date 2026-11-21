@@ -13,6 +13,7 @@ import { followedJobKey, useFollowJob } from "@/shared/hooks/useFollowJob";
 import { classChatsKey } from "../api/classChats";
 import { chatPhase, draftEnd } from "../lib/chatPhase";
 import { markStarted, readAsk } from "../lib/chatRequest";
+import { failureReference } from "../lib/failureText";
 import { clearHeld, holdMessage, readHeld } from "../lib/heldMessages";
 
 /** The job that drafts a lesson's plan, as the server names its kind. */
@@ -90,6 +91,7 @@ export function usePlanChat(lessonPeriodId: string) {
       ended: draftEnd(draft.job?.state ?? null, generator.generateError),
     }),
     failure: generator.generateError ?? (draft.job?.state === "failed" ? draft.job.error : null),
+    reference: failureReference(draft.job),
     stopDraft: () => stop.mutate(),
     isStopping: stop.isPending,
     held,

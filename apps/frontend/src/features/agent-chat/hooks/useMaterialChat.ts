@@ -20,6 +20,7 @@ import { ContentTypeSlug } from "@calm/react";
 import { classChatsKey } from "../api/classChats";
 import { chatPhase, draftEnd } from "../lib/chatPhase";
 import { markStarted, readAsk } from "../lib/chatRequest";
+import { failureReference } from "../lib/failureText";
 import { clearHeld, holdMessage, readHeld } from "../lib/heldMessages";
 import { approvedVersionOf, madeOfType } from "../lib/materialSource";
 
@@ -94,6 +95,7 @@ export function useMaterialChat(lessonPeriodId: string, type: string) {
     phase,
     failure: generate.failure ?? (generate.error ? generate.error.message : null),
     lines,
+    reference: failureReference(generate.job),
     made: summary,
     item: item.data ?? null,
     wrote: sawWriting,
