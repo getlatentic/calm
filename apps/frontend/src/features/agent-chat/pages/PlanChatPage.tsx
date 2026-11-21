@@ -30,7 +30,7 @@ export function PlanChatPage({ lessonPeriodId }: { lessonPeriodId: string }) {
       <section aria-label="Chat with the agent" className="flex min-h-0 flex-col lg:border-r">
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-5 sm:px-6">
           <PlanThread chat={chat} />
-          {!wide && chat.phase !== "idle" ? (
+          {!wide && (chat.phase === "writing" || chat.phase === "done") ? (
             <Button variant="outline" size="sm" className="self-start" onClick={() => setViewing(true)}>
               {chat.phase === "writing" ? "Watch the plan being written" : "View the plan"}
             </Button>

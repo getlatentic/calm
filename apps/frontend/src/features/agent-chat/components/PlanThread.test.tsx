@@ -74,7 +74,9 @@ it("a plan already there is spoken of as it is, not as just written", () => {
 it("a failed draft says so and offers another go; with nothing asked, it offers to write", () => {
   const startDraft = vi.fn();
   show({ phase: "failed", failure: new Error('{"detail":"The model stopped answering."}'), startDraft });
-  expect(screen.getByText(/nothing was saved\. The model stopped answering\./)).toBeTruthy();
+  expect(screen.getByText("I couldn't finish the plan, and nothing was saved.")).toBeTruthy();
+  expect(screen.getByText("Details")).toBeTruthy();
+  expect(screen.getByText("The model stopped answering.")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(startDraft).toHaveBeenCalled();
 

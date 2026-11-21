@@ -104,7 +104,11 @@ export function PlanThread({ chat }: { chat: PlanChat }) {
       ) : null}
       {chat.phase === "failed" ? (
         <AgentMessage part="failed">
-          <p>I couldn't finish the plan, and nothing was saved. {parseGenerateError(chat.failure)}</p>
+          <p>I couldn't finish the plan, and nothing was saved.</p>
+          <details className="text-xs text-muted-foreground">
+            <summary className="cursor-pointer select-none">Details</summary>
+            <p className="mt-1 break-words font-mono">{parseGenerateError(chat.failure)}</p>
+          </details>
           <div>
             <Button size="sm" onClick={chat.startDraft}>
               Try again
