@@ -27,6 +27,7 @@ from app.domains.teaching.domain.class_order import (
 )
 from app.domains.teaching.infrastructure.class_chat_repository import SqlAlchemyClassChats
 from app.domains.teaching.schemas import (
+    ChatAboutResponse,
     ClassChatResponse,
     ClassChatsResponse,
     ClassLearnerPage,
@@ -135,8 +136,9 @@ async def class_chat_list(
     """The class's lessons she talked to the agent about, the latest first."""
     await enforce(actor, obj="lesson_plan:*", act="read", db=db, dom=f"workspace|{workspace_id}")
     chats = await class_chats(SqlAlchemyClassChats(db), workspace_id, limit)
-    labels = {
-        definition.kind: definition.label
+    # A chat is keyed by the kind content is stored as; a page names it by its type.
+    types = {
+        definition.kind: ChatAboutResponse(type=definition.slug, label=definition.label)
         for definition, _ in await build_content_catalogue().types(db)
     }
     return ClassChatsResponse(
@@ -145,7 +147,7 @@ async def class_chat_list(
                 lesson_period_id=chat.lesson,
                 title=chat.title,
                 week=chat.week,
-                about=[labels.get(kind, kind) for kind in chat.about],
+                about=[types[kind] for kind in chat.about if kind in types],
                 last_at=chat.last_at,
             )
             for chat in chats

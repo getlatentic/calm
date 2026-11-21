@@ -30,7 +30,6 @@ export type IdeaInputs = {
 };
 
 const LIMIT = 4;
-export const lessonPath = (lessonId: string) => `/app/lessons/${lessonId}`;
 
 const lower = (label: string) => label.charAt(0).toLowerCase() + label.slice(1);
 
@@ -81,7 +80,7 @@ export function homeIdeas(inputs: IdeaInputs): Idea[] {
         key: `${material.type}-${lesson.id}`,
         title: `Make the ${lower(material.label)}`,
         detail: lesson.title,
-        href: lessonPath(lesson.id),
+        href: lessonChatPath(lesson.id, material.type),
         making: material.type,
         lessonId: lesson.id,
         thisWeek: isCurrent,

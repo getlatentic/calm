@@ -57,6 +57,17 @@ export const getContent = (contentId: string): Promise<ContentItem> =>
 /** The job kind that generates content, as the server names it. */
 export const GENERATE_CONTENT = "content.generate";
 
+/** Stop a generation; whether one was under way. Nothing it wrote is saved. */
+export const stopGeneration = (
+  planVersionId: string,
+  type: ContentTypeSlug,
+  level: Level = "class",
+): Promise<{ stopped: boolean }> =>
+  apiFetch<{ stopped: boolean }>(
+    `${CONTENT}/generation?${new URLSearchParams({ plan_version_id: planVersionId, type, level }).toString()}`,
+    { method: "DELETE" },
+  );
+
 /** What one generation acts on, spelled as the server spells it, so a page can follow it. */
 export const contentGenerationSubject = (
   planVersionId: string,

@@ -2,7 +2,6 @@ import type { WeekRow } from "@/features/class-landing/lib/weeks";
 
 import { lessonChatPath } from "@/features/agent-chat/lib/chatPaths";
 
-import { lessonPath } from "./homeIdeas";
 
 /** What a teacher asks to make: the lesson plan, or a material type from the class's plugins. */
 export type Making = { kind: "plan" } | { kind: "material"; type: string; label: string };
@@ -112,5 +111,5 @@ export function resolveAsk(
  * already there); a material, the lesson, where each material is made from the approved plan.
  */
 export function askHref(lesson: LessonMatch, making: Making): string {
-  return making.kind === "plan" ? lessonChatPath(lesson.id) : lessonPath(lesson.id);
+  return making.kind === "plan" ? lessonChatPath(lesson.id) : lessonChatPath(lesson.id, making.type);
 }

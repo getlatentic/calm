@@ -2,7 +2,9 @@
  * What she typed while the plan was being written, kept for the tab so a reload still shows it,
  * and sent into the plan's chat once the plan is there.
  */
-const key = (lessonId: string) => `calm.chat.${lessonId}.held`;
+import { chatStoreKey } from "./chatPaths";
+
+const key = (lessonId: string, type?: string) => `${chatStoreKey(lessonId, type)}.held`;
 
 function store(): Storage | null {
   try {
@@ -12,9 +14,9 @@ function store(): Storage | null {
   }
 }
 
-export function readHeld(lessonId: string): string[] {
+export function readHeld(lessonId: string, type?: string): string[] {
   try {
-    const raw = store()?.getItem(key(lessonId));
+    const raw = store()?.getItem(key(lessonId, type));
     const found: unknown = raw ? JSON.parse(raw) : [];
     return Array.isArray(found) ? found.filter((each): each is string => typeof each === "string") : [];
   } catch {
@@ -23,19 +25,19 @@ export function readHeld(lessonId: string): string[] {
 }
 
 /** Keep one more message; returns every message held. */
-export function holdMessage(lessonId: string, text: string): string[] {
-  const held = [...readHeld(lessonId), text];
+export function holdMessage(lessonId: string, text: string, type?: string): string[] {
+  const held = [...readHeld(lessonId, type), text];
   try {
-    store()?.setItem(key(lessonId), JSON.stringify(held));
+    store()?.setItem(key(lessonId, type), JSON.stringify(held));
   } catch {
     // Without storage the message is still held for this page.
   }
   return held;
 }
 
-export function clearHeld(lessonId: string): void {
+export function clearHeld(lessonId: string, type?: string): void {
   try {
-    store()?.removeItem(key(lessonId));
+    store()?.removeItem(key(lessonId, type));
   } catch {
     // Nothing was stored.
   }

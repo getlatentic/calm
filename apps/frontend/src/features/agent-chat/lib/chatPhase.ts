@@ -21,11 +21,11 @@ const CANCELLED = '{"detail":"job_cancelled"}';
 
 /**
  * How the last draft ended, if it ended without a plan. This page's own request speaks first, since
- * it is the latest thing she did; else the lesson's latest draft job, which a reload still finds.
+ * it is the latest thing she did; else the state of the latest draft job, which a reload still finds.
  */
-export function draftEnd(job: JobStatus | null, requestError: Error | null): DraftEnd | null {
+export function draftEnd(jobState: JobStatus["state"] | null, requestError: Error | null): DraftEnd | null {
   if (requestError) return requestError.message === CANCELLED ? "stopped" : "failed";
-  if (job?.state === "cancelled") return "stopped";
-  if (job?.state === "failed") return "failed";
+  if (jobState === "cancelled") return "stopped";
+  if (jobState === "failed") return "failed";
   return null;
 }

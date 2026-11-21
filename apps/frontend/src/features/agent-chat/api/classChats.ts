@@ -5,7 +5,7 @@ export type ClassChat = {
   lesson_period_id: string;
   title: string;
   week: number;
-  about: string[];
+  about: { type: string; label: string }[];
   last_at: string;
 };
 

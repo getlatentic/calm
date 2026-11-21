@@ -472,6 +472,23 @@ async def test_asking_again_while_it_is_made_follows_the_same_job(client) -> Non
 
 
 @pytest.mark.asyncio
+async def test_a_teacher_stops_a_generation_and_asking_again_starts_afresh(client) -> None:  # type: ignore[no-untyped-def]
+    http, _ = client
+    body = {"plan_version_id": PLAN, "type": "lesson-note"}
+    stop = f"/content/generation?plan_version_id={PLAN}&type=lesson-note"
+
+    first = (await http.post("/content", json=body)).json()["job_id"]
+    stopped = await http.delete(stop)
+    again = await http.delete(stop)
+    second = (await http.post("/content", json=body)).json()["job_id"]
+
+    assert stopped.status_code == 200, stopped.text
+    assert (stopped.json(), again.json()) == ({"stopped": True}, {"stopped": False})
+    assert (await http.get(f"/jobs/{first}")).json()["state"] == "cancelled"
+    assert second != first
+
+
+@pytest.mark.asyncio
 async def test_only_a_researcher_changes_the_default_generator_and_never_a_native_one(
     client, db, tmp_path
 ) -> None:  # type: ignore[no-untyped-def]

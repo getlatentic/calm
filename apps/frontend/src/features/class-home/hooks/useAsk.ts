@@ -27,9 +27,11 @@ export function useAsk({ weeks, teachingWeek, materials, leave }: AskInputs) {
   const [text, setText] = useState("");
   const [outcome, setOutcome] = useState<AskOutcome>({ kind: "idle" });
 
-  // A plan is asked for in the lesson's chat, which shows her words; a material opens the lesson.
+  // What she asked for is said in the lesson's chat about it, which shows her words.
   const open = (lesson: LessonMatch, making: Making) => {
-    if (making.kind === "plan") rememberAsk(lesson.id, text.trim() || `Plan ${lesson.title}`);
+    const said = text.trim();
+    if (making.kind === "plan") rememberAsk(lesson.id, said || `Plan ${lesson.title}`);
+    else rememberAsk(lesson.id, said || `Make the ${making.label.toLowerCase()}`, making.type);
     leave(askHref(lesson, making));
   };
 
