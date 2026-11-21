@@ -1,6 +1,6 @@
 import { Button } from "@/shared/components/ui/button";
 
-import type { ToMake } from "../lib/notMade";
+import { makeLabel, type ToMake } from "../lib/notMade";
 
 /** Most materials offered as a first step; the rest are in the pane. */
 const SHOWN = 4;
@@ -30,7 +30,7 @@ export function LessonIntro({
                 onClick={() => onMake(item)}
                 data-testid={`intro-make-${item.type}`}
               >
-                + {item.label}
+                {makeLabel(item.label)}
               </Button>
             </li>
           ))}

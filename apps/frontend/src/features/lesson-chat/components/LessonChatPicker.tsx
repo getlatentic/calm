@@ -5,7 +5,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 
@@ -47,7 +46,7 @@ export function LessonChatPicker({
             />
           }
         >
-          <span className="truncate">{current ? lessonChatName(current) : "Chats"}</span>
+          <span className="truncate">{current ? lessonChatName(current) : "New chat"}</span>
           {current?.working ? <span className="animate-pulse text-primary">●</span> : null}
           <ChevronDownIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
         </DropdownMenuTrigger>
@@ -67,14 +66,19 @@ export function LessonChatPicker({
               <span className="truncate text-xs text-muted-foreground">{chatSubtitle(chat, labelOf, now)}</span>
             </DropdownMenuItem>
           ))}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={onStart} disabled={starting} className="px-3 py-2 text-sm">
-            <PlusIcon aria-hidden="true" /> New chat
-          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <Button variant="ghost" size="xs" onClick={onStart} disabled={starting} className="ml-auto font-normal text-muted-foreground">
-        New chat
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        onClick={onStart}
+        disabled={starting}
+        aria-label="New chat"
+        title="New chat"
+        className="ml-auto text-muted-foreground"
+        data-testid="new-chat"
+      >
+        <PlusIcon aria-hidden="true" />
       </Button>
     </div>
   );

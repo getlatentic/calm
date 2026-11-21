@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ContentTypeInfo } from "@/features/content/types";
 
 import type { Material } from "./attachments";
-import { makeRequest, notMade } from "./notMade";
+import { makeLabel, makeRequest, notMade } from "./notMade";
 
 const info = (type: string, label: string, over: Partial<ContentTypeInfo> = {}): ContentTypeInfo =>
   ({
@@ -53,6 +53,12 @@ describe("notMade", () => {
   it("is empty once every material is made", () => {
     const all = ["lesson-note", "slide-deck", "exam-questions"].map(made);
     expect(notMade(types, all)).toEqual([]);
+  });
+});
+
+describe("makeLabel", () => {
+  it("says what the button does", () => {
+    expect(makeLabel("Worked examples")).toBe("Make worked examples");
   });
 });
 

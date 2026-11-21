@@ -14,5 +14,8 @@ export function notMade(types: readonly ContentTypeInfo[], made: readonly Materi
     .map((info) => ({ type: info.type, label: info.label }));
 }
 
+/** A button's words for making it: `Make slides`. */
+export const makeLabel = (label: string): string => `Make ${label.toLowerCase()}`;
+
 /** What the teacher says to have the agent make it. */
 export const makeRequest = (label: string): string => `Make the ${label.toLowerCase()}.`;

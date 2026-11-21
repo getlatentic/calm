@@ -17,6 +17,7 @@ it("says what to ask for, and offers the first few materials to make", () => {
 
   expect(screen.getByText("What should we work on?")).toBeTruthy();
   expect(screen.getAllByRole("button")).toHaveLength(4);
+  expect(screen.getByText("Make lesson-note")).toBeTruthy();
   fireEvent.click(screen.getByTestId("intro-make-lesson-note"));
   expect(onMake).toHaveBeenCalledWith({ type: "lesson-note", label: "lesson-note" });
 });
