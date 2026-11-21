@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import { ContentAtVersion } from "@/features/content/components/ContentAtVersion";
 import { McpAppView } from "@/features/mcp-app/McpAppView";
 import { RevisionSummary } from "@calm/react";
 import { Button } from "@/shared/components/ui/button";
@@ -17,6 +18,8 @@ const BUBBLE: Record<"teacher" | "error", string> = {
   teacher: "ml-auto max-w-[85%] rounded-2xl bg-accent text-foreground",
   error: "rounded-2xl bg-destructive/10 text-destructive",
 };
+const whole = (value: unknown): number | null =>
+  typeof value === "number" && Number.isInteger(value) && value >= 1 ? value : null;
 const CARD = "rounded-xl border border-border bg-card";
 
 /**
@@ -72,17 +75,21 @@ function View({
         {choosing ? "Choose a version" : name ? `${name} now` : "The content now"}
         {!choosing && line.version !== null ? ` · version ${line.version}` : ""}
       </p>
-      <div className={`overflow-hidden ${CARD}`}>
-        <McpAppView
-          tool={line.tool}
-          input={line.input}
-          revision={String(line.version)}
-          fallback={
-            <p className="p-3 text-xs text-muted-foreground">
-              This content has no page to show.
-            </p>
-          }
-        />
+      <div className={`overflow-hidden ${CARD} ${choosing ? "" : "p-3"}`}>
+        {choosing ? (
+          <McpAppView
+            tool={line.tool}
+            input={line.input}
+            revision={String(line.version)}
+            fallback={
+              <p className="p-3 text-xs text-muted-foreground">
+                This content has no page to show.
+              </p>
+            }
+          />
+        ) : (
+          <ContentAtVersion contentId={contentId} version={whole(line.input.version)} />
+        )}
       </div>
     </li>
   );

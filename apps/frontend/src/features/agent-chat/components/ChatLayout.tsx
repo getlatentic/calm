@@ -23,6 +23,7 @@ export function ChatLayout({
   paneLabel,
   paneStatus,
   arriving,
+  intro,
 }: {
   thread: ReactNode;
   composer: ReactNode;
@@ -30,6 +31,8 @@ export function ChatLayout({
   paneLabel: string;
   paneStatus: string | null;
   arriving: boolean;
+  /** Before anything is said: shown with the composer in the middle, then both move to the foot. */
+  intro?: ReactNode;
 }) {
   const wide = useMediaQuery(LG_UP);
   const [view, setView] = useState<View>("chat");
@@ -40,7 +43,14 @@ export function ChatLayout({
     <section aria-label="Chat with the agent" className="flex min-h-0 flex-1 flex-col [--chat-surface:var(--background)] lg:border-r">
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-5 sm:px-6">
         {thread}
-        <div className="sticky bottom-0 mt-auto bg-background pt-2">{composer}</div>
+        {intro ? (
+          <div className="my-auto flex flex-col gap-6 pb-10" data-testid="chat-intro">
+            {intro}
+            {composer}
+          </div>
+        ) : (
+          <div className="sticky bottom-0 mt-auto bg-background pt-2">{composer}</div>
+        )}
       </div>
     </section>
   );

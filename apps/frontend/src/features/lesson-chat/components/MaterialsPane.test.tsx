@@ -8,18 +8,8 @@ import { MaterialsPane } from "./MaterialsPane";
 
 const approve = vi.hoisted(() => vi.fn());
 
-vi.mock("@/features/content/components/ContentView", () => ({
-  ContentView: ({ item }: { item: { version: number; type: string } }) => (
-    <div data-testid="frame">
-      {item.type} v{item.version}
-    </div>
-  ),
-}));
-vi.mock("../hooks/useMaterialItem", () => ({
-  useMaterialItem: (_id: string, version: number) => ({
-    item: { type: "slide-deck", version },
-    isLoading: false,
-  }),
+vi.mock("@/features/content/components/ContentAtVersion", () => ({
+  ContentAtVersion: ({ version }: { version: number }) => <div data-testid="frame">slide-deck v{version}</div>,
 }));
 vi.mock("@/features/content/hooks/useContent", () => ({
   useApproveContent: () => ({ mutate: approve, isPending: false, variables: undefined }),

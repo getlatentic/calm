@@ -6,6 +6,10 @@ import type { useLessonChat } from "../hooks/useLessonChat";
 
 type LessonChat = ReturnType<typeof useLessonChat>;
 
+/** Nothing has been said in the chat, and nothing is on its way. */
+export const isEmpty = (chat: LessonChat): boolean =>
+  chat.transcript.lines.length === 0 && chat.queued.length === 0 && !chat.transcript.working;
+
 /** What is said in a lesson chat; before anything is, what to ask for. */
 export function LessonThread({
   chat,
@@ -18,15 +22,7 @@ export function LessonThread({
   onOpen: (contentId: string, version: number | null) => void;
 }) {
   const showPane = useShowPane();
-  const empty = chat.transcript.lines.length === 0 && chat.queued.length === 0 && !chat.transcript.working;
-  if (empty) {
-    return (
-      <div className="flex flex-col gap-1 py-6 text-sm text-muted-foreground">
-        <p className="font-medium text-foreground">Ask for a material, or a change to one.</p>
-        <p>Attach a material to say which version to change.</p>
-      </div>
-    );
-  }
+  if (isEmpty(chat)) return null;
   return (
     <ChatTranscript
       transcript={chat.transcript}

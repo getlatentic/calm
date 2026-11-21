@@ -1,24 +1,28 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { useContent } from "@/features/content/hooks/useContent";
-import type { ContentItem } from "@/features/content/types";
+import type { ContentItem } from "../types";
+import { useContent } from "./useContent";
 
-import { getVersionBody, versionBodyKey } from "../api/versions";
+import { getVersionBody, versionBodyKey } from "../api/versionBody";
 
 /**
- * A material as its type's page reads it, at one version. The newest version is the item itself;
+ * A material as its type's page reads it, at one version (the newest when none is given). The newest version is the item itself;
  * an earlier one is the item with that version's body. A class test keeps its questions outside
  * its versions, so it is always the item as it is.
  */
-export function useMaterialItem(
+export function useContentAt(
   contentId: string,
-  version: number,
+  version: number | null,
 ): { item: ContentItem | null; isLoading: boolean } {
   const current = useContent(contentId);
-  const older = current.data !== undefined && version !== current.data.version && current.data.type !== "class-test";
+  const older =
+    version !== null &&
+    current.data !== undefined &&
+    version !== current.data.version &&
+    current.data.type !== "class-test";
   const body = useQuery({
-    queryKey: versionBodyKey(contentId, version),
-    queryFn: () => getVersionBody(contentId, version),
+    queryKey: versionBodyKey(contentId, version ?? 0),
+    queryFn: () => getVersionBody(contentId, version as number),
     enabled: older,
   });
   if (!current.data) return { item: null, isLoading: current.isLoading };
