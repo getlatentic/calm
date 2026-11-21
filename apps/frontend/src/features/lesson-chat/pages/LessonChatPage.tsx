@@ -5,7 +5,7 @@ import { lessonChatsPath } from "@/features/agent-chat/lib/chatPaths";
 import { PageSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { useRouter } from "@/shared/router";
 
-import { LessonChatTabs, lessonChatName } from "../components/LessonChatTabs";
+import { LessonChatPicker } from "../components/LessonChatPicker";
 import { LessonComposer } from "../components/LessonComposer";
 import { LessonThread } from "../components/LessonThread";
 import { MaterialsPane } from "../components/MaterialsPane";
@@ -13,6 +13,7 @@ import { useLessonChat } from "../hooks/useLessonChat";
 import { useLessonChats, useStartLessonChat } from "../hooks/useLessonChats";
 import { useLessonMaterials } from "../hooks/useLessonMaterials";
 import type { Attached } from "../lib/attachments";
+import { lessonChatName } from "../lib/chatList";
 import { latestShown } from "../lib/latestShown";
 
 function OpenChat({ lessonId, chatId }: { lessonId: string; chatId: string }) {
@@ -34,7 +35,8 @@ function OpenChat({ lessonId, chatId }: { lessonId: string; chatId: string }) {
     if (shownId !== null) openShown();
   }, [shownId]);
 
-  const names = new Map((chats.data ?? []).map((c, index) => [c.chat_id, lessonChatName(c, index)]));
+  const names = new Map((chats.data ?? []).map((c) => [c.chat_id, lessonChatName(c)]));
+  const labelOf = (contentId: string) => materials.find((m) => m.contentId === contentId)?.label;
   const openMaterial = (contentId: string, version: number | null) =>
     setOpen({ contentId, version: version ?? materials.find((m) => m.contentId === contentId)?.newestVersion ?? 1 });
 
@@ -42,9 +44,10 @@ function OpenChat({ lessonId, chatId }: { lessonId: string; chatId: string }) {
     <ChatLayout
       thread={
         <>
-          <LessonChatTabs
+          <LessonChatPicker
             chats={chats.data ?? []}
             selected={chatId}
+            labelOf={labelOf}
             onSelect={(next) => router.push(lessonChatsPath(lessonId, next))}
             onStart={() =>
               start.mutate(undefined, { onSuccess: (made) => router.push(lessonChatsPath(lessonId, made.chat_id)) })

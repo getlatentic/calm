@@ -7,6 +7,10 @@ export type LessonChat = {
   title: string | null;
   created_by: string | null;
   created_at: string;
+  /** The last thing said or done in it; its start while nothing has been. */
+  last_at: string;
+  /** The materials it made or changed, by content id. */
+  materials: string[];
   working: boolean;
 };
 

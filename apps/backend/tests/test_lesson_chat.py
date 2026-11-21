@@ -29,6 +29,7 @@ from app.domains.content_engine.infrastructure.lesson_chat import (
     ATTACHED,
     KeptAgent,
 )
+from app.domains.content_engine.infrastructure.lesson_chat_activity import chat_activity
 from app.domains.content_engine.infrastructure.lesson_snapshot import lesson_snapshot
 from tests.chat_support import feed_over
 from tests.content_engine_support import PLAN, TYPE, part, seed_lesson
@@ -156,6 +157,8 @@ async def test_the_agent_is_told_the_lesson_and_what_it_makes_is_shown_in_the_ch
     assert history is not None and [(v.number, v.chat_id) for v in history.versions] == [
         (1, chat.chat_id)
     ]
+    activity = (await chat_activity(db, [chat.chat_id]))[chat.chat_id]
+    assert activity.materials == (content_id,) and activity.last_at is not None
     told = agent.messages[0]
     assert (
         PLAN in told and "AT-NOTE-1" in told and told.endswith("## message\nMake worked examples.")
@@ -325,6 +328,7 @@ async def test_lesson_chats_are_listed_started_and_written_to_over_http(
         json={"text": "x", "attached": [{"content_id": "AT-NOTE-1", "version": 9}]},
     )
     unknown_chat = await client.post(f"{base}/RVT-nope/messages", json={"text": "Hello."})
+    named = (await client.get(base)).json()
     unknown_lesson = await client.get(f"/lessons/{uuid.uuid4()}/chats")
     dashed = await client.get(f"/lessons/{uuid.UUID(LESSON)}/chats")
     not_an_id = await client.get("/lessons/not-a-lesson/chats")
@@ -341,4 +345,36 @@ async def test_lesson_chats_are_listed_started_and_written_to_over_http(
         404,
     )
     assert unknown_lesson.json() == []
+    assert [c["title"] for c in named] == ["Practice"]
+    assert named[0]["materials"] == [] and named[0]["last_at"]
     assert dashed.json() == listed.json() and not_an_id.status_code == 404
+
+
+async def test_a_chat_with_no_name_is_named_for_its_first_message_over_http(
+    http: tuple[AsyncClient, list[object]],  # noqa: F811
+    db: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, _ = http
+    await seed_period(db)
+
+    class _Desk:
+        def take(self, lesson: str, comment: Comment, chat: str | None = None) -> int:
+            return 1
+
+        def standing(self, lesson: str, chat: str | None = None) -> JsonObject:
+            return {"working": False}
+
+    monkeypatch.setattr(lesson_chat_routes, "LESSON_DESK", _Desk())
+    base = f"/lessons/{LESSON}/chats"
+    unnamed = (await client.post(base, json={})).json()
+    named = (await client.post(base, json={"title": "Mine"})).json()
+
+    for chat in (unnamed, named):
+        text = "Make the slides simpler. Use short words."
+        await client.post(f"{base}/{chat['chat_id']}/messages", json={"text": text})
+    await client.post(f"{base}/{unnamed['chat_id']}/messages", json={"text": "Something else."})
+
+    titles = {c["chat_id"]: c["title"] for c in (await client.get(base)).json()}
+    assert unnamed["title"] is None
+    assert titles == {unnamed["chat_id"]: "Make the slides simpler", named["chat_id"]: "Mine"}
