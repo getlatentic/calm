@@ -213,7 +213,7 @@ export function PlanComposer({ chat }: { chat: PlanChat }) {
         contentId={chat.plan.plan_id}
         open
         highlight={null}
-        onSent={() => undefined}
+        onSent={chat.chatted}
         heldComment={held}
         onHeldCommentTaken={chat.heldSent}
       />

@@ -8,11 +8,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
+from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.teaching.api.sequence_routes import router as sequence_router
 from app.domains.teaching.application import (
     TeachingSequenceApplicationError,
     TeachingWorkspaceApplicationService,
 )
+from app.domains.teaching.application.class_chats import class_chats
 from app.domains.teaching.application.learner_answers import LearnerAnswers
 from app.domains.teaching.application.lesson_start_over import LessonStartOver
 from app.domains.teaching.application.study_results_service import StudyResultsService
@@ -23,7 +25,10 @@ from app.domains.teaching.domain.class_order import (
     by_standing,
     kept,
 )
+from app.domains.teaching.infrastructure.class_chat_repository import SqlAlchemyClassChats
 from app.domains.teaching.schemas import (
+    ClassChatResponse,
+    ClassChatsResponse,
     ClassLearnerPage,
     ClassLearnersResponse,
     LearnerAnswersResponse,
@@ -117,6 +122,34 @@ async def lesson_reviews(
     await enforce(actor, obj="learner:*", act="read", db=db, dom=f"workspace|{workspace_id}")
     return await TeachingWorkspaceApplicationService().lesson_reviews(
         db=db, workspace_id=workspace_id
+    )
+
+
+@router.get("/workspaces/{workspace_id}/chats", response_model=ClassChatsResponse)
+async def class_chat_list(
+    workspace_id: uuid.UUID,
+    limit: int = Query(default=20, ge=1, le=50),
+    actor: Actor = Depends(get_actor),
+    db: AsyncSession = Depends(get_db),
+) -> ClassChatsResponse:
+    """The class's lessons she talked to the agent about, the latest first."""
+    await enforce(actor, obj="lesson_plan:*", act="read", db=db, dom=f"workspace|{workspace_id}")
+    chats = await class_chats(SqlAlchemyClassChats(db), workspace_id, limit)
+    labels = {
+        definition.kind: definition.label
+        for definition, _ in await build_content_catalogue().types(db)
+    }
+    return ClassChatsResponse(
+        chats=[
+            ClassChatResponse(
+                lesson_period_id=chat.lesson,
+                title=chat.title,
+                week=chat.week,
+                about=[labels.get(kind, kind) for kind in chat.about],
+                last_at=chat.last_at,
+            )
+            for chat in chats
+        ]
     )
 
 
