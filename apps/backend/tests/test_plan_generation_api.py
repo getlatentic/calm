@@ -219,7 +219,9 @@ async def test_asking_for_a_draft_queues_the_job_that_writes_it(db, monkeypatch)
 
 
 @pytest.mark.asyncio
-async def test_stopping_a_draft_cancels_its_job_and_a_new_ask_starts_afresh(db, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+async def test_stopping_a_draft_cancels_its_job_and_a_new_ask_starts_afresh(
+    db, monkeypatch
+) -> None:  # type: ignore[no-untyped-def]
     from httpx import ASGITransport, AsyncClient
     from sqlalchemy import select
 
@@ -253,7 +255,5 @@ async def test_stopping_a_draft_cancels_its_job_and_a_new_ask_starts_afresh(db, 
     assert stopped.json() == {"stopped": True}
     assert again.json() == {"stopped": False}
     assert second["job_id"] != first["job_id"]
-    states = {
-        job.job_id: job.state for job in (await db.execute(select(Job))).scalars()
-    }
+    states = {job.job_id: job.state for job in (await db.execute(select(Job))).scalars()}
     assert states == {first["job_id"]: JobState.CANCELLED, second["job_id"]: JobState.QUEUED}

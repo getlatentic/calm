@@ -39,7 +39,9 @@ class SqlAlchemyClassChats:
                 SchemeOfWork.week_number,
             )
             .join(SchemeOfWork, SchemeOfWork.id == LessonPeriod.scheme_of_work_id)
-            .outerjoin(CurriculumSubtopic, CurriculumSubtopic.subtopic_id == LessonPeriod.subtopic_id)
+            .outerjoin(
+                CurriculumSubtopic, CurriculumSubtopic.subtopic_id == LessonPeriod.subtopic_id
+            )
             .join(
                 TeacherWorkspace,
                 TeacherWorkspace.term_class_subject_id == SchemeOfWork.term_class_subject_id,
@@ -68,8 +70,9 @@ class SqlAlchemyClassChats:
         """A chat is keyed by its plan, a plan version or a material, as its kind decides."""
         of_lesson = LessonPlan.lesson_period_id.in_(lessons)
         subjects = union_all(
-            select(LessonPlan.plan_id.label("subject"), LessonPlan.lesson_period_id.label("lesson"))
-            .where(of_lesson),
+            select(
+                LessonPlan.plan_id.label("subject"), LessonPlan.lesson_period_id.label("lesson")
+            ).where(of_lesson),
             select(PlanVersion.version_id, LessonPlan.lesson_period_id)
             .join(LessonPlan, LessonPlan.plan_id == PlanVersion.plan_id)
             .where(of_lesson),
