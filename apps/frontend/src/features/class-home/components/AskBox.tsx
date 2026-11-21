@@ -45,7 +45,7 @@ export function AskBox(props: AskBoxProps) {
             aria-label="What do you want to make?"
             aria-describedby={outcome.kind === "empty" || outcome.kind === "none" ? hintId : undefined}
             aria-invalid={outcome.kind === "empty" || outcome.kind === "none" || undefined}
-            placeholder="Describe the lesson or material you need"
+            placeholder="Ask for a lesson plan, slides or a class test"
             value={text}
             onChange={(event) => type(event.target.value)}
             onKeyDown={(event) => {

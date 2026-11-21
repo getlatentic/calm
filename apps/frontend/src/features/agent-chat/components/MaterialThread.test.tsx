@@ -4,10 +4,12 @@ import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
 import type { useMaterialChat } from "../hooks/useMaterialChat";
+import { MaterialPane } from "./MaterialPane";
 import { MaterialComposer, MaterialThread } from "./MaterialThread";
 
-vi.mock("@/features/content-chat/LiveWork", () => ({ LiveThread: () => <p>The agent at work</p> }));
+vi.mock("@/features/content-chat/LiveWork", () => ({ Elapsed: () => <span>0:10</span>, WorkLog: () => null }));
 vi.mock("@/features/content-chat/ContentChat", () => ({ ContentConversation: () => null }));
+vi.mock("@/features/content/components/ContentView", () => ({ ContentView: () => <p>The slides</p> }));
 
 afterEach(() => {
   cleanup();
@@ -23,6 +25,7 @@ const base = {
   hasPlan: true,
   phase: "idle",
   failure: null,
+  reference: null,
   lines: [],
   made: null,
   item: null,
@@ -35,6 +38,7 @@ const base = {
   isStopping: false,
   held: [],
   hold: vi.fn(),
+  unhold: vi.fn(),
   heldSent: vi.fn(),
   chatted: vi.fn(),
   isLoading: false,
@@ -47,19 +51,28 @@ const show = (chat: Partial<Chat>) =>
     </MemoryRouter>,
   );
 
-it("without an approved plan, it says so and leads to the plan's chat", () => {
+it("without an approved plan, one card says what comes first and leads to the plan; no composer", () => {
   show({ hasPlan: false });
-  expect(screen.getByText(/I can make the slides once/).textContent).toContain("Adding fractions, Week 3 has an approved plan.");
-  expect(screen.getByRole("link", { name: "Go to the plan" }).getAttribute("href")).toBe("/app/lessons/L-1/chat");
+  expect(screen.getByText("Approve the lesson plan first")).toBeTruthy();
+  expect(screen.getByText("The slides use the approved lesson plan for Adding fractions.")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Review lesson plan" }).getAttribute("href")).toBe("/app/lessons/L-1/chat");
   expect(screen.queryByRole("button", { name: "Make the slides" })).toBeNull();
+
+  cleanup();
+  const { container } = render(<MaterialComposer chat={{ ...base, hasPlan: false } as Chat} />);
+  expect(container.innerHTML).toBe("");
 });
 
-it("with one, it offers to make it, and while it is made she can stop it", () => {
+it("with one, it offers to make it, and while it is made the composer stops it", () => {
   const start = vi.fn();
   show({ start });
   expect(screen.getByText(/I'll make the slides for/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Make the slides" }));
   expect(start).toHaveBeenCalled();
+
+  cleanup();
+  show({ phase: "writing" });
+  expect(screen.getByText("Making the slides")).toBeTruthy();
 
   cleanup();
   const stop = vi.fn();
@@ -68,11 +81,20 @@ it("with one, it offers to make it, and while it is made she can stop it", () =>
   expect(stop).toHaveBeenCalled();
 });
 
-it("once made: open it or approve it", () => {
-  const approve = vi.fn();
-  show({ phase: "done", made: { id: "C-1", read_only: false } as never, wrote: true, approve });
+it("once made: the card says where to read it, and it is approved from the pane's header", () => {
+  show({ phase: "done", made: { id: "C-1", read_only: false } as never, wrote: true });
   expect(screen.getByText("Made the slides")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Approve/ })).toBeNull();
+
+  cleanup();
+  const approve = vi.fn();
+  render(
+    <MemoryRouter>
+      <MaterialPane chat={{ ...base, phase: "done", made: { id: "C-1", read_only: false }, item: {}, approve } as unknown as Chat} />
+    </MemoryRouter>,
+  );
+  expect(screen.getByText("The slides")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Open" }).getAttribute("href")).toBe("/app/content/C-1");
-  fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+  fireEvent.click(screen.getByRole("button", { name: "Approve slides" }));
   expect(approve).toHaveBeenCalled();
 });

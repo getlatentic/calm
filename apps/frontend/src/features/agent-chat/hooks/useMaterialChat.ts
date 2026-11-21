@@ -21,7 +21,7 @@ import { classChatsKey } from "../api/classChats";
 import { chatPhase, draftEnd } from "../lib/chatPhase";
 import { markStarted, readAsk } from "../lib/chatRequest";
 import { failureReference } from "../lib/failureText";
-import { clearHeld, holdMessage, readHeld } from "../lib/heldMessages";
+import { clearHeld, dropHeld, holdMessage, readHeld } from "../lib/heldMessages";
 import { approvedVersionOf, madeOfType } from "../lib/materialSource";
 
 /**
@@ -107,6 +107,7 @@ export function useMaterialChat(lessonPeriodId: string, type: string) {
     isStopping: stop.isPending,
     held,
     hold: (text: string) => setHeld(holdMessage(lessonPeriodId, text, type)),
+    unhold: (index: number) => setHeld(dropHeld(lessonPeriodId, index, type)),
     heldSent: () => {
       clearHeld(lessonPeriodId, type);
       setHeld([]);

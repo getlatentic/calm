@@ -5,7 +5,10 @@ import type { Chat } from "./chatApi";
 export const chatName = (chat: Chat): string =>
   chat.title ?? (chat.slot === 0 ? "This content" : `Chat ${chat.slot + 1}`);
 
-/** The chats on a piece of content, any of which can be opened, and a way to start another. */
+/**
+ * The chats on a piece of content and a way to start another. With one chat there is nothing to
+ * pick, so only the quiet way to start another shows.
+ */
 export function ChatPicker({
   chats,
   selected,
@@ -20,8 +23,8 @@ export function ChatPicker({
   starting: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5 border-b border-border pb-3 text-xs">
-      {chats.map((chat) => (
+    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+      {chats.length > 1 ? chats.map((chat) => (
         <Button
           key={chat.chat_id}
           variant="outline"
@@ -39,15 +42,15 @@ export function ChatPicker({
             <span className="ml-1.5 animate-pulse text-primary">●</span>
           ) : null}
         </Button>
-      ))}
+      )) : null}
       <Button
-        variant="outline"
-        size="sm"
+        variant="ghost"
+        size="xs"
         onClick={onStart}
         disabled={starting}
-        className="h-auto rounded-none border-dashed border-input bg-transparent px-2.5 py-1 text-xs font-normal text-muted-foreground hover:border-primary hover:bg-transparent"
+        className="ml-auto font-normal text-muted-foreground"
       >
-        + New chat
+        New chat
       </Button>
     </div>
   );

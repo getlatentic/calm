@@ -35,6 +35,18 @@ export function holdMessage(lessonId: string, text: string, type?: string): stri
   return held;
 }
 
+/** Take back one held message, by its place; returns those still held. */
+export function dropHeld(lessonId: string, index: number, type?: string): string[] {
+  const held = readHeld(lessonId, type).filter((_, at) => at !== index);
+  try {
+    if (held.length === 0) store()?.removeItem(key(lessonId, type));
+    else store()?.setItem(key(lessonId, type), JSON.stringify(held));
+  } catch {
+    // The page still drops it.
+  }
+  return held;
+}
+
 export function clearHeld(lessonId: string, type?: string): void {
   try {
     store()?.removeItem(key(lessonId, type));

@@ -48,8 +48,9 @@ function adminGroup(pathname: string): NavGroup {
     .filter((page) => pathname === page.href || pathname.startsWith(`${page.href}/`))
     .sort((a, b) => b.href.length - a.href.length)[0];
   return {
-    heading: "Admin",
+    heading: "Administration",
     items: pages.map((page) => ({ label: page.label, href: page.href, active: page === open })),
+    folded: true,
   };
 }
 
@@ -84,7 +85,7 @@ export function TeacherSidebar() {
 
   if (isLoading) return null;
   if (!currentWorkspace) {
-    return isAdmin ? <SidebarNav label="Admin" groups={[adminGroup(pathname)]} /> : null;
+    return isAdmin ? <SidebarNav label="Admin" groups={[{ ...adminGroup(pathname), folded: false }]} /> : null;
   }
   if (resolving && !inChat)
     return lastLesson ? <LessonSidebar lessonPeriodId={lastLesson} /> : null;

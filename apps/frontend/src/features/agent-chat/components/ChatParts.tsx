@@ -1,26 +1,81 @@
-import { ArrowUpIcon, CheckIcon, ChevronDownIcon, CircleAlertIcon, CopyIcon, RotateCcwIcon, SquareIcon } from "lucide-react";
-import { useState } from "react";
+import { CheckIcon, ChevronDownIcon, CircleAlertIcon, CopyIcon, ExternalLinkIcon, RotateCcwIcon, SquareIcon } from "lucide-react";
+import { useState, type ReactNode } from "react";
 
 import { ContentConversation } from "@/features/content-chat/ContentChat";
-import { LiveThread } from "@/features/content-chat/LiveWork";
+import { Elapsed, WorkLog } from "@/features/content-chat/LiveWork";
 import type { ProgressLine } from "@/features/content-chat/useProgressLines";
-import { Button } from "@/shared/components/ui/button";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupTextarea,
-} from "@/shared/components/ui/input-group";
+import { ChatComposer } from "@/shared/components/chat/ChatComposer";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button, buttonVariants } from "@/shared/components/ui/button";
+import { Link } from "@/shared/router";
 
 import type { DraftEnd } from "../lib/chatPhase";
 import { heldAsOne } from "../lib/heldMessages";
 import { AgentMessage, TeacherMessage } from "./Messages";
 
-/** The agent at work. It is stopped from the composer's button, as any chat is. */
-export function WorkingMessage({ lines }: { lines: ProgressLine[] }) {
+/** A small text toggle for something folded away, such as the agent's log or a failure's reason. */
+function Disclosure({ open, onToggle, show, hide }: { open: boolean; onToggle: () => void; show: string; hide: string }) {
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      onClick={onToggle}
+      className="inline-flex items-center gap-1 self-start rounded-sm text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40"
+    >
+      {open ? hide : show}
+      <ChevronDownIcon aria-hidden="true" className={open ? "size-3.5 rotate-180 transition-transform" : "size-3.5 transition-transform"} />
+    </button>
+  );
+}
+
+/** How far the agent has come, as a share of what it writes; none when the agent does not say. */
+export type WorkProgress = { done: number; total: number } | null;
+
+/**
+ * The agent at work, in a teacher's terms: what it is making, how far it has come, and for how
+ * long. What it thought and did is folded under Show details.
+ */
+export function WorkingMessage({ title, lines, progress }: { title: string; lines: ProgressLine[]; progress: WorkProgress }) {
+  const [open, setOpen] = useState(false);
+  const share = progress && progress.total > 0 ? Math.min(1, progress.done / progress.total) : null;
   return (
     <AgentMessage part="steps">
-      <LiveThread events={lines} />
+      <div className="flex flex-col gap-2.5 rounded-xl border bg-card px-3.5 py-3">
+        <p className="flex items-center gap-2 text-sm">
+          <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-primary" />
+          <span className="font-medium">{title}</span>
+          <span className="ml-auto text-xs text-muted-foreground">
+            <Elapsed />
+          </span>
+        </p>
+        {share !== null && progress ? (
+          <div className="flex flex-col gap-1.5">
+            <div
+              role="progressbar"
+              aria-label={title}
+              aria-valuemin={0}
+              aria-valuemax={progress.total}
+              aria-valuenow={progress.done}
+              className="h-1.5 overflow-hidden rounded-full bg-muted"
+            >
+              <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${Math.max(share * 100, 4)}%` }} />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {progress.done} of {progress.total} sections written
+            </p>
+          </div>
+        ) : null}
+        {lines.length > 0 ? (
+          <>
+            <Disclosure open={open} onToggle={() => setOpen(!open)} show="Show details" hide="Hide details" />
+            {open ? (
+              <div className="max-h-72 overflow-y-auto rounded-lg bg-muted/50 px-3 py-2 text-xs">
+                <WorkLog events={lines} />
+              </div>
+            ) : null}
+          </>
+        ) : null}
+      </div>
     </AgentMessage>
   );
 }
@@ -35,7 +90,7 @@ function FailureDetails({ detail, reference }: { detail: string; reference: stri
       .catch(() => undefined);
   };
   return (
-    <div className="group/details relative rounded-lg border border-border/60 bg-muted/60 px-3 py-2.5 pr-10">
+    <div className="relative rounded-lg border border-border/60 bg-muted/60 px-3 py-2.5 pr-10">
       <p className="font-mono text-[12px]/[1.6] break-words text-foreground/75">{detail}</p>
       {reference ? <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">{reference}</p> : null}
       <Button
@@ -51,174 +106,111 @@ function FailureDetails({ detail, reference }: { detail: string; reference: stri
   );
 }
 
+/** What a chat makes, for its words: "plan" is written, "slides" are made. */
+export type Making = { noun: string; verb: "write" | "make"; doing: string };
+
 /**
- * A draft that failed: a soft mark, what happened in plain words, Try again, and the technical
- * reason behind a quiet text toggle. Everything after the mark lines up on one edge.
+ * A draft that ended with nothing saved, stopped or failed: one card, the same shape either way,
+ * with Try again. A failure also folds its reason away.
  */
-function FailureCard({
-  what,
+export function EndedCard({
+  ended,
+  making,
   detail,
   reference,
   onRetry,
 }: {
-  what: string;
+  ended: DraftEnd;
+  making: Making;
   detail: string;
   reference: string | null;
   onRetry: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const failed = ended === "failed";
   return (
-    <div data-chat="failed" role="alert" className="flex gap-3 rounded-xl border bg-card p-3.5 text-sm shadow-xs">
-      <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-destructive/10 text-destructive">
-        <CircleAlertIcon className="size-4" />
+    <div
+      data-chat={ended}
+      role={failed ? "alert" : "status"}
+      className="flex gap-3 rounded-xl border bg-card p-3.5 text-sm shadow-xs"
+    >
+      <span
+        aria-hidden="true"
+        className={`grid size-7 shrink-0 place-items-center rounded-full ${failed ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground"}`}
+      >
+        {failed ? <CircleAlertIcon className="size-4" /> : <SquareIcon className="size-3 fill-current" />}
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-3 pt-0.5">
         <div>
-          <p className="font-semibold">I couldn't finish the {what}</p>
-          <p className="text-muted-foreground">Nothing was saved. Try again in a moment.</p>
+          <p className="font-semibold">
+            {failed ? `Couldn't ${making.verb} the ${making.noun}` : `Stopped ${making.doing} the ${making.noun}`}
+          </p>
+          <p className="text-muted-foreground">No draft was saved.</p>
         </div>
         <div className="flex items-center gap-4">
           <Button size="sm" onClick={onRetry}>
             <RotateCcwIcon aria-hidden="true" />
             Try again
           </Button>
-          <button
-            type="button"
-            aria-expanded={open}
-            onClick={() => setOpen(!open)}
-            className="inline-flex items-center gap-1 rounded-sm text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40"
-          >
-            {open ? "Hide details" : "Details"}
-            <ChevronDownIcon aria-hidden="true" className={open ? "size-3.5 rotate-180 transition-transform" : "size-3.5 transition-transform"} />
-          </button>
+          {failed ? <Disclosure open={open} onToggle={() => setOpen(!open)} show="Details" hide="Hide details" /> : null}
         </div>
-        {open ? <FailureDetails detail={detail} reference={reference} /> : null}
+        {failed && open ? <FailureDetails detail={detail} reference={reference} /> : null}
       </div>
     </div>
   );
 }
 
-/** A draft that ended without anything made: she stopped it, or it failed. Either way it can be asked for again. */
-export function EndedMessage({
-  ended,
-  what,
-  detail,
-  reference,
-  onStart,
-  startLabel,
-}: {
-  ended: DraftEnd;
-  what: string;
-  detail: string;
-  reference: string | null;
-  onStart: () => void;
-  startLabel: string;
-}) {
-  if (ended === "failed") return <FailureCard what={what} detail={detail} reference={reference} onRetry={onStart} />;
-  return (
-    <AgentMessage part="stopped">
-      <p className="text-muted-foreground">You stopped the {what}. Nothing was saved.</p>
-      <div>
-        <Button size="sm" onClick={onStart}>
-          {startLabel}
-        </Button>
-      </div>
-    </AgentMessage>
-  );
-}
-
-/** What she typed while it was written, waiting to be sent once it is. */
-export function HeldMessages({ held, what }: { held: string[]; what: string }) {
+/** What she typed while it was written: queued until it is, each one hers to take back. */
+export function HeldMessages({ held, making, onCancel }: { held: string[]; making: Making; onCancel: (index: number) => void }) {
   if (held.length === 0) return null;
   return (
-    <div className="flex flex-col items-end gap-1" data-testid="chat-held">
+    <div className="flex flex-col items-end gap-3" data-testid="chat-held">
       {held.map((text, index) => (
-        <TeacherMessage key={index}>{text}</TeacherMessage>
+        <div key={`${index}-${text}`} className="flex max-w-[80%] flex-col items-end gap-1">
+          <TeacherMessage>{text}</TeacherMessage>
+          <p className="text-xs text-muted-foreground">
+            Queued · sends when the {making.noun} is ready ·{" "}
+            <button type="button" className="font-medium text-foreground/80 underline-offset-2 hover:underline" onClick={() => onCancel(index)}>
+              Cancel
+            </button>
+          </p>
+        </div>
       ))}
-      <p className="text-xs text-muted-foreground">Sent once the {what} is written</p>
     </div>
   );
 }
 
-/** The composer's round stop button: it stands where Send stands while the agent works. */
-function StopButton({ onStop, isStopping, quiet }: { onStop: () => void; isStopping: boolean; quiet: boolean }) {
-  return (
-    <InputGroupButton
-      type="button"
-      variant={quiet ? "outline" : "default"}
-      size={quiet ? "icon-xs" : "icon-sm"}
-      className={quiet ? "rounded-full" : "rounded-full bg-foreground text-background hover:bg-foreground/85"}
-      aria-label="Stop"
-      disabled={isStopping}
-      onClick={onStop}
-      data-testid="chat-stop"
-    >
-      <SquareIcon aria-hidden="true" className="size-2.5 fill-current" />
-    </InputGroupButton>
-  );
-}
-
-/**
- * While it is written: the round button stops it. What she types is held and sent once it is
- * there; with words in the box, Send takes the round button and Stop steps aside, smaller.
- */
+/** While it is written: the composer stops it, and what she types is queued for when it is ready. */
 export function HoldingComposer({
   onHold,
   onStop,
   isStopping,
-  what,
+  making,
 }: {
   onHold: (text: string) => void;
   onStop: () => void;
   isStopping: boolean;
-  what: string;
+  making: Making;
 }) {
   const [text, setText] = useState("");
-  const typed = text.trim().length > 0;
-  const send = () => {
-    if (!typed) return;
-    onHold(text.trim());
-    setText("");
-  };
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        send();
+    <ChatComposer
+      value={text}
+      onChange={setText}
+      onSend={() => {
+        onHold(text.trim());
+        setText("");
       }}
-    >
-      <InputGroup className="rounded-2xl bg-card">
-        <InputGroupTextarea
-          aria-label="Ask for a change"
-          placeholder="Ask for a change"
-          value={text}
-          maxLength={4000}
-          onChange={(event) => setText(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey) {
-              event.preventDefault();
-              send();
-            }
-          }}
-          data-testid="chat-hold"
-        />
-        <InputGroupAddon align="block-end">
-          {typed ? <span className="text-xs text-muted-foreground">Sent once the {what} is written</span> : null}
-          <span className="ml-auto flex items-center gap-1.5">
-            <StopButton onStop={onStop} isStopping={isStopping} quiet={typed} />
-            {typed ? (
-              <InputGroupButton type="submit" variant="default" size="icon-sm" className="rounded-full" aria-label="Send">
-                <ArrowUpIcon />
-              </InputGroupButton>
-            ) : null}
-          </span>
-        </InputGroupAddon>
-      </InputGroup>
-    </form>
+      placeholder="Ask for a change"
+      label="Ask for a change"
+      working={{ onStop, isStopping }}
+      hint={`Will send when the ${making.noun} is ready`}
+      testId="chat-hold"
+    />
   );
 }
 
-/** The chat of what was made, which first sends what she typed while it was written. */
+/** The chat of what was made, which first sends what she queued while it was written. */
 export function MadeConversation({
   contentId,
   held,
@@ -244,24 +236,45 @@ export function MadeConversation({
 }
 
 /**
- * Before anything is being written: the box at rest, saying when she can ask. It is read-only
- * rather than disabled, so it keeps the composer's look instead of the kit's faded one.
+ * The head of what was made, beside the chat: its title and state, a way to open it on its own
+ * page, and Approve, the one primary action, where she reads it.
  */
-export function ComposerHint({ hint }: { hint: string }) {
+export function MadeHeader({
+  title,
+  approved,
+  approveLabel,
+  onApprove,
+  isApproving,
+  canApprove,
+  openHref,
+}: {
+  title: ReactNode;
+  approved: boolean;
+  approveLabel: string;
+  onApprove: () => void;
+  isApproving: boolean;
+  canApprove: boolean;
+  openHref: string;
+}) {
   return (
-    <InputGroup className="rounded-2xl bg-card">
-      <InputGroupTextarea aria-label="Ask for a change" placeholder={hint} readOnly tabIndex={-1} />
-      <InputGroupAddon align="block-end">
-        <InputGroupButton
-          variant="secondary"
-          size="icon-sm"
-          className="ml-auto cursor-default rounded-full text-muted-foreground"
-          aria-label="Send"
-          aria-disabled="true"
-        >
-          <ArrowUpIcon />
-        </InputGroupButton>
-      </InputGroupAddon>
-    </InputGroup>
+    <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+      <div className="min-w-0 flex-1">
+        <h2 className="text-2xl font-semibold text-foreground">{title}</h2>
+        <p className="mt-1 text-xs text-muted-foreground">{approved ? "Approved" : "Draft · read it, then approve"}</p>
+      </div>
+      <div className="flex items-center gap-2">
+        <Link href={openHref} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+          <ExternalLinkIcon aria-hidden="true" />
+          Open
+        </Link>
+        {approved ? (
+          <Badge variant="success">Approved</Badge>
+        ) : (
+          <Button size="sm" isLoading={isApproving} disabled={!canApprove} onClick={onApprove} data-testid="made-approve">
+            {approveLabel}
+          </Button>
+        )}
+      </div>
+    </div>
   );
 }

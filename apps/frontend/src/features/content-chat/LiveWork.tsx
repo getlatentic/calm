@@ -38,6 +38,13 @@ function useLiveTranscript(events: readonly ProgressLine[], stopped: boolean) {
   );
 }
 
+/** What the agent thought, said and did, without the line saying it is at work. */
+export function WorkLog({ events }: { events: readonly ProgressLine[] }) {
+  const transcript = useLiveTranscript(events, false);
+  if (events.length === 0) return null;
+  return <ChatTranscript transcript={transcript} queued={[]} />;
+}
+
 /**
  * An agent's work as a thread, for a panel: a line saying it is at work, then what it thought,
  * said and did.

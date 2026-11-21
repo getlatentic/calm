@@ -1,11 +1,15 @@
 import type { WeekRow } from "@/features/class-landing/lib/weeks";
 import { lessonChatPath } from "@/features/agent-chat/lib/chatPaths";
 
-/** One thing the teacher can make now, written as the sentence they would say. */
+/** One thing the teacher can make now: the lesson it is for, what it makes, and the sentence she would say. */
 export type Idea = {
   key: string;
+  /** The week and the lesson, as the scheme of work names them. */
   title: string;
+  /** What it makes, as an action. */
   detail: string;
+  /** Her words in the lesson's chat, when she picks it. */
+  said: string;
   href: string;
   /** What it makes: "plan", or a material type. */
   making: string;
@@ -62,24 +66,26 @@ export function homeIdeas(inputs: IdeaInputs): Idea[] {
   const ideas: Idea[] = [];
   const unplanned = toPlan(now, inputs);
 
-  if (unplanned[0]) {
-    ideas.push({
-      key: `plan-${unplanned[0].id}`,
-      title: isCurrent ? "Plan this week's lesson" : "Plan your next lesson",
-      detail: unplanned[0].title,
-      href: lessonChatPath(unplanned[0].id),
-      making: "plan",
-      lessonId: unplanned[0].id,
-      thisWeek: isCurrent,
-    });
-  }
+  const plan = (lesson: { id: string; title: string }, week: number, thisWeek: boolean): Idea => ({
+    key: `plan-${lesson.id}`,
+    title: `Week ${week} · ${lesson.title}`,
+    detail: "Write the lesson plan",
+    said: `Write the lesson plan for ${lesson.title}`,
+    href: lessonChatPath(lesson.id),
+    making: "plan",
+    lessonId: lesson.id,
+    thisWeek,
+  });
+
+  if (unplanned[0]) ideas.push(plan(unplanned[0], now.number, isCurrent));
   for (const lesson of now.lessons.filter((l) => inputs.approved.has(l.id))) {
     const made = inputs.made.get(lesson.id) ?? new Set<string>();
     for (const material of inputs.materials.filter((m) => !made.has(m.type))) {
       ideas.push({
         key: `${material.type}-${lesson.id}`,
-        title: `Make the ${lower(material.label)}`,
-        detail: lesson.title,
+        title: `Week ${now.number} · ${lesson.title}`,
+        detail: `Make the ${lower(material.label)}`,
+        said: `Make the ${lower(material.label)} for ${lesson.title}`,
         href: lessonChatPath(lesson.id, material.type),
         making: material.type,
         lessonId: lesson.id,
@@ -87,29 +93,9 @@ export function homeIdeas(inputs: IdeaInputs): Idea[] {
       });
     }
   }
-  for (const lesson of unplanned.slice(1)) {
-    ideas.push({
-      key: `plan-${lesson.id}`,
-      title: `Plan ${lesson.title}`,
-      detail: `Week ${now.number}`,
-      href: lessonChatPath(lesson.id),
-      making: "plan",
-      lessonId: lesson.id,
-      thisWeek: isCurrent,
-    });
-  }
+  for (const lesson of unplanned.slice(1)) ideas.push(plan(lesson, now.number, isCurrent));
   const after = weeks.find((week) => week.number > now.number && toPlan(week, inputs).length > 0);
   const nextLesson = after ? toPlan(after, inputs)[0] : undefined;
-  if (after && nextLesson) {
-    ideas.push({
-      key: `plan-${nextLesson.id}`,
-      title: isCurrent && after.number === now.number + 1 ? "Plan next week's lesson" : `Plan week ${after.number}`,
-      detail: nextLesson.title,
-      href: lessonChatPath(nextLesson.id),
-      making: "plan",
-      lessonId: nextLesson.id,
-      thisWeek: false,
-    });
-  }
+  if (after && nextLesson) ideas.push(plan(nextLesson, after.number, false));
   return ideas.slice(0, LIMIT);
 }

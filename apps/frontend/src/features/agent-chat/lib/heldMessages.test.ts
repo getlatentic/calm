@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it } from "vitest";
 
-import { clearHeld, heldAsOne, holdMessage, readHeld } from "./heldMessages";
+import { clearHeld, dropHeld, heldAsOne, holdMessage, readHeld } from "./heldMessages";
 
 afterEach(() => window.sessionStorage.clear());
 
@@ -24,4 +24,13 @@ it("a material's chat holds its messages apart from the plan chat's", () => {
   holdMessage("l1", "Fewer slides", "slide-deck");
   expect(readHeld("l1")).toEqual([]);
   expect(readHeld("l1", "slide-deck")).toEqual(["Fewer slides"]);
+});
+
+it("takes back one held message and keeps the rest", () => {
+  holdMessage("l1", "one");
+  holdMessage("l1", "two");
+  expect(dropHeld("l1", 0)).toEqual(["two"]);
+  expect(readHeld("l1")).toEqual(["two"]);
+  expect(dropHeld("l1", 0)).toEqual([]);
+  expect(window.sessionStorage.getItem("calm.chat.l1.held")).toBeNull();
 });

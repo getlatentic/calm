@@ -121,16 +121,16 @@ function SidebarLoading() {
   );
 }
 
-/** On a phone the sidebar is the menu, opened by a hamburger beside CALM; on a wider screen the panel icon collapses it. */
+/**
+ * On a phone the sidebar is the menu, opened by a hamburger, and the bar keeps its width for the
+ * page's title; CALM shows in the menu. On a wider screen the panel icon collapses the sidebar.
+ */
 function NavigationTrigger() {
   const { isMobile, toggleSidebar } = useSidebar();
   return (
-    <>
-      <Button variant="ghost" size="icon-sm" className="-ml-1" onClick={toggleSidebar} aria-label={isMobile ? "Open menu" : "Toggle sidebar"}>
-        {isMobile ? <MenuIcon /> : <PanelLeftIcon />}
-      </Button>
-      {isMobile ? home : null}
-    </>
+    <Button variant="ghost" size="icon-sm" className="-ml-1" onClick={toggleSidebar} aria-label={isMobile ? "Open menu" : "Toggle sidebar"}>
+      {isMobile ? <MenuIcon /> : <PanelLeftIcon />}
+    </Button>
   );
 }
 
