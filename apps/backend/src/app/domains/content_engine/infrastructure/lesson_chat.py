@@ -1,0 +1,201 @@
+"""A chat about one lesson: its agent makes and changes any of the lesson's materials.
+
+The chat is a revision thread of type ``lesson`` whose subject is the lesson. Each message tells
+the agent the lesson as it stands and the materials the teacher attached, each at the version she
+means. What the chat made in a turn is read back from the versions it recorded, so the chat shows
+exactly what changed, whatever the agent says.
+"""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator, Callable
+from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
+from typing import Protocol
+
+from calm.engine.live import LiveConversations, Speaker, TooManyConversationsError
+from calm.engine.loop import Built, Said, WriterStoppedError
+from calm.engine.tap import AgentChatEvent, Tap
+from calm.json_types import JsonObject
+from mcp import Client
+from mcp.server import MCPServer
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.artefact_revision.application.chat_feed import ChatFeed
+from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
+from app.domains.artefact_revision.models.revision import RevisionThread
+from app.domains.artefacts.core.infrastructure.models import ContentVersion
+from app.domains.artefacts.types.lesson_plan.infrastructure.versions import plan_history
+from app.domains.content.application.records import ContentRecords
+from app.domains.content_engine.application.comments import Sessions
+from app.domains.content_engine.infrastructure.chat import ThreadTap
+from app.domains.content_engine.infrastructure.harness.lesson_brief import lesson_message
+from app.domains.content_engine.infrastructure.lesson_snapshot import lesson_snapshot
+from app.domains.content_engine.mcp.caller import as_the_app, in_chat
+
+#: The thread type of a lesson's chats.
+LESSON_CHAT = "lesson"
+#: What a message's ``highlight`` holds for a lesson chat: the materials attached to it.
+ATTACHED = "attached"
+
+#: A version a chat made: a content item and the number of the version.
+Made = tuple[str, int]
+
+
+def attachments(highlight: JsonObject | None) -> list[JsonObject]:
+    """The materials a message attaches, each ``{content_id, version}``; none when it has none."""
+    attached = (highlight or {}).get(ATTACHED)
+    return (
+        [item for item in attached if isinstance(item, dict)] if isinstance(attached, list) else []
+    )
+
+
+async def versions_made_in(db: AsyncSession, chat_id: str, plan_id: str | None) -> set[Made]:
+    """Every version of any material, and of the lesson's plan, that the chat made."""
+    rows = await db.execute(
+        select(ContentVersion.artefact_id, ContentVersion.number).where(
+            ContentVersion.chat_id == chat_id
+        )
+    )
+    made = {(artefact_id, number) for artefact_id, number in rows.all()}
+    history = await plan_history(db, plan_id) if plan_id else None
+    if history is not None:
+        made |= {(plan_id, v.number) for v in history.versions if plan_id and v.chat_id == chat_id}
+    return made
+
+
+class KeptAgent(Protocol):
+    """An agent kept for a chat: it takes messages one after another and can be stopped."""
+
+    async def say(self, text: str) -> str:
+        """Answer one message with what the agent said last."""
+        ...
+
+    async def stop(self) -> None: ...
+
+
+class LessonAgent(Protocol):
+    """Opens an agent that works through the content server's tools, and keeps it for a chat."""
+
+    def keep(self, client: Client, *, key: str) -> AbstractAsyncContextManager[KeptAgent]: ...
+
+
+class _LessonSpeaker:
+    """One agent kept for a lesson chat, as the live conversations speak to it."""
+
+    def __init__(self, agent: KeptAgent, lesson_id: str) -> None:
+        self._agent = agent
+        self._lesson_id = lesson_id
+
+    @property
+    def stoppable(self) -> bool:
+        return True
+
+    async def say(self, said: Said) -> Built:
+        reply = await self._agent.say(said.text)
+        return Built(self._lesson_id, reply, {}, changed=False)
+
+    async def stop(self) -> None:
+        await self._agent.stop()
+
+
+class LessonChatExecutor:
+    """The revision executor of lesson chats."""
+
+    artefact_type = LESSON_CHAT
+
+    def __init__(  # noqa: PLR0913  (the agent, the server it works through, and the chat)
+        self,
+        agent: Callable[[], LessonAgent],
+        server: Callable[[], MCPServer],
+        records: ContentRecords,
+        live: LiveConversations,
+        chat: ChatFeed,
+        sessions: Sessions,
+    ) -> None:
+        self._agent = agent
+        self._server = server
+        self._records = records
+        self._sessions = sessions
+        self._live = live
+        self._chat = chat
+
+    async def current_artefact(
+        self, *, db: AsyncSession, subject_id: str
+    ) -> tuple[str | None, JsonObject | None]:
+        return None, None
+
+    async def revise(  # noqa: PLR0913  (a turn: what was said, and where)
+        self,
+        *,
+        db: AsyncSession,
+        subject_id: str,
+        thread_id: str,
+        instruction: str,
+        highlight: JsonObject | None,
+        conversation_summary: str,
+        base_version: int | None = None,
+    ) -> RevisionExecutionOutcome:
+        lesson = await lesson_snapshot(db, self._records, subject_id)
+        if lesson is None:
+            raise LookupError("lesson_not_found")
+        key = await db.scalar(
+            select(RevisionThread.agent_key).where(RevisionThread.revision_thread_id == thread_id)
+        )
+        tap = ThreadTap(self._chat, thread_id)
+        said: JsonObject = {"text": instruction, **({"highlight": highlight} if highlight else {})}
+        await tap.emit(AgentChatEvent("user_message", said))
+        plan = lesson.plan_id
+        before = await self._made(thread_id, plan)
+        message = lesson_message(lesson.as_json(), instruction, attachments(highlight))
+        try:
+            with in_chat(thread_id):
+                built = await self._live.say(
+                    thread_id,
+                    lambda: self._speaker(subject_id, key or thread_id),
+                    Said(message),
+                    tap,
+                )
+        except Exception as error:
+            await tap.emit(AgentChatEvent("turn_failed", {"error": str(error) or "failed"}))
+            raise _translated(error) from error
+        made = sorted(await self._made(thread_id, plan) - before)
+        await _report(tap, built.summary, made)
+        return RevisionExecutionOutcome(
+            base_version_id=subject_id,
+            result_version_id=subject_id,
+            session_plan={},
+            change_summary=built.summary,
+            validation_passed=True,
+        )
+
+    async def _made(self, chat_id: str, plan_id: str | None) -> set[Made]:
+        """Read in a session of its own: the agent saves in others, which this one cannot see."""
+        async with self._sessions() as db:
+            return await versions_made_in(db, chat_id, plan_id)
+
+    @asynccontextmanager
+    async def _speaker(self, lesson_id: str, key: str) -> AsyncIterator[Speaker]:
+        with as_the_app():
+            async with Client(self._server()) as client, AsyncExitStack() as stack:
+                kept = await stack.enter_async_context(self._agent().keep(client, key=key))
+                yield _LessonSpeaker(kept, lesson_id)
+
+
+def _translated(error: Exception) -> Exception:
+    if isinstance(error, WriterStoppedError | TooManyConversationsError):
+        return RuntimeError(str(error))
+    return error
+
+
+async def _report(tap: Tap, summary: str, made: list[Made]) -> None:
+    """The end of a turn: what the agent said, and a view of each material it made or changed."""
+    done: JsonObject = {
+        "summary": summary,
+        "changed": bool(made),
+        "made": [{"content_id": content_id, "version": number} for content_id, number in made],
+    }
+    await tap.emit(AgentChatEvent("turn_done", done))
+    for content_id in dict.fromkeys(content_id for content_id, _ in made):
+        view: JsonObject = {"tool": "show_content", "input": {"content_id": content_id}}
+        await tap.emit(AgentChatEvent("view", view))

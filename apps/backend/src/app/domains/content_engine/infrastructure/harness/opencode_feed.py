@@ -18,6 +18,8 @@ from app.domains.content_engine.infrastructure.harness.opencode_observation impo
 
 #: The tools of the engine's own server arrive named ``engine_<tool>``.
 TOOL_PREFIX = "engine_"
+#: The tool whose page the chat shows to the teacher, so she can answer it.
+CHOOSE_VERSION = "choose_version"
 #: What of a tool's input a chat shows: where in the content it worked, not the part it wrote.
 _SHOWN = ("unit_id", "draft_id", "content_id")
 
@@ -47,6 +49,10 @@ def _called(part: JsonObject) -> tuple[str, JsonObject, JsonObject]:
     given = _object(state.get("input"))
     shown = {key: given[key] for key in _SHOWN if isinstance(given.get(key), str)}
     return name, state, shown | _detail(name, given)
+
+
+def _viewed(data: JsonObject) -> JsonObject:
+    return {"content_id": data["content_id"]} if "content_id" in data else {}
 
 
 def working_on(part: JsonObject) -> JsonObject:
@@ -149,6 +155,9 @@ class Feed:
         if data is not None and part_id not in self._tools:
             self._tools.add(part_id)
             await self._send("tool", data)
+            if data["tool"] == CHOOSE_VERSION and data["status"] == "completed":
+                # The picker is a page the chat draws; the tool's own result is only its data.
+                await self._send("view", {"tool": CHOOSE_VERSION, "input": _viewed(data)})
 
     async def _say(self, part_id: str) -> None:
         text = self._texts.get(part_id, "").strip()

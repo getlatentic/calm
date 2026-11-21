@@ -1,0 +1,78 @@
+"""The agent of a lesson chat on OpenCode: every content tool, one agent for the whole chat.
+
+Unlike the writer, it is not handed a draft. It opens drafts itself, for any material of the
+lesson, through the relay to the content server, which calls as the app inside the chat.
+"""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+
+from calm.engine.loop import WriterStoppedError
+from calm.generation_log import GenerationLog
+from calm.json_types import JsonObject
+from mcp import Client
+
+from app.domains.content_engine.infrastructure.harness.lesson_brief import (
+    LESSON_PROMPT,
+    as_named_by,
+)
+from app.domains.content_engine.infrastructure.harness.opencode import (
+    Recorded,
+    reply_failure,
+    reply_text,
+)
+from app.domains.content_engine.infrastructure.harness.opencode_feed import TOOL_PREFIX
+from app.domains.content_engine.infrastructure.harness.opencode_home import home_of
+from app.domains.content_engine.infrastructure.harness.opencode_server import Agent, served
+from app.domains.content_engine.infrastructure.harness.opencode_session import Model, Session
+from app.domains.content_engine.infrastructure.harness.relay import relayed
+
+#: Model calls one message may take: a draft is one call per part, and a message may make several.
+STEPS = 150
+
+
+class OpenCodeLessonAgent(Recorded):
+    def __init__(
+        self, model: Model, log: GenerationLog | None = None, *, temperature: float | None = None
+    ) -> None:
+        super().__init__(model, log)
+        self._temperature = temperature
+
+    @asynccontextmanager
+    async def keep(self, client: Client, *, key: str) -> AsyncIterator[KeptLessonAgent]:
+        """One agent for the chat; OpenCode keeps its history under ``key``, so it carries on."""
+        agent = Agent(
+            as_named_by(LESSON_PROMPT, TOOL_PREFIX), STEPS, ("engine_*",), self._temperature
+        )
+        async with relayed(client) as relay:
+            mcp: JsonObject = {
+                "type": "remote",
+                "url": relay.url,
+                "headers": {"Authorization": "Bearer {env:ENGINE_RELAY_TOKEN}"},
+                "enabled": True,
+            }
+            token = {"ENGINE_RELAY_TOKEN": relay.token}
+            async with served(self._model, agent, mcp=mcp, env=token, kept=home_of(key)) as session:
+                yield KeptLessonAgent(self, session)
+
+
+@dataclass
+class KeptLessonAgent:
+    """One lesson agent, kept for the messages of a chat."""
+
+    owner: OpenCodeLessonAgent
+    session: Session
+
+    async def say(self, text: str) -> str:
+        """Send a message; answers what the agent said last."""
+        reply, steps = await self.session.run(as_named_by(text, TOOL_PREFIX), report=True)
+        self.owner.record(steps)
+        if reply_failure(reply):
+            raise WriterStoppedError(f"the agent stopped: {reply_failure(reply)}")
+        return reply_text(reply)
+
+    async def stop(self) -> None:
+        await self.session.abort()

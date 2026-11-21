@@ -116,8 +116,9 @@ class ContentStore(ContentReader, Protocol):
         plan_version_id: str,
         manifest: JsonObject,
         refs: JsonObject,
+        made_in: str | None = None,
     ) -> str:
-        """Store new content, pending review. Returns its ID."""
+        """Store new content, pending review, as version 1 made in ``made_in``. Returns its ID."""
         ...
 
     async def replace(

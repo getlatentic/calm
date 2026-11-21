@@ -60,7 +60,7 @@ def _info(message: JsonObject) -> JsonObject:
     return info if isinstance(info, dict) else {}
 
 
-def _text(reply: JsonObject) -> str:
+def reply_text(reply: JsonObject) -> str:
     """What the agent said last, as its summary."""
     parts = _entries(reply.get("parts"))
     return "\n".join(str(part["text"]) for part in parts if part.get("type") == "text").strip()
@@ -95,12 +95,12 @@ def _step(
     return Generation(f"openai/{model.id}", dict(tags), request, response, _elapsed_ms(info), usage)
 
 
-class _Recorded:
+class Recorded:
     def __init__(self, model: Model, log: GenerationLog | None) -> None:
         self._model = model
         self._log = log
 
-    def _record(self, steps: Steps, workspace: JsonObject | None = None) -> None:
+    def record(self, steps: Steps, workspace: JsonObject | None = None) -> None:
         """Log every model call of the session: OpenCode makes one assistant message each."""
         if self._log is None:
             return
@@ -116,10 +116,10 @@ def _answer(reply: JsonObject) -> object:
     ``StructuredOutputError``, though the text is often a valid verdict.
     """
     structured = _info(reply).get("structured")
-    return structured if structured is not None else written_answer(_text(reply))
+    return structured if structured is not None else written_answer(reply_text(reply))
 
 
-def _failure(reply: JsonObject) -> str:
+def reply_failure(reply: JsonObject) -> str:
     error = _info(reply).get("error")
     return str(error) if error else ""
 
@@ -133,7 +133,7 @@ class _Prepared:
     entry: str | None
 
 
-class OpenCodeWriter(_Recorded):
+class OpenCodeWriter(Recorded):
     def __init__(
         self,
         model: Model,
@@ -182,10 +182,10 @@ class OpenCodeWriter(_Recorded):
                 yield session
 
     def _outcome(self, reply: JsonObject, steps: Steps, prepared: _Prepared) -> str:
-        self._record(steps, manifest(prepared.skills) if self._native_skills else None)
-        if _failure(reply):
-            raise WriterStoppedError(f"the writer stopped: {_failure(reply)}")
-        return _text(reply)
+        self.record(steps, manifest(prepared.skills) if self._native_skills else None)
+        if reply_failure(reply):
+            raise WriterStoppedError(f"the writer stopped: {reply_failure(reply)}")
+        return reply_text(reply)
 
     async def write(
         self, client: Client, draft: JsonObject, lesson: JsonObject, *, feedback: str
@@ -240,7 +240,7 @@ class _KeptWriter:
         await self._session.abort()
 
 
-class OpenCodeChecker(_Recorded):
+class OpenCodeChecker(Recorded):
     def __init__(
         self, model: Model, log: GenerationLog | None = None, *, temperature: float | None = None
     ) -> None:
@@ -255,15 +255,15 @@ class OpenCodeChecker(_Recorded):
         answer: JsonObject = {"type": "json_schema", "schema": Verdict.model_json_schema()}
         async with served(self._model, agent) as session:
             reply, steps = await session.run(checker_message(brief, unit, part), format=answer)
-            self._record(steps)
+            self.record(steps)
             used = len(steps.each())
             reason = refusal(_answer(reply))
             # OpenCode fixes an agent's step limit per prompt, so the answer sent back is
             # asked for only while the checker has steps left, not capped at those left.
             if reason is not None and used < CHECKER_STEPS:
                 reply, steps = await session.run(answer_again(reason), format=answer)
-                self._record(steps)
+                self.record(steps)
         answered = _answer(reply)
         if answered is None:
-            raise CheckerStoppedError(f"the checker gave no answer: {_failure(reply)}")
+            raise CheckerStoppedError(f"the checker gave no answer: {reply_failure(reply)}")
         return verdict_of(answered)

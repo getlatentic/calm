@@ -1,0 +1,269 @@
+"""A chat about a lesson: its agent makes and changes materials, and the chat shows what changed."""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
+
+import pytest
+from calm.engine.live import LiveConversations
+from calm.engine.loop import tool_json
+from calm.engine.tools import text_of
+from calm.json_types import JsonObject
+from calm.specification.types import ArtefactReviewStatus
+from httpx import AsyncClient
+from mcp import Client
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.artefact_revision.application.chat_feed import ChatFeed
+from app.domains.artefact_revision.application.service import ChatRecord
+from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.content.api import lesson_chat_routes
+from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
+from app.domains.content_engine.application.comments import Comment
+from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
+from app.domains.content_engine.infrastructure.lesson_chat import (
+    ATTACHED,
+    KeptAgent,
+)
+from app.domains.content_engine.infrastructure.lesson_snapshot import lesson_snapshot
+from tests.chat_support import feed_over
+from tests.content_engine_support import PLAN, TYPE, part, seed_lesson
+from tests.lesson_chat_support import (
+    LESSON,
+    PLAN_ID,
+    lesson_executor,
+    say_in,
+    seed_period,
+    start_chat,
+)
+from tests.test_content_engine_http import http  # noqa: F401
+
+pytestmark = pytest.mark.asyncio
+
+#: What a model does in answering one message: calls tools through the client, then says so.
+Step = Callable[[Client, str], Awaitable[str]]
+
+
+class _Agent:
+    """Stands in for the model: each message runs the next step, which calls the tools."""
+
+    def __init__(self, *steps: Step) -> None:
+        self._steps = list(steps)
+        self.messages: list[str] = []
+
+    def then(self, step: Step) -> None:
+        """A step for a later message, when what it needs is known."""
+        self._steps.append(step)
+
+    @asynccontextmanager
+    async def keep(self, client: Client, *, key: str) -> AsyncIterator[KeptAgent]:
+        yield _Kept(client, self)
+
+
+class _Kept:
+    def __init__(self, client: Client, owner: _Agent) -> None:
+        self._client = client
+        self._owner = owner
+
+    async def say(self, text: str) -> str:
+        self._owner.messages.append(text)
+        return await self._owner._steps.pop(0)(self._client, text)
+
+    async def stop(self) -> None:
+        return None
+
+
+async def _make(client: Client, _: str) -> str:
+    draft = await tool_json(client, "start_draft", {"type": TYPE, "plan_version_id": PLAN})
+    for unit in draft["units"]:  # type: ignore[union-attr]
+        arguments: JsonObject = {
+            "draft_id": draft["draft_id"],
+            "unit_id": unit["unit_id"],  # type: ignore[index]
+            "part": part("First"),
+        }
+        await tool_json(client, "add_part", arguments)
+    await tool_json(client, "submit_draft", {"draft_id": draft["draft_id"]})
+    return "Made worked examples."
+
+
+def _change(content_id: str, title: str, **base: int) -> Step:
+    async def step(client: Client, _: str) -> str:
+        opening: JsonObject = {
+            "type": TYPE,
+            "plan_version_id": PLAN,
+            "content_id": content_id,
+            **base,
+        }
+        started = await client.call_tool("start_draft", opening)
+        if started.is_error:
+            return text_of(started)
+        draft = await tool_json(client, "start_draft", opening)
+        arguments: JsonObject = {
+            "draft_id": draft["draft_id"],
+            "unit_id": "s2",
+            "part": part(title),
+        }
+        await tool_json(client, "revise_part", arguments)
+        await tool_json(client, "submit_draft", {"draft_id": draft["draft_id"]})
+        return f"Changed it to {title}."
+
+    return step
+
+
+async def _approve(db: AsyncSession, content_id: str) -> None:
+    artefact = await db.scalar(select(Artefact).where(Artefact.artefact_id == content_id))
+    assert artefact is not None
+    artefact.review_status = ArtefactReviewStatus.APPROVED
+    await db.flush()
+
+
+async def _made_content_id(feed: ChatFeed, chat: ChatRecord) -> str:
+    done = [e for e in await feed.since(chat.chat_id, 0) if e.kind == "turn_done"][0]
+    made = done.data["made"]
+    assert isinstance(made, list) and isinstance(made[0], dict)
+    return str(made[0]["content_id"])
+
+
+async def test_the_agent_is_told_the_lesson_and_what_it_makes_is_shown_in_the_chat(
+    db: AsyncSession,
+) -> None:
+    await seed_lesson(db)
+    await seed_period(db)
+    agent, feed, live = _Agent(_make), feed_over(db), LiveConversations()
+    executor = lesson_executor(db, agent, feed, live)
+    chat = await start_chat(db, executor)
+
+    await say_in(executor, db, chat, "Make worked examples.")
+    await live.close_all()
+
+    events = await feed.since(chat.chat_id, 0)
+    assert [e.kind for e in events] == ["user_message", "turn_done", "view"]
+    content_id = await _made_content_id(feed, chat)
+    assert events[1].data == {
+        "summary": "Made worked examples.",
+        "changed": True,
+        "made": [{"content_id": content_id, "version": 1}],
+    }
+    assert events[2].data == {"tool": "show_content", "input": {"content_id": content_id}}
+    history = await SqlAlchemyEngineContent(db).history(content_id)
+    assert history is not None and [(v.number, v.chat_id) for v in history.versions] == [
+        (1, chat.chat_id)
+    ]
+    told = agent.messages[0]
+    assert (
+        PLAN in told and "AT-NOTE-1" in told and told.endswith("## message\nMake worked examples.")
+    )
+
+
+async def test_two_chats_change_one_material_from_the_version_each_was_given(
+    db: AsyncSession,
+) -> None:
+    await seed_lesson(db)
+    await seed_period(db)
+    feed, live = feed_over(db), LiveConversations()
+    first_agent = _Agent(_make)
+    first = lesson_executor(db, first_agent, feed, live)
+    chat_a = await start_chat(db, first)
+    await say_in(first, db, chat_a, "Make worked examples.")
+    content_id = await _made_content_id(feed, chat_a)
+    await _approve(db, content_id)
+
+    first_agent.then(_change(content_id, "A's change"))
+    await say_in(first, db, chat_a, "Change the mixed step.")
+
+    b_agent = _Agent(
+        _change(content_id, "B's change"), _change(content_id, "B's change", base_version=1)
+    )
+    b = lesson_executor(db, b_agent, feed, live)
+    chat_b = await start_chat(db, b)
+    await say_in(b, db, chat_b, "Change the mixed step too.")
+    unchosen = [e for e in await feed.since(chat_b.chat_id, 0) if e.kind == "turn_done"][-1]
+    attached: JsonObject = {ATTACHED: [{"content_id": content_id, "version": 1}]}
+    await say_in(b, db, chat_b, "Change v1.", attached)
+    await live.close_all()
+
+    assert unchosen.data["changed"] is False and "choose_version" in str(unchosen.data["summary"])
+    chosen = [e for e in await feed.since(chat_b.chat_id, 0) if e.kind == "turn_done"][-1]
+    assert chosen.data["made"] == [{"content_id": content_id, "version": 3}]
+    history = await SqlAlchemyEngineContent(db).history(content_id)
+    assert history is not None and history.approved == 1
+    assert [(v.number, v.based_on, v.chat_id) for v in history.versions] == [
+        (1, None, chat_a.chat_id),
+        (2, 1, chat_a.chat_id),
+        (3, 1, chat_b.chat_id),
+    ]
+    user_said = [e for e in await feed.since(chat_b.chat_id, 0) if e.kind == "user_message"][-1]
+    assert user_said.data["highlight"] == attached
+    assert '"version": 1' in b_agent.messages[-1] and "## attached" in b_agent.messages[-1]
+
+
+async def test_the_snapshot_lists_each_material_with_the_version_learners_see(
+    db: AsyncSession,
+) -> None:
+    await seed_lesson(db)
+    await seed_period(db)
+
+    lesson = await lesson_snapshot(db, SqlAlchemyContentRecords(), LESSON)
+
+    assert lesson is not None and lesson.plan_id == PLAN_ID
+    assert lesson.facts["plan_version_id"] == PLAN and lesson.facts["plan_approved"] is True
+    note = [m for m in lesson.materials if m["content_id"] == "AT-NOTE-1"]
+    assert [(m["approved_version"], m["newest_version"]) for m in note] == [(1, 1)]
+    assert lesson.newest_version("AT-NOTE-1") == 1 and lesson.newest_version("AT-other") is None
+    assert await lesson_snapshot(db, SqlAlchemyContentRecords(), str(uuid.uuid4())) is None
+    assert await lesson_snapshot(db, SqlAlchemyContentRecords(), "not-a-lesson") is None
+
+
+async def test_lesson_chats_are_listed_started_and_written_to_over_http(
+    http: tuple[AsyncClient, list[object]],  # noqa: F811
+    db: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, _ = http
+    await seed_period(db)
+    taken: list[tuple[str, Comment, str | None]] = []
+
+    class _Desk:
+        def take(self, lesson: str, comment: Comment, chat: str | None = None) -> int:
+            taken.append((lesson, comment, chat))
+            return len(taken)
+
+        def standing(self, lesson: str, chat: str | None = None) -> JsonObject:
+            return {"working": False}
+
+    monkeypatch.setattr(lesson_chat_routes, "LESSON_DESK", _Desk())
+    base = f"/lessons/{LESSON}/chats"
+
+    empty = await client.get(base)
+    chat = (await client.post(base, json={"title": "Practice"})).json()
+    listed = await client.get(base)
+    sent = await client.post(
+        f"{base}/{chat['chat_id']}/messages",
+        json={"text": " Make it easier. ", "attached": [{"content_id": "AT-NOTE-1", "version": 1}]},
+    )
+    foreign = await client.post(
+        f"{base}/{chat['chat_id']}/messages",
+        json={"text": "x", "attached": [{"content_id": "AT-elsewhere", "version": 1}]},
+    )
+    never_made = await client.post(
+        f"{base}/{chat['chat_id']}/messages",
+        json={"text": "x", "attached": [{"content_id": "AT-NOTE-1", "version": 9}]},
+    )
+    unknown_chat = await client.post(f"{base}/RVT-nope/messages", json={"text": "Hello."})
+    unknown_lesson = await client.get(f"/lessons/{uuid.uuid4()}/chats")
+
+    assert empty.json() == []
+    assert [c["title"] for c in listed.json()] == ["Practice"]
+    assert (sent.status_code, sent.json()) == (202, {"waiting": 1})
+    assert taken[0][0] == LESSON and taken[0][2] == chat["chat_id"]
+    assert taken[0][1].text == "Make it easier."
+    assert taken[0][1].highlight == {ATTACHED: [{"content_id": "AT-NOTE-1", "version": 1}]}
+    assert (foreign.status_code, never_made.status_code, unknown_chat.status_code) == (
+        422,
+        422,
+        404,
+    )
+    assert unknown_lesson.json() == []
