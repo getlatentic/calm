@@ -7,6 +7,8 @@ export type ViewComment = {
   contentId: string;
   text: string;
   highlight: ChatHighlight | null;
+  /** The version of the content the comment is about, when the view chose one. */
+  baseVersion?: number | null;
   /** Set by the chat of this content that takes the comment. */
   taken?: boolean;
 };
@@ -34,9 +36,16 @@ function highlightOf(meta: unknown): ChatHighlight | null {
   return highlight;
 }
 
+/** The version a view chose, which it puts in the `_meta` of its text block; a whole number. */
+function baseVersionOf(meta: unknown): number | null {
+  const given = record(meta).base_version;
+  return typeof given === "number" && Number.isInteger(given) && given >= 1 ? given : null;
+}
+
 /**
  * The comment a view sent as a message (`ui/message`): its text, and where in the content the
- * teacher pointed, which the view puts in the `_meta` of its text block. None when the view sent
+ * teacher pointed or the version it chose, which the view puts in the `_meta` of its text block.
+ * None when the view sent
  * no text or does not show content with an id.
  */
 export function commentFromMessage(
@@ -52,7 +61,8 @@ export function commentFromMessage(
   const id = text(contentId);
   if (!said || !id) return null;
   const pointed = blocks.map((block) => highlightOf(block._meta)).find(Boolean);
-  return { contentId: id, text: said, highlight: pointed ?? null };
+  const chosen = blocks.map((block) => baseVersionOf(block._meta)).find(Boolean);
+  return { contentId: id, text: said, highlight: pointed ?? null, baseVersion: chosen ?? null };
 }
 
 /** Hand a view's comment to the chat of its content; whether a chat took it. */

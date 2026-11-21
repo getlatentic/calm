@@ -108,7 +108,7 @@ export function McpAppFrame({ view, revision }: { view: LoadedView; revision: st
     if (drawn.current === revision || !bridge || !shown) return;
     drawn.current = revision;
     void view.client
-      .callTool({ name: "show_content", arguments: view.input })
+      .callTool({ name: view.tool, arguments: view.input })
       .then((result) => bridge.sendToolResult(result))
       .catch(() => undefined);
   }, [revision, shown, view]);

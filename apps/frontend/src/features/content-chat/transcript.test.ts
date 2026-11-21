@@ -265,4 +265,37 @@ describe("transcript", () => {
     });
     expect(state).toMatchObject({ working: false, workingOn: null });
   });
+
+  it("keeps the materials a message attached, each at its version", () => {
+    const state = transcriptOf([
+      kept(1, "user_message", {
+        text: "Shorter.",
+        highlight: {
+          attached: [
+            { content_id: "AT-1", version: 3 },
+            { content_id: "AT-2", version: 0 },
+            { version: 1 },
+          ],
+        },
+      }),
+      kept(2, "user_message", { text: "Thanks." }),
+    ]);
+
+    expect(state.lines.map((line) => line.from === "teacher" && line.attached)).toEqual([
+      [{ contentId: "AT-1", version: 3 }],
+      undefined,
+    ]);
+  });
+
+  it("shows a view at the version it names, else at the version the content reached", () => {
+    const state = transcriptOf([
+      kept(1, "turn_done", { summary: "Done.", changed: true, version: 4 }),
+      kept(2, "view", { tool: "show_content", input: { content_id: "AT-1", version: 2 } }),
+      kept(3, "view", { tool: "show_content", input: { content_id: "AT-1" } }),
+    ]);
+
+    expect(
+      state.lines.flatMap((line) => (line.from === "view" ? [line.version] : [])),
+    ).toEqual([2, 4]);
+  });
 });

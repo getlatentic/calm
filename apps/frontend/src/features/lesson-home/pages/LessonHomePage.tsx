@@ -9,6 +9,7 @@ import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
 import { HomeRowView } from "../components/HomeRowView";
 import { StartOver } from "../components/StartOver";
 import { CreationsInProgress } from "../components/CreationsInProgress";
+import { LessonChatEntry } from "@/features/lesson-chat/components/LessonChatEntry";
 import { LessonConversations } from "../components/LessonConversations";
 import { useLessonHome } from "../hooks/useLessonHome";
 import { waitingOn, type HomeRow } from "../lib/lessonHome";
@@ -68,10 +69,11 @@ export function LessonHomePage({ lessonPeriodId }: { lessonPeriodId: string }) {
       agent={
         <div className="flex flex-col gap-4">
           <CreationsInProgress planVersionId={home.planVersionId} />
+          <LessonChatEntry lessonId={lessonPeriodId} />
           <LessonConversations lessonPeriodId={lessonPeriodId} />
           <p className="text-xs text-muted-foreground/70">
-            Each material has its own chat with the agent. Open a material to
-            talk to it.
+            Chat about the whole lesson, or open a material to talk to its own
+            chat.
           </p>
         </div>
       }

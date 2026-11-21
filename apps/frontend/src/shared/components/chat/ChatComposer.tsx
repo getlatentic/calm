@@ -1,5 +1,5 @@
 import { ArrowUpIcon, SquareIcon } from "lucide-react";
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 
 import {
   InputGroup,
@@ -25,6 +25,7 @@ export function ChatComposer({
   label = "Message the agent",
   boxRef,
   testId,
+  leading = null,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -35,6 +36,8 @@ export function ChatComposer({
   label?: string;
   boxRef?: Ref<HTMLTextAreaElement>;
   testId?: string;
+  /** A control at the start of the box's foot, such as a way to attach something. */
+  leading?: ReactNode;
 }) {
   const typed = value.trim().length > 0;
   return (
@@ -61,6 +64,7 @@ export function ChatComposer({
           data-testid={testId}
         />
         <InputGroupAddon align="block-end">
+          {leading}
           {typed && hint ? <span className="text-xs text-muted-foreground">{hint}</span> : null}
           <span className="ml-auto flex items-center gap-1.5">
             {working ? <StopButton {...working} quiet={typed} /> : null}

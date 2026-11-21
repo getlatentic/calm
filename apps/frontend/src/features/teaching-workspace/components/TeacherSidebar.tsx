@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { useClassChats } from "@/features/agent-chat/hooks/useClassChats";
-import { isChatPath, lessonChatPath } from "@/features/agent-chat/lib/chatPaths";
+import { classChatPath, isChatPath, isRowOpen } from "@/features/agent-chat/lib/chatPaths";
 import { classLearnersQuery } from "@/features/learners/lib/classLearnersQuery";
 import { LessonSidebar } from "@/features/lesson-home/components/LessonSidebar";
 import {
@@ -117,8 +117,8 @@ export function TeacherSidebar() {
       heading: "Chats",
       items: recent.map((chat) => {
         // A lesson's row opens the chat about what was talked of last.
-        const href = lessonChatPath(chat.lesson_period_id, chat.about[0]?.type);
-        return { label: chat.title, href, active: pathname === href };
+        const href = classChatPath(chat.lesson_period_id, chat.about[0]?.type);
+        return { label: chat.title, href, active: isRowOpen(pathname, href) };
       }),
     });
   }

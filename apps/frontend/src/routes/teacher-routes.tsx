@@ -18,6 +18,7 @@ import { WorkspaceSettingsPage, WORKSPACE_TABS, type WorkspaceTab } from "@/feat
 import { LearnerListPage } from "@/features/learners/pages/StudentListPage";
 import { PlanChatPage } from "@/features/agent-chat/pages/PlanChatPage";
 import { MaterialChatPage } from "@/features/agent-chat/pages/MaterialChatPage";
+import { LessonChatPage } from "@/features/lesson-chat/pages/LessonChatPage";
 import { ClassHomePage } from "@/features/class-home/pages/ClassHomePage";
 import { ClassLandingPage } from "@/features/class-landing/pages/ClassLandingPage";
 import { LessonEvidencePage } from "@/features/class-evidence/pages/LessonEvidencePage";
@@ -101,6 +102,11 @@ function PlanChatRoute() {
 function MaterialChatRoute() {
   const { lessonPeriodId = "", type = "" } = useParams();
   return <MaterialChatPage lessonPeriodId={lessonPeriodId} type={type} />;
+}
+
+function LessonChatsRoute() {
+  const { lessonPeriodId = "", chatId } = useParams();
+  return <LessonChatPage lessonId={lessonPeriodId} chatId={chatId ?? null} />;
 }
 
 function MakePlanRoute() {
@@ -254,6 +260,8 @@ export const teacherRoutes: RouteObject[] = [
   { path: "lessons/:lessonPeriodId/reuse-note", element: <ReuseLessonNoteRoute /> },
   { path: "lessons/:lessonPeriodId/chat", element: <PlanChatRoute /> },
   { path: "lessons/:lessonPeriodId/chat/:type", element: <MaterialChatRoute /> },
+  { path: "lessons/:lessonPeriodId/chats", element: <LessonChatsRoute /> },
+  { path: "lessons/:lessonPeriodId/chats/:chatId", element: <LessonChatsRoute /> },
   { path: "lessons/:lessonPeriodId/plan/new", element: <MakePlanRoute /> },
   { path: "lessons/:lessonPeriodId/plan/import", element: <ImportPlanRoute /> },
   { path: "lessons/:lessonPeriodId/plan/write", element: <WritePlanRoute /> },

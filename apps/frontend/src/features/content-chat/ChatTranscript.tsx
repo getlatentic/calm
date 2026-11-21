@@ -9,6 +9,9 @@ import { blocksOf, type Block } from "./steps";
 import { runningLine } from "./toolLine";
 import type { Line, Transcript } from "./transcript";
 
+/** The tool whose page lets the teacher pick the version to change. */
+const CHOOSE_VERSION = "choose_version";
+
 const BUBBLE: Record<"teacher" | "error", string> = {
   teacher: "ml-8 border border-border bg-accent text-foreground",
   error: "border border-[#e7c9c5] bg-destructive/10 text-destructive",
@@ -21,16 +24,20 @@ const BUBBLE: Record<"teacher" | "error", string> = {
 function View({
   line,
   open,
+  name,
 }: {
   line: Extract<Line, { from: "view" }>;
   open: boolean;
+  /** What the content is called, when the chat knows. */
+  name?: string;
 }) {
   const [shown, setShown] = useState(false);
+  const choosing = line.tool === CHOOSE_VERSION;
   if (!open && !shown) {
     return (
       <li>
         <Button size="sm" variant="outline" onClick={() => setShown(true)}>
-          Show the content
+          {choosing ? "Show the versions" : name ? `Show ${name}` : "Show the content"}
         </Button>
       </li>
     );
@@ -38,8 +45,8 @@ function View({
   return (
     <li data-chat-view>
       <p className="mb-1 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-        The content now
-        {line.version !== null ? ` · version ${line.version}` : ""}
+        {choosing ? "Choose a version" : name ? `${name} now` : "The content now"}
+        {!choosing && line.version !== null ? ` · version ${line.version}` : ""}
       </p>
       <McpAppView
         tool={line.tool}
@@ -58,9 +65,11 @@ function View({
 function LineView({
   line,
   latestView,
+  nameOf,
 }: {
   line: Extract<Block, { kind: "line" }>["line"];
   latestView: string | null;
+  nameOf?: (contentId: string) => string | undefined;
 }) {
   switch (line.from) {
     case "note":
@@ -68,7 +77,13 @@ function LineView({
         <li className="text-center text-xs text-muted-foreground">{line.text}</li>
       );
     case "view":
-      return <View line={line} open={line.id === latestView} />;
+      return (
+        <View
+          line={line}
+          open={line.id === latestView}
+          name={nameOf?.(String(line.input.content_id ?? ""))}
+        />
+      );
     case "agent":
       return line.minor ? (
         <li className="mr-8 border-l-2 border-border pl-3 text-xs text-muted-foreground">
@@ -82,6 +97,15 @@ function LineView({
     default:
       return (
         <li className={`px-3 py-2 text-sm ${BUBBLE[line.from]}`}>
+          {line.from === "teacher" && line.attached ? (
+            <p className="mb-1 flex flex-wrap gap-1.5 text-xs text-muted-foreground">
+              {line.attached.map((item) => (
+                <span key={`${item.contentId}-${item.version}`} className="rounded-full bg-background px-2 py-0.5">
+                  {nameOf?.(item.contentId) ?? "Material"} v{item.version}
+                </span>
+              ))}
+            </p>
+          ) : null}
           {line.from === "teacher" && line.pointed ? (
             <p className="mb-1 border-l-2 border-primary pl-2 text-xs text-muted-foreground">
               {line.pointed}
@@ -104,9 +128,12 @@ function lastTeacherAfter(blocks: readonly Block[], index: number): boolean {
 export function ChatTranscript({
   transcript,
   queued,
+  nameOf,
 }: {
   transcript: Transcript;
   queued: readonly string[];
+  /** What a piece of content is called, for a chat about several. */
+  nameOf?: (contentId: string) => string | undefined;
 }) {
   const end = useRef<HTMLDivElement>(null);
   const latestView =
@@ -137,6 +164,7 @@ export function ChatTranscript({
             key={block.line.id}
             line={block.line}
             latestView={latestView}
+            nameOf={nameOf}
           />
         ),
       )}
