@@ -10,19 +10,29 @@ const when = (at: string | null): string | null =>
 
 function Row({
   row,
+  chatName,
+  current,
+  onOpen,
   onChange,
   onApprove,
   isApproving,
 }: {
   row: VersionRow;
+  chatName: string | null;
+  current: boolean;
+  onOpen: () => void;
   onChange: () => void;
   onApprove: () => void;
   isApproving: boolean;
 }) {
-  const detail = [row.from, when(row.createdAt)].filter(Boolean).join(" · ");
+  const detail = [row.from, chatName, when(row.createdAt)].filter(Boolean).join(" · ");
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border py-2 first:border-t-0" data-version={row.number}>
-      <span className="font-semibold text-foreground">v{row.number}</span>
+    <li
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border py-2 first:border-t-0"
+      data-version={row.number}
+      aria-current={current ? "true" : undefined}
+    >
+      <span className={`font-semibold ${current ? "text-primary" : "text-foreground"}`}>v{row.number}</span>
       {row.state === "approved" ? <Badge variant="success">Approved</Badge> : null}
       {row.state === "draft" ? <Badge variant="outline">Draft</Badge> : null}
       <span className="mr-auto text-xs text-muted-foreground">{detail}</span>
@@ -31,6 +41,11 @@ function Row({
           Approve
         </Button>
       ) : null}
+      {current ? null : (
+        <Button size="xs" variant="ghost" onClick={onOpen}>
+          Open
+        </Button>
+      )}
       <Button size="xs" variant="ghost" onClick={onChange}>
         Change
       </Button>
@@ -40,12 +55,19 @@ function Row({
   );
 }
 
-/** Every version of a material: which learners see, which are drafts, and where each came from. */
+/** Every version of a material: which learners see, which are drafts, which chat made each. */
 export function VersionList({
   contentId,
+  current,
+  chatNameOf,
+  onOpen,
   onChange,
 }: {
   contentId: string;
+  /** The version open beside the chat. */
+  current: number;
+  chatNameOf: (chatId: string) => string | null;
+  onOpen: (version: number) => void;
   /** Attach a version to the next message. */
   onChange: (version: number) => void;
 }) {
@@ -59,6 +81,9 @@ export function VersionList({
         <Row
           key={row.number}
           row={row}
+          chatName={row.chatId ? chatNameOf(row.chatId) : null}
+          current={row.number === current}
+          onOpen={() => onOpen(row.number)}
           onChange={() => onChange(row.number)}
           onApprove={() => approval.mutate(row.number)}
           isApproving={approval.isPending && approval.variables === row.number}

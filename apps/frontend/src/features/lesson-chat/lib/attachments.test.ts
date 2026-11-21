@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { attachable, changingLine, isAttached, requestOf, toggled, type Material } from "./attachments";
+import {
+  attachable,
+  changingLine,
+  effectiveAttached,
+  isAttached,
+  requestOf,
+  toggled,
+  type Material,
+} from "./attachments";
 
 const deck: Material = {
   contentId: "AT-1",
@@ -31,6 +39,22 @@ describe("toggled", () => {
     expect(requestOf(both)).toEqual([
       { content_id: "AT-1", version: 3 },
       { content_id: "AT-2", version: 1 },
+    ]);
+  });
+});
+
+describe("effectiveAttached", () => {
+  const open = { contentId: "AT-1", version: 4 };
+
+  it("follows the open material until she picks something", () => {
+    expect(effectiveAttached(null, open)).toEqual([open]);
+    expect(effectiveAttached(null, null)).toEqual([]);
+  });
+
+  it("is what she picked, even nothing, whatever is open", () => {
+    expect(effectiveAttached([], open)).toEqual([]);
+    expect(effectiveAttached([{ contentId: "AT-2", version: 1 }], open)).toEqual([
+      { contentId: "AT-2", version: 1 },
     ]);
   });
 });

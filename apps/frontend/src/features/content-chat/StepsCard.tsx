@@ -133,15 +133,15 @@ export function StepsCard({
   const open = chosen ?? active;
   const count = toolCount(steps);
   return (
-    <li className="overflow-hidden border border-border bg-card text-xs">
+    <li className="text-xs">
       <Button
         variant="ghost"
         aria-expanded={open}
         onClick={() => setChosen(!open)}
-        className="h-auto w-full justify-start gap-2 rounded-none bg-muted px-3 py-2 text-left text-xs font-normal whitespace-normal"
+        className="h-auto w-full justify-start gap-2 rounded-xl px-1 py-1.5 text-left text-xs font-normal whitespace-normal"
       >
         <Mark state={active ? "running" : "done"} />
-        <span className="text-[13px] font-semibold text-foreground">
+        <span className="text-[13px] font-medium text-foreground">
           {active ? "Working on it" : "Worked on it"}
         </span>
         <span className="text-muted-foreground">
@@ -150,7 +150,7 @@ export function StepsCard({
         <Chevron open={open} />
       </Button>
       {open ? (
-        <ol className="px-2 py-2">
+        <ol className="px-1 py-1">
           {steps.map((step) =>
             step.from === "thinking" ? (
               <Row key={step.id} state="done">

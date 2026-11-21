@@ -25,6 +25,14 @@ export function toggled(attached: readonly Attached[], item: Attached): Attached
     : [...attached.filter((a) => a.contentId !== item.contentId), item];
 }
 
+/**
+ * What the next message attaches: what she picked, when she picked anything (an empty pick is
+ * "nothing"); otherwise the material open beside the chat, at the version she is reading.
+ */
+export function effectiveAttached(picked: readonly Attached[] | null, open: Attached | null): Attached[] {
+  return picked !== null ? [...picked] : open ? [open] : [];
+}
+
 export const isAttached = (attached: readonly Attached[], item: Attached): boolean =>
   attached.some((a) => same(a, item));
 

@@ -5,7 +5,7 @@ import { useChatTranscript } from "@/features/content-chat/useChatTranscript";
 import { COMMENT_EVENT, type ViewComment } from "@/features/mcp-app/viewMessage";
 
 import { lessonChatSource } from "../api/lessonChats";
-import { requestOf, toggled, type Attached, type Material } from "../lib/attachments";
+import { effectiveAttached, isAttached, requestOf, toggled, type Attached, type Material } from "../lib/attachments";
 import { commentAsMessage } from "../lib/pickedVersion";
 import { useSendLessonMessage, useStopLessonChat } from "./useLessonChats";
 
@@ -13,7 +13,12 @@ import { useSendLessonMessage, useStopLessonChat } from "./useLessonChats";
  * One chat about a lesson: what is said in it, what is attached to the next message, and a way
  * to say something. A version chosen in a page the chat shows is a message like one typed.
  */
-export function useLessonChat(lessonId: string, chatId: string, materials: readonly Material[]) {
+export function useLessonChat(
+  lessonId: string,
+  chatId: string,
+  materials: readonly Material[],
+  open: Attached | null,
+) {
   const queryClient = useQueryClient();
   const { transcript, queued, addQueued, dropQueued, clearQueued } = useChatTranscript(
     lessonId,
@@ -22,10 +27,12 @@ export function useLessonChat(lessonId: string, chatId: string, materials: reado
   );
   const send = useSendLessonMessage(lessonId);
   const stop = useStopLessonChat(lessonId);
-  const [attached, setAttached] = useState<Attached[]>([]);
+  // What she picked by hand; none picked follows the material open beside the chat.
+  const [picked, setPicked] = useState<Attached[] | null>(null);
+  const attached = effectiveAttached(picked, open);
 
-  // A new chat starts with nothing attached.
-  useEffect(() => setAttached([]), [chatId]);
+  // A new chat follows the open material again.
+  useEffect(() => setPicked(null), [chatId]);
 
   const say = async (text: string, attachments: readonly Attached[]) => {
     addQueued(text);
@@ -43,7 +50,7 @@ export function useLessonChat(lessonId: string, chatId: string, materials: reado
     if (!message) return false;
     try {
       await say(message, attached);
-      setAttached([]);
+      setPicked(null);
       return true;
     } catch {
       return false;
@@ -51,7 +58,7 @@ export function useLessonChat(lessonId: string, chatId: string, materials: reado
   };
 
   const takeComment = useEffectEvent((comment: ViewComment) => {
-    const message = commentAsMessage(comment, materials);
+    const message = commentAsMessage(comment, materials, open);
     if (message === null) return;
     comment.taken = true;
     void say(message.text, message.attached).catch(() => undefined);
@@ -67,8 +74,10 @@ export function useLessonChat(lessonId: string, chatId: string, materials: reado
     queued,
     busy: transcript.working || queued.length > 0,
     attached,
-    toggleAttached: (item: Attached) => setAttached((now) => toggled(now, item)),
-    clearAttached: () => setAttached([]),
+    toggleAttached: (item: Attached) => setPicked(toggled(attached, item)),
+    /** Attach a version, keeping it if it already is. */
+    attach: (item: Attached) => setPicked(isAttached(attached, item) ? attached : toggled(attached, item)),
+    clearAttached: () => setPicked([]),
     submit,
     isRefused: send.isError,
     halt: () => {

@@ -1,25 +1,42 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { ChatLayout } from "@/features/agent-chat/components/ChatLayout";
 import { lessonChatsPath } from "@/features/agent-chat/lib/chatPaths";
 import { PageSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { useRouter } from "@/shared/router";
 
-import { LessonChatTabs } from "../components/LessonChatTabs";
+import { LessonChatTabs, lessonChatName } from "../components/LessonChatTabs";
 import { LessonComposer } from "../components/LessonComposer";
 import { LessonThread } from "../components/LessonThread";
 import { MaterialsPane } from "../components/MaterialsPane";
 import { useLessonChat } from "../hooks/useLessonChat";
 import { useLessonChats, useStartLessonChat } from "../hooks/useLessonChats";
 import { useLessonMaterials } from "../hooks/useLessonMaterials";
+import type { Attached } from "../lib/attachments";
+import { latestShown } from "../lib/latestShown";
 
 function OpenChat({ lessonId, chatId }: { lessonId: string; chatId: string }) {
   const router = useRouter();
   const chats = useLessonChats(lessonId);
   const start = useStartLessonChat(lessonId);
   const { materials, isLoading } = useLessonMaterials(lessonId);
-  const chat = useLessonChat(lessonId, chatId, materials);
+  const [open, setOpen] = useState<Attached | null>(null);
+  const chat = useLessonChat(lessonId, chatId, materials, open);
   const waiting = materials.filter((m) => m.newestVersion > (m.approvedVersion ?? 0)).length;
+
+  // What the chat last showed opens beside it, at the version it showed.
+  const shown = latestShown(chat.transcript.lines);
+  const shownId = shown?.lineId ?? null;
+  const openShown = useEffectEvent(() => {
+    if (shown) setOpen({ contentId: shown.contentId, version: shown.version });
+  });
+  useEffect(() => {
+    if (shownId !== null) openShown();
+  }, [shownId]);
+
+  const names = new Map((chats.data ?? []).map((c, index) => [c.chat_id, lessonChatName(c, index)]));
+  const openMaterial = (contentId: string, version: number | null) =>
+    setOpen({ contentId, version: version ?? materials.find((m) => m.contentId === contentId)?.newestVersion ?? 1 });
 
   return (
     <ChatLayout
@@ -34,7 +51,7 @@ function OpenChat({ lessonId, chatId }: { lessonId: string; chatId: string }) {
             }
             starting={start.isPending}
           />
-          <LessonThread chat={chat} materials={materials} />
+          <LessonThread chat={chat} materials={materials} onOpen={openMaterial} />
         </>
       }
       composer={
@@ -54,7 +71,11 @@ function OpenChat({ lessonId, chatId }: { lessonId: string; chatId: string }) {
         <MaterialsPane
           materials={materials}
           isLoading={isLoading}
-          onChange={(contentId, version) => chat.toggleAttached({ contentId, version })}
+          open={open}
+          chatNameOf={(id) => names.get(id) ?? null}
+          onOpen={openMaterial}
+          onClose={() => setOpen(null)}
+          onChange={(contentId, version) => chat.attach({ contentId, version })}
         />
       }
       paneLabel="Materials"
