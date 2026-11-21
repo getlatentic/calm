@@ -7,7 +7,8 @@ import { useRouter } from "@/shared/router";
 
 import { LessonChatPicker } from "../components/LessonChatPicker";
 import { LessonComposer } from "../components/LessonComposer";
-import { LessonThread } from "../components/LessonThread";
+import { LessonIntro } from "../components/LessonIntro";
+import { isEmpty, LessonThread } from "../components/LessonThread";
 import { MaterialsPane } from "../components/MaterialsPane";
 import { useLessonChat } from "../hooks/useLessonChat";
 import { useLessonChats, useStartLessonChat } from "../hooks/useLessonChats";
@@ -83,6 +84,9 @@ function OpenChat({ lessonId, chatId }: { lessonId: string; chatId: string }) {
           toMake={toMake}
           onMake={(item) => void chat.ask(makeRequest(item.label))}
         />
+      }
+      intro={
+        isEmpty(chat) ? <LessonIntro toMake={toMake} onMake={(item) => void chat.ask(makeRequest(item.label))} /> : undefined
       }
       paneLabel="Materials"
       paneStatus={waiting > 0 ? `${waiting} to read` : null}

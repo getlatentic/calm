@@ -9,6 +9,14 @@ vi.mock("@/features/mcp-app/McpAppView", () => ({
   McpAppView: ({ tool }: { tool: string }) => <div data-testid="frame">{tool}</div>,
 }));
 
+vi.mock("@/features/content/components/ContentAtVersion", () => ({
+  ContentAtVersion: ({ contentId, version }: { contentId: string; version: number | null }) => (
+    <div data-testid="page">
+      {contentId} v{String(version)}
+    </div>
+  ),
+}));
+
 afterEach(cleanup);
 
 const transcript: Transcript = {
@@ -38,4 +46,15 @@ it("draws the content itself when the page has nowhere to open it", () => {
 
   expect(screen.queryByTestId("open-material")).toBeNull();
   expect(screen.getAllByTestId("frame").map((f) => f.textContent)).toEqual(["choose_version"]);
+});
+
+it("draws the latest content with the page its type is read in, at the version it names", () => {
+  const latest: Transcript = {
+    ...empty,
+    lines: [{ id: "e1", from: "view", tool: "show_content", input: { content_id: "AT-1", version: 3 }, version: 3 }],
+  };
+  render(<ChatTranscript transcript={latest} queued={[]} />);
+
+  expect(screen.getByTestId("page").textContent).toBe("AT-1 v3");
+  expect(screen.queryByTestId("frame")).toBeNull();
 });

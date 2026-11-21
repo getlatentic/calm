@@ -1,29 +1,15 @@
 import { ArrowLeftIcon, ExternalLinkIcon } from "lucide-react";
 
 import { useApproveContent } from "@/features/content/hooks/useContent";
-import { ContentView } from "@/features/content/components/ContentView";
-import { ContentSkeleton } from "@/shared/components/loading/LoadingSkeletons";
+import { ContentAtVersion } from "@/features/content/components/ContentAtVersion";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { Link } from "@/shared/router";
 
-import { useMaterialItem } from "../hooks/useMaterialItem";
 import { useVersions } from "../hooks/useLessonMaterials";
 import type { Material } from "../lib/attachments";
 import { versionRows } from "../lib/versionRows";
 import { VersionList } from "./VersionList";
-
-/** The material as its type is read on its own page: slides one at a time, a test with its marks. */
-function MaterialBody({ contentId, version }: { contentId: string; version: number }) {
-  const { item, isLoading } = useMaterialItem(contentId, version);
-  if (isLoading) return <ContentSkeleton label="Loading" />;
-  if (!item) return <p className="text-sm text-destructive">This version could not be read.</p>;
-  return (
-    <div data-material-body>
-      <ContentView item={item} />
-    </div>
-  );
-}
 
 /**
  * One material open beside the chat, at one version: the page the server draws for it, whether
@@ -79,7 +65,7 @@ export function MaterialDetail({
           </Button>
         ) : null}
       </div>
-      <MaterialBody contentId={material.contentId} version={version} />
+      <ContentAtVersion contentId={material.contentId} version={version} />
       <section aria-label="Changed in" className="flex flex-col gap-1">
         <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">
           Changed in
