@@ -25,6 +25,7 @@ import { PANEL_COLUMN_CLASS, PanelSlotContext } from "@/shared/components/worksp
 import { LG_UP, useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { Link } from "@/shared/router";
 
+import type { PageFrame } from "../lib/pagesWithPanel";
 import { TeacherCrumbs } from "./TeacherCrumbs";
 import { TeacherSidebar } from "./TeacherSidebar";
 
@@ -45,12 +46,12 @@ export type ShellSession = "loading" | "signed-in" | "signed-out";
 export function TeacherShell({
   session,
   userMenu,
-  fillsFrame,
+  frame,
   children,
 }: {
   session: ShellSession;
-  /** The page carries its own padding and panel, so the frame adds none. */
-  fillsFrame: boolean;
+  /** "panel": the page beside the agent panel; "full": the page fills the frame; "padded": a column. */
+  frame: PageFrame;
   userMenu: ReactNode;
   children: ReactNode;
 }) {
@@ -79,14 +80,16 @@ export function TeacherShell({
               {session === "signed-in" ? <TeacherCrumbs /> : <Skeleton className="h-4 w-48" aria-hidden="true" />}
             </>
           )}
-          {fillsFrame && !besidePage ? (
+          {frame === "panel" && !besidePage ? (
             <Button variant="outline" size="sm" className="ml-auto" onClick={() => setPanelOpen(true)}>
               <PanelRightIcon />
               Agent
             </Button>
           ) : null}
         </header>
-        {fillsFrame ? (
+        {frame === "full" ? (
+          <div className="flex min-h-0 flex-1">{children}</div>
+        ) : frame === "panel" ? (
           <FramedPage besidePage={besidePage} panelOpen={panelOpen} onPanelOpen={setPanelOpen}>
             {children}
           </FramedPage>

@@ -1,5 +1,3 @@
-import { useEffect, useEffectEvent, useRef } from "react";
-
 import { LiveThread } from "@/features/content-chat/LiveWork";
 import { LessonConversations } from "@/features/lesson-home/components/LessonConversations";
 import { useLessonHome } from "@/features/lesson-home/hooks/useLessonHome";
@@ -7,14 +5,14 @@ import { useTeachingWorkspace } from "@/features/teaching-workspace/context/Teac
 import { useFollowJob } from "@/shared/hooks/useFollowJob";
 import { RightPanel } from "@/shared/components/workspace/RightPanel";
 import { WorkspacePage } from "@/shared/components/workspace/WorkspacePage";
-import { Link, useRouter, useSearchParams } from "@/shared/router";
+import { Link, useRouter } from "@/shared/router";
 
 import { PlanFailed, PlanWriting } from "../components/PlanWriting";
 import { PlanWays } from "../components/PlanWays";
 import { useDraftingProgress } from "../hooks/useDraftingProgress";
 import { usePlanGenerator } from "../hooks/usePlanGenerator";
 import { parseGenerateError } from "../lib/generateError";
-import { makePlanPath, planPath } from "../lib/planPaths";
+import { planPath } from "../lib/planPaths";
 
 /** The job that drafts a lesson's plan, as the server names its kind. */
 const DRAFT_KIND = "lesson_plans.generate";
@@ -22,8 +20,8 @@ const DRAFT_KIND = "lesson_plans.generate";
 /**
  * Where a lesson's plan is made: the agent writes it, or the teacher imports, writes or reuses one.
  * While the agent writes, the page waits for the plan and the panel shows the agent at work.
- * Opened with ``?start=agent`` (an idea on Home), the agent starts writing at once. A draft already
- * running for the lesson, from a page reloaded or left and come back to, shows as it runs.
+ * A draft already running for the lesson, from a page reloaded or left and come back to, shows as
+ * it runs.
  */
 export function MakePlanPage({ lessonPeriodId }: { lessonPeriodId: string }) {
   const router = useRouter();
@@ -38,7 +36,6 @@ export function MakePlanPage({ lessonPeriodId }: { lessonPeriodId: string }) {
   const drafting = isGenerating || draft.running;
   const { lines, outline } = useDraftingProgress(lessonPeriodId, drafting);
   const teacherId = currentWorkspace?.teacher_id;
-  const startAtOnce = useSearchParams().get("start") === "agent";
 
   const start = () => {
     if (!teacherId) return;
@@ -47,17 +44,6 @@ export function MakePlanPage({ lessonPeriodId }: { lessonPeriodId: string }) {
       { onSuccess: (plan) => router.replace(planPath(plan.plan_id)) },
     );
   };
-
-  // The page's address drops the request first, so going back or reloading does not start again.
-  const started = useRef(false);
-  const startOnce = useEffectEvent(() => {
-    started.current = true;
-    router.replace(makePlanPath(lessonPeriodId));
-    start();
-  });
-  useEffect(() => {
-    if (startAtOnce && teacherId && !started.current) startOnce();
-  }, [startAtOnce, teacherId]);
 
   const agent = drafting ? (
     <LiveThread events={lines} />

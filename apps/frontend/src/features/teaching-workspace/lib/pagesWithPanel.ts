@@ -15,3 +15,14 @@ const PAGES_WITH_PANEL = [
 
 export const hasPanel = (pathname: string): boolean =>
   PAGES_WITH_PANEL.some((page) => page.test(pathname));
+
+/** Pages that fill the frame with their own columns and no agent panel: a lesson's chat with the agent. */
+const PAGES_FILLING_FRAME = [/^\/app\/lessons\/[^/]+\/chat$/];
+
+/** How the frame holds a page: beside the agent panel, filling it alone, or padded in a column. */
+export type PageFrame = "panel" | "full" | "padded";
+
+export function frameOf(pathname: string): PageFrame {
+  if (PAGES_FILLING_FRAME.some((page) => page.test(pathname))) return "full";
+  return hasPanel(pathname) ? "panel" : "padded";
+}

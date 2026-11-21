@@ -1,6 +1,8 @@
 import type { WeekRow } from "@/features/class-landing/lib/weeks";
 
-import { lessonPath, startPlanPath } from "./homeIdeas";
+import { lessonChatPath } from "@/features/agent-chat/lib/chatPaths";
+
+import { lessonPath } from "./homeIdeas";
 
 /** What a teacher asks to make: the lesson plan, or a material type from the class's plugins. */
 export type Making = { kind: "plan" } | { kind: "material"; type: string; label: string };
@@ -106,9 +108,9 @@ export function resolveAsk(
 }
 
 /**
- * Where an ask opens: a plan not made yet starts with the agent writing; a plan drafted or approved
- * already, and every material, open the lesson.
+ * Where an ask opens: a plan, the lesson's chat with the agent (which writes it, or shows the one
+ * already there); a material, the lesson, where each material is made from the approved plan.
  */
-export function askHref(lesson: LessonMatch, making: Making, planned: Set<string>): string {
-  return making.kind === "plan" && !planned.has(lesson.id) ? startPlanPath(lesson.id) : lessonPath(lesson.id);
+export function askHref(lesson: LessonMatch, making: Making): string {
+  return making.kind === "plan" ? lessonChatPath(lesson.id) : lessonPath(lesson.id);
 }

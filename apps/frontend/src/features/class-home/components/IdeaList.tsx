@@ -10,16 +10,27 @@ import {
 } from "@/shared/components/ui/item";
 import { Link } from "@/shared/router";
 
+import { rememberAsk } from "@/features/agent-chat/lib/chatRequest";
+
 import type { Idea } from "../lib/homeIdeas";
 import { MakingIcon } from "./makingIcon";
 
-/** The things the teacher can make now, each a sentence to click instead of typing. */
-export function IdeaList({ ideas }: { ideas: Idea[] }) {
+/**
+ * The things the teacher can make now, each a sentence to click instead of typing. A plan idea is
+ * said in the lesson's chat as her own words, and leaves Home with its exit.
+ */
+export function IdeaList({ ideas, leave }: { ideas: Idea[]; leave: (href: string) => void }) {
   if (ideas.length === 0) return null;
+  const choose = (idea: Idea) => (event: React.MouseEvent) => {
+    if (idea.making !== "plan") return;
+    event.preventDefault();
+    rememberAsk(idea.lessonId, `${idea.title}: ${idea.detail}`);
+    leave(idea.href);
+  };
   return (
-    <ItemGroup aria-label="Ideas" className="gap-1">
+    <ItemGroup data-home="ideas" aria-label="Ideas" className="gap-1">
       {ideas.map((idea) => (
-        <Item key={idea.key} size="sm" render={<Link href={idea.href} />} data-testid="home-idea">
+        <Item key={idea.key} size="sm" render={<Link href={idea.href} onClick={choose(idea)} />} data-testid="home-idea">
           <ItemMedia variant="icon">
             <MakingIcon making={idea.making} />
           </ItemMedia>

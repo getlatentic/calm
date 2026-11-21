@@ -14,7 +14,7 @@ import type { WaitingItem } from "../lib/waitingItems";
 export function WaitingList({ items }: { items: WaitingItem[] }) {
   if (items.length === 0) return null;
   return (
-    <section aria-labelledby="waiting-heading" className="flex flex-col gap-2">
+    <section data-home="waiting" aria-labelledby="waiting-heading" className="flex flex-col gap-2">
       <h2 id="waiting-heading" className="text-sm font-medium text-muted-foreground">
         Waiting for you
       </h2>

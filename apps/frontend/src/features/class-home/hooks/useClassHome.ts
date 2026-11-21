@@ -21,8 +21,6 @@ export type ClassHome = {
   /** The week the teacher is teaching: the current one by date, or else the one they are up to. */
   teachingWeek: WeekRow | null;
   materials: MaterialType[];
-  /** The lessons with a plan drafted or approved. */
-  planned: Set<string>;
   /** Where the class's name, grade, subject and term are changed. */
   settingsHref: string | null;
   ideas: Idea[];
@@ -75,7 +73,6 @@ export function useClassHome(): ClassHome {
     weeks,
     teachingWeek,
     materials,
-    planned: new Set([...approved, ...drafted]),
     settingsHref: currentWorkspace ? `/app/settings/workspaces/${currentWorkspace.school_id}/classes` : null,
     ideas: homeIdeas({
       weeks,

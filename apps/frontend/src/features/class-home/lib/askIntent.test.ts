@@ -80,11 +80,8 @@ describe("resolveAsk", () => {
 
 describe("askHref", () => {
   const lesson = { id: "w3-0", title: "LCM of whole numbers", weekNumber: 3 };
-  it("starts the agent on a plan not made yet, and opens the lesson otherwise", () => {
-    expect(askHref(lesson, { kind: "plan" }, new Set())).toBe("/app/lessons/w3-0/plan/new?start=agent");
-    expect(askHref(lesson, { kind: "plan" }, new Set(["w3-0"]))).toBe("/app/lessons/w3-0");
-    expect(askHref(lesson, { kind: "material", type: "class-test", label: "Class test" }, new Set())).toBe(
-      "/app/lessons/w3-0",
-    );
+  it("asks for a plan in the lesson's chat, and opens the lesson for a material", () => {
+    expect(askHref(lesson, { kind: "plan" })).toBe("/app/lessons/w3-0/chat");
+    expect(askHref(lesson, { kind: "material", type: "class-test", label: "Class test" })).toBe("/app/lessons/w3-0");
   });
 });
