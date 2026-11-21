@@ -1,0 +1,21 @@
+// @vitest-environment jsdom
+import { afterEach, expect, it } from "vitest";
+
+import { clearHeld, heldAsOne, holdMessage, readHeld } from "./heldMessages";
+
+afterEach(() => window.sessionStorage.clear());
+
+it("holds each message in order for the lesson, and clears them", () => {
+  expect(readHeld("l1")).toEqual([]);
+  holdMessage("l1", "Make it shorter");
+  expect(holdMessage("l1", "Add a group activity")).toEqual(["Make it shorter", "Add a group activity"]);
+  expect(readHeld("l2")).toEqual([]);
+  expect(heldAsOne(readHeld("l1"))).toBe("Make it shorter\n\nAdd a group activity");
+  clearHeld("l1");
+  expect(readHeld("l1")).toEqual([]);
+});
+
+it("reads nothing from a broken entry", () => {
+  window.sessionStorage.setItem("calm.chat.l1.held", "{not json");
+  expect(readHeld("l1")).toEqual([]);
+});

@@ -47,6 +47,12 @@ class DraftingProgress(BaseModel):
     outline: PlanOutline | None = None
 
 
+class DraftStopped(BaseModel):
+    """Whether a draft was under way to stop."""
+
+    stopped: bool
+
+
 class PlanGenerateResponse(BaseModel):
     artefact_type: ArtefactType = ArtefactType.LESSON_PLAN
     plan_id: str

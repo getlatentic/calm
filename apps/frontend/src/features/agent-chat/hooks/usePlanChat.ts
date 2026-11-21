@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { useSchemeOfWork } from "@/features/curriculum/hooks/useSchemeOfWork";
@@ -6,11 +6,13 @@ import { lessonOf } from "@/features/lesson-home/lib/lessonHome";
 import { useDraftingProgress } from "@/features/lesson-plan/hooks/useDraftingProgress";
 import { usePlanGenerator } from "@/features/lesson-plan/hooks/usePlanGenerator";
 import { useSessionPlans } from "@/features/lesson-plan/hooks/useSessionPlans";
+import { stopPlanDraft } from "@/features/lesson-plan/api/stopDraft";
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
-import { useFollowJob } from "@/shared/hooks/useFollowJob";
+import { followedJobKey, useFollowJob } from "@/shared/hooks/useFollowJob";
 
-import { chatPhase } from "../lib/chatPhase";
+import { chatPhase, draftEnd } from "../lib/chatPhase";
 import { markStarted, readAsk } from "../lib/chatRequest";
+import { clearHeld, holdMessage, readHeld } from "../lib/heldMessages";
 
 /** The job that drafts a lesson's plan, as the server names its kind. */
 const DRAFT_KIND = "lesson_plans.generate";
@@ -28,7 +30,8 @@ export function usePlanChat(lessonPeriodId: string) {
   const plans = useSessionPlans(lessonPeriodId);
   const live = (plans.data ?? []).find((plan) => plan.status === "draft" || plan.status === "approved") ?? null;
   const generator = usePlanGenerator(live?.plan_id);
-  const draft = useFollowJob(DRAFT_KIND, `lesson:${lessonPeriodId}`, () => {
+  const subject = `lesson:${lessonPeriodId}`;
+  const draft = useFollowJob(DRAFT_KIND, subject, () => {
     void queryClient.invalidateQueries({ queryKey: ["sessionPlans", lessonPeriodId] });
   });
   const writing = generator.isGenerating || draft.running;
@@ -38,10 +41,22 @@ export function usePlanChat(lessonPeriodId: string) {
   if (writing && !sawWriting) setSawWriting(true);
   const asked = readAsk(lessonPeriodId);
   const teacherId = currentWorkspace?.teacher_id;
+  // What she typed while the plan was being written, sent into its chat once the plan is there.
+  const [held, setHeld] = useState(() => readHeld(lessonPeriodId));
+  const hold = (text: string) => setHeld(holdMessage(lessonPeriodId, text));
+  const heldSent = () => {
+    clearHeld(lessonPeriodId);
+    setHeld([]);
+  };
+  const stop = useMutation({
+    mutationFn: () => stopPlanDraft(lessonPeriodId),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: followedJobKey(DRAFT_KIND, subject) }),
+  });
 
   const startDraft = () => {
     if (!teacherId) return;
     markStarted(lessonPeriodId);
+    stop.reset();
     generator.generate(
       { session_id: lessonPeriodId, teacher_id: teacherId },
       { onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["sessionPlans", lessonPeriodId] }) },
@@ -65,9 +80,14 @@ export function usePlanChat(lessonPeriodId: string) {
     phase: chatPhase({
       writing,
       hasPlan: Boolean(live && generator.planData),
-      failed: Boolean(generator.generateError) || draft.job?.state === "failed",
+      ended: draftEnd(draft.job, generator.generateError),
     }),
     failure: generator.generateError ?? (draft.job?.state === "failed" ? draft.job.error : null),
+    stopDraft: () => stop.mutate(),
+    isStopping: stop.isPending,
+    held,
+    hold,
+    heldSent,
     lines: progress.lines,
     outline: progress.outline,
     plan: generator.planData,
