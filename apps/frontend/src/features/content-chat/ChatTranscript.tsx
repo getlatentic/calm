@@ -12,10 +12,12 @@ import type { Line, Transcript } from "./transcript";
 /** The tool whose page lets the teacher pick the version to change. */
 const CHOOSE_VERSION = "choose_version";
 
+/** One shape for everything the chat draws as an object: the teacher's words, a card, a failure. */
 const BUBBLE: Record<"teacher" | "error", string> = {
-  teacher: "ml-8 border border-border bg-accent text-foreground",
-  error: "border border-[#e7c9c5] bg-destructive/10 text-destructive",
+  teacher: "ml-auto max-w-[85%] rounded-2xl bg-accent text-foreground",
+  error: "rounded-2xl bg-destructive/10 text-destructive",
 };
+const CARD = "rounded-xl border border-border bg-card";
 
 /**
  * The content the agent saved, drawn by the server's own page inside the chat. Only the latest
@@ -25,18 +27,40 @@ function View({
   line,
   open,
   name,
+  onOpen,
 }: {
   line: Extract<Line, { from: "view" }>;
   open: boolean;
   /** What the content is called, when the chat knows. */
   name?: string;
+  /** Where the content opens, when the page shows it beside the chat: the chat then holds a card. */
+  onOpen?: (contentId: string, version: number | null) => void;
 }) {
   const [shown, setShown] = useState(false);
   const choosing = line.tool === CHOOSE_VERSION;
+  const contentId = String(line.input.content_id ?? "");
+  if (onOpen && !choosing && contentId) {
+    return (
+      <li>
+        <Button
+          variant="ghost"
+          onClick={() => onOpen(contentId, line.version)}
+          data-testid="open-material"
+          className={`h-auto w-full justify-start gap-3 px-3 py-2.5 text-left text-sm font-normal ${CARD}`}
+        >
+          <span className="font-medium text-foreground">{name ?? "Material"}</span>
+          {line.version !== null ? (
+            <span className="text-xs text-muted-foreground">version {line.version}</span>
+          ) : null}
+          <span className="ml-auto text-xs font-medium text-primary">Open</span>
+        </Button>
+      </li>
+    );
+  }
   if (!open && !shown) {
     return (
       <li>
-        <Button size="sm" variant="outline" onClick={() => setShown(true)}>
+        <Button size="xs" variant="ghost" className="text-muted-foreground" onClick={() => setShown(true)}>
           {choosing ? "Show the versions" : name ? `Show ${name}` : "Show the content"}
         </Button>
       </li>
@@ -48,16 +72,18 @@ function View({
         {choosing ? "Choose a version" : name ? `${name} now` : "The content now"}
         {!choosing && line.version !== null ? ` · version ${line.version}` : ""}
       </p>
-      <McpAppView
-        tool={line.tool}
-        input={line.input}
-        revision={String(line.version)}
-        fallback={
-          <p className="text-xs text-muted-foreground">
-            This content has no page to show.
-          </p>
-        }
-      />
+      <div className={`overflow-hidden ${CARD}`}>
+        <McpAppView
+          tool={line.tool}
+          input={line.input}
+          revision={String(line.version)}
+          fallback={
+            <p className="p-3 text-xs text-muted-foreground">
+              This content has no page to show.
+            </p>
+          }
+        />
+      </div>
     </li>
   );
 }
@@ -66,10 +92,12 @@ function LineView({
   line,
   latestView,
   nameOf,
+  onOpen,
 }: {
   line: Extract<Block, { kind: "line" }>["line"];
   latestView: string | null;
   nameOf?: (contentId: string) => string | undefined;
+  onOpen?: (contentId: string, version: number | null) => void;
 }) {
   switch (line.from) {
     case "note":
@@ -82,6 +110,7 @@ function LineView({
           line={line}
           open={line.id === latestView}
           name={nameOf?.(String(line.input.content_id ?? ""))}
+          onOpen={onOpen}
         />
       );
     case "agent":
@@ -96,12 +125,12 @@ function LineView({
       );
     default:
       return (
-        <li className={`px-3 py-2 text-sm ${BUBBLE[line.from]}`}>
+        <li className={`px-3.5 py-2 text-sm ${BUBBLE[line.from]}`}>
           {line.from === "teacher" && line.attached ? (
             <p className="mb-1 flex flex-wrap gap-1.5 text-xs text-muted-foreground">
               {line.attached.map((item) => (
                 <span key={`${item.contentId}-${item.version}`} className="rounded-full bg-background px-2 py-0.5">
-                  {nameOf?.(item.contentId) ?? "Material"} v{item.version}
+                  {nameOf?.(item.contentId) ? `${nameOf(item.contentId)} ` : ""}v{item.version}
                 </span>
               ))}
             </p>
@@ -129,11 +158,14 @@ export function ChatTranscript({
   transcript,
   queued,
   nameOf,
+  onOpen,
 }: {
   transcript: Transcript;
   queued: readonly string[];
   /** What a piece of content is called, for a chat about several. */
   nameOf?: (contentId: string) => string | undefined;
+  /** Opens content beside the chat; given, each piece of content is a card, not a page. */
+  onOpen?: (contentId: string, version: number | null) => void;
 }) {
   const end = useRef<HTMLDivElement>(null);
   const latestView =
@@ -165,13 +197,14 @@ export function ChatTranscript({
             line={block.line}
             latestView={latestView}
             nameOf={nameOf}
+            onOpen={onOpen}
           />
         ),
       )}
       {queued.map((text, index) => (
         <li
           key={`q${index}`}
-          className={`px-3 py-2 text-sm opacity-70 ${BUBBLE.teacher}`}
+          className={`px-3.5 py-2 text-sm opacity-70 ${BUBBLE.teacher}`}
         >
           <span className="whitespace-pre-wrap">{text}</span>
           <span className="ml-2 text-xs text-muted-foreground">queued</span>

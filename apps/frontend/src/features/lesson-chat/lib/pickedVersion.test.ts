@@ -38,6 +38,14 @@ describe("commentAsMessage", () => {
     });
   });
 
+  it("attaches the version open beside the chat when the page chose none", () => {
+    const open = { contentId: "AT-1", version: 2 };
+    expect(commentAsMessage(comment({ text: "Simpler." }), [deck], open)?.attached).toEqual([open]);
+    expect(
+      commentAsMessage(comment({ text: "Simpler." }), [deck], { contentId: "AT-9", version: 2 })?.attached,
+    ).toEqual([{ contentId: "AT-1", version: 3 }]);
+  });
+
   it("is none for a page about content that is not a material of the lesson", () => {
     expect(commentAsMessage(comment({ contentId: "AT-elsewhere" }), [deck])).toBeNull();
   });
