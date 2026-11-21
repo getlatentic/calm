@@ -29,6 +29,7 @@ from app.domains.artefact_revision.application.chat_feed import ChatFeed
 from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
 from app.domains.artefact_revision.models.revision import RevisionThread
 from app.domains.artefacts.core.infrastructure.models import ContentVersion
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import LessonPlan
 from app.domains.artefacts.types.lesson_plan.infrastructure.versions import plan_history
 from app.domains.content.application.records import ContentRecords
 from app.domains.content_engine.application.comments import Sessions
@@ -79,8 +80,14 @@ def chosen_bases(highlight: JsonObject | None) -> frozenset[tuple[str, int]]:
     return frozenset(chosen)
 
 
-async def versions_made_in(db: AsyncSession, chat_id: str, plan_id: str | None) -> set[Made]:
-    """Every version of any material, and of the lesson's plan, that the chat made."""
+async def versions_made_in(db: AsyncSession, chat_id: str, lesson_id: str) -> set[Made]:
+    """Every version of any material, and of the lesson's plan, that the chat made.
+
+    The lesson's plan is looked for now, not before the chat began: the chat may have made it.
+    """
+    plan_id = await db.scalar(
+        select(LessonPlan.plan_id).where(LessonPlan.lesson_period_id == uuid.UUID(lesson_id))
+    )
     rows = await db.execute(
         select(ContentVersion.artefact_id, ContentVersion.number).where(
             ContentVersion.chat_id == chat_id
@@ -174,8 +181,7 @@ class LessonChatExecutor:
         tap = ThreadTap(self._chat, thread_id)
         said: JsonObject = {"text": instruction, **({"highlight": highlight} if highlight else {})}
         await tap.emit(AgentChatEvent("user_message", said))
-        plan = lesson.plan_id
-        before = await self._made(thread_id, plan)
+        before = await self._made(thread_id, subject_id)
         message = lesson_message(lesson.as_json(), instruction, attachments(highlight))
         try:
             asking = _EndsWhenAsking(tap, lambda: self._live.stop(thread_id))
@@ -189,7 +195,7 @@ class LessonChatExecutor:
         except Exception as error:
             await tap.emit(AgentChatEvent("turn_failed", {"error": str(error) or "failed"}))
             raise _translated(error) from error
-        made = sorted(await self._made(thread_id, plan) - before)
+        made = sorted(await self._made(thread_id, subject_id) - before)
         await _report(tap, built.summary, made)
         return RevisionExecutionOutcome(
             base_version_id=subject_id,
@@ -230,10 +236,10 @@ class LessonChatExecutor:
             )
             return list(rows)
 
-    async def _made(self, chat_id: str, plan_id: str | None) -> set[Made]:
+    async def _made(self, chat_id: str, lesson_id: str) -> set[Made]:
         """Read in a session of its own: the agent saves in others, which this one cannot see."""
         async with self._sessions() as db:
-            return await versions_made_in(db, chat_id, plan_id)
+            return await versions_made_in(db, chat_id, lesson_id)
 
     @asynccontextmanager
     async def _speaker(self, lesson_id: str, key: str) -> AsyncIterator[Speaker]:

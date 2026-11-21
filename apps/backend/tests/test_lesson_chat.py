@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.artefact_revision.application.chat_feed import ChatFeed
 from app.domains.artefact_revision.application.service import ChatRecord
 from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.content.api import lesson_chat_routes
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content_engine.application.comments import Comment
@@ -28,6 +29,7 @@ from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineCo
 from app.domains.content_engine.infrastructure.lesson_chat import (
     ATTACHED,
     KeptAgent,
+    versions_made_in,
 )
 from app.domains.content_engine.infrastructure.lesson_chat_activity import chat_activity
 from app.domains.content_engine.infrastructure.lesson_snapshot import lesson_snapshot
@@ -273,6 +275,20 @@ async def test_an_agent_cannot_pick_the_version_to_change_for_the_teacher(
     assert done.data["changed"] is False and "choose_version" in str(done.data["summary"])
     history = await SqlAlchemyEngineContent(db).history(content_id)
     assert history is not None and [v.number for v in history.versions] == [1, 2]
+
+
+async def test_a_plan_the_chat_made_is_found_though_the_lesson_had_none_when_it_began(
+    db: AsyncSession,
+) -> None:
+    await seed_lesson(db)
+    await seed_period(db)
+    version = await db.scalar(select(PlanVersion).where(PlanVersion.version_id == PLAN))
+    assert version is not None
+    version.run_metadata = {"made_in": "RVT-plan"}
+    await db.flush()
+
+    assert await versions_made_in(db, "RVT-plan", LESSON) == {(PLAN_ID, 1)}
+    assert await versions_made_in(db, "RVT-other", LESSON) == set()
 
 
 async def test_the_snapshot_lists_each_material_with_the_version_learners_see(
