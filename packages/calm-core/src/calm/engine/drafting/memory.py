@@ -78,8 +78,14 @@ class InMemoryContentStore:
             self.approved.get(content_id),
         )
 
-    async def add(
-        self, *, kind: str, plan_version_id: str, manifest: JsonObject, refs: JsonObject
+    async def add(  # noqa: PLR0913  (what is stored, and the chat it was made in)
+        self,
+        *,
+        kind: str,
+        plan_version_id: str,
+        manifest: JsonObject,
+        refs: JsonObject,
+        made_in: str | None = None,
     ) -> str:
         content_id = f"content-{next(self._ids)}"
         revision = refs.get("specification")
@@ -92,7 +98,7 @@ class InMemoryContentStore:
             version=1,
         )
         self.saved[content_id] = stored
-        self.versions[content_id] = [(MaterialVersion(1, None, None), stored)]
+        self.versions[content_id] = [(MaterialVersion(1, None, None, chat_id=made_in), stored)]
         self.refs[content_id] = copy.deepcopy(refs)
         return content_id
 

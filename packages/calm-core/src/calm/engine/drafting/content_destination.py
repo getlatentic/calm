@@ -55,4 +55,5 @@ class ContentDestination:
                 "generator": generator,
                 "engine": {"draft_id": draft.draft_id},
             },
+            made_in=draft.made_in,
         )

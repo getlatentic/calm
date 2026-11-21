@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import AsyncSessionLocal
 from app.domains.artefact_revision.application.chat_feed import ChatFeed
+from app.domains.artefact_revision.application.service import ArtefactRevisionService
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.domains.artefacts.lesson_note.infrastructure.repository import SqlAlchemyLessonNotes
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring import (
@@ -53,15 +54,17 @@ from app.domains.content.infrastructure.review import (
     RevisionConversation,
 )
 from app.domains.content_engine.application.comments import CommentDesk
+from app.domains.content_engine.application.lesson_reviser import LessonReviser
 from app.domains.content_engine.infrastructure.app_engine import app_engine
 from app.domains.content_engine.infrastructure.content import (
     SqlAlchemyEngineContent,
     SqlAlchemyPlanContent,
 )
 from app.domains.content_engine.infrastructure.generator import EngineGenerator
-from app.domains.content_engine.infrastructure.harness.choice import loop_for
+from app.domains.content_engine.infrastructure.harness.choice import lesson_agent, loop_for
 from app.domains.content_engine.infrastructure.learner_context import LessonLearners
 from app.domains.content_engine.infrastructure.learner_generator import EngineLearnerGenerator
+from app.domains.content_engine.infrastructure.lesson_chat import LessonChatExecutor
 from app.domains.content_engine.infrastructure.plan_generator import PlanGenerator
 from app.domains.content_engine.infrastructure.revision import EngineRevisionExecutor
 from app.domains.content_engine.infrastructure.wiring import (
@@ -183,6 +186,26 @@ def build_engine_revision_executor() -> EngineRevisionExecutor:
         LIVE_CONVERSATIONS,
         CHAT_FEED,
     )
+
+
+def build_lesson_chat_service() -> ArtefactRevisionService:
+    """The service of lesson chats. Its agent's model opens only when it works."""
+    return ArtefactRevisionService(
+        (
+            LessonChatExecutor(
+                lesson_agent,
+                build_content_mcp_server,
+                SqlAlchemyContentRecords(),
+                LIVE_CONVERSATIONS,
+                CHAT_FEED,
+                AsyncSessionLocal,
+            ),
+        )
+    )
+
+
+#: Messages to a lesson's chats, taken at once and answered in the background, a chat at a time.
+LESSON_DESK = CommentDesk(lambda: LessonReviser(build_lesson_chat_service), AsyncSessionLocal)
 
 
 def build_plan_revision_executor() -> EngineRevisionExecutor:

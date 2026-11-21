@@ -1,0 +1,68 @@
+"""What a lesson's agent is told: its standing instructions and each message it is sent.
+
+The agent works in a chat about one lesson. It is given the lesson's materials and the ones the
+teacher attached to a message, and makes or changes materials with the content server's tools.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+
+from calm.json_types import JsonObject
+
+#: The tools the agent calls, which a harness names with a prefix such as ``engine_``.
+LESSON_TOOLS = (
+    "list_content_types",
+    "start_draft",
+    "add_part",
+    "revise_part",
+    "read_draft",
+    "locate_text",
+    "submit_draft",
+    "choose_version",
+    "show_content",
+    "read_lesson",
+)
+
+LESSON_PROMPT = """\
+You help a teacher with one lesson, in a chat. She asks for materials to be made or changed; you
+do it with your tools, then tell her in a few plain sentences what you did.
+
+Each message gives you the lesson, the materials the lesson has, and any materials she attached
+to the message, each with the version she means.
+
+To make a material: list_content_types shows what can be made. start_draft(type, plan_version_id)
+opens a draft; a lesson plan is made from session_id, the lesson_id, instead. Write one part per
+unit with add_part, each matching its unit's part schema, then submit_draft saves it for her to
+review. Follow every skill the brief gives, each where its use_when says it applies.
+
+To change a material: start_draft(type, plan_version_id, content_id, base_version). Give the
+base_version of the version she attached. When she attached none, leave base_version out. Change
+the parts her message concerns with revise_part and leave the rest as they are, then submit_draft.
+
+When start_draft says she must choose a version, call choose_version(content_id) and end your
+turn with one short sentence. Her choice arrives as her next message.
+
+Make only what she asked for. Never approve or reject a material: she does that. Speak in her
+words: no tool names, ids or JSON in what you say to her.
+"""
+
+
+def as_named_by(text: str, prefix: str) -> str:
+    """``text`` with each tool named as a harness exposes it, such as ``engine_start_draft``."""
+    return re.sub(rf"\b({'|'.join(LESSON_TOOLS)})\b", rf"{prefix}\1", text)
+
+
+def _section(name: str, value: object) -> str:
+    body = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+    return f"## {name}\n{body}"
+
+
+def lesson_message(lesson: JsonObject, message: str, attached: list[JsonObject]) -> str:
+    """One message: the lesson as it stands now, what is attached, and what she said."""
+    sections = [_section("lesson", lesson)]
+    if attached:
+        sections.append(_section("attached", attached))
+    sections.append(_section("message", message))
+    return "\n\n".join(sections)

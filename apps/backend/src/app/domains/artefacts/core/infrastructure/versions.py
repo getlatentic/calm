@@ -59,6 +59,19 @@ async def _record_current(db: AsyncSession, artefact: Artefact) -> None:
     await db.flush()
 
 
+async def record_first_version(db: AsyncSession, artefact: Artefact, chat_id: str) -> None:
+    """Keep a new item's first version as made in ``chat_id``, which it records for no one else."""
+    db.add(
+        ContentVersion(
+            artefact_id=artefact.artefact_id,
+            number=artefact.version,
+            manifest=artefact.manifest or {},
+            chat_id=chat_id,
+        )
+    )
+    await db.flush()
+
+
 async def record_version(
     db: AsyncSession,
     artefact: Artefact,

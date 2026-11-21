@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.core.infrastructure.versions import (
+    record_first_version,
     record_version,
     version_body,
     versions_of,
@@ -81,6 +82,7 @@ class SqlAlchemyEngineContent:
         plan_version_id: str,
         manifest: JsonObject,
         refs: JsonObject,
+        made_in: str | None = None,
     ) -> str:
         artefact = Artefact(
             artefact_id=new_public_id(PublicIdPrefix.ARTEFACT),
@@ -93,6 +95,8 @@ class SqlAlchemyEngineContent:
         )
         self._db.add(artefact)
         await self._db.flush()
+        if made_in is not None:
+            await record_first_version(self._db, artefact, made_in)
         return artefact.artefact_id
 
     async def replace(
