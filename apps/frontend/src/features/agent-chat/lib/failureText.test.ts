@@ -16,3 +16,9 @@ it("names the job to quote, with when it ended", () => {
   expect(failureReference({ job_id: "JOB-1", finished_at: null, created_at: null })).toBe("Ref JOB-1");
   expect(failureReference({ job_id: "JOB-1", finished_at: "2026-11-21T10:14:00Z", created_at: null })).toMatch(/^Ref JOB-1 · 21 Nov/);
 });
+
+it("shortens a long job id to its prefix and eight characters", () => {
+  expect(failureReference({ job_id: "JOB-7e6638a282b5417f983fd8c91bf5bfb5", finished_at: null, created_at: null })).toBe(
+    "Ref JOB-7e6638a2",
+  );
+});

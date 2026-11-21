@@ -11,11 +11,15 @@ export function failureText(raw: string): string {
     .trim();
 }
 
+/** Enough of a job's id to find it: its kind prefix and the first eight characters after. */
+const shortId = (jobId: string) => jobId.replace(/^([A-Z]+-[0-9a-f]{8})[0-9a-f]+$/, "$1");
+
 const AT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /** The job a failure came from, as a line to quote when reporting it; null without one. */
 export function failureReference(job: Pick<JobStatus, "job_id" | "finished_at" | "created_at"> | null): string | null {
   if (!job) return null;
   const at = job.finished_at ?? job.created_at;
-  return at ? `Ref ${job.job_id} · ${AT.format(new Date(at))}` : `Ref ${job.job_id}`;
+  const ref = `Ref ${shortId(job.job_id)}`;
+  return at ? `${ref} · ${AT.format(new Date(at))}` : ref;
 }

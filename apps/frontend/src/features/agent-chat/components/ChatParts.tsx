@@ -1,4 +1,4 @@
-import { ArrowUpIcon, ChevronRightIcon, CircleAlertIcon, SquareIcon } from "lucide-react";
+import { ArrowUpIcon, CheckIcon, ChevronDownIcon, CircleAlertIcon, CopyIcon, RotateCcwIcon, SquareIcon } from "lucide-react";
 import { useState } from "react";
 
 import { ContentConversation } from "@/features/content-chat/ContentChat";
@@ -25,28 +25,36 @@ export function WorkingMessage({ lines }: { lines: ProgressLine[] }) {
   );
 }
 
-/** The technical reason, for a report: folded under a quiet toggle, with a way to copy it. */
+/** The technical reason, for a report: small and soft, with a way to copy it. */
 function FailureDetails({ detail, reference }: { detail: string; reference: string | null }) {
   const [copied, setCopied] = useState(false);
-  const text = reference ? `${detail}\n${reference}` : detail;
   const copy = () => {
     void navigator.clipboard
-      ?.writeText(text)
+      ?.writeText(reference ? `${detail}\n${reference}` : detail)
       .then(() => setCopied(true))
       .catch(() => undefined);
   };
   return (
-    <div className="relative rounded-lg bg-muted py-2.5 pr-16 pl-3 font-mono text-xs/relaxed break-words text-muted-foreground">
-      <Button variant="outline" size="xs" className="absolute top-1.5 right-1.5 font-sans" onClick={copy}>
-        {copied ? "Copied" : "Copy"}
+    <div className="group/details relative rounded-lg border border-border/60 bg-muted/60 px-3 py-2.5 pr-10">
+      <p className="font-mono text-[12px]/[1.6] break-words text-foreground/75">{detail}</p>
+      {reference ? <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">{reference}</p> : null}
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        className="absolute top-1.5 right-1.5 text-muted-foreground"
+        aria-label={copied ? "Copied" : "Copy details"}
+        onClick={copy}
+      >
+        {copied ? <CheckIcon aria-hidden="true" /> : <CopyIcon aria-hidden="true" />}
       </Button>
-      <p className="text-foreground/80">{detail}</p>
-      {reference ? <p className="mt-1 text-muted-foreground/80">{reference}</p> : null}
     </div>
   );
 }
 
-/** A draft that failed: what happened in plain words, a way to try again, and the reason folded away. */
+/**
+ * A draft that failed: a soft mark, what happened in plain words, Try again, and the technical
+ * reason behind a quiet text toggle. Everything after the mark lines up on one edge.
+ */
 function FailureCard({
   what,
   detail,
@@ -60,24 +68,32 @@ function FailureCard({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <div data-chat="failed" role="alert" className="flex flex-col gap-2.5 rounded-xl border bg-card px-3.5 py-3 text-sm">
-      <div className="flex items-start gap-2.5">
-        <CircleAlertIcon aria-hidden="true" className="mt-0.5 size-4.5 shrink-0 text-destructive" />
+    <div data-chat="failed" role="alert" className="flex gap-3 rounded-xl border bg-card p-3.5 text-sm shadow-xs">
+      <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-destructive/10 text-destructive">
+        <CircleAlertIcon className="size-4" />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-3 pt-0.5">
         <div>
           <p className="font-semibold">I couldn't finish the {what}</p>
           <p className="text-muted-foreground">Nothing was saved. Try again in a moment.</p>
         </div>
+        <div className="flex items-center gap-4">
+          <Button size="sm" onClick={onRetry}>
+            <RotateCcwIcon aria-hidden="true" />
+            Try again
+          </Button>
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+            className="inline-flex items-center gap-1 rounded-sm text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40"
+          >
+            {open ? "Hide details" : "Details"}
+            <ChevronDownIcon aria-hidden="true" className={open ? "size-3.5 rotate-180 transition-transform" : "size-3.5 transition-transform"} />
+          </button>
+        </div>
+        {open ? <FailureDetails detail={detail} reference={reference} /> : null}
       </div>
-      <div className="flex items-center gap-2">
-        <Button size="sm" onClick={onRetry}>
-          Try again
-        </Button>
-        <Button variant="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(!open)} className="text-muted-foreground">
-          <ChevronRightIcon aria-hidden="true" className={open ? "rotate-90 transition-transform" : "transition-transform"} />
-          Details
-        </Button>
-      </div>
-      {open ? <FailureDetails detail={detail} reference={reference} /> : null}
     </div>
   );
 }
