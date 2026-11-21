@@ -51,6 +51,7 @@ const pane = (open: { contentId: string; version: number } | null, over: object 
         onChange={vi.fn()}
         toMake={[]}
         onMake={vi.fn()}
+        planState="approved"
         {...over}
       />
     </MemoryRouter>,
@@ -103,4 +104,18 @@ it("says so when nothing can be made until the plan is approved", () => {
 
   expect(screen.getByText(/open once its plan is approved/)).toBeTruthy();
   expect(screen.queryByText("Not made")).toBeNull();
+});
+
+
+it("asks for the plan's approval before other materials can be made, and offers the plan's other ways", () => {
+  pane(null, { planState: "draft" });
+  expect(screen.getByText(/approve it, and the other materials can be made/)).toBeTruthy();
+  cleanup();
+
+  pane(null, {
+    materials: [],
+    planState: "none",
+    toMake: [{ type: "lesson-plan", label: "Lesson plan", ways: "/app/lessons/L-1/plan/new" }],
+  });
+  expect(screen.getByText("Import, write or reuse").getAttribute("href")).toBe("/app/lessons/L-1/plan/new");
 });

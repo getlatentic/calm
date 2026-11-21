@@ -6,22 +6,28 @@ import { approvedVersionOf } from "@/features/agent-chat/lib/materialSource";
 
 import { getVersions, versionsKey } from "../api/versions";
 import { materialsOf } from "../lib/materials";
-import { notMade } from "../lib/notMade";
+import { makePlanPath } from "@/features/lesson-plan/lib/planPaths";
+
+import { toMake, type PlanState } from "../lib/notMade";
 
 /** The materials a lesson has now, made from its approved plan. */
 export function useLessonMaterials(lessonId: string) {
   const plans = useSessionPlans(lessonId);
   const planVersionId = approvedVersionOf(plans.data ?? []);
-  const made = useLessonContent(planVersionId);
+  // A plan waiting for review is shown too, so it can be read and approved here.
+  const live = (plans.data ?? []).find((plan) => plan.status === "draft" || plan.status === "approved");
+  const planState: PlanState = planVersionId ? "approved" : live ? "draft" : "none";
+  const made = useLessonContent(planVersionId ?? live?.version_id ?? null);
   const types = useClassContentTypes();
   const labelOf = (type: string) => types.data?.find((info) => info.type === type)?.label ?? type;
   const materials = materialsOf(made.data ?? [], labelOf);
   return {
     materials,
-    /** What the lesson can have and has not; none can be made until a plan is approved. */
-    toMake: planVersionId === null ? [] : notMade(types.data ?? [], materials),
+    planState,
+    /** What the lesson can have and has not. */
+    toMake: toMake(planState, types.data ?? [], materials, makePlanPath(lessonId)),
     planVersionId,
-    isLoading: plans.isLoading || (planVersionId !== null && made.isLoading),
+    isLoading: plans.isLoading || (live !== undefined && made.isLoading),
   };
 }
 
