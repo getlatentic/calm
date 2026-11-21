@@ -35,11 +35,13 @@ export function useSendMessage(contentId: string) {
       chatId,
       text,
       highlight,
+      baseVersion,
     }: {
       chatId: string;
       text: string;
       highlight?: ChatHighlight | null;
-    }) => sendMessage(contentId, chatId, text, highlight),
+      baseVersion?: number | null;
+    }) => sendMessage(contentId, chatId, text, highlight, baseVersion),
   });
 }
 

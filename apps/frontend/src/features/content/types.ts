@@ -40,6 +40,8 @@ export type ContentSummary = {
   student_id: string | null;
   /** Echoed back on approval; an approval of an older version is refused. */
   version: number;
+  /** The version learners see; none until one is approved. `version` is the newest. */
+  approved_version?: number | null;
   review_status: ReviewStatus;
   /** Why the teacher rejected it or withdrew it. */
   review_reason: string | null;

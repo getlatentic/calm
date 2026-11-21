@@ -42,12 +42,13 @@ export const sendMessage = (
   chatId: string,
   text: string,
   highlight?: ChatHighlight | null,
+  baseVersion?: number | null,
 ): Promise<{ waiting: number }> =>
   apiFetch<{ waiting: number }>(
     `${chats(contentId)}/${encodeURIComponent(chatId)}/messages`,
     {
       method: "POST",
-      body: JSON.stringify({ text, ...highlight }),
+      body: JSON.stringify({ text, ...highlight, base_version: baseVersion ?? undefined }),
     },
   );
 
@@ -62,17 +63,17 @@ export const stopChat = (
   );
 
 /**
- * Follows a chat's stream from the event after `after`, calling `onEvent` for each, until the
- * server ends it, the connection drops, or `signal` aborts.
+ * Follows the stream of events at `path` (a chat's `/events` address) from the event after
+ * `after`, calling `onEvent` for each, until the server ends it, the connection drops, or
+ * `signal` aborts.
  */
-export async function followChat(
-  contentId: string,
-  chatId: string,
+export async function followEvents(
+  path: string,
   after: number,
   signal: AbortSignal,
   onEvent: (event: ServerEvent) => void,
 ): Promise<void> {
-  const url = `${API_BASE_URL}${chats(contentId)}/${encodeURIComponent(chatId)}/events?after=${after}`;
+  const url = `${API_BASE_URL}${path}?after=${after}`;
   const response = await fetch(url, {
     headers: authHeaders(),
     signal,
@@ -87,3 +88,24 @@ export async function followChat(
     parser.push(value).forEach(onEvent);
   }
 }
+
+const followChat: ChatSource["follow"] = (contentId, chatId, after, signal, onEvent) =>
+  followEvents(`${chats(contentId)}/${encodeURIComponent(chatId)}/events`, after, signal, onEvent);
+
+/** Where a chat's events are followed from, and which list of chats a finished turn refreshes. */
+export type ChatSource = {
+  follow: (
+    scopeId: string,
+    chatId: string,
+    after: number,
+    signal: AbortSignal,
+    onEvent: (event: ServerEvent) => void,
+  ) => Promise<void>;
+  chatsKey: (scopeId: string) => readonly unknown[];
+};
+
+/** The chats on a piece of content. */
+export const contentChats: ChatSource = {
+  follow: followChat,
+  chatsKey: (contentId) => ["contentChats", contentId],
+};

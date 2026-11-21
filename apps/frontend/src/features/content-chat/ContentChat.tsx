@@ -69,7 +69,11 @@ export function ContentConversation({
   }, [highlight]);
 
   // A message goes to the chat that is open, or starts one when the content has none.
-  const deliver = async (message: string, pointed: ChatHighlight | null) => {
+  const deliver = async (
+    message: string,
+    pointed: ChatHighlight | null,
+    baseVersion: number | null = null,
+  ) => {
     addQueued(message);
     try {
       const known = await queryClient.ensureQueryData({
@@ -86,6 +90,7 @@ export function ContentConversation({
         chatId: target,
         text: message,
         highlight: pointed,
+        baseVersion,
       });
     } catch (error) {
       dropQueued(message);
@@ -107,7 +112,7 @@ export function ContentConversation({
 
   // A comment a view of this content sends is a message from the teacher, like one typed here.
   const takeComment = useEffectEvent((comment: ViewComment) => {
-    void deliver(comment.text, comment.highlight).catch(() => undefined);
+    void deliver(comment.text, comment.highlight, comment.baseVersion).catch(() => undefined);
   });
   useEffect(() => {
     const onComment = (event: Event) => {
@@ -120,7 +125,7 @@ export function ContentConversation({
   const delivered = useRef<ViewComment | null>(null);
   const takeHeldComment = useEffectEvent((comment: ViewComment) => {
     onHeldCommentTaken?.();
-    void deliver(comment.text, comment.highlight).catch(() => undefined);
+    void deliver(comment.text, comment.highlight, comment.baseVersion).catch(() => undefined);
   });
   useEffect(() => {
     if (!heldComment || delivered.current === heldComment) return;

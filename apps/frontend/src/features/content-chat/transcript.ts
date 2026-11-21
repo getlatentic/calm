@@ -1,8 +1,18 @@
 import type { ServerEvent } from "./sse";
 
+/** A material attached to a message, at one version. */
+export type Attached = { contentId: string; version: number };
+
 /** One line of a chat as it is drawn. */
 export type Line =
-  | { id: string; from: "teacher"; text: string; pointed?: string }
+  | {
+      id: string;
+      from: "teacher";
+      text: string;
+      pointed?: string;
+      /** The materials she attached, each at the version she meant. */
+      attached?: Attached[];
+    }
   | { id: string; from: "agent"; text: string; minor?: boolean }
   | {
       id: string;
@@ -79,11 +89,13 @@ export function reduce(state: Transcript, event: ServerEvent): Transcript {
   switch (event.kind) {
     case "user_message": {
       const pointed = text(record(data.highlight).selected_text) || undefined;
+      const attached = attachedIn(record(data.highlight).attached);
       const line: Line = {
         id,
         from: "teacher",
         text: text(data.text),
         pointed,
+        ...(attached.length > 0 ? { attached } : {}),
       };
       return {
         ...next,
@@ -161,13 +173,28 @@ export function reduce(state: Transcript, event: ServerEvent): Transcript {
         from: "view",
         tool: text(data.tool),
         input: record(data.input),
-        version: next.version,
+        // A view of a version the chat made says which; otherwise the one the content reached.
+        version: whole(record(data.input).version) ?? next.version,
       };
       return { ...next, lines: [...next.lines, line] };
     }
     default:
       return next;
   }
+}
+
+const whole = (value: unknown): number | null =>
+  typeof value === "number" && Number.isInteger(value) && value >= 1 ? value : null;
+
+/** The materials a message attached, from the `attached` of its highlight. */
+function attachedIn(value: unknown): Attached[] {
+  return (Array.isArray(value) ? value : []).flatMap((item) => {
+    const given = record(item);
+    const version = whole(given.version);
+    return text(given.content_id) && version !== null
+      ? [{ contentId: text(given.content_id), version }]
+      : [];
+  });
 }
 
 const idle = { working: false, workingOn: null, partial: null } as const;

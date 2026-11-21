@@ -7,6 +7,8 @@ import { MCP_APP_MIME, ViewCsp, cspOf, viewUriOf } from "./uiResource";
 /** A tool's `ui://` page, with the result it draws and the connection that served them. */
 export type LoadedView = {
   client: Client;
+  /** The tool whose result the page draws, called again to draw what is on the server now. */
+  tool: string;
   html: string;
   csp: ViewCsp;
   input: Record<string, unknown>;
@@ -38,7 +40,7 @@ export async function loadView(tool: string, input: Record<string, unknown>): Pr
     if (result.isError) throw new Error(`${tool} refused the request`);
     return {
       status: "ready",
-      view: { client, html: page.text, csp: cspOf(page._meta), input, result },
+      view: { client, tool, html: page.text, csp: cspOf(page._meta), input, result },
     };
   } catch (error) {
     await client.close().catch(() => undefined);

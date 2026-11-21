@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useReducer, useState } from "react";
 
-import { followChat } from "./chatApi";
+import { contentChats, type ChatSource } from "./chatApi";
 import type { ServerEvent } from "./sse";
 import { empty, reduce, type Transcript } from "./transcript";
 
@@ -22,11 +22,15 @@ const pause = (ms: number, signal: AbortSignal) =>
   });
 
 /**
- * A chat as it happens: its kept events replayed, then what comes next, drawn as it arrives. A
+ * A chat (on content, or on a lesson, by `source`) as it happens: its kept events replayed, then what comes next, drawn as it arrives. A
  * dropped connection is followed again from the last kept event, so nothing is missed or
  * repeated. A message sent and not yet started is shown as queued.
  */
-export function useChatTranscript(contentId: string, chatId: string | null) {
+export function useChatTranscript(
+  scopeId: string,
+  chatId: string | null,
+  source: ChatSource = contentChats,
+) {
   const queryClient = useQueryClient();
   const [state, dispatch] = useReducer(step, empty);
   const [queued, setQueued] = useState<string[]>([]);
@@ -53,7 +57,7 @@ export function useChatTranscript(contentId: string, chatId: string | null) {
       }
       if (["turn_done", "turn_failed", "turn_stopped"].includes(event.kind)) {
         void queryClient.invalidateQueries({
-          queryKey: ["contentChats", contentId],
+          queryKey: source.chatsKey(scopeId),
         });
       }
       dispatch({ type: "event", event });
@@ -61,7 +65,7 @@ export function useChatTranscript(contentId: string, chatId: string | null) {
     void (async () => {
       while (!controller.signal.aborted) {
         try {
-          await followChat(contentId, chatId, last, controller.signal, onEvent);
+          await source.follow(scopeId, chatId, last, controller.signal, onEvent);
         } catch {
           // The connection dropped or was refused: follow again from where it stopped.
         }
@@ -69,7 +73,7 @@ export function useChatTranscript(contentId: string, chatId: string | null) {
       }
     })();
     return () => controller.abort();
-  }, [contentId, chatId, queryClient]);
+  }, [scopeId, chatId, source, queryClient]);
 
   const addQueued = useCallback(
     (text: string) => setQueued((waiting) => [...waiting, text]),

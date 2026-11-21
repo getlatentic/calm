@@ -1,0 +1,55 @@
+import type { ReviewStatus } from "@/features/content/types";
+
+import type { Attachment } from "../api/lessonChats";
+
+/** A material of a lesson, as the chat offers it to be attached. */
+export type Material = {
+  contentId: string;
+  type: string;
+  label: string;
+  /** The version learners see; none until one is approved. */
+  approvedVersion: number | null;
+  newestVersion: number;
+  status: ReviewStatus;
+};
+
+/** A material attached to the message being written, at one version. */
+export type Attached = { contentId: string; version: number };
+
+const same = (a: Attached, b: Attached) => a.contentId === b.contentId && a.version === b.version;
+
+/** The attachments with `item` added, or taken off when it is there: one version of a material. */
+export function toggled(attached: readonly Attached[], item: Attached): Attached[] {
+  return attached.some((a) => same(a, item))
+    ? attached.filter((a) => !same(a, item))
+    : [...attached.filter((a) => a.contentId !== item.contentId), item];
+}
+
+export const isAttached = (attached: readonly Attached[], item: Attached): boolean =>
+  attached.some((a) => same(a, item));
+
+/** What goes to the server with a message. */
+export const requestOf = (attached: readonly Attached[]): Attachment[] =>
+  attached.map((a) => ({ content_id: a.contentId, version: a.version }));
+
+/** The versions of a material worth attaching: the one learners see, and the newest. */
+export function attachable(material: Material): { version: number; approved: boolean }[] {
+  const { approvedVersion: approved, newestVersion: newest } = material;
+  const versions =
+    approved !== null && approved !== newest ? [newest, approved] : [newest];
+  return versions.map((version) => ({ version, approved: version === approved }));
+}
+
+const named = (materials: readonly Material[], contentId: string): string =>
+  materials.find((m) => m.contentId === contentId)?.label ?? "a material";
+
+/** What the next message will change, in a line; none when nothing is attached. */
+export function changingLine(
+  attached: readonly Attached[],
+  materials: readonly Material[],
+): string | null {
+  if (attached.length === 0) return null;
+  const parts = attached.map((a) => `${named(materials, a.contentId)} v${a.version}`);
+  const last = parts.pop() as string;
+  return `Changing ${parts.length > 0 ? `${parts.join(", ")} and ` : ""}${last}`;
+}

@@ -36,7 +36,16 @@ describe("commentFromMessage", () => {
         unit_id: "s2",
         path: "examples.0.solution",
       },
+      baseVersion: null,
     });
+  });
+
+  it("takes the version a view chose, when it is a whole number", () => {
+    const chose = (given: unknown) =>
+      commentFromMessage(params({ base_version: given }), "AT-1")?.baseVersion;
+
+    expect(chose(3)).toBe(3);
+    expect([chose(0), chose(1.5), chose("2"), chose(null)]).toEqual([null, null, null, null]);
   });
 
   it("has no highlight when no text was selected", () => {
