@@ -2,6 +2,7 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 
 import type { Attached, Material } from "../lib/attachments";
+import type { ToMake } from "../lib/notMade";
 import { MaterialDetail } from "./MaterialDetail";
 
 const state = (material: Material): string =>
@@ -39,6 +40,29 @@ function MaterialCard({
   );
 }
 
+function NotMade({ toMake, onMake }: { toMake: readonly ToMake[]; onMake: (item: ToMake) => void }) {
+  if (toMake.length === 0) return null;
+  return (
+    <section aria-label="Not made" className="mt-5 flex flex-col gap-2">
+      <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">Not made</h3>
+      <ul className="flex flex-col">
+        {toMake.map((item) => (
+          <li
+            key={item.type}
+            className="flex items-center gap-3 border-t border-border py-2 first:border-t-0"
+            data-not-made={item.type}
+          >
+            <span className="mr-auto text-sm text-foreground">{item.label}</span>
+            <Button size="xs" variant="outline" onClick={() => onMake(item)} data-testid={`make-${item.type}`}>
+              + Make
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /**
  * The materials of the lesson beside its chats: each with what it is at; one opened shows its
  * page, its versions, and the chat that made each.
@@ -51,6 +75,8 @@ export function MaterialsPane({
   onOpen,
   onClose,
   onChange,
+  toMake,
+  onMake,
 }: {
   materials: readonly Material[];
   isLoading: boolean;
@@ -61,6 +87,10 @@ export function MaterialsPane({
   onClose: () => void;
   /** Attach a version of a material to the next message. */
   onChange: (contentId: string, version: number) => void;
+  /** What the lesson can have and has not. */
+  toMake: readonly ToMake[];
+  /** Ask the chat's agent to make one. */
+  onMake: (item: ToMake) => void;
 }) {
   if (isLoading) return <p className="text-sm text-muted-foreground">Loading the materials…</p>;
   const opened = open ? materials.find((m) => m.contentId === open.contentId) : undefined;
@@ -76,23 +106,27 @@ export function MaterialsPane({
       />
     );
   }
-  if (materials.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        Nothing is made for this lesson yet. Ask for a material in the chat.
-      </p>
-    );
-  }
   return (
-    <ul className="flex flex-col gap-3">
-      {materials.map((material) => (
-        <MaterialCard
-          key={material.contentId}
-          material={material}
-          onOpen={() => onOpen(material.contentId, material.newestVersion)}
-          onChange={() => onChange(material.contentId, material.newestVersion)}
-        />
-      ))}
-    </ul>
+    <div>
+      {materials.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          {toMake.length > 0
+            ? "Nothing is made for this lesson yet."
+            : "Nothing is made for this lesson yet. Materials open once its plan is approved."}
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {materials.map((material) => (
+            <MaterialCard
+              key={material.contentId}
+              material={material}
+              onOpen={() => onOpen(material.contentId, material.newestVersion)}
+              onChange={() => onChange(material.contentId, material.newestVersion)}
+            />
+          ))}
+        </ul>
+      )}
+      <NotMade toMake={toMake} onMake={onMake} />
+    </div>
   );
 }

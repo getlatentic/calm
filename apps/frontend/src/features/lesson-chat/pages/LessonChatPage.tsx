@@ -15,12 +15,13 @@ import { useLessonMaterials } from "../hooks/useLessonMaterials";
 import type { Attached } from "../lib/attachments";
 import { lessonChatName } from "../lib/chatList";
 import { latestShown } from "../lib/latestShown";
+import { makeRequest } from "../lib/notMade";
 
 function OpenChat({ lessonId, chatId }: { lessonId: string; chatId: string }) {
   const router = useRouter();
   const chats = useLessonChats(lessonId);
   const start = useStartLessonChat(lessonId);
-  const { materials, isLoading } = useLessonMaterials(lessonId);
+  const { materials, toMake, isLoading } = useLessonMaterials(lessonId);
   const [open, setOpen] = useState<Attached | null>(null);
   const chat = useLessonChat(lessonId, chatId, materials, open);
   const waiting = materials.filter((m) => m.newestVersion > (m.approvedVersion ?? 0)).length;
@@ -79,6 +80,8 @@ function OpenChat({ lessonId, chatId }: { lessonId: string; chatId: string }) {
           onOpen={openMaterial}
           onClose={() => setOpen(null)}
           onChange={(contentId, version) => chat.attach({ contentId, version })}
+          toMake={toMake}
+          onMake={(item) => void chat.ask(makeRequest(item.label))}
         />
       }
       paneLabel="Materials"

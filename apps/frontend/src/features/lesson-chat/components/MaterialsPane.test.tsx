@@ -49,6 +49,8 @@ const pane = (open: { contentId: string; version: number } | null, over: object 
         onOpen={vi.fn()}
         onClose={vi.fn()}
         onChange={vi.fn()}
+        toMake={[]}
+        onMake={vi.fn()}
         {...over}
       />
     </MemoryRouter>,
@@ -83,4 +85,22 @@ it("goes back to the list, and opens another version from its row", () => {
 
   expect(onClose).toHaveBeenCalled();
   expect(onOpen).toHaveBeenCalledWith("AT-1", 1);
+});
+
+
+it("offers what the lesson has not made, and asks for it", () => {
+  const onMake = vi.fn();
+  pane(null, { toMake: [{ type: "class-test", label: "Class test" }], onMake });
+
+  expect(screen.getByText("Not made")).toBeTruthy();
+  fireEvent.click(screen.getByTestId("make-class-test"));
+
+  expect(onMake).toHaveBeenCalledWith({ type: "class-test", label: "Class test" });
+});
+
+it("says so when nothing can be made until the plan is approved", () => {
+  pane(null, { materials: [], toMake: [] });
+
+  expect(screen.getByText(/open once its plan is approved/)).toBeTruthy();
+  expect(screen.queryByText("Not made")).toBeNull();
 });

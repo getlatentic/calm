@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+
+import type { ContentTypeInfo } from "@/features/content/types";
+
+import type { Material } from "./attachments";
+import { makeRequest, notMade } from "./notMade";
+
+const info = (type: string, label: string, over: Partial<ContentTypeInfo> = {}): ContentTypeInfo =>
+  ({
+    type,
+    label,
+    audience: "teacher",
+    engine: "builtin",
+    made_from_a_plan_version: true,
+    retired: false,
+    generators: [],
+    ...over,
+  }) as ContentTypeInfo;
+
+const made = (type: string): Material => ({
+  contentId: `AT-${type}`,
+  type,
+  label: type,
+  approvedVersion: null,
+  newestVersion: 1,
+  status: "pending",
+});
+
+describe("notMade", () => {
+  const types = [
+    info("exam-questions", "Exam questions"),
+    info("slide-deck", "Slides"),
+    info("lesson-note", "Lesson note"),
+    info("lesson-plan", "Lesson plan", { made_from_a_plan_version: false }),
+    info("old-sheet", "Old sheet", { retired: true }),
+    info("slide-deck-engine", "Slides (engine)"),
+  ];
+
+  it("lists the materials the lesson can have and has not, in the order a teacher meets them", () => {
+    expect(notMade(types, [made("slide-deck")]).map((t) => t.type)).toEqual([
+      "lesson-note",
+      "exam-questions",
+    ]);
+  });
+
+  it("leaves out the plan itself, a retired type and an engine variant", () => {
+    const left = notMade(types, []).map((t) => t.type);
+    expect(left).not.toContain("lesson-plan");
+    expect(left).not.toContain("old-sheet");
+    expect(left).not.toContain("slide-deck-engine");
+  });
+
+  it("is empty once every material is made", () => {
+    const all = ["lesson-note", "slide-deck", "exam-questions"].map(made);
+    expect(notMade(types, all)).toEqual([]);
+  });
+});
+
+describe("makeRequest", () => {
+  it("asks for the material in a sentence", () => {
+    expect(makeRequest("Slides")).toBe("Make the slides.");
+    expect(makeRequest("Worked examples")).toBe("Make the worked examples.");
+  });
+});
