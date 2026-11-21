@@ -6,7 +6,7 @@ import { NeedsAClass } from "@/features/class-setup/NeedsAClass";
 import ChangePasswordPage from "@/features/student/pages/ChangePasswordPage";
 import { isAdminPath } from "@/features/admin/adminPages";
 import { TeacherShell, type ShellSession } from "@/features/teaching-workspace/components/TeacherShell";
-import { hasPanel } from "@/features/teaching-workspace/lib/pagesWithPanel";
+import { frameOf } from "@/features/teaching-workspace/lib/pagesWithPanel";
 import { ResearchManagerGate } from "@/shared/components/layouts/ResearchManagerGate";
 import { ResearchRoleGuard } from "@/shared/components/layouts/ResearchRoleGuard";
 import { NavUser } from "./NavUser";
@@ -125,7 +125,7 @@ export function ResearchShell({ children }: ResearchShellProps) {
     return (
       <TeacherShell
         session={session}
-        fillsFrame={hasPanel(pathname)}
+        frame={frameOf(pathname)}
         userMenu={
           isAuthenticated && actor ? (
             <NavUser actor={actor} onSignOut={signOut} settingsHref="/app/settings" />

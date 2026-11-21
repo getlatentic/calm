@@ -29,7 +29,7 @@ describe("homeIdeas", () => {
       ["Plan Estimating sums", "Week 10", true],
       ["Plan next week's lesson", "Revision", false],
     ]);
-    expect(ideas[0].href).toBe("/app/lessons/w10-0/plan/new?start=agent");
+    expect([ideas[0].href, ideas[0].lessonId]).toEqual(["/app/lessons/w10-0/chat", "w10-0"]);
   });
 
   it("offers only the materials a lesson with an approved plan does not have yet", () => {

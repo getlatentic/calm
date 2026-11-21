@@ -18,7 +18,7 @@ type AskBoxProps = {
   weeks: WeekRow[];
   teachingWeek: WeekRow | null;
   materials: MaterialType[];
-  planned: Set<string>;
+  leave: (href: string) => void;
 };
 
 const SAY = {
@@ -34,6 +34,7 @@ export function AskBox(props: AskBoxProps) {
   return (
     <div className="flex flex-col gap-2">
       <form
+        data-home="ask"
         onSubmit={(event) => {
           event.preventDefault();
           send();

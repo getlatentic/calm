@@ -1,5 +1,5 @@
 import type { WeekRow } from "@/features/class-landing/lib/weeks";
-import { makePlanPath } from "@/features/lesson-plan/lib/planPaths";
+import { lessonChatPath } from "@/features/agent-chat/lib/chatPaths";
 
 /** One thing the teacher can make now, written as the sentence they would say. */
 export type Idea = {
@@ -9,6 +9,8 @@ export type Idea = {
   href: string;
   /** What it makes: "plan", or a material type. */
   making: string;
+  /** The lesson it is for. */
+  lessonId: string;
   /** The idea is about this week's teaching. */
   thisWeek: boolean;
 };
@@ -29,8 +31,6 @@ export type IdeaInputs = {
 
 const LIMIT = 4;
 export const lessonPath = (lessonId: string) => `/app/lessons/${lessonId}`;
-/** Opens the make-plan page with the agent already writing. */
-export const startPlanPath = (lessonId: string) => `${makePlanPath(lessonId)}?start=agent`;
 
 const lower = (label: string) => label.charAt(0).toLowerCase() + label.slice(1);
 
@@ -68,8 +68,9 @@ export function homeIdeas(inputs: IdeaInputs): Idea[] {
       key: `plan-${unplanned[0].id}`,
       title: isCurrent ? "Plan this week's lesson" : "Plan your next lesson",
       detail: unplanned[0].title,
-      href: startPlanPath(unplanned[0].id),
+      href: lessonChatPath(unplanned[0].id),
       making: "plan",
+      lessonId: unplanned[0].id,
       thisWeek: isCurrent,
     });
   }
@@ -82,6 +83,7 @@ export function homeIdeas(inputs: IdeaInputs): Idea[] {
         detail: lesson.title,
         href: lessonPath(lesson.id),
         making: material.type,
+        lessonId: lesson.id,
         thisWeek: isCurrent,
       });
     }
@@ -91,8 +93,9 @@ export function homeIdeas(inputs: IdeaInputs): Idea[] {
       key: `plan-${lesson.id}`,
       title: `Plan ${lesson.title}`,
       detail: `Week ${now.number}`,
-      href: startPlanPath(lesson.id),
+      href: lessonChatPath(lesson.id),
       making: "plan",
+      lessonId: lesson.id,
       thisWeek: isCurrent,
     });
   }
@@ -103,8 +106,9 @@ export function homeIdeas(inputs: IdeaInputs): Idea[] {
       key: `plan-${nextLesson.id}`,
       title: isCurrent && after.number === now.number + 1 ? "Plan next week's lesson" : `Plan week ${after.number}`,
       detail: nextLesson.title,
-      href: startPlanPath(nextLesson.id),
+      href: lessonChatPath(nextLesson.id),
       making: "plan",
+      lessonId: nextLesson.id,
       thisWeek: false,
     });
   }

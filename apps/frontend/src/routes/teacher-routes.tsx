@@ -16,6 +16,7 @@ import { PreferencesPage } from "@/features/settings/PreferencesPage";
 import { SettingsLayout } from "@/features/settings/SettingsLayout";
 import { WorkspaceSettingsPage, WORKSPACE_TABS, type WorkspaceTab } from "@/features/workspaces/WorkspaceSettingsPage";
 import { LearnerListPage } from "@/features/learners/pages/StudentListPage";
+import { PlanChatPage } from "@/features/agent-chat/pages/PlanChatPage";
 import { ClassHomePage } from "@/features/class-home/pages/ClassHomePage";
 import { ClassLandingPage } from "@/features/class-landing/pages/ClassLandingPage";
 import { LessonEvidencePage } from "@/features/class-evidence/pages/LessonEvidencePage";
@@ -89,6 +90,11 @@ function LessonLearnerEvidenceRoute() {
 function LessonPlanEditRoute() {
   const { planId = "" } = useParams();
   return <PlanPage planId={planId} />;
+}
+
+function PlanChatRoute() {
+  const { lessonPeriodId = "" } = useParams();
+  return <PlanChatPage lessonPeriodId={lessonPeriodId} />;
 }
 
 function MakePlanRoute() {
@@ -240,6 +246,7 @@ export const teacherRoutes: RouteObject[] = [
   },
   { path: "lessons/:lessonPeriodId/reuse-plan", element: <ReuseLessonPlanRoute /> },
   { path: "lessons/:lessonPeriodId/reuse-note", element: <ReuseLessonNoteRoute /> },
+  { path: "lessons/:lessonPeriodId/chat", element: <PlanChatRoute /> },
   { path: "lessons/:lessonPeriodId/plan/new", element: <MakePlanRoute /> },
   { path: "lessons/:lessonPeriodId/plan/import", element: <ImportPlanRoute /> },
   { path: "lessons/:lessonPeriodId/plan/write", element: <WritePlanRoute /> },

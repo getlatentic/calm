@@ -1,7 +1,7 @@
 import { useState } from "react";
 
+import { rememberAsk } from "@/features/agent-chat/lib/chatRequest";
 import type { WeekRow } from "@/features/class-landing/lib/weeks";
-import { useRouter } from "@/shared/router";
 
 import { askHref, resolveAsk, type LessonMatch, type Making } from "../lib/askIntent";
 import type { MaterialType } from "../lib/homeIdeas";
@@ -18,17 +18,20 @@ type AskInputs = {
   /** The week "this week" means. */
   teachingWeek: WeekRow | null;
   materials: MaterialType[];
-  /** The lessons with a plan drafted or approved: asking for their plan opens the lesson. */
-  planned: Set<string>;
+  /** Goes where the ask leads, with Home's exit. */
+  leave: (href: string) => void;
 };
 
 /** The ask box: what is typed, and opening the lesson it names, or asking which one. */
-export function useAsk({ weeks, teachingWeek, materials, planned }: AskInputs) {
-  const router = useRouter();
+export function useAsk({ weeks, teachingWeek, materials, leave }: AskInputs) {
   const [text, setText] = useState("");
   const [outcome, setOutcome] = useState<AskOutcome>({ kind: "idle" });
 
-  const open = (lesson: LessonMatch, making: Making) => router.push(askHref(lesson, making, planned));
+  // A plan is asked for in the lesson's chat, which shows her words; a material opens the lesson.
+  const open = (lesson: LessonMatch, making: Making) => {
+    if (making.kind === "plan") rememberAsk(lesson.id, text.trim() || `Plan ${lesson.title}`);
+    leave(askHref(lesson, making));
+  };
 
   const send = () => {
     if (!text.trim()) return setOutcome({ kind: "empty" });

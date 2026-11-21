@@ -107,19 +107,6 @@ it("says why the plan was not finished and offers another go", () => {
   expect(state.generate).toHaveBeenCalled();
 });
 
-it("opened from an idea, starts the agent once and drops the request from the address", () => {
-  const { rerender } = open("/app/lessons/P-1/plan/new?start=agent");
-  rerender(
-    <MemoryRouter initialEntries={["/app/lessons/P-1/plan/new?start=agent"]}>
-      <MakePlanPage lessonPeriodId="P-1" />
-    </MemoryRouter>,
-  );
-
-  expect(state.replace).toHaveBeenCalledWith("/app/lessons/P-1/plan/new");
-  expect(state.generate).toHaveBeenCalledTimes(1);
-  expect(state.generate).toHaveBeenCalledWith({ session_id: "P-1", teacher_id: "T-1" }, expect.anything());
-});
-
 it("opened plainly, waits for the teacher to choose", () => {
   open();
   expect(state.generate).not.toHaveBeenCalled();
