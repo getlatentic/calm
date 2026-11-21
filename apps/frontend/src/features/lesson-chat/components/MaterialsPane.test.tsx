@@ -8,8 +8,18 @@ import { MaterialsPane } from "./MaterialsPane";
 
 const approve = vi.hoisted(() => vi.fn());
 
-vi.mock("@/features/mcp-app/McpAppView", () => ({
-  McpAppView: ({ input }: { input: { version: number } }) => <div data-testid="frame">v{input.version}</div>,
+vi.mock("@/features/content/components/ContentView", () => ({
+  ContentView: ({ item }: { item: { version: number; type: string } }) => (
+    <div data-testid="frame">
+      {item.type} v{item.version}
+    </div>
+  ),
+}));
+vi.mock("../hooks/useMaterialItem", () => ({
+  useMaterialItem: (_id: string, version: number) => ({
+    item: { type: "slide-deck", version },
+    isLoading: false,
+  }),
 }));
 vi.mock("@/features/content/hooks/useContent", () => ({
   useApproveContent: () => ({ mutate: approve, isPending: false, variables: undefined }),
@@ -68,7 +78,7 @@ it("opens a material at its newest version from the list", () => {
 it("shows the open version's page, approves exactly that version, and names the chat that made each", () => {
   pane({ contentId: "AT-1", version: 2 });
 
-  expect(screen.getByTestId("frame").textContent).toBe("v2");
+  expect(screen.getByTestId("frame").textContent).toBe("slide-deck v2");
   expect(screen.getByText("Version 2 of 2")).toBeTruthy();
   fireEvent.click(screen.getByTestId("approve-open"));
   expect(approve).toHaveBeenCalledWith(2);
