@@ -57,6 +57,16 @@ export function useLessonChat(
     }
   };
 
+  /** Say something to the agent that is about no material: nothing is attached. */
+  const ask = async (text: string): Promise<boolean> => {
+    try {
+      await say(text, []);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   const takeComment = useEffectEvent((comment: ViewComment) => {
     const message = commentAsMessage(comment, materials, open);
     if (message === null) return;
@@ -79,6 +89,7 @@ export function useLessonChat(
     attach: (item: Attached) => setPicked(isAttached(attached, item) ? attached : toggled(attached, item)),
     clearAttached: () => setPicked([]),
     submit,
+    ask,
     isRefused: send.isError,
     halt: () => {
       clearQueued();
