@@ -172,6 +172,23 @@ class LessonReviewsResponse(BaseModel):
     lessons: list[LessonReviewResponse]
 
 
+class ClassChatResponse(BaseModel):
+    """A lesson's chat with the agent."""
+
+    lesson_period_id: uuid.UUID
+    title: str
+    week: int
+    #: What it was about, by what a person calls it, the most recent first.
+    about: list[str]
+    last_at: UtcDatetime
+
+
+class ClassChatsResponse(BaseModel):
+    """The class's lessons with a chat, the latest first."""
+
+    chats: list[ClassChatResponse]
+
+
 class StudySourceResponse(BaseModel):
     """A lesson of the evaluation whose marked classwork can be brought into another lesson."""
 

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
+import { useClassChats } from "@/features/agent-chat/hooks/useClassChats";
+import { isChatPath, lessonChatPath } from "@/features/agent-chat/lib/chatPaths";
 import { classLearnersQuery } from "@/features/learners/lib/classLearnersQuery";
 import { LessonSidebar } from "@/features/lesson-home/components/LessonSidebar";
 import {
@@ -26,6 +28,9 @@ const PAGES = [
   },
   { href: "/app/learners", label: "Learners", under: [] },
 ];
+
+/** How many of the class's chats the sidebar lists. */
+const CHATS_SHOWN = 10;
 
 /** Switching class keeps a teacher on the list page they were reading, now for the new class. */
 const LISTS_THAT_FOLLOW_THE_CLASS = [
@@ -73,14 +78,17 @@ export function TeacherSidebar() {
       workspace.subject_code !== currentWorkspace?.subject_code,
   );
   const waiting = useWaitingByClass(others.map((workspace) => workspace.id));
+  const chats = useClassChats(currentWorkspace?.id ?? null);
+  // A chat is the class's conversation: the class stays around it, with the other chats.
+  const inChat = isChatPath(pathname);
 
   if (isLoading) return null;
   if (!currentWorkspace) {
     return isAdmin ? <SidebarNav label="Admin" groups={[adminGroup(pathname)]} /> : null;
   }
-  if (resolving)
+  if (resolving && !inChat)
     return lastLesson ? <LessonSidebar lessonPeriodId={lastLesson} /> : null;
-  if (lessonPeriodId) return <LessonSidebar lessonPeriodId={lessonPeriodId} />;
+  if (lessonPeriodId && !inChat) return <LessonSidebar lessonPeriodId={lessonPeriodId} />;
 
   const groups: NavGroup[] = [
     {
@@ -93,12 +101,25 @@ export function TeacherSidebar() {
         count: page.href.endsWith("/learners")
           ? learners.data?.learners.length
           : undefined,
-        active: [page.href, ...page.under].some(
-          (path) => pathname === path || pathname.startsWith(`${path}/`),
-        ),
+        // In a chat, the chat is the row open, not the page its address sits under.
+        active:
+          !inChat &&
+          [page.href, ...page.under].some(
+            (path) => pathname === path || pathname.startsWith(`${path}/`),
+          ),
       })),
     },
   ];
+  const recent = (chats.data ?? []).slice(0, CHATS_SHOWN);
+  if (recent.length > 0) {
+    groups.push({
+      heading: "Chats",
+      items: recent.map((chat) => {
+        const href = lessonChatPath(chat.lesson_period_id);
+        return { label: chat.title, href, active: pathname === href };
+      }),
+    });
+  }
   if (others.length > 0) {
     groups.push({
       heading: "Other classes",

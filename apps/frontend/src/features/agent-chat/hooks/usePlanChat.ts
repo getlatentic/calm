@@ -10,6 +10,7 @@ import { stopPlanDraft } from "@/features/lesson-plan/api/stopDraft";
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import { followedJobKey, useFollowJob } from "@/shared/hooks/useFollowJob";
 
+import { classChatsKey } from "../api/classChats";
 import { chatPhase, draftEnd } from "../lib/chatPhase";
 import { markStarted, readAsk } from "../lib/chatRequest";
 import { clearHeld, holdMessage, readHeld } from "../lib/heldMessages";
@@ -36,6 +37,12 @@ export function usePlanChat(lessonPeriodId: string) {
   });
   const writing = generator.isGenerating || draft.running;
   const progress = useDraftingProgress(lessonPeriodId, writing);
+  const workspaceId = currentWorkspace?.id ?? null;
+  // The class's chats list this lesson from the moment it is written, or spoken to.
+  const chatted = () => void queryClient.invalidateQueries({ queryKey: classChatsKey(workspaceId) });
+  useEffect(() => {
+    if (writing) void queryClient.invalidateQueries({ queryKey: classChatsKey(workspaceId) });
+  }, [writing, queryClient, workspaceId]);
   // Whether this chat saw the agent write the plan, as opposed to opening on one already there.
   const [sawWriting, setSawWriting] = useState(false);
   if (writing && !sawWriting) setSawWriting(true);
@@ -88,6 +95,7 @@ export function usePlanChat(lessonPeriodId: string) {
     held,
     hold,
     heldSent,
+    chatted,
     lines: progress.lines,
     outline: progress.outline,
     plan: generator.planData,
