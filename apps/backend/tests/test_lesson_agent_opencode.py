@@ -90,4 +90,5 @@ async def test_the_lesson_agent_makes_a_material_through_opencode_and_the_chat_r
     assert history is not None
     assert [(v.number, v.chat_id) for v in history.versions] == [(1, chat.chat_id)]
     views = [e.data for e in events if e.kind == "view"]
-    assert views == [{"tool": "show_content", "input": {"content_id": made[0]["content_id"]}}]
+    shown = {"content_id": made[0]["content_id"], "version": 1}
+    assert views == [{"tool": "show_content", "input": shown}]

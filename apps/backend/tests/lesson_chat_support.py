@@ -23,7 +23,8 @@ from app.domains.teaching.models.syllabus import LessonPeriod, SchemeOfWork
 from tests.content_engine_support import server_over
 
 PLAN_ID = "P-ENGINE-1"
-LESSON = str(uuid.uuid4())
+#: A lesson as its chats name it: the 32 hex digits of its id.
+LESSON = uuid.uuid4().hex
 
 
 async def seed_period(db: AsyncSession) -> None:

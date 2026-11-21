@@ -117,3 +117,32 @@ async def test_choose_version_refuses_content_that_does_not_exist(db: AsyncSessi
         async with Client(server_over(db)) as client:
             refused = await client.call_tool("choose_version", {"content_id": "AT-missing"})
     assert refused.is_error
+
+
+async def test_show_content_shows_the_version_asked_for_as_it_was(db: AsyncSession) -> None:
+    await seed_lesson(db)
+    built = await engine_over(db, ScriptedWriter({"s1": [part("A")], "s2": [part("B")]})).build(
+        Request(type=TYPE, plan_version_id=PLAN)
+    )
+    artefact = await db.scalar(select(Artefact).where(Artefact.artefact_id == built.saved_as))
+    assert artefact is not None
+    artefact.review_status = ArtefactReviewStatus.APPROVED
+    await db.flush()
+    await SqlAlchemyEngineContent(db).replace(built.saved_as, {"title": "changed"}, based_on=1)
+
+    with as_the_app():
+        async with Client(server_over(db)) as client:
+            newest = await client.call_tool("show_content", {"content_id": built.saved_as})
+            first = await client.call_tool(
+                "show_content", {"content_id": built.saved_as, "version": 1}
+            )
+            never = await client.call_tool(
+                "show_content", {"content_id": built.saved_as, "version": 9}
+            )
+
+    shown_newest = json.loads(newest.content[0].text)  # type: ignore[union-attr]
+    shown_first = json.loads(first.content[0].text)  # type: ignore[union-attr]
+    assert (shown_newest["version"], shown_newest["review_status"]) == (2, "pending")
+    assert (shown_first["version"], shown_first["review_status"]) == (1, "approved")
+    assert [s["part"]["title"] for s in shown_first["content"]["sections"]] == ["A", "B"]
+    assert never.is_error

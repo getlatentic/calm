@@ -147,7 +147,10 @@ async def test_the_agent_is_told_the_lesson_and_what_it_makes_is_shown_in_the_ch
         "changed": True,
         "made": [{"content_id": content_id, "version": 1}],
     }
-    assert events[2].data == {"tool": "show_content", "input": {"content_id": content_id}}
+    assert events[2].data == {
+        "tool": "show_content",
+        "input": {"content_id": content_id, "version": 1},
+    }
     history = await SqlAlchemyEngineContent(db).history(content_id)
     assert history is not None and [(v.number, v.chat_id) for v in history.versions] == [
         (1, chat.chat_id)
@@ -254,6 +257,8 @@ async def test_lesson_chats_are_listed_started_and_written_to_over_http(
     )
     unknown_chat = await client.post(f"{base}/RVT-nope/messages", json={"text": "Hello."})
     unknown_lesson = await client.get(f"/lessons/{uuid.uuid4()}/chats")
+    dashed = await client.get(f"/lessons/{uuid.UUID(LESSON)}/chats")
+    not_an_id = await client.get("/lessons/not-a-lesson/chats")
 
     assert empty.json() == []
     assert [c["title"] for c in listed.json()] == ["Practice"]
@@ -267,3 +272,4 @@ async def test_lesson_chats_are_listed_started_and_written_to_over_http(
         404,
     )
     assert unknown_lesson.json() == []
+    assert dashed.json() == listed.json() and not_an_id.status_code == 404

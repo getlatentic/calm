@@ -8,6 +8,7 @@ exactly what changed, whatever the agent says.
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
 from typing import Protocol
@@ -37,6 +38,15 @@ from app.domains.content_engine.mcp.caller import as_the_app, in_chat
 LESSON_CHAT = "lesson"
 #: What a message's ``highlight`` holds for a lesson chat: the materials attached to it.
 ATTACHED = "attached"
+
+
+def lesson_key(lesson_id: str) -> str | None:
+    """The one way a lesson is named for its chats, however it was written; none if it is no id."""
+    try:
+        return uuid.UUID(lesson_id).hex
+    except ValueError:
+        return None
+
 
 #: A version a chat made: a content item and the number of the version.
 Made = tuple[str, int]
@@ -189,13 +199,16 @@ def _translated(error: Exception) -> Exception:
 
 
 async def _report(tap: Tap, summary: str, made: list[Made]) -> None:
-    """The end of a turn: what the agent said, and a view of each material it made or changed."""
+    """The end of a turn: what the agent said, and each material it made, as it was made."""
     done: JsonObject = {
         "summary": summary,
         "changed": bool(made),
         "made": [{"content_id": content_id, "version": number} for content_id, number in made],
     }
     await tap.emit(AgentChatEvent("turn_done", done))
-    for content_id in dict.fromkeys(content_id for content_id, _ in made):
-        view: JsonObject = {"tool": "show_content", "input": {"content_id": content_id}}
-        await tap.emit(AgentChatEvent("view", view))
+    newest: dict[str, int] = {}
+    for content_id, number in made:
+        newest[content_id] = max(number, newest.get(content_id, 0))
+    for content_id, number in newest.items():
+        shown: JsonObject = {"content_id": content_id, "version": number}
+        await tap.emit(AgentChatEvent("view", {"tool": "show_content", "input": shown}))
