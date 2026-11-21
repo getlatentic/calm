@@ -14,3 +14,16 @@ Ten screens from the running app (Figma page "Chat — from the app") went to on
 | 8 | Slides without an approved plan: vague button, disabled composer | Adopt: "Approve the lesson plan first" card with Review lesson plan; no composer |
 | 9 | Admin links mixed with teaching; phone header wastes width | Adopt: Administration folds; phone header shows the page title |
 | 10 | Spacing and shapes vary | Adopt where touched: shared composer, card, gaps |
+
+## Round 2
+
+ChatGPT checked the rebuilt screens: 7 of the 10 points done, 3 partly (slides pane copy, no back control on phones, phone plan header). Its six remaining issues, all applied:
+
+| # | Finding | Applied |
+|---|---------|---------|
+| 1 | A resting composer after a stop or failure suggests waiting | No composer before anything is asked or after a draft that saved nothing |
+| 2 | Phone plan header crowds the title, Open and Approve | Title on its own row; status, Full page and Approve below |
+| 3 | Slides pane says approving the plan will show slides | "No slides yet"; slides appear here once made |
+| 4 | No back control in a lesson on a phone | Back arrow to the lessons before the title |
+| 5 | Home's send arrow looks enabled when empty | Quiet until something is typed |
+| 6 | "Each learner sees theirs once you approve it" for 28 notes | "Learners see their notes after approval" |
