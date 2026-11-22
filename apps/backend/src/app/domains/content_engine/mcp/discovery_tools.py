@@ -154,7 +154,7 @@ def add_discovery_tools(
         async with sessions() as db:
             signed_in = await caller(db, ctx.headers)
             _, lesson = await lesson_of_draft(db, drafting, signed_in, draft_id)
-            return lesson
+            return as_payload(lesson)
 
 
 async def lesson_of_draft(
@@ -162,7 +162,7 @@ async def lesson_of_draft(
     drafting: Callable[[AsyncSession], DraftingService],
     signed_in: Caller,
     draft_id: str,
-) -> tuple[DraftView, Payload]:
+) -> tuple[DraftView, JsonObject]:
     """The draft, and what its caller may read about the lesson it is for."""
     view = await refusing(drafting(db).read(draft_id=draft_id, by=signed_in.by))
     draft = view.draft
@@ -174,4 +174,4 @@ async def lesson_of_draft(
         lesson = await refusing(drafting(db).lesson(draft.plan_version_id))
     else:
         raise ToolError("the draft is not for a lesson")
-    return view, as_payload(lesson)
+    return view, lesson

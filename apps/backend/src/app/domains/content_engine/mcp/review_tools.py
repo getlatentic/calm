@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.content_engine.mcp.caller import caller
 from app.domains.content_engine.mcp.discovery_tools import lesson_of_draft
+from app.domains.content_engine.mcp.readings import Readings
 from app.domains.content_engine.mcp.refusals import Sessions
 from app.domains.content_engine.mcp.views import Payload
 
@@ -25,6 +26,7 @@ def add_review_tools(
     drafting: Callable[[AsyncSession], DraftingService],
     checker: Callable[[], Checker],
     sessions: Sessions,
+    readings: Readings,
 ) -> None:
     @server.tool()
     async def check_parts(draft_id: str, ctx: Context) -> Payload:
@@ -32,10 +34,11 @@ def add_review_tools(
 
         It works every calculation and example again and reads each part against the brief's
         requirements. An empty list means it found none. Correct each error with revise_part,
-        then call this again, before you submit.
+        then call this again. submit_draft is refused until this has read the draft as it stands.
         """
         async with sessions() as db:
             signed_in = await caller(db, ctx.headers)
             view, lesson = await lesson_of_draft(db, drafting, signed_in, draft_id)
         errors = await second_reading(checker(), view.as_json(), lesson)
+        readings.record(draft_id, view.draft.parts, errors)
         return {"errors": errors}
