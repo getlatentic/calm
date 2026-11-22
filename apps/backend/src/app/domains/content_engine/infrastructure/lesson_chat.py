@@ -185,7 +185,7 @@ class LessonChatExecutor:
         message = lesson_message(lesson.as_json(), instruction, attachments(highlight))
         try:
             asking = _EndsWhenAsking(tap, lambda: self._live.stop(thread_id))
-            with in_chat(thread_id), chosen_in(thread_id, chosen_bases(highlight)):
+            with in_chat(thread_id, subject_id), chosen_in(thread_id, chosen_bases(highlight)):
                 built = await self._turn(thread_id, subject_id, key, message, asking)
         except TurnStoppedError:
             if not asking.asked:

@@ -12,7 +12,14 @@ import json
 from dataclasses import replace
 
 import pytest
-from calm.engine.loop import Engine, EngineIncompleteError, EngineRefusedError, Request, Writer
+from calm.engine.loop import (
+    Engine,
+    EngineIncompleteError,
+    EngineRefusedError,
+    Request,
+    Writer,
+    tool_json,
+)
 from calm.engine.tools import text_of
 from calm.json_types import JsonObject
 from calm.lesson_plan.plan_sections import (
@@ -31,6 +38,7 @@ from app.domains.content_engine.infrastructure.documents import (
     DocumentUnreadableError,
     document_text,
 )
+from app.domains.content_engine.mcp.caller import as_the_app, in_chat
 from tests.plan_import_support import (
     CONTEXT,
     DOCUMENT,
@@ -332,3 +340,14 @@ async def test_a_plan_that_cites_no_record_of_a_lesson_with_records_is_refused()
 
     assert "ch1-b1" in str(refused["references"])
     assert "references" not in cited.issues
+
+
+async def test_a_chat_about_a_lesson_starts_its_plan_without_being_given_the_lesson(
+    db: AsyncSession,
+) -> None:
+    await seed_types(db)
+    with as_the_app(), in_chat("chat-1", LESSON):
+        async with Client(plan_server(db, InMemoryPlanning())) as client:
+            started = await tool_json(client, "start_draft", {"type": PLAN_TYPE})
+
+    assert started["session_id"] == LESSON
