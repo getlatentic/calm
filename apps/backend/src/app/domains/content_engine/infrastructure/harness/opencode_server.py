@@ -78,6 +78,10 @@ class Agent:
         return agent
 
 
+#: How long one tool call may take; the second reader's check_parts reads every part of a draft.
+MCP_CALL_TIMEOUT_MS = 10 * 60 * 1000
+
+
 def config(model: Model, agent: Agent, mcp: JsonObject | None) -> JsonObject:
     """The whole configuration of a server for one run."""
     return {
@@ -90,6 +94,7 @@ def config(model: Model, agent: Agent, mcp: JsonObject | None) -> JsonObject:
         "provider": {"engine": model.provider()},
         "mcp": {"engine": mcp} if mcp else {},
         "agent": {"engine": agent.config()},
+        "experimental": {"mcp_timeout": MCP_CALL_TIMEOUT_MS},
     }
 
 

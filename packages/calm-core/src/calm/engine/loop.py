@@ -7,6 +7,7 @@ those of the external servers its type lists, and no others.
 
 from __future__ import annotations
 
+import asyncio
 import contextvars
 import json
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
@@ -413,29 +414,36 @@ class Engine:
         )
 
 
+async def _awaited(call: Awaitable[list[str]]) -> list[str]:
+    return await call
+
+
 async def second_reading(
     checker: Checker, state: JsonObject, lesson: JsonObject, before: JsonObject | None = None
 ) -> list[str]:
     """What the checker finds wrong in each finished part of a draft, one line to an error.
+
+    The parts are read together: each reading is a model call, and a draft of many parts read one
+    after another outlasts the time a tool call is given.
 
     With ``before``, the parts a revision started from, a part that is unchanged is not read.
     """
     parts, brief = state["parts"], state["brief"]
     if not isinstance(parts, dict) or not isinstance(brief, dict):
         return []
-    found: list[str] = []
+    reads: list[tuple[str, Awaitable[list[str]]]] = []
     for unit in state["units"] if isinstance(state["units"], list) else []:
         if not isinstance(unit, dict):
             continue
-        part = parts.get(str(unit.get("unit_id")))
-        if not isinstance(part, dict) or (
-            before is not None and part == before.get(str(unit.get("unit_id")))
-        ):
+        unit_id = str(unit.get("unit_id"))
+        part = parts.get(unit_id)
+        if not isinstance(part, dict) or (before is not None and part == before.get(unit_id)):
             continue
         held = _fields_of(state.get("part_schemas"), unit)
-        errors = await checker.errors(brief, unit_context(lesson, unit, held), part)
-        found.extend(f"the {unit['unit_id']} part: {error}" for error in errors)
-    return found
+        reads.append((unit_id, checker.errors(brief, unit_context(lesson, unit, held), part)))
+    async with asyncio.TaskGroup() as group:
+        tasks = [(unit_id, group.create_task(_awaited(read))) for unit_id, read in reads]
+    return [f"the {unit_id} part: {error}" for unit_id, task in tasks for error in task.result()]
 
 
 class Conversation:
