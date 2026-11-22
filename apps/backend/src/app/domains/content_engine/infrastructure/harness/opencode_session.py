@@ -44,7 +44,8 @@ class Model:
     def provider(self) -> JsonObject:
         options: JsonObject = {"baseURL": self.base_url, "apiKey": "{env:ENGINE_MODEL_KEY}"}
         known = recorded(f"openai/{self.id}")
-        model: JsonObject = {"name": self.id, "tool_call": True}
+        # OpenCode sends an agent's temperature only to a model that declares it takes one.
+        model: JsonObject = {"name": self.id, "tool_call": True, "temperature": True}
         if known and known.opencode_options:
             model["options"] = known.opencode_options
         return {

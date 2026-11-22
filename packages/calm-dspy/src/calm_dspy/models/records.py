@@ -272,6 +272,7 @@ MODELS: dict[str, Model] = {
         call_as="openai/google.gemma-4-31b",
         host="api.aws/openai",
         ids=frozenset({"openai/google.gemma-4-31b"}),
+        opencode_options={"reasoningEffort": "low"},
     ),
 }
 
