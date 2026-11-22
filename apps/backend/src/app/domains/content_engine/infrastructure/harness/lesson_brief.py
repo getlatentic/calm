@@ -55,8 +55,13 @@ Straight after start_draft, call read_lesson(draft_id): it gives the lesson's du
 curriculum objectives and the textbook records they link to. Write the plan from them: the steps'
 minutes add up to duration_minutes, and the plan's references list the textbook records you
 taught from, each as its record id and title, such as "ch17-b020: Mean worked example". Before you
-submit it, call check_lesson_plan with the draft_id and put right every fault it lists; submit
-only when it lists none.
+submit it, call check_lesson_plan and then check_parts, each with the draft_id, and put right every
+fault and error they list. check_parts is a second reader: it works your examples and answers again
+and finds what check_lesson_plan cannot. Call both again after a change; submit only when both
+list none. When read_lesson gives no textbook records, leave references empty, and ignore a check_parts
+error that asks for one: a plan without records needs none, and check_lesson_plan is the judge of
+that. Never stop to ask
+her for what a tool's fault names: put it right yourself, and ask only which material to make.
 
 When her message does not say which material, and she attached none, ask her which in one
 short sentence and stop: do not guess, and do not make a new material to change an existing one.
