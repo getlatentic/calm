@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from calm.engine.drafting.plugin_tools import StoredFile
 from calm.engine.drafting.service import DraftingService
 from calm.engine.live import LiveConversations
-from calm.engine.loop import Engine
+from calm.engine.loop import Checker, Engine
 from calm.engine.tool_calls import tool_caller
 from calm.engine.tools import Source, mounted
 from calm.plugins.content_types import BuiltIn
@@ -137,8 +137,9 @@ def build_content_drafting() -> Callable[[AsyncSession], DraftingService]:
     return build_drafting_service(build_content_mcp_server)
 
 
-def build_content_mcp_server() -> MCPServer:
+def build_content_mcp_server(checker: Callable[[], Checker] | None = None) -> MCPServer:
     return build_content_mcp(
+        checker=checker,
         drafting=build_content_drafting(),
         content=build_content_service,
         catalogue=build_content_catalogue,
@@ -194,7 +195,7 @@ def build_lesson_chat_service() -> ArtefactRevisionService:
         (
             LessonChatExecutor(
                 lesson_agent,
-                build_content_mcp_server,
+                lambda: build_content_mcp_server(loop_for().checker),
                 SqlAlchemyContentRecords(),
                 LIVE_CONVERSATIONS,
                 CHAT_FEED,

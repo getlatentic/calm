@@ -404,25 +404,38 @@ class Engine:
         """
         if self._checker is None or request.source:
             return ""
-        checker, parts, brief = self._checker(), state["parts"], state["brief"]
-        if not isinstance(parts, dict) or not isinstance(brief, dict):
-            return ""
-        found: list[str] = []
-        for unit in state["units"] if isinstance(state["units"], list) else []:
-            part = parts.get(str(unit.get("unit_id"))) if isinstance(unit, dict) else None
-            if before is not None and isinstance(unit, dict):
-                if part == before.get(str(unit.get("unit_id"))):
-                    continue
-            if isinstance(unit, dict) and isinstance(part, dict):
-                held = _fields_of(state.get("part_schemas"), unit)
-                errors = await checker.errors(brief, unit_context(lesson, unit, held), part)
-                found.extend(f"the {unit['unit_id']} part: {error}" for error in errors)
+        found = await second_reading(self._checker(), state, lesson, before)
         return (
             f"A second reader found these errors; correct each with revise_part: {found}. "
             f"{READ_FIRST}"
             if found
             else ""
         )
+
+
+async def second_reading(
+    checker: Checker, state: JsonObject, lesson: JsonObject, before: JsonObject | None = None
+) -> list[str]:
+    """What the checker finds wrong in each finished part of a draft, one line to an error.
+
+    With ``before``, the parts a revision started from, a part that is unchanged is not read.
+    """
+    parts, brief = state["parts"], state["brief"]
+    if not isinstance(parts, dict) or not isinstance(brief, dict):
+        return []
+    found: list[str] = []
+    for unit in state["units"] if isinstance(state["units"], list) else []:
+        if not isinstance(unit, dict):
+            continue
+        part = parts.get(str(unit.get("unit_id")))
+        if not isinstance(part, dict) or (
+            before is not None and part == before.get(str(unit.get("unit_id")))
+        ):
+            continue
+        held = _fields_of(state.get("part_schemas"), unit)
+        errors = await checker.errors(brief, unit_context(lesson, unit, held), part)
+        found.extend(f"the {unit['unit_id']} part: {error}" for error in errors)
+    return found
 
 
 class Conversation:
