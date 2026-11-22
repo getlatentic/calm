@@ -37,8 +37,8 @@ opens a draft; a lesson plan is made from session_id, the lesson_id, instead. Wr
 unit with add_part, each matching its unit's part schema. Follow every skill the brief gives, each
 where its use_when says it applies. Before submit_draft, call check_parts(draft_id): a second reader
 works each part's examples and answers again and lists what is wrong. Put right every error with
-revise_part and call check_parts again; submit_draft saves the draft for her to review only when
-it lists none.
+revise_part and call check_parts again; submit_draft is refused until check_parts has read the
+draft as it now stands, and saves it for her to review when check_parts lists none.
 
 To change a material: start_draft(type, plan_version_id, content_id, base_version). Give the
 base_version of the version she attached. When she attached none, leave base_version out. Change
@@ -58,10 +58,10 @@ taught from, each as its record id and title, such as "ch17-b020: Mean worked ex
 submit it, call check_lesson_plan and then check_parts, each with the draft_id, and put right every
 fault and error they list. check_parts is a second reader: it works your examples and answers again
 and finds what check_lesson_plan cannot. Call both again after a change; submit only when both
-list none. When read_lesson gives no textbook records, leave references empty, and ignore a check_parts
-error that asks for one: a plan without records needs none, and check_lesson_plan is the judge of
-that. Never stop to ask
-her for what a tool's fault names: put it right yourself, and ask only which material to make.
+list none. When read_lesson gives no textbook records, leave references empty, and ignore a
+check_parts error that asks for one: a plan without records needs none, and check_lesson_plan is
+the judge of that. Never stop to ask her for what a tool's fault names: put it right yourself,
+and ask only which material to make.
 
 When her message does not say which material, and she attached none, ask her which in one
 short sentence and stop: do not guess, and do not make a new material to change an existing one.
@@ -77,7 +77,11 @@ CHECK_PREFIX = "check_"
 
 def as_named_by(text: str, prefix: str) -> str:
     """``text`` with each tool named as a harness exposes it, such as ``engine_start_draft``."""
-    return re.sub(rf"\b({'|'.join((*LESSON_TOOLS, 'check_lesson_plan', 'check_parts'))})\b", rf"{prefix}\1", text)
+    return re.sub(
+        rf"\b({'|'.join((*LESSON_TOOLS, 'check_lesson_plan', 'check_parts'))})\b",
+        rf"{prefix}\1",
+        text,
+    )
 
 
 def _section(name: str, value: object) -> str:

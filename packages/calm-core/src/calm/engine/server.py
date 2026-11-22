@@ -65,6 +65,8 @@ class Desk:
     #: ``base_version`` the agent passes counts only if it is one of them, so the agent cannot
     #: pick which version to change for her; none leaves ``base_version`` unrestricted.
     chosen: frozenset[tuple[str, int]] | None = None
+    #: Refuses, with ``AccessRefusedError``, a submit the caller is not yet to make.
+    before_submit: Callable[[DraftView], Awaitable[None]] = _allowed
 
     def base_of(self, content_id: str | None, asked: int | None) -> int | None:
         """The version a draft is based on: the one asked for, unless it was not the teacher's."""
@@ -208,6 +210,7 @@ def _add_writing(server: MCPServer, desks: Desks) -> None:
         async with desks(ctx) as desk:
             view = await refusing(desk.drafting.read(draft_id=draft_id, by=desk.by))
             await refusing(desk.may_make(_lesson_of(view)))
+            await refusing(desk.before_submit(view))
             saved_as = await refusing(desk.drafting.submit(draft_id=draft_id, by=desk.by))
             saved: Payload = {
                 "type": view.draft.type,

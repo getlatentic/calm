@@ -49,3 +49,43 @@ async def test_a_part_the_second_reader_faults_comes_back_with_the_unit_it_is_in
 async def test_parts_the_second_reader_passes_come_back_with_no_errors(db: AsyncSession) -> None:
     await seed_lesson(db)
     assert await _check(db, {"s1": "right", "s2": "right"}) == {"errors": []}
+
+
+async def _submit(db: AsyncSession, steps: list[tuple[str, dict[str, object]]]) -> list[bool]:
+    """Run tool calls on one draft, ``{draft_id}`` filled in; whether each call was refused."""
+    reader = _Reader()
+    refused: list[bool] = []
+    with as_the_app():
+        async with Client(server_over(db, checker=lambda: reader)) as client:
+            draft = await tool_json(client, "start_draft", {"type": TYPE, "plan_version_id": PLAN})
+            for unit, title in {"s1": "right", "s2": "wrong"}.items():
+                args = {"draft_id": draft["draft_id"], "unit_id": unit, "part": part(title)}
+                await tool_json(client, "add_part", args)
+            for name, args in steps:
+                result = await client.call_tool(name, {"draft_id": draft["draft_id"], **args})
+                refused.append(bool(result.is_error))
+    return refused
+
+
+async def test_a_draft_the_second_reader_has_not_read_is_not_submitted(db: AsyncSession) -> None:
+    await seed_lesson(db)
+    assert await _submit(db, [("submit_draft", {})]) == [True]
+
+
+async def test_a_draft_the_reader_faulted_is_not_submitted_until_it_is_put_right(
+    db: AsyncSession,
+) -> None:
+    await seed_lesson(db)
+    fixed = {"unit_id": "s2", "part": part("right")}
+    refused = await _submit(
+        db,
+        [
+            ("check_parts", {}),
+            ("submit_draft", {}),
+            ("revise_part", fixed),
+            ("submit_draft", {}),
+            ("check_parts", {}),
+            ("submit_draft", {}),
+        ],
+    )
+    assert refused == [False, True, False, True, False, False]

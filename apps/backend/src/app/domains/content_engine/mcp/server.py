@@ -13,8 +13,9 @@ from contextlib import asynccontextmanager
 from dataclasses import replace
 
 from calm.engine.drafting.service import DraftingService, LessonRef
+from calm.engine.drafting.view import DraftView
 from calm.engine.loop import Checker
-from calm.engine.server import Desk, Desks
+from calm.engine.server import AccessRefusedError, Desk, Desks
 from calm.engine.server import add_draft_tools as add_core_draft_tools
 from calm.specification.specification import ContentSpecification
 from calm.versions import VersionHistory
@@ -42,6 +43,7 @@ from app.domains.content_engine.mcp.content_file import (
 from app.domains.content_engine.mcp.discovery_tools import add_discovery_tools
 from app.domains.content_engine.mcp.draft_tools import DraftToolSet, add_draft_tools
 from app.domains.content_engine.mcp.file_tools import add_file_tools
+from app.domains.content_engine.mcp.readings import Readings
 from app.domains.content_engine.mcp.refusals import Sessions, refusing
 from app.domains.content_engine.mcp.review_tools import add_review_tools
 from app.domains.content_engine.mcp.save_tools import SaveToolSet, add_save_tools
@@ -99,7 +101,8 @@ def build_content_mcp(
     With ``content_files``, a client can take content whose type has a file as that file.
     With ``tools``, a plugin can have its type's drafts checked and finished by the tools it lists.
     With ``saves``, a plugin can name the tool that stores its finished drafts.
-    With ``checker``, a client can have a second reader check the parts of a draft.
+    With ``checker``, a client can have a second reader check the parts of a draft, and a draft
+    is submitted only after the reader has read it.
     """
     apps = Apps()
     add_content_viewer(
@@ -113,7 +116,8 @@ def build_content_mcp(
         apps, lambda content_id, ctx: _read_versions(content, sessions, content_id, ctx)
     )
     server = MCPServer("plan-to-tutor-content", instructions=INSTRUCTIONS, extensions=[apps])
-    add_core_draft_tools(server, _desks(drafting, content, sessions, content_files))
+    readings = Readings() if checker is not None else None
+    add_core_draft_tools(server, _desks(drafting, content, sessions, content_files, readings))
     _add_resources(
         server, drafting=drafting, content=content, catalogue=catalogue, sessions=sessions
     )
@@ -128,8 +132,8 @@ def build_content_mcp(
         add_draft_tools(server, tools, sessions)
     if saves is not None:
         add_save_tools(server, saves, sessions)
-    if checker is not None:
-        add_review_tools(server, drafting, checker, sessions)
+    if checker is not None and readings is not None:
+        add_review_tools(server, drafting, checker, sessions, readings)
     return server
 
 
@@ -138,6 +142,7 @@ def _desks(
     content: Callable[[], ContentService],
     sessions: Sessions,
     content_files: ContentFiles | None,
+    readings: Readings | None,
 ) -> Desks:
     """Each call's desk: a session, the caller it signs in, and what that caller may do."""
 
@@ -161,6 +166,13 @@ def _desks(
                     return {"download": download_of(ctx.headers, saved_as, content_files)}
                 return {}
 
+            async def before_submit(view: DraftView) -> None:
+                if readings is None:
+                    return
+                refusal = readings.refusal(view.draft.draft_id, view.draft.parts)
+                if refusal is not None:
+                    raise AccessRefusedError(refusal)
+
             yield Desk(
                 drafting(db),
                 signed_in.by,
@@ -171,6 +183,7 @@ def _desks(
                 on_saved,
                 signed_in.chat_id,
                 signed_in.chosen,
+                before_submit,
             )
 
     return desk
