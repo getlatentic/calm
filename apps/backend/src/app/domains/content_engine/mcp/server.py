@@ -183,6 +183,7 @@ def _desks(
                 on_saved,
                 signed_in.chat_id,
                 signed_in.chosen,
+                signed_in.lesson_id,
                 before_submit,
             )
 

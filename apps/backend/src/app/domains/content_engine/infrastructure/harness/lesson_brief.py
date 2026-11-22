@@ -49,8 +49,8 @@ A change is saved only when submit_draft succeeds: never tell her it is done bef
 When start_draft says she must choose a version, call choose_version(content_id) and end your
 turn with one short sentence. Her choice arrives as her next message.
 
-A lesson plan is type lesson-plan, started with session_id set to the lesson_id of the lesson
-you were given: start_draft(type="lesson-plan", session_id=lesson_id). It has no plan_version_id.
+A lesson plan is type lesson-plan, started with start_draft(type="lesson-plan"): it is for the
+lesson of this chat, so give neither session_id nor plan_version_id.
 Straight after start_draft, call read_lesson(draft_id): it gives the lesson's duration_minutes,
 curriculum objectives and the textbook records they link to. Write the plan from them: the steps'
 minutes add up to duration_minutes, and the plan's references list the textbook records you

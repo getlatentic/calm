@@ -65,6 +65,8 @@ class Desk:
     #: ``base_version`` the agent passes counts only if it is one of them, so the agent cannot
     #: pick which version to change for her; none leaves ``base_version`` unrestricted.
     chosen: frozenset[tuple[str, int]] | None = None
+    #: The lesson a chat is about: a draft started with no lesson named is for this one.
+    chat_lesson: str | None = None
     #: Refuses, with ``AccessRefusedError``, a submit the caller is not yet to make.
     before_submit: Callable[[DraftView], Awaitable[None]] = _allowed
 
@@ -138,7 +140,8 @@ def _add_writing(server: MCPServer, desks: Desks) -> None:
         """Open a draft of a content type for a lesson.
 
         Give plan_version_id for a type made from a plan version, or session_id for a lesson
-        plan, which is made from its lesson period. Pass source to write from a document, and
+        plan, which is made from its lesson period. In a chat about one lesson, leave both out
+        to make the lesson's plan. Pass source to write from a document, and
         content_id to revise that content: the draft starts with its parts. Pass student_id to
         write the content for one learner, from the lesson's plan_version_id; the result then
         names learner_uri, the resource to read the learner from. Pass generator to write with a
@@ -150,8 +153,10 @@ def _add_writing(server: MCPServer, desks: Desks) -> None:
         ID, the brief, the units to write one part each for, the JSON Schema of each kind of
         unit's part, and lesson_uri, the resource to read the lesson from.
         """
-        lesson = LessonRef(plan_version_id, session_id, student_id)
         async with desks(ctx) as desk:
+            if plan_version_id is None and session_id is None:
+                session_id = desk.chat_lesson
+            lesson = LessonRef(plan_version_id, session_id, student_id)
             await refusing(desk.may_make(lesson))
             view = await refusing(
                 desk.drafting.start(

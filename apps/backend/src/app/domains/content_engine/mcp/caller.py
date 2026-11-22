@@ -33,6 +33,8 @@ APP = "app"
 _in_process: ContextVar[str | None] = ContextVar("content_engine_in_process", default=None)
 #: Set while the app's writer answers a message in a chat: that chat.
 _in_chat: ContextVar[str | None] = ContextVar("content_engine_in_chat", default=None)
+#: Set with the chat when the chat is about one lesson: that lesson.
+_in_chat_lesson: ContextVar[str | None] = ContextVar("content_engine_in_chat_lesson", default=None)
 
 
 #: What the teacher chose for the message each chat is answering, by chat. The writer's connection
@@ -66,16 +68,20 @@ class Caller:
     chat_id: str | None = None
     #: What the teacher chose for the message being answered, where only she may choose.
     chosen: frozenset[tuple[str, int]] | None = None
+    #: The lesson the chat is about, which a draft started without one is for.
+    lesson_id: str | None = None
 
 
 @contextmanager
-def in_chat(chat_id: str) -> Iterator[None]:
+def in_chat(chat_id: str, lesson_id: str | None = None) -> Iterator[None]:
     """Run the app's writer for a message in a chat: what it saves records that chat."""
-    token = _in_chat.set(chat_id)
+    chat_token = _in_chat.set(chat_id)
+    lesson_token = _in_chat_lesson.set(lesson_id)
     try:
         yield
     finally:
-        _in_chat.reset(token)
+        _in_chat_lesson.reset(lesson_token)
+        _in_chat.reset(chat_token)
 
 
 @contextmanager
@@ -107,6 +113,7 @@ async def caller(db: AsyncSession, headers: Mapping[str, str] | None) -> Caller:
             author=for_teacher or None,
             chat_id=chat,
             chosen=_CHOSEN.get(chat) if chat else None,
+            lesson_id=_in_chat_lesson.get(),
         )
     code, authorization = _credentials(headers)
     actor = await actor_for_credentials(db, code=code, authorization=authorization)
