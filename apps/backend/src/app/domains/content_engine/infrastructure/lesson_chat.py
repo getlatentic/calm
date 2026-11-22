@@ -272,8 +272,10 @@ class _EndsWhenAsking:
 def _unsubmitted_note(draft_ids: list[str]) -> str:
     """What the agent is told when it ends a turn with a draft that was never saved."""
     return (
-        f"Nothing is saved yet: {', '.join(draft_ids)} is still open. Finish it and call "
-        "submit_draft so the teacher can review it. If you meant to leave it, say why."
+        f"Nothing is saved yet: {', '.join(draft_ids)} is still open. Finish it, call "
+        "check_parts on it as it now stands, then call submit_draft so the teacher can review "
+        "it. Do not say it is saved until submit_draft has succeeded. If you meant to leave it, "
+        "say why."
     )
 
 
