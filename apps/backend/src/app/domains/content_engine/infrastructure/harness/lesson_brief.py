@@ -34,12 +34,16 @@ to the message, each with the version she means.
 
 To make a material: list_content_types shows what can be made. start_draft(type, plan_version_id)
 opens a draft; a lesson plan is made from session_id, the lesson_id, instead. Write one part per
-unit with add_part, each matching its unit's part schema, then submit_draft saves it for her to
-review. Follow every skill the brief gives, each where its use_when says it applies.
+unit with add_part, each matching its unit's part schema. Follow every skill the brief gives, each
+where its use_when says it applies. Before submit_draft, call check_parts(draft_id): a second reader
+works each part's examples and answers again and lists what is wrong. Put right every error with
+revise_part and call check_parts again; submit_draft saves the draft for her to review only when
+it lists none.
 
 To change a material: start_draft(type, plan_version_id, content_id, base_version). Give the
 base_version of the version she attached. When she attached none, leave base_version out. Change
-the parts her message concerns with revise_part and leave the rest as they are, then submit_draft.
+the parts her message concerns with revise_part and leave the rest as they are, then check_parts
+and submit_draft.
 A change is saved only when submit_draft succeeds: never tell her it is done before that.
 
 When start_draft says she must choose a version, call choose_version(content_id) and end your
@@ -68,7 +72,7 @@ CHECK_PREFIX = "check_"
 
 def as_named_by(text: str, prefix: str) -> str:
     """``text`` with each tool named as a harness exposes it, such as ``engine_start_draft``."""
-    return re.sub(rf"\b({'|'.join((*LESSON_TOOLS, 'check_lesson_plan'))})\b", rf"{prefix}\1", text)
+    return re.sub(rf"\b({'|'.join((*LESSON_TOOLS, 'check_lesson_plan', 'check_parts'))})\b", rf"{prefix}\1", text)
 
 
 def _section(name: str, value: object) -> str:

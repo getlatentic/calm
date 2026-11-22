@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import contextvars
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 
-from calm.engine.loop import Engine, Externals
+from calm.engine.loop import Checker, Engine, Externals
 from calm.engine.tools import WRITER_TOOLS, Source, tools_server
 from calm.json_types import JsonObject, JsonValue
 from calm.plugins.content_types import Audience
@@ -149,7 +149,7 @@ async def writer_client(client: Client) -> AsyncIterator[Client]:
         yield offered
 
 
-def server_over(db: AsyncSession) -> MCPServer:
+def server_over(db: AsyncSession, checker: Callable[[], Checker] | None = None) -> MCPServer:
     """The engine's server, every call on the test's own session."""
 
     @asynccontextmanager
@@ -164,6 +164,7 @@ def server_over(db: AsyncSession) -> MCPServer:
         tools=build_draft_tools(),
         saves=build_save_tools(),
         content_files=build_content_files(),
+        checker=checker,
     )
 
 

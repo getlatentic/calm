@@ -13,6 +13,7 @@ from contextlib import asynccontextmanager
 from dataclasses import replace
 
 from calm.engine.drafting.service import DraftingService, LessonRef
+from calm.engine.loop import Checker
 from calm.engine.server import Desk, Desks
 from calm.engine.server import add_draft_tools as add_core_draft_tools
 from calm.specification.specification import ContentSpecification
@@ -42,6 +43,7 @@ from app.domains.content_engine.mcp.discovery_tools import add_discovery_tools
 from app.domains.content_engine.mcp.draft_tools import DraftToolSet, add_draft_tools
 from app.domains.content_engine.mcp.file_tools import add_file_tools
 from app.domains.content_engine.mcp.refusals import Sessions, refusing
+from app.domains.content_engine.mcp.review_tools import add_review_tools
 from app.domains.content_engine.mcp.save_tools import SaveToolSet, add_save_tools
 from app.domains.content_engine.mcp.skill_resources import add_skill_resources
 from app.domains.content_engine.mcp.version_picker import add_version_picker
@@ -89,6 +91,7 @@ def build_content_mcp(
     content_files: ContentFiles | None = None,
     tools: DraftToolSet | None = None,
     saves: SaveToolSet | None = None,
+    checker: Callable[[], Checker] | None = None,
 ) -> MCPServer:
     """The server, over services built per call so each call opens only what it uses.
 
@@ -96,6 +99,7 @@ def build_content_mcp(
     With ``content_files``, a client can take content whose type has a file as that file.
     With ``tools``, a plugin can have its type's drafts checked and finished by the tools it lists.
     With ``saves``, a plugin can name the tool that stores its finished drafts.
+    With ``checker``, a client can have a second reader check the parts of a draft.
     """
     apps = Apps()
     add_content_viewer(
@@ -124,6 +128,8 @@ def build_content_mcp(
         add_draft_tools(server, tools, sessions)
     if saves is not None:
         add_save_tools(server, saves, sessions)
+    if checker is not None:
+        add_review_tools(server, drafting, checker, sessions)
     return server
 
 
