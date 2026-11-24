@@ -16,6 +16,7 @@ interface Props {
 function statusOf(state: SessionState): string {
   if (state.phase === "active") {
     const paused = state.sensor.consent === "paused";
+    if (state.sensor.kind === "replay") return "On · Sample gaze, not your camera";
     const camera = state.sensor.kind === "camera" ? (paused ? "Camera paused" : "Camera on") : "No camera";
     return `On · ${camera}`;
   }

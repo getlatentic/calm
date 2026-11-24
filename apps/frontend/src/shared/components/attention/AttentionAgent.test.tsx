@@ -100,3 +100,13 @@ it("ends with a summary the learner can read, and offers nothing it has no histo
   expect(review.textContent).toContain("You carried on with the note.");
   expect(screen.queryByRole("region", { name: "Suggestions for next time" })).toBeNull();
 });
+
+it("plays sample gaze without touching the camera, and says it is a recording", async () => {
+  renderAgent();
+  fireEvent.click(screen.getByRole("button", { name: "Set up" }));
+  fireEvent.click(await screen.findByTestId("sample-gaze"));
+  expect(await screen.findByText(/plays a recording, not your camera/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Start reading" }));
+  await screen.findByText(/On · Sample gaze, not your camera/);
+  expect(camera.started).toBe(0);
+});

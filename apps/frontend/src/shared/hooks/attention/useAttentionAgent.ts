@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, type RefObject } from "react";
-import type { GazeQuality, Intent, LessonManifest } from "@calm/attention";
+import type { GazeQuality, Intent, LessonManifest, SessionState } from "@calm/attention";
 
 import { useAttentionSession } from "@/shared/hooks/attention/useAttentionSession";
+import { checkinRecords, type CheckinRecord } from "@/shared/lib/attention/checkinRecords";
 import { useCameraSetup } from "@/shared/hooks/attention/useCameraSetup";
 import { useContentContext } from "@/shared/hooks/attention/useContentContext";
 
@@ -29,15 +30,28 @@ export function useAttentionAgent({ manifest, learnerKey, content, currentSectio
 
   useEffect(() => session.enterSection(currentSectionId), [session, currentSectionId]);
 
+  const [checkins, setCheckins] = useState<CheckinRecord[]>([]);
+  // The event log grows in place, so the session's notifications say when to read it again.
+  useEffect(
+    () =>
+      session.subscribe(() => {
+        const next = checkinRecords(session.recorder.events);
+        setCheckins((current) => (current.length === next.length ? current : next));
+      }),
+    [session],
+  );
+
   const { sensor } = state;
-  const ready: { camera: boolean; quality: GazeQuality } | null =
-    sensor.consent === "granted" || sensor.consent === "declined" ? { camera: sensor.kind === "camera", quality: sensor.calibration } : null;
+  const ready: { sensor: SessionState["sensor"]["kind"]; quality: GazeQuality } | null =
+    sensor.consent === "granted" || sensor.consent === "declined" ? { sensor: sensor.kind, quality: sensor.calibration } : null;
 
   return {
     session,
     state,
     camera,
     ready,
+    content,
+    checkins,
     reviewing: state.overlay?.kind === "review" && !reviewClosed,
     openReview: () => setReviewClosed(false),
     closeReview: () => setReviewClosed(true),

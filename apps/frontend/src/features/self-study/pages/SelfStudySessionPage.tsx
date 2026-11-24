@@ -99,7 +99,7 @@ function EarlierSteps({ session, busy, failedSubmit, onAnswers }: { session: Stu
   if (session.status === "checking") {
     return (
       <>
-        <AgentSaid>A few quick questions first, so the note fits you. There's no score.</AgentSaid>
+        <AgentSaid>A few quick questions so your note starts at the right level. It isn't a test, and nothing is graded.</AgentSaid>
         <QuickCheckCard questions={session.questions} busy={busy} onDone={onAnswers} />
         {failedSubmit ? <p className="text-sm text-danger-ink">Your answers didn't go through. Please try again.</p> : null}
       </>

@@ -4,6 +4,8 @@ import type { ReviewNoteSection } from "@calm/react";
 import { AttentionModals } from "@/shared/components/attention/AttentionModals";
 import { AttentionOverlays } from "@/shared/components/attention/AttentionOverlays";
 import { AttentionPanel } from "@/shared/components/attention/AttentionPanel";
+import { CheckinTrail } from "@/shared/components/attention/CheckinTrail";
+import { GazeReadout } from "@/shared/components/attention/GazeReadout";
 import { SelfReportButton } from "@/shared/components/attention/SelfReportButton";
 import { useAttentionAgent } from "@/shared/hooks/attention/useAttentionAgent";
 import { noteToManifest } from "@/shared/lib/attention/noteLesson";
@@ -51,7 +53,9 @@ export function ReadingCompanion({ sessionId, planVersionId, title, steps, pane,
         onFinish={() => session.finish()}
         onReview={agent.openReview}
       />
+      {state.phase === "active" ? <GazeReadout gaze={state.gaze} /> : null}
       {thread}
+      <CheckinTrail records={agent.checkins} />
       <AttentionOverlays session={session} overlay={state.overlay} placement="inline" />
       <AttentionModals agent={agent} />
       <div className="mt-auto grid gap-3">

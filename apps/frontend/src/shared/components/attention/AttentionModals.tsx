@@ -1,9 +1,13 @@
+import { sampleGazeSensor } from "@/shared/lib/attention/sampleGaze";
 import { saveBlob } from "@/shared/lib/saveBlob";
 import type { AttentionAgentHandle } from "@/shared/hooks/attention/useAttentionAgent";
 
 import { AttentionSetupDialog } from "./AttentionSetupDialog";
 import { GazeCalibration } from "./GazeCalibration";
 import { SessionReviewDialog } from "./SessionReviewDialog";
+
+/** A recording needs no calibration; it is logged as zero calibration points. */
+const SAMPLE_CALIBRATION = { quality: "valid", meanErrorPx: null, points: 0 } as const;
 
 /** The agent's modal steps, the same in every layout: setup, calibration, and the summary. */
 export function AttentionModals({ agent }: { agent: AttentionAgentHandle }) {
@@ -15,6 +19,7 @@ export function AttentionModals({ agent }: { agent: AttentionAgentHandle }) {
         setup={camera.setup}
         ready={agent.ready}
         onUseCamera={() => void camera.start()}
+        onSampleGaze={() => session.useSensor(sampleGazeSensor(() => agent.content.current), SAMPLE_CALIBRATION, false)}
         onCalibrate={camera.startCalibration}
         onSkipCamera={() => session.declineSensor()}
         onStart={() => session.startLesson()}

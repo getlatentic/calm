@@ -9,7 +9,7 @@ export function PlacedLines({ session }: { session: StudySession }) {
   if (!copy || session.questions_total === null) return null;
   return (
     <AgentSaid>
-      You got {session.questions_correct} of {session.questions_total}. I'll pitch it as {copy.label.toLowerCase()}: {copy.plan}
+      {session.questions_correct} of {session.questions_total} right, so your note starts with {copy.plan}
     </AgentSaid>
   );
 }
