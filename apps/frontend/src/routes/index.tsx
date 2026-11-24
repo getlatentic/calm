@@ -8,6 +8,8 @@ import LearnerSignInPage from "@/features/student/pages/LearnerSignInPage";
 import InvitePage from "@/features/workspaces/InvitePage";
 import StudyPage from "@/features/study/pages/StudyPage";
 import StudyStoryPage from "@/features/study/pages/StudyStoryPage";
+import { SelfStudyHomePage } from "@/features/self-study/pages/SelfStudyHomePage";
+import { SelfStudySessionPage } from "@/features/self-study/pages/SelfStudySessionPage";
 import { ResearchShell } from "@/shared/components/layouts/ResearchShell";
 
 import {
@@ -48,6 +50,9 @@ export const routes: RouteObject[] = [
       { path: "/invites/:token", element: <InvitePage /> },
       { path: "/study", element: <StudyPage /> },
       { path: "/study/stories/:experimentId", element: <StudyStoryRoute /> },
+      // Public self-study: anyone with the link studies the published lessons as a guest.
+      { path: "/self-study", element: <SelfStudyHomePage /> },
+      { path: "/self-study/:sessionId", element: <SelfStudySessionPage /> },
       { path: "/lesson-plan", element: <NavigateWithSearch to="/research/teacher/lesson-plan" /> },
       {
         path: "/lesson-plan/new",

@@ -18,6 +18,7 @@ export { TextbookImage } from "./figures/TextbookImage";
 export { LessonNoteView } from "./lesson-note/LessonNoteView";
 export { ReviewNotePager } from "./revision-note/ReviewNotePager";
 export { ReviewNoteReader } from "./revision-note/ReviewNoteReader";
+export { ReviewNoteSectionCard } from "./revision-note/ReviewNoteSectionCard";
 export { RevisionSummary } from "./revision-note/RevisionSummary";
 export { type ReviewNoteSection } from "./revision-note/review-note";
 export { SlideDeckView } from "./slides/SlideDeckView";
