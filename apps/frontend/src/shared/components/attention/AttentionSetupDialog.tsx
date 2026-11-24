@@ -1,6 +1,6 @@
 import { Controller, useForm, useWatch } from "react-hook-form";
-import type { GazeQuality } from "@calm/attention";
-import { EyeIcon, HandIcon, ShieldCheckIcon, SproutIcon } from "lucide-react";
+import type { GazeQuality, SessionState } from "@calm/attention";
+import { EyeIcon, HandIcon, PlayCircleIcon, ShieldCheckIcon, SproutIcon } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
@@ -20,9 +20,10 @@ const QUALITY_COPY: Record<GazeQuality, string> = {
 interface Props {
   open: boolean;
   setup: CameraSetup;
-  /** The camera is on and calibrated, or the learner chose to go without it. */
-  ready: { camera: boolean; quality: GazeQuality } | null;
+  /** The camera is on and calibrated, sample gaze is chosen, or the learner chose neither. */
+  ready: { sensor: SessionState["sensor"]["kind"]; quality: GazeQuality } | null;
   onUseCamera: () => void;
+  onSampleGaze: () => void;
   onCalibrate: () => void;
   onSkipCamera: () => void;
   onStart: () => void;
@@ -51,9 +52,16 @@ function Promises() {
 /**
  * Opt-in setup for learning support. The learner chooses whether to use the camera at all, confirms
  * they are an adult before it is turned on, calibrates it, and starts. Without the camera the agent
- * still offers thought checks, support, breaks and suggestions.
+ * still offers thought checks, support, breaks and suggestions; sample gaze shows the camera path
+ * with a labelled recording instead.
  */
-export function AttentionSetupDialog({ open, setup, ready, onUseCamera, onCalibrate, onSkipCamera, onStart, onCancel }: Props) {
+function readyCopy(ready: NonNullable<Props["ready"]>): string {
+  if (ready.sensor === "camera") return QUALITY_COPY[ready.quality];
+  if (ready.sensor === "replay") return "Sample gaze plays a recording, not your camera: it reads the note, looks away for half a minute, then comes back. Watch the chat for the check-in.";
+  return "The camera is off. You can still use thought checks and your own reports.";
+}
+
+export function AttentionSetupDialog({ open, setup, ready, onUseCamera, onSampleGaze, onCalibrate, onSkipCamera, onStart, onCancel }: Props) {
   const { control } = useForm({ defaultValues: { adult: false } });
   const adult = useWatch({ control, name: "adult" });
   const choosing = setup.step === "off" && ready === null;
@@ -86,7 +94,17 @@ export function AttentionSetupDialog({ open, setup, ready, onUseCamera, onCalibr
 
         <CameraStep setup={setup} onCalibrate={onCalibrate} />
 
-        {ready !== null ? <p className="text-sm text-ink-2">{ready.camera ? QUALITY_COPY[ready.quality] : "The camera is off. You can still use thought checks and your own reports."}</p> : null}
+        {ready !== null ? <p className="text-sm text-ink-2">{readyCopy(ready)}</p> : null}
+
+        {choosing ? (
+          <button type="button" onClick={onSampleGaze} className="flex items-start gap-2.5 rounded-lg border border-dashed border-line-2 p-3 text-left text-sm hover:bg-sunken" data-testid="sample-gaze">
+            <PlayCircleIcon className="mt-0.5 size-4 shrink-0 text-accent-deep" aria-hidden />
+            <span>
+              <span className="font-medium text-ink">No camera? Try it with sample gaze.</span>
+              <span className="block text-ink-2">A recorded look-away shows how the helper notices and checks in.</span>
+            </span>
+          </button>
+        ) : null}
 
         <DialogFooter>
           <Button variant="ghost" onClick={onCancel}>
