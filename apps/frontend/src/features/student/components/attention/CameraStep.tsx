@@ -1,0 +1,41 @@
+import { Button } from "@/shared/components/ui/button";
+import type { CameraSetup } from "@/features/student/hooks/useCameraSetup";
+
+const FAILURE_COPY = {
+  denied: "The camera was blocked. Allow it in your browser's site settings, then try again, or continue without it.",
+  no_camera: "No camera was found. You can continue without it.",
+  failed: "The camera could not start. You can try again, or continue without it.",
+  timeout: "The camera took too long to start. You can try again, or continue without it.",
+} as const;
+
+/**
+ * What the camera step of setup shows: a status line, and the action that moves it along. Nothing
+ * here is shown until the learner has said they are an adult and chosen to use the camera.
+ */
+export function CameraStep({ setup, onCalibrate }: { setup: CameraSetup; onCalibrate: () => void }) {
+  if (setup.step === "starting") {
+    return (
+      <p role="status" className="text-sm text-ink-2">
+        Starting the camera. Your browser may ask you to allow it. The first start downloads the face model and can take a little while.
+      </p>
+    );
+  }
+  if (setup.step === "failed") {
+    return (
+      <p role="alert" className="text-sm text-danger-ink">
+        {FAILURE_COPY[setup.reason]}
+      </p>
+    );
+  }
+  if (setup.step === "ready") {
+    return (
+      <div className="flex flex-col gap-2">
+        <p role="status" className="text-sm text-success-ink">
+          Camera on. Calibrate so gaze check-ins can work, which takes about a minute.
+        </p>
+        <Button onClick={onCalibrate}>Calibrate</Button>
+      </div>
+    );
+  }
+  return null;
+}

@@ -1,0 +1,62 @@
+import type { ApprovedAction, LessonManifest } from "@calm/attention";
+import type { ContentBlock } from "@calm/react";
+
+import type { ReviewNoteManifest } from "@/features/student/api/reviewNote";
+
+const WORDS_PER_MINUTE = 120;
+const NOTICING_BODY =
+  "Take a slow breath. Notice where your attention is right now: on the page, or somewhere else. There is no right answer. When you are ready, carry on from where you were.";
+
+const wordCount = (text: string): number => text.split(/\s+/).filter(Boolean).length;
+
+function blockWords(block: ContentBlock): number {
+  switch (block.type) {
+    case "explanation":
+      return wordCount(block.content);
+    case "worked_example":
+      return wordCount(block.problem) + block.steps.reduce((sum, step) => sum + wordCount(step.content), 0);
+    case "practice":
+      return wordCount(block.question);
+    case "visual":
+      return 0;
+  }
+}
+
+/** Minutes a section takes to read: its words at reading pace, and a minute for each practice question. */
+export function sectionMinutes(blocks: readonly ContentBlock[]): number {
+  const words = blocks.reduce((sum, block) => sum + blockWords(block), 0);
+  const practice = blocks.filter((block) => block.type === "practice").length;
+  return Math.max(1, Math.ceil(words / WORDS_PER_MINUTE) + practice);
+}
+
+/**
+ * The note as the agent sees it: its sections, and the only supports it may offer, each pointing
+ * into the note itself (a reread of a section, its first worked example, its first practice) plus
+ * the noticing pause. The note is the approved material, so nothing outside it is ever recommended.
+ */
+export function noteToManifest(note: ReviewNoteManifest): LessonManifest {
+  const version = note.artefact_id;
+  const objectiveId = note.plan_version_id;
+  const title = note.subtopic || note.topic || "Revision note";
+  const sections = note.steps.map((step, index) => ({ id: step.step_id, title: step.title ?? `Section ${index + 1}`, minutes: sectionMinutes(step.blocks) }));
+  const base = { approvedVersion: version, status: "approved" as const, objectiveId };
+
+  const actions: ApprovedAction[] = sections.map((section) => ({ ...base, id: `reread-${section.id}`, kind: "reread", label: `Reread “${section.title}”`, sectionId: section.id }));
+  const withBlock = (type: ContentBlock["type"]) => note.steps.find((step) => step.blocks.some((block) => block.type === type));
+  const example = withBlock("worked_example");
+  const practice = withBlock("practice");
+  if (example !== undefined) actions.push({ ...base, id: "worked-example", kind: "worked_example", label: "A worked example", sectionId: example.step_id });
+  if (practice !== undefined) actions.push({ ...base, id: "practice", kind: "practice", label: "A practice question", sectionId: practice.step_id });
+  actions.push({ ...base, id: "noticing", kind: "noticing_support", label: "Notice where your attention goes", body: NOTICING_BODY });
+
+  return {
+    lessonId: note.artefact_id,
+    title,
+    objective: { id: objectiveId, text: title },
+    approved: true,
+    approvedMaterialVersion: version,
+    sections,
+    actions,
+    practice: note.steps.flatMap((step) => step.blocks.filter((block) => block.type === "practice").map((block) => ({ id: block.id, sectionId: step.step_id, objectiveId }))),
+  };
+}
