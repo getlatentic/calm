@@ -1,5 +1,6 @@
 import { Controller, useForm, useWatch } from "react-hook-form";
 import type { GazeQuality } from "@calm/attention";
+import { EyeIcon, HandIcon, ShieldCheckIcon, SproutIcon } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
@@ -28,6 +29,25 @@ interface Props {
   onCancel: () => void;
 }
 
+const PROMISES = [
+  { icon: EyeIcon, text: "With the camera on, your browser estimates where you are looking and how your head is turned. Only those numbers are used, on this device." },
+  { icon: ShieldCheckIcon, text: "No picture or video is stored or sent anywhere. It never judges what you are thinking." },
+  { icon: HandIcon, text: "You choose what to do next, and you can pause or stop at any time." },
+] as const;
+
+function Promises() {
+  return (
+    <ul className="grid gap-2.5">
+      {PROMISES.map(({ icon: Icon, text }) => (
+        <li key={text} className="flex items-start gap-2.5 text-sm text-ink-2">
+          <Icon className="mt-0.5 size-4 shrink-0 text-accent-deep" aria-hidden />
+          {text}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /**
  * Opt-in setup for learning support. The learner chooses whether to use the camera at all, confirms
  * they are an adult before it is turned on, calibrates it, and starts. Without the camera the agent
@@ -41,29 +61,27 @@ export function AttentionSetupDialog({ open, setup, ready, onUseCamera, onCalibr
   return (
     <Dialog open={open && setup.step !== "calibrating"} onOpenChange={(next) => !next && onCancel()}>
       <DialogContent data-testid="attention-setup" className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Set up learning support</DialogTitle>
-          <DialogDescription>
-            Optional help that notices when your attention may have drifted and offers a way back. It never judges what you are thinking, and you can stop at any time.
-          </DialogDescription>
+        <DialogHeader className="items-start gap-3">
+          <span className="grid size-10 place-items-center rounded-full bg-accent-soft text-accent-deep" aria-hidden>
+            <SproutIcon className="size-5" />
+          </span>
+          <DialogTitle className="text-lg leading-tight">Set up learning support</DialogTitle>
+          <DialogDescription>An optional helper that notices when your attention may have drifted and offers a way back.</DialogDescription>
         </DialogHeader>
 
+        {choosing ? <Promises /> : null}
+
         {choosing ? (
-          <div className="flex flex-col gap-3 text-sm text-ink-2">
-            <p>
-              With the camera on, your browser estimates where you are looking and how your head is turned. Only those numbers are used, on this device. No picture or video is stored or sent anywhere.
-            </p>
-            <Controller
-              control={control}
-              name="adult"
-              render={({ field }) => (
-                <Label className="items-start gap-2">
-                  <Checkbox checked={field.value} onCheckedChange={(value) => field.onChange(value === true)} />
-                  <span>I am 18 or older and I agree to use my camera for this.</span>
-                </Label>
-              )}
-            />
-          </div>
+          <Controller
+            control={control}
+            name="adult"
+            render={({ field }) => (
+              <Label className="items-start gap-2 rounded-lg border border-line p-3 text-sm font-normal text-ink-2 has-data-checked:border-accent has-data-checked:bg-accent-soft">
+                <Checkbox checked={field.value} onCheckedChange={(value) => field.onChange(value === true)} />
+                <span>I am 18 or older and I agree to use my camera for this.</span>
+              </Label>
+            )}
+          />
         ) : null}
 
         <CameraStep setup={setup} onCalibrate={onCalibrate} />

@@ -47,12 +47,12 @@ async function startWithoutCamera() {
   fireEvent.click(screen.getByRole("button", { name: "Set up" }));
   fireEvent.click(await screen.findByRole("button", { name: "Continue without camera" }));
   fireEvent.click(await screen.findByRole("button", { name: "Start reading" }));
-  await screen.findByText(/On · Camera off/);
+  await screen.findByText(/On · No camera/);
 }
 
 it("is off until the learner sets it up, and the camera is not touched without their choice", () => {
   renderAgent();
-  expect(screen.getByText("Optional. Off until you turn it on.")).toBeTruthy();
+  expect(screen.getByText("Optional. Helps you notice when your attention drifts.")).toBeTruthy();
   expect(screen.queryByTestId("self-caught")).toBeNull();
   expect(camera.started).toBe(0);
 });
@@ -96,6 +96,7 @@ it("ends with a summary the learner can read, and offers nothing it has no histo
   await startWithoutCamera();
   fireEvent.click(screen.getByRole("button", { name: "End session" }));
   const review = await screen.findByTestId("session-review");
-  expect(review.textContent).toContain("You did not mark any moments of drifting.");
+  expect(review.textContent).toContain("moments you marked");
+  expect(review.textContent).toContain("You carried on with the note.");
   expect(screen.queryByRole("region", { name: "Suggestions for next time" })).toBeNull();
 });
