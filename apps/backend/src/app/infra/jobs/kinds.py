@@ -21,6 +21,7 @@ GENERATE_CONTENT = "content.generate"
 GENERATE_LESSON_PLAN = "lesson_plans.generate"
 AUTHOR_EXPERIMENT_PLAN = "experiments.author_plan"
 IMPORT_LESSON_PLAN = "content_engine.import_lesson_plan"
+WRITE_SELF_STUDY_NOTE = "self_study.write_note"
 
 #: A job whose run is interrupted is run again, up to this many runs. The domain's own claim
 #: stops at MAX_TASK_DELIVERIES; the run after that is what lets it record the job as poison.
@@ -55,6 +56,8 @@ KINDS: dict[str, JobKind] = {
     SYNTHETIC_RATE: JobKind("app.domains.evaluation.jobs:synthetic_rate", runs=1),
     SYNTHETIC_TEACHER: JobKind("app.domains.evaluation.jobs:synthetic_teacher", runs=1),
     SYNTHETIC_LOOP: JobKind("app.domains.evaluation.jobs:synthetic_loop", runs=1),
+    # A guest waits on the page: a note cut short is written once more, then shown as failed.
+    WRITE_SELF_STUDY_NOTE: JobKind("app.domains.self_study.jobs:write_note", runs=TEACHER_RUNS),
     GENERATE_CONTENT: JobKind("app.domains.content.jobs:generate_content", runs=TEACHER_RUNS),
     GENERATE_LESSON_PLAN: JobKind(
         "app.domains.content_engine.jobs:generate_lesson_plan", runs=TEACHER_RUNS

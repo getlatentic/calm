@@ -85,6 +85,7 @@ from app.domains.school.models import (
     Term,
     TermClassSubject,
 )
+from app.domains.self_study.models import SelfStudyGuest, SelfStudyQuestion, SelfStudySession
 from app.domains.teaching.models import (
     LessonDelivery,
     LessonPeriod,
@@ -104,6 +105,9 @@ __all__ = [
     "ContentSkillRecord",
     "ContentTypeRecord",
     "Attachment",
+    "SelfStudyGuest",
+    "SelfStudyQuestion",
+    "SelfStudySession",
     "Base",
     "BuiltArtefact",
     "Class",
