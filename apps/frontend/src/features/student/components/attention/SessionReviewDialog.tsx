@@ -1,4 +1,5 @@
 import type { SessionSummary, Suggestion } from "@calm/attention";
+import { CheckCircle2Icon, LightbulbIcon } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
@@ -11,7 +12,14 @@ interface Props {
   onClose: () => void;
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+function Stat({ value, label }: { value: number; label: string }) {
+  return (
+    <div className="rounded-lg bg-sunken px-3 py-2">
+      <p className="text-xl leading-none font-semibold text-ink">{value}</p>
+      <p className="mt-1 text-xs text-ink-2">{label}</p>
+    </div>
+  );
+}
 
 /**
  * What happened this session, in the learner's own terms, and what their history now suggests
@@ -20,25 +28,32 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export function SessionReviewDialog({ summary, suggestions, onSuggestion, onDownload, onClose }: Props) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent data-testid="session-review" className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Session summary</DialogTitle>
+      <DialogContent data-testid="session-review" className="sm:max-w-md">
+        <DialogHeader className="items-start gap-3">
+          <span className="grid size-10 place-items-center rounded-full bg-success-tint text-success-ink" aria-hidden>
+            <CheckCircle2Icon className="size-5" />
+          </span>
+          <DialogTitle className="text-lg leading-tight">Session summary</DialogTitle>
           <DialogDescription>{summary.lessonTitle}</DialogDescription>
         </DialogHeader>
-        <ul className="grid gap-1 text-sm text-ink-2">
-          <li>{summary.selfCaught === 0 ? "You did not mark any moments of drifting." : `You marked ${plural(summary.selfCaught, "moment", "moments")} when your mind wandered.`}</li>
-          <li>
-            {plural(summary.randomProbes, "scheduled thought check", "scheduled thought checks")} answered and {plural(summary.checkins, "optional check-in", "optional check-ins")} offered.
-          </li>
-          <li>{summary.actionsChosen.length === 0 ? "You carried on with the note." : `Actions you chose: ${summary.actionsChosen.join(", ")}.`}</li>
-        </ul>
+        <div className="grid grid-cols-3 gap-2">
+          <Stat value={summary.selfCaught} label="moments you marked" />
+          <Stat value={summary.randomProbes} label="thought checks answered" />
+          <Stat value={summary.checkins} label="check-ins offered" />
+        </div>
+        <p className="text-sm text-ink-2">{summary.actionsChosen.length === 0 ? "You carried on with the note." : `Actions you chose: ${summary.actionsChosen.join(", ")}.`}</p>
         {suggestions.length > 0 ? (
-          <section aria-label="Suggestions for next time" className="grid gap-2 border-t border-line pt-3">
-            <h3 className="text-sm font-medium text-ink">For next time</h3>
+          <section aria-label="Suggestions for next time" className="grid gap-2">
+            <h3 className="flex items-center gap-1.5 text-sm font-medium text-ink">
+              <LightbulbIcon className="size-4 text-accent-deep" aria-hidden />
+              For next time
+            </h3>
             {suggestions.map((s) => (
-              <div key={s.id} className="grid gap-2 rounded-lg border border-line p-3" data-testid={`suggestion-${s.id}`}>
-                <p className="text-sm font-medium text-ink">{s.title}</p>
-                <p className="text-sm text-ink-2">{s.detail}</p>
+              <div key={s.id} className="grid gap-2 rounded-lg border border-line bg-accent-soft/40 p-3" data-testid={`suggestion-${s.id}`}>
+                <div>
+                  <p className="text-sm font-medium text-ink">{s.title}</p>
+                  <p className="text-sm text-ink-2">{s.detail}</p>
+                </div>
                 <div className="flex justify-end gap-2">
                   <Button variant="ghost" size="sm" onClick={() => onSuggestion(s.id, false)}>
                     Not now

@@ -1,6 +1,6 @@
 import type { ProbeOrigin, ThoughtState } from "@calm/attention";
 
-import { ChoiceDialog } from "./ChoiceDialog";
+import { ChoiceCard } from "./ChoiceCard";
 
 const THOUGHTS = [
   { value: "task_related", label: "About this note", detail: "What I was reading or working on." },
@@ -9,9 +9,9 @@ const THOUGHTS = [
 ] as const;
 
 /** The neutral question about what the learner was just thinking. A random check and a check-in ask it the same way. */
-export function ThoughtProbeDialog({ origin, onSubmit, onSkip }: { origin: ProbeOrigin; onSubmit: (state: ThoughtState) => void; onSkip: () => void }) {
+export function ThoughtProbeCard({ origin, onSubmit, onSkip }: { origin: ProbeOrigin; onSubmit: (state: ThoughtState) => void; onSkip: () => void }) {
   return (
-    <ChoiceDialog
+    <ChoiceCard
       testId="thought-probe"
       title="What were you just thinking about?"
       description={
@@ -33,9 +33,9 @@ const AWARENESS = [
 ] as const;
 
 /** Asks whether the learner had noticed their thoughts drifting before they were asked. */
-export function AwarenessDialog({ onSubmit }: { onSubmit: (priorAwareness: boolean) => void }) {
+export function AwarenessCard({ onSubmit }: { onSubmit: (priorAwareness: boolean) => void }) {
   return (
-    <ChoiceDialog
+    <ChoiceCard
       testId="awareness-probe"
       title="Had you already noticed your thoughts drifting?"
       description="There is no right answer. This helps the support fit you."

@@ -118,7 +118,7 @@ export class SupportFlow {
     this.reflectionOffered.add(enactedId);
     const enacted = h.recorder.events.find((e) => e.eventId === enactedId);
     const label = enacted?.kind === "strategy_enacted" ? h.manifest.actions.find((a) => a.id === enacted.payload.actionId)?.label : undefined;
-    const summary = label !== undefined ? `You chose “${label}”.` : "You chose a support option.";
+    const summary = label !== undefined ? `You chose: ${label}.` : "You chose a support option.";
     h.setOverlay({ kind: "reflection", refersToEventId: enactedId, summary });
   }
 

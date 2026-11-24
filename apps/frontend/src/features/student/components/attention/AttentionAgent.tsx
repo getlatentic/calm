@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type RefObject } from "react";
 import type { Intent, LessonManifest } from "@calm/attention";
 
+import { BrainIcon } from "lucide-react";
+
 import { Button } from "@/shared/components/ui/button";
 import { saveBlob } from "@/shared/lib/saveBlob";
 import { useAttentionSession } from "@/features/student/hooks/useAttentionSession";
@@ -65,8 +67,8 @@ export function AttentionAgent({ manifest, learnerKey, content, currentSectionId
         <GazeCalibration sensor={camera.sensor} onDone={camera.finishCalibration} onCancel={camera.cancelCalibration} />
       ) : null}
       {state.phase === "active" && state.overlay === null ? (
-        <Button variant="outline" className="fixed bottom-4 left-4 z-40 shadow-md" data-testid="self-caught" onClick={() => session.selfCaught()}>
-          I noticed my mind wandering
+        <Button variant="outline" size="sm" className="fixed bottom-4 left-4 z-40 rounded-full bg-surface px-3.5 shadow-md" data-testid="self-caught" onClick={() => session.selfCaught()}>
+          <BrainIcon />I noticed my mind wandering
         </Button>
       ) : null}
       <AttentionOverlays session={session} overlay={state.overlay} />

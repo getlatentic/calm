@@ -72,7 +72,7 @@ export class WebGazerSensor implements GazeSensor {
   private shrinkPreview(): void {
     const tile = document.getElementById("webgazerVideoContainer");
     if (tile === null) return;
-    tile.style.cssText = "position:fixed;left:1rem;bottom:4.5rem;width:9rem;height:6.75rem;z-index:30;border-radius:0.75rem;overflow:hidden;pointer-events:none;box-shadow:0 1px 6px rgb(0 0 0 / 0.25);";
+    tile.style.cssText = "position:fixed;left:1rem;bottom:4.25rem;width:7rem;height:5.25rem;z-index:30;border-radius:0.75rem;overflow:hidden;pointer-events:none;box-shadow:0 0 0 2px var(--success, #3fae3f),0 2px 8px rgb(0 0 0 / 0.2);";
     for (const child of tile.querySelectorAll<HTMLElement>("video, canvas")) child.style.cssText = "width:100%;height:100%;object-fit:cover;";
   }
 
