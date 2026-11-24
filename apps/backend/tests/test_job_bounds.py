@@ -28,6 +28,7 @@ from app.infra.jobs.kinds import (
     SYNTHETIC_STUDENTS,
     SYNTHETIC_TEACHER,
     TEACHER_RUNS,
+    WRITE_SELF_STUDY_NOTE,
 )
 from app.shared.worker_delivery import MAX_TASK_DELIVERIES
 
@@ -36,8 +37,14 @@ from app.shared.worker_delivery import MAX_TASK_DELIVERIES
 _GENEROUS_LLM_CALL_CEILING = 16
 #: The generations whose claim takes over a run that was cut short.
 _DURABLE = (RUN_CONDITIONED_EXECUTION, RETRY_CONDITION_RUN, GENERATE_STUDENT_PACK)
-#: What a teacher waits on: made again once if cut short, then reported.
-_TEACHERS = (GENERATE_CONTENT, GENERATE_LESSON_PLAN, AUTHOR_EXPERIMENT_PLAN, IMPORT_LESSON_PLAN)
+#: What a teacher, or a guest studying, waits on: made again once if cut short, then reported.
+_TEACHERS = (
+    GENERATE_CONTENT,
+    GENERATE_LESSON_PLAN,
+    AUTHOR_EXPERIMENT_PLAN,
+    IMPORT_LESSON_PLAN,
+    WRITE_SELF_STUDY_NOTE,
+)
 #: The synthetic runs a researcher triggers: one run, never repeated.
 _BEST_EFFORT = (SYNTHETIC_STUDENTS, SYNTHETIC_RATE, SYNTHETIC_TEACHER, SYNTHETIC_LOOP)
 
