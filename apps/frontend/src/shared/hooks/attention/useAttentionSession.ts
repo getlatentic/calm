@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Intent, LessonManifest, Session, SessionState } from "@calm/attention";
 
-import { createAttentionAgent, type AttentionAgent } from "@/features/student/services/createAttentionAgent";
+import { createAttentionAgent, type AttentionAgent } from "@/shared/lib/attention/createAttentionAgent";
 
 const TICK_MS = 500;
 

@@ -6,7 +6,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
 import { Label } from "@/shared/components/ui/label";
-import type { CameraSetup } from "@/features/student/hooks/useCameraSetup";
+import type { CameraSetup } from "@/shared/hooks/attention/useCameraSetup";
 
 import { CameraStep } from "./CameraStep";
 

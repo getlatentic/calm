@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ContentBlock } from "@calm/react";
 
-import type { ReviewNoteManifest } from "@/features/student/api/reviewNote";
+import type { AgentNote } from "@/shared/lib/attention/noteLesson";
 
 import { noteToManifest, sectionMinutes } from "./noteLesson";
 
@@ -9,7 +9,7 @@ const explanation = (words: number): ContentBlock => ({ type: "explanation", id:
 const practice = (id: string): ContentBlock => ({ type: "practice", id, question: "What is 3/4 of 8?", answer: "6" });
 const example: ContentBlock = { type: "worked_example", id: "w1", problem: "Compare 1/2 and 2/3", steps: [{ label: "Step 1", content: "Use a common denominator." }], final_answer: "2/3" };
 
-const note: ReviewNoteManifest = {
+const note: AgentNote = {
   artefact_id: "art-1",
   plan_version_id: "plan-1",
   subtopic: "Comparing fractions",

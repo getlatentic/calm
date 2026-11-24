@@ -1,7 +1,14 @@
 import type { ApprovedAction, LessonManifest } from "@calm/attention";
-import type { ContentBlock } from "@calm/react";
+import type { ContentBlock, ReviewNoteSection } from "@calm/react";
 
-import type { ReviewNoteManifest } from "@/features/student/api/reviewNote";
+/** What the agent needs of a note: which note and lesson it is, its name, and its sections. */
+export type AgentNote = {
+  artefact_id: string;
+  plan_version_id: string;
+  topic?: string | null;
+  subtopic?: string | null;
+  steps: ReviewNoteSection[];
+};
 
 const WORDS_PER_MINUTE = 120;
 const NOTICING_BODY =
@@ -34,7 +41,7 @@ export function sectionMinutes(blocks: readonly ContentBlock[]): number {
  * into the note itself (a reread of a section, its first worked example, its first practice) plus
  * the noticing pause. The note is the approved material, so nothing outside it is ever recommended.
  */
-export function noteToManifest(note: ReviewNoteManifest): LessonManifest {
+export function noteToManifest(note: AgentNote): LessonManifest {
   const version = note.artefact_id;
   const objectiveId = note.plan_version_id;
   const title = note.subtopic || note.topic || "Revision note";

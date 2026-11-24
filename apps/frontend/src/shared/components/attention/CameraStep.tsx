@@ -1,5 +1,5 @@
 import { Button } from "@/shared/components/ui/button";
-import type { CameraSetup } from "@/features/student/hooks/useCameraSetup";
+import type { CameraSetup } from "@/shared/hooks/attention/useCameraSetup";
 
 const FAILURE_COPY = {
   denied: "The camera was blocked. Allow it in your browser's site settings, then try again, or continue without it.",
