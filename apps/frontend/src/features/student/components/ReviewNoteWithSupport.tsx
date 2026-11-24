@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { ReviewNoteReader } from "@calm/react";
 
-import { AttentionAgent } from "@/features/student/components/attention/AttentionAgent";
+import { AttentionAgent } from "@/shared/components/attention/AttentionAgent";
 import { useStudentAuth } from "@/features/student/context/StudentContext";
 import type { ReviewNoteManifest } from "@/features/student/api/reviewNote";
-import { noteToManifest } from "@/features/student/services/noteLesson";
+import { noteToManifest } from "@/shared/lib/attention/noteLesson";
 
 /**
  * A student's revision note with the optional learning-support agent beside it. The page keeps the

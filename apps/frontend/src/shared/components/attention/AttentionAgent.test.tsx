@@ -2,8 +2,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import type { ReviewNoteManifest } from "@/features/student/api/reviewNote";
-import { noteToManifest } from "@/features/student/services/noteLesson";
+import type { AgentNote } from "@/shared/lib/attention/noteLesson";
+import { noteToManifest } from "@/shared/lib/attention/noteLesson";
 
 import { AttentionAgent } from "./AttentionAgent";
 
@@ -17,7 +17,7 @@ vi.mock("@/shared/lib/gaze/webgazerSensor", () => ({
   },
 }));
 
-const note: ReviewNoteManifest = {
+const note: AgentNote = {
   artefact_id: "art-1",
   plan_version_id: "plan-1",
   subtopic: "Fractions",

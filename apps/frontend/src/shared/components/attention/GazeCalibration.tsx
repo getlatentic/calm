@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { calibrationPoints, DEFAULT_TRIGGER, meanErrorPx, qualityFor, verificationPoints, type VerificationRun } from "@calm/attention";
 
 import { Button } from "@/shared/components/ui/button";
-import type { CalibrationResult } from "@/features/student/hooks/useCameraSetup";
+import type { CalibrationResult } from "@/shared/hooks/attention/useCameraSetup";
 import type { WebGazerSensor } from "@/shared/lib/gaze/webgazerSensor";
 
 const CLICKS_PER_POINT = 4;
