@@ -1,0 +1,101 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import type { ReviewNoteManifest } from "@/features/student/api/reviewNote";
+import { noteToManifest } from "@/features/student/services/noteLesson";
+
+import { AttentionAgent } from "./AttentionAgent";
+
+const camera = vi.hoisted(() => ({ started: 0 }));
+vi.mock("@/shared/lib/gaze/webgazerSensor", () => ({
+  CameraError: class extends Error {},
+  WebGazerSensor: class {
+    constructor() {
+      camera.started += 1;
+    }
+  },
+}));
+
+const note: ReviewNoteManifest = {
+  artefact_id: "art-1",
+  plan_version_id: "plan-1",
+  subtopic: "Fractions",
+  steps: [
+    { step_id: "a", title: "Review", blocks: [{ type: "explanation", id: "e1", content: "A fraction is part of a whole." }] },
+    { step_id: "b", title: "Try it", blocks: [{ type: "practice", id: "p1", question: "What is 1/2 of 8?", answer: "4" }] },
+  ],
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  camera.started = 0;
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+function renderAgent(onGoToSection = vi.fn()) {
+  const content = { current: document.createElement("div") };
+  render(<AttentionAgent manifest={noteToManifest(note)} learnerKey="ada" content={content} currentSectionId="a" onGoToSection={onGoToSection} />);
+  return onGoToSection;
+}
+
+async function startWithoutCamera() {
+  fireEvent.click(screen.getByRole("button", { name: "Set up" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Continue without camera" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Start reading" }));
+  await screen.findByText(/On · Camera off/);
+}
+
+it("is off until the learner sets it up, and the camera is not touched without their choice", () => {
+  renderAgent();
+  expect(screen.getByText("Optional. Off until you turn it on.")).toBeTruthy();
+  expect(screen.queryByTestId("self-caught")).toBeNull();
+  expect(camera.started).toBe(0);
+});
+
+it("will not turn the camera on until the learner says they are an adult", async () => {
+  renderAgent();
+  fireEvent.click(screen.getByRole("button", { name: "Set up" }));
+  const use = await screen.findByRole("button", { name: "Use my camera" });
+  expect((use as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(use);
+  expect(camera.started).toBe(0);
+});
+
+it("runs without a camera: a reported drift offers support from the note, and a reread sends the learner back", async () => {
+  const onGoToSection = renderAgent();
+  await startWithoutCamera();
+
+  fireEvent.click(screen.getByTestId("self-caught"));
+  await screen.findByRole("heading", { name: "What would you like to do next?" });
+  expect(screen.getByRole("button", { name: /Reread “Review”/ })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /A practice question/ })).toBeTruthy();
+  // The noticing pause is offered only after repeated reports of drift the learner had not noticed.
+  expect(screen.queryByRole("button", { name: /Notice where your attention goes/ })).toBeNull();
+  expect(screen.getByRole("button", { name: /Continue/ })).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: /Reread “Review”/ }));
+  expect(onGoToSection).toHaveBeenCalledWith("a");
+});
+
+it("keeps what it learned on this device under the learner's own key", async () => {
+  renderAgent();
+  await startWithoutCamera();
+  fireEvent.click(screen.getByTestId("self-caught"));
+  await screen.findByRole("heading", { name: "What would you like to do next?" });
+  await waitFor(() => expect(JSON.parse(localStorage.getItem("calm:attention:profile:ada") ?? "{}").selfCaught).toBe(1));
+  expect(localStorage.getItem("calm:attention:profile:bo")).toBeNull();
+});
+
+it("ends with a summary the learner can read, and offers nothing it has no history for", async () => {
+  renderAgent();
+  await startWithoutCamera();
+  fireEvent.click(screen.getByRole("button", { name: "End session" }));
+  const review = await screen.findByTestId("session-review");
+  expect(review.textContent).toContain("You did not mark any moments of drifting.");
+  expect(screen.queryByRole("region", { name: "Suggestions for next time" })).toBeNull();
+});

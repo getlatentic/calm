@@ -1,0 +1,147 @@
+{
+  "lessonId": "comparing-fractions",
+  "title": "Comparing Fractions",
+  "objective": {
+    "id": "obj-compare-fractions",
+    "text": "Compare two fractions and decide which is greater, less, or if they are equal."
+  },
+  "approved": true,
+  "approvedMaterialVersion": "2026.11.1",
+  "sections": [
+    {
+      "id": "s1",
+      "title": "Review: what is a fraction?",
+      "minutes": 2
+    },
+    {
+      "id": "s2",
+      "title": "Comparing fractions",
+      "minutes": 4
+    },
+    {
+      "id": "s3",
+      "title": "Worked example",
+      "minutes": 3
+    },
+    {
+      "id": "s4",
+      "title": "Practice",
+      "minutes": 3
+    }
+  ],
+  "actions": [
+    {
+      "id": "reread-s1",
+      "kind": "reread",
+      "label": "Reread: what is a fraction?",
+      "approvedVersion": "2026.11.1",
+      "status": "approved",
+      "objectiveId": "obj-compare-fractions",
+      "sectionId": "s1"
+    },
+    {
+      "id": "reread-s2",
+      "kind": "reread",
+      "label": "Reread: comparing fractions",
+      "approvedVersion": "2026.11.1",
+      "status": "approved",
+      "objectiveId": "obj-compare-fractions",
+      "sectionId": "s2"
+    },
+    {
+      "id": "recap-s2",
+      "kind": "recap",
+      "label": "Recap: comparing fractions",
+      "approvedVersion": "2026.11.1",
+      "status": "approved",
+      "objectiveId": "obj-compare-fractions",
+      "sectionId": "s2"
+    },
+    {
+      "id": "reread-s3",
+      "kind": "reread",
+      "label": "Reread: worked example",
+      "approvedVersion": "2026.11.1",
+      "status": "approved",
+      "objectiveId": "obj-compare-fractions",
+      "sectionId": "s3"
+    },
+    {
+      "id": "example-s3",
+      "kind": "worked_example",
+      "label": "Review the worked example",
+      "approvedVersion": "2026.11.1",
+      "status": "approved",
+      "objectiveId": "obj-compare-fractions",
+      "sectionId": "s3"
+    },
+    {
+      "id": "practice-s4",
+      "kind": "practice",
+      "label": "Two practice questions",
+      "approvedVersion": "2026.11.1",
+      "status": "approved",
+      "objectiveId": "obj-compare-fractions",
+      "sectionId": "s4"
+    },
+    {
+      "id": "extension-1",
+      "kind": "extension",
+      "label": "Compare three fractions",
+      "approvedVersion": "2026.11.1",
+      "status": "approved",
+      "objectiveId": "obj-compare-fractions"
+    },
+    {
+      "id": "noticing-1",
+      "kind": "noticing_support",
+      "label": "Notice where your attention goes",
+      "approvedVersion": "2026.11.1",
+      "status": "approved",
+      "objectiveId": "obj-compare-fractions",
+      "body": "Pause for ten seconds. Notice where your attention is right now: on the lesson, on something else, or somewhere in between. Then choose what you will do next."
+    }
+  ],
+  "practice": [
+    {
+      "id": "p1",
+      "sectionId": "s4",
+      "objectiveId": "obj-compare-fractions"
+    },
+    {
+      "id": "p2",
+      "sectionId": "s4",
+      "objectiveId": "obj-compare-fractions"
+    },
+    {
+      "id": "p3",
+      "sectionId": "s4",
+      "objectiveId": "obj-compare-fractions"
+    },
+    {
+      "id": "p4",
+      "sectionId": "s4",
+      "objectiveId": "obj-compare-fractions"
+    },
+    {
+      "id": "p5",
+      "sectionId": "s4",
+      "objectiveId": "obj-compare-fractions"
+    },
+    {
+      "id": "p6",
+      "sectionId": "s4",
+      "objectiveId": "obj-compare-fractions"
+    },
+    {
+      "id": "p7",
+      "sectionId": "s4",
+      "objectiveId": "obj-compare-fractions"
+    },
+    {
+      "id": "p8",
+      "sectionId": "s4",
+      "objectiveId": "obj-compare-fractions"
+    }
+  ]
+}

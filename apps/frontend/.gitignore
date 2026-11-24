@@ -36,3 +36,6 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
+
+# MediaPipe model files, copied from webgazer by scripts/copy-mediapipe.mjs
+/public/mediapipe/
