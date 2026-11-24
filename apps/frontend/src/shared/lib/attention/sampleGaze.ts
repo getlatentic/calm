@@ -21,3 +21,6 @@ export function sampleGazeSensor(note: () => HTMLElement | null): ReplaySensor {
   const rect = () => note()?.getBoundingClientRect() ?? new DOMRect(0, 0, window.innerWidth, window.innerHeight);
   return new ReplaySensor(REPLAYS.looksAway, { content: () => middleOf(rect()), away: () => awayFrom(rect()) });
 }
+
+/** A recording needs no calibration; it is logged as zero calibration points. */
+export const SAMPLE_CALIBRATION = { quality: "valid", meanErrorPx: null, points: 0 } as const;

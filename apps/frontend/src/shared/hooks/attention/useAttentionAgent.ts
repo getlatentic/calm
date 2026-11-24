@@ -3,6 +3,7 @@ import type { GazeQuality, Intent, LessonManifest, SessionState } from "@calm/at
 
 import { useAttentionSession } from "@/shared/hooks/attention/useAttentionSession";
 import { checkinRecords, type CheckinRecord } from "@/shared/lib/attention/checkinRecords";
+import { SAMPLE_CALIBRATION, sampleGazeSensor } from "@/shared/lib/attention/sampleGaze";
 import { useCameraSetup } from "@/shared/hooks/attention/useCameraSetup";
 import { useContentContext } from "@/shared/hooks/attention/useContentContext";
 
@@ -52,6 +53,12 @@ export function useAttentionAgent({ manifest, learnerKey, content, currentSectio
     ready,
     content,
     checkins,
+    /** Starts support at once on sample gaze, skipping setup: nothing is asked of the learner. */
+    startSampleGaze: () => {
+      session.begin();
+      session.useSensor(sampleGazeSensor(() => content.current), SAMPLE_CALIBRATION, false);
+      session.startLesson();
+    },
     reviewing: state.overlay?.kind === "review" && !reviewClosed,
     openReview: () => setReviewClosed(false),
     closeReview: () => setReviewClosed(true),
