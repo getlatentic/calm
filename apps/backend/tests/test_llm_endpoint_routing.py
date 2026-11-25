@@ -33,6 +33,7 @@ def test_opencode_turns_deepseeks_thinking_off_and_leaves_other_models_alone() -
     assert models("deepseek-v4-flash")["deepseek-v4-flash"] == {
         "name": "deepseek-v4-flash",
         "tool_call": True,
+        "temperature": True,
         "options": {"thinking": {"type": "disabled"}},
     }
     assert "options" not in models("openai.gpt-oss-120b")["openai.gpt-oss-120b"]
