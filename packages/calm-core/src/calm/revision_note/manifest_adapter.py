@@ -218,6 +218,26 @@ def _practice_block(
     )
 
 
+def section_to_review_pack_step(section: ReviewPackSection, band: str | None) -> ReviewPackStep:
+    """One section as the learner-facing step a revision note manifest holds."""
+    return ReviewPackStep(
+        step_id=section.section_id,
+        step_kind="core",
+        type="review",
+        title=section.title,
+        blocks=[
+            *(
+                _manifest_block(block, section.section_id, index)
+                for index, block in enumerate(section.blocks)
+            ),
+            *(_practice_block(item, section, index) for index, item in enumerate(section.practice)),
+        ],
+        status="generated",
+        lesson_objective_id=section.lesson_objective_id,
+        personalisation_band=band,
+    )
+
+
 def sections_to_review_pack_manifest(
     *,
     sections: list[ReviewPackSection],
@@ -233,25 +253,7 @@ def sections_to_review_pack_manifest(
     """Build a validated PostClassReviewPack manifest dict from spec sections."""
     bands = personalisation_bands or {}
     steps = [
-        ReviewPackStep(
-            step_id=section.section_id,
-            step_kind="core",
-            type="review",
-            title=section.title,
-            blocks=[
-                *(
-                    _manifest_block(block, section.section_id, index)
-                    for index, block in enumerate(section.blocks)
-                ),
-                *(
-                    _practice_block(item, section, index)
-                    for index, item in enumerate(section.practice)
-                ),
-            ],
-            status="generated",
-            lesson_objective_id=section.lesson_objective_id,
-            personalisation_band=bands.get(section.lesson_objective_id),
-        )
+        section_to_review_pack_step(section, bands.get(section.lesson_objective_id))
         for section in sections
     ]
     pack = PostClassReviewPack(

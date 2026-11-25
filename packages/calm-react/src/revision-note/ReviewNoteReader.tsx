@@ -13,24 +13,38 @@ import { ReviewNoteSectionCard } from "./ReviewNoteSectionCard";
  *
  * `renderBandInsight` lets the caller render a per-section "based on your
  * assessment" note from that section's band (student reader).
+ *
+ * The page can keep the section (`section`, `onSectionChange`), for example to
+ * send the learner back to one; otherwise the reader keeps its own.
  */
 export function ReviewNoteReader({
   sections,
   showBand = false,
   onDone,
   renderBandInsight,
+  section: controlled,
+  onSectionChange,
 }: {
   sections: ReviewNoteSection[];
   showBand?: boolean;
   onDone?: () => void;
   renderBandInsight?: (band: string) => ReactNode;
+  /** The section shown, when the page keeps it. */
+  section?: number;
+  onSectionChange?: (index: number) => void;
 }) {
-  const [index, setIndex] = useState(0);
+  const [kept, setKept] = useState(0);
   const total = sections.length;
-  const section = sections[index];
+  const index = Math.max(0, Math.min(controlled ?? kept, total - 1));
+  const setIndex = (update: (current: number) => number) => {
+    const next = update(index);
+    setKept(next);
+    onSectionChange?.(next);
+  };
+  const current = sections[index];
   const isLast = index >= total - 1;
 
-  if (!section) {
+  if (!current) {
     return (
       <p className="text-sm text-muted-foreground">
         This revision note has no sections yet.
@@ -61,12 +75,12 @@ export function ReviewNoteReader({
       </div>
 
       <ReviewNoteSectionCard
-        section={section}
+        section={current}
         index={index}
         showBand={showBand}
         bandInsight={
-          renderBandInsight && section.personalisation_band
-            ? renderBandInsight(section.personalisation_band)
+          renderBandInsight && current.personalisation_band
+            ? renderBandInsight(current.personalisation_band)
             : undefined
         }
       />

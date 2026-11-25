@@ -1,0 +1,54 @@
+import type { Evidence, ItemEvidence, ObjectiveEvidence, StrategyEvidence, AttentionEvidence } from "./evidence";
+import type { Mode } from "./events";
+
+export type { Mode };
+
+/** S0: the CALM mastery baseline. Objective-level assessment only. */
+export interface ViewS0 {
+  mode: "S0";
+  objectives: ObjectiveEvidence[];
+}
+
+/** S1: S0 plus during-task evidence: practice, confidence and strategy. No attention fields. */
+export interface ViewS1 {
+  mode: "S1";
+  objectives: ObjectiveEvidence[];
+  items: ItemEvidence[];
+  strategies: StrategyEvidence;
+}
+
+/** S2: S1 plus thought reports, meta-awareness and gaze check-in context. */
+export interface ViewS2 {
+  mode: "S2";
+  objectives: ObjectiveEvidence[];
+  items: ItemEvidence[];
+  strategies: StrategyEvidence;
+  attention: AttentionEvidence;
+}
+
+export type View = ViewS0 | ViewS1 | ViewS2;
+
+export function viewFor(mode: "S0", evidence: Evidence): ViewS0;
+export function viewFor(mode: "S1", evidence: Evidence): ViewS1;
+export function viewFor(mode: "S2", evidence: Evidence): ViewS2;
+export function viewFor(mode: Mode, evidence: Evidence): View;
+/**
+ * Each mode reads only the fields it is allowed. Fields are picked one by one, never spread,
+ * so evidence added later cannot reach a mode that has not been given it.
+ */
+export function viewFor(mode: Mode, evidence: Evidence): View {
+  switch (mode) {
+    case "S0":
+      return { mode, objectives: evidence.objectives };
+    case "S1":
+      return { mode, objectives: evidence.objectives, items: evidence.items, strategies: evidence.strategies };
+    case "S2":
+      return {
+        mode,
+        objectives: evidence.objectives,
+        items: evidence.items,
+        strategies: evidence.strategies,
+        attention: evidence.attention,
+      };
+  }
+}

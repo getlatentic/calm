@@ -42,6 +42,15 @@ class SqlAlchemyPublishedStudy:
         )
         return (await self._db.scalar(query)) == len(wanted)
 
+    async def published_plan_version_ids(self) -> list[str]:
+        query = _published().with_only_columns(Experiment.plan_version_id).distinct()
+        return [pv for (pv,) in (await self._db.execute(query)).all() if pv is not None]
+
+    async def lesson_experiments(self) -> list[Experiment]:
+        """The published experiments that have a lesson, one row each."""
+        query = _published().where(Experiment.plan_version_id.is_not(None))
+        return list((await self._db.execute(query)).scalars())
+
     async def experiments(self) -> list[PublishedExperiment]:
         query = _published().with_only_columns(
             Experiment.experiment_id, Experiment.lesson_period_id

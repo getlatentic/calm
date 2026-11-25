@@ -2,7 +2,7 @@ import { Link } from "@/shared/router";
 import { usePathname } from "@/shared/router";
 import { Wordmark } from "@/shared/brand/Wordmark";
 
-const OWN_HEADER = new Set(["/", "/home", "/sign-in", "/student", "/study"]);
+const OWN_HEADER = new Set(["/", "/home", "/sign-in", "/student", "/study", "/try"]);
 
 const STUDENT_NAV = [{ href: "/learn/pack-runner", title: "Pack Runner" }];
 
@@ -15,7 +15,7 @@ export function AppHeader() {
   // + identity + sign-out). Suppressing AppHeader here keeps a single strip.
   if (["/research", "/app", "/admin", "/learn"].some((area) => pathname.startsWith(area))) return null;
   // The public site pages carry their own header.
-  if (OWN_HEADER.has(pathname) || pathname.startsWith("/study/")) return null;
+  if (OWN_HEADER.has(pathname) || pathname.startsWith("/study/") || pathname.startsWith("/try/")) return null;
   const isStudentRoute = pathname.startsWith("/learn");
   const isRaterRoute = pathname.startsWith("/research/rater");
   const role = isStudentRoute ? "student" : "root";

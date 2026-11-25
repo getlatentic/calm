@@ -58,6 +58,8 @@ _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
     # Content beyond the revision pack (a lesson-note draft): drafted for
     # the teacher's own lesson and approved by them.
     (CASBIN_ROLE_TEACHER, "content:*", "read"),
+    # Public self-study: what guests studied, how it was pitched and how far they read.
+    (CASBIN_ROLE_TEACHER, "self_study:*", "read"),
     (CASBIN_ROLE_TEACHER, "content:*", "create"),
     (CASBIN_ROLE_TEACHER, "content:*", "approve"),
     (CASBIN_ROLE_TEACHER, "content:*", "reject"),

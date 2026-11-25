@@ -10,6 +10,7 @@ and approve it before the student sees it. Students never trigger this.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TypedDict
 
 from calm.generation_log import log_context
@@ -37,7 +38,9 @@ from calm.revision_note.errors import (
 from calm.revision_note.generation_roles import (
     BaseReviewPackGenerator,
     ReviewPackPersonaliser,
+    SectionSettled,
 )
+from calm.revision_note.learner_state_input import LearnerInputs
 from calm.revision_note.manifest_adapter import (
     review_pack_manifest_to_sections,
 )
@@ -63,6 +66,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.application.specifications import ContentSpecifications
 from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import get_plan_row
 from app.domains.artefacts.types.post_class_review_pack.application.grounding import (
     ApprovedLessonNotes,
@@ -86,6 +90,26 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pa
     the_lessons_class_pack,
 )
 from app.domains.assessments.models import ExitTicketSubmission
+
+
+@dataclass(frozen=True)
+class LearnerLesson:
+    """The approved lesson a learner's note is adapted from, read once before any model call."""
+
+    plan_version_id: str
+    class_pack: Artefact
+    grounding: Grounding
+    session_plan: SessionPlanView
+    sources: LessonSources
+    specification: ContentSpecification
+
+
+@dataclass(frozen=True)
+class AdaptedNote:
+    """A learner's note as generated, and what it records about how it was made."""
+
+    generated: GeneratedReviewPack
+    refs: JsonObject
 
 
 class MissingPackStudent(TypedDict):
@@ -159,50 +183,93 @@ class StudentPackGenerationService:
             self.lesson_notes, db, class_pack.artefact_refs, class_pack.plan_version_id
         )
 
-    async def generate_for_student(
-        self, *, db: AsyncSession, student_id: str, plan_version_id: str
-    ) -> Artefact:
+    async def lesson_for_learner(self, db: AsyncSession, plan_version_id: str) -> LearnerLesson:
+        """What a learner's note is adapted from; refused unless the class note is approved."""
         row = await get_plan_row(db, plan_or_version_id=plan_version_id)
         if row is None:
             raise StudentPackGenerationError("plan_version_not_found")
         plan_version, _plan = row
         class_pack = await self._approved_class_pack(db, plan_version_id)
+        return await self._lesson(db, plan_version, class_pack)
+
+    async def lesson_from_class_pack(self, db: AsyncSession, class_pack: Artefact) -> LearnerLesson:
+        """A learner's note's inputs, from a class note the caller chose; it must be approved."""
+        if class_pack.review_status != ArtefactReviewStatus.APPROVED:
+            raise StudentPackGenerationError("class_pack_not_approved")
+        row = await get_plan_row(db, plan_or_version_id=class_pack.plan_version_id or "")
+        if row is None:
+            raise StudentPackGenerationError("plan_version_not_found")
+        plan_version, _plan = row
+        return await self._lesson(db, plan_version, class_pack)
+
+    async def _lesson(
+        self, db: AsyncSession, plan_version: PlanVersion, class_pack: Artefact
+    ) -> LearnerLesson:
         grounding = await self._learner_grounding(db, class_pack)
         session_plan, sources = await self._inputs.lesson_inputs(db, plan_version, grounding)
-        learner = await learner_inputs(
-            db, self.learner_state_service, student_id=student_id, plan_version_id=plan_version_id
+        return LearnerLesson(
+            plan_version_id=plan_version.version_id,
+            class_pack=class_pack,
+            grounding=grounding,
+            session_plan=session_plan,
+            sources=sources,
+            specification=await self._inputs.specification(db),
         )
-        specification = await self._inputs.specification(db)
+
+    async def adapt_note(
+        self,
+        *,
+        lesson: LearnerLesson,
+        learner: LearnerInputs,
+        focal_learner_id: str,
+        on_section: SectionSettled | None = None,
+    ) -> AdaptedNote:
+        """The lesson's approved class note adapted to one learner's state, stored nowhere."""
         with log_context(
             kind="student_pack",
-            correlation_id=f"{plan_version_id}:{student_id}",
-            plan_version_id=plan_version_id,
-            student_id=student_id,
+            correlation_id=f"{lesson.plan_version_id}:{focal_learner_id}",
+            plan_version_id=lesson.plan_version_id,
+            student_id=focal_learner_id,
         ):
             result = await self.learner_personaliser.personalise(
-                session_plan=session_plan,
+                session_plan=lesson.session_plan,
                 base_sections=review_pack_manifest_to_sections(
-                    PostClassReviewPack.model_validate(class_pack.manifest)
+                    PostClassReviewPack.model_validate(lesson.class_pack.manifest)
                 ),
                 learner_states=learner.states,
                 marked_questions=learner.marked_questions,
-                base_pack_id=base_pack_id(plan_version_id),
-                focal_learner_id=student_id,
+                base_pack_id=base_pack_id(lesson.plan_version_id),
+                focal_learner_id=focal_learner_id,
                 policy=PERSONALISED_REVIEW_PACK_POLICY,
                 session_signals=learner.signals,
-                sources=sources,
-                specification=specification,
+                sources=lesson.sources,
+                specification=lesson.specification,
+                on_section=on_section,
             )
+        return AdaptedNote(
+            generated=result,
+            refs=self._learner_refs(
+                lesson.specification, lesson.grounding, result, lesson.class_pack
+            ),
+        )
 
+    async def generate_for_student(
+        self, *, db: AsyncSession, student_id: str, plan_version_id: str
+    ) -> Artefact:
+        lesson = await self.lesson_for_learner(db, plan_version_id)
+        learner = await learner_inputs(
+            db, self.learner_state_service, student_id=student_id, plan_version_id=plan_version_id
+        )
+        adapted = await self.adapt_note(lesson=lesson, learner=learner, focal_learner_id=student_id)
         artefact = materialise_pack(
             db=db,
-            sections=result.sections,
-            lesson_context=result.request.lesson_context,
+            sections=adapted.generated.sections,
+            lesson_context=adapted.generated.request.lesson_context,
             plan_version_id=plan_version_id,
             scope=ArtefactScope.LEARNER_LEVEL,
             student_id=student_id,
             review_status=ArtefactReviewStatus.PENDING,
-            artefact_refs=self._learner_refs(specification, grounding, result, class_pack),
+            artefact_refs=adapted.refs,
             # So the student's revision note can explain how it was pitched.
             personalisation_bands=learner.bands,
         )
