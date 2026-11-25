@@ -1,8 +1,14 @@
 import { REPLAYS, ReplaySensor, type Point } from "@calm/attention";
 
-/** A point clear of the note on its left, as a glance off the page would be; it may lie off screen. */
-function awayFrom(note: DOMRect): Point {
-  return { x: note.left - 240, y: note.top + 120 };
+/** The recorded look-away, then reading for as long as a demo can run, so gaze is known after the check-in. */
+const LOOKS_AWAY_THEN_READS = [...REPLAYS.looksAway.slice(0, 2), { durationMs: 20 * 60_000, region: "content" as const }];
+
+/**
+ * A point off the left edge of the screen, as a glance away from the device would be. It can lie
+ * neither on the note nor on anything beside it, such as a chat, which counts as neutral.
+ */
+function offScreen(): Point {
+  return { x: -240, y: window.innerHeight / 2 };
 }
 
 /** The middle of the visible part of the note. */
@@ -19,7 +25,7 @@ function middleOf(note: DOMRect): Point {
  */
 export function sampleGazeSensor(note: () => HTMLElement | null): ReplaySensor {
   const rect = () => note()?.getBoundingClientRect() ?? new DOMRect(0, 0, window.innerWidth, window.innerHeight);
-  return new ReplaySensor(REPLAYS.looksAway, { content: () => middleOf(rect()), away: () => awayFrom(rect()) });
+  return new ReplaySensor(LOOKS_AWAY_THEN_READS, { content: () => middleOf(rect()), away: offScreen });
 }
 
 /** A recording needs no calibration; it is logged as zero calibration points. */

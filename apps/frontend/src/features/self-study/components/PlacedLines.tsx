@@ -1,16 +1,16 @@
 import type { StudySession } from "@/features/self-study/api/selfStudy";
 import { bandCopy } from "@/features/self-study/services/bands";
 
-import { AgentSaid } from "./ChatLines";
 
-/** The quick check's result in one plain sentence. No score badge, no praise. */
+/** The quick check's result in one quiet line: the score and where the note starts. No praise. */
 export function PlacedLines({ session }: { session: StudySession }) {
   const copy = bandCopy(session.overall_band);
   if (!copy || session.questions_total === null) return null;
   return (
-    <AgentSaid>
-      {session.questions_correct} of {session.questions_total} right, so your note starts with {copy.plan}
-    </AgentSaid>
+    <p className="inline-flex items-center gap-2 justify-self-start self-start rounded-lg bg-success-tint px-2.5 py-1 text-xs text-success-ink" data-testid="placed-line">
+      <span className="size-1.5 rounded-full bg-success" aria-hidden />
+      Quick check: {session.questions_correct} of {session.questions_total} right · starting with {copy.label.toLowerCase()}
+    </p>
   );
 }
 

@@ -7,6 +7,7 @@ import {
   Suggestions,
   YouSaid,
 } from "@/features/self-study/components/ChatLines";
+import { DemoCard } from "@/features/self-study/components/DemoCard";
 import { SelfStudyShell } from "@/features/self-study/components/SelfStudyShell";
 import {
   useStartSession,
@@ -15,9 +16,10 @@ import {
 import { matchTopics } from "@/features/self-study/services/matchTopics";
 
 /**
- * Where self-study starts: one box, and the lessons that are ready. A request is matched to the
- * lessons by its words; anything outside them gets a plain no and the topics that are ready.
- * Once a request is answered, the answer carries the lessons, so the full list steps aside.
+ * Where self-study starts: the guided demo first, then one box and the lessons that are ready. A
+ * request is matched to the lessons by its words; anything outside them gets a plain no and the
+ * topics that are ready. Once a request is answered, the answer carries the lessons, so the full
+ * list steps aside.
  */
 export function SelfStudyHomePage() {
   const { data: topics = [], isLoading, isError } = useTopics();
@@ -28,6 +30,8 @@ export function SelfStudyHomePage() {
   const chips = (list: typeof topics) =>
     list.map((topic) => ({ id: topic.plan_version_id, label: topic.title }));
   const refused = refusalOf(start.error);
+  const pick = (id: string) => start.mutate({ planVersionId: id, guided: false });
+  const demo = topics[0];
 
   return (
     <SelfStudyShell>
@@ -37,10 +41,17 @@ export function SelfStudyHomePage() {
             What would you like to study?
           </h1>
           <p className="text-[15px] text-ink-2">
-            A few quick questions, then a note written for you, with help while
-            you read.
+            Study at your level, with a helper that checks in when you look
+            away from your note.
           </p>
         </header>
+        {demo && !asked ? (
+          <DemoCard
+            topic={demo}
+            busy={start.isPending && start.variables?.guided === true}
+            onStart={() => start.mutate({ planVersionId: demo.plan_version_id, guided: true })}
+          />
+        ) : null}
         {asked ? <YouSaid>{asked}</YouSaid> : null}
         {asked && matched.length > 0 ? (
           <AgentSaid>
@@ -58,7 +69,7 @@ export function SelfStudyHomePage() {
         {asked ? (
           <Suggestions
             items={chips(matched.length > 0 ? matched : topics.slice(0, 6))}
-            onPick={(id) => start.mutate(id)}
+            onPick={pick}
           />
         ) : null}
         <AskBox
@@ -77,9 +88,9 @@ export function SelfStudyHomePage() {
           </p>
         ) : null}
         {asked ? null : (
-          <section className="grid gap-2.5" aria-label="Ready from the lessons">
+          <section className="grid gap-2.5" aria-label="Topics from your class">
             <h2 className="text-xs font-semibold text-ink-2">
-              Ready from the lessons
+              Or pick a topic from your class
             </h2>
             {isLoading ? (
               <p className="text-sm text-ink-2">Loading lessons…</p>
@@ -96,7 +107,7 @@ export function SelfStudyHomePage() {
             ) : null}
             <Suggestions
               items={chips(topics)}
-              onPick={(id) => start.mutate(id)}
+              onPick={pick}
             />
           </section>
         )}

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type RefObject } from "react";
 import type { GazeQuality, Intent, LessonManifest, SessionState } from "@calm/attention";
 
 import { useAttentionSession } from "@/shared/hooks/attention/useAttentionSession";
-import { checkinRecords, type CheckinRecord } from "@/shared/lib/attention/checkinRecords";
+import { readCheckins, type CheckinRecord, type OpenCheckin } from "@/shared/lib/attention/checkinRecords";
 import { SAMPLE_CALIBRATION, sampleGazeSensor } from "@/shared/lib/attention/sampleGaze";
 import { useCameraSetup } from "@/shared/hooks/attention/useCameraSetup";
 import { useContentContext } from "@/shared/hooks/attention/useContentContext";
@@ -14,6 +14,8 @@ export interface AttentionAgentProps {
   learnerKey: string;
   /** The element the note is drawn in, which gaze is compared with. */
   content: RefObject<HTMLElement | null>;
+  /** Elements the learner is meant to look at too, such as a chat beside the note: gaze there is not away. */
+  neutral?: readonly RefObject<HTMLElement | null>[];
   currentSectionId: string;
   onGoToSection: (sectionId: string) => void;
 }
@@ -22,22 +24,22 @@ export interface AttentionAgentProps {
  * The agent for one reading of a note, wired to the page: its session and state, camera setup, and
  * whether the end-of-session summary is open. Layouts (a corner dock, a chat column) draw it.
  */
-export function useAttentionAgent({ manifest, learnerKey, content, currentSectionId, onGoToSection }: AttentionAgentProps) {
+export function useAttentionAgent({ manifest, learnerKey, content, neutral, currentSectionId, onGoToSection }: AttentionAgentProps) {
   const onIntent = useCallback((intent: Intent) => intent.sectionId !== null && onGoToSection(intent.sectionId), [onGoToSection]);
   const { session, state } = useAttentionSession(manifest, learnerKey, onIntent);
   const camera = useCameraSetup(session);
   const [reviewClosed, setReviewClosed] = useState(false);
-  useContentContext(session, content);
+  useContentContext(session, content, neutral);
 
   useEffect(() => session.enterSection(currentSectionId), [session, currentSectionId]);
 
-  const [checkins, setCheckins] = useState<CheckinRecord[]>([]);
+  const [log, setLog] = useState<{ size: number; done: CheckinRecord[]; open: OpenCheckin | null }>({ size: 0, done: [], open: null });
   // The event log grows in place, so the session's notifications say when to read it again.
   useEffect(
     () =>
       session.subscribe(() => {
-        const next = checkinRecords(session.recorder.events);
-        setCheckins((current) => (current.length === next.length ? current : next));
+        const size = session.recorder.events.length;
+        setLog((current) => (current.size === size ? current : { size, ...readCheckins(session.recorder.events) }));
       }),
     [session],
   );
@@ -52,7 +54,10 @@ export function useAttentionAgent({ manifest, learnerKey, content, currentSectio
     camera,
     ready,
     content,
-    checkins,
+    checkins: log.done,
+    openCheckin: log.open,
+    /** Grows whenever the event log does, for views drawn from it. */
+    logSize: log.size,
     /** Starts support at once on sample gaze, skipping setup: nothing is asked of the learner. */
     startSampleGaze: () => {
       session.begin();

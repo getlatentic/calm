@@ -28,16 +28,19 @@ export const useStudySession = (sessionId: string) =>
     refetchInterval: (query) => (query.state.data?.status === "writing" ? WRITING_POLL_MS : false),
   });
 
-/** Start a session on a lesson and open it. */
+/** Where a session opens; a guided one offers recorded gaze as its single next step. */
+export const sessionPath = (sessionId: string, guided: boolean) => `/self-study/${sessionId}${guided ? "?guided=1" : ""}`;
+
+/** Start a session on a lesson and open it, as the guided demo or on the guest's own choice. */
 export function useStartSession() {
   const router = useRouter();
   const client = useQueryClient();
   return useMutation({
-    mutationFn: startSession,
-    onSuccess: (session) => {
+    mutationFn: ({ planVersionId }: { planVersionId: string; guided: boolean }) => startSession(planVersionId),
+    onSuccess: (session, { guided }) => {
       client.setQueryData([...KEY, "session", session.session_id], session);
       void client.invalidateQueries({ queryKey: [...KEY, "sessions"] });
-      router.push(`/self-study/${session.session_id}`);
+      router.push(sessionPath(session.session_id, guided));
     },
   });
 }

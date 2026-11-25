@@ -3,17 +3,32 @@ import type { AnySessionEvent, SupportKind, ThoughtState } from "@calm/attention
 /** How a check-in began: the gaze trigger, the learner's own report, or a scheduled thought check. */
 export type CheckinStart = "gaze" | "self" | "scheduled";
 
-/** One finished check-in, as the learner answered it. */
+/** What the learner said when asked whether the support they chose helped. */
+export type Helped = "yes" | "somewhat" | "no";
+
+/** How a check-in ended: declined, skipped, or with a support chosen (and later, maybe, rated). */
+export type CheckinOutcome =
+  | { kind: "declined" }
+  | { kind: "skipped" }
+  | { kind: "chose"; support: SupportKind; actionId: string | null; selectedEventId: string; helped: Helped | null };
+
+/** One check-in, as the learner answered it. */
 export interface CheckinRecord {
   id: string;
   start: CheckinStart;
+  /** When it began, from the start of the session. */
   atMs: number;
+  /** Where its first event sits in the log, to place it among other things that happened. */
+  logIndex: number;
+  /** The section on screen when it began. */
+  sectionId: string | null;
   thought: ThoughtState | null;
   noticed: boolean | null;
-  outcome: { kind: "declined" } | { kind: "skipped" } | { kind: "chose"; support: SupportKind };
+  outcome: CheckinOutcome;
 }
 
-type Open = Omit<CheckinRecord, "outcome"> & { outcome: CheckinRecord["outcome"] | null };
+/** A check-in still under way: what has been answered so far. */
+export type OpenCheckin = Omit<CheckinRecord, "outcome">;
 
 function startOf(event: AnySessionEvent): CheckinStart | null {
   if (event.kind === "checkin_triggered") return "gaze";
@@ -22,36 +37,44 @@ function startOf(event: AnySessionEvent): CheckinStart | null {
   return null;
 }
 
-function outcomeOf(event: AnySessionEvent): CheckinRecord["outcome"] | null {
+function outcomeOf(event: AnySessionEvent): CheckinOutcome | null {
   if (event.kind === "checkin_dismissed") return { kind: "declined" };
   if (event.kind === "learner_response" && event.payload.choice === "continue_learning") return { kind: "declined" };
   if (event.kind === "probe_dismissed") return { kind: "skipped" };
-  if (event.kind === "strategy_selected") return { kind: "chose", support: event.payload.support };
+  if (event.kind === "strategy_selected") return { kind: "chose", support: event.payload.support, actionId: event.payload.actionId, selectedEventId: event.eventId, helped: null };
   return null;
 }
 
 /**
- * The check-ins of a session that have ended, oldest first, read from its event log. A check-in
- * still on screen is left out: it has no outcome yet.
+ * Reads a session's event log into its check-ins: the finished ones, oldest first, and the one
+ * still on screen, if any. A later "did it help?" answer is attached to the check-in it rates.
  */
-export function checkinRecords(events: readonly AnySessionEvent[]): CheckinRecord[] {
+export function readCheckins(events: readonly AnySessionEvent[]): { done: CheckinRecord[]; open: OpenCheckin | null } {
   const startedAt = events.find((event) => event.kind === "session_started")?.tsMs ?? 0;
   const done: CheckinRecord[] = [];
-  let open: Open | null = null;
-  for (const event of events) {
+  const bySelected = new Map<string, number>();
+  const selectedOfEnacted = new Map<string, string>();
+  let open: OpenCheckin | null = null;
+  for (const [logIndex, event] of events.entries()) {
+    if (event.kind === "strategy_enacted") selectedOfEnacted.set(event.eventId, event.payload.selectedEventId);
+    if (event.kind === "reflection" && event.payload.refersToEventId !== null) {
+      const index = bySelected.get(selectedOfEnacted.get(event.payload.refersToEventId) ?? "");
+      const record = index === undefined ? undefined : done[index];
+      if (record?.outcome.kind === "chose") record.outcome = { ...record.outcome, helped: event.payload.helped };
+    }
     const start = startOf(event);
     if (start !== null) {
-      open = { id: event.eventId, start, atMs: event.tsMs - startedAt, thought: null, noticed: null, outcome: null };
+      open = { id: event.eventId, start, atMs: event.tsMs - startedAt, logIndex, sectionId: event.sectionId ?? null, thought: null, noticed: null };
       continue;
     }
     if (open === null) continue;
     if (event.kind === "thought_reported") open.thought = event.payload.state;
     if (event.kind === "awareness_reported") open.noticed = event.payload.priorAwareness;
     const outcome = outcomeOf(event);
-    if (outcome !== null) {
-      done.push({ ...open, outcome });
-      open = null;
-    }
+    if (outcome === null) continue;
+    if (outcome.kind === "chose") bySelected.set(outcome.selectedEventId, done.length);
+    done.push({ ...open, outcome });
+    open = null;
   }
-  return done;
+  return { done, open };
 }

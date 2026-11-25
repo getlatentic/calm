@@ -1,19 +1,29 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { PanelLeftIcon } from "lucide-react";
 
 import { Wordmark } from "@/shared/brand/Wordmark";
 import { Link } from "@/shared/router";
 import { cn } from "@/shared/lib/utils";
 import { useMySessions } from "@/features/self-study/hooks/useSelfStudy";
 
+interface Props {
+  title?: string;
+  activeId?: string;
+  /** Studying needs the width, so a session page starts with the sidebar closed. */
+  sidebarOpen?: boolean;
+  children: ReactNode;
+}
+
 /**
  * The self-study frame: a sidebar with the guest's own sessions, a bar leading home, and the page.
  * There is no account: what a guest made stays with this browser.
  */
-export function SelfStudyShell({ title, activeId, children }: { title?: string; activeId?: string; children: ReactNode }) {
+export function SelfStudyShell({ title, activeId, sidebarOpen = true, children }: Props) {
   const { data: sessions = [] } = useMySessions();
+  const [open, setOpen] = useState(sidebarOpen);
   return (
-    <div className="flex min-h-svh bg-bg">
-      <aside className="hidden w-[14.5rem] shrink-0 flex-col gap-1 bg-sunken px-4 py-5 lg:flex">
+    <div className="flex h-svh bg-bg">
+      <aside className={cn("hidden w-[14.5rem] shrink-0 flex-col gap-1 overflow-y-auto bg-sunken px-4 py-5", open && "lg:flex")} data-testid="self-study-sidebar">
         <Link href="/self-study" className="mb-5 px-2.5" aria-label="CALM self-study home">
           <Wordmark compact />
         </Link>
@@ -35,6 +45,15 @@ export function SelfStudyShell({ title, activeId, children }: { title?: string; 
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-4 text-sm sm:px-6">
+          <button
+            type="button"
+            onClick={() => setOpen(!open)}
+            aria-label={open ? "Hide sidebar" : "Show sidebar"}
+            aria-expanded={open}
+            className="hidden size-7 place-items-center rounded-md text-ink-2 hover:bg-sunken hover:text-ink focus-visible:ring-3 focus-visible:ring-accent/50 focus-visible:outline-none lg:grid"
+          >
+            <PanelLeftIcon className="size-4" />
+          </button>
           <Link href="/self-study" className={cn("shrink-0 whitespace-nowrap", title ? "text-ink-2 hover:text-ink" : "font-medium text-ink")}>
             Self-study
           </Link>
@@ -47,7 +66,7 @@ export function SelfStudyShell({ title, activeId, children }: { title?: string; 
             </>
           ) : null}
         </header>
-        {children}
+        <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</div>
       </div>
     </div>
   );
