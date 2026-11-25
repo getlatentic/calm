@@ -5,6 +5,7 @@ import { Wordmark } from "@/shared/brand/Wordmark";
 import { Link } from "@/shared/router";
 import { cn } from "@/shared/lib/utils";
 import { useMySessions } from "@/features/self-study/hooks/useSelfStudy";
+import { sessionPath, TRY_HOME } from "@/features/self-study/paths";
 
 interface Props {
   title?: string;
@@ -24,18 +25,18 @@ export function SelfStudyShell({ title, activeId, sidebarOpen = true, children }
   return (
     <div className="flex h-svh bg-bg">
       <aside className={cn("hidden w-[14.5rem] shrink-0 flex-col gap-1 overflow-y-auto bg-sunken px-4 py-5", open && "lg:flex")} data-testid="self-study-sidebar">
-        <Link href="/self-study" className="mb-5 px-2.5" aria-label="CALM self-study home">
+        <Link href={TRY_HOME} className="mb-5 px-2.5" aria-label="CALM self-study home">
           <Wordmark compact />
         </Link>
         <p className="px-2.5 text-xs font-semibold text-ink-2">Self-study</p>
-        <Link href="/self-study" className={cn("rounded-lg px-2.5 py-1.5 text-sm", !activeId && "bg-surface font-medium")}>
+        <Link href={TRY_HOME} className={cn("rounded-lg px-2.5 py-1.5 text-sm", !activeId && "bg-surface font-medium")}>
           New topic
         </Link>
         {sessions.length > 0 ? <p className="mt-4 px-2.5 text-xs font-semibold text-ink-2">Your self-study</p> : null}
         {sessions.map((session) => (
           <Link
             key={session.session_id}
-            href={`/self-study/${session.session_id}`}
+            href={sessionPath(session.session_id)}
             className={cn("truncate rounded-lg px-2.5 py-1.5 text-sm text-ink", session.session_id === activeId && "bg-surface font-medium")}
           >
             {session.title}
@@ -54,7 +55,7 @@ export function SelfStudyShell({ title, activeId, sidebarOpen = true, children }
           >
             <PanelLeftIcon className="size-4" />
           </button>
-          <Link href="/self-study" className={cn("shrink-0 whitespace-nowrap", title ? "text-ink-2 hover:text-ink" : "font-medium text-ink")}>
+          <Link href={TRY_HOME} className={cn("shrink-0 whitespace-nowrap", title ? "text-ink-2 hover:text-ink" : "font-medium text-ink")}>
             Self-study
           </Link>
           {title ? (

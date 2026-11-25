@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useRouter } from "@/shared/router";
+import { sessionPath } from "@/features/self-study/paths";
 import {
   askAboutSection,
   fetchMySessions,
@@ -27,9 +28,6 @@ export const useStudySession = (sessionId: string) =>
     queryFn: () => fetchSession(sessionId),
     refetchInterval: (query) => (query.state.data?.status === "writing" ? WRITING_POLL_MS : false),
   });
-
-/** Where a session opens; a guided one offers recorded gaze as its single next step. */
-export const sessionPath = (sessionId: string, guided: boolean) => `/self-study/${sessionId}${guided ? "?guided=1" : ""}`;
 
 /** Start a session on a lesson and open it, as the guided demo or on the guest's own choice. */
 export function useStartSession() {
