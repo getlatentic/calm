@@ -26,7 +26,7 @@ export function SelfStudyShell({ title, activeId, sidebarOpen = true, children }
     <div className="flex h-svh bg-bg">
       <aside className={cn("hidden w-[14.5rem] shrink-0 flex-col gap-1 overflow-y-auto bg-sunken px-4 py-5", open && "lg:flex")} data-testid="self-study-sidebar">
         <Link href={TRY_HOME} className="mb-5 px-2.5" aria-label="CALM self-study home">
-          <Wordmark compact />
+          <Wordmark size="sm" />
         </Link>
         <p className="px-2.5 text-xs font-semibold text-ink-2">Self-study</p>
         <Link href={TRY_HOME} className={cn("rounded-lg px-2.5 py-1.5 text-sm", !activeId && "bg-surface font-medium")}>
