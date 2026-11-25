@@ -230,3 +230,33 @@ async def test_a_policy_that_asks_for_no_minimum_adapts_on_any_evidence() -> Non
     )
 
     assert {r.outcome for r in pack.personalisation} == {PersonalisationOutcome.PERSONALISED}
+
+
+@pytest.mark.asyncio
+async def test_each_section_is_announced_as_it_is_settled() -> None:
+    """A reader can fill in the note while the rest is written, and sees the final sections."""
+    plan = build_canary_plan(random.Random(41))
+    base_sections = await _base_sections(plan)
+    heard: list[tuple[str, int, int]] = []
+
+    async def on_section(section: ReviewPackSection, index: int, total: int) -> None:
+        heard.append((section.section_id, index, total))
+
+    pack = await build_review_pack_personaliser(stand_in_collaborators(EchoModel())).personalise(
+        session_plan=plan.view,
+        base_sections=base_sections,
+        learner_states=_states(base_sections),
+        base_pack_id="AT-C4",
+        focal_learner_id="STU-A",
+        policy=profile_for(Hypothesis.H2, ConditionCode.P1),
+        sources=plan.sources,
+        on_section=on_section,
+    )
+
+    total = len(base_sections)
+    assert heard == [
+        (section.section_id, index, total) for index, section in enumerate(base_sections)
+    ]
+    assert [section_id for section_id, _, _ in heard] == [
+        section.section_id for section in pack.sections
+    ]

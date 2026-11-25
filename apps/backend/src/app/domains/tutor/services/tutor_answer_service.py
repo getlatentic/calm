@@ -5,7 +5,7 @@ import json
 import dspy
 from calm.json_types import JsonObject
 from calm_dspy.models.lm import build_dspy_lm
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, ValidationError, model_validator
 
 from app.domains.tutor.dspy.modules.tutor import TutorModule
 from app.domains.tutor.schemas import TutorQueryResponse
@@ -13,10 +13,38 @@ from app.shared.review_pack_view import ReviewPackManifestView, ReviewPackStepVi
 
 
 class TutorResponsePayload(BaseModel):
-    answer: str = Field(..., min_length=1)
+    """The model's reply. A refusal may leave the answer empty and say why in ``reason``."""
+
+    answer: str = ""
     citations: list[str] = []
     refusal: bool = False
     reason: str | None = None
+
+    @model_validator(mode="after")
+    def _answers_unless_refusing(self) -> TutorResponsePayload:
+        if not self.refusal and not self.answer.strip():
+            raise ValueError("an answer is required unless the tutor refuses")
+        return self
+
+    @property
+    def shown(self) -> str:
+        """What the student reads: the answer, or for a refusal without one, its reason."""
+        return self.answer or self.reason or ""
+
+
+def parse_tutor_reply(payload: object) -> TutorResponsePayload:
+    """The model's ``response_json``, checked; ``tutor_response_invalid`` when it is unusable."""
+    if isinstance(payload, str):
+        try:
+            payload = json.loads(payload)
+        except json.JSONDecodeError as exc:
+            raise ValueError("tutor_response_invalid") from exc
+    if not isinstance(payload, dict):
+        raise ValueError("tutor_response_invalid")
+    try:
+        return TutorResponsePayload.model_validate(payload)
+    except ValidationError as exc:
+        raise ValueError("tutor_response_invalid") from exc
 
 
 class TutorAnswerService:
@@ -40,10 +68,10 @@ class TutorAnswerService:
                 schema_hint=self._schema_hint(),
             )
 
-        payload = self._parse_payload(result.response_json)
+        payload = parse_tutor_reply(result.response_json)
         citations = self._citations(payload.citations, step)
         return TutorQueryResponse(
-            answer=payload.answer,
+            answer=payload.shown,
             citations=citations,
             refusal=payload.refusal,
             reason=payload.reason,
@@ -55,16 +83,6 @@ class TutorAnswerService:
             'Return JSON: {"answer": string, "citations": ["ITEM_ID"], '
             '"refusal": boolean, "reason": string|null}.'
         )
-
-    def _parse_payload(self, payload: object) -> TutorResponsePayload:
-        if isinstance(payload, str):
-            payload = json.loads(payload)
-        if not isinstance(payload, dict):
-            raise ValueError("tutor_response_invalid")
-        try:
-            return TutorResponsePayload.model_validate(payload)
-        except ValidationError as exc:
-            raise ValueError("tutor_response_invalid") from exc
 
     def _lesson_context(self, review_pack: ReviewPackManifestView) -> str:
         # The lesson context is a fixed subset of the pack manifest, serialised for the
