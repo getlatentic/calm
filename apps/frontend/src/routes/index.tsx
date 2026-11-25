@@ -10,6 +10,7 @@ import StudyPage from "@/features/study/pages/StudyPage";
 import StudyStoryPage from "@/features/study/pages/StudyStoryPage";
 import { SelfStudyHomePage } from "@/features/self-study/pages/SelfStudyHomePage";
 import { SelfStudySessionPage } from "@/features/self-study/pages/SelfStudySessionPage";
+import { TRY_HOME } from "@/features/self-study/paths";
 import { ResearchShell } from "@/shared/components/layouts/ResearchShell";
 
 import {
@@ -51,8 +52,8 @@ export const routes: RouteObject[] = [
       { path: "/study", element: <StudyPage /> },
       { path: "/study/stories/:experimentId", element: <StudyStoryRoute /> },
       // Public self-study: anyone with the link studies the published lessons as a guest.
-      { path: "/self-study", element: <SelfStudyHomePage /> },
-      { path: "/self-study/:sessionId", element: <SelfStudySessionPage /> },
+      { path: TRY_HOME, element: <SelfStudyHomePage /> },
+      { path: `${TRY_HOME}/:sessionId`, element: <SelfStudySessionPage /> },
       { path: "/lesson-plan", element: <NavigateWithSearch to="/research/teacher/lesson-plan" /> },
       {
         path: "/lesson-plan/new",
