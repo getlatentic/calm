@@ -30,3 +30,13 @@ it("does not send a blank message", async () => {
   await new Promise((resolve) => setTimeout(resolve, 20));
   expect(onSend).not.toHaveBeenCalled();
 });
+
+it("sends nothing while it is disabled", () => {
+  const onSend = vi.fn();
+  render(<AskBox placeholder="Ask" disabled onSend={onSend} />);
+  const box = screen.getByPlaceholderText("Ask") as HTMLTextAreaElement;
+  expect(box.disabled).toBe(true);
+  fireEvent.change(box, { target: { value: "fractions" } });
+  fireEvent.keyDown(box, { key: "Enter" });
+  expect(onSend).not.toHaveBeenCalled();
+});

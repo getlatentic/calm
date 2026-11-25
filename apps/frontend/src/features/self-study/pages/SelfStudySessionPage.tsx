@@ -26,8 +26,13 @@ export function SelfStudySessionPage() {
   if (isError || !session) {
     return <Frame title="Not found" sessionId={sessionId} body={<p className="p-6 text-sm text-ink-2">This session isn't on this browser. Start a new topic from the sidebar.</p>} />;
   }
-  const body = session.status === "ready" ? <ReadingView session={session} guided={guided} /> : <PreparingView session={session} />;
+  const body = readable(session) ? <ReadingView session={session} guided={guided} /> : <PreparingView session={session} />;
   return <Frame title={session.title} sessionId={sessionId} body={body} />;
+}
+
+/** The note can be read, and the helper started, once its first section is written. */
+function readable(session: StudySession): boolean {
+  return session.status === "ready" || (session.status === "writing" && session.steps.length > 0);
 }
 
 function Frame({ title, sessionId, body }: { title: string; sessionId: string; body: React.ReactNode }) {
@@ -38,7 +43,7 @@ function Frame({ title, sessionId, body }: { title: string; sessionId: string; b
   );
 }
 
-/** Before the note is ready: the quick check, then the note being written beside the chat. */
+/** Before there is anything to read: the quick check, then the wait for the first section. */
 function PreparingView({ session }: { session: StudySession }) {
   const pane = useRef<HTMLDivElement>(null);
   const submit = useSubmitAnswers(session.session_id);

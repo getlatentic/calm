@@ -19,13 +19,13 @@ import { GazePanel } from "./GazePanel";
 import { HelperOffer } from "./HelperOffer";
 import { NotePane } from "./NotePane";
 import { useNoteQuestions } from "./NoteQuestions";
-import { PlacedLines } from "./PlacedLines";
+import { PlacedLines, WritingCard } from "./PlacedLines";
 import { SessionDataPanel } from "./SessionDataPanel";
 
 /**
- * Reading a finished note: the conversation on the left, with the helper's check-ins in it; the
+ * Reading the note, from its first written section on: the conversation on the left, with the helper's check-ins in it; the
  * note on the right, with where gaze is and the support chosen marked in it; and, on request, the
- * session data beside them. In the guided demo the helper is offered on recorded gaze only.
+ * session data beside them. The guided demo leads with recorded gaze and offers the camera too.
  */
 export function ReadingView({ session, guided }: { session: StudySession; guided: boolean }) {
   const pane = useRef<HTMLDivElement>(null);
@@ -53,6 +53,8 @@ export function ReadingView({ session, guided }: { session: StudySession; guided
   const [declined, setDeclined] = useState(false);
   const sessionData = useSessionDataToggle(checkins.length);
   const current = session.steps[place.section];
+  // The tutor answers only once the whole note is written.
+  const canAsk = session.status === "ready";
   const latest = checkins.at(-1);
   const stepStart = openCheckin?.start ?? latest?.start ?? "scheduled";
 
@@ -78,7 +80,8 @@ export function ReadingView({ session, guided }: { session: StudySession; guided
         </Button>
       ) : null}
       <AskBox
-        placeholder={current?.title ? `Ask about “${current.title}”` : "Ask about this note"}
+        placeholder={!canAsk ? "You can ask about the note once it’s finished" : current?.title ? `Ask about “${current.title}”` : "Ask about this note"}
+        disabled={!canAsk}
         busy={questions.busy}
         onSend={(text) => current && questions.send(text, current.step_id, current.title ?? "this section", helper.recorder.events.length)}
       />
@@ -90,7 +93,7 @@ export function ReadingView({ session, guided }: { session: StudySession; guided
       <ChatColumn ref={chat} footer={footer}>
         <YouSaid>{session.title}</YouSaid>
         <PlacedLines session={session} />
-        <AgentSaid>Your note is ready. Ask me anything about it here.</AgentSaid>
+        {canAsk ? <AgentSaid>Your note is ready. Ask me anything about it here.</AgentSaid> : <WritingCard session={session} />}
         {state.phase === "idle" && !declined ? (
           <HelperOffer guided={guided} onRecordedGaze={agent.startSampleGaze} onCamera={() => helper.begin()} onDecline={() => setDeclined(true)} />
         ) : null}
