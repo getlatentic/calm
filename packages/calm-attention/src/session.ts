@@ -5,7 +5,7 @@ import { summariseSession } from "./session-summary";
 import { summariseEvidence } from "./evidence";
 import type { GazeQuality, ThoughtState } from "./events";
 import { classify, type GazeSensor } from "./gaze";
-import { plannedDurationMs, type ItemAnsweredDetail } from "./lesson";
+import { plannedDurationMs, type ItemAnsweredDetail, type LessonManifest } from "./lesson";
 import { decide, type Decision } from "./policy";
 import { ProbeRunner, scheduleProbes } from "./probes";
 import { Recorder, type SessionExport } from "./recorder";
@@ -29,9 +29,12 @@ const MAX_SCHEDULE_MS = 15 * 60_000;
 /** A reading can run longer than planned, so probes are drawn over at least this long. */
 const MIN_SCHEDULE_MS = 10 * 60_000;
 
+const catalogOf = (manifest: LessonManifest): ApprovedCatalog => ({ materialVersion: manifest.approvedMaterialVersion, actions: manifest.actions });
+
 export class Session {
   readonly recorder: Recorder;
-  private readonly catalog: ApprovedCatalog;
+  private manifest: LessonManifest;
+  private catalog: ApprovedCatalog;
   private readonly trigger: TriggerController;
   private readonly probeConfig: ProbeConfig;
   private state: SessionState;
@@ -55,12 +58,13 @@ export class Session {
     if (first === undefined) throw new Error("a lesson needs a section");
     this.recorder = new Recorder(deps.sessionId, deps.manifest.objective.id, deps.now, deps.newId, deps.store);
     this.learner = deps.learner ?? new LearnerModel();
-    this.catalog = { materialVersion: deps.manifest.approvedMaterialVersion, actions: deps.manifest.actions };
+    this.manifest = deps.manifest;
+    this.catalog = catalogOf(deps.manifest);
     this.learning = new SessionLearning(this.learner, this.recorder);
     this.flow = new SupportFlow({
       recorder: this.recorder,
-      manifest: deps.manifest,
-      catalog: this.catalog,
+      manifest: () => this.manifest,
+      catalog: () => this.catalog,
       learning: this.learning,
       sectionId: () => this.state.sectionId,
       sectionEnteredAtMs: () => this.sectionEnteredAtMs,
@@ -100,6 +104,19 @@ export class Session {
     return () => this.intents.delete(listener);
   }
 
+  /**
+   * A note written section by section grows while it is read: later sections, and the supports
+   * they hold, join the same lesson. Nothing already known may go, so the learner's place and
+   * everything recorded against it stay valid.
+   */
+  extendLesson(next: LessonManifest): void {
+    if (next.lessonId !== this.manifest.lessonId) throw new Error("a lesson can only grow into itself");
+    const ids = new Set(next.sections.map((s) => s.id));
+    if (!this.manifest.sections.every((s) => ids.has(s.id))) throw new Error("a growing lesson keeps every section it had");
+    this.manifest = next;
+    this.catalog = catalogOf(next);
+  }
+
   private set(patch: Partial<SessionState>): void {
     this.state = { ...this.state, ...patch };
     for (const listener of this.listeners) listener(this.state);
@@ -122,9 +139,9 @@ export class Session {
     if (!this.started) {
       this.started = true;
       this.recorder.record("session_started", {
-        lessonId: this.deps.manifest.lessonId,
-        approvedMaterialVersion: this.deps.manifest.approvedMaterialVersion,
-        plannedDurationMs: plannedDurationMs(this.deps.manifest),
+        lessonId: this.manifest.lessonId,
+        approvedMaterialVersion: this.manifest.approvedMaterialVersion,
+        plannedDurationMs: plannedDurationMs(this.manifest),
         thresholdVersion: this.thresholdVersion(),
         thresholds: this.thresholds(),
         decider: this.trigger.deciderId,
@@ -177,7 +194,7 @@ export class Session {
   startLesson(): void {
     this.lessonStartedAtMs = this.recorder.elapsedMs();
     this.trigger.startWindow(this.lessonStartedAtMs);
-    const duration = Math.min(Math.max(plannedDurationMs(this.deps.manifest), MIN_SCHEDULE_MS), MAX_SCHEDULE_MS);
+    const duration = Math.min(Math.max(plannedDurationMs(this.manifest), MIN_SCHEDULE_MS), MAX_SCHEDULE_MS);
     this.runner = new ProbeRunner(scheduleProbes(duration, this.probeConfig, this.deps.random), this.probeConfig.retryMs);
     void this.sensor?.start();
     this.set({ phase: "active" });
@@ -196,7 +213,7 @@ export class Session {
   }
 
   enterSection(sectionId: string): void {
-    const index = this.deps.manifest.sections.findIndex((s) => s.id === sectionId);
+    const index = this.manifest.sections.findIndex((s) => s.id === sectionId);
     if (index < 0) return;
     const changed = sectionId !== this.state.sectionId || this.recorder.events.every((e) => e.kind !== "section_entered");
     if (!changed) return;
@@ -399,7 +416,7 @@ export class Session {
 
   /** What the review screen reports. */
   summary(): SessionSummary {
-    return summariseSession(this.deps.manifest, this.recorder.events);
+    return summariseSession(this.manifest, this.recorder.events);
   }
 
   exportSession(includeText: boolean): SessionExport {

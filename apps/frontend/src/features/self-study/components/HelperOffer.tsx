@@ -1,7 +1,7 @@
 import { Button } from "@/shared/components/ui/button";
 
 interface Props {
-  /** The guided demo offers recorded gaze as the one next step; otherwise the camera is offered too. */
+  /** The guided demo leads with recorded gaze, the start that works on any device; the camera is offered too. */
   guided: boolean;
   onRecordedGaze: () => void;
   onCamera: () => void;
@@ -23,16 +23,14 @@ export function HelperOffer({ guided, onRecordedGaze, onCamera, onDecline }: Pro
         <Button onClick={onRecordedGaze} data-testid="start-recorded-gaze">
           {guided ? "Start with recorded gaze" : "Try it with recorded gaze"}
         </Button>
-        {guided ? null : (
-          <Button variant="outline" onClick={onCamera}>
-            Use my camera
-          </Button>
-        )}
+        <Button variant="outline" onClick={onCamera} data-testid="start-camera">
+          Use my camera
+        </Button>
         <Button variant="ghost" onClick={onDecline}>
           Continue without it
         </Button>
       </div>
-      <p className="text-xs text-ink-2">{guided ? "Recorded gaze, so your camera stays off." : "Recorded gaze keeps your camera off. Camera use is for adults."}</p>
+      <p className="text-xs text-ink-2">Recorded gaze keeps your camera off. Camera use is for adults.</p>
     </section>
   );
 }
