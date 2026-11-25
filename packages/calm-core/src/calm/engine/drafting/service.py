@@ -10,7 +10,7 @@ can act on it.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from calm.drafts.draft import Draft, DraftError, parts_of
 from calm.drafts.lesson import (
@@ -154,6 +154,7 @@ class DraftingService:
         newer drafts is refused so the teacher chooses. ``made_in`` is the chat it is opened in.
         """
         definition = await self._draftable(type)
+        lesson = await self._with_approved_plan(definition, lesson)
         self._refuse_wrong_lesson(definition, lesson)
         self._refuse_wrong_learner(definition, lesson, content_id)
         frame = await self._open_frame(lesson)
@@ -374,6 +375,23 @@ class DraftingService:
         definition = await self._draftable(draft.type)
         spec = await self._draft_spec(draft)
         return await self._destination(definition, spec, _level_of(_ref(draft)))
+
+    async def _with_approved_plan(
+        self, definition: ContentTypeDefinition, lesson: LessonRef
+    ) -> LessonRef:
+        """A lesson named by its period gets its approved plan for a type made from a plan."""
+        if (
+            not definition.made_from_a_plan_version
+            or lesson.plan_version_id is not None
+            or lesson.session_id is None
+        ):
+            return lesson
+        approved = await self._lessons.approved_plan_version(lesson.session_id)
+        if approved is None:
+            raise DraftError(
+                f"{definition.slug} is made from the lesson's approved plan: this lesson has none"
+            )
+        return replace(lesson, plan_version_id=approved, session_id=None)
 
     @staticmethod
     def _refuse_wrong_lesson(definition: ContentTypeDefinition, lesson: LessonRef) -> None:

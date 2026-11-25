@@ -80,6 +80,10 @@ class Lessons(Protocol):
 
     async def concluded(self, plan_version_id: str) -> bool: ...
 
+    async def approved_plan_version(self, session_id: str) -> str | None:
+        """The lesson period's latest approved plan version; none while its plan is not approved."""
+        ...
+
 
 @dataclass(frozen=True)
 class StoredContent:

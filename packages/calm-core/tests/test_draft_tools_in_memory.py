@@ -31,6 +31,7 @@ PLAN = SessionPlanView.model_validate(
     json.loads((Path(__file__).parent / "engine" / "plan.json").read_text(encoding="utf-8"))
 )
 PLAN_ID = "plan-1"
+SESSION_ID = "lesson-1"
 TYPE = ContentTypeDefinition(
     slug="exit-ticket",
     kind="exit_ticket",
@@ -96,6 +97,9 @@ class _Lessons:
 
     async def concluded(self, plan_version_id: str) -> bool:
         return False
+
+    async def approved_plan_version(self, session_id: str) -> str | None:
+        return PLAN_ID if session_id == SESSION_ID else None
 
 
 class _NoPeriods:
@@ -173,6 +177,22 @@ async def test_a_draft_is_written_one_part_per_objective_and_saved_as_content() 
     sections = stored.manifest["sections"]
     assert isinstance(sections, list) and len(sections) == 2
     assert content.refs[stored.content_id]["generator"] == {"ref": "test-writer"}
+
+
+@pytest.mark.asyncio
+async def test_a_type_made_from_a_plan_version_opens_on_the_lessons_approved_plan() -> None:
+    async with Client(_server(InMemoryContentStore())) as client:
+        draft = await _json(client, "start_draft", {"type": TYPE.slug, "session_id": SESSION_ID})
+    assert draft["lesson_uri"] == f"lesson://{PLAN_ID}"
+
+
+@pytest.mark.asyncio
+async def test_a_lesson_with_no_approved_plan_is_refused_for_a_type_made_from_one() -> None:
+    async with Client(_server(InMemoryContentStore())) as client:
+        refused = await client.call_tool(
+            "start_draft", {"type": TYPE.slug, "session_id": "lesson-without-a-plan"}
+        )
+    assert refused.is_error and "approved plan" in text_of(refused)
 
 
 @pytest.mark.asyncio

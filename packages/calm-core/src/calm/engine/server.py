@@ -140,8 +140,9 @@ def _add_writing(server: MCPServer, desks: Desks) -> None:
         """Open a draft of a content type for a lesson.
 
         Give plan_version_id for a type made from a plan version, or session_id for a lesson
-        plan, which is made from its lesson period. In a chat about one lesson, leave both out
-        to make the lesson's plan. Pass source to write from a document, and
+        plan, which is made from its lesson period. In a chat about one lesson, leave both out:
+        a lesson plan is made for the lesson, and any other type is made from the lesson's
+        approved plan. Pass source to write from a document, and
         content_id to revise that content: the draft starts with its parts. Pass student_id to
         write the content for one learner, from the lesson's plan_version_id; the result then
         names learner_uri, the resource to read the learner from. Pass generator to write with a
