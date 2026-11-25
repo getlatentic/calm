@@ -42,14 +42,20 @@ export function center(rect: Rect): Point {
   return { x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2 };
 }
 
-export function classify(sample: GazeSample, content: Rect | null): ClassifiedSample {
+/**
+ * Judges one sample against the content. A sample in a neutral region (somewhere the learner is
+ * meant to look as well, such as a chat beside the note) is neither on the content nor away from it.
+ */
+export function classify(sample: GazeSample, content: Rect | null, neutral: readonly Rect[] = []): ClassifiedSample {
+  const onContent = sample.valid && content !== null ? contains(content, sample) : null;
+  const inNeutral = onContent === false && neutral.some((rect) => contains(rect, sample));
   return {
     tsMs: sample.tsMs,
     valid: sample.valid,
     x: sample.x,
     y: sample.y,
     ...(sample.pose !== undefined ? { pose: sample.pose } : {}),
-    inContent: sample.valid && content !== null ? contains(content, sample) : null,
+    inContent: inNeutral ? null : onContent,
   };
 }
 

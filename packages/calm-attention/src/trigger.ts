@@ -3,6 +3,7 @@ import type { TriggerConfig } from "./config";
 import { HeuristicDecider, type Decider, type Verdict } from "./decider";
 import { featuresOf } from "./features";
 import type { ClassifiedSample } from "./gaze";
+import { gazeTrail, TRAIL_SLOTS, TRAIL_SPAN_MS, type GazeSlot } from "./trail";
 
 export type Consent = "granted" | "declined" | "none" | "paused";
 
@@ -74,6 +75,12 @@ export class TriggerController {
 
   cooldownRemainingMs(nowMs: number): number {
     return this.lastTriggerMs === null ? 0 : Math.max(0, this.lastTriggerMs + this.config.cooldownMs - nowMs);
+  }
+
+  /** The last half-minute of gaze, for a readout. Null before the window starts. */
+  trail(nowMs: number): GazeSlot[] | null {
+    if (this.windowStartedMs === null) return null;
+    return gazeTrail(this.samples, nowMs, Math.min(TRAIL_SPAN_MS, this.config.offContentDwellMs * 2), TRAIL_SLOTS);
   }
 
   /** The current window, for a readout: it changes nothing and logs nothing. */

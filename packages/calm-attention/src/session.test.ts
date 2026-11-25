@@ -128,6 +128,77 @@ describe("the learner journey", () => {
   });
 });
 
+describe("the learner's own end to a strategy", () => {
+  it("a finished worked example is enacted at once and asks whether it helped, before any dwell or move", () => {
+    const h = startWithReplay(REPLAYS.steadyReading);
+    h.session.selfCaught();
+    const support = overlay(h);
+    if (support?.kind !== "support") throw new Error("expected support");
+    const example = support.options.find((o) => o.support === "worked_example") ?? support.options.find((o) => o.support === "reread_section")!;
+    h.session.chooseSupport(example);
+    expect(h.find("strategy_enacted")).toHaveLength(0);
+
+    h.session.finishStrategy();
+    const enacted = h.find("strategy_enacted");
+    expect(enacted).toHaveLength(1);
+    expect(overlay(h)).toMatchObject({ kind: "reflection", refersToEventId: enacted[0]!.eventId });
+    h.session.submitReflection("yes", null);
+
+    // Saying done again asks nothing more.
+    h.session.finishStrategy();
+    expect(overlay(h)).toBeNull();
+    expect(h.find("strategy_enacted")).toHaveLength(1);
+  });
+
+  it("after the dwell already counted it, done still asks once whether it helped", () => {
+    const h = startWithReplay(REPLAYS.steadyReading);
+    h.session.selfCaught();
+    const support = overlay(h);
+    if (support?.kind !== "support") throw new Error("expected support");
+    const reread = support.options.find((o) => o.support === "reread_section")!;
+    h.session.chooseSupport(reread);
+    h.session.enterSection(reread.sectionId!);
+    h.run(ENACT_DWELL_MS + 1_000, () => overlay(h) !== null);
+    expect(h.find("strategy_enacted")).toHaveLength(1);
+
+    h.session.finishStrategy();
+    expect(overlay(h)?.kind).toBe("reflection");
+    expect(h.find("strategy_enacted")).toHaveLength(1);
+  });
+});
+
+describe("the gaze readout", () => {
+  it("keeps the last half-minute in slots: on the note while reading, then away once the replay looks away", () => {
+    const h = startWithReplay();
+    h.run(6_000);
+    const reading = h.session.getState().trail!;
+    expect(reading).toHaveLength(30);
+    expect(reading.slice(-5)).toEqual(["on", "on", "on", "on", "on"]);
+    expect(reading.slice(0, 20).every((slot) => slot === "unknown")).toBe(true);
+
+    h.run(12_000, () => {
+      if (overlay(h)?.kind === "probe") h.session.submitThought("task_related");
+      return false;
+    });
+    expect(h.session.getState().trail!.slice(-5)).toEqual(["away", "away", "away", "away", "away"]);
+  });
+
+  it("gaze on a neutral region, such as the chat, is neither on nor away and never brings a check-in", () => {
+    const h = build();
+    h.session.begin();
+    h.session.setContext({ contentRect: RECT, neutralRects: [{ left: 1000, top: 600, right: 1400, bottom: 1000 }] });
+    h.session.useSensor(new ReplaySensor(REPLAYS.looksAway, GEOMETRY), { quality: "valid", meanErrorPx: null, points: 0 }, true);
+    h.session.startLesson();
+    // The replay looks away from 8 s to 38 s: well past the window that would bring a check-in.
+    h.run(36_000, () => {
+      if (overlay(h)?.kind === "probe") h.session.submitThought("task_related");
+      return false;
+    });
+    expect(h.find("checkin_triggered")).toHaveLength(0);
+    expect(h.session.getState().trail!.slice(-5)).toEqual(["unknown", "unknown", "unknown", "unknown", "unknown"]);
+  });
+});
+
 describe("random probes", () => {
   it("shows three probes in a 12 minute session, spaced at least 90 seconds apart", () => {
     const h = startWithReplay(REPLAYS.steadyReading);

@@ -16,6 +16,7 @@ import { LearnerModel } from "./learner";
 import { readoutOf, recordTriggerResult, sameReadout } from "./trigger-events";
 import { SessionLearning } from "./session-learning";
 import { suggest, type Suggestion } from "./suggestions";
+import { sameTrail } from "./trail";
 import { TriggerController } from "./trigger";
 import { viewFor } from "./view";
 
@@ -34,7 +35,7 @@ export class Session {
   private readonly trigger: TriggerController;
   private readonly probeConfig: ProbeConfig;
   private state: SessionState;
-  private context: PageContext = { tabVisible: true, sectionVisible: true, answerEntryActive: false, contentRect: null };
+  private context: PageContext = { tabVisible: true, sectionVisible: true, answerEntryActive: false, contentRect: null, neutralRects: [] };
   private readonly listeners = new Set<(s: SessionState) => void>();
   private readonly intents = new Set<(i: Intent) => void>();
   private sensor: GazeSensor | null = null;
@@ -80,6 +81,7 @@ export class Session {
       sensor: { kind: "none", consent: "none", calibration: "missing" },
       probesShown: 0,
       gaze: null,
+      trail: null,
       suggestions: [],
     };
   }
@@ -158,7 +160,7 @@ export class Session {
     this.unsubscribeSensor = sensor.subscribe((sample) => {
       // A browser sensor stamps with its own clock; session time is the one the trigger reads.
       const stamped = sensor.kind === "replay" ? sample : { ...sample, tsMs: this.recorder.elapsedMs() };
-      this.trigger.ingest(classify(stamped, this.context.contentRect));
+      this.trigger.ingest(classify(stamped, this.context.contentRect, this.context.neutralRects));
     });
     this.recorder.record("sensor_permission", { state: "granted", adultConfirmed });
     this.recorder.record("sensor_calibrated", calibration);
@@ -220,9 +222,11 @@ export class Session {
   }
 
   private updateReadout(elapsed: number): void {
-    const next = this.state.sensor.consent === "granted" ? readoutOf(this.trigger.peek(elapsed)) : null;
-    if (sameReadout(next, this.state.gaze)) return;
-    this.set({ gaze: next });
+    const sensing = this.state.sensor.consent === "granted" || this.state.sensor.consent === "paused";
+    const gaze = this.state.sensor.consent === "granted" ? readoutOf(this.trigger.peek(elapsed)) : null;
+    const trail = sensing ? this.trigger.trail(elapsed) : null;
+    if (sameReadout(gaze, this.state.gaze) && sameTrail(trail, this.state.trail)) return;
+    this.set({ gaze, trail });
   }
 
   private closeStaleCheckin(elapsed: number): void {
@@ -324,6 +328,11 @@ export class Session {
 
   completeNoticing(): void {
     this.flow.completeNoticing();
+  }
+
+  /** The learner says they have finished the reread or example they chose; they are asked once whether it helped. */
+  finishStrategy(): void {
+    if (this.state.phase === "active") this.flow.finishStrategy();
   }
 
   itemAnswered(detail: ItemAnsweredDetail): void {
