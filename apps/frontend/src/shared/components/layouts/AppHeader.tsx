@@ -15,7 +15,7 @@ export function AppHeader() {
   // + identity + sign-out). Suppressing AppHeader here keeps a single strip.
   if (pathname.startsWith("/research")) return null;
   // The public site pages carry their own header.
-  if (OWN_HEADER.has(pathname) || pathname.startsWith("/study/")) return null;
+  if (OWN_HEADER.has(pathname) || pathname.startsWith("/study/") || pathname.startsWith("/self-study")) return null;
   const isStudentRoute = pathname.startsWith("/research/student");
   const isRaterRoute = pathname.startsWith("/research/rater");
   const role = isStudentRoute ? "student" : "root";
