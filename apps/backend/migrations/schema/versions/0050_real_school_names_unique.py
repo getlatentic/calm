@@ -4,8 +4,8 @@
 lets any number of rows hold NULL in a unique index. On a database where personal workspaces
 already share a name, run the ``personal_workspaces`` data migration before this revision.
 
-Revision ID: 0049_real_school_names_unique
-Revises: 0048_school_kind
+Revision ID: 0050_real_school_names_unique
+Revises: 0049_school_kind
 Create Date: 2026-11-20
 """
 
@@ -14,8 +14,8 @@ from __future__ import annotations
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0049_real_school_names_unique"
-down_revision = "0048_school_kind"
+revision = "0050_real_school_names_unique"
+down_revision = "0049_school_kind"
 branch_labels = None
 depends_on = None
 

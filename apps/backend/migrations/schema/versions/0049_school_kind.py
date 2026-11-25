@@ -2,8 +2,8 @@
 
 The data migration ``personal_workspaces`` marks the existing personal workspaces.
 
-Revision ID: 0048_school_kind
-Revises: 0047_school_names_not_unique
+Revision ID: 0049_school_kind
+Revises: 0048_school_names_not_unique
 Create Date: 2026-11-20
 """
 
@@ -12,8 +12,8 @@ from __future__ import annotations
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0048_school_kind"
-down_revision = "0047_school_names_not_unique"
+revision = "0049_school_kind"
+down_revision = "0048_school_names_not_unique"
 branch_labels = None
 depends_on = None
 
