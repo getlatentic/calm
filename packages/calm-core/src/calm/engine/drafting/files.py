@@ -115,6 +115,9 @@ class PlanLessons:
     async def concluded(self, plan_version_id: str) -> bool:
         return False
 
+    async def approved_plan_version(self, session_id: str) -> str | None:
+        return None
+
 
 class NoLessonPeriods:
     """A run from files has a plan already; a plan is drafted with ``calm plan``."""
