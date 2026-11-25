@@ -24,6 +24,7 @@ from calm.revision_note.domain.section.schemas import (
 from calm.revision_note.domain.section.unit_index import (
     SectionUnitIndex,
 )
+from calm.revision_note.generation_roles import SectionSettled
 from calm.revision_note.prompt_provenance import (  # noqa: E501
     capture_prompt_provenance,
 )
@@ -189,11 +190,13 @@ class PersonaliseReviewPack:
         sources: LessonSources,
         specification: ContentSpecification | None = None,
         marked_questions: Mapping[str, int] | None = None,
+        on_section: SectionSettled | None = None,
     ) -> GeneratedReviewPack:
         """Personalise applicable sections and run the condition's revision policy.
 
         ``marked_questions`` counts each objective's marked questions. Where the policy asks for
-        a minimum and an objective has fewer, its base section stays.
+        a minimum and an objective has fewer, its base section stays. ``on_section`` hears of
+        each section as it is settled, before the final checks, so a reader can watch it fill in.
         """
         request = self.build_request(
             session_plan=session_plan,
@@ -212,6 +215,7 @@ class PersonaliseReviewPack:
                 learner_states=learner_states,
                 focal_learner_id=focal_learner_id,
                 too_thin=_too_thin(policy, marked_questions),
+                on_section=on_section,
             )
             result = await self._finalise.finalise(
                 policy=policy,
@@ -234,27 +238,48 @@ class PersonaliseReviewPack:
         learner_states: dict[str, ObjectiveLearnerState],
         focal_learner_id: str,
         too_thin: frozenset[str],
+        on_section: SectionSettled | None,
     ) -> PersonalisedSections:
         """Adapt every section the learner has enough state for, recording what became of each."""
         units = SectionUnitIndex.of(request.units)
         resolved: list[SectionOutcome] = []
-        for base_section in base_sections:
-            state = learner_states.get(base_section.lesson_objective_id)
-            if state is None:
-                resolved.append((base_section, PersonalisationOutcome.NO_LEARNER_STATE))
-                continue
-            if base_section.lesson_objective_id in too_thin:
-                resolved.append((base_section, PersonalisationOutcome.THIN_EVIDENCE))
-                continue
-            unit = scope_unit_evidence(
-                units.resolve(base_section) or _unit_for_section(base_section),
-                base_section,
-            )
-            personalised = await self._personaliser.personalise_section(
+        for index, base_section in enumerate(base_sections):
+            settled = await self._settle(
                 request=request,
-                unit=unit,
+                units=units,
                 base_section=base_section,
-                learner_state=state,
+                state=learner_states.get(base_section.lesson_objective_id),
+                focal_learner_id=focal_learner_id,
+                too_thin=too_thin,
             )
-            resolved.append(_resolve_section(base_section, personalised, focal_learner_id))
+            resolved.append(settled)
+            if on_section is not None:
+                await on_section(settled[0], index, len(base_sections))
         return PersonalisedSections.of(resolved)
+
+    async def _settle(
+        self,
+        *,
+        request: PersonalisedReviewPackRequest,
+        units: SectionUnitIndex,
+        base_section: ReviewPackSection,
+        state: ObjectiveLearnerState | None,
+        focal_learner_id: str,
+        too_thin: frozenset[str],
+    ) -> SectionOutcome:
+        """One section: adapted to the learner, or the base section and the reason it stayed."""
+        if state is None:
+            return base_section, PersonalisationOutcome.NO_LEARNER_STATE
+        if base_section.lesson_objective_id in too_thin:
+            return base_section, PersonalisationOutcome.THIN_EVIDENCE
+        unit = scope_unit_evidence(
+            units.resolve(base_section) or _unit_for_section(base_section),
+            base_section,
+        )
+        personalised = await self._personaliser.personalise_section(
+            request=request,
+            unit=unit,
+            base_section=base_section,
+            learner_state=state,
+        )
+        return _resolve_section(base_section, personalised, focal_learner_id)

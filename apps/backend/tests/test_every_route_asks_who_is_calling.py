@@ -19,6 +19,11 @@ OPEN_ON_PURPOSE: dict[tuple[str, str], str] = {
     ("GET", "/textbook-images/{name}"): "the openly licensed textbook's images, for <img>",
     ("GET", "/artefacts/textbook-records/{record_id}"): "the openly licensed textbook's text",
     ("GET", "/study/stories"): "the published study's lessons",
+    ("GET", "/self-study/topics"): "the published lessons open for self-study",
+    (
+        "POST",
+        "/self-study/guests",
+    ): "a visitor gets a guest token to study with, slowed per address",
     ("GET", "/evaluation/study-ratings/instrument"): "the published rating instrument",
     ("GET", "/evaluation/study-ratings/tally"): "counts of the published study's ratings",
     ("GET", "/auth/oidc/google/start"): "signing in is how a visitor gets a session",
