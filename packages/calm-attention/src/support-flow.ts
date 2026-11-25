@@ -115,6 +115,29 @@ export class SupportFlow {
     const wanted = h.decision().recommendations.find((r) => r.kind === "offer_reflection" && r.evidence[0] !== undefined && !this.reflectionOffered.has(r.evidence[0]));
     const enactedId = wanted?.evidence[0];
     if (wanted === undefined || enactedId === undefined) return;
+    this.askWhetherHelped(enactedId);
+  }
+
+  /**
+   * The learner says they have finished the reread or worked example they chose. It counts as
+   * carried out now, if the dwell has not already counted it, and they are asked once whether it helped.
+   */
+  finishStrategy(): void {
+    const h = this.host;
+    if (h.overlay() !== null) return;
+    const p = this.pending;
+    if (p !== null && (p.support === "reread_section" || p.support === "worked_example")) {
+      const enacted = h.recorder.record("strategy_enacted", { support: p.support, actionId: p.actionId, selectedEventId: p.selectedEventId }, { sectionId: h.sectionId() });
+      this.pending = null;
+      this.askWhetherHelped(enacted.eventId);
+      return;
+    }
+    const last = [...h.recorder.events].reverse().find((e) => e.kind === "strategy_enacted" && e.payload.support !== "continue");
+    if (last !== undefined && !this.reflectionOffered.has(last.eventId)) this.askWhetherHelped(last.eventId);
+  }
+
+  private askWhetherHelped(enactedId: string): void {
+    const h = this.host;
     this.reflectionOffered.add(enactedId);
     const enacted = h.recorder.events.find((e) => e.eventId === enactedId);
     const label = enacted?.kind === "strategy_enacted" ? h.manifest.actions.find((a) => a.id === enacted.payload.actionId)?.label : undefined;

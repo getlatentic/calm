@@ -2,6 +2,7 @@ import type { ProbeConfig, TriggerConfig } from "./config";
 import type { Decider } from "./decider";
 import type { GazeQuality, ProbeOrigin } from "./events";
 import type { Rect } from "./gaze";
+import type { GazeSlot } from "./trail";
 import type { LearnerModel } from "./learner";
 import type { LessonManifest } from "./lesson";
 import type { Random } from "./random";
@@ -30,6 +31,8 @@ export interface SessionState {
   probesShown: number;
   /** The latest gaze window, rounded to 5%, for the optional readout. Null before one exists. */
   gaze: { validProportion: number; outsideProportion: number; quality: GazeQuality } | null;
+  /** The last half-minute of gaze, oldest first, for the readout. Null before the lesson starts. */
+  trail: GazeSlot[] | null;
   /** What this learner's history supports changing, shown at the end of the session. */
   suggestions: Suggestion[];
 }
@@ -59,6 +62,8 @@ export interface PageContext {
   sectionVisible: boolean;
   answerEntryActive: boolean;
   contentRect: Rect | null;
+  /** Where gaze counts as neither on the content nor away from it, such as the chat beside it. */
+  neutralRects: Rect[];
 }
 
 export interface SessionSummary {

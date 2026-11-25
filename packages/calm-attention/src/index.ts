@@ -16,6 +16,7 @@ export { freshSeed, seeded, type Random } from "./random";
 export { MemoryStore, type EventStore, type SessionExport } from "./recorder";
 export { REPLAYS, ReplaySensor, type ReplayName } from "./replay";
 export { Session } from "./session";
+export { TRAIL_SPAN_MS, type GazeSlot } from "./trail";
 export type { Intent, Overlay, SessionDeps, SessionState, SessionSummary } from "./session-types";
 export type { SupportOption } from "./support";
 export type { Suggestion } from "./suggestions";
