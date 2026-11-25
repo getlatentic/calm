@@ -1,7 +1,7 @@
 """A draft keeps the version it revises and the chat that opened it.
 
-Revision ID: 0051_draft_base_version
-Revises: 0050_content_versions
+Revision ID: 0052_draft_base_version
+Revises: 0051_content_versions
 Create Date: 2026-11-21
 """
 
@@ -12,8 +12,8 @@ from alembic import op
 
 from app.db.migration_utils import has_column
 
-revision = "0051_draft_base_version"
-down_revision = "0050_content_versions"
+revision = "0052_draft_base_version"
+down_revision = "0051_content_versions"
 branch_labels = None
 depends_on = None
 
