@@ -4,9 +4,9 @@ import { Link } from "@/shared/router";
 
 import { Button } from "@/shared/components/ui/button";
 import { saveBlob } from "@/shared/lib/saveBlob";
-import { ReviewNoteReader } from "@calm/react";
 
 import { ReviewNoteInsight } from "@/features/student/components/ReviewNoteInsight";
+import { ReviewNoteWithSupport } from "@/features/student/components/ReviewNoteWithSupport";
 import { useReviewNote } from "@/features/student/hooks/useReviewNote";
 import { ReviewNoteManifest, fetchReviewNotePdf } from "@/features/student/api/reviewNote";
 import { normaliseBand } from "@/features/student/services/reviewNoteBand";
@@ -93,8 +93,8 @@ export function StudentReviewNotePage() {
         </p>
       ) : null}
 
-      <ReviewNoteReader
-        sections={manifest.steps}
+      <ReviewNoteWithSupport
+        note={manifest}
         onDone={() => router.push(lessonHref)}
         renderBandInsight={(band) => {
           const normalised = normaliseBand(band);

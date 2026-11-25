@@ -14,7 +14,11 @@ export default defineConfig({
     tailwindcss(),
   ],
   resolve: {
-    alias: { "@": path.resolve(__dirname, "src") },
+    alias: {
+      "@": path.resolve(__dirname, "src"),
+      // WebGazer imports MediaPipe's FaceMesh as a module; the page loads it as a script instead.
+      "@mediapipe/face_mesh": path.resolve(__dirname, "src/shared/lib/gaze/mediapipe-shim.ts"),
+    },
     // @calm/react is linked from packages/calm-react and lists these as peers: they resolve
     // from this app, so there is one React, and a build that installs only this app works.
     dedupe: [

@@ -1,6 +1,6 @@
 """Product-owned roles for creating post-class review packs."""
 
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from typing import Protocol
 
 from calm.lesson_plan.session_plan_view import SessionPlanView
@@ -11,6 +11,9 @@ from .domain.generation_policy import ReviewPackGenerationPolicy
 from .domain.section.schemas import ReviewPackSection
 from .request.schemas import ObjectiveLearnerState, SessionSignals
 from .request.sources import LessonSources
+
+#: Called after each section of a personalised note settles, with its index and the total.
+SectionSettled = Callable[[ReviewPackSection, int, int], Awaitable[None]]
 
 
 class BaseReviewPackGenerator(Protocol):
@@ -42,4 +45,5 @@ class ReviewPackPersonaliser(Protocol):
         session_signals: SessionSignals | None,
         marked_questions: Mapping[str, int] | None = None,
         specification: ContentSpecification | None = None,
+        on_section: SectionSettled | None = None,
     ) -> GeneratedReviewPack: ...
