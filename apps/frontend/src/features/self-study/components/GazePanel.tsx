@@ -1,5 +1,7 @@
 import { TRAIL_SPAN_MS, type GazeSlot, type SessionState } from "@calm/attention";
+import { PauseIcon, PlayIcon } from "lucide-react";
 
+import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
 
 interface Props {
@@ -45,6 +47,11 @@ function sourceOf(state: SessionState): string | null {
  * Green is on the lesson, amber is looking away, grey is not sure. Time on the chat and time before
  * tracking began are left blank: neither is counted.
  */
+function pauseLabel(camera: boolean, paused: boolean): string {
+  if (camera) return paused ? "Resume camera" : "Pause camera";
+  return paused ? "Resume" : "Pause";
+}
+
 const SLOT_COLOUR: Record<GazeSlot, string> = { on: "bg-success", away: "bg-warning", unknown: "bg-line-2", neutral: "bg-surface", none: "bg-surface" };
 
 const LINK = "text-xs font-medium text-accent-deep hover:underline";
@@ -93,7 +100,10 @@ export function GazePanel({ state, dwellMs, unseen, onOpenData, onTurnOn, onPaus
   );
 }
 
-/** Pause or resume and stop while running; the session data once it has begun. */
+/**
+ * Pausing is a button of its own, named for what it does: with the camera it turns the camera off.
+ * Stop and the session data stay as links.
+ */
 function Controls({ state, unseen, onOpenData, onPause, onResume, onStop }: Pick<Props, "state" | "unseen" | "onOpenData" | "onPause" | "onResume" | "onStop">) {
   if (state.phase === "idle") return null;
   const sensing = state.phase === "active" && (state.sensor.consent === "granted" || state.sensor.consent === "paused");
@@ -101,9 +111,10 @@ function Controls({ state, unseen, onOpenData, onPause, onResume, onStop }: Pick
   return (
     <>
       {sensing ? (
-        <button type="button" onClick={paused ? onResume : onPause} className={LINK} data-testid="pause-helper">
-          {paused ? "Resume" : "Pause"}
-        </button>
+        <Button variant="outline" size="sm" onClick={paused ? onResume : onPause} data-testid="pause-helper">
+          {paused ? <PlayIcon aria-hidden /> : <PauseIcon aria-hidden />}
+          {pauseLabel(state.sensor.kind === "camera", paused)}
+        </Button>
       ) : null}
       {state.phase === "active" ? (
         <button type="button" onClick={onStop} className={LINK} data-testid="stop-helper">

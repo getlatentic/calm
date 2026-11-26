@@ -5,7 +5,7 @@ export { calibrationPoints, MIN_SAMPLES_PER_POINT, meanErrorPx, qualityFor, veri
 export { DEFAULT_PROBES, DEFAULT_TRIGGER, type ProbeConfig, type TriggerConfig } from "./config";
 export { HeuristicDecider, type Decider } from "./decider";
 export { evaluate, observationsOf, type Evaluation } from "./evaluate";
-export type { AnySessionEvent, EventKind, GazeFeatures, GazeQuality, ProbeOrigin, SupportKind, ThoughtState } from "./events";
+export type { AnySessionEvent, EventKind, GazeFeatures, GazeQuality, InteractionType, PauseReason, ProbeOrigin, SupportKind, ThoughtState } from "./events";
 export { center, classify, NoopSensor, type GazeSample, type GazeSensor, type Point, type Rect } from "./gaze";
 export type { ApprovedAction } from "./catalog";
 export { LearnerModel } from "./learner";

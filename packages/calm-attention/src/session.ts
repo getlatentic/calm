@@ -3,7 +3,7 @@ import type { ApprovedCatalog } from "./catalog";
 import type { Intent, PageContext, SessionDeps, SessionState, SessionSummary } from "./session-types";
 import { summariseSession } from "./session-summary";
 import { summariseEvidence } from "./evidence";
-import type { GazeQuality, ThoughtState } from "./events";
+import type { GazeQuality, InteractionType, PauseReason, ThoughtState } from "./events";
 import { classify, type GazeSensor } from "./gaze";
 import { plannedDurationMs, type ItemAnsweredDetail, type LessonManifest } from "./lesson";
 import { decide, type Decision } from "./policy";
@@ -199,6 +199,12 @@ export class Session {
     }
   }
 
+  /** Records something the learner did on the page besides reading, against the section they are in. */
+  noteInteraction(type: Extract<InteractionType, "window" | "idle" | "scroll">, detail: string): void {
+    if (this.state.phase !== "active") return;
+    this.recorder.record("interaction", { type, detail }, { sectionId: this.state.sectionId });
+  }
+
   enterSection(sectionId: string): void {
     const index = this.manifest.sections.findIndex((s) => s.id === sectionId);
     if (index < 0) return;
@@ -377,17 +383,17 @@ export class Session {
 
   // ---- pause, finish, export ----
 
-  pauseSupport(): void {
+  pauseSupport(reason: PauseReason = "learner"): void {
     if (this.state.sensor.consent !== "granted") return;
     this.sensor?.pause();
-    this.recorder.record("sensor_permission", { state: "paused" });
+    this.recorder.record("sensor_permission", { state: "paused", reason });
     this.set({ sensor: { ...this.state.sensor, consent: "paused" } });
   }
 
-  resumeSupport(): void {
+  resumeSupport(reason: PauseReason = "learner"): void {
     if (this.state.sensor.consent !== "paused") return;
     this.sensor?.resume();
-    this.recorder.record("sensor_permission", { state: "resumed" });
+    this.recorder.record("sensor_permission", { state: "resumed", reason });
     this.set({ sensor: { ...this.state.sensor, consent: "granted" } });
   }
 
