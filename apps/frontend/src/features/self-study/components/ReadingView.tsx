@@ -6,7 +6,11 @@ import { AttentionModals } from "@/shared/components/attention/AttentionModals";
 import { saveBlob } from "@/shared/lib/saveBlob";
 import type { StudySession } from "@/features/self-study/api/selfStudy";
 import { useReadingCompanion } from "@/features/self-study/hooks/useReadingCompanion";
+import { useNoteInView } from "@/features/self-study/hooks/useNoteInView";
+import { useReadingEntrance } from "@/features/self-study/hooks/useReadingEntrance";
 import { useReadingPlace } from "@/features/self-study/hooks/useReadingPlace";
+import { requestFor } from "@/features/self-study/services/request";
+import { Appear } from "@/shared/lib/motion/Appear";
 import { useSessionDataToggle } from "@/features/self-study/hooks/useSessionDataToggle";
 
 import { AskBox } from "./AskBox";
@@ -27,6 +31,7 @@ import { SessionDataPanel } from "./SessionDataPanel";
  * session data beside them. The guided demo leads with recorded gaze and offers the camera too.
  */
 export function ReadingView({ session, guided }: { session: StudySession; guided: boolean }) {
+  const view = useRef<HTMLDivElement>(null);
   const pane = useRef<HTMLDivElement>(null);
   const chat = useRef<HTMLElement>(null);
   const data = useRef<HTMLElement>(null);
@@ -50,6 +55,11 @@ export function ReadingView({ session, guided }: { session: StudySession; guided
   });
   const { session: helper, state, checkins, openCheckin } = agent;
   const [declined, setDeclined] = useState(false);
+  const entered = useReadingEntrance(view, session.session_id);
+  const note = useNoteInView(pane);
+  // The helper is offered only once the note has arrived and been on screen, so it never starts
+  // watching a note the learner has not seen.
+  const offering = state.phase === "idle" && !declined && entered && note.seen;
   const sessionData = useSessionDataToggle(checkins.length);
   const current = session.steps[place.section];
   const latest = checkins.at(-1);
@@ -85,12 +95,23 @@ export function ReadingView({ session, guided }: { session: StudySession; guided
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+    <div ref={view} className="flex min-h-0 flex-1 flex-col lg:flex-row">
       <ChatColumn ref={chat} footer={footer}>
-        <YouSaid>{session.title}</YouSaid>
-        <AgentSaid>Here’s your class’s note on it. Ask me anything about it here.</AgentSaid>
-        {state.phase === "idle" && !declined ? (
-          <HelperOffer guided={guided} onRecordedGaze={agent.startSampleGaze} onCamera={() => helper.begin()} onDecline={() => setDeclined(true)} />
+        <div data-enter="request">
+          <YouSaid>{requestFor(session.title)}</YouSaid>
+        </div>
+        <div data-enter="reply">
+          <AgentSaid>Here’s the note your class used for this lesson. Ask me anything about it here.</AgentSaid>
+        </div>
+        {offering ? (
+          <Appear>
+            <HelperOffer
+              guided={guided}
+              onRecordedGaze={() => note.whenInView(agent.startSampleGaze)}
+              onCamera={() => helper.begin()}
+              onDecline={() => setDeclined(true)}
+            />
+          </Appear>
         ) : null}
         <ChatTimeline
           exchanges={questions.exchanges}

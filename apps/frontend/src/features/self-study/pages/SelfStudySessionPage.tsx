@@ -10,6 +10,7 @@ import { ReadingView } from "@/features/self-study/components/ReadingView";
 import { SelfStudyShell } from "@/features/self-study/components/SelfStudyShell";
 import { WritingCard } from "@/features/self-study/components/WritingCard";
 import { useStartSession, useStudySession } from "@/features/self-study/hooks/useSelfStudy";
+import { requestFor } from "@/features/self-study/services/request";
 
 /**
  * One self-study session: the conversation on the left (questions and learning support), and the
@@ -43,7 +44,7 @@ function PreparingView({ session }: { session: StudySession }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       <ChatColumn footer={null}>
-        <YouSaid>{session.title}</YouSaid>
+        <YouSaid>{requestFor(session.title)}</YouSaid>
         {session.status === "writing" ? (
           <WritingCard session={session} />
         ) : (
