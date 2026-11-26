@@ -30,6 +30,7 @@ function lookOf(state: SessionState, last: GazeSlot | undefined): Look {
   if (state.sensor.consent === "paused") return { label: "Focus support paused", dot: "bg-faint" };
   if (state.overlay !== null) return { label: "Paused during the check-in", dot: "bg-faint" };
   if (last === "away") return { label: "Looking away from the lesson", dot: "bg-warning" };
+  if (last === "noface") return { label: "No face in view", dot: "bg-warning" };
   if (last === "on") return { label: "Looking at the lesson", dot: "bg-success" };
   if (last === "neutral") return { label: "Looking at the chat", dot: "bg-faint" };
   return { label: "Not sure where you’re looking", dot: "bg-faint" };
@@ -52,7 +53,7 @@ function pauseLabel(camera: boolean, paused: boolean): string {
   return paused ? "Resume" : "Pause";
 }
 
-const SLOT_COLOUR: Record<GazeSlot, string> = { on: "bg-success", away: "bg-warning", unknown: "bg-line-2", neutral: "bg-surface", none: "bg-surface" };
+const SLOT_COLOUR: Record<GazeSlot, string> = { on: "bg-success", away: "bg-warning", noface: "bg-warning", unknown: "bg-line-2", neutral: "bg-surface", none: "bg-surface" };
 
 const LINK = "text-xs font-medium text-accent-deep hover:underline";
 
@@ -131,7 +132,7 @@ function Controls({ state, unseen, onOpenData, onPause, onResume, onStop }: Pick
 /** The last half-minute read left to right, each colour named with its seconds beside the strip. */
 function Trail({ trail, counting, dwellMs }: { trail: readonly GazeSlot[]; counting: boolean; dwellMs: number }) {
   const span = Math.round(TRAIL_SPAN_MS / 1000);
-  const seconds = (kind: GazeSlot) => Math.round((trail.filter((slot) => slot === kind).length * span) / trail.length);
+  const seconds = (...kinds: GazeSlot[]) => Math.round((trail.filter((slot) => kinds.includes(slot)).length * span) / trail.length);
   return (
     <div className="grid gap-1.5" data-testid="gaze-trail">
       <div className={cn("flex h-3 gap-0.5", !counting && "opacity-45")} aria-hidden>
@@ -142,7 +143,7 @@ function Trail({ trail, counting, dwellMs }: { trail: readonly GazeSlot[]; count
       <p className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-ink-2">
         <span className="text-[11px] text-faint">{span} s ago</span>
         <Count colour={SLOT_COLOUR.on} label="On the lesson" seconds={seconds("on")} />
-        <Count colour={SLOT_COLOUR.away} label="Looking away" seconds={seconds("away")} />
+        <Count colour={SLOT_COLOUR.away} label="Looking away" seconds={seconds("away", "noface")} />
         <Count colour={SLOT_COLOUR.unknown} label="Not sure" seconds={seconds("unknown")} />
         <span className="flex-1" />
         <span className="text-[11px] text-faint">now</span>

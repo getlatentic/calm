@@ -63,7 +63,8 @@ export class WebGazerSensor implements GazeSensor {
       // Only the derived pose is kept, never the landmarks themselves.
       const pose = poseFromLandmarks(webgazer.getTracker().getPositions());
       const valid = data !== null && Number.isFinite(data.x) && Number.isFinite(data.y);
-      const sample: GazeSample = { tsMs: now, x: valid ? data.x : 0, y: valid ? data.y : 0, valid, ...(pose !== null ? { pose } : {}) };
+      // No face mesh in the frame means no face in view: nobody is looking at the screen.
+      const sample: GazeSample = { tsMs: now, x: valid ? data.x : 0, y: valid ? data.y : 0, valid, faceFound: pose !== null, ...(pose !== null ? { pose } : {}) };
       for (const listener of this.listeners) listener(sample);
     });
     await webgazer.begin();
