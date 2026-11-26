@@ -30,9 +30,20 @@ export interface ClassifiedSample {
   x: number;
   y: number;
   pose?: FacePose;
-  /** Null when no content section was on screen to compare with. */
+  /**
+   * On the content, or away from it; null when it cannot be judged: no usable estimate, no content
+   * on screen to compare with, or gaze on a neutral region.
+   */
   inContent: boolean | null;
+  /** True when gaze fell on a neutral region, such as a chat beside the note. */
+  neutral?: boolean;
 }
+
+/**
+ * A face turned at least this far from the screen is looking away, even when the gaze estimate is
+ * lost, as it usually is once the head turns. Yaw is 0 facing the screen and 0.5 in profile.
+ */
+export const HEAD_AWAY_YAW = 0.25;
 
 export function contains(rect: Rect, point: Point): boolean {
   return point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom;
@@ -43,12 +54,14 @@ export function center(rect: Rect): Point {
 }
 
 /**
- * Judges one sample against the content. A sample in a neutral region (somewhere the learner is
- * meant to look as well, such as a chat beside the note) is neither on the content nor away from it.
+ * Judges one sample against the content. A head clearly turned from the screen is away. A gaze
+ * estimate in a neutral region (somewhere the learner is meant to look as well, such as a chat
+ * beside the note) is neither on the content nor away from it.
  */
 export function classify(sample: GazeSample, content: Rect | null, neutral: readonly Rect[] = []): ClassifiedSample {
-  const onContent = sample.valid && content !== null ? contains(content, sample) : null;
-  const inNeutral = onContent === false && neutral.some((rect) => contains(rect, sample));
+  const turnedAway = content !== null && sample.pose !== undefined && Math.abs(sample.pose.yaw) >= HEAD_AWAY_YAW;
+  const onContent = turnedAway ? false : sample.valid && content !== null ? contains(content, sample) : null;
+  const inNeutral = !turnedAway && onContent === false && neutral.some((rect) => contains(rect, sample));
   return {
     tsMs: sample.tsMs,
     valid: sample.valid,
@@ -56,6 +69,7 @@ export function classify(sample: GazeSample, content: Rect | null, neutral: read
     y: sample.y,
     ...(sample.pose !== undefined ? { pose: sample.pose } : {}),
     inContent: inNeutral ? null : onContent,
+    ...(inNeutral ? { neutral: true } : {}),
   };
 }
 
