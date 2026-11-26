@@ -174,7 +174,7 @@ describe("the gaze readout", () => {
     const reading = h.session.getState().trail!;
     expect(reading).toHaveLength(30);
     expect(reading.slice(-5)).toEqual(["on", "on", "on", "on", "on"]);
-    expect(reading.slice(0, 20).every((slot) => slot === "unknown")).toBe(true);
+    expect(reading.slice(0, 20).every((slot) => slot === "none")).toBe(true);
 
     h.run(12_000, () => {
       if (overlay(h)?.kind === "probe") h.session.submitThought("task_related");

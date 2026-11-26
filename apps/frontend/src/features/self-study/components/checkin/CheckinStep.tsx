@@ -46,10 +46,10 @@ export function CheckinStep({ session, overlay, label, rows, where, sectionIds }
 /** How long gaze was away in the window that brought the check-in, in whole seconds. */
 function awaySentence(session: Session): string {
   const shown = [...session.recorder.events].reverse().find((e) => e.kind === "checkin_triggered");
-  if (shown?.kind !== "checkin_triggered") return "You’ve looked away from your note for a while.";
+  if (shown?.kind !== "checkin_triggered") return "You’ve looked away from the lesson for a while.";
   const { outsideProportion, windowMs } = shown.payload.features;
   const window = Math.round(windowMs / 1000);
-  return `You’ve looked away from your note for ${Math.round(outsideProportion * window)} of the last ${window} seconds.`;
+  return `You’ve looked away from the lesson for ${Math.round(outsideProportion * window)} of the last ${window} seconds.`;
 }
 
 function OfferStep({ session, label, where }: { session: Session; label: string; where: string | null }) {
@@ -155,7 +155,7 @@ function NoticingStep({ session, label, body }: { session: Session; label: strin
 function BreakStep({ session }: { session: Session }) {
   return (
     <CheckinFrame label="Break" testId="break-offer" active>
-      <p className="text-sm text-ink">Time for a short break? You asked for one about this far into a note.</p>
+      <p className="text-sm text-ink">Time for a short break? You asked for one about this far into a lesson.</p>
       <div className="flex gap-2">
         <Button size="sm" onClick={() => session.respondToBreak("take_break")}>
           Take a short break
