@@ -1,4 +1,4 @@
-"""What a teacher sees of public self-study: which lessons were studied, at what band, how far."""
+"""What a teacher sees of public self-study: which lessons were studied, and how far."""
 
 from __future__ import annotations
 

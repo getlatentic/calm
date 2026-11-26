@@ -8,8 +8,6 @@ import {
   fetchSession,
   fetchTopics,
   startSession,
-  submitAnswers,
-  type StudySession,
 } from "@/features/self-study/api/selfStudy";
 
 const KEY = ["selfStudy"] as const;
@@ -40,15 +38,6 @@ export function useStartSession() {
       void client.invalidateQueries({ queryKey: [...KEY, "sessions"] });
       router.push(sessionPath(session.session_id, guided));
     },
-  });
-}
-
-/** Send the quick check's answers; the session switches to writing. */
-export function useSubmitAnswers(sessionId: string) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (answers: Record<string, string>) => submitAnswers(sessionId, answers),
-    onSuccess: (session: StudySession) => client.setQueryData([...KEY, "session", sessionId], session),
   });
 }
 

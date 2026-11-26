@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import uuid
 from datetime import datetime
 
 from calm.json_types import JsonObject
@@ -10,22 +9,13 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
-from app.domains.assessments.models.study_classwork import StudyClassworkQuestion
-from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.self_study.application.types import (
-    ClassTestItem,
-    OfferedLesson,
-    OpenQuestion,
     OverviewRow,
     SessionRecord,
+    Topic,
     TutorReply,
 )
-from app.domains.self_study.domain.rules import SessionStatus, overall_band
-from app.domains.self_study.infrastructure.lessons import (
-    PublishedLessons,
-    class_test_item,
-    open_question,
-)
+from app.domains.self_study.infrastructure.lessons import PublishedLessons
 from app.domains.self_study.models import SelfStudyGuest, SelfStudyQuestion, SelfStudySession
 from app.infra.jobs.kinds import WRITE_SELF_STUDY_NOTE
 from app.infra.jobs.queue import JobQueue
@@ -46,14 +36,7 @@ def _record(row: SelfStudySession, title: str) -> SessionRecord:
         plan_version_id=row.plan_version_id,
         title=title,
         status=row.status,
-        check_kind=row.check_kind,
-        item_ids=list(row.item_ids or []),
-        results=row.results,
-        bands=row.bands,
-        questions_correct=row.questions_correct,
-        questions_total=row.questions_total,
         sections_total=row.sections_total,
-        steps=list(row.steps or []),
         manifest=row.manifest,
         sections_read=row.sections_read or 0,
         failure=row.failure,
@@ -103,27 +86,14 @@ class SqlAlchemySelfStudyStore:
 
     # ---- lessons ----
 
-    async def offered_lessons(self) -> list[OfferedLesson]:
+    async def offered_lessons(self) -> list[Topic]:
         return await self._lessons.offered_lessons()
 
-    async def offered_lesson(self, plan_version_id: str) -> OfferedLesson | None:
+    async def offered_lesson(self, plan_version_id: str) -> Topic | None:
         return await self._lessons.offered_lesson(plan_version_id)
 
-    async def class_test_items(self, item_ids: list[str]) -> list[ClassTestItem]:
-        wanted = [uuid.UUID(item_id) for item_id in item_ids]
-        rows = (
-            await self._db.execute(select(ExitTicketItem).where(ExitTicketItem.id.in_(wanted)))
-        ).scalars()
-        return [class_test_item(row, {}) for row in rows]
-
-    async def open_questions(self, item_ids: list[str]) -> list[OpenQuestion]:
-        wanted = [uuid.UUID(item_id) for item_id in item_ids]
-        rows = (
-            await self._db.execute(
-                select(StudyClassworkQuestion).where(StudyClassworkQuestion.id.in_(wanted))
-            )
-        ).scalars()
-        return [open_question(row, {}) for row in rows]
+    async def class_note(self, plan_version_id: str) -> JsonObject | None:
+        return await self._lessons.class_note(plan_version_id)
 
     # ---- sessions ----
 
@@ -144,11 +114,8 @@ class SqlAlchemySelfStudyStore:
                 guest_id=record.guest_id,
                 plan_version_id=record.plan_version_id,
                 status=record.status,
-                check_kind=record.check_kind,
-                item_ids=record.item_ids,
-                results=None,
-                bands=None,
-                steps=[],
+                sections_total=record.sections_total,
+                manifest=record.manifest,
                 sections_read=0,
                 created_at=record.created_at,
                 updated_at=record.created_at,
@@ -177,26 +144,6 @@ class SqlAlchemySelfStudyStore:
             .limit(50)
         )
         return [_record(session, _title(plan)) for session, plan in rows.all()]
-
-    async def record_answers(
-        self,
-        *,
-        session_id: str,
-        results: JsonObject,
-        bands: dict[str, str],
-        correct: int,
-        total: int,
-        now: datetime,
-    ) -> None:
-        await self._update(
-            session_id,
-            status=SessionStatus.WRITING.value,
-            results=results,
-            bands=bands,
-            questions_correct=correct,
-            questions_total=total,
-            updated_at=now,
-        )
 
     def queue_note(self, session_id: str) -> None:
         JobQueue(self._db).add(WRITE_SELF_STUDY_NOTE, session_id, subject=session_id)
@@ -266,11 +213,6 @@ class SqlAlchemySelfStudyStore:
             OverviewRow(
                 session_id=session.session_id,
                 title=_title(plan),
-                overall_band=overall_band(
-                    session.questions_correct or 0, session.questions_total or 0
-                )
-                if session.questions_total
-                else None,
                 status=session.status,
                 sections_read=session.sections_read or 0,
                 sections_total=session.sections_total,

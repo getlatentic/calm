@@ -6,21 +6,12 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from app.domains.self_study.application.errors import NOT_FOUND, SelfStudyError
-from app.domains.self_study.application.sessions import check_questions
-from app.domains.self_study.application.types import (
-    OfferedLesson,
-    SessionRecord,
-    SessionSummary,
-    SessionView,
-)
+from app.domains.self_study.application.types import SessionRecord, SessionSummary, SessionView
 from app.domains.self_study.application.views import session_view
-from app.domains.self_study.domain.rules import SessionStatus
 
 
 class SessionReader(Protocol):
     async def guest_session(self, guest_id: str, session_id: str) -> SessionRecord | None: ...
-
-    async def offered_lesson(self, plan_version_id: str) -> OfferedLesson | None: ...
 
     async def guest_sessions(self, guest_id: str) -> list[SessionRecord]: ...
 
@@ -39,11 +30,7 @@ class ReadSession:
         session = await self._reader.guest_session(request.guest_id, request.session_id)
         if session is None:
             raise SelfStudyError(NOT_FOUND)
-        questions = []
-        if session.status == SessionStatus.CHECKING:
-            lesson = await self._reader.offered_lesson(session.plan_version_id)
-            questions = check_questions(lesson, session) if lesson else []
-        return session_view(session, questions)
+        return session_view(session)
 
 
 class ListGuestSessions:

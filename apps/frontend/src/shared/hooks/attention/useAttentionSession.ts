@@ -37,9 +37,6 @@ export function useAttentionSession(
 
   useEffect(() => session.onIntent(onIntent), [session, onIntent]);
 
-  // A note written section by section reaches the session as each section is added.
-  useEffect(() => session.extendLesson(manifest), [session, manifest]);
-
   useEffect(() => () => agent.events.flush(), [agent]);
 
   return { agent, session, state };

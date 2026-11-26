@@ -4,7 +4,6 @@ import { ReviewNoteReader, ReviewNoteSectionCard, type ReviewNoteSection } from 
 import type { StudySession } from "@/features/self-study/api/selfStudy";
 import type { StrategyInNote } from "@/features/self-study/hooks/useReadingCompanion";
 
-import { PitchLine } from "./PitchLine";
 import { SectionMarks } from "./SectionMarks";
 
 type View = "note" | "slides";
@@ -53,10 +52,9 @@ export const NotePane = forwardRef<HTMLDivElement, Props>(function NotePane({ se
       <header className="grid gap-1">
         <h1 className="text-2xl font-semibold text-ink">{session.title}</h1>
         <p className="text-[13px] text-ink-2">
-          Written for you from your class's lesson{session.sections_total ? ` · ${session.sections_total} sections` : ""}
+          Your class’s note for this lesson{session.sections_total ? ` · ${session.sections_total} sections` : ""}
         </p>
       </header>
-      <PitchLine band={session.overall_band} correct={session.questions_correct} total={session.questions_total} />
       {panel ? <div className="sticky -top-6 z-10 -mx-2 bg-surface px-2 py-2">{panel}</div> : null}
       {view === "slides" && session.status === "ready" ? (
         <ReviewNoteReader sections={session.steps} section={section} onSectionChange={onSectionChange} />
