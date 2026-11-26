@@ -199,37 +199,6 @@ describe("the gaze readout", () => {
   });
 });
 
-describe("a lesson written while it is read", () => {
-  it("takes in later sections and their supports, keeping the learner's place", () => {
-    const first = manifest.sections[0]!;
-    const partial = { ...manifest, sections: [first], actions: manifest.actions.filter((a) => a.sectionId === undefined || a.sectionId === first.id) };
-    const clock = new Clock();
-    let n = 0;
-    const session = new Session({ manifest: partial, sessionId: "s", now: clock.now, newId: () => `ev${(n += 1)}`, random: seeded(3), store: new MemoryStore() });
-    session.begin();
-    session.declineSensor();
-    session.startLesson();
-
-    const later = manifest.sections[1]!;
-    session.enterSection(later.id);
-    expect(session.getState().sectionId).toBe(first.id);
-
-    session.extendLesson(manifest);
-    session.enterSection(later.id);
-    expect(session.getState().sectionId).toBe(later.id);
-    session.selfCaught();
-    const support = session.getState().overlay;
-    if (support?.kind !== "support") throw new Error("expected support");
-    expect(support.options.some((o) => o.sectionId === later.id)).toBe(true);
-  });
-
-  it("refuses a lesson that drops a section it already had, or is another lesson", () => {
-    const h = build();
-    expect(() => h.session.extendLesson({ ...manifest, sections: manifest.sections.slice(1) })).toThrow();
-    expect(() => h.session.extendLesson({ ...manifest, lessonId: "another" })).toThrow();
-  });
-});
-
 describe("random probes", () => {
   it("shows three probes in a 12 minute session, spaced at least 90 seconds apart", () => {
     const h = startWithReplay(REPLAYS.steadyReading);

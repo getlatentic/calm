@@ -13,8 +13,6 @@ class SelfStudyError(Exception):
 
 NOT_OFFERED = "topic_not_offered"
 NOT_FOUND = "session_not_found"
-NOT_CHECKING = "quick_check_closed"
 NOT_READY = "note_not_ready"
 UNKNOWN_SECTION = "section_not_found"
 TOO_MANY = "too_many_requests"
-BAD_ANSWERS = "answers_do_not_match"
