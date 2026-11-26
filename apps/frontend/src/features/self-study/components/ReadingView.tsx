@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState } from "react";
-import { DEFAULT_TRIGGER } from "@calm/attention";
 
 import { Button } from "@/shared/components/ui/button";
 import { AttentionModals } from "@/shared/components/attention/AttentionModals";
@@ -33,6 +32,7 @@ import { SessionDataPanel } from "./SessionDataPanel";
 export function ReadingView({ session, guided }: { session: StudySession; guided: boolean }) {
   const view = useRef<HTMLDivElement>(null);
   const pane = useRef<HTMLDivElement>(null);
+  const openStep = useRef<HTMLDivElement>(null);
   const chat = useRef<HTMLElement>(null);
   const data = useRef<HTMLElement>(null);
   const neutral = useMemo(() => [chat, data], []);
@@ -107,7 +107,7 @@ export function ReadingView({ session, guided }: { session: StudySession; guided
           <Appear>
             <HelperOffer
               guided={guided}
-              onRecordedGaze={() => note.whenInView(agent.startSampleGaze)}
+              onRecordedGaze={() => note.whenInView(agent.startRecordedGaze)}
               onCamera={() => helper.begin()}
               onDecline={() => setDeclined(true)}
             />
@@ -121,7 +121,11 @@ export function ReadingView({ session, guided }: { session: StudySession; guided
           reflecting={state.overlay?.kind === "reflection"}
           onSeeHow={() => sessionData.show(true)}
         />
-        {step !== null ? <div className="hidden lg:grid">{step}</div> : null}
+        {step !== null ? (
+          <div ref={openStep} className="hidden lg:grid">
+            {step}
+          </div>
+        ) : null}
       </ChatColumn>
       {step !== null ? <div className="fixed inset-x-3 bottom-3 z-30 max-h-[70svh] overflow-y-auto rounded-2xl shadow-xl lg:hidden">{step}</div> : null}
       <NotePane
@@ -135,9 +139,9 @@ export function ReadingView({ session, guided }: { session: StudySession; guided
         panel={
           <GazePanel
             state={state}
-            dwellMs={DEFAULT_TRIGGER.offContentDwellMs}
             unseen={sessionData.unseen}
             onOpenData={() => sessionData.show(!sessionData.open)}
+            onShowCheckin={() => openStep.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })}
             onTurnOn={() => setDeclined(false)}
             onPause={() => helper.pauseSupport()}
             onResume={() => helper.resumeSupport()}
