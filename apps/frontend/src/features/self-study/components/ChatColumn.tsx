@@ -4,9 +4,9 @@ import { forwardRef, useEffect, useRef, type ReactNode } from "react";
 const NEAR_BOTTOM_PX = 80;
 
 /**
- * The conversation column: on a wide screen, messages build up from the bottom, as in a chat, and
- * older ones scroll up out of view; new content scrolls into view unless the learner has scrolled
- * up to read. On a narrow screen it simply sits above the note.
+ * The conversation column: messages start at the top and, once they fill it, older ones scroll up
+ * out of view; new content scrolls into view unless the learner has scrolled up to read. On a
+ * narrow screen it simply sits above the note.
  */
 export const ChatColumn = forwardRef<HTMLElement, { children: ReactNode; footer: ReactNode }>(function ChatColumn({ children, footer }, ref) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -34,7 +34,7 @@ export const ChatColumn = forwardRef<HTMLElement, { children: ReactNode; footer:
   return (
     <section ref={ref} aria-label="Conversation" className="flex flex-col border-line lg:min-h-0 lg:w-[28rem] lg:shrink-0 lg:border-r">
       <div ref={scroller} className="relative flex flex-col px-5 pt-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-        <div ref={content} className="mt-auto flex flex-col gap-3.5 pb-3">
+        <div ref={content} className="flex flex-col gap-3.5 pb-3">
           {children}
         </div>
       </div>
