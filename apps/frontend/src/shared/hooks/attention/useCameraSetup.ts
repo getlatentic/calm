@@ -30,6 +30,7 @@ export function useCameraSetup(session: Session): {
   startCalibration(): void;
   finishCalibration(result: CalibrationResult): void;
   cancelCalibration(): void;
+  reset(): void;
 } {
   const [setup, setSetup] = useState<CameraSetup>({ step: "off" });
   const [sensor, setSensor] = useState<WebGazerSensor | null>(null);
@@ -43,18 +44,32 @@ export function useCameraSetup(session: Session): {
     [],
   );
 
+  // One camera at a time: a second start while one is starting or on would fight it for the feed.
   const start = async () => {
+    if (current.current !== null) return;
     const next = new WebGazerSensor();
     current.current = next;
     setSetup({ step: "starting" });
     try {
       await next.start();
+      if (current.current !== next) return;
       setSensor(next);
       setSetup({ step: "ready" });
     } catch (error) {
+      if (current.current !== next) return;
       current.current = null;
+      // The learner sees a plain reason; the cause is kept for whoever debugs it.
+      console.error("The camera could not start", error);
       setSetup({ step: "failed", reason: error instanceof CameraError ? error.reason : "failed" });
     }
+  };
+
+  /** Setup was closed: a camera not handed to the session is turned off, and setup starts afresh. */
+  const reset = () => {
+    if (!handedOver.current) current.current?.stop();
+    current.current = null;
+    setSensor(null);
+    setSetup({ step: "off" });
   };
 
   const finishCalibration = (result: CalibrationResult) => {
@@ -71,5 +86,6 @@ export function useCameraSetup(session: Session): {
     startCalibration: () => setSetup({ step: "calibrating" }),
     finishCalibration,
     cancelCalibration: () => setSetup({ step: "ready" }),
+    reset,
   };
 }
