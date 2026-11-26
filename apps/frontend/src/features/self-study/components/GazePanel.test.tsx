@@ -39,6 +39,7 @@ it("offers resume while paused, and says the camera is off", () => {
   const handlers = panel(state({ sensor: { kind: "camera", consent: "paused", calibration: "valid" } }));
   expect(screen.getByText("Focus support paused")).toBeTruthy();
   expect(screen.getByText("Camera off while paused")).toBeTruthy();
+  expect(screen.getByTestId("pause-helper").textContent).toBe("Resume camera");
   fireEvent.click(screen.getByTestId("pause-helper"));
   expect(handlers.onResume).toHaveBeenCalledOnce();
 });

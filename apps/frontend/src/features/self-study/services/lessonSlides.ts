@@ -1,16 +1,19 @@
 import type { ReviewNoteSection } from "@calm/react";
 
-/** One slide of a lesson: a section's teaching, or its practice questions on a slide of their own. */
+/** One slide of a lesson: a section's teaching, or one of its practice questions. */
 export interface LessonSlide {
   key: string;
   sectionIndex: number;
   part: "learn" | "practice";
   section: ReviewNoteSection;
+  /** For a practice slide, which of the section's questions it is: 1 of 4, and so on. */
+  question?: { number: number; total: number };
 }
 
 /**
- * The lesson as slides, one section after another. A section's practice questions come on the
- * slide after its teaching, so the learner works through the content before being asked about it.
+ * The lesson as slides, one section after another. A section's practice questions follow its
+ * teaching, one question to a slide, so the learner works through the content before being asked
+ * about it and meets the questions one at a time.
  */
 export function lessonSlides(steps: readonly ReviewNoteSection[]): LessonSlide[] {
   return steps.flatMap((step, sectionIndex) => {
@@ -18,7 +21,15 @@ export function lessonSlides(steps: readonly ReviewNoteSection[]): LessonSlide[]
     const practice = step.blocks.filter((block) => block.type === "practice");
     const slides: LessonSlide[] = [];
     if (learn.length > 0 || practice.length === 0) slides.push({ key: `${step.step_id}:learn`, sectionIndex, part: "learn", section: { ...step, blocks: learn } });
-    if (practice.length > 0) slides.push({ key: `${step.step_id}:practice`, sectionIndex, part: "practice", section: { ...step, blocks: practice } });
+    practice.forEach((block, index) =>
+      slides.push({
+        key: `${step.step_id}:practice:${block.id}`,
+        sectionIndex,
+        part: "practice",
+        section: { ...step, blocks: [block] },
+        question: { number: index + 1, total: practice.length },
+      }),
+    );
     return slides;
   });
 }
