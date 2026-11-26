@@ -89,6 +89,8 @@ export class WebGazerSensor implements GazeSensor {
       } catch {
         // WebGazer's elements may already be gone; the camera is stopped either way.
       }
+      // A start that failed part way can leave the preview behind; it must not look like a live camera.
+      document.getElementById("webgazerVideoContainer")?.remove();
     });
   }
 

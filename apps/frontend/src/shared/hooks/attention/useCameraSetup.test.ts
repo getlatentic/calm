@@ -1,0 +1,73 @@
+// @vitest-environment jsdom
+import { act, renderHook } from "@testing-library/react";
+import type { Session } from "@calm/attention";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import { useCameraSetup } from "./useCameraSetup";
+
+const camera = vi.hoisted(() => ({ made: 0, stopped: 0, fail: false, release: null as null | (() => void) }));
+vi.mock("@/shared/lib/gaze/webgazerSensor", () => ({
+  CameraError: class extends Error {},
+  WebGazerSensor: class {
+    constructor() {
+      camera.made += 1;
+    }
+    start() {
+      return new Promise<void>((resolve, reject) => {
+        camera.release = () => (camera.fail ? reject(new Error("model failed")) : resolve());
+      });
+    }
+    stop() {
+      camera.stopped += 1;
+    }
+  },
+}));
+
+const session = { useSensor: vi.fn() } as unknown as Session;
+
+beforeEach(() => {
+  Object.assign(camera, { made: 0, stopped: 0, fail: false, release: null });
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+});
+afterEach(() => vi.restoreAllMocks());
+
+it("starts one camera however many times start is pressed", async () => {
+  const { result } = renderHook(() => useCameraSetup(session));
+  await act(async () => {
+    void result.current.start();
+    void result.current.start();
+  });
+  expect(camera.made).toBe(1);
+  await act(async () => camera.release?.());
+  expect(result.current.setup.step).toBe("ready");
+});
+
+it("a failed start can be tried again", async () => {
+  camera.fail = true;
+  const { result } = renderHook(() => useCameraSetup(session));
+  await act(async () => {
+    void result.current.start();
+  });
+  await act(async () => camera.release?.());
+  expect(result.current.setup).toEqual({ step: "failed", reason: "failed" });
+
+  camera.fail = false;
+  await act(async () => {
+    result.current.reset();
+    void result.current.start();
+  });
+  await act(async () => camera.release?.());
+  expect(result.current.setup.step).toBe("ready");
+  expect(camera.made).toBe(2);
+});
+
+it("closing setup turns off a camera the session never took", async () => {
+  const { result } = renderHook(() => useCameraSetup(session));
+  await act(async () => {
+    void result.current.start();
+  });
+  await act(async () => camera.release?.());
+  act(() => result.current.reset());
+  expect(camera.stopped).toBe(1);
+  expect(result.current.setup.step).toBe("off");
+});

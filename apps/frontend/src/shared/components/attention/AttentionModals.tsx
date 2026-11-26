@@ -18,9 +18,19 @@ export function AttentionModals({ agent }: { agent: AttentionAgentHandle }) {
         onUseCamera={() => void camera.start()}
         onSampleGaze={() => session.useSensor(sampleGazeSensor(() => agent.content.current), SAMPLE_CALIBRATION, false)}
         onCalibrate={camera.startCalibration}
-        onSkipCamera={() => session.declineSensor()}
+        onSkipCamera={() => {
+          camera.reset();
+          session.declineSensor();
+        }}
+        onRetryCamera={() => {
+          camera.reset();
+          void camera.start();
+        }}
         onStart={() => session.startLesson()}
-        onCancel={() => session.cancelSetup()}
+        onCancel={() => {
+          camera.reset();
+          session.cancelSetup();
+        }}
       />
       {camera.setup.step === "calibrating" && camera.sensor !== null ? (
         <GazeCalibration sensor={camera.sensor} onDone={camera.finishCalibration} onCancel={camera.cancelCalibration} />
