@@ -405,3 +405,33 @@ describe("configurable thresholds", () => {
     expect(gaze!.validProportion).toBeGreaterThan(0.9);
   });
 });
+
+describe("what the learner does besides reading", () => {
+  it("records whose pause it was, so time away from the tab is told apart from the learner's own pause", () => {
+    const h = startWithReplay(REPLAYS.steadyReading);
+    h.session.pauseSupport("away");
+    h.session.resumeSupport("away");
+    h.session.pauseSupport();
+    expect(h.find("sensor_permission").slice(-3).map((e) => [e.payload.state, e.payload.reason])).toEqual([
+      ["paused", "away"],
+      ["resumed", "away"],
+      ["paused", "learner"],
+    ]);
+  });
+
+  it("records window, idle and scroll signals against the section, and only while the lesson runs", () => {
+    const h = build();
+    h.session.noteInteraction("window", "left");
+    expect(h.find("interaction")).toHaveLength(0);
+
+    const started = startWithReplay(REPLAYS.steadyReading);
+    started.session.noteInteraction("window", "left");
+    started.session.noteInteraction("idle", "start");
+    started.session.noteInteraction("scroll", "320px");
+    expect(started.find("interaction").map((e) => [e.payload.type, e.payload.detail])).toEqual([
+      ["window", "left"],
+      ["idle", "start"],
+      ["scroll", "320px"],
+    ]);
+  });
+});
