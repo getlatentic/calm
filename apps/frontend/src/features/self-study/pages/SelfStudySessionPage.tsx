@@ -1,20 +1,15 @@
-import { useRef } from "react";
-
 import { Button } from "@/shared/components/ui/button";
 import { useParams, useSearchParams } from "@/shared/router";
 import type { StudySession } from "@/features/self-study/api/selfStudy";
-import { ChatColumn } from "@/features/self-study/components/ChatColumn";
-import { AgentSaid, YouSaid } from "@/features/self-study/components/ChatLines";
 import { NotePane } from "@/features/self-study/components/NotePane";
 import { ReadingView } from "@/features/self-study/components/ReadingView";
 import { SelfStudyShell } from "@/features/self-study/components/SelfStudyShell";
 import { WritingCard } from "@/features/self-study/components/WritingCard";
 import { useStartSession, useStudySession } from "@/features/self-study/hooks/useSelfStudy";
-import { requestFor } from "@/features/self-study/services/request";
 
 /**
- * One self-study session: the conversation on the left (questions and learning support), and the
- * lesson's note on the right. The sidebar starts closed so both have room.
+ * One self-study session: the lesson, with the chat in a corner. The sidebar starts closed so the
+ * lesson has the room.
  */
 export function SelfStudySessionPage() {
   const { sessionId = "" } = useParams<{ sessionId: string }>();
@@ -37,26 +32,23 @@ function Frame({ title, sessionId, body }: { title: string; sessionId: string; b
   );
 }
 
-/** Before there is a note to read: the wait while a lesson's note is first written, or a retry. */
+/** Before there is a lesson to study: the wait while its note is first written, or a retry. */
 function PreparingView({ session }: { session: StudySession }) {
-  const pane = useRef<HTMLDivElement>(null);
   const retry = useStartSession();
+  const before =
+    session.status === "writing" ? (
+      <WritingCard />
+    ) : (
+      <div className="grid justify-items-start gap-3">
+        <p className="text-sm text-ink">The lesson couldn’t be opened just now.</p>
+        <Button size="sm" isLoading={retry.isPending} onClick={() => retry.mutate({ planVersionId: session.plan_version_id, guided: false })}>
+          Try again
+        </Button>
+      </div>
+    );
   return (
-    <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-      <ChatColumn footer={null}>
-        <YouSaid>{requestFor(session.title)}</YouSaid>
-        {session.status === "writing" ? (
-          <WritingCard session={session} />
-        ) : (
-          <>
-            <AgentSaid>I couldn't open the note just now.</AgentSaid>
-            <Button size="sm" className="self-start" isLoading={retry.isPending} onClick={() => retry.mutate({ planVersionId: session.plan_version_id, guided: false })}>
-              Try again
-            </Button>
-          </>
-        )}
-      </ChatColumn>
-      <NotePane ref={pane} session={session} section={0} onSectionChange={() => undefined} />
+    <div className="flex min-h-0 flex-1 flex-col">
+      <NotePane session={session} before={before} />
     </div>
   );
 }

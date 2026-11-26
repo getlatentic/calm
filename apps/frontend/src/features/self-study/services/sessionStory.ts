@@ -24,7 +24,7 @@ export interface CheckinStory {
 }
 
 const THOUGHTS: Record<ThoughtState, string> = {
-  task_related: "the note",
+  task_related: "the lesson",
   task_unrelated: "something unrelated",
   unsure: "not sure",
 };
@@ -72,7 +72,7 @@ function observed(first: AnySessionEvent, at: (e: AnySessionEvent) => number, re
       title: "Observed",
       source: "sensor",
       lines: [
-        { atMs: at(first), text: `Away from the note for ${pct(f.outsideProportion)} of the last ${seconds(f.windowMs)}`, estimate: true },
+        { atMs: at(first), text: `Away from the lesson for ${pct(f.outsideProportion)} of the last ${seconds(f.windowMs)}`, estimate: true },
         { atMs: null, text: `${replay ? "Recorded gaze" : "Webcam gaze"} · ${pct(f.validProportion)} of the window tracked` },
       ],
     };
@@ -135,7 +135,7 @@ function afterwards(slice: AnySessionEvent[], at: (e: AnySessionEvent) => number
   // A logged window covers the time before it, so the first one wholly after the answer is used.
   const later = slice.find((e) => e.kind === "gaze_window_observed" && e.tsMs - e.payload.windowMs >= reflection.tsMs);
   if (later?.kind === "gaze_window_observed") {
-    lines.push({ atMs: at(later), text: `On the note for ${pct(1 - later.payload.outsideProportion)} of the ${seconds(later.payload.windowMs)} after${replay ? " (recorded gaze)" : ""}`, estimate: true });
+    lines.push({ atMs: at(later), text: `On the lesson for ${pct(1 - later.payload.outsideProportion)} of the ${seconds(later.payload.windowMs)} after${replay ? " (recorded gaze)" : ""}`, estimate: true });
   }
   return lines.length > 0 ? { title: "Afterwards", source: "learner and sensor", lines } : null;
 }

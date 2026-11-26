@@ -40,4 +40,9 @@ describe("gazeTrail", () => {
     const trail = gazeTrail([at(500, true), at(1500, false), at(1600, false), at(2500, null, true)], 4000, 4000, 4);
     expect(trail).toEqual(["on", "away", "neutral", "unknown"]);
   });
+
+  it("leaves the time before tracking began blank rather than unknown", () => {
+    const trail = gazeTrail([{ tsMs: 3500, valid: true, x: 0, y: 0, inContent: true }], 4000, 4000, 4, 2000);
+    expect(trail).toEqual(["none", "none", "unknown", "on"]);
+  });
 });

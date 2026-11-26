@@ -4,7 +4,7 @@ import type { CheckinStart, Helped, OpenCheckin } from "@/shared/lib/attention/c
 
 /** The answers to "what were you thinking about?", in a learner's words. */
 export const THOUGHT_CHOICES: readonly { value: ThoughtState; label: string }[] = [
-  { value: "task_related", label: "The note" },
+  { value: "task_related", label: "The lesson" },
   { value: "task_unrelated", label: "Something unrelated" },
   { value: "unsure", label: "I’m not sure" },
 ];
@@ -16,7 +16,7 @@ export const HELPED_CHOICES: readonly { value: Helped; label: string }[] = [
 ];
 
 const THOUGHT_SHORT: Record<ThoughtState, string> = {
-  task_related: "The note",
+  task_related: "The lesson",
   task_unrelated: "Something unrelated",
   unsure: "Not sure",
 };
@@ -35,7 +35,7 @@ export function answerRows(checkin: Pick<OpenCheckin, "thought" | "noticed">): [
 /** What the learner noticed, in one line for the summary. */
 export function noticedLine(checkin: Pick<OpenCheckin, "start" | "thought" | "noticed">): string {
   if (checkin.start === "self") return "You asked for help to refocus";
-  if (checkin.thought === "task_related") return "Thinking about the note";
+  if (checkin.thought === "task_related") return "Thinking about the lesson";
   if (checkin.thought === "unsure") return "Not sure what you were thinking";
   if (checkin.thought === "task_unrelated") {
     if (checkin.noticed === null) return "Thinking about something else";
@@ -66,7 +66,7 @@ export function triedLine(support: SupportKind, where: string | null): string {
 
 /** A support option as a learner picks it: what it is, and what happens when chosen. */
 export function optionCopy(option: SupportOption, where: string | null): { title: string; detail: string } {
-  const at = where ?? "the note";
+  const at = where ?? "the lesson";
   switch (option.support) {
     case "worked_example":
       return { title: "Show me a worked example", detail: `Step by step, in ${at}` };
@@ -85,7 +85,7 @@ export function optionCopy(option: SupportOption, where: string | null): { title
 
 /** What the learner is asked to do once a support has opened in the note. */
 export function underwayLine(support: SupportKind, where: string | null): string {
-  const at = where ?? "the note";
+  const at = where ?? "the lesson";
   if (support === "practice" || support === "hint") return `I’ve opened it in ${at}. Answer it there when you’re ready.`;
   if (support === "reread_section") return `Take your time with ${at}. Say when you’ve reread it.`;
   return `I’ve marked the worked example in ${at}. Take your time with it.`;
