@@ -66,6 +66,9 @@ export function SelfStudyShell({ title, activeId, sidebarOpen = true, children }
               <span className="truncate font-medium text-ink">{title}</span>
             </>
           ) : null}
+          <span className="ml-auto shrink-0 rounded-full border border-accent/30 bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent-deep" data-testid="research-preview">
+            Research preview
+          </span>
         </header>
         <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</div>
       </div>

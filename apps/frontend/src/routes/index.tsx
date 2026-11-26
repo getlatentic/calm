@@ -10,7 +10,8 @@ import StudyPage from "@/features/study/pages/StudyPage";
 import StudyStoryPage from "@/features/study/pages/StudyStoryPage";
 import { SelfStudyHomePage } from "@/features/self-study/pages/SelfStudyHomePage";
 import { SelfStudySessionPage } from "@/features/self-study/pages/SelfStudySessionPage";
-import { TRY_HOME } from "@/features/self-study/paths";
+import { LOOK_AWAY_TEST, TRY_HOME } from "@/features/self-study/paths";
+import { LookAwayTestPage } from "@/features/self-study/research/LookAwayTestPage";
 import { ResearchShell } from "@/shared/components/layouts/ResearchShell";
 
 import {
@@ -53,6 +54,7 @@ export const routes: RouteObject[] = [
       { path: "/study/stories/:experimentId", element: <StudyStoryRoute /> },
       // Public self-study: anyone with the link studies the published lessons as a guest.
       { path: TRY_HOME, element: <SelfStudyHomePage /> },
+      { path: LOOK_AWAY_TEST, element: <LookAwayTestPage /> },
       { path: `${TRY_HOME}/:sessionId`, element: <SelfStudySessionPage /> },
       { path: "/lesson-plan", element: <NavigateWithSearch to="/research/teacher/lesson-plan" /> },
       {
