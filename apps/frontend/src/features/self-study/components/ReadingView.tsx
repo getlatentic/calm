@@ -141,6 +141,10 @@ export function ReadingView({ session, guided }: { session: StudySession; guided
             onTurnOn={() => setDeclined(false)}
             onPause={() => helper.pauseSupport()}
             onResume={() => helper.resumeSupport()}
+            onStop={() => {
+              helper.finish();
+              agent.closeReview();
+            }}
           />
         }
       />

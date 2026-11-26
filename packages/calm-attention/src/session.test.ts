@@ -195,7 +195,7 @@ describe("the gaze readout", () => {
       return false;
     });
     expect(h.find("checkin_triggered")).toHaveLength(0);
-    expect(h.session.getState().trail!.slice(-5)).toEqual(["unknown", "unknown", "unknown", "unknown", "unknown"]);
+    expect(h.session.getState().trail!.slice(-5)).toEqual(["neutral", "neutral", "neutral", "neutral", "neutral"]);
   });
 });
 

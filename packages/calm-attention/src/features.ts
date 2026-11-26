@@ -58,7 +58,8 @@ function faceFeatures(window: readonly ClassifiedSample[], expected: number, win
 export function featuresOf(samples: readonly ClassifiedSample[], nowMs: number, config: WindowConfig): GazeFeatures {
   const windowMs = config.offContentDwellMs;
   const inWindow = samples.filter((s) => s.tsMs > nowMs - windowMs && s.tsMs <= nowMs);
-  const valid = inWindow.filter((s) => s.valid && s.inContent !== null);
+  // A sample counts once it could be judged: a usable estimate, or a head clearly turned away.
+  const valid = inWindow.filter((s) => s.inContent !== null);
   const expected = windowMs / config.expectedSampleIntervalMs;
   const validProportion = Math.min(1, valid.length / expected);
   const outside = valid.filter((s) => s.inContent === false).length;
