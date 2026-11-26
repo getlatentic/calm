@@ -53,6 +53,12 @@ it("shows the last half-minute with the seconds in each colour, leaving chat tim
   expect(screen.getByText("Looking away from the lesson")).toBeTruthy();
 });
 
+it("says when no face is in view, and counts that time as looking away", () => {
+  panel(state({}, [...Array(20).fill("on"), "away", ...Array(9).fill("noface")]));
+  expect(screen.getByText("No face in view")).toBeTruthy();
+  expect(screen.getByTestId("gaze-trail").textContent).toContain("Looking away 10 s");
+});
+
 it("while a check-in waits, points to the chat and stops counting", () => {
   const handlers = panel(state({ overlay: { kind: "checkin", shownAtMs: 0 } }));
   expect(screen.getByText("Not counted while you answer.")).toBeTruthy();

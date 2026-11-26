@@ -21,6 +21,8 @@ export interface GazeSample {
   valid: boolean;
   /** Head pose and eye openness, when the sensor can see a face mesh. */
   pose?: FacePose;
+  /** Set by a live camera: false when it found no face at all. A replay leaves it out. */
+  faceFound?: boolean;
 }
 
 /** A sample as the session keeps it: classified against the content bounds when it arrived. */
@@ -37,6 +39,8 @@ export interface ClassifiedSample {
   inContent: boolean | null;
   /** True when gaze fell on a neutral region, such as a chat beside the note. */
   neutral?: boolean;
+  /** True when the camera found no face: nobody was looking at the screen. */
+  noFace?: boolean;
 }
 
 /**
@@ -54,12 +58,14 @@ export function center(rect: Rect): Point {
 }
 
 /**
- * Judges one sample against the content. A head clearly turned from the screen is away. A gaze
+ * Judges one sample against the content. A head clearly turned from the screen is away, and so is
+ * a camera frame with no face in it: nobody is looking at the screen. A gaze
  * estimate in a neutral region (somewhere the learner is meant to look as well, such as a chat
  * beside the note) is neither on the content nor away from it.
  */
 export function classify(sample: GazeSample, content: Rect | null, neutral: readonly Rect[] = []): ClassifiedSample {
-  const turnedAway = content !== null && sample.pose !== undefined && Math.abs(sample.pose.yaw) >= HEAD_AWAY_YAW;
+  const noFace = content !== null && sample.faceFound === false;
+  const turnedAway = noFace || (content !== null && sample.pose !== undefined && Math.abs(sample.pose.yaw) >= HEAD_AWAY_YAW);
   const onContent = turnedAway ? false : sample.valid && content !== null ? contains(content, sample) : null;
   const inNeutral = !turnedAway && onContent === false && neutral.some((rect) => contains(rect, sample));
   return {
@@ -70,6 +76,7 @@ export function classify(sample: GazeSample, content: Rect | null, neutral: read
     ...(sample.pose !== undefined ? { pose: sample.pose } : {}),
     inContent: inNeutral ? null : onContent,
     ...(inNeutral ? { neutral: true } : {}),
+    ...(noFace ? { noFace: true } : {}),
   };
 }
 
