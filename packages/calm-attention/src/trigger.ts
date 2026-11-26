@@ -80,7 +80,7 @@ export class TriggerController {
   /** The last half-minute of gaze, for a readout. Null before the window starts. */
   trail(nowMs: number): GazeSlot[] | null {
     if (this.windowStartedMs === null) return null;
-    return gazeTrail(this.samples, nowMs, Math.min(TRAIL_SPAN_MS, this.config.offContentDwellMs * 2), TRAIL_SLOTS);
+    return gazeTrail(this.samples, nowMs, Math.min(TRAIL_SPAN_MS, this.config.offContentDwellMs * 2), TRAIL_SLOTS, this.windowStartedMs);
   }
 
   /** The current window, for a readout: it changes nothing and logs nothing. */
