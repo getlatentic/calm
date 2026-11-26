@@ -1,72 +1,47 @@
-import { forwardRef, useState, type ReactNode } from "react";
-import { ReviewNoteReader, ReviewNoteSectionCard, type ReviewNoteSection } from "@calm/react";
+import { forwardRef, type ReactNode } from "react";
+import { ReviewNoteSectionCard, type ReviewNoteSection } from "@calm/react";
 
 import type { StudySession } from "@/features/self-study/api/selfStudy";
 import type { StrategyInNote } from "@/features/self-study/hooks/useReadingCompanion";
 
 import { SectionMarks } from "./SectionMarks";
 
-type View = "note" | "slides";
-
 interface Props {
   session: StudySession;
-  section: number;
-  onSectionChange: (index: number) => void;
-  /** The attention helper's panel, shown above the note while reading. */
+  /** Shown under the title instead of the sections: the start screen, or the wait while writing. */
+  before?: ReactNode;
+  /** Focus support's panel, kept above the sections while studying. */
   panel?: ReactNode;
   /** The section gaze left when a check-in began. */
   lastRead?: string | null;
-  /** A support the learner chose that is carried out in the note. */
+  /** A support the learner chose that is carried out in the lesson. */
   strategy?: StrategyInNote | null;
   onFinishStrategy?: () => void;
 }
 
-/**
- * The note beside the chat: as one scrolling page, or one section per slide. While it is being
- * written the finished sections show and the rest wait as outlines.
- */
-export const NotePane = forwardRef<HTMLDivElement, Props>(function NotePane({ session, section, onSectionChange, panel, lastRead = null, strategy = null, onFinishStrategy }, ref) {
-  const [view, setView] = useState<View>("note");
+/** The lesson: its title, then either what comes before it or its sections with the panel above. */
+export const NotePane = forwardRef<HTMLDivElement, Props>(function NotePane({ session, before, panel, lastRead = null, strategy = null, onFinishStrategy }, ref) {
   const writing = session.status === "writing";
   const waiting = Math.max(0, (session.sections_total ?? 0) - session.steps.length);
   return (
-    <div ref={ref} className="relative flex min-w-0 flex-1 flex-col gap-4 bg-surface px-6 py-6 lg:min-h-0 lg:overflow-y-auto lg:px-10" data-testid="note-pane" data-enter="note">
-      <div className="flex items-center justify-between gap-3">
-        <span className="rounded-full bg-sunken px-2.5 py-0.5 text-xs font-medium text-ink-2">Your class’s note</span>
-        {session.status === "ready" ? (
-          <div role="group" aria-label="View" className="flex rounded-lg bg-sunken p-0.5 text-xs">
-            {(["note", "slides"] as const).map((option) => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={view === option}
-                onClick={() => setView(option)}
-                className={`rounded-md px-2.5 py-1 capitalize ${view === option ? "bg-surface font-medium text-ink shadow-sm" : "text-ink-2"}`}
-              >
-                {option}
-              </button>
-            ))}
-          </div>
-        ) : null}
+    <div ref={ref} className="relative min-w-0 flex-1 bg-bg lg:min-h-0 lg:overflow-y-auto" data-testid="note-pane">
+      <div className="mx-auto grid w-full max-w-[45rem] content-start gap-5 px-4 py-6 sm:px-6 lg:py-8">
+        <h1 className="text-2xl font-semibold text-ink" data-enter="start">
+          {session.title}
+        </h1>
+        {before ?? (
+          <>
+            {panel ? <div className="sticky top-0 z-10 -mx-2 bg-bg px-2 py-2">{panel}</div> : null}
+            <Sections
+              steps={session.steps}
+              waiting={writing ? Math.max(waiting, session.sections_total ? 0 : 1) : 0}
+              lastRead={lastRead}
+              strategy={strategy}
+              onFinishStrategy={onFinishStrategy}
+            />
+          </>
+        )}
       </div>
-      <header className="grid gap-1">
-        <h1 className="text-2xl font-semibold text-ink">{session.title}</h1>
-        <p className="text-[13px] text-ink-2">
-          The note your class used for this lesson{session.sections_total ? ` · ${session.sections_total} sections` : ""}
-        </p>
-      </header>
-      {panel ? <div className="sticky -top-6 z-10 -mx-2 bg-surface px-2 py-2">{panel}</div> : null}
-      {view === "slides" && session.status === "ready" ? (
-        <ReviewNoteReader sections={session.steps} section={section} onSectionChange={onSectionChange} />
-      ) : (
-        <Sections
-          steps={session.steps}
-          waiting={writing ? Math.max(waiting, session.sections_total ? 0 : 1) : 0}
-          lastRead={lastRead}
-          strategy={strategy}
-          onFinishStrategy={onFinishStrategy}
-        />
-      )}
     </div>
   );
 });
@@ -90,7 +65,7 @@ function Sections({ steps, waiting, lastRead, strategy, onFinishStrategy }: Sect
         </div>
       ))}
       {Array.from({ length: waiting }, (_, index) => (
-        <div key={`waiting-${index}`} className="grid gap-2 rounded-2xl border border-line bg-bg p-5" aria-hidden>
+        <div key={`waiting-${index}`} className="grid gap-2 rounded-2xl border border-line bg-surface p-5" aria-hidden>
           <span className="h-3 w-1/3 animate-pulse rounded-full bg-line" />
           <span className="h-2.5 w-4/5 animate-pulse rounded-full bg-line/70" />
           <span className="h-2.5 w-3/5 animate-pulse rounded-full bg-line/70" />

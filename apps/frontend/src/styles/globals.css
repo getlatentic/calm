@@ -904,3 +904,15 @@ body {
     animation: none;
   }
 }
+
+/* The self-study chat launcher ripples while a check-in waits. */
+@keyframes chat-wave {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
