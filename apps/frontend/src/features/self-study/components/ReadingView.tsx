@@ -9,6 +9,7 @@ import { useReadingCompanion } from "@/features/self-study/hooks/useReadingCompa
 import { useReadingEntrance } from "@/features/self-study/hooks/useReadingEntrance";
 import { useReadingPlace } from "@/features/self-study/hooks/useReadingPlace";
 import { useSessionDataToggle } from "@/features/self-study/hooks/useSessionDataToggle";
+import { firstSlideOf, lessonSlides } from "@/features/self-study/services/lessonSlides";
 import { tourStep, type TourStep } from "@/features/self-study/services/tourStep";
 
 import { AskBox } from "./AskBox";
@@ -19,6 +20,7 @@ import { answerRows, sectionName, START_LABEL } from "./checkin/copy";
 import { ChatTimeline } from "./ChatTimeline";
 import { FocusChoiceDialog } from "./FocusChoiceDialog";
 import { GazePanel } from "./GazePanel";
+import { LessonSlides } from "./LessonSlides";
 import { LessonStart } from "./LessonStart";
 import { NotePane } from "./NotePane";
 import { useNoteQuestions } from "./NoteQuestions";
@@ -27,7 +29,7 @@ import { TourTip } from "./TourTip";
 
 /**
  * Studying one lesson. It opens on what the lesson covers and focus support; Start asks how to
- * track gaze, then the sections open with the panel above them. The chat waits in the corner, and
+ * track gaze, then the lesson opens one slide at a time with the panel above it. The chat waits in the corner, and
  * check-ins arrive there. In the guided tour, two tips point out the panel and the first check-in.
  */
 export function ReadingView({ session, guided }: { session: StudySession; guided: boolean }) {
@@ -38,13 +40,16 @@ export function ReadingView({ session, guided }: { session: StudySession; guided
   const launcher = useRef<HTMLDivElement>(null);
   const data = useRef<HTMLElement>(null);
   const neutral = useMemo(() => [chat, data], []);
-  const place = useReadingPlace(session.session_id, pane, session.steps.length, true);
+  const slides = useMemo(() => lessonSlides(session.steps), [session.steps]);
+  const [slide, setSlide] = useState(0);
+  const section = slides[slide]?.sectionIndex ?? 0;
   const questions = useNoteQuestions(session.session_id);
   const sectionIds = useMemo(() => session.steps.map((step) => step.step_id), [session.steps]);
-  const goTo = (index: number) => {
-    place.setSection(index);
-    pane.current?.querySelector(`[data-section-index="${index}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const showSlide = (index: number) => {
+    setSlide(index);
+    pane.current?.scrollTo({ top: 0, behavior: "smooth" });
   };
+  const goTo = (sectionIndex: number) => showSlide(firstSlideOf(slides, sectionIndex));
   const { agent, manifest, strategy, lastRead } = useReadingCompanion({
     sessionId: session.session_id,
     planVersionId: session.plan_version_id,
@@ -52,7 +57,7 @@ export function ReadingView({ session, guided }: { session: StudySession; guided
     steps: session.steps,
     pane,
     neutral,
-    section: place.section,
+    section,
     onGoToSection: goTo,
   });
   const { session: helper, state, checkins, openCheckin } = agent;
@@ -63,8 +68,9 @@ export function ReadingView({ session, guided }: { session: StudySession; guided
   // Started once focus support is set up or under way, or the learner chose to study without it.
   const started = state.phase !== "idle" || without;
   useReadingEntrance(view, session.session_id, started);
+  useReadingPlace(session.session_id, section, started);
   const sessionData = useSessionDataToggle(checkins.length);
-  const current = session.steps[place.section];
+  const current = session.steps[section];
   const latest = checkins.at(-1);
   const stepStart = openCheckin?.start ?? latest?.start ?? "scheduled";
   const waiting = state.phase === "active" && state.overlay !== null && state.overlay.kind !== "review";
@@ -92,9 +98,6 @@ export function ReadingView({ session, guided }: { session: StudySession; guided
         ref={pane}
         session={session}
         before={started ? undefined : <LessonStart steps={session.steps} onStart={() => setChoosing(true)} />}
-        lastRead={lastRead}
-        strategy={strategy}
-        onFinishStrategy={() => helper.finishStrategy()}
         panel={
           <div ref={panelBox}>
             <GazePanel
@@ -113,7 +116,17 @@ export function ReadingView({ session, guided }: { session: StudySession; guided
             />
           </div>
         }
-      />
+      >
+        <LessonSlides
+          slides={slides}
+          index={slide}
+          onIndexChange={showSlide}
+          sections={session.steps.length}
+          lastRead={lastRead}
+          strategy={strategy}
+          onFinishStrategy={() => helper.finishStrategy()}
+        />
+      </NotePane>
       {sessionData.open ? (
         <SessionDataPanel
           ref={data}
