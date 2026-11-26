@@ -29,7 +29,7 @@ export function TourCard({ topics, loading, opening, failed, onPick, onSkip }: P
         aria-labelledby="tour-title"
         className="grid w-full max-w-[32rem] animate-in gap-4 rounded-3xl bg-surface p-6 shadow-2xl duration-300 fade-in slide-in-from-bottom-3 sm:p-7 motion-reduce:animate-none"
       >
-        <p className="text-xs font-medium text-accent-deep">Guided tour · 2 minutes</p>
+        <p className="text-xs font-medium text-accent-deep">Research preview · Guided tour · 2 minutes</p>
         <h1 id="tour-title" className="text-2xl leading-tight font-semibold text-ink">
           CALM is a personalised learning tool which also tracks your focus.
         </h1>
