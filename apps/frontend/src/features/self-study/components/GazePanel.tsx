@@ -75,33 +75,41 @@ export function GazePanel({ state, dwellMs, unseen, onOpenData, onTurnOn, onPaus
   );
 }
 
+/**
+ * The last half-minute as a strip read left to right, with its time ends marked and a legend that
+ * names each colour in words: on the note, looking away, or not able to tell.
+ */
 function Trail({ trail, counting, dwellMs }: { trail: readonly GazeSlot[]; counting: boolean; dwellMs: number }) {
   const span = Math.round(TRAIL_SPAN_MS / 1000);
   const secondsPerSlot = span / trail.length;
-  const on = Math.round(trail.filter((slot) => slot === "on").length * secondsPerSlot);
-  const away = Math.round(trail.filter((slot) => slot === "away").length * secondsPerSlot);
+  const seconds = (kind: GazeSlot) => Math.round(trail.filter((slot) => slot === kind).length * secondsPerSlot);
   return (
-    <>
+    <div className="grid gap-1.5">
+      <div className="flex justify-between text-[11px] text-faint">
+        <span>Where your eyes were, last {span} seconds</span>
+        <span>now</span>
+      </div>
       <div className={cn("flex h-3 gap-0.5 overflow-hidden rounded", !counting && "opacity-45")} aria-hidden>
         {trail.map((slot, index) => (
           <span key={index} className={cn("h-full flex-1", SLOT_COLOUR[slot])} />
         ))}
       </div>
       <p className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] text-ink-2">
-        <span className="text-faint">{span} s ago</span>
-        <Legend colour="bg-accent" text={`On note ${on} s`} />
-        <Legend colour="bg-warning" text={`Away ${away} s`} />
-        <span>· {counting ? `A check-in may follow ${Math.round(dwellMs / 1000)} s mostly away` : "Not counted while you answer"}</span>
-        <span className="ml-auto text-faint">now</span>
+        <Legend colour={SLOT_COLOUR.on} text={`Blue: on your note (${seconds("on")} s)`} />
+        <Legend colour={SLOT_COLOUR.away} text={`Yellow: looking away (${seconds("away")} s)`} />
+        <Legend colour={SLOT_COLOUR.unknown} text="Grey: can’t tell" />
       </p>
-    </>
+      <p className="text-[11px] text-ink-2">
+        {counting ? `A check-in may come after about ${Math.round(dwellMs / 1000)} seconds mostly looking away.` : "Paused while you answer, so this time isn’t counted."}
+      </p>
+    </div>
   );
 }
 
 function Legend({ colour, text }: { colour: string; text: string }) {
   return (
     <span className="inline-flex items-center gap-1.5 font-medium">
-      <span className={cn("size-2 rounded-sm", colour)} aria-hidden />
+      <span className={cn("size-2.5 rounded-sm", colour)} aria-hidden />
       {text}
     </span>
   );
