@@ -33,8 +33,8 @@ const catalogOf = (manifest: LessonManifest): ApprovedCatalog => ({ materialVers
 
 export class Session {
   readonly recorder: Recorder;
-  private manifest: LessonManifest;
-  private catalog: ApprovedCatalog;
+  private readonly manifest: LessonManifest;
+  private readonly catalog: ApprovedCatalog;
   private readonly trigger: TriggerController;
   private readonly probeConfig: ProbeConfig;
   private state: SessionState;
@@ -102,19 +102,6 @@ export class Session {
   onIntent(listener: (i: Intent) => void): () => void {
     this.intents.add(listener);
     return () => this.intents.delete(listener);
-  }
-
-  /**
-   * A note written section by section grows while it is read: later sections, and the supports
-   * they hold, join the same lesson. Nothing already known may go, so the learner's place and
-   * everything recorded against it stay valid.
-   */
-  extendLesson(next: LessonManifest): void {
-    if (next.lessonId !== this.manifest.lessonId) throw new Error("a lesson can only grow into itself");
-    const ids = new Set(next.sections.map((s) => s.id));
-    if (!this.manifest.sections.every((s) => ids.has(s.id))) throw new Error("a growing lesson keeps every section it had");
-    this.manifest = next;
-    this.catalog = catalogOf(next);
   }
 
   private set(patch: Partial<SessionState>): void {
