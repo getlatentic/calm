@@ -26,6 +26,7 @@ interface Props {
   onSampleGaze: () => void;
   onCalibrate: () => void;
   onSkipCamera: () => void;
+  onRetryCamera: () => void;
   onStart: () => void;
   onCancel: () => void;
 }
@@ -61,7 +62,7 @@ function readyCopy(ready: NonNullable<Props["ready"]>): string {
   return "The camera is off. You can still use thought checks and your own reports.";
 }
 
-export function AttentionSetupDialog({ open, setup, ready, onUseCamera, onSampleGaze, onCalibrate, onSkipCamera, onStart, onCancel }: Props) {
+export function AttentionSetupDialog({ open, setup, ready, onUseCamera, onSampleGaze, onCalibrate, onSkipCamera, onRetryCamera, onStart, onCancel }: Props) {
   const { control } = useForm({ defaultValues: { adult: false } });
   const adult = useWatch({ control, name: "adult" });
   const choosing = setup.step === "off" && ready === null;
@@ -118,6 +119,14 @@ export function AttentionSetupDialog({ open, setup, ready, onUseCamera, onSample
               <Button disabled={!adult} onClick={onUseCamera}>
                 Use my camera
               </Button>
+            </>
+          ) : null}
+          {setup.step === "failed" ? (
+            <>
+              <Button variant="outline" onClick={onSkipCamera}>
+                Continue without camera
+              </Button>
+              <Button onClick={onRetryCamera}>Try again</Button>
             </>
           ) : null}
           {ready !== null ? <Button onClick={onStart}>Start reading</Button> : null}
