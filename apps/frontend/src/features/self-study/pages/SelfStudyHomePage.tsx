@@ -8,6 +8,8 @@ import {
   YouSaid,
 } from "@/features/self-study/components/ChatLines";
 import { DemoCard } from "@/features/self-study/components/DemoCard";
+import { TypedRequest } from "@/features/self-study/components/TypedRequest";
+import { requestFor } from "@/features/self-study/services/request";
 import { SelfStudyShell } from "@/features/self-study/components/SelfStudyShell";
 import {
   useStartSession,
@@ -25,6 +27,8 @@ export function SelfStudyHomePage() {
   const { data: topics = [], isLoading, isError } = useTopics();
   const start = useStartSession();
   const [asked, setAsked] = useState<string | null>(null);
+  // The guided demo types its request into the box and sends it before the lesson opens.
+  const [demoRequest, setDemoRequest] = useState<string | null>(null);
 
   const matched = asked ? matchTopics(asked, topics) : [];
   const chips = (list: typeof topics) =>
@@ -48,8 +52,8 @@ export function SelfStudyHomePage() {
         {demo && !asked ? (
           <DemoCard
             topic={demo}
-            busy={start.isPending && start.variables?.guided === true}
-            onStart={() => start.mutate({ planVersionId: demo.plan_version_id, guided: true })}
+            busy={demoRequest !== null}
+            onStart={() => setDemoRequest(requestFor(demo.title))}
           />
         ) : null}
         {asked ? <YouSaid>{asked}</YouSaid> : null}
@@ -72,11 +76,18 @@ export function SelfStudyHomePage() {
             onPick={pick}
           />
         ) : null}
-        <AskBox
-          placeholder="For example: I keep mixing up equivalent fractions"
-          onSend={setAsked}
-          busy={start.isPending}
-        />
+        {demo && demoRequest !== null ? (
+          <TypedRequest
+            text={demoRequest}
+            onSent={() => start.mutate({ planVersionId: demo.plan_version_id, guided: true }, { onError: () => setDemoRequest(null) })}
+          />
+        ) : (
+          <AskBox
+            placeholder="For example: I keep mixing up equivalent fractions"
+            onSend={setAsked}
+            busy={start.isPending}
+          />
+        )}
         {refused === "too_many_requests" ? (
           <p className="text-sm text-danger-ink">
             You've started several notes this hour. Try again a little later.

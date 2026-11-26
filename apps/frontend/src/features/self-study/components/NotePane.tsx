@@ -30,9 +30,9 @@ export const NotePane = forwardRef<HTMLDivElement, Props>(function NotePane({ se
   const writing = session.status === "writing";
   const waiting = Math.max(0, (session.sections_total ?? 0) - session.steps.length);
   return (
-    <div ref={ref} className="relative flex min-w-0 flex-1 flex-col gap-4 bg-surface px-6 py-6 lg:min-h-0 lg:overflow-y-auto lg:px-10" data-testid="note-pane">
+    <div ref={ref} className="relative flex min-w-0 flex-1 flex-col gap-4 bg-surface px-6 py-6 lg:min-h-0 lg:overflow-y-auto lg:px-10" data-testid="note-pane" data-enter="note">
       <div className="flex items-center justify-between gap-3">
-        <span className="rounded-full bg-sunken px-2.5 py-0.5 text-xs font-medium text-ink-2">Self-study note</span>
+        <span className="rounded-full bg-sunken px-2.5 py-0.5 text-xs font-medium text-ink-2">Your class’s note</span>
         {session.status === "ready" ? (
           <div role="group" aria-label="View" className="flex rounded-lg bg-sunken p-0.5 text-xs">
             {(["note", "slides"] as const).map((option) => (
@@ -52,7 +52,7 @@ export const NotePane = forwardRef<HTMLDivElement, Props>(function NotePane({ se
       <header className="grid gap-1">
         <h1 className="text-2xl font-semibold text-ink">{session.title}</h1>
         <p className="text-[13px] text-ink-2">
-          Your class’s note for this lesson{session.sections_total ? ` · ${session.sections_total} sections` : ""}
+          The note your class used for this lesson{session.sections_total ? ` · ${session.sections_total} sections` : ""}
         </p>
       </header>
       {panel ? <div className="sticky -top-6 z-10 -mx-2 bg-surface px-2 py-2">{panel}</div> : null}
@@ -83,7 +83,7 @@ function Sections({ steps, waiting, lastRead, strategy, onFinishStrategy }: Sect
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       {steps.map((step, index) => (
-        <div key={step.step_id} data-section-index={index}>
+        <div key={step.step_id} data-section-index={index} data-enter="section">
           <SectionMarks lastRead={lastRead === step.step_id} strategy={strategy?.sectionId === step.step_id ? strategy : null} onFinish={onFinishStrategy}>
             <ReviewNoteSectionCard section={step} index={index} showBand={false} />
           </SectionMarks>
