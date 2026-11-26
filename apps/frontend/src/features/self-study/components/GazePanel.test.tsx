@@ -22,8 +22,8 @@ function state(patch: Partial<SessionState> = {}, trail: GazeSlot[] = Array(30).
 }
 
 function panel(s: SessionState) {
-  const handlers = { onOpenData: vi.fn(), onTurnOn: vi.fn(), onPause: vi.fn(), onResume: vi.fn(), onStop: vi.fn() };
-  render(<GazePanel state={s} dwellMs={20_000} unseen={0} {...handlers} />);
+  const handlers = { onOpenData: vi.fn(), onTurnOn: vi.fn(), onPause: vi.fn(), onResume: vi.fn(), onStop: vi.fn(), onShowCheckin: vi.fn() };
+  render(<GazePanel state={s} unseen={0} {...handlers} />);
   return handlers;
 }
 
@@ -43,11 +43,23 @@ it("offers resume while paused, and says the camera is off", () => {
   expect(handlers.onResume).toHaveBeenCalledOnce();
 });
 
-it("tells gaze on the chat apart from gaze it cannot judge", () => {
-  panel(state({}, [...Array(29).fill("on"), "neutral"]));
+it("reads out gaze as a sentence, and shows the timeline only when asked", () => {
+  panel(state({}, [...Array(26).fill("on"), "away", "away", "neutral", "neutral"]));
   expect(screen.getByText("Looking at the chat")).toBeTruthy();
-  expect(screen.getByText("Pale blue: on the chat (not counted)")).toBeTruthy();
-  expect(screen.getByText("Grey: can’t tell")).toBeTruthy();
+  expect(screen.getByText(/Mostly on your note for the last 30 seconds/)).toBeTruthy();
+  expect(screen.queryByTestId("gaze-timeline")).toBeNull();
+
+  fireEvent.click(screen.getByTestId("toggle-timeline"));
+  const timeline = screen.getByTestId("gaze-timeline");
+  expect(timeline.textContent).toContain("on note 26 s");
+  expect(timeline.textContent).toContain("Chat time isn’t counted");
+});
+
+it("while a check-in waits in the chat, points to it instead of reading out gaze", () => {
+  const handlers = panel(state({ overlay: { kind: "checkin", shownAtMs: 0 } }));
+  expect(screen.queryByTestId("toggle-timeline")).toBeNull();
+  fireEvent.click(screen.getByTestId("checkin-cue"));
+  expect(handlers.onShowCheckin).toHaveBeenCalledOnce();
 });
 
 it("once stopped, offers only the session data", () => {
