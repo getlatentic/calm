@@ -20,8 +20,9 @@ interface Props {
 }
 
 /**
- * The lesson one slide at a time: a section's teaching, then its practice questions, with Previous
- * and Next. What a check-in marks on a section shows on whichever of its slides is open.
+ * The lesson one slide at a time: a section's teaching, then its practice questions one by one,
+ * each with its answer hidden until the learner asks for it. Previous and Next move between them.
+ * What a check-in marks on a section shows on whichever of its slides is open.
  */
 export function LessonSlides({ slides, index, onIndexChange, sections, lastRead, strategy, onFinishStrategy }: Props) {
   const slide = slides[index];
@@ -32,7 +33,7 @@ export function LessonSlides({ slides, index, onIndexChange, sections, lastRead,
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-semibold text-ink-2" aria-live="polite">
           Section {slide.sectionIndex + 1} of {sections}
-          {slide.part === "practice" ? " · Your turn" : ""}
+          {slide.question ? ` · Your turn, question ${slide.question.number} of ${slide.question.total}` : ""}
         </p>
         <div className="flex gap-1.5" aria-hidden>
           {slides.map((dot, dotIndex) => (
@@ -50,9 +51,14 @@ export function LessonSlides({ slides, index, onIndexChange, sections, lastRead,
           Previous
         </Button>
         <Button onClick={() => onIndexChange(index + 1)} disabled={index >= slides.length - 1} data-testid="slide-next">
-          {slides[index + 1]?.part === "practice" ? "Next: your turn" : "Next"}
+          {nextLabel(slide, slides[index + 1])}
         </Button>
       </div>
     </div>
   );
+}
+
+function nextLabel(current: LessonSlide, next: LessonSlide | undefined): string {
+  if (next?.part !== "practice") return "Next";
+  return current.part === "practice" ? "Next question" : "Next: your turn";
 }
