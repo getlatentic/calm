@@ -20,6 +20,11 @@ describe("classify", () => {
     expect(sample.neutral).toBeUndefined();
   });
 
+  it("counts a camera frame with no face in it as away, and a lost estimate without that report as unjudged", () => {
+    expect(classify({ tsMs: 0, x: 0, y: 0, valid: false, faceFound: false }, NOTE, [CHAT])).toMatchObject({ inContent: false, noFace: true });
+    expect(classify({ tsMs: 0, x: 0, y: 0, valid: false }, NOTE).inContent).toBeNull();
+  });
+
   it("leaves a lost estimate from a face turned only slightly unjudged", () => {
     expect(classify({ tsMs: 0, x: 0, y: 0, valid: false, pose: facing }, NOTE).inContent).toBeNull();
   });
@@ -39,6 +44,11 @@ describe("gazeTrail", () => {
     const at = (tsMs: number, inContent: boolean | null, neutral?: boolean) => ({ tsMs, valid: true, x: 0, y: 0, inContent, ...(neutral ? { neutral } : {}) });
     const trail = gazeTrail([at(500, true), at(1500, false), at(1600, false), at(2500, null, true)], 4000, 4000, 4);
     expect(trail).toEqual(["on", "away", "neutral", "unknown"]);
+  });
+
+  it("shows a slot as no face when most of its away samples had no face in view", () => {
+    const at = (tsMs: number, noFace: boolean) => ({ tsMs, valid: !noFace, x: 0, y: 0, inContent: false, ...(noFace ? { noFace } : {}) });
+    expect(gazeTrail([at(100, true), at(200, true), at(300, false), at(1100, false), at(1200, false), at(1300, true)], 2000, 2000, 2)).toEqual(["noface", "away"]);
   });
 
   it("leaves the time before tracking began blank rather than unknown", () => {
