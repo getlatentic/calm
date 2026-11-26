@@ -16,7 +16,7 @@ export function AttentionModals({ agent }: { agent: AttentionAgentHandle }) {
         setup={camera.setup}
         ready={agent.ready}
         onUseCamera={() => void camera.start()}
-        onSampleGaze={() => session.useSensor(sampleGazeSensor(() => agent.content.current), SAMPLE_CALIBRATION, false)}
+        onRecordedGaze={() => session.useSensor(sampleGazeSensor(() => agent.content.current), SAMPLE_CALIBRATION, false)}
         onCalibrate={camera.startCalibration}
         onSkipCamera={() => {
           camera.reset();
