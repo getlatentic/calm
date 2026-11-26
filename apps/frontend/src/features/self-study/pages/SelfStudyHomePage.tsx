@@ -41,8 +41,8 @@ export function SelfStudyHomePage() {
             What would you like to study?
           </h1>
           <p className="text-[15px] text-ink-2">
-            Study at your level, with a helper that checks in when you look
-            away from your note.
+            Read your class’s note on a topic, with a helper that checks in
+            when you look away from it.
           </p>
         </header>
         {demo && !asked ? (

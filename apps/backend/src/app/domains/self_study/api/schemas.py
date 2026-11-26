@@ -18,7 +18,6 @@ class TopicOut(BaseModel):
     grade: str | None
     term: str | None
     week: int | None
-    quick_check_length: int
 
 
 class GuestOut(BaseModel):
@@ -29,31 +28,15 @@ class StartSessionIn(BaseModel):
     plan_version_id: str = Field(..., min_length=1, max_length=64)
 
 
-class CheckQuestionOut(BaseModel):
-    item_id: str
-    kind: str
-    stem: str
-    options: dict[str, str] | None
-    answer: str | None
-
-
 class SessionOut(BaseModel):
     session_id: str
     plan_version_id: str
     title: str
     status: str
-    questions: list[CheckQuestionOut]
-    questions_correct: int | None
-    questions_total: int | None
-    overall_band: str | None
     sections_total: int | None
     steps: list[dict[str, Any]]
     sections_read: int
     failure: str | None
-
-
-class AnswersIn(BaseModel):
-    answers: dict[str, str] = Field(..., min_length=1, max_length=20)
 
 
 class SessionSummaryOut(BaseModel):
@@ -80,7 +63,6 @@ class TutorReplyOut(BaseModel):
 class OverviewRowOut(BaseModel):
     session_id: str
     title: str
-    overall_band: str | None
     status: str
     sections_read: int
     sections_total: int | None

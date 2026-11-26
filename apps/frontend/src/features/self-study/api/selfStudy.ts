@@ -11,34 +11,17 @@ export type Topic = {
   grade: string | null;
   term: string | null;
   week: number | null;
-  quick_check_length: number;
-};
-
-/**
- * One quick-check question: a choice question has options and never its answer key; a
- * self-marked one has the model answer, shown once the learner has had a go.
- */
-export type CheckQuestion = {
-  item_id: string;
-  kind: "choice" | "self_marked";
-  stem: string;
-  options: Record<string, string> | null;
-  answer: string | null;
 };
 
 /** Where a session stands. */
-export type SessionStatus = "checking" | "writing" | "ready" | "failed";
+export type SessionStatus = "writing" | "ready" | "failed";
 
-/** A guest's session on a lesson: the quick check while open, then the note as it is written. */
+/** A guest's session on a lesson: the lesson's note, or the wait while it is first written. */
 export type StudySession = {
   session_id: string;
   plan_version_id: string;
   title: string;
   status: SessionStatus;
-  questions: CheckQuestion[];
-  questions_correct: number | null;
-  questions_total: number | null;
-  overall_band: string | null;
   sections_total: number | null;
   steps: ReviewNoteSection[];
   sections_read: number;
@@ -55,7 +38,6 @@ export type TutorReply = { answer: string; refused: boolean };
 export type OverviewRow = {
   session_id: string;
   title: string;
-  overall_band: string | null;
   status: SessionStatus;
   sections_read: number;
   sections_total: number | null;
@@ -109,13 +91,9 @@ export const fetchMySessions = () => asGuest<SessionSummary[]>("/self-study/sess
 /** One session as it stands. */
 export const fetchSession = (sessionId: string) => asGuest<StudySession>(`/self-study/sessions/${sessionId}`);
 
-/** Start a session on a lesson: returns its quick check. */
+/** Start a session on a lesson: returns it with the lesson's note, or writing one. */
 export const startSession = (planVersionId: string) =>
   asGuest<StudySession>("/self-study/sessions", json({ plan_version_id: planVersionId }));
-
-/** Send the quick check's answers, by item id; the note starts being written. */
-export const submitAnswers = (sessionId: string, answers: Record<string, string>) =>
-  asGuest<StudySession>(`/self-study/sessions/${sessionId}/answers`, json({ answers }));
 
 /** Ask about one section of the note. */
 export const askAboutSection = (sessionId: string, stepId: string, question: string) =>

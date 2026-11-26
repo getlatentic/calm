@@ -1,8 +1,7 @@
-"""The class note a self-study note adapts: the one the published study personalised.
+"""The class note a self-study session opens on: the one the published study personalised.
 
 The study's learner notes (P1) were made from the approved C3 note of each experiment's first
-draw, approved by the researcher in the teacher's place. A self-study note starts from that
-same note, so what a visitor reads is the study's own material adapted to their answers.
+draw, approved by the researcher in the teacher's place. A visitor reads that same note.
 """
 
 from __future__ import annotations
