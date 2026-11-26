@@ -6,7 +6,7 @@ interface Props {
   label: string;
   meta?: string;
   testId: string;
-  /** A check-in still waiting for the learner is outlined; a finished one sits quietly. */
+  /** A check-in still waiting for the learner is outlined and glows; a finished one sits quietly. */
   active: boolean;
   rows?: readonly [string, string][];
   children?: ReactNode;
@@ -24,7 +24,7 @@ export function CheckinFrame({ label, meta, testId, active, rows = [], children 
       data-testid={testId}
       className={cn(
         "grid gap-3 rounded-2xl border bg-surface p-4 animate-in fade-in duration-300 motion-reduce:animate-none",
-        active ? "border-accent/60" : "border-line",
+        active ? "border-accent shadow-[0_0_0_4px] shadow-accent/15" : "border-line",
       )}
     >
       <header className="flex items-center gap-2 text-xs">
