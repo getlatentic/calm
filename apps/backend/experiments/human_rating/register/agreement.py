@@ -24,6 +24,7 @@ DECODED = "26_P2_Decoded"
 SCALE = (1, 2, 3, 4, 5)
 DIRECTIONS = (-1, 0, 1)
 LESSON_CONTEXT = "lesson_context_alignment"
+CURRICULUM = "curriculum_objective_alignment"
 CALIBRATION = "adaptive_calibration"
 RESAMPLES = 10_000
 SEED = 20261121
@@ -97,6 +98,12 @@ def _part1(sources: Sources) -> list[Result]:
             [p for p in doubly if p["Criterion"] == LESSON_CONTEXT],
             (".31", ".22", ".40"),
             ".67",
+        ),
+        "curriculum-objective alignment": (
+            "P1-AC-curriculum",
+            [p for p in doubly if p["Criterion"] == CURRICULUM],
+            (".39", ".29", ".48"),
+            ".73",
         ),
     }
     rows = []
