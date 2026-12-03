@@ -46,7 +46,7 @@ async def test_the_invitation_is_sent_from_the_workspace_sender_with_its_link() 
     assert sent["to"] == "bisi@example.org"
     assert sent["from"] == {
         "address": "invites@notification.getlatentic.com",
-        "name": "CALM by Graspy",
+        "name": "CALM",
     }
     assert EMAIL.link in sent["text"] and EMAIL.link in sent["html"]
     assert "&lt;classes&gt;" in sent["html"], "names are escaped in the HTML"
