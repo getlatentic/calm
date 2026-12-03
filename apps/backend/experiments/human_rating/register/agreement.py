@@ -5,8 +5,8 @@ expect by chance is then almost as high as the agreement observed. Gwet's coeffi
 chance from how spread the scores are across the categories, so they stay readable under that
 ceiling (Gwet 2008). The paper prints both: the kappa family from :mod:`.instrument` and these.
 
-Intervals resample notes, not pairs, because the two scores of a note share its rater pair and
-its lesson. The seed is fixed so the printed interval is reproducible.
+Intervals resample notes, not pairs, because every pair of a note shares its raters and its
+lesson. The seed is fixed so the printed interval is reproducible.
 """
 
 from __future__ import annotations
