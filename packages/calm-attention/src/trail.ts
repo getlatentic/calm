@@ -1,32 +1,41 @@
 import type { ClassifiedSample } from "./gaze";
 
-/** One slot of the readout: gaze on the content, away from it, or nothing that could be compared. */
-export type GazeSlot = "on" | "away" | "unknown";
+/**
+ * One slot of the readout: on the content, away from it, away because no face was in view, on a
+ * neutral region, nothing to judge, or before tracking began.
+ */
+export type GazeSlot = "on" | "away" | "noface" | "neutral" | "unknown" | "none";
 
 /** How far back the readout reaches, and how many slots it shows. */
 export const TRAIL_SPAN_MS = 30_000;
 export const TRAIL_SLOTS = 30;
 
 /**
- * The last `spanMs` before `nowMs` in `slots` equal parts, oldest first. A slot is away only when
- * most of its comparable samples fell outside the content; a slot with none is unknown, never away.
+ * The last `spanMs` before `nowMs` in `slots` equal parts, oldest first. Each slot shows what most of
+ * its samples were; a tie goes to away, then to on. An away slot is "noface" when most of its away
+ * samples had no face in view. A slot with nothing judged is unknown, never away,
+ * and a slot that ended before tracking began (`sinceMs`) is none.
  */
-export function gazeTrail(samples: readonly ClassifiedSample[], nowMs: number, spanMs: number, slots: number): GazeSlot[] {
+export function gazeTrail(samples: readonly ClassifiedSample[], nowMs: number, spanMs: number, slots: number, sinceMs = Number.NEGATIVE_INFINITY): GazeSlot[] {
   const size = spanMs / slots;
-  const on = new Array<number>(slots).fill(0);
-  const away = new Array<number>(slots).fill(0);
+  const counts = Array.from({ length: slots }, () => ({ on: 0, away: 0, noFace: 0, neutral: 0 }));
   for (const sample of samples) {
-    if (!sample.valid || sample.inContent === null) continue;
     const age = nowMs - sample.tsMs;
     if (age < 0 || age >= spanMs) continue;
-    const slot = slots - 1 - Math.floor(age / size);
-    if (sample.inContent) on[slot] = (on[slot] ?? 0) + 1;
-    else away[slot] = (away[slot] ?? 0) + 1;
+    const slot = counts[slots - 1 - Math.floor(age / size)];
+    if (slot === undefined) continue;
+    if (sample.neutral === true) slot.neutral += 1;
+    else if (sample.inContent === true) slot.on += 1;
+    else if (sample.inContent === false) {
+      slot.away += 1;
+      if (sample.noFace === true) slot.noFace += 1;
+    }
   }
-  return on.map((onCount, slot) => {
-    const awayCount = away[slot] ?? 0;
-    if (onCount + awayCount === 0) return "unknown";
-    return awayCount > onCount ? "away" : "on";
+  return counts.map(({ on, away, noFace, neutral }, index) => {
+    const endMs = nowMs - spanMs + (index + 1) * size;
+    if (on + away + neutral === 0) return endMs <= sinceMs ? "none" : "unknown";
+    if (away >= on && away >= neutral) return noFace * 2 > away ? "noface" : "away";
+    return on >= neutral ? "on" : "neutral";
   });
 }
 

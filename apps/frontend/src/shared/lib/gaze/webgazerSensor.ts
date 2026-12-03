@@ -1,4 +1,6 @@
 import { poseFromLandmarks, type GazeSample, type GazeSensor } from "@calm/attention";
+import type { WebGazer } from "webgazer";
+
 import { loadWebgazer } from "./loadWebgazer";
 
 /** Why the camera could not start. */
@@ -61,7 +63,8 @@ export class WebGazerSensor implements GazeSensor {
       // Only the derived pose is kept, never the landmarks themselves.
       const pose = poseFromLandmarks(webgazer.getTracker().getPositions());
       const valid = data !== null && Number.isFinite(data.x) && Number.isFinite(data.y);
-      const sample: GazeSample = { tsMs: now, x: valid ? data.x : 0, y: valid ? data.y : 0, valid, ...(pose !== null ? { pose } : {}) };
+      // No face mesh in the frame means no face in view: nobody is looking at the screen.
+      const sample: GazeSample = { tsMs: now, x: valid ? data.x : 0, y: valid ? data.y : 0, valid, faceFound: pose !== null, ...(pose !== null ? { pose } : {}) };
       for (const listener of this.listeners) listener(sample);
     });
     await webgazer.begin();
@@ -81,25 +84,30 @@ export class WebGazerSensor implements GazeSensor {
     this.running = false;
     if (!this.opened) return;
     this.opened = false;
+    void loadWebgazer().then(releaseCamera);
+  }
+
+  /**
+   * Pauses for a break or while the learner has paused support: the camera is turned off, not only
+   * the estimates, so its light goes out. WebGazer keeps its calibration in memory meanwhile.
+   */
+  pause(): void {
+    if (!this.running) return;
     void loadWebgazer().then((webgazer) => {
-      const feed = document.getElementById("webgazerVideoFeed");
-      if (feed instanceof HTMLVideoElement && feed.srcObject instanceof MediaStream) for (const track of feed.srcObject.getTracks()) track.stop();
-      try {
-        webgazer.end();
-      } catch {
-        // WebGazer's elements may already be gone; the camera is stopped either way.
-      }
+      webgazer.pause();
+      releaseCamera(webgazer);
     });
   }
 
-  /** Pauses estimates, for a break or while the learner has paused support. */
-  pause(): void {
-    void loadWebgazer().then((webgazer) => webgazer.pause());
-  }
-
-  /** Resumes estimates after a pause. */
+  /** Turns the camera back on after a pause, with the calibration it had. */
   resume(): void {
-    void loadWebgazer().then((webgazer) => webgazer.resume());
+    if (!this.running) return;
+    void loadWebgazer()
+      .then(async (webgazer) => {
+        await webgazer.begin();
+        this.shrinkPreview();
+      })
+      .catch((error: unknown) => console.error("The camera could not resume", error));
   }
 
   /** Receives each sample until the returned function is called. */
@@ -124,4 +132,16 @@ export class WebGazerSensor implements GazeSensor {
       }, durationMs);
     });
   }
+}
+
+/** Turns the camera off and removes WebGazer's preview, including one a failed start left behind. */
+function releaseCamera(webgazer: WebGazer): void {
+  const feed = document.getElementById("webgazerVideoFeed");
+  if (feed instanceof HTMLVideoElement && feed.srcObject instanceof MediaStream) for (const track of feed.srcObject.getTracks()) track.stop();
+  try {
+    webgazer.end();
+  } catch {
+    // WebGazer's elements may already be gone; the camera is stopped either way.
+  }
+  document.getElementById("webgazerVideoContainer")?.remove();
 }

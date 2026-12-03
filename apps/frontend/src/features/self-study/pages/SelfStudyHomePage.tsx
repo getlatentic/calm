@@ -7,8 +7,9 @@ import {
   Suggestions,
   YouSaid,
 } from "@/features/self-study/components/ChatLines";
-import { DemoCard } from "@/features/self-study/components/DemoCard";
 import { SelfStudyShell } from "@/features/self-study/components/SelfStudyShell";
+import { TourCard } from "@/features/self-study/components/TourCard";
+import { useTourCard } from "@/features/self-study/hooks/useTourCard";
 import {
   useStartSession,
   useTopics,
@@ -16,22 +17,22 @@ import {
 import { matchTopics } from "@/features/self-study/services/matchTopics";
 
 /**
- * Where self-study starts: the guided demo first, then one box and the lessons that are ready. A
- * request is matched to the lessons by its words; anything outside them gets a plain no and the
- * topics that are ready. Once a request is answered, the answer carries the lessons, so the full
- * list steps aside.
+ * Where self-study starts: the guided tour over the page first, then one box and the lessons that
+ * are ready. A request is matched to the lessons by its words; anything outside them gets a plain
+ * no and the topics that are ready. Once a request is answered, the answer carries the lessons, so
+ * the full list steps aside.
  */
 export function SelfStudyHomePage() {
   const { data: topics = [], isLoading, isError } = useTopics();
   const start = useStartSession();
   const [asked, setAsked] = useState<string | null>(null);
+  const tour = useTourCard();
 
   const matched = asked ? matchTopics(asked, topics) : [];
   const chips = (list: typeof topics) =>
     list.map((topic) => ({ id: topic.plan_version_id, label: topic.title }));
   const refused = refusalOf(start.error);
   const pick = (id: string) => start.mutate({ planVersionId: id, guided: false });
-  const demo = topics[0];
 
   return (
     <SelfStudyShell>
@@ -41,17 +42,15 @@ export function SelfStudyHomePage() {
             What would you like to study?
           </h1>
           <p className="text-[15px] text-ink-2">
-            Study at your level, with a helper that checks in when you look
-            away from your note.
+            Study a lesson from your class, with a check-in when you look away
+            from it.
           </p>
+          {tour.open ? null : (
+            <button type="button" onClick={tour.reopen} className="justify-self-start text-sm font-medium text-accent-deep hover:underline" data-testid="tour-reopen">
+              Take the guided tour
+            </button>
+          )}
         </header>
-        {demo && !asked ? (
-          <DemoCard
-            topic={demo}
-            busy={start.isPending && start.variables?.guided === true}
-            onStart={() => start.mutate({ planVersionId: demo.plan_version_id, guided: true })}
-          />
-        ) : null}
         {asked ? <YouSaid>{asked}</YouSaid> : null}
         {asked && matched.length > 0 ? (
           <AgentSaid>
@@ -62,7 +61,7 @@ export function SelfStudyHomePage() {
         ) : null}
         {asked && matched.length === 0 ? (
           <AgentSaid>
-            That isn't in the lessons yet, so I can't write a note on it here.
+            That isn't in the lessons yet, so I can't open it here.
             These are ready:
           </AgentSaid>
         ) : null}
@@ -79,7 +78,7 @@ export function SelfStudyHomePage() {
         />
         {refused === "too_many_requests" ? (
           <p className="text-sm text-danger-ink">
-            You've started several notes this hour. Try again a little later.
+            You've opened several lessons this hour. Try again a little later.
           </p>
         ) : null}
         {start.isError && refused !== "too_many_requests" ? (
@@ -112,6 +111,16 @@ export function SelfStudyHomePage() {
           </section>
         )}
       </main>
+      {tour.open ? (
+        <TourCard
+          topics={topics}
+          loading={isLoading}
+          opening={start.isPending ? (start.variables?.planVersionId ?? null) : null}
+          failed={start.isError}
+          onPick={(id) => start.mutate({ planVersionId: id, guided: true })}
+          onSkip={tour.skip}
+        />
+      ) : null}
     </SelfStudyShell>
   );
 }

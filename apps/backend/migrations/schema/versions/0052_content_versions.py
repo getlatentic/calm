@@ -3,8 +3,8 @@
 An item made before this keeps its current body as its version: the store records it the first
 time the item changes, so no data migration is needed.
 
-Revision ID: 0051_content_versions
-Revises: 0050_real_school_names_unique
+Revision ID: 0052_content_versions
+Revises: 0051_real_school_names_unique
 Create Date: 2026-11-21
 """
 
@@ -15,8 +15,8 @@ from alembic import op
 
 from app.db.coltypes import JSON, UUID
 
-revision = "0051_content_versions"
-down_revision = "0050_real_school_names_unique"
+revision = "0052_content_versions"
+down_revision = "0051_real_school_names_unique"
 branch_labels = None
 depends_on = None
 

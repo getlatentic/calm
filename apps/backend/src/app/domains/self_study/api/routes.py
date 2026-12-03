@@ -19,10 +19,8 @@ from app.domains.self_study.api.deps import (
     require_guest,
     self_study_overview,
     start_session,
-    submit_answers,
 )
 from app.domains.self_study.api.schemas import (
-    AnswersIn,
     GuestOut,
     OverviewRowOut,
     QuestionIn,
@@ -34,7 +32,6 @@ from app.domains.self_study.api.schemas import (
     TutorReplyOut,
 )
 from app.domains.self_study.application import errors
-from app.domains.self_study.application.answers import SubmitAnswers, SubmitAnswersInput
 from app.domains.self_study.application.errors import SelfStudyError
 from app.domains.self_study.application.guests import AdmitGuest, AdmitGuestInput
 from app.domains.self_study.application.overview import SelfStudyOverview
@@ -59,9 +56,7 @@ _STATUS = {
     errors.NOT_OFFERED: 404,
     errors.NOT_FOUND: 404,
     errors.UNKNOWN_SECTION: 404,
-    errors.NOT_CHECKING: 409,
     errors.NOT_READY: 409,
-    errors.BAD_ANSWERS: 422,
     errors.TOO_MANY: 429,
 }
 
@@ -124,24 +119,6 @@ async def one_session(
 ) -> SessionOut:
     try:
         view = await operation(GuestSession(guest_id=guest, session_id=session_id))
-    except SelfStudyError as error:
-        _refuse(error)
-    return _session_out(view)
-
-
-@router.post("/sessions/{session_id}/answers", response_model=SessionOut)
-async def answer_check(
-    session_id: str,
-    body: AnswersIn,
-    guest: str = Depends(require_guest),
-    operation: SubmitAnswers = Depends(submit_answers),
-) -> SessionOut:
-    try:
-        view = await operation(
-            SubmitAnswersInput(
-                guest_id=guest, session_id=session_id, answers=body.answers, now=utc_now()
-            )
-        )
     except SelfStudyError as error:
         _refuse(error)
     return _session_out(view)

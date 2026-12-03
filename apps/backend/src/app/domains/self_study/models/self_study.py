@@ -33,18 +33,8 @@ class SelfStudySession(Base):
         String(64), ForeignKey("plan_versions.version_id"), index=True
     )
     status: Mapped[str] = mapped_column(String(16))
-    # Multiple choice from the class test, or open classwork the learner marks.
-    check_kind: Mapped[str] = mapped_column(String(16))
-    # The quick check's questions, in the order they are asked.
-    item_ids: Mapped[list[str]] = mapped_column(JSON)
-    # The marked answers as the learner-state builder reads them.
-    results: Mapped[dict | None] = mapped_column(JSON, nullable=True)
-    bands: Mapped[dict | None] = mapped_column(JSON, nullable=True)
-    questions_correct: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    questions_total: Mapped[int | None] = mapped_column(Integer, nullable=True)
     sections_total: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    # The note's steps as they are written; the full manifest replaces them when done.
-    steps: Mapped[list[dict]] = mapped_column(JSON)
+    # The note the guest reads: the lesson's class note, copied when it opens or is written.
     manifest: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     sections_read: Mapped[int] = mapped_column(Integer, default=0)
     failure: Mapped[str | None] = mapped_column(String(64), nullable=True)

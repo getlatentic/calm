@@ -11,6 +11,9 @@ export default mergeConfig(
     test: {
       include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
       environment: "node",
+      // Node's own `localStorage` global replaces jsdom's with an undefined one when no
+      // storage file is given; turning it off leaves jsdom's.
+      execArgv: ["--no-experimental-webstorage"],
     },
   })
 );

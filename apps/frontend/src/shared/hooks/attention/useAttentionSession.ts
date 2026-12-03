@@ -3,12 +3,16 @@ import type { Intent, LessonManifest, Session, SessionState } from "@calm/attent
 
 import { createAttentionAgent, type AttentionAgent } from "@/shared/lib/attention/createAttentionAgent";
 
+import { useInteractionSignals } from "./useInteractionSignals";
+
 const TICK_MS = 500;
 
 /**
  * The agent for one reading of a note: its session, and its state as the page should draw it. While
- * a lesson is under way it ticks twice a second, tells the session when the tab is hidden, and hands
- * each request to move the learner to the page. Leaving the page keeps what was recorded.
+ * a lesson is under way it ticks twice a second, records what the learner does on the page, and
+ * hands each request to move the learner to the page. When the tab is hidden the camera goes off,
+ * and it comes back on when the learner returns, unless they had paused it themselves. Leaving the
+ * page keeps what was recorded.
  */
 export function useAttentionSession(
   manifest: LessonManifest,
@@ -30,10 +34,24 @@ export function useAttentionSession(
   }, [active, session]);
 
   useEffect(() => {
-    const onVisibility = () => session.setContext({ tabVisible: document.visibilityState === "visible" });
+    let pausedWhileAway = false;
+    const onVisibility = () => {
+      const visible = document.visibilityState === "visible";
+      session.setContext({ tabVisible: visible });
+      const { sensor } = session.getState();
+      if (!visible && sensor.kind === "camera" && sensor.consent === "granted") {
+        session.pauseSupport("away");
+        pausedWhileAway = true;
+      } else if (visible && pausedWhileAway) {
+        pausedWhileAway = false;
+        session.resumeSupport("away");
+      }
+    };
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, [session]);
+
+  useInteractionSignals(session, active);
 
   useEffect(() => session.onIntent(onIntent), [session, onIntent]);
 

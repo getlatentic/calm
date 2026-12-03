@@ -174,7 +174,7 @@ describe("the gaze readout", () => {
     const reading = h.session.getState().trail!;
     expect(reading).toHaveLength(30);
     expect(reading.slice(-5)).toEqual(["on", "on", "on", "on", "on"]);
-    expect(reading.slice(0, 20).every((slot) => slot === "unknown")).toBe(true);
+    expect(reading.slice(0, 20).every((slot) => slot === "none")).toBe(true);
 
     h.run(12_000, () => {
       if (overlay(h)?.kind === "probe") h.session.submitThought("task_related");
@@ -195,7 +195,7 @@ describe("the gaze readout", () => {
       return false;
     });
     expect(h.find("checkin_triggered")).toHaveLength(0);
-    expect(h.session.getState().trail!.slice(-5)).toEqual(["unknown", "unknown", "unknown", "unknown", "unknown"]);
+    expect(h.session.getState().trail!.slice(-5)).toEqual(["neutral", "neutral", "neutral", "neutral", "neutral"]);
   });
 });
 
@@ -403,5 +403,35 @@ describe("configurable thresholds", () => {
     expect(gaze).not.toBeNull();
     expect(gaze!.outsideProportion).toBe(0);
     expect(gaze!.validProportion).toBeGreaterThan(0.9);
+  });
+});
+
+describe("what the learner does besides reading", () => {
+  it("records whose pause it was, so time away from the tab is told apart from the learner's own pause", () => {
+    const h = startWithReplay(REPLAYS.steadyReading);
+    h.session.pauseSupport("away");
+    h.session.resumeSupport("away");
+    h.session.pauseSupport();
+    expect(h.find("sensor_permission").slice(-3).map((e) => [e.payload.state, e.payload.reason])).toEqual([
+      ["paused", "away"],
+      ["resumed", "away"],
+      ["paused", "learner"],
+    ]);
+  });
+
+  it("records window, idle and scroll signals against the section, and only while the lesson runs", () => {
+    const h = build();
+    h.session.noteInteraction("window", "left");
+    expect(h.find("interaction")).toHaveLength(0);
+
+    const started = startWithReplay(REPLAYS.steadyReading);
+    started.session.noteInteraction("window", "left");
+    started.session.noteInteraction("idle", "start");
+    started.session.noteInteraction("scroll", "320px");
+    expect(started.find("interaction").map((e) => [e.payload.type, e.payload.detail])).toEqual([
+      ["window", "left"],
+      ["idle", "start"],
+      ["scroll", "320px"],
+    ]);
   });
 });

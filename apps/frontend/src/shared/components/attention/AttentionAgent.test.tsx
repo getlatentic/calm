@@ -60,10 +60,9 @@ it("is off until the learner sets it up, and the camera is not touched without t
 it("will not turn the camera on until the learner says they are an adult", async () => {
   renderAgent();
   fireEvent.click(screen.getByRole("button", { name: "Set up" }));
-  const use = await screen.findByRole("button", { name: "Use my camera" });
-  expect((use as HTMLButtonElement).disabled).toBe(true);
-  fireEvent.click(use);
+  fireEvent.click(await screen.findByRole("button", { name: "Use my camera" }));
   expect(camera.started).toBe(0);
+  expect(screen.getByRole("alert").textContent).toContain("Tick this first");
 });
 
 it("runs without a camera: a reported drift offers support from the note, and a reread sends the learner back", async () => {
@@ -101,12 +100,12 @@ it("ends with a summary the learner can read, and offers nothing it has no histo
   expect(screen.queryByRole("region", { name: "Suggestions for next time" })).toBeNull();
 });
 
-it("plays sample gaze without touching the camera, and says it is a recording", async () => {
+it("plays recorded gaze without touching the camera, and says it is a recording", async () => {
   renderAgent();
   fireEvent.click(screen.getByRole("button", { name: "Set up" }));
-  fireEvent.click(await screen.findByTestId("sample-gaze"));
+  fireEvent.click(await screen.findByTestId("recorded-gaze"));
   expect(await screen.findByText(/plays a recording, not your camera/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Start reading" }));
-  await screen.findByText(/On · Sample gaze, not your camera/);
+  await screen.findByText(/On · Recorded gaze, not your camera/);
   expect(camera.started).toBe(0);
 });
