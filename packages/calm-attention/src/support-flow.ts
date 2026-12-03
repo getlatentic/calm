@@ -13,8 +13,8 @@ export const ENACT_DWELL_MS = 8_000;
 /** What the flow needs from the session it belongs to. */
 export interface FlowHost {
   readonly recorder: Recorder;
-  readonly manifest: LessonManifest;
-  readonly catalog: ApprovedCatalog;
+  manifest(): LessonManifest;
+  catalog(): ApprovedCatalog;
   readonly learning: SessionLearning;
   sectionId(): string;
   sectionEnteredAtMs(): number;
@@ -45,7 +45,7 @@ export class SupportFlow {
 
   open(cause: "awareness" | "self_caught"): void {
     const h = this.host;
-    const options = supportOptions(h.manifest, h.catalog, h.sectionId(), h.decision(), h.ranking());
+    const options = supportOptions(h.manifest(), h.catalog(), h.sectionId(), h.decision(), h.ranking());
     h.setOverlay({ kind: "support", options, cause });
   }
 
@@ -56,7 +56,7 @@ export class SupportFlow {
     const selected = h.recorder.record("strategy_selected", { support: option.support, actionId: option.actionId, recommended: option.recommended }, { sectionId });
     h.setOverlay(null);
     if (option.support === "noticing") {
-      const action = h.manifest.actions.find((a) => a.id === option.actionId);
+      const action = h.manifest().actions.find((a) => a.id === option.actionId);
       h.setOverlay({ kind: "noticing", selectedEventId: selected.eventId, actionId: option.actionId, label: option.title, body: action?.body ?? option.detail });
       return;
     }
@@ -93,7 +93,7 @@ export class SupportFlow {
 
   itemAnswered(detail: ItemAnsweredDetail): void {
     const h = this.host;
-    const ref = h.manifest.practice.find((p) => p.id === detail.itemId);
+    const ref = h.manifest().practice.find((p) => p.id === detail.itemId);
     if (ref === undefined) return;
     const follows = this.pending !== null && (this.pending.support === "practice" || this.pending.support === "hint") ? this.pending : null;
     h.recorder.record(
@@ -140,7 +140,7 @@ export class SupportFlow {
     const h = this.host;
     this.reflectionOffered.add(enactedId);
     const enacted = h.recorder.events.find((e) => e.eventId === enactedId);
-    const label = enacted?.kind === "strategy_enacted" ? h.manifest.actions.find((a) => a.id === enacted.payload.actionId)?.label : undefined;
+    const label = enacted?.kind === "strategy_enacted" ? h.manifest().actions.find((a) => a.id === enacted.payload.actionId)?.label : undefined;
     const summary = label !== undefined ? `You chose: ${label}.` : "You chose a support option.";
     h.setOverlay({ kind: "reflection", refersToEventId: enactedId, summary });
   }

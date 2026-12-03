@@ -58,12 +58,22 @@ export interface DeciderTrace {
   score: number | null;
 }
 
+/** Why support was paused: the learner chose to, or they left the tab and the camera went off. */
+export type PauseReason = "learner" | "away";
+
+/**
+ * What the learner did on the page besides reading: switching tabs or windows, typing an answer,
+ * going quiet, or scrolling. These are recorded with the session; none of them is gaze.
+ */
+export type InteractionType = "navigate" | "visibility" | "focus_answer" | "blur_answer" | "replay_started" | "window" | "idle" | "scroll";
+
 export interface EventPayloads {
   session_started: { lessonId: string; approvedMaterialVersion: string; plannedDurationMs: number; thresholdVersion: string; thresholds: Record<string, number>; decider?: string };
-  sensor_permission: { state: "granted" | "declined" | "unavailable" | "paused" | "resumed"; adultConfirmed?: boolean };
+  /** A pause or resume says whose it was: the learner's, or the page's while the learner was away from the tab. */
+  sensor_permission: { state: "granted" | "declined" | "unavailable" | "paused" | "resumed"; adultConfirmed?: boolean; reason?: PauseReason };
   sensor_calibrated: { quality: GazeQuality; meanErrorPx: number | null; points: number };
   section_entered: { sectionId: string; index: number };
-  interaction: { type: "navigate" | "visibility" | "focus_answer" | "blur_answer" | "replay_started"; detail?: string };
+  interaction: { type: InteractionType; detail?: string };
   self_caught_drift: Record<string, never>;
   probe_shown: { scheduledAtMs: number | null; actualAtMs: number };
   probe_deferred: { scheduledAtMs: number; reason: SuppressionReason };

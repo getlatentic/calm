@@ -12,7 +12,6 @@ const topic = (title: string, parent: string | null = null): Topic => ({
   grade: "JSS1",
   term: "First Term",
   week: 1,
-  quick_check_length: 4,
 });
 
 const TOPICS = [topic("Equivalent fractions", "Fractions"), topic("Mixed fractions", "Fractions"), topic("LCM of whole numbers"), topic("Trillions")];

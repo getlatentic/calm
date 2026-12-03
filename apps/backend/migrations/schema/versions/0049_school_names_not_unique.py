@@ -4,8 +4,8 @@ Two teachers with the same name each own "<name>'s classes", so a personal works
 longer carries part of their id to be unique. Creating or renaming a school still refuses a name
 another school has; only the database's own rule goes.
 
-Revision ID: 0048_school_names_not_unique
-Revises: 0047_self_study
+Revision ID: 0049_school_names_not_unique
+Revises: 0048_self_study_note_first
 Create Date: 2026-11-20
 """
 
@@ -13,8 +13,8 @@ from __future__ import annotations
 
 from alembic import op
 
-revision = "0048_school_names_not_unique"
-down_revision = "0047_self_study"
+revision = "0049_school_names_not_unique"
+down_revision = "0048_self_study_note_first"
 branch_labels = None
 depends_on = None
 

@@ -1,7 +1,7 @@
 """Find the drafts a chat opened without reading every draft.
 
-Revision ID: 0053_draft_made_in_index
-Revises: 0052_draft_base_version
+Revision ID: 0054_draft_made_in_index
+Revises: 0053_draft_base_version
 Create Date: 2026-11-21
 """
 
@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from alembic import op
 
-revision = "0053_draft_made_in_index"
-down_revision = "0052_draft_base_version"
+revision = "0054_draft_made_in_index"
+down_revision = "0053_draft_base_version"
 branch_labels = None
 depends_on = None
 

@@ -6,7 +6,6 @@ from fastapi import Depends, Header, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
-from app.domains.self_study.application.answers import SubmitAnswers
 from app.domains.self_study.application.guests import AdmitGuest
 from app.domains.self_study.application.overview import SelfStudyOverview
 from app.domains.self_study.application.questions import AskAboutNote
@@ -54,10 +53,6 @@ def admit_guest(store: SqlAlchemySelfStudyStore = Depends(self_study_store)) -> 
 
 def start_session(store: SqlAlchemySelfStudyStore = Depends(self_study_store)) -> StartSession:
     return StartSession(store)
-
-
-def submit_answers(store: SqlAlchemySelfStudyStore = Depends(self_study_store)) -> SubmitAnswers:
-    return SubmitAnswers(store)
 
 
 def read_session(store: SqlAlchemySelfStudyStore = Depends(self_study_store)) -> ReadSession:

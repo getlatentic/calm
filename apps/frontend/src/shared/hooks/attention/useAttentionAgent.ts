@@ -58,8 +58,8 @@ export function useAttentionAgent({ manifest, learnerKey, content, neutral, curr
     openCheckin: log.open,
     /** Grows whenever the event log does, for views drawn from it. */
     logSize: log.size,
-    /** Starts support at once on sample gaze, skipping setup: nothing is asked of the learner. */
-    startSampleGaze: () => {
+    /** Starts support at once on recorded gaze, skipping setup: nothing is asked of the learner. */
+    startRecordedGaze: () => {
       session.begin();
       session.useSensor(sampleGazeSensor(() => content.current), SAMPLE_CALIBRATION, false);
       session.startLesson();

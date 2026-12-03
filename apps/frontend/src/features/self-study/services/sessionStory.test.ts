@@ -44,7 +44,7 @@ describe("sessionStory", () => {
     expect(story?.steps.map((step) => step.title)).toEqual(["Observed", "Decided", "Reflected", "Chose and acted", "Afterwards"]);
     const text = story?.steps.flatMap((step) => step.lines.map((line) => line.text));
     expect(text).toEqual([
-      "Away from the note for 95% of the last 20 s",
+      "Away from the lesson for 95% of the last 20 s",
       "Recorded gaze · 100% of the window tracked",
       "Away for at least 90% of 20 s with tracking good enough, so a check-in was offered",
       "You chose to check in",
@@ -53,7 +53,7 @@ describe("sessionStory", () => {
       "Chose: a worked example (section 3)",
       "Worked through it",
       "Said it helped: yes (your own report)",
-      "On the note for 90% of the 20 s after (recorded gaze)",
+      "On the lesson for 90% of the 20 s after (recorded gaze)",
     ]);
   });
 
