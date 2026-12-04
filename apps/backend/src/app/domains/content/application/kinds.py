@@ -180,7 +180,8 @@ class RevisionNoteContent(ArtefactContent):
         rejected_by: str,
         reason: str,
     ) -> None:
-        was_approved = record.review_status == APPROVED
+        # A draft beside the approved version reads as pending; the approved one is withdrawn.
+        was_approved = record.approved_version is not None
         await super().reject(
             db, record, expected_version=expected_version, rejected_by=rejected_by, reason=reason
         )
