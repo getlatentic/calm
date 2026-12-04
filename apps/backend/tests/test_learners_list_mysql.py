@@ -32,6 +32,7 @@ async def test_list_learners_accepts_str_class_id(db) -> None:
         track=None,
         class_id=str(uuid.uuid4()),
         field_of_study=None,
+        member_of=None,
         request=PageRequest(page=1, page_size=10),
     )
     assert total == 0
@@ -47,6 +48,7 @@ async def test_list_learners_rejects_malformed_class_id(db) -> None:
             track=None,
             class_id="not-a-uuid",
             field_of_study=None,
+            member_of=None,
             request=PageRequest(page=1, page_size=10),
         )
     assert info.value.status_code == 422
@@ -90,6 +92,7 @@ async def test_each_learner_comes_with_the_student_id_they_sign_in_with(db) -> N
         track=None,
         class_id=None,
         field_of_study=None,
+        member_of=None,
         request=PageRequest(page=1, page_size=10),
     )
 

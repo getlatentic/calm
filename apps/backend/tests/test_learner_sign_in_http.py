@@ -239,3 +239,20 @@ async def test_only_a_teacher_of_the_class_adds_lists_or_resets_its_learners(
         "no surname": 422,
         "no such class": 403,
     }
+
+
+@pytest.mark.asyncio
+async def test_a_teacher_lists_and_reads_only_the_learners_of_their_own_workspaces(
+    world,  # type: ignore[no-untyped-def]
+) -> None:
+    http, caller, places = world
+    card = (await _add(http, places)).json()
+
+    own = await http.get("/learners")
+    caller.actor = _teacher(places["chidi"])  # type: ignore[arg-type]
+    other = await http.get("/learners")
+    other_read = await http.get(f"/learners/{card['learner_id']}")
+
+    assert [row["sign_in_id"] for row in own.json()["items"]] == [card["username"]]
+    assert other.json()["items"] == []
+    assert other_read.status_code == 404

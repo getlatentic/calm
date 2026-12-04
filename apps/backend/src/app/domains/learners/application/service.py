@@ -73,6 +73,7 @@ class LearnerApplicationService:
         track: str | None,
         class_id: str | None,
         field_of_study: str | None,
+        member_of: uuid.UUID | None,
         request: PageRequest,
     ) -> tuple[list[tuple[LearnerProfile, str | None, str | None]], int]:
         return await self.repository.list_learners(
@@ -84,6 +85,7 @@ class LearnerApplicationService:
             # the create/update paths which already use _optional_uuid. 422 on bad input.
             class_id=self._optional_uuid(class_id),
             field_of_study=field_of_study,
+            member_of=member_of,
             request=request,
         )
 
@@ -92,8 +94,9 @@ class LearnerApplicationService:
         *,
         db: AsyncSession,
         learner_id: str,
+        member_of: uuid.UUID | None = None,
     ) -> tuple[LearnerProfile, str | None]:
-        learner_row = await self.repository.get_learner_by_id_or_code(db, learner_id)
+        learner_row = await self.repository.get_learner_by_id_or_code(db, learner_id, member_of)
         if learner_row is None:
             raise LearnerApplicationError(404, "learner_not_found")
         return learner_row
