@@ -59,13 +59,12 @@ async def test_unscoped_request_is_allowed(db) -> None:
     assert allowed is True
 
 
-async def test_global_roles_bypass_scope(db) -> None:
+async def test_the_researcher_bypasses_scope(db) -> None:
     actor = Actor(role="research_manager", auth_id="code|r", teacher_id=uuid.uuid4())
     dom = f"workspace|{uuid.uuid4()}"
     assert (
         await check_scope(actor=actor, casbin_role=CASBIN_ROLE_RESEARCHER, dom=dom, db=db) is True
     )
-    assert await check_scope(actor=actor, casbin_role=CASBIN_ROLE_ADMIN, dom=dom, db=db) is True
 
 
 async def test_teacher_owns_workspace(db) -> None:
@@ -99,3 +98,19 @@ async def test_malformed_workspace_id_is_denied(db) -> None:
         db=db,
     )
     assert allowed is False
+
+
+async def test_an_admin_is_held_to_the_workspaces_they_own_like_a_teacher(db) -> None:
+    admin_id = uuid.uuid4()
+    own = await _seed_workspace(db, admin_id)
+    someone_elses = await _seed_workspace(db, uuid.uuid4())
+    admin = Actor(role="admin", auth_id="code|a", teacher_id=admin_id)
+
+    owned = await check_scope(
+        actor=admin, casbin_role=CASBIN_ROLE_ADMIN, dom=f"workspace|{own.id}", db=db
+    )
+    other = await check_scope(
+        actor=admin, casbin_role=CASBIN_ROLE_ADMIN, dom=f"workspace|{someone_elses.id}", db=db
+    )
+
+    assert (owned, other) == (True, False)
