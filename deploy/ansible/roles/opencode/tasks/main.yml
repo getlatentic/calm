@@ -26,7 +26,7 @@
     group: root
     mode: "0644"
     timeout: 300
-  when: (opencode_installed.stdout | default('') | trim) != 'opencode v' ~ opencode_version
+  when: (opencode_installed.stdout | default('') | trim | regex_replace('^opencode v?', '')) != opencode_version
 
 - name: OpenCode at the pinned version
   ansible.builtin.unarchive:
@@ -36,21 +36,12 @@
     owner: root
     group: root
     mode: "0755"
-  when: (opencode_installed.stdout | default('') | trim) != 'opencode v' ~ opencode_version
+  when: (opencode_installed.stdout | default('') | trim | regex_replace('^opencode v?', '')) != opencode_version
 
 - name: The release archive is not kept
   ansible.builtin.file:
     path: "{{ opencode_prefix }}/opencode-{{ opencode_version }}.tar.gz"
     state: absent
-
-- name: The earlier npm install of OpenCode 1 is removed
-  ansible.builtin.file:
-    path: "{{ opencode_prefix }}/{{ item }}"
-    state: absent
-  loop:
-    - node_modules
-    - package.json
-    - package-lock.json
 
 - name: OpenCode on the PATH of the services
   ansible.builtin.file:
@@ -62,4 +53,15 @@
   ansible.builtin.command: /usr/local/bin/opencode --version
   register: opencode_checked
   changed_when: false
-  failed_when: (opencode_checked.stdout | trim) != 'opencode v' ~ opencode_version
+  failed_when: (opencode_checked.stdout | trim | regex_replace('^opencode v?', '')) != opencode_version
+
+# After the new binary is linked and checked, so a bad release leaves the old install in place.
+- name: The earlier npm install of OpenCode 1 is removed
+  ansible.builtin.file:
+    path: "{{ opencode_prefix }}/{{ item }}"
+    state: absent
+  loop:
+    - node_modules
+    - package.json
+    - package-lock.json
+

@@ -98,3 +98,59 @@ def test_another_sessions_events_are_left_out() -> None:
     other = {"type": "session.execution.succeeded", "data": {"sessionID": "ses_2"}}
 
     assert translator.take(other) == []
+
+
+def _answer_call() -> list[JsonObject]:
+    given = {"errors": ["wrong"]}
+    return [
+        _event("session.step.started", assistantMessageID=STEP, started=1),
+        _step("session.tool.input.started", id="t1", name="StructuredOutput"),
+        _step("session.tool.called", id="t1", input=given),
+        _step("session.tool.progress", id="t1"),
+    ]
+
+
+def test_the_answer_tool_reporting_progress_is_the_answer() -> None:
+    translator, steps, _ = _run(_answer_call())
+
+    [step] = steps.each()
+    [tool] = [p for p in step["parts"] if p["type"] == "tool"]
+    assert translator.answered
+    assert tool["state"]["status"] == "completed"
+    assert tool["state"]["input"] == {"errors": ["wrong"]}
+
+
+def test_the_answer_tool_ending_after_its_answer_does_not_undo_it() -> None:
+    _, steps, _ = _run(
+        [*_answer_call(), _step("session.tool.failed", id="t1", error={"message": "interrupted"})]
+    )
+
+    [step] = steps.each()
+    [tool] = [p for p in step["parts"] if p["type"] == "tool"]
+    assert tool["state"]["status"] == "completed"
+
+
+def test_a_tool_event_with_no_start_is_taken_without_failing_the_run() -> None:
+    _, steps, _ = _run(
+        [
+            _event("session.step.started", assistantMessageID=STEP, started=1),
+            _step("session.tool.called", id="late", input={"a": 1}),
+            _step("session.tool.success", id="late", content=[{"text": "ok"}]),
+        ]
+    )
+
+    [step] = steps.each()
+    [tool] = [p for p in step["parts"] if p["type"] == "tool"]
+    assert tool["state"]["status"] == "completed" and tool["state"]["output"] == "ok"
+
+
+def test_a_failed_step_records_its_error_on_the_message() -> None:
+    _, steps, _ = _run(
+        [
+            _event("session.step.started", assistantMessageID=STEP, started=1),
+            _step("session.step.failed", error={"message": "rate limited"}),
+        ]
+    )
+
+    [step] = steps.each()
+    assert step["info"]["error"] == "rate limited" and step["info"]["finish"] == "error"
