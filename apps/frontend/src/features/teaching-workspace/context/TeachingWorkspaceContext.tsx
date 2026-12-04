@@ -1,14 +1,7 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/shared/api/client";
-import { getCredential, AUTH_CHANGED_EVENT } from "@/shared/lib/auth";
+import { useAuthMe } from "@/shared/hooks/useAuthMe";
 import type { TeachingWorkspace } from "@/features/teaching-workspace/types";
 import { readLastWorkspace, rememberWorkspace } from "../lib/lastClass";
 
@@ -24,48 +17,32 @@ const TeachingWorkspaceContext = createContext<
   TeachingWorkspaceContextType | undefined
 >(undefined);
 
+/** The class a signed-in person picked in this tab, and who picked it. */
+interface Picked {
+  userId: string;
+  workspaceId: string;
+}
+
 export function TeachingWorkspaceProvider({
   children,
 }: {
   children: ReactNode;
 }) {
-  const [teacherCode, setTeacherCode] = useState<string | null>(null);
-  const [isTeacherCodeReady, setIsTeacherCodeReady] = useState(false);
-  const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(
-    null,
-  );
+  const me = useAuthMe();
+  const userId = me.data?.teacher_id ?? null;
+  const [picked, setPicked] = useState<Picked | null>(null);
 
-  useEffect(() => {
-    const syncTeacherCode = () => {
-      setTeacherCode(getCredential());
-      setIsTeacherCodeReady(true);
-    };
-
-    syncTeacherCode();
-    window.addEventListener("storage", syncTeacherCode);
-    window.addEventListener(
-      AUTH_CHANGED_EVENT,
-      syncTeacherCode as EventListener,
-    );
-
-    return () => {
-      window.removeEventListener("storage", syncTeacherCode);
-      window.removeEventListener(
-        AUTH_CHANGED_EVENT,
-        syncTeacherCode as EventListener,
-      );
-    };
-  }, []);
-
-  // Open into the class this teacher last used; the primary class when there is none.
-  useEffect(() => {
-    setSelectedWorkspaceId(readLastWorkspace(teacherCode));
-  }, [teacherCode]);
+  // Open into the class this person picked, else the one they last used; the primary class
+  // when there is none.
+  const selectedWorkspaceId =
+    picked && picked.userId === userId
+      ? picked.workspaceId
+      : readLastWorkspace(userId);
 
   const { data: workspaces = [], isLoading } = useQuery({
-    queryKey: ["teaching", "workspaces", teacherCode],
+    queryKey: ["teaching", "workspaces", userId],
     queryFn: () => apiFetch<TeachingWorkspace[]>("/teaching/workspaces"),
-    enabled: isTeacherCodeReady && Boolean(teacherCode),
+    enabled: Boolean(userId),
   });
 
   const currentWorkspace = useMemo(
@@ -80,8 +57,9 @@ export function TeachingWorkspaceProvider({
   const teacherId = currentWorkspace?.teacher_id || null;
 
   const setWorkspace = (workspace: Pick<TeachingWorkspace, "id">) => {
-    setSelectedWorkspaceId(workspace.id);
-    rememberWorkspace(teacherCode, workspace.id);
+    if (!userId) return;
+    setPicked({ userId, workspaceId: workspace.id });
+    rememberWorkspace(userId, workspace.id);
   };
 
   return (
@@ -91,7 +69,7 @@ export function TeachingWorkspaceProvider({
         currentWorkspace,
         teacherId,
         setWorkspace,
-        isLoading: isLoading || !isTeacherCodeReady,
+        isLoading: isLoading || me.isPending,
       }}
     >
       {children}

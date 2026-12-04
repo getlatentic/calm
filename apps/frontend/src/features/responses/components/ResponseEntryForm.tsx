@@ -15,6 +15,11 @@ import { MarkedWorkForm } from "./MarkedWorkForm";
 type Mode = "chosen" | "score" | "work";
 type ScoreDraft = Record<string, { score: string; max: string }>;
 
+/** What was typed as a number; blank is no number, not zero. */
+function numberFrom(typed: string | undefined): number {
+  return typed?.trim() ? Number(typed) : Number.NaN;
+}
+
 /**
  * Record one student's responses: per-question chosen options (full signal) or, as
  * a fallback, per-objective scores (band only). The teacher reads the student's
@@ -57,8 +62,8 @@ export function ResponseEntryForm({
   const scorePayload = objectives
     .map((objective) => {
       const draft = scores[objective.lesson_objective_id];
-      const score = Number(draft?.score);
-      const max = Number(draft?.max);
+      const score = numberFrom(draft?.score);
+      const max = numberFrom(draft?.max);
       return { lesson_objective_id: objective.lesson_objective_id, score, max_score: max };
     })
     .filter((entry) => Number.isFinite(entry.score) && entry.max_score > 0 && entry.score <= entry.max_score);
