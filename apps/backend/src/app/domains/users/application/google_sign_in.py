@@ -29,9 +29,11 @@ from app.domains.school.application.personal_workspace import (
 from app.domains.school.application.workspaces import Person
 from app.domains.users.application.session_tokens import hash_token
 from app.domains.users.application.sign_in_accounts import (
+    GOOGLE_PREFIX,
     ROLE_ADMIN,
     ROLE_TEACHER,
     Account,
+    EmailInUseError,
     GoogleIdentity,
     SignInAccounts,
 )
@@ -49,8 +51,9 @@ class SignedIn:
 
 
 # Accounts a Google sign-in may take over by email: one an admin added before its first
-# sign-in, and one made through Firebase, whose ``google|`` id is a Firebase uid.
-_RELINKABLE = ("email|", "google|")
+# sign-in, and one made through Firebase, whose ``google|`` id is a Firebase uid. An account
+# already bound to a Google account is never found by email, so it is not taken over.
+_RELINKABLE = ("email|", GOOGLE_PREFIX)
 
 
 def _auth_id(identity: GoogleIdentity) -> str:
@@ -110,13 +113,22 @@ _TEACHES = (ROLE_TEACHER, ROLE_ADMIN)
 async def _with_own_workspace(
     db: AsyncSession, classes: ClassSetupStore, account: Account, identity: GoogleIdentity
 ) -> None:
-    """Give an existing teacher or admin who owns no workspace one, as a new teacher has."""
+    """Give an existing teacher or admin who owns no workspace one, as a new teacher has.
+
+    Two sign-ins at once both try; the workspace code is unique, so the second finds the first's.
+    """
     if account.role not in _TEACHES or await owns_a_workspace(db, account.user_id):
         return
-    school_id = await create_personal_workspace(
-        db, teacher_id=account.user_id, teacher_name=_name(identity)
-    )
-    await db.commit()
+    try:
+        school_id = await create_personal_workspace(
+            db, teacher_id=account.user_id, teacher_name=_name(identity)
+        )
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        if not await owns_a_workspace(db, account.user_id):
+            raise
+        return
     await _first_class(classes, school_id, account.user_id, identity)
 
 
@@ -126,6 +138,9 @@ async def _account(
     existing = await accounts.find(auth_id=_auth_id(identity), email=identity.email)
     if existing is not None:
         account = await _relinked(accounts, existing, _auth_id(identity))
+        if account.role in _TEACHES:
+            # Repairs a grant a failed first sign-in left unmade.
+            await grant_role_to_user(user_id=account.user_id, user_role=account.role)
         await _with_own_workspace(db, classes, account, identity)
         return account, False
     try:
@@ -135,7 +150,7 @@ async def _account(
         await db.rollback()
         existing = await accounts.find(auth_id=_auth_id(identity), email=identity.email)
         if existing is None:
-            raise
+            raise EmailInUseError(identity.email) from None
         return existing, False
 
 

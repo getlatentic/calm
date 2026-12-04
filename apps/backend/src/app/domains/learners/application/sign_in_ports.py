@@ -57,7 +57,25 @@ class LearnerRoster(Protocol):
     async def class_learners(self, class_id: uuid.UUID) -> list[ClassLearner]: ...
 
 
-class SignInStore(Protocol):
+class SignInAttempts(Protocol):
+    """The count of wrong tries on a login, and the lock it leads to."""
+
+    async def count_attempt(self, user_id: uuid.UUID, now: datetime) -> int | None:
+        """Count one more try and answer how many there are, this one included.
+
+        The count is one atomic update, so tries at the same moment each get their own number.
+        Answers none while the sign-in is locked.
+        """
+        ...
+
+    async def lock(self, user_id: uuid.UUID, *, until: datetime) -> None:
+        """Refuse sign-ins until ``until`` and start the count again."""
+        ...
+
+    async def clear_attempts(self, user_id: uuid.UUID) -> None: ...
+
+
+class SignInStore(SignInAttempts, Protocol):
     """Learners' logins: their student IDs, password hashes and sessions."""
 
     async def username_taken(self, username: str) -> bool: ...
@@ -78,9 +96,9 @@ class SignInStore(Protocol):
         """Store a new password; it also clears failed attempts and any lock."""
         ...
 
-    async def set_failed_attempts(
-        self, user_id: uuid.UUID, *, failed_attempts: int, locked_until: datetime | None
-    ) -> None: ...
+    async def end_sessions(self, user_id: uuid.UUID, *, keeping: str | None = None) -> None:
+        """End the login's sessions, except the one whose token hash is ``keeping``."""
+        ...
 
     async def open_session(self, user_id: uuid.UUID, now: datetime) -> str:
         """A new session for the login; answers its token, which only the browser keeps."""

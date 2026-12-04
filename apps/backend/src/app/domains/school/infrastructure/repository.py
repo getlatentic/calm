@@ -89,7 +89,7 @@ class SchoolRepository:
                 TeacherWorkspace.term_class_subject_id == TermClassSubject.id,
             )
             .group_by(School.id)
-            .order_by(School.created_at.desc(), School.name.asc())
+            .order_by(School.created_at.desc(), School.name.asc(), School.id.asc())
         )
         if kind is not None:
             stmt = stmt.where(School.kind == kind)

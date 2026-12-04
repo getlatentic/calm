@@ -84,6 +84,5 @@ def teacher_option_response(teacher: User) -> TeacherOptionResponse:
     return TeacherOptionResponse(
         id=teacher.id,
         full_name=teacher.full_name,
-        auth_id=teacher.auth_id,
         email=teacher.email,
     )

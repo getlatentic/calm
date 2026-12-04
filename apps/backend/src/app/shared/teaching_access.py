@@ -9,12 +9,14 @@ adds this condition, so they are let in nowhere they no longer teach.
 
 from __future__ import annotations
 
-from sqlalchemy import ColumnElement, and_, exists, select
+import uuid
+
+from sqlalchemy import ColumnElement, Select, and_, exists, select
 
 from app.domains.school.models.membership import SchoolMember
 from app.domains.school.models.structure import Class
 from app.domains.school.models.subject_offerings import TermClassSubject
-from app.domains.teaching.models import TeacherWorkspace
+from app.domains.teaching.models import LessonPeriod, SchemeOfWork, TeacherWorkspace
 
 
 def still_teaches() -> ColumnElement[bool]:
@@ -30,4 +32,17 @@ def still_teaches() -> ColumnElement[bool]:
                 SchoolMember.user_id == TeacherWorkspace.teacher_id,
             )
         ),
+    )
+
+
+def lessons_taught_by(teacher_id: uuid.UUID) -> Select[tuple[uuid.UUID]]:
+    """The lessons of every class, subject and term the teacher still teaches."""
+    return (
+        select(LessonPeriod.id)
+        .join(SchemeOfWork, SchemeOfWork.id == LessonPeriod.scheme_of_work_id)
+        .join(
+            TeacherWorkspace,
+            TeacherWorkspace.term_class_subject_id == SchemeOfWork.term_class_subject_id,
+        )
+        .where(TeacherWorkspace.teacher_id == teacher_id, still_teaches())
     )

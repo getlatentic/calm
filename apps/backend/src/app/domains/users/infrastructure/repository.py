@@ -24,7 +24,7 @@ class UserRepository:
         result = await db.execute(
             select(User)
             .where(User.role.in_((ROLE_TEACHER, ROLE_ADMIN)))
-            .order_by(User.full_name.asc(), User.email.asc())
+            .order_by(User.full_name.asc(), User.email.asc(), User.id.asc())
         )
         return list(result.scalars().all())
 
@@ -37,7 +37,7 @@ class UserRepository:
         request: PageRequest,
     ) -> tuple[list[User], int]:
         """One page of users by name, narrowed to a role and to some users; and the total."""
-        statement = select(User).order_by(User.full_name.asc(), User.email.asc())
+        statement = select(User).order_by(User.full_name.asc(), User.email.asc(), User.id.asc())
         if role:
             statement = statement.where(User.role == role)
         if user_ids is not None:

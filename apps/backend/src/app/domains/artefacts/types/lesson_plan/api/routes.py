@@ -56,7 +56,7 @@ from app.domains.learners.infrastructure.repository import LearnerRepository
 from app.infra import progress
 from app.infra.jobs.kinds import GENERATE_LESSON_PLAN
 from app.infra.jobs.queue import JobQueue
-from app.shared.auth import Actor
+from app.shared.auth import Actor, reading_scope
 from app.shared.authz import requires
 from app.shared.paging import Page, PageRequest, page_request
 from app.shared.roles import ROLE_TEACHER
@@ -216,7 +216,7 @@ async def list_lesson_plan_versions(
     teacher_id: str | None = None,
     latest_only: bool = False,
     limit: int = Query(50, ge=1, le=200),
-    _actor: Actor = Depends(requires(obj="lesson_plan:*", act="read")),
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="read")),
     service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
 ) -> list[PlanVersionSummary]:
     return await service.list_versions(
@@ -229,6 +229,7 @@ async def list_lesson_plan_versions(
         teacher_id=teacher_id,
         latest_only=latest_only,
         limit=limit,
+        taught_by=reading_scope(actor),
     )
 
 
@@ -240,12 +241,18 @@ async def list_lesson_previews(
     term: str | None = None,
     week: int | None = None,
     request: PageRequest = Depends(page_request),
-    _actor: Actor = Depends(requires(obj="lesson_plan:*", act="read")),
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="read")),
     service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
 ) -> Page[PlanVersionSummary]:
     """One page of the lessons compiled into a class pack, newest first."""
     return await service.page_of_previews(
-        request, subject=subject, track=track, grade=grade, term=term, week=week
+        request,
+        subject=subject,
+        track=track,
+        grade=grade,
+        term=term,
+        week=week,
+        taught_by=reading_scope(actor),
     )
 
 
@@ -363,11 +370,11 @@ async def reuse_lesson_plan(
 @router.get("/{plan_id}", response_model=PlanGenerateResponse)
 async def get_lesson_plan(
     plan_id: str,
-    _actor: Actor = Depends(requires(obj="lesson_plan:*", act="read")),
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="read")),
     service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
 ) -> PlanGenerateResponse:
     try:
-        return await service.get_plan(plan_id=plan_id)
+        return await service.get_plan(plan_id=plan_id, taught_by=reading_scope(actor))
     except PlanLookupNotFoundError:
         raise HTTPException(status_code=404, detail="plan not found") from None
 
@@ -375,7 +382,7 @@ async def get_lesson_plan(
 @router.get("/{plan_id}/lesson-plan.pdf")
 async def download_lesson_plan_pdf(
     plan_id: str,
-    _actor: Actor = Depends(requires(obj="lesson_plan:*", act="read")),
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="read")),
     service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
 ) -> Response:
     """Render the lesson plan to PDF (WeasyPrint), matching the pack/audit exports."""
@@ -384,7 +391,7 @@ async def download_lesson_plan_pdf(
     )
 
     try:
-        plan = await service.get_plan(plan_id=plan_id)
+        plan = await service.get_plan(plan_id=plan_id, taught_by=reading_scope(actor))
     except PlanLookupNotFoundError:
         raise HTTPException(status_code=404, detail="plan not found") from None
     session_plan = plan.session_plan.model_dump(mode="json")

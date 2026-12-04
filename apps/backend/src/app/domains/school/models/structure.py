@@ -41,7 +41,7 @@ class School(Base):
     default_academic_year: Mapped[str | None] = mapped_column(String(32), nullable=True)
     current_term: Mapped[str | None] = mapped_column(String(32), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=utc_now, server_default=text("now()")
+        DateTime, default=utc_now, server_default=text("now()"), index=True
     )
 
 

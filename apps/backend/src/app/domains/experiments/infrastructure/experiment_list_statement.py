@@ -71,17 +71,19 @@ def _execution_match(filters: ExperimentListFilters) -> ColumnElement[bool]:
 
 
 def _searched(statement: Select[Any], text: str) -> Select[Any]:
-    """Experiments whose code, lesson, school, class, subject or teacher contains ``text``."""
+    """Experiments with ``text`` in a field the list shows: code, lesson, workspace or version."""
     session_plan = PlanVersion.session_plan
     fields: list[SQLColumnExpression[str | None]] = [
         Experiment.experiment_code,
         School.name,
         Class.name,
         Subject.name,
+        TermClassSubject.term,
         User.full_name,
         LessonPeriod.title,
         CurriculumSubtopic.title,
         LessonPlan.title,
+        PlanVersion.version_id,
         session_plan["title"].as_string(),
         session_plan["subtopic"].as_string(),
     ]

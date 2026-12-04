@@ -5,13 +5,15 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from app.domains.evaluation.api.deps import audit_queue_reader, packet_queue_dependencies
+from app.domains.evaluation.api.deps import (
+    audit_queue_reader,
+    packet_queue_dependencies,
+    rater_id_read,
+)
 from app.domains.evaluation.application.audit_queries import AuditQueueReader
 from app.domains.evaluation.application.errors import EvaluationApplicationError
 from app.domains.evaluation.application.packet_ports import PacketQueueDependencies
 from app.domains.evaluation.application.work_queue import WorkItem, WorkKind, work_queue
-from app.shared.auth import Actor
-from app.shared.authz import requires
 from app.shared.paging import Page, PageRequest, page_request
 
 router = APIRouter(prefix="/evaluation", tags=["evaluation"])
@@ -37,12 +39,11 @@ class WorkQueuePage(Page[WorkItemResponse]):
 
 @router.get("/work-queue", response_model=WorkQueuePage)
 async def rater_work_queue(
-    rater_id: str,
+    rater_id: str = Depends(rater_id_read),
     kind: WorkKind | None = None,
     request: PageRequest = Depends(page_request),
     packets: PacketQueueDependencies = Depends(packet_queue_dependencies),
     audits: AuditQueueReader = Depends(audit_queue_reader),
-    _actor: Actor = Depends(requires(obj="rating:*", act="read")),
 ) -> WorkQueuePage:
     """The rater's items, still to rate first, a page at a time; ``kind`` keeps one kind."""
     try:

@@ -97,7 +97,6 @@ async def create_teacher(
     return TeacherOptionResponse(
         id=teacher.id,
         full_name=teacher.full_name,
-        auth_id=teacher.auth_id,
         email=teacher.email,
     )
 
