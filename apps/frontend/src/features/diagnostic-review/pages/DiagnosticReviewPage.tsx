@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/button";
+import { Button, buttonVariants } from "@/shared/components/ui/button";
 
 import { DiagnosticItemList } from "../components/DiagnosticItemList";
 import { DiagnosticRevisionChatPanel } from "../components/DiagnosticRevisionChatPanel";
@@ -41,9 +41,7 @@ export default function DiagnosticReviewPage({ planVersionId }: { planVersionId:
           {generateFailed ? (
             <span className="text-sm text-destructive">Couldn&apos;t write the items — try again.</span>
           ) : null}
-          <Link href="/app/lesson-preview">
-            <Button variant="ghost">Back to lessons</Button>
-          </Link>
+          <Link href="/app/lesson-preview" className={buttonVariants({ variant: "ghost" })}>Back to lessons</Link>
           <Button
             variant="secondary"
             onClick={() => generate()}

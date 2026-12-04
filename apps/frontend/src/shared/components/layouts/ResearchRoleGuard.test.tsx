@@ -38,3 +38,11 @@ it("keeps the admin tools from teachers and the experiments from admins", () => 
   expect(opens("/admin/users", "teacher")).toBe(false);
   expect(opens("/research/experiments/e-1", "admin")).toBe(false);
 });
+
+it("reads an address as the router does: a trailing slash and capitals change nothing", () => {
+  expect(opens("/app/", "teacher")).toBe(true);
+  expect(opens("/research/", "teacher")).toBe(true);
+  expect(opens("/Admin/users/", "admin")).toBe(true);
+  expect(opens("/ADMIN/users", "teacher")).toBe(false);
+  expect(opens("/Research/Experiments/", "admin")).toBe(false);
+});

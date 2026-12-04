@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -74,4 +74,32 @@ it("shows a teacher who belongs, with no invite form and no remove buttons", asy
   expect(await screen.findByText("Bisi")).toBeTruthy();
   expect(screen.queryByLabelText("Teacher's email")).toBeNull();
   expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+});
+
+it("asks before it removes a teacher, and removes only once the owner says so", async () => {
+  api.getWorkspace.mockResolvedValue(OWN);
+  api.removeMember.mockResolvedValue(undefined);
+  render(<WorkspaceMembers workspaceId="w1" />, { wrapper });
+
+  fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
+  expect(await screen.findByText(/Remove Bisi from this workspace/)).toBeTruthy();
+  expect(api.removeMember).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "Keep them" }));
+  expect(api.removeMember).not.toHaveBeenCalled();
+
+  fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+  await waitFor(() => expect(api.removeMember).toHaveBeenCalledWith("w1", "u2"));
+});
+
+it("shows why an invitation could not be revoked", async () => {
+  api.getWorkspace.mockResolvedValue(OWN);
+  api.revokeInvite.mockRejectedValue(new Error("offline"));
+  render(<WorkspaceMembers workspaceId="w1" />, { wrapper });
+
+  fireEvent.click(await screen.findByRole("button", { name: "Revoke" }));
+
+  expect(await screen.findByText("offline")).toBeTruthy();
 });

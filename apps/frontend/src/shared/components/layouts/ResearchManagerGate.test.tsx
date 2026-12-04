@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { ResearchManagerGate } from "./ResearchManagerGate";
@@ -24,19 +24,24 @@ afterEach(() => {
   auth.isError = false;
 });
 
-function renderGate() {
+function SignInPageStub() {
+  const { search } = useLocation();
+  return <p>{`sign-in page ${search}`}</p>;
+}
+
+function renderGate(entry = "/research") {
   return render(
-    <MemoryRouter initialEntries={["/research"]}>
+    <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route
-          path="/research"
+          path="/research/*"
           element={
             <ResearchManagerGate>
               <p>workspace</p>
             </ResearchManagerGate>
           }
         />
-        <Route path="/sign-in" element={<p>sign-in page</p>} />
+        <Route path="/sign-in" element={<SignInPageStub />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -49,10 +54,10 @@ it("lets a signed-in person into the workspace", () => {
   expect(screen.getByText("workspace")).toBeTruthy();
 });
 
-it("sends a signed-out visitor to sign in", () => {
-  renderGate();
+it("sends a signed-out visitor to sign in, and back to the page they asked for", () => {
+  renderGate("/research/ratings?tab=h1");
 
-  expect(screen.getByText("sign-in page")).toBeTruthy();
+  expect(screen.getByText("sign-in page ?next=%2Fresearch%2Fratings%3Ftab%3Dh1")).toBeTruthy();
 });
 
 it("says the service is unreachable instead of asking to sign in again", () => {

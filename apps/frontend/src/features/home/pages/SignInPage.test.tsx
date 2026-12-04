@@ -63,3 +63,27 @@ it("says nothing when the visitor turned Google sign-in down", () => {
   expect(screen.queryByTestId("sign-in-error")).toBeNull();
   expect(screen.queryByLabelText("Access code")).toBeNull();
 });
+
+it("goes on to the page the visitor asked for, and only a page of this site", () => {
+  search.params = new URLSearchParams("next=%2Fapp%2Fclasses");
+  render(<SignInPage />);
+  fireEvent.click(screen.getByTestId("google-sign-in"));
+  expect(assign).toHaveBeenCalledWith(
+    "https://api.example/api/auth/oidc/google/start?origin=https%3A%2F%2Fcalm.example&next=%2Fapp%2Fclasses",
+  );
+  cleanup();
+
+  search.params = new URLSearchParams("next=https%3A%2F%2Fevil.example");
+  render(<SignInPage />);
+  fireEvent.click(screen.getByTestId("google-sign-in"));
+  expect(assign).toHaveBeenLastCalledWith(
+    "https://api.example/api/auth/oidc/google/start?origin=https%3A%2F%2Fcalm.example&next=%2Fapp",
+  );
+});
+
+it("says when the Google account's email belongs to another account", () => {
+  search.params = new URLSearchParams("error=email_in_use");
+  render(<SignInPage />);
+
+  expect(screen.getByTestId("sign-in-error").textContent).toContain("another CALM account");
+});

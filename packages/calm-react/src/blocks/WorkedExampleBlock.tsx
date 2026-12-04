@@ -23,7 +23,7 @@ export function WorkedExampleBlock({
             <div className="shrink-0 flex h-6 w-6 items-center justify-center rounded-none bg-accent text-xs font-bold text-primary">
               {idx + 1}
             </div>
-            <div className="prose prose-sm text-muted-ink">
+            <div className="prose prose-sm text-muted-foreground">
               <RichText text={step.content} prepare={stripSourceCitations} />
             </div>
           </div>

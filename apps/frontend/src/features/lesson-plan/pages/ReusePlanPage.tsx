@@ -46,7 +46,7 @@ export function ReusePlanPage({ experimentId }: { experimentId: string }) {
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 py-8">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 py-8">
       <Link
         href={`/app/experiment-plans/${experimentId}`}
         className="text-sm text-primary hover:underline"
@@ -90,6 +90,6 @@ export function ReusePlanPage({ experimentId }: { experimentId: string }) {
           Reuse this plan
         </Button>
       </div>
-    </main>
+    </div>
   );
 }

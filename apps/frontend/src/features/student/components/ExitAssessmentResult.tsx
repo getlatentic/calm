@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/button";
+import { buttonVariants } from "@/shared/components/ui/button";
 
 import type { ExitAssessmentObjective } from "@/features/student/api/exitAssessment";
 import { Card, CardContent } from "@/shared/components/ui/card";
@@ -46,9 +46,7 @@ export function ExitAssessmentSubmittedPanel({
           : "Your personalised revision note is being prepared. It will appear in your lessons once your teacher has reviewed and approved it."}
       </p>
       <div className="mt-4">
-        <Link href="/learn">
-          <Button>Back to my lessons</Button>
-        </Link>
+        <Link href="/learn" className={buttonVariants()}>Back to my lessons</Link>
       </div>
     </CardContent></Card>
   );

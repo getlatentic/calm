@@ -81,3 +81,15 @@ it("names each subject alone, under the class's grade, and lets the owner rename
 
   await waitFor(() => expect(api.renameClass).toHaveBeenCalledWith("ws-1", "cl-gold", "JSS1 Blue"));
 });
+
+it("says the classes did not load instead of showing nothing", async () => {
+  api.getTeaching.mockRejectedValue(new Error("offline"));
+  const noRetry = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      {children}
+    </QueryClientProvider>
+  );
+  render(<WorkspaceClassList workspaceId="ws-1" members={[ADA]} />, { wrapper: noRetry });
+
+  expect((await screen.findByRole("alert")).textContent).toContain("did not load");
+});

@@ -17,7 +17,7 @@ export function SettingsLayout() {
   const open = openLink(groups, pathname);
 
   return (
-    <main className="flex w-full flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader title="Settings" lede="Your account, how CALM works for you, and the workspaces you belong to." />
       <Separator />
       <div className="flex flex-col gap-8 lg:flex-row lg:gap-12">
@@ -48,6 +48,6 @@ export function SettingsLayout() {
           <Outlet />
         </div>
       </div>
-    </main>
+    </div>
   );
 }

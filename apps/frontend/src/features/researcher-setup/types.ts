@@ -32,7 +32,6 @@ export type SubjectOption = {
 export type TeacherOption = {
   id: string;
   full_name?: string | null;
-  auth_id: string;
   email: string;
 };
 

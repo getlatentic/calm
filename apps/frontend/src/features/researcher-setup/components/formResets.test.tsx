@@ -49,7 +49,7 @@ describe("researcher setup forms reset what they show", () => {
         catalog={{
           grade_levels: [{ id: "g1", name: "JSS1" }],
           subjects: [{ id: "s1", name: "Mathematics", code: "MTH" }],
-          teachers: [{ id: "t1", full_name: "Mrs Okoro", auth_id: "code|t1", email: "o@x.ng" }],
+          teachers: [{ id: "t1", full_name: "Mrs Okoro", email: "o@x.ng" }],
           academic_years: ["2025/2026"],
           suggested_terms: ["First Term"],
         }}

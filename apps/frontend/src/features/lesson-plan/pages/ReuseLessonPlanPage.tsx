@@ -48,7 +48,7 @@ export function ReuseLessonPlanPage({
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 py-6">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 py-6">
       <Link
         href={`/app/lessons/${lessonPeriodId}`}
         className="text-sm text-muted-foreground hover:text-foreground"
@@ -94,6 +94,6 @@ export function ReuseLessonPlanPage({
           Use this plan
         </Button>
       </div>
-    </main>
+    </div>
   );
 }

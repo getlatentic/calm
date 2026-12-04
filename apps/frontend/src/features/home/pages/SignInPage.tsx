@@ -5,6 +5,7 @@ import {
   SignInHeading,
   SignInLayout,
 } from "@/shared/components/site/SignInLayout";
+import { safeNext } from "@/shared/auth/googleSignIn";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 import { Link, useRouter, useSearchParams } from "@/shared/router";
 
@@ -14,16 +15,24 @@ import { useGoogleSignIn } from "../hooks/useGoogleSignIn";
 import { buttonVariants } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
 
+const SIGN_IN_PROBLEMS: Record<string, string> = {
+  failed: "Google sign-in did not finish. Try again.",
+  email_in_use:
+    "That email already belongs to another CALM account, so this Google account cannot sign in with it.",
+};
+
 /** ``/sign-in``: sign in with Google. Google's sign-in comes back here when it does not finish. */
 export default function SignInPage() {
   const router = useRouter();
   const { data: me } = useAuthMe();
-  const google = useGoogleSignIn("/app");
-  const failed = useSearchParams().get("error") === "failed";
+  const params = useSearchParams();
+  const next = safeNext(params.get("next"));
+  const google = useGoogleSignIn(next);
+  const problem = SIGN_IN_PROBLEMS[params.get("error") ?? ""];
 
   useEffect(() => {
-    if (me && me.role !== "anonymous") router.replace("/app");
-  }, [me, router]);
+    if (me && me.role !== "anonymous") router.replace(next);
+  }, [me, next, router]);
 
   return (
     <SignInLayout aside={<ProductStack />}>
@@ -35,13 +44,13 @@ export default function SignInPage() {
           label="Continue with Google"
           className="w-full text-base"
         />
-        {failed ? (
+        {problem ? (
           <p
             role="alert"
             data-testid="sign-in-error"
             className="text-sm font-medium text-destructive"
           >
-            Google sign-in did not finish. Try again.
+            {problem}
           </p>
         ) : null}
         <SignInDivider />

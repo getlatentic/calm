@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/button";
+import { buttonVariants } from "@/shared/components/ui/button";
 
 import { PackManifestPreview } from "../components/PackManifestPreview";
 import { usePackReview } from "../hooks/usePackReview";
@@ -28,31 +28,27 @@ export default function LessonPreviewPage({
   }
   if (isError || !pack) {
     return (
-      <main className="mx-auto max-w-[40rem] p-8 text-center">
+      <div className="mx-auto max-w-[40rem] p-8 text-center">
         <h1 className="text-xl font-semibold text-foreground">
           Lesson preview not found
         </h1>
-        <Link href={BACK_HREF} className="mt-4 inline-block">
-          <Button variant="ghost">Back to lesson preview</Button>
-        </Link>
-      </main>
+        <Link href={BACK_HREF} className={buttonVariants({ variant: "ghost", className: "mt-4 inline-block" })}>Back to lesson preview</Link>
+      </div>
     );
   }
 
   return (
-    <main className="mx-auto w-full max-w-[48rem] p-6 md:p-8">
+    <div className="mx-auto w-full max-w-[48rem] p-6 md:p-8">
       <header className="mb-6 flex items-center justify-between gap-3">
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
           Phase 2 · Lesson preview
         </p>
-        <Link href={BACK_HREF}>
-          <Button variant="ghost" size="sm">
+        <Link href={BACK_HREF} className={buttonVariants({ variant: "ghost", size: "sm" })}>
             Back to lessons
-          </Button>
-        </Link>
+          </Link>
       </header>
 
       <PackManifestPreview manifest={pack.manifest} />
-    </main>
+    </div>
   );
 }

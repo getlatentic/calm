@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/button";
+import { buttonVariants } from "@/shared/components/ui/button";
 import { useStudentAuth } from "@/features/student/context/StudentContext";
 import { useStudentWorkspace } from "@/features/student/hooks/useStudentWorkspace";
 import {
@@ -186,10 +186,7 @@ export function StudentLessonPage({
                       {stage.action ? (
                         <Link
                           href={stage.action.href}
-                          className="mt-2 inline-block"
-                        >
-                          <Button size="sm">{stage.action.label}</Button>
-                        </Link>
+                         className={buttonVariants({ size: "sm", className: "mt-2 inline-block" })}>{stage.action.label}</Link>
                       ) : null}
                     </div>
                   </li>

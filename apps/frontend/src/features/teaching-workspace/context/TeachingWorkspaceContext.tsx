@@ -34,10 +34,9 @@ export function TeachingWorkspaceProvider({
 
   // Open into the class this person picked, else the one they last used; the primary class
   // when there is none.
+  const lastUsed = useMemo(() => readLastWorkspace(userId), [userId]);
   const selectedWorkspaceId =
-    picked && picked.userId === userId
-      ? picked.workspaceId
-      : readLastWorkspace(userId);
+    picked && picked.userId === userId ? picked.workspaceId : lastUsed;
 
   const { data: workspaces = [], isLoading } = useQuery({
     queryKey: ["teaching", "workspaces", userId],

@@ -2,18 +2,33 @@ import { useState, type FormEvent } from "react";
 
 import { errorDetail } from "@/shared/api/errors";
 import { Button } from "@/shared/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/components/ui/dialog";
 import { Input } from "@/shared/components/ui/input";
 
-import type { InviteSent } from "./api";
+import type { InviteSent, Member } from "./api";
 import { useWorkspace } from "./useWorkspaces";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
 function SentLink({ sent }: { sent: InviteSent }) {
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   const copy = async () => {
-    await navigator.clipboard.writeText(sent.link);
-    setCopied(true);
+    try {
+      await navigator.clipboard.writeText(sent.link);
+      setCopied(true);
+      setCopyFailed(false);
+    } catch {
+      setCopied(false);
+      setCopyFailed(true);
+    }
   };
   return (
     <div className="flex flex-col gap-2 rounded-lg border bg-muted p-3">
@@ -26,7 +41,45 @@ function SentLink({ sent }: { sent: InviteSent }) {
           {copied ? "Copied" : "Copy link"}
         </Button>
       </div>
+      {copyFailed ? (
+        <p role="alert" className="text-xs text-destructive">
+          The link could not be copied. Select it and copy it by hand.
+        </p>
+      ) : null}
     </div>
+  );
+}
+
+function ConfirmRemoval({
+  member,
+  isPending,
+  onCancel,
+  onConfirm,
+}: {
+  member: Member | null;
+  isPending: boolean;
+  onCancel: () => void;
+  onConfirm: (member: Member) => void;
+}) {
+  return (
+    <Dialog open={member !== null} onOpenChange={(open) => (open ? undefined : onCancel())}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Remove {member?.name || member?.email} from this workspace?</DialogTitle>
+          <DialogDescription>
+            They lose access to its classes, and the subjects they teach here are unassigned. You can invite them again later.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={onCancel}>
+            Keep them
+          </Button>
+          <Button variant="destructive" isLoading={isPending} onClick={() => member && onConfirm(member)}>
+            Remove
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -57,7 +110,7 @@ function InviteForm({ invite }: { invite: ReturnType<typeof useWorkspace>["invit
           {errorDetail(invite.error, "The invitation could not be made.")}
         </p>
       ) : null}
-      {invite.data ? <SentLink sent={invite.data} /> : null}
+      {invite.data ? <SentLink key={invite.data.invite.id} sent={invite.data} /> : null}
     </form>
   );
 }
@@ -65,6 +118,7 @@ function InviteForm({ invite }: { invite: ReturnType<typeof useWorkspace>["invit
 /** A workspace's teachers; its owner invites more, revokes an open invitation, or removes one. */
 export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
   const { workspace, isError, invite, revoke, remove } = useWorkspace(workspaceId);
+  const [removing, setRemoving] = useState<Member | null>(null);
   if (isError) return <p className="text-sm text-destructive">The workspace did not load. Refresh to try again.</p>;
   if (!workspace) return null;
   const owner = workspace.role === "owner";
@@ -85,7 +139,7 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
                 size="sm"
                 variant="ghost"
                 isLoading={remove.isPending && remove.variables === member.user_id}
-                onClick={() => remove.mutate(member.user_id)}
+                onClick={() => setRemoving(member)}
               >
                 Remove
               </Button>
@@ -93,6 +147,17 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
           </li>
         ))}
       </ul>
+      {remove.isError ? (
+        <p role="alert" className="text-sm text-destructive">
+          {errorDetail(remove.error, "The teacher could not be removed.")}
+        </p>
+      ) : null}
+      <ConfirmRemoval
+        member={removing}
+        isPending={remove.isPending}
+        onCancel={() => setRemoving(null)}
+        onConfirm={(member) => remove.mutate(member.user_id, { onSettled: () => setRemoving(null) })}
+      />
       {owner ? <InviteForm invite={invite} /> : null}
       {owner && workspace.invites.length > 0 ? (
         <div className="flex flex-col gap-2">
@@ -114,6 +179,11 @@ export function WorkspaceMembers({ workspaceId }: { workspaceId: string }) {
               </li>
             ))}
           </ul>
+          {revoke.isError ? (
+            <p role="alert" className="text-sm text-destructive">
+              {errorDetail(revoke.error, "The invitation could not be revoked.")}
+            </p>
+          ) : null}
         </div>
       ) : null}
     </div>

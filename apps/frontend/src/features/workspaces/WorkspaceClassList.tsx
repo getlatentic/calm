@@ -121,8 +121,14 @@ function ClassCard({
 
 /** A workspace's classes; its owner renames them, ticks who teaches each subject, and adds classes. */
 export function WorkspaceClassList({ workspaceId, members }: { workspaceId: string; members: Member[] }) {
-  const { teaching, assign, rename } = useWorkspaceTeaching(workspaceId);
-  if (!teaching) return null;
+  const { teaching, isError, assign, rename } = useWorkspaceTeaching(workspaceId);
+  if (!teaching) {
+    return isError ? (
+      <p role="alert" className="text-sm text-destructive">
+        The classes did not load. Refresh to try again.
+      </p>
+    ) : null;
+  }
   return (
     <div className="flex flex-col gap-4">
       {teaching.classes.length === 0 ? <p className="text-sm text-muted-foreground">No class yet.</p> : null}
