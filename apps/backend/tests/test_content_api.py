@@ -25,6 +25,7 @@ from app.domains.content.infrastructure.catalogue import build_content_catalogue
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.review import LifecycleApprover
 from app.domains.content.infrastructure.wiring import content_kinds
+from app.domains.content_engine.infrastructure.content import SqlAlchemyEngineContent
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.experiments.infrastructure.models import Experiment
 from migrations.data.content_registry_seed import (
@@ -342,6 +343,27 @@ async def test_withdrawing_the_class_revision_note_withdraws_the_learner_notes_m
     learner = await service.record(db, "AT-learner")
     assert learner.review_status == "rejected"
     assert learner.review_reason == "The class revision note was withdrawn: Wrong rule."
+
+
+@pytest.mark.asyncio
+async def test_withdrawing_a_class_note_that_has_a_draft_still_withdraws_the_learner_notes(
+    db,
+) -> None:
+    await _seed(db)
+    service = _service()
+    await service.approve(db, content_id="AT-pack", expected_version=1, approved_by="Teacher One")
+    await SqlAlchemyEngineContent(db).replace("AT-pack", {"sections": [], "n": 2}, based_on=1)
+
+    await service.reject(
+        db,
+        content_id="AT-pack",
+        expected_version=1,
+        rejected_by="Teacher One",
+        reason="Wrong rule.",
+    )
+
+    learner = await service.record(db, "AT-learner")
+    assert learner.review_status == "rejected"
 
 
 @pytest.mark.asyncio
