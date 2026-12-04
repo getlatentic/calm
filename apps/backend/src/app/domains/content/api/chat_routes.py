@@ -171,7 +171,10 @@ async def send_message(
         if value
     }
     comment = Comment(body.text.strip(), highlight or None, actor.display_name, body.base_version)
-    return Accepted(waiting=COMMENT_DESK.take(content_id, comment, _desk_chat(chat)))
+    try:
+        return Accepted(waiting=COMMENT_DESK.take(content_id, comment, _desk_chat(chat)))
+    except ContentError as error:
+        _raise(error)
 
 
 @router.post("/{content_id}/chats/{chat_id}/stop", response_model=Stopped)

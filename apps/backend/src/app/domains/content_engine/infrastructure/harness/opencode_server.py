@@ -12,13 +12,15 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import re
 import secrets
 import shutil
 import tempfile
+from collections import deque
 from collections.abc import AsyncIterator, Iterator, Sequence
-from contextlib import asynccontextmanager, contextmanager
+from contextlib import asynccontextmanager, contextmanager, suppress
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -58,6 +60,30 @@ _PLUGIN_V2_FOLDER = Path(".opencode") / "plugins"
 #: run's type pins.
 _BUILT_IN_SKILLS = ("customize-opencode", "opencode", "report")
 _LISTENING = re.compile(rb"listening on (http://127\.0\.0\.1:\d+)")
+_LOG = logging.getLogger(__name__)
+#: What the server may see of the API's environment. The rest (database URLs, other keys) stays
+#: out of a process that runs a model's tools; the run's own settings are added to these.
+_PASSED_ENVIRONMENT = (
+    "PATH",
+    "LANG",
+    "LC_ALL",
+    "LC_CTYPE",
+    "TZ",
+    "TMPDIR",
+    "SSL_CERT_FILE",
+    "SSL_CERT_DIR",
+    "REQUESTS_CA_BUNDLE",
+    "NODE_EXTRA_CA_CERTS",
+    "HTTP_PROXY",
+    "HTTPS_PROXY",
+    "NO_PROXY",
+    "http_proxy",
+    "https_proxy",
+    "no_proxy",
+)
+#: Server lines kept to explain a server that exits before it listens; and the longest line read.
+_STARTUP_LINES = 20
+_LINE_LIMIT = 1024 * 1024
 
 
 class OpenCodeUnavailableError(RuntimeError):
@@ -111,6 +137,9 @@ MCP_CALL_TIMEOUT_MS = 10 * 60 * 1000
 #: How long a server may take to stop before it is killed.
 _STOP_SECONDS = 10
 
+#: How long `opencode --version` may take.
+_VERSION_SECONDS = 30
+
 
 def config(
     model: Model, agent: Agent, mcp: JsonObject | None, release: Release = Release.V1
@@ -136,9 +165,8 @@ def _environment(
 ) -> dict[str, str]:
     """The server's environment; OpenCode 2 refuses requests that lack ``password``."""
     protected = {"OPENCODE_SERVER_PASSWORD": password} if password else {}
-    kept = {name: value for name, value in os.environ.items() if not name.startswith("OPENCODE")}
     return (
-        kept
+        _passed_environment()
         | protected
         | {
             "HOME": str(home),
@@ -155,30 +183,42 @@ def _environment(
     )
 
 
+def _passed_environment() -> dict[str, str]:
+    return {name: os.environ[name] for name in _PASSED_ENVIRONMENT if name in os.environ}
+
+
 async def _address(process: asyncio.subprocess.Process) -> str:
     """The URL the server reports it listens on."""
     if process.stdout is None:
         raise OpenCodeUnavailableError("opencode serve has no output to read")
+    said: deque[str] = deque(maxlen=_STARTUP_LINES)
     while line := await process.stdout.readline():
         if found := _LISTENING.search(line):
             return found.group(1).decode()
-    raise OpenCodeUnavailableError(f"opencode serve exited with {await process.wait()}")
+        said.append(line.decode(errors="replace").rstrip())
+    code = await process.wait()
+    raise OpenCodeUnavailableError(f"opencode serve exited with {code}: {' | '.join(said)}")
 
 
-async def _discard_output(process: asyncio.subprocess.Process) -> None:
-    """Read and drop what the server writes, so a full pipe never blocks it."""
-    if process.stdout is not None:
-        while await process.stdout.read(65536):
-            pass
+async def _relay_output(process: asyncio.subprocess.Process) -> None:
+    """Read what the server writes into the log, so a full pipe never blocks it."""
+    if process.stdout is None:
+        return
+    while line := await process.stdout.readline():
+        _LOG.debug("opencode: %s", line.decode(errors="replace").rstrip())
 
 
 async def _stopped(process: asyncio.subprocess.Process) -> None:
-    """Stop the server; kill it when it ignores the request to stop."""
-    process.terminate()
+    """Stop the server; kill it when it ignores the request to stop. One that is gone is left."""
+    if process.returncode is not None:
+        return
+    with suppress(ProcessLookupError):
+        process.terminate()
     try:
         await asyncio.wait_for(process.wait(), timeout=_STOP_SECONDS)
     except TimeoutError:
-        process.kill()
+        with suppress(ProcessLookupError):
+            process.kill()
         await process.wait()
 
 
@@ -203,14 +243,21 @@ async def check_version() -> Release:
             "opencode",
             "--version",
             stdout=asyncio.subprocess.PIPE,
-            env=os.environ | _kept_in_cache(),
+            env=_passed_environment() | _kept_in_cache(),
         )
     except FileNotFoundError as error:
         raise OpenCodeUnavailableError(
             f"install OpenCode {OPENCODE_VERSION} (or, to reproduce the study, "
             f"npm i -g opencode-ai@{STUDY_VERSION})"
         ) from error
-    reported = (await process.communicate())[0].decode().strip()
+    try:
+        output, _ = await asyncio.wait_for(process.communicate(), timeout=_VERSION_SECONDS)
+    except TimeoutError as error:
+        with suppress(ProcessLookupError):
+            process.kill()
+        await process.wait()
+        raise OpenCodeUnavailableError("opencode --version did not answer") from error
+    reported = output.decode().strip()
     version = reported.removeprefix("opencode").strip().removeprefix("v")
     if version not in RELEASES:
         raise OpenCodeUnavailableError(
@@ -273,11 +320,12 @@ async def served(
             env=environment,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.STDOUT,
+            limit=_LINE_LIMIT,
         )
         draining: asyncio.Future[None] | None = None
         try:
             base_url = await asyncio.wait_for(_address(process), timeout=120)
-            draining = asyncio.ensure_future(_discard_output(process))
+            draining = asyncio.ensure_future(_relay_output(process))
             login = httpx.BasicAuth("opencode", password) if password else None
             async with httpx.AsyncClient(
                 base_url=base_url, auth=login, timeout=RUN_TIMEOUT_SECONDS

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import contextvars
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
@@ -149,18 +150,40 @@ async def writer_client(client: Client) -> AsyncIterator[Client]:
         yield offered
 
 
+_LOCKS: dict[int, asyncio.Lock] = {}
+_HOLDING: contextvars.ContextVar[frozenset[int]] = contextvars.ContextVar(
+    "sessions_held", default=frozenset()
+)
+
+
+@asynccontextmanager
+async def one_at_a_time(db: AsyncSession) -> AsyncIterator[AsyncSession]:
+    """The test's own session, to one caller at a time: a session cannot run two operations at once.
+
+    An agent that makes several tool calls together would otherwise run them on it together,
+    where in the app each call has a session of its own. A tool that calls another tool while
+    it holds the session, as a check does, runs that call on it without waiting for itself.
+    """
+    held = _HOLDING.get()
+    if id(db) in held:
+        yield db
+        return
+    async with _LOCKS.setdefault(id(db), asyncio.Lock()):
+        token = _HOLDING.set(held | {id(db)})
+        try:
+            yield db
+        finally:
+            _HOLDING.reset(token)
+
+
 def server_over(db: AsyncSession, checker: Callable[[], Checker] | None = None) -> MCPServer:
     """The engine's server, every call on the test's own session."""
-
-    @asynccontextmanager
-    async def same_session() -> AsyncIterator[AsyncSession]:
-        yield db
 
     return build_content_mcp(
         drafting=build_drafting_service(lambda: server_over(db)),
         content=build_content_service,
         catalogue=build_content_catalogue,
-        sessions=same_session,
+        sessions=lambda: one_at_a_time(db),
         tools=build_draft_tools(),
         saves=build_save_tools(),
         content_files=build_content_files(),

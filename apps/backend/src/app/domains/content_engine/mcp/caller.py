@@ -3,7 +3,8 @@
 An outside client names its caller as the app does: an access code in ``x-teacher-code``, or
 ``Authorization: Bearer`` with a sign-in session or an access code. The app's own writer runs in
 this process after the app has already authorised the request that started it, so it calls
-as the app and is not checked again.
+as the app and is not checked by role again. In a chat about one lesson it may reach that lesson
+and no other.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.application.ownership import (
+    lesson_of_plan_version,
     teacher_owns_lesson_period,
     teacher_owns_plan_version,
 )
@@ -121,6 +123,28 @@ async def caller(db: AsyncSession, headers: Mapping[str, str] | None) -> Caller:
     return Caller(by=actor.auth_id, actor=actor, author=author)
 
 
+_ANOTHER_LESSON = "this chat is about one lesson; it cannot reach another"
+
+
+def _is_the_chat_lesson(caller: Caller, lesson: str | uuid.UUID) -> bool:
+    """Whether ``lesson``, in any spelling of a UUID, is the lesson the caller's chat is about."""
+    try:
+        return uuid.UUID(str(lesson)) == uuid.UUID(str(caller.lesson_id))
+    except ValueError:
+        return False
+
+
+async def _confine_to_chat_lesson(
+    db: AsyncSession, caller: Caller, *, plan_version_id: str | None
+) -> None:
+    """Refuse a plan version of any lesson but the one the app's writer's chat is about."""
+    if caller.lesson_id is None or plan_version_id is None:
+        return
+    lesson = await lesson_of_plan_version(db, plan_version_id)
+    if lesson is not None and not _is_the_chat_lesson(caller, lesson):
+        raise PermissionRefusedError(_ANOTHER_LESSON)
+
+
 async def permit(
     db: AsyncSession,
     caller: Caller,
@@ -132,6 +156,7 @@ async def permit(
     """Refuse what the caller's role or classes do not allow."""
     actor = caller.actor
     if actor is None:
+        await _confine_to_chat_lesson(db, caller, plan_version_id=plan_version_id)
         return
     try:
         await enforce(actor, obj=obj, act=act, db=db)
@@ -152,6 +177,8 @@ async def permit_planning(db: AsyncSession, caller: Caller, session_id: str) -> 
     """Refuse a plan for a lesson the caller may not plan: a teacher plans their own classes."""
     actor = caller.actor
     if actor is None:
+        if caller.lesson_id is not None and not _is_the_chat_lesson(caller, session_id):
+            raise PermissionRefusedError(_ANOTHER_LESSON)
         return
     try:
         await enforce(actor, obj="lesson_plan:*", act="author_plan", db=db)

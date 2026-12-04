@@ -9,9 +9,11 @@ from calm.json_types import JsonObject
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import LessonPlan
-from app.domains.artefacts.types.lesson_plan.infrastructure.repository import get_plan_row
+from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
+    get_plan_row,
+    latest_approved_version_id,
+)
 from app.domains.content.application.records import ContentRecord, ContentRecords
 from app.domains.curriculum.models.curriculum import CurriculumSubtopic
 from app.domains.teaching.models.syllabus import LessonPeriod, SchemeOfWork
@@ -70,6 +72,14 @@ class LessonSnapshot:
         return None
 
 
+async def plan_id_of_lesson(db: AsyncSession, period: uuid.UUID) -> str | None:
+    """The lesson's plan; none until it has one."""
+    plan_id: str | None = await db.scalar(
+        select(LessonPlan.plan_id).where(LessonPlan.lesson_period_id == period)
+    )
+    return plan_id
+
+
 async def lesson_snapshot(
     db: AsyncSession, records: ContentRecords, lesson_id: str
 ) -> LessonSnapshot | None:
@@ -81,20 +91,27 @@ async def lesson_snapshot(
     topic = await _topic(db, period)
     if topic is None:
         return None
-    plan_id = await db.scalar(
-        select(LessonPlan.plan_id).where(LessonPlan.lesson_period_id == period)
-    )
-    row = await get_plan_row(db, plan_or_version_id=plan_id) if plan_id else None
+    plan_id = await plan_id_of_lesson(db, period)
     facts: JsonObject = {"lesson_id": lesson_id, **topic, "plan_id": plan_id}
-    if row is None:
+    version_id, approved = await _plan_version(db, period, plan_id)
+    if version_id is None:
         return LessonSnapshot({**facts, "plan_version_id": None}, plan_id, [])
-    version = row[0]
     found = await records.find(
-        db, plan_version_id=version.version_id, type=None, level=None, student_id=None
+        db, plan_version_id=version_id, type=None, level=None, student_id=None
     )
-    facts = {
-        **facts,
-        "plan_version_id": version.version_id,
-        "plan_approved": version.status == PlanVersionStatus.APPROVED,
-    }
+    facts = {**facts, "plan_version_id": version_id, "plan_approved": approved}
     return LessonSnapshot(facts, plan_id, [material(r) for r in found if r.student_id is None])
+
+
+async def _plan_version(
+    db: AsyncSession, period: uuid.UUID, plan_id: str | None
+) -> tuple[str | None, bool]:
+    """The plan version materials are made from, and whether it is approved.
+
+    It is the approved one, which drafts are made from, else the draft of the plan.
+    """
+    approved = await latest_approved_version_id(db, period)
+    if approved is not None:
+        return approved, True
+    row = await get_plan_row(db, plan_or_version_id=plan_id) if plan_id else None
+    return (row[0].version_id, False) if row is not None else (None, False)

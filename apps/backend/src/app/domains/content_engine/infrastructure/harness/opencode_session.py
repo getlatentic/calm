@@ -11,6 +11,7 @@ import asyncio
 import json
 import logging
 from collections.abc import AsyncIterator
+from contextlib import suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
@@ -155,8 +156,13 @@ class Session:
             events = read_events(stream.aiter_lines())
             await anext(events)
             collecting = asyncio.ensure_future(until_idle(events, steps, feed))
-            reply = await self._prompt(text)
-            await asyncio.wait_for(collecting, timeout=_TRAILING_SECONDS)
+            try:
+                reply = await self._prompt(text)
+                await asyncio.wait_for(collecting, timeout=_TRAILING_SECONDS)
+            finally:
+                collecting.cancel()
+                with suppress(asyncio.CancelledError, Exception):
+                    await collecting
         return reply, steps
 
     async def abort(self) -> None:

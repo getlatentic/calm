@@ -1,4 +1,6 @@
 from datetime import datetime
+from typing import cast
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -83,10 +85,13 @@ def test_a_chat_that_made_nothing_follows_the_rule_for_a_change() -> None:
 
 
 def test_a_desk_that_restricts_bases_keeps_only_the_ones_the_teacher_chose() -> None:
+    from calm.engine.drafting.service import DraftingService
     from calm.engine.server import Desk
 
+    drafting = cast("DraftingService", MagicMock(spec=DraftingService))
+
     def desk(chosen: frozenset[tuple[str, int]] | None) -> Desk:
-        return Desk(drafting=None, by="app", chosen=chosen)  # type: ignore[arg-type]
+        return Desk(drafting=drafting, by="app", chosen=chosen)
 
     teacher = frozenset({("AT-1", 3)})
     assert desk(teacher).base_of("AT-1", 3) == 3

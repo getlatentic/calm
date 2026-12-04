@@ -12,6 +12,7 @@ import asyncio
 import uuid
 from collections.abc import AsyncIterator, Callable, Coroutine
 from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
+from dataclasses import dataclass
 from typing import Protocol
 
 from calm.drafts.draft import DraftStatus
@@ -29,14 +30,16 @@ from app.domains.artefact_revision.application.chat_feed import ChatFeed
 from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
 from app.domains.artefact_revision.models.revision import RevisionThread
 from app.domains.artefacts.core.infrastructure.models import ContentVersion
-from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import LessonPlan
 from app.domains.artefacts.types.lesson_plan.infrastructure.versions import plan_history
 from app.domains.content.application.records import ContentRecords
 from app.domains.content_engine.application.comments import Sessions
 from app.domains.content_engine.infrastructure.chat import ThreadTap
 from app.domains.content_engine.infrastructure.harness.lesson_brief import lesson_message
 from app.domains.content_engine.infrastructure.harness.opencode_feed import CHOOSE_VERSION
-from app.domains.content_engine.infrastructure.lesson_snapshot import lesson_snapshot
+from app.domains.content_engine.infrastructure.lesson_snapshot import (
+    lesson_snapshot,
+    plan_id_of_lesson,
+)
 from app.domains.content_engine.infrastructure.models import ContentDraftRecord
 from app.domains.content_engine.infrastructure.revision import WHICH_VERSION
 from app.domains.content_engine.mcp.caller import as_the_app, chosen_in, in_chat
@@ -85,9 +88,7 @@ async def versions_made_in(db: AsyncSession, chat_id: str, lesson_id: str) -> se
 
     The lesson's plan is looked for now, not before the chat began: the chat may have made it.
     """
-    plan_id = await db.scalar(
-        select(LessonPlan.plan_id).where(LessonPlan.lesson_period_id == uuid.UUID(lesson_id))
-    )
+    plan_id = await plan_id_of_lesson(db, uuid.UUID(lesson_id))
     rows = await db.execute(
         select(ContentVersion.artefact_id, ContentVersion.number).where(
             ContentVersion.chat_id == chat_id
@@ -182,11 +183,13 @@ class LessonChatExecutor:
         said: JsonObject = {"text": instruction, **({"highlight": highlight} if highlight else {})}
         await tap.emit(AgentChatEvent("user_message", said))
         before = await self._made(thread_id, subject_id)
+        left_open = frozenset(await self._unsubmitted(thread_id))
         message = lesson_message(lesson.as_json(), instruction, attachments(highlight))
+        asking = _EndsWhenAsking(tap, lambda: self._live.stop(thread_id))
         try:
-            asking = _EndsWhenAsking(tap, lambda: self._live.stop(thread_id))
             with in_chat(thread_id, subject_id), chosen_in(thread_id, chosen_bases(highlight)):
-                built = await self._turn(thread_id, subject_id, key, message, asking)
+                turn = _Turn(thread_id, subject_id, key, left_open)
+                built = await self._turn(turn, message, asking)
         except TurnStoppedError:
             if not asking.asked:
                 await tap.emit(AgentChatEvent("turn_stopped", {}))
@@ -205,13 +208,16 @@ class LessonChatExecutor:
             validation_passed=True,
         )
 
-    async def _turn(
-        self, thread_id: str, lesson_id: str, key: str | None, message: str, tap: Tap
-    ) -> Built:
-        """The message, then, while the agent leaves a draft unsaved, a nudge to save it."""
+    async def _turn(self, turn: _Turn, message: str, tap: Tap) -> Built:
+        """The message, then, while the agent leaves a draft of this turn unsaved, a nudge.
+
+        A draft that was already open when the message came is not nudged about: an earlier
+        turn left it, or the teacher stopped it, and she has not asked for it since.
+        """
+        thread_id, lesson_id, key = turn.thread_id, turn.lesson_id, turn.key
         built = await self._say(thread_id, lesson_id, key, Said(message), tap)
         for _ in range(NUDGES):
-            open_drafts = await self._unsubmitted(thread_id)
+            open_drafts = [d for d in await self._unsubmitted(thread_id) if d not in turn.left_open]
             if not open_drafts:
                 break
             nudge = Said(_unsubmitted_note(open_drafts))
@@ -247,6 +253,16 @@ class LessonChatExecutor:
             async with Client(self._server()) as client, AsyncExitStack() as stack:
                 kept = await stack.enter_async_context(self._agent().keep(client, key=key))
                 yield _LessonSpeaker(kept, lesson_id)
+
+
+@dataclass(frozen=True)
+class _Turn:
+    """Where a turn is taken, and the drafts that were open before it."""
+
+    thread_id: str
+    lesson_id: str
+    key: str | None
+    left_open: frozenset[str]
 
 
 class _EndsWhenAsking:
