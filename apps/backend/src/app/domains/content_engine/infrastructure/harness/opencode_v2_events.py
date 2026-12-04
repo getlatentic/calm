@@ -155,10 +155,10 @@ class Translator:
         return [self._part_updated(data, kind, text=data.get("text"), time=ended)]
 
     def _tool_part(self, data: JsonObject, state: JsonObject) -> JsonObject:
-        call = self._tools[str(data["id"])]
+        call = self._tools.setdefault(str(data["id"]), {"tool": None, "input": {}})
         part: JsonObject = {
             "id": str(data["id"]),
-            "messageID": data["assistantMessageID"],
+            "messageID": data.get("assistantMessageID"),
             "type": "tool",
             "tool": call["tool"],
             "state": {"input": call["input"], **state},
@@ -170,7 +170,9 @@ class Translator:
         return [self._tool_part(data, {"status": "pending"})]
 
     def _tool_called(self, data: JsonObject, _event: JsonObject) -> list[JsonObject]:
-        self._tools[str(data["id"])]["input"] = _object(data.get("input"))
+        self._tools.setdefault(str(data["id"]), {"tool": None, "input": {}})["input"] = _object(
+            data.get("input")
+        )
         return [self._tool_part(data, {"status": "running"})]
 
     def _tool_progress(self, data: JsonObject, _event: JsonObject) -> list[JsonObject]:
@@ -180,10 +182,18 @@ class Translator:
         self.answered = True
         return [self._tool_part(data, {"status": "completed", "output": ""})]
 
+    def _after_answer(self, data: JsonObject) -> bool:
+        """Whether the event is the answer tool ending after its answer was taken."""
+        return self.answered and self._tools.get(str(data["id"]), {}).get("tool") == ANSWER_TOOL
+
     def _tool_succeeded(self, data: JsonObject, _event: JsonObject) -> list[JsonObject]:
+        if self._after_answer(data):
+            return []
         done: JsonObject = {"status": "completed", "output": _text_of(data.get("content"))}
         return [self._tool_part(data, done)]
 
     def _tool_failed(self, data: JsonObject, _event: JsonObject) -> list[JsonObject]:
+        if self._after_answer(data):
+            return []
         error = str(_object(data.get("error")).get("message") or "the tool failed")
         return [self._tool_part(data, {"status": "error", "error": error})]

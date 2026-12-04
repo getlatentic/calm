@@ -178,9 +178,14 @@ class Session:
         return reply if isinstance(reply, dict) else {}
 
 
+class EventsEndedError(RuntimeError):
+    """The server closed its event stream before the run it was reporting went idle."""
+
+
 async def until_idle(
     events: AsyncIterator[JsonObject], steps: Steps, feed: Feed | None = None
-) -> None:
+) -> bool:
+    """Take events until the session goes idle; false when the events ended before that."""
     async for event in events:
         if feed is not None:
             try:
@@ -189,4 +194,5 @@ async def until_idle(
                 _LOG.warning("a chat could not be told of the agent's work", exc_info=True)
                 feed = None
         if steps.take(event):
-            return
+            return True
+    return False

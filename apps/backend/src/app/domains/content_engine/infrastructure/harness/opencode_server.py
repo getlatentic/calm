@@ -108,6 +108,9 @@ class Agent:
 #: How long one tool call may take; the second reader's check_parts reads every part of a draft.
 MCP_CALL_TIMEOUT_MS = 10 * 60 * 1000
 
+#: How long a server may take to stop before it is killed.
+_STOP_SECONDS = 10
+
 
 def config(
     model: Model, agent: Agent, mcp: JsonObject | None, release: Release = Release.V1
@@ -160,6 +163,23 @@ async def _address(process: asyncio.subprocess.Process) -> str:
         if found := _LISTENING.search(line):
             return found.group(1).decode()
     raise OpenCodeUnavailableError(f"opencode serve exited with {await process.wait()}")
+
+
+async def _discard_output(process: asyncio.subprocess.Process) -> None:
+    """Read and drop what the server writes, so a full pipe never blocks it."""
+    if process.stdout is not None:
+        while await process.stdout.read(65536):
+            pass
+
+
+async def _stopped(process: asyncio.subprocess.Process) -> None:
+    """Stop the server; kill it when it ignores the request to stop."""
+    process.terminate()
+    try:
+        await asyncio.wait_for(process.wait(), timeout=_STOP_SECONDS)
+    except TimeoutError:
+        process.kill()
+        await process.wait()
 
 
 def _kept_in_cache() -> dict[str, str]:
@@ -254,8 +274,10 @@ async def served(
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.STDOUT,
         )
+        draining: asyncio.Future[None] | None = None
         try:
             base_url = await asyncio.wait_for(_address(process), timeout=120)
+            draining = asyncio.ensure_future(_discard_output(process))
             login = httpx.BasicAuth("opencode", password) if password else None
             async with httpx.AsyncClient(
                 base_url=base_url, auth=login, timeout=RUN_TIMEOUT_SECONDS
@@ -265,5 +287,6 @@ async def served(
                 else:
                     yield await Session.open(http, model, kept=kept, answer=answer)
         finally:
-            process.terminate()
-            await process.wait()
+            if draining is not None:
+                draining.cancel()
+            await _stopped(process)

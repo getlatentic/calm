@@ -414,8 +414,13 @@ class Engine:
         )
 
 
-async def _awaited(call: Awaitable[list[str]]) -> list[str]:
-    return await call
+#: Parts read at once: each reading can run an agent server of its own.
+_READING_SLOTS = 4
+
+
+async def _awaited(call: Awaitable[list[str]], slots: asyncio.Semaphore) -> list[str]:
+    async with slots:
+        return await call
 
 
 async def second_reading(
@@ -441,8 +446,13 @@ async def second_reading(
             continue
         held = _fields_of(state.get("part_schemas"), unit)
         reads.append((unit_id, checker.errors(brief, unit_context(lesson, unit, held), part)))
-    async with asyncio.TaskGroup() as group:
-        tasks = [(unit_id, group.create_task(_awaited(read))) for unit_id, read in reads]
+    slots = asyncio.Semaphore(_READING_SLOTS)
+    try:
+        async with asyncio.TaskGroup() as group:
+            tasks = [(unit_id, group.create_task(_awaited(read, slots))) for unit_id, read in reads]
+    except ExceptionGroup as failed:
+        # The first failure as it was raised, so the caller sees a refusal and not a group.
+        raise failed.exceptions[0] from None
     return [f"the {unit_id} part: {error}" for unit_id, task in tasks for error in task.result()]
 
 

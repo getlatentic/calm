@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -24,6 +25,7 @@ from app.domains.content_engine.infrastructure.harness.opencode_home import (
 from app.domains.content_engine.infrastructure.harness.opencode_session import (
     ANSWER_TOOL,
     RUN_TIMEOUT_SECONDS,
+    EventsEndedError,
     Model,
     Steps,
     read_events,
@@ -92,9 +94,24 @@ class SessionV2:
             await anext(events)
             running = until_idle(_translated(events, translator, self.abort), steps, feed)
             collecting = asyncio.ensure_future(running)
-            await self._prompt(text)
-            await asyncio.wait_for(collecting, timeout=RUN_TIMEOUT_SECONDS)
+            try:
+                await self._prompt(text)
+                went_idle = await asyncio.wait_for(collecting, timeout=RUN_TIMEOUT_SECONDS)
+            except TimeoutError:
+                await self._stop_quietly()
+                raise
+            finally:
+                collecting.cancel()
+                with suppress(asyncio.CancelledError, Exception):
+                    await collecting
+        if not went_idle:
+            raise EventsEndedError("the OpenCode server ended its events mid-run")
         return _last(steps, translator), steps
+
+    async def _stop_quietly(self) -> None:
+        """Stop the run a timeout left going; an unreachable server has nothing to stop."""
+        with suppress(httpx.HTTPError):
+            await self.abort()
 
     async def abort(self) -> None:
         """Ask the server to stop the agent's run, which ends the run in progress."""
