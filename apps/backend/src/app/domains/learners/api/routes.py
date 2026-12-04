@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from typing import TYPE_CHECKING, NoReturn
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -18,7 +19,7 @@ from app.domains.learners.schemas import (
 from app.shared.auth import Actor, get_actor
 from app.shared.authz import enforce, requires
 from app.shared.paging import Page, PageRequest, page_request
-from app.shared.roles import ROLE_STUDENT
+from app.shared.roles import ROLE_ADMIN, ROLE_RESEARCH_MANAGER, ROLE_STUDENT
 
 if TYPE_CHECKING:
     # Type-annotation-only — see ``api ↛ models`` rule.
@@ -70,6 +71,15 @@ async def create_learner(
     return _learner_response(learner)
 
 
+def _visible_to(actor: Actor) -> uuid.UUID | None:
+    """Whose workspaces bound the learners the caller may read; none for an admin or researcher."""
+    if actor.role in (ROLE_ADMIN, ROLE_RESEARCH_MANAGER):
+        return None
+    if actor.teacher_id is None:
+        raise HTTPException(status_code=403, detail="Sign in to see learners.")
+    return actor.teacher_id
+
+
 @router.get("/learners", response_model=Page[LearnerResponse])
 async def list_learners(
     grade: str | None = None,
@@ -77,9 +87,10 @@ async def list_learners(
     class_id: str | None = None,
     field_of_study: str | None = None,
     request: PageRequest = Depends(page_request),
-    _actor: Actor = Depends(requires(obj="learner:*", act="read")),
+    actor: Actor = Depends(requires(obj="learner:*", act="read")),
     db: AsyncSession = Depends(get_db),
 ) -> Page[LearnerResponse]:
+    """A page of learners: a teacher's are those of the workspaces they belong to."""
     service = LearnerApplicationService()
     try:
         rows, total = await service.list_learners(
@@ -88,6 +99,7 @@ async def list_learners(
             track=track,
             class_id=class_id,
             field_of_study=field_of_study,
+            member_of=_visible_to(actor),
             request=request,
         )
     except LearnerApplicationError as error:
@@ -110,11 +122,15 @@ async def get_learner(
     if actor.role == ROLE_STUDENT:
         if learner_id != await student_id_of(actor, db):
             raise HTTPException(status_code=403, detail="You can only see your own profile.")
+        member_of = None
     else:
         await enforce(actor, obj="learner:*", act="read", db=db)
+        member_of = _visible_to(actor)
     service = LearnerApplicationService()
     try:
-        learner, class_name = await service.get_learner(db=db, learner_id=learner_id)
+        learner, class_name = await service.get_learner(
+            db=db, learner_id=learner_id, member_of=member_of
+        )
     except LearnerApplicationError as error:
         _raise_http_error(error)
     return _learner_response(learner, class_name=class_name)
