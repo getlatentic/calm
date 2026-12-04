@@ -1,7 +1,7 @@
 import { Link } from "@/shared/router";
 import { useSearchParams } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/button";
+import { Button, buttonVariants } from "@/shared/components/ui/button";
 
 import { ExitAssessmentLessonPicker } from "@/features/student/components/ExitAssessmentLessonPicker";
 import { ExitAssessmentObjectiveCard } from "@/features/student/components/ExitAssessmentObjectiveCard";
@@ -30,9 +30,7 @@ export default function StudentExitAssessmentPage() {
       <main className="mx-auto flex min-h-screen max-w-[40rem] flex-col items-center justify-center gap-4 p-8 text-center">
         <h1 className="text-2xl font-semibold text-foreground">Exit assessment</h1>
         <p className="text-muted-foreground">Please sign in to continue.</p>
-        <Link href="/learn">
-          <Button>Go to sign in</Button>
-        </Link>
+        <Link href="/learn" className={buttonVariants()}>Go to sign in</Link>
       </main>
     );
   }

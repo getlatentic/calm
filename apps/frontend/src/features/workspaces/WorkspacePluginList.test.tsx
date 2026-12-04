@@ -58,3 +58,15 @@ it("says why the plugin was not changed", async () => {
 
   expect((await screen.findByRole("alert")).textContent).toBe("only_the_owner_changes_plugins");
 });
+
+it("says the plugins did not load instead of showing nothing", async () => {
+  api.getWorkspacePlugins.mockRejectedValue(new Error("offline"));
+  const noRetry = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      {children}
+    </QueryClientProvider>
+  );
+  render(<WorkspacePluginList workspaceId="ws-1" />, { wrapper: noRetry });
+
+  expect((await screen.findByRole("alert")).textContent).toContain("did not load");
+});

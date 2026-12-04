@@ -49,7 +49,7 @@ export function useWorkspacePlugins(id: string) {
       add ? addWorkspacePlugin(id, folder) : removeWorkspacePlugin(id, folder),
     onSuccess: saved,
   });
-  return { plugins: query.data, change };
+  return { plugins: query.data, isError: query.isError, change };
 }
 
 export const teachingKey = (id: string) => ["workspace", id, "teaching"] as const;
@@ -74,5 +74,5 @@ export function useWorkspaceTeaching(id: string) {
       void queryClient.invalidateQueries({ queryKey: ["teaching", "workspaces"] });
     },
   });
-  return { teaching: query.data, assign, rename };
+  return { teaching: query.data, isError: query.isError, assign, rename };
 }

@@ -2,7 +2,7 @@ import { makePlanPath } from "@/features/lesson-plan/lib/planPaths";
 import { Link } from "@/shared/router";
 
 import { Badge } from "@/shared/components/ui/badge";
-import { Button } from "@/shared/components/ui/button";
+import { buttonVariants } from "@/shared/components/ui/button";
 
 import { useTeachingWorkspace } from "../context/TeachingWorkspaceContext";
 import { useWorkspaceLessons } from "../hooks/useWorkspaceLessons";
@@ -34,9 +34,7 @@ export default function TeacherTodoPage() {
               : "Subtopics that still need a lesson plan."}
           </p>
         </div>
-        <Link href="/app/lesson-plan">
-          <Button>Open lesson plan</Button>
-        </Link>
+        <Link href="/app/lesson-plan" className={buttonVariants()}>Open lesson plan</Link>
       </header>
 
       {!workspaceLoading && !currentWorkspace ? (
@@ -86,11 +84,9 @@ export default function TeacherTodoPage() {
                         {lesson.period_number}
                       </p>
                     </div>
-                    <Link href={makePlanPath(lesson.lesson_period_id)}>
-                      <Button size="sm" variant="secondary">
+                    <Link href={makePlanPath(lesson.lesson_period_id)} className={buttonVariants({ variant: "secondary", size: "sm" })}>
                         Create plan
-                      </Button>
-                    </Link>
+                      </Link>
                   </CardContent></Card>
                 </li>
               ))}

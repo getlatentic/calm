@@ -110,7 +110,7 @@ export default function ManualPlanEntryPage({
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-8">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-8">
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold text-foreground">
           {experimentId
@@ -342,7 +342,7 @@ export default function ManualPlanEntryPage({
           )}
         </>
       )}
-    </main>
+    </div>
   );
 }
 

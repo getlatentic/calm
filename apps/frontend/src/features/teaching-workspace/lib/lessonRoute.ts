@@ -33,7 +33,17 @@ const ROUTES: [RegExp, (id: string) => LessonRoute][] = [
 export function lessonRouteOf(pathname: string): LessonRoute | null {
   for (const [pattern, make] of ROUTES) {
     const match = pattern.exec(pathname);
-    if (match) return make(decodeURIComponent(match[1]));
+    if (match) return decoded(match[1], make);
   }
   return null;
+}
+
+/** An address a visitor typed can hold a ``%`` that is no escape: that address names no lesson. */
+function decoded(segment: string, make: (id: string) => LessonRoute): LessonRoute | null {
+  try {
+    return make(decodeURIComponent(segment));
+  } catch (error) {
+    if (error instanceof URIError) return null;
+    throw error;
+  }
 }

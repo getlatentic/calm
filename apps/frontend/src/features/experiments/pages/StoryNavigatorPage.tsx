@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Link } from "@/shared/router";
 
 import { Badge } from "@/shared/components/ui/badge";
-import { Button } from "@/shared/components/ui/button";
+import { buttonVariants } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 
 import { useExperiments } from "../hooks/useExperiments";
@@ -113,9 +113,7 @@ export function StoryNavigatorPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge variant={statusVariant(experiment.status)}>{experiment.status}</Badge>
-                  <Link href={`/research/experiments/${experiment.experiment_id}/story`}>
-                    <Button size="sm">Open story →</Button>
-                  </Link>
+                  <Link href={`/research/experiments/${experiment.experiment_id}/story`} className={buttonVariants({ size: "sm" })}>Open story →</Link>
                 </div>
               </li>
             ))}

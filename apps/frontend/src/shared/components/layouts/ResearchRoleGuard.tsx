@@ -11,8 +11,8 @@ import { useAuthMe } from "@/shared/hooks/useAuthMe";
  * real enforcement (every researcher API 403s for other roles); this guard
  * stops the UI from even mounting a page the caller can't use.
  *
- * Note: admin holds every Casbin permission and teaches like any teacher; the
- * experiments UI still stays researcher-only here.
+ * Note: admin holds the teacher's permissions and the admin pages' (users, schools,
+ * learners, operations); the experiments UI stays researcher-only.
  */
 const AREA_RULES: { prefix: string; allowed: readonly string[] }[] = [
   { prefix: "/app", allowed: ["teacher", "admin", "research_manager"] },
@@ -29,7 +29,9 @@ const RESEARCHER_ONLY = ["research_manager"] as const;
  * Roles allowed on `pathname`, or `null` when every signed-in role may pass
  * (the `/research` home itself — it branches by role).
  */
-function allowedRolesFor(pathname: string): readonly string[] | null {
+function allowedRolesFor(address: string): readonly string[] | null {
+  // The router matches a path without its trailing slash and without regard to case.
+  const pathname = address.toLowerCase().replace(/\/+$/, "") || "/";
   // The two homes branch by role, so every signed-in role may open them.
   if (pathname === "/research" || pathname === "/app") return null;
   const rule = AREA_RULES.find(

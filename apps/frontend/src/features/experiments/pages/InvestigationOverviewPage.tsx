@@ -1,6 +1,6 @@
 import { Link } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/button";
+import { buttonVariants } from "@/shared/components/ui/button";
 import { Section } from "@/shared/components/ui/Section";
 import { useStudyRatingsTally } from "@/features/study-ratings/useStudyRatings";
 
@@ -27,9 +27,7 @@ export default function InvestigationOverviewPage({
         investigation.status === "ended" ? null : (
           <Link
             href={`/research/experiments/new?investigationId=${investigation.investigation_id}`}
-          >
-            <Button size="sm">Add experiment</Button>
-          </Link>
+           className={buttonVariants({ size: "sm" })}>Add experiment</Link>
         )
       }
     >

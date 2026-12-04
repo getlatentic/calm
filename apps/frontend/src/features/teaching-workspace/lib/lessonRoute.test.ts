@@ -35,3 +35,8 @@ it("reads nothing from a page that is about no lesson yet", () => {
   expect(lessonRouteOf("/app/lesson-plan/manual")).toBeNull();
   expect(lessonRouteOf("/app/learners/ST-1")).toBeNull();
 });
+
+it("names no lesson for an address with a broken escape", () => {
+  expect(lessonRouteOf("/app/lessons/100%")).toBeNull();
+  expect(lessonRouteOf("/app/content/%E0%A4%A")).toBeNull();
+});

@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
-import { Navigate } from "react-router";
+import { Navigate, useLocation } from "react-router";
 
 import { PageSkeleton } from "@/shared/components/loading/LoadingSkeletons";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
+import { signInPath } from "@/shared/auth/googleSignIn";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 import { Link } from "@/shared/router";
 
@@ -40,6 +41,7 @@ function describeError(error: unknown): { kind: "network" | "http"; message: str
  */
 export function ResearchManagerGate({ children }: { children: ReactNode }) {
   const { data, isLoading, isFetching, isError, error, refetch } = useAuthMe();
+  const { pathname, search } = useLocation();
   const isAuthenticated = Boolean(data && data.role !== "anonymous");
 
   if (isLoading) {
@@ -49,7 +51,7 @@ export function ResearchManagerGate({ children }: { children: ReactNode }) {
     return <>{children}</>;
   }
   if (!isError) {
-    return <Navigate to="/sign-in" replace />;
+    return <Navigate to={signInPath(`${pathname}${search}`)} replace />;
   }
   const describe = describeError(error);
   const isNetworkError = describe.kind === "network";

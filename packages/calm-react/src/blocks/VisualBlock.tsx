@@ -7,7 +7,7 @@ import { TikzFigure } from "../figures/TikzFigure";
 
 export function VisualBlock({ block }: { block: VisualBlockType }) {
   return (
-    <div className="my-6 flex flex-col items-center justify-center rounded-lg border border-border bg-[color:var(--surface-sunken)] p-6">
+    <div className="my-6 flex flex-col items-center justify-center rounded-lg border border-border bg-muted p-6">
       {block.variant === "image" && block.url ? (
         <TextbookImage
           src={block.url}

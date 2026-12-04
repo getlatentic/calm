@@ -8,8 +8,15 @@ const nameOf = (plugin: WorkspacePlugin) => plugin.adds.join(", ") || plugin.fol
 
 /** The library plugins of a workspace; its owner adds and removes them for every class in it. */
 export function WorkspacePluginList({ workspaceId }: { workspaceId: string }) {
-  const { plugins, change } = useWorkspacePlugins(workspaceId);
-  if (!plugins || plugins.plugins.length === 0) return null;
+  const { plugins, isError, change } = useWorkspacePlugins(workspaceId);
+  if (!plugins) {
+    return isError ? (
+      <p role="alert" className="text-sm text-destructive">
+        The plugins did not load. Refresh to try again.
+      </p>
+    ) : null;
+  }
+  if (plugins.plugins.length === 0) return null;
   const busy = change.isPending ? change.variables.folder : null;
 
   return (

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "@/shared/router";
 import { usePathname } from "@/shared/router";
 
-import { Button } from "@/shared/components/ui/button";
+import { buttonVariants } from "@/shared/components/ui/button";
 import { TabBar } from "@/shared/components/ui/TabBar";
 
 import { EndStudyControl } from "./EndStudyControl";
@@ -258,11 +258,9 @@ export function ExperimentShell({
             </span>
           ) : null}
           {!isEnded ? (
-            <Link href={running ? `${base}/live` : `${base}/run`}>
-              <Button size="sm">
+            <Link href={running ? `${base}/live` : `${base}/run`} className={buttonVariants({ size: "sm" })}>
                 {running ? "Watch live →" : "Run test →"}
-              </Button>
-            </Link>
+              </Link>
           ) : null}
           {showEndStudyControl ? (
             <EndStudyControl

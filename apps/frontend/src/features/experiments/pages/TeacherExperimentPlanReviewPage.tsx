@@ -238,7 +238,7 @@ function PlanReviewWorkspace({
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-6 py-8">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-6 py-8">
       <Link
         href="/app/experiment-plans"
         className="self-start text-sm text-primary hover:underline"
@@ -246,7 +246,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         ← Back to your lessons
       </Link>
       {children}
-    </main>
+    </div>
   );
 }
 

@@ -61,7 +61,7 @@ export function PracticeBlock({ block }: { block: PracticeBlockType }) {
       ) : (
         <button
           onClick={() => setShowAnswer(true)}
-          className="rounded-md bg-[color:var(--surface-raised)] px-4 py-2 text-sm font-medium text-foreground border border-border hover:bg-[color:var(--surface-sunken)] transition-colors"
+          className="rounded-md bg-card px-4 py-2 text-sm font-medium text-foreground border border-border hover:bg-muted transition-colors"
         >
           Check Answer
         </button>
