@@ -34,10 +34,12 @@ from app.main import app
 from app.shared import authz
 from app.shared.auth import ROLE_ANONYMOUS, Actor, get_actor
 from migrations.data.casbin_policy_seed import _CAPABILITY_POLICIES
+from tests.lesson_support import lesson_taught_by
 
 pytestmark = pytest.mark.asyncio
 
 TEACHER = uuid.UUID(int=7)
+OTHER_TEACHER = uuid.UUID(int=8)
 #: Published, with the study's approved class note.
 PUBLISHED = "LPV-SS-PUBLISHED"
 #: Published, its study note not approved, and no other class note yet.
@@ -154,6 +156,7 @@ async def _lesson(
 async def client(db: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[AsyncClient]:
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
     await _lesson(db, PUBLISHED, published=True)
+    db.add_all(lesson_taught_by(f"PLAN-{PUBLISHED}", TEACHER))
     await _lesson(db, UNPUBLISHED, published=False)
     await _lesson(db, NO_NOTE, published=True, note=ArtefactReviewStatus.PENDING)
     await _lesson(db, KEPT_NOTE, published=True, note=ArtefactReviewStatus.PENDING)
@@ -162,6 +165,8 @@ async def client(db: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> AsyncIter
 
     policy = [f"p, {role}, {obj}, {act}, allow" for role, obj, act in _CAPABILITY_POLICIES]
     policy.append(f"g, {TEACHER}, teacher")
+    policy.append(f"g, {OTHER_TEACHER}, teacher")
+    policy.append(f"g, {uuid.UUID(int=9)}, researcher")
     enforcer = casbin.Enforcer(authz.MODEL_PATH, StringAdapter("\n".join(policy)))
 
     async def _enforcer() -> casbin.Enforcer:
@@ -308,3 +313,25 @@ async def test_the_overview_is_for_staff_only(client: AsyncClient) -> None:
     rows = (await client.get("/self-study/overview")).json()
     assert [row["title"] for row in rows] == ["Equivalent fractions"]
     assert "guest_id" not in rows[0]
+
+
+async def test_a_teacher_sees_only_the_sessions_of_lessons_they_teach(
+    client: AsyncClient,
+) -> None:
+    await _start(client, await _guest(client), PUBLISHED)
+    await _start(client, await _guest(client), KEPT_NOTE)
+
+    app.dependency_overrides[get_actor] = lambda: Actor(
+        role="teacher", auth_id="code|t", teacher_id=TEACHER, email=None
+    )
+    mine = (await client.get("/self-study/overview")).json()
+    app.dependency_overrides[get_actor] = lambda: Actor(
+        role="teacher", auth_id="code|o", teacher_id=OTHER_TEACHER, email=None
+    )
+    theirs = (await client.get("/self-study/overview")).json()
+    app.dependency_overrides[get_actor] = lambda: Actor(
+        role="research_manager", auth_id="code|r", teacher_id=uuid.UUID(int=9), email=None
+    )
+    everything = (await client.get("/self-study/overview")).json()
+
+    assert len(mine) == 1 and theirs == [] and len(everything) == 2

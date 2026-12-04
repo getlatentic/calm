@@ -44,6 +44,7 @@ from app.domains.school.models.subject_offerings import TermClassSubject
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.paging import PageRequest, fetch_page
+from app.shared.teaching_access import lessons_taught_by
 
 PlanVersionRow = tuple[
     PlanVersion,
@@ -749,8 +750,12 @@ def _plan_version_statement(
     session_id: str | None = None,
     teacher_id: str | None = None,
     class_id: uuid.UUID | None = None,
+    taught_by: uuid.UUID | None = None,
 ) -> sa.Select[tuple[PlanVersion, LessonPlan, LessonPeriod, SchemeOfWork, TermClassSubject]]:
-    """Plan versions with their plan and where they sit in the term, narrowed by the filters."""
+    """Plan versions with their plan and where they sit in the term, narrowed by the filters.
+
+    ``taught_by`` keeps only the lessons that teacher still teaches.
+    """
     stmt = (
         select(PlanVersion, LessonPlan, LessonPeriod, SchemeOfWork, TermClassSubject)
         .join(LessonPlan, PlanVersion.plan_id == LessonPlan.plan_id)
@@ -782,6 +787,8 @@ def _plan_version_statement(
         stmt = stmt.filter(LessonPlan.created_by == teacher_id)
     if class_id:
         stmt = stmt.filter(TermClassSubject.class_id == class_id)
+    if taught_by is not None:
+        stmt = stmt.filter(LessonPlan.lesson_period_id.in_(lessons_taught_by(taught_by)))
     return stmt
 
 
@@ -798,6 +805,7 @@ async def list_plan_version_rows(
     latest_only: bool,
     limit: int,
     class_id: uuid.UUID | None = None,
+    taught_by: uuid.UUID | None = None,
 ) -> list[PlanVersionRow]:
     stmt = _plan_version_statement(
         subject=subject,
@@ -808,6 +816,7 @@ async def list_plan_version_rows(
         session_id=session_id,
         teacher_id=teacher_id,
         class_id=class_id,
+        taught_by=taught_by,
     )
     if latest_only:
         stmt = stmt.distinct(LessonPlan.plan_id)
@@ -840,6 +849,7 @@ async def page_of_compiled_plan_versions(
     grade: str | None,
     term: str | None,
     week: int | None,
+    taught_by: uuid.UUID | None = None,
 ) -> tuple[list[PlanVersionRow], int]:
     """One page of the plan versions compiled into a class pack, newest first; and the total."""
     compiled = sa.exists().where(
@@ -848,7 +858,9 @@ async def page_of_compiled_plan_versions(
         Artefact.scope == ArtefactScope.CLASS_LEVEL.value,
     )
     stmt = (
-        _plan_version_statement(subject=subject, track=track, grade=grade, term=term, week=week)
+        _plan_version_statement(
+            subject=subject, track=track, grade=grade, term=term, week=week, taught_by=taught_by
+        )
         .where(compiled)
         .order_by(PlanVersion.created_at.desc(), PlanVersion.version_id)
     )
@@ -879,6 +891,19 @@ async def latest_compiled_artefact_ids(
         if artefact.plan_version_id not in artefact_map:
             artefact_map[artefact.plan_version_id] = artefact.artefact_id
     return artefact_map
+
+
+async def latest_approved_version_id(db: AsyncSession, lesson_period_id: uuid.UUID) -> str | None:
+    """The newest approved plan version of a lesson; none until a plan of it is approved."""
+    version: str | None = await db.scalar(
+        select(PlanVersion.version_id)
+        .join(LessonPlan, LessonPlan.plan_id == PlanVersion.plan_id)
+        .where(LessonPlan.lesson_period_id == lesson_period_id)
+        .where(PlanVersion.status == PlanVersionStatus.APPROVED)
+        .order_by(PlanVersion.approved_at.desc(), PlanVersion.id.desc())
+        .limit(1)
+    )
+    return version
 
 
 async def get_plan_row(

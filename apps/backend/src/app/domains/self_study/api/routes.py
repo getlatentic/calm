@@ -46,7 +46,7 @@ from app.domains.self_study.application.reading import (
 from app.domains.self_study.application.sessions import StartSession, StartSessionInput
 from app.domains.self_study.application.topics import ListTopics
 from app.domains.self_study.application.types import SessionView
-from app.shared.auth import Actor
+from app.shared.auth import Actor, reading_scope
 from app.shared.authz import requires
 from app.shared.time import utc_now
 
@@ -165,7 +165,9 @@ async def ask(
 
 @router.get("/overview", response_model=list[OverviewRowOut])
 async def overview(
-    _actor: Actor = Depends(requires(obj="self_study:*", act="read")),
+    actor: Actor = Depends(requires(obj="self_study:*", act="read")),
     operation: SelfStudyOverview = Depends(self_study_overview),
 ) -> list[OverviewRowOut]:
-    return [OverviewRowOut.model_validate(asdict(row)) for row in await operation()]
+    """Public self-study sessions: a teacher sees those of the lessons they teach."""
+    rows = await operation(reading_scope(actor))
+    return [OverviewRowOut.model_validate(asdict(row)) for row in rows]

@@ -23,7 +23,6 @@ from typing import Protocol
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.infrastructure.models import Experiment
 from app.shared.auth import Actor
-from app.shared.roles import ROLE_ADMIN
 
 
 class ExperimentAccessReader(Protocol):
@@ -80,9 +79,7 @@ class ExperimentAuthorization:
         experiment: Experiment,
     ) -> bool:
         # Research-manager is intentionally cross-tenant (oversees the study).
-        # Admin gets the same read-through so the per-experiment "Assign raters"
-        # picker can resolve every experiment — no workspace ownership applies.
-        if actor.is_research_manager or actor.role == ROLE_ADMIN:
+        if actor.is_research_manager:
             return True
         # An anonymous actor (no resolved teacher row) is never authorized.
         if actor.teacher_id is None:

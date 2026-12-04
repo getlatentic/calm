@@ -2,24 +2,39 @@
 
 from __future__ import annotations
 
+import time
 import uuid
 from typing import NoReturn
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import CONFIG
 from app.db.deps import get_db
 from app.domains.learners.application import sign_in
 from app.domains.learners.application.service import LearnerApplicationError
 from app.domains.learners.domain.student_ids import starting_password, surname_of
 from app.domains.learners.infrastructure.sign_in_store import SqlAlchemyLearnerSignIns
+from app.domains.users.application.session_tokens import hash_token
 from app.shared.auth import Actor, get_actor
+from app.shared.failure_window import FailureWindow
 from app.shared.roles import ROLE_STUDENT
 from app.shared.schema_base import StrictRequest
 from app.shared.time import utc_now
 
 router = APIRouter(tags=["learners"])
+
+_config = CONFIG.learner_sign_in
+_FAILED_BY_ADDRESS = FailureWindow(
+    limit=_config.address_max_failures,
+    window_seconds=_config.address_window_minutes * 60,
+    max_keys=_config.addresses_tracked,
+)
+
+
+def failures_by_address() -> FailureWindow:
+    return _FAILED_BY_ADDRESS
 
 
 class LearnerSignInRequest(StrictRequest):
@@ -71,6 +86,12 @@ def _signed_in(actor: Actor) -> uuid.UUID:
     return actor.teacher_id
 
 
+def _token_hash(authorization: str | None) -> str | None:
+    """The hash of the bearer token the request came with."""
+    scheme, _, token = (authorization or "").partition(" ")
+    return hash_token(token.strip()) if scheme.lower() == "bearer" and token.strip() else None
+
+
 def _raise(error: LearnerApplicationError) -> NoReturn:
     raise HTTPException(error.status_code, error.detail) from error
 
@@ -86,14 +107,22 @@ def _card(card: sign_in.SignInCard) -> SignInCardResponse:
 
 @router.post("/auth/learner", response_model=LearnerSignedIn)
 async def sign_in_learner(
-    payload: LearnerSignInRequest, store: SqlAlchemyLearnerSignIns = Depends(_store)
+    payload: LearnerSignInRequest,
+    request: Request,
+    store: SqlAlchemyLearnerSignIns = Depends(_store),
+    failures: FailureWindow = Depends(failures_by_address),
 ) -> LearnerSignedIn:
     """Sign a learner in with their student ID and password; answers a session token."""
+    address = request.client.host if request.client else "unknown"
+    if failures.blocked(address, time.monotonic()):
+        raise HTTPException(429, "Too many wrong tries from here. Try again later.")
     try:
         found = await sign_in.sign_in(
             store, username=payload.username, password=payload.password, now=utc_now()
         )
     except LearnerApplicationError as error:
+        if error.status_code == 401:
+            failures.record(address, time.monotonic())
         _raise(error)
     return LearnerSignedIn(session_token=found.session_token, must_change=found.must_change)
 
@@ -103,8 +132,9 @@ async def change_learner_password(
     payload: PasswordChange,
     actor: Actor = Depends(get_actor),
     store: SqlAlchemyLearnerSignIns = Depends(_store),
+    authorization: str | None = Header(default=None),
 ) -> None:
-    """The signed-in learner sets their own password."""
+    """The signed-in learner sets their own password; their other sessions end."""
     if actor.role != ROLE_STUDENT:
         raise HTTPException(403, "Only a learner changes a learner's password.")
     try:
@@ -114,6 +144,7 @@ async def change_learner_password(
             current=payload.current,
             new=payload.new,
             now=utc_now(),
+            keeping=_token_hash(authorization),
         )
     except LearnerApplicationError as error:
         _raise(error)

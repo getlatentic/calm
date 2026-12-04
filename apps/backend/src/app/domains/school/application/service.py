@@ -50,6 +50,10 @@ def _strip_or_none(value: str | None) -> str | None:
     return stripped or None
 
 
+#: How often a new school's code is made again when a concurrent create took the one it chose.
+_CODE_ATTEMPTS = 3
+
+
 class SchoolApplicationService:
     """Own school CRUD + the setup-catalog read + the workspace listing."""
 
@@ -103,23 +107,31 @@ class SchoolApplicationService:
         name = payload.name.strip()
         if await self.repository.real_school_named(db, name) is not None:
             raise SchoolApplicationError(409, "school_exists")
+        for _ in range(_CODE_ATTEMPTS):
+            try:
+                saved = await self._save_new_school(db, name, payload)
+            except IntegrityError:
+                await db.rollback()
+                if await self.repository.real_school_named(db, name) is not None:
+                    raise SchoolApplicationError(409, "school_exists") from None
+                continue
+            return school_response(saved, class_count=0, workspace_count=0)
+        raise SchoolApplicationError(409, "school_code_taken")
+
+    async def _save_new_school(
+        self, db: AsyncSession, name: str, payload: SchoolCreateRequest
+    ) -> School:
         base = code_base(name)
         school_code = free_code(base, await self.repository.codes_starting_with(db, base))
-        try:
-            saved = await self.repository.save_school(
-                db,
-                School(
-                    name=name,
-                    code=school_code,
-                    default_academic_year=_strip_or_none(payload.default_academic_year),
-                    current_term=_strip_or_none(payload.current_term),
-                ),
-            )
-        except IntegrityError as exc:
-            # A concurrent create took the name or the code between the check and the insert.
-            await db.rollback()
-            raise SchoolApplicationError(409, "school_exists") from exc
-        return school_response(saved, class_count=0, workspace_count=0)
+        return await self.repository.save_school(
+            db,
+            School(
+                name=name,
+                code=school_code,
+                default_academic_year=_strip_or_none(payload.default_academic_year),
+                current_term=_strip_or_none(payload.current_term),
+            ),
+        )
 
     async def get_school(
         self,

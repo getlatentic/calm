@@ -122,6 +122,13 @@ async def test_the_search_finds_a_lesson_or_a_teacher(db: AsyncSession, seeded: 
     assert await _codes(db, query="100%") == []
 
 
+async def test_the_search_finds_the_term_a_workspace_name_carries(
+    db: AsyncSession, seeded: uuid.UUID
+) -> None:
+    assert sorted(await _codes(db, query="first")) == ["E-NEW", "E-OLD", "E-UNRUN"]
+    assert await _codes(db, query="second") == []
+
+
 async def test_a_hypothesis_keeps_experiments_not_yet_run_but_a_status_does_not(
     db: AsyncSession, seeded: uuid.UUID
 ) -> None:

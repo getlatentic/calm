@@ -1,6 +1,9 @@
 """A school says whether it is a real school or a teacher's personal workspace.
 
-The data migration ``personal_workspaces`` marks the existing personal workspaces.
+The schools that exist when the column is added are marked from their codes, so the unique
+real-school name of the next revision never sees a personal workspace as a real school. The
+``personal_workspaces`` data migration repeats the marking on every deploy and drops the id ending
+from a personal workspace's name.
 
 Revision ID: 0050_school_kind
 Revises: 0049_school_names_not_unique
@@ -11,6 +14,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+
+from migrations.data.personal_workspaces import mark_personal_workspaces
 
 revision = "0050_school_kind"
 down_revision = "0049_school_names_not_unique"
@@ -35,6 +40,7 @@ def upgrade() -> None:
         sa.Column("kind", sa.String(16), nullable=False, server_default="school"),
     )
     op.create_index(_INDEX, _TABLE, ["kind"])
+    mark_personal_workspaces(op.get_bind())
 
 
 def downgrade() -> None:

@@ -1,4 +1,4 @@
-"""Who may read a revision note: a teacher of its class, researchers and admins, and a learner
+"""Who may read a revision note: a teacher or admin of its class, researchers, and a learner
 only for their own note once it stands approved at the class note's current version."""
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ from tests.test_learner_revision_note import (
 )
 
 TEACHER = Actor(role="teacher", auth_id="code|t", teacher_id=uuid.UUID(int=1))
+ADMIN = Actor(role="admin", auth_id="code|a", teacher_id=uuid.UUID(int=4))
 RESEARCHER = Actor(role="research_manager", auth_id="code|r", teacher_id=uuid.UUID(int=2))
 ANONYMOUS = Actor(role="anonymous", auth_id="anonymous")
 LEARNER = Actor(role="student", auth_id="code|s", teacher_id=uuid.UUID(int=3))
@@ -84,6 +85,19 @@ async def test_a_teacher_reads_the_notes_of_a_class_they_teach_and_no_other(
     _teaches(monkeypatch, False)
     with pytest.raises(HTTPException) as refused:
         await access.require_readable(TEACHER, db, note)
+    assert refused.value.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_an_admin_reads_the_notes_of_a_class_they_teach_and_no_other(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    note = await _learner_note(db)
+    _teaches(monkeypatch, True)
+    await access.require_readable(ADMIN, db, note)
+    _teaches(monkeypatch, False)
+    with pytest.raises(HTTPException) as refused:
+        await access.require_readable(ADMIN, db, note)
     assert refused.value.status_code == 403
 
 

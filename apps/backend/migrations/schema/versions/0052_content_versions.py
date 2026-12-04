@@ -1,7 +1,8 @@
 """Every version of a content item's body is kept: ``content_versions``.
 
 An item made before this keeps its current body as its version: the store records it the first
-time the item changes, so no data migration is needed.
+time the item changes, so no data migration is needed. Downgrading drops the table, and with it
+every version but each item's current body.
 
 Revision ID: 0052_content_versions
 Revises: 0051_real_school_names_unique

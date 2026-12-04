@@ -2,7 +2,7 @@
 
 ``real_school_name`` is the name of a real school and NULL for a personal workspace, and MySQL
 lets any number of rows hold NULL in a unique index. On a database where personal workspaces
-already share a name, run the ``personal_workspaces`` data migration before this revision.
+already share a name, revision 0050 has marked them, so only real schools are held to it.
 
 Revision ID: 0051_real_school_names_unique
 Revises: 0050_school_kind

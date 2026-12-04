@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import uuid
 from typing import TYPE_CHECKING, NoReturn
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -16,10 +15,10 @@ from app.domains.learners.schemas import (
     LearnerResponse,
     LearnerUpdateRequest,
 )
-from app.shared.auth import Actor, get_actor
+from app.shared.auth import Actor, get_actor, reading_scope
 from app.shared.authz import enforce, requires
 from app.shared.paging import Page, PageRequest, page_request
-from app.shared.roles import ROLE_ADMIN, ROLE_RESEARCH_MANAGER, ROLE_STUDENT
+from app.shared.roles import ROLE_STUDENT
 
 if TYPE_CHECKING:
     # Type-annotation-only — see ``api ↛ models`` rule.
@@ -71,15 +70,6 @@ async def create_learner(
     return _learner_response(learner)
 
 
-def _visible_to(actor: Actor) -> uuid.UUID | None:
-    """Whose workspaces bound the learners the caller may read; none for an admin or researcher."""
-    if actor.role in (ROLE_ADMIN, ROLE_RESEARCH_MANAGER):
-        return None
-    if actor.teacher_id is None:
-        raise HTTPException(status_code=403, detail="Sign in to see learners.")
-    return actor.teacher_id
-
-
 @router.get("/learners", response_model=Page[LearnerResponse])
 async def list_learners(
     grade: str | None = None,
@@ -99,7 +89,7 @@ async def list_learners(
             track=track,
             class_id=class_id,
             field_of_study=field_of_study,
-            member_of=_visible_to(actor),
+            member_of=reading_scope(actor),
             request=request,
         )
     except LearnerApplicationError as error:
@@ -125,7 +115,7 @@ async def get_learner(
         member_of = None
     else:
         await enforce(actor, obj="learner:*", act="read", db=db)
-        member_of = _visible_to(actor)
+        member_of = reading_scope(actor)
     service = LearnerApplicationService()
     try:
         learner, class_name = await service.get_learner(

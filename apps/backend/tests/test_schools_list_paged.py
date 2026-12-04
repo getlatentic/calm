@@ -136,3 +136,21 @@ async def test_a_page_larger_than_the_limit_is_refused(
         app.dependency_overrides.clear()
 
     assert (too_big.status_code, page_zero.status_code, fine.status_code) == (422, 422, 200)
+
+
+async def test_only_a_code_of_a_personal_workspace_marks_one(db: AsyncSession) -> None:
+    db.add_all(
+        [
+            School(name="Square", code="T-SQUARE"),
+            School(name="Capitals", code="T-FEDCBA9876543210-X"),
+            School(name="Mine", code="T-0123abcd45678901"),
+        ]
+    )
+    await db.flush()
+    conn = await db.connection()
+
+    marked = await conn.run_sync(mark_personal_workspaces)
+    kinds = dict((await db.execute(select(School.name, School.kind))).tuples().all())
+
+    assert marked == 1
+    assert kinds == {"Square": "school", "Capitals": "school", "Mine": "personal"}

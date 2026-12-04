@@ -65,3 +65,34 @@ async def test_a_refusal_or_no_token_answers_not_sent() -> None:
     assert not await refused.send(EMAIL)
     assert not await untokened.send(EMAIL)
     assert len(seen) == 1, "with no token nothing is sent"
+
+
+@pytest.mark.asyncio
+async def test_a_reply_that_is_not_json_is_not_sent() -> None:
+    def html_page(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, text="<html>gateway</html>")
+
+    mailer = CloudflareInviteMailer(token="t-123", transport=httpx.MockTransport(html_page))
+
+    assert not await mailer.send(EMAIL)
+
+
+@pytest.mark.asyncio
+async def test_a_name_with_line_breaks_stays_one_short_line_in_the_subject() -> None:
+    seen: list[httpx.Request] = []
+    mailer = CloudflareInviteMailer(
+        token="t-123", transport=_cloudflare(200, {"success": True}, seen)
+    )
+    hostile = InviteEmail(
+        to=EMAIL.to,
+        workspace_name="Ada\r\nBcc: someone@example.org " + "x" * 300,
+        invited_by_name="Ada\nObi",
+        link=EMAIL.link,
+        expires_at=EMAIL.expires_at,
+    )
+
+    assert await mailer.send(hostile)
+
+    subject = json.loads(seen[0].content)["subject"]
+    assert "\n" not in subject and "\r" not in subject
+    assert len(subject) < 200

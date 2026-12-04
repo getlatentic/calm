@@ -42,6 +42,9 @@ from app.domains.artefacts.types.lesson_plan.application.errors import (
     SessionNotFoundError,
 )
 from app.domains.artefacts.types.lesson_plan.application.manual_check import check_manual_plan
+from app.domains.artefacts.types.lesson_plan.application.ownership import (
+    teacher_owns_plan_version,
+)
 from app.domains.artefacts.types.lesson_plan.application.payload_builder import (
     SessionContextPayloadBuilder,
 )
@@ -238,10 +241,12 @@ class LessonPlanApplicationService:
         latest_only: bool,
         limit: int,
         class_id: uuid.UUID | None = None,
+        taught_by: uuid.UUID | None = None,
     ) -> list[PlanVersionSummary]:
         rows = await list_plan_version_rows(
             self._db,
             class_id=class_id,
+            taught_by=taught_by,
             subject=subject,
             track=track,
             grade=grade,
@@ -263,10 +268,18 @@ class LessonPlanApplicationService:
         grade: str | None,
         term: str | None,
         week: int | None,
+        taught_by: uuid.UUID | None = None,
     ) -> Page[PlanVersionSummary]:
         """One page of the plan versions compiled into a class pack, newest first."""
         rows, total = await page_of_compiled_plan_versions(
-            self._db, request, subject=subject, track=track, grade=grade, term=term, week=week
+            self._db,
+            request,
+            subject=subject,
+            track=track,
+            grade=grade,
+            term=term,
+            week=week,
+            taught_by=taught_by,
         )
         return Page.of(await self._summaries(rows), total, request)
 
@@ -526,12 +539,19 @@ class LessonPlanApplicationService:
         )
         return ReusedPlan(plan, [], [])
 
-    async def get_plan(self, *, plan_id: str) -> PlanGenerateResponse:
+    async def get_plan(
+        self, *, plan_id: str, taught_by: uuid.UUID | None = None
+    ) -> PlanGenerateResponse:
+        """The plan; a teacher reads only a plan of a lesson they teach, and no other exists."""
         row = await get_plan_row(self._db, plan_or_version_id=plan_id)
         if row is None:
             raise PlanLookupNotFoundError(plan_id)
 
         plan_version, plan = row
+        if taught_by is not None and not await teacher_owns_plan_version(
+            self._db, teacher_id=taught_by, plan_version_id=plan_version.version_id
+        ):
+            raise PlanLookupNotFoundError(plan_id)
         compiled_artefact_id = await latest_compiled_artefact_id(
             self._db,
             version_id=plan_version.version_id,

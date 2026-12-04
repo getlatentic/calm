@@ -136,7 +136,7 @@ class EvaluationRepository:
                 EvaluationPacket.hypothesis == hypothesis,
                 EvaluationPacket.status == PacketStatus.READY.value,
             )
-            .order_by(EvaluationPacket.created_at.asc())
+            .order_by(EvaluationPacket.created_at.asc(), EvaluationPacket.id.asc())
         )
         return list(result.scalars().all())
 
@@ -316,7 +316,9 @@ class EvaluationRepository:
 
     async def list_audit_items(self) -> list[EvaluationAuditItem]:
         result = await self._session.execute(
-            select(EvaluationAuditItem).order_by(EvaluationAuditItem.created_at.asc())
+            select(EvaluationAuditItem).order_by(
+                EvaluationAuditItem.created_at.asc(), EvaluationAuditItem.id.asc()
+            )
         )
         return list(result.scalars().all())
 
@@ -330,7 +332,7 @@ class EvaluationRepository:
         result = await self._session.execute(
             select(EvaluationAuditItem)
             .where(EvaluationAuditItem.execution_db_id.in_(execution_db_ids))
-            .order_by(EvaluationAuditItem.created_at.asc())
+            .order_by(EvaluationAuditItem.created_at.asc(), EvaluationAuditItem.id.asc())
         )
         return list(result.scalars().all())
 

@@ -135,6 +135,19 @@ async def require_research_manager(actor: Actor = Depends(get_actor)) -> Actor:
     return actor
 
 
+def reading_scope(actor: Actor) -> uuid.UUID | None:
+    """Whose workspaces bound what the caller may read; none for a researcher.
+
+    Anyone else, an admin included, reads what belongs to the workspaces they are in, so with
+    no user id they read nothing.
+    """
+    if actor.role == ROLE_RESEARCH_MANAGER:
+        return None
+    if actor.teacher_id is None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Sign in to read this.")
+    return actor.teacher_id
+
+
 async def require_teacher_or_manager(actor: Actor = Depends(get_actor)) -> Actor:
     """Gate to a signed-in teacher, admin or research-manager; raise 403 for anonymous.
 
