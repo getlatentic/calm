@@ -132,3 +132,5 @@ retired_plugins:
   - class-test-engine
   - revision-note-engine
 opencode_prefix: /opt/ptt-tools
+# Where OpenCode 2 is unpacked; the API's service puts it first on its PATH.
+opencode_bin: "{{ opencode_prefix }}/bin"
