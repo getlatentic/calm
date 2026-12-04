@@ -1,13 +1,8 @@
 ---
-# The content engine writes on OpenCode (apps/backend/.../harness/opencode_server.py), which
-# refuses any version but the one it was traced on. The install is the box's own Node and npm,
-# in a folder of its own, so it never touches another app's global packages. uv is linked into
-# /usr/local/bin the same way.
-- name: Node.js and npm are on the box
-  ansible.builtin.command: npm --version
-  register: opencode_npm
-  changed_when: false
-
+# The content engine writes on OpenCode 2 (apps/backend/.../harness/opencode_server.py), which
+# refuses any release but the two it was traced on. OpenCode 2 is a single release binary, not
+# an npm package. It is unpacked into a folder of its own, so it never touches another app's
+# packages, and is linked into /usr/local/bin the same way uv is.
 - name: Tools directory
   ansible.builtin.file:
     path: "{{ opencode_prefix }}"
@@ -17,18 +12,49 @@
     mode: "0755"
 
 - name: Installed OpenCode version
-  ansible.builtin.command: "{{ opencode_prefix }}/node_modules/.bin/opencode --version"
+  ansible.builtin.command: "{{ opencode_prefix }}/opencode --version"
   register: opencode_installed
   changed_when: false
   failed_when: false
 
+- name: OpenCode release archive, checked against its published checksum
+  ansible.builtin.get_url:
+    url: "https://github.com/anomalyco/opencode/releases/download/v{{ opencode_version }}/opencode-linux-x64.tar.gz"
+    dest: "{{ opencode_prefix }}/opencode-{{ opencode_version }}.tar.gz"
+    checksum: "sha256:{{ opencode_sha256 }}"
+    owner: root
+    group: root
+    mode: "0644"
+    timeout: 300
+  when: (opencode_installed.stdout | default('') | trim) != 'opencode v' ~ opencode_version
+
 - name: OpenCode at the pinned version
-  ansible.builtin.command: "npm install --prefix {{ opencode_prefix }} --no-fund --no-audit opencode-ai@{{ opencode_version }}"
-  when: (opencode_installed.stdout | default('') | trim) != opencode_version
+  ansible.builtin.unarchive:
+    src: "{{ opencode_prefix }}/opencode-{{ opencode_version }}.tar.gz"
+    dest: "{{ opencode_prefix }}"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0755"
+  when: (opencode_installed.stdout | default('') | trim) != 'opencode v' ~ opencode_version
+
+- name: The release archive is not kept
+  ansible.builtin.file:
+    path: "{{ opencode_prefix }}/opencode-{{ opencode_version }}.tar.gz"
+    state: absent
+
+- name: The earlier npm install of OpenCode 1 is removed
+  ansible.builtin.file:
+    path: "{{ opencode_prefix }}/{{ item }}"
+    state: absent
+  loop:
+    - node_modules
+    - package.json
+    - package-lock.json
 
 - name: OpenCode on the PATH of the services
   ansible.builtin.file:
-    src: "{{ opencode_prefix }}/node_modules/.bin/opencode"
+    src: "{{ opencode_prefix }}/opencode"
     dest: /usr/local/bin/opencode
     state: link
 
@@ -36,4 +62,4 @@
   ansible.builtin.command: /usr/local/bin/opencode --version
   register: opencode_checked
   changed_when: false
-  failed_when: (opencode_checked.stdout | trim) != opencode_version
+  failed_when: (opencode_checked.stdout | trim) != 'opencode v' ~ opencode_version

@@ -13,6 +13,7 @@ import logging
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Protocol
 
 import httpx
 from calm.engine.tap import current_tap
@@ -29,6 +30,8 @@ _LOG = logging.getLogger(__name__)
 
 #: A run is bounded by its step limit and each model call's own timeout, not by this.
 RUN_TIMEOUT_SECONDS = 3600.0
+#: The tool an agent gives its structured answer through.
+ANSWER_TOOL = "StructuredOutput"
 #: How long the events of a finished run may trail its reply.
 _TRAILING_SECONDS = 30.0
 
@@ -87,12 +90,23 @@ class Steps:
         ]
 
 
-async def _events(lines: AsyncIterator[str]) -> AsyncIterator[JsonObject]:
+async def read_events(lines: AsyncIterator[str]) -> AsyncIterator[JsonObject]:
     async for line in lines:
         if line.startswith("data:"):
             event = json.loads(line.removeprefix("data:"))
             if isinstance(event, dict):
                 yield event
+
+
+class AgentSession(Protocol):
+    """What a run of an agent needs of a session, on either release of OpenCode."""
+
+    @property
+    def resumed(self) -> bool: ...
+
+    async def run(self, text: str, *, report: bool = False) -> tuple[JsonObject, Steps]: ...
+
+    async def abort(self) -> None: ...
 
 
 @dataclass(frozen=True)
@@ -102,28 +116,33 @@ class Session:
     model: Model
     #: Whether the session is one an earlier server opened, with its history.
     resumed: bool = False
+    #: The schema every reply must meet, when the agent answers in a structured way.
+    answer: JsonObject | None = None
 
     @classmethod
     async def open(
-        cls, http: httpx.AsyncClient, model: Model, *, kept: Path | None = None
+        cls,
+        http: httpx.AsyncClient,
+        model: Model,
+        *,
+        kept: Path | None = None,
+        answer: JsonObject | None = None,
     ) -> Session:
         """A session on the server: the one ``kept`` holds if the server has it, else a new one."""
         if kept is not None and (earlier := remembered_session(kept)) is not None:
             found = await http.get(f"/session/{earlier}")
             if found.status_code == httpx.codes.OK:
                 remember_session(kept, earlier)
-                return cls(http, earlier, model, resumed=True)
+                return cls(http, earlier, model, resumed=True, answer=answer)
         # A session opened with a title of its own is not given one by another model call.
         opened = await http.post("/session", json={"title": "engine run"})
         opened.raise_for_status()
         session_id = str(opened.json()["id"])
         if kept is not None:
             remember_session(kept, session_id)
-        return cls(http, session_id, model)
+        return cls(http, session_id, model, answer=answer)
 
-    async def run(
-        self, text: str, *, format: JsonObject | None = None, report: bool = False
-    ) -> tuple[JsonObject, Steps]:
+    async def run(self, text: str, *, report: bool = False) -> tuple[JsonObject, Steps]:
         """Run the agent on ``text`` to the end: its last message, and every step it took.
 
         With ``report``, what the agent writes and does is reported to the chat of the message
@@ -133,10 +152,10 @@ class Session:
         tap = current_tap() if report else None
         feed = Feed(self.id, tap) if tap is not None else None
         async with self.http.stream("GET", "/event") as stream:
-            events = _events(stream.aiter_lines())
+            events = read_events(stream.aiter_lines())
             await anext(events)
-            collecting = asyncio.ensure_future(_until_idle(events, steps, feed))
-            reply = await self._prompt(text, format)
+            collecting = asyncio.ensure_future(until_idle(events, steps, feed))
+            reply = await self._prompt(text)
             await asyncio.wait_for(collecting, timeout=_TRAILING_SECONDS)
         return reply, steps
 
@@ -145,21 +164,21 @@ class Session:
         stopped = await self.http.post(f"/session/{self.id}/abort")
         stopped.raise_for_status()
 
-    async def _prompt(self, text: str, format: JsonObject | None) -> JsonObject:
+    async def _prompt(self, text: str) -> JsonObject:
         body: JsonObject = {
             "agent": "engine",
             "model": {"providerID": "engine", "modelID": self.model.id},
             "parts": [{"type": "text", "text": text}],
         }
-        if format is not None:
-            body["format"] = format
+        if self.answer is not None:
+            body["format"] = {"type": "json_schema", "schema": self.answer}
         answered = await self.http.post(f"/session/{self.id}/message", json=body)
         answered.raise_for_status()
         reply = answered.json()
         return reply if isinstance(reply, dict) else {}
 
 
-async def _until_idle(
+async def until_idle(
     events: AsyncIterator[JsonObject], steps: Steps, feed: Feed | None = None
 ) -> None:
     async for event in events:

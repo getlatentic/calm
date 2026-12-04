@@ -38,8 +38,9 @@ from app.domains.content_engine.infrastructure.harness.opencode_feed import TOOL
 from app.domains.content_engine.infrastructure.harness.opencode_home import home_of
 from app.domains.content_engine.infrastructure.harness.opencode_server import Agent, served
 from app.domains.content_engine.infrastructure.harness.opencode_session import (
+    ANSWER_TOOL,
+    AgentSession,
     Model,
-    Session,
     Steps,
 )
 from app.domains.content_engine.infrastructure.harness.relay import relayed
@@ -167,7 +168,7 @@ class OpenCodeWriter(Recorded):
     @asynccontextmanager
     async def _served(
         self, client: Client, prepared: _Prepared, kept: Path | None = None
-    ) -> AsyncIterator[Session]:
+    ) -> AsyncIterator[AgentSession]:
         async with relayed(client, skills_hidden=self._native_skills) as relay:
             mcp: JsonObject = {
                 "type": "remote",
@@ -216,7 +217,7 @@ class OpenCodeWriter(Recorded):
 class _KeptWriter:
     """The writer of one kept agent."""
 
-    def __init__(self, owner: OpenCodeWriter, session: Session, prepared: _Prepared) -> None:
+    def __init__(self, owner: OpenCodeWriter, session: AgentSession, prepared: _Prepared) -> None:
         self._owner = owner
         self._session = session
         self._prepared = prepared
@@ -251,17 +252,17 @@ class OpenCodeChecker(Recorded):
         self, brief: JsonObject, unit: dict[str, object], part: JsonObject
     ) -> list[str]:
         """The part's real errors; empty when it has none."""
-        agent = Agent(CHECKER_PROMPT, CHECKER_STEPS, ("StructuredOutput",), self._temperature)
-        answer: JsonObject = {"type": "json_schema", "schema": Verdict.model_json_schema()}
-        async with served(self._model, agent) as session:
-            reply, steps = await session.run(checker_message(brief, unit, part), format=answer)
+        agent = Agent(CHECKER_PROMPT, CHECKER_STEPS, (ANSWER_TOOL,), self._temperature)
+        answer: JsonObject = Verdict.model_json_schema()
+        async with served(self._model, agent, answer=answer) as session:
+            reply, steps = await session.run(checker_message(brief, unit, part))
             self.record(steps)
             used = len(steps.each())
             reason = refusal(_answer(reply))
             # OpenCode fixes an agent's step limit per prompt, so the answer sent back is
             # asked for only while the checker has steps left, not capped at those left.
             if reason is not None and used < CHECKER_STEPS:
-                reply, steps = await session.run(answer_again(reason), format=answer)
+                reply, steps = await session.run(answer_again(reason))
                 self.record(steps)
         answered = _answer(reply)
         if answered is None:

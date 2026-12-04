@@ -27,6 +27,27 @@ def _tools(body: dict[str, Any]) -> list[str]:
     return [tool["function"]["name"] for tool in body.get("tools") or []]
 
 
+def _parameters(body: dict[str, Any], tool: str) -> dict[str, Any] | None:
+    """The argument names ``tool`` takes as the harness offers it; none when it is not offered."""
+    offered = next(
+        (t["function"] for t in body.get("tools") or [] if t["function"]["name"] == tool), None
+    )
+    return offered["parameters"]["properties"] if offered else None
+
+
+def reads_first(path: str) -> Reply:
+    """The engine script for a writer that reads ``path`` with its ``read`` tool, then writes."""
+    script = engine_script()
+
+    def reply(body: dict[str, Any]) -> dict[str, Any]:
+        if not any(m["role"] == "tool" for m in body["messages"]):
+            properties = _parameters(body, "read") or {}
+            return tool_call("read", {"filePath" if "filePath" in properties else "path": path})
+        return script(body)
+
+    return reply
+
+
 def message_text(message: dict[str, Any]) -> str:
     """A message's text, whether its content is a string or a list of text parts."""
     content = message.get("content")
@@ -70,11 +91,11 @@ def skill_first(skill: str) -> Reply:
     script = engine_script()
 
     def reply(body: dict[str, Any]) -> dict[str, Any]:
-        tools = _tools(body)
         loaded = any(message.get("tool_call_id") == SKILL_CALL for message in body["messages"])
-        skill_tool = next((name for name in tools if name == "skill"), None)
-        if skill_tool is not None and not loaded:
-            return tool_call(skill_tool, {"name": skill}, call_id=SKILL_CALL)
+        properties = _parameters(body, "skill")
+        if properties is not None and not loaded:
+            argument = "id" if "id" in properties else "name"
+            return tool_call("skill", {argument: skill}, call_id=SKILL_CALL)
         return script(body)
 
     return reply
@@ -95,26 +116,35 @@ def reads_skill_first() -> Reply:
     return reply
 
 
+def _skill_folder(body: dict[str, Any]) -> str | None:
+    """Where the skill's files are: its prompt lists the file, or the skill tool says so."""
+    messages = body["messages"]
+    system = " ".join(message_text(m) for m in messages if m["role"] == "system")
+    tools = " ".join(message_text(m) for m in messages if m["role"] == "tool")
+    found = re.search(r"<location>(.+?)/SKILL\.md</location>", system) or re.search(
+        r"Base directory for this skill: (\S+)", tools
+    )
+    return found.group(1) if found else None
+
+
 def reads_reference_first(reference: str) -> Reply:
     """The engine script for a writer that reads a skill's reference file, then writes.
 
-    The file is found beside the skill file its prompt lists, with whatever name the harness
-    gives the path argument of its ``read`` tool.
+    The file is found beside the skill file, which the prompt lists or the skill tool names,
+    with whatever name the harness gives the path argument of its ``read`` tool.
     """
     script = engine_script()
 
     def reply(body: dict[str, Any]) -> dict[str, Any]:
-        loaded = any(message.get("tool_call_id") == SKILL_CALL for message in body["messages"])
+        called = {m.get("tool_call_id") for m in body["messages"]}
         system = " ".join(message_text(m) for m in body["messages"] if m["role"] == "system")
-        listed = re.search(r"<location>(.+?)/SKILL\.md</location>", system)
-        reader = next(
-            (t["function"] for t in body.get("tools", []) if t["function"]["name"] == "read"), None
-        )
-        if listed and reader and not loaded:
-            argument = "filePath" if "filePath" in reader["parameters"]["properties"] else "path"
-            return tool_call(
-                "read", {argument: f"{listed.group(1)}/{reference}"}, call_id=SKILL_CALL
-            )
+        folder, reading = _skill_folder(body), _parameters(body, "read")
+        if folder and reading is not None and SKILL_CALL not in called:
+            argument = "filePath" if "filePath" in reading else "path"
+            return tool_call("read", {argument: f"{folder}/{reference}"}, call_id=SKILL_CALL)
+        listed = re.search(r"<id>(.+?)</id>", system)
+        if folder is None and listed and _parameters(body, "skill") and "call-load" not in called:
+            return tool_call("skill", {"id": listed.group(1)}, call_id="call-load")
         return script(body)
 
     return reply
