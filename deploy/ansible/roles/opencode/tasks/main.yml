@@ -1,18 +1,23 @@
 ---
 # The content engine writes on OpenCode 2 (apps/backend/.../harness/opencode_server.py), which
 # refuses any release but the two it was traced on. OpenCode 2 is a single release binary, not
-# an npm package. It is unpacked into a folder of its own, so it never touches another app's
-# packages, and is linked into /usr/local/bin the same way uv is.
+# an npm package. It is unpacked into a folder of the engine's own, which only the API's service
+# puts on its PATH (ptt-api.service), so no other app on the box finds it. An OpenCode 1
+# installed in {{ opencode_prefix }}/node_modules stays where it is: the study is reproduced
+# with that release.
 - name: Tools directory
   ansible.builtin.file:
-    path: "{{ opencode_prefix }}"
+    path: "{{ item }}"
     state: directory
     owner: root
     group: root
     mode: "0755"
+  loop:
+    - "{{ opencode_prefix }}"
+    - "{{ opencode_bin }}"
 
 - name: Installed OpenCode version
-  ansible.builtin.command: "{{ opencode_prefix }}/opencode --version"
+  ansible.builtin.command: "{{ opencode_bin }}/opencode --version"
   register: opencode_installed
   changed_when: false
   failed_when: false
@@ -31,7 +36,7 @@
 - name: OpenCode at the pinned version
   ansible.builtin.unarchive:
     src: "{{ opencode_prefix }}/opencode-{{ opencode_version }}.tar.gz"
-    dest: "{{ opencode_prefix }}"
+    dest: "{{ opencode_bin }}"
     remote_src: true
     owner: root
     group: root
@@ -43,25 +48,23 @@
     path: "{{ opencode_prefix }}/opencode-{{ opencode_version }}.tar.gz"
     state: absent
 
-- name: OpenCode on the PATH of the services
-  ansible.builtin.file:
-    src: "{{ opencode_prefix }}/opencode"
-    dest: /usr/local/bin/opencode
-    state: link
-
 - name: The installed OpenCode is the pinned version
-  ansible.builtin.command: /usr/local/bin/opencode --version
+  ansible.builtin.command: "{{ opencode_bin }}/opencode --version"
   register: opencode_checked
   changed_when: false
   failed_when: (opencode_checked.stdout | trim | regex_replace('^opencode v?', '')) != opencode_version
 
-# After the new binary is linked and checked, so a bad release leaves the old install in place.
-- name: The earlier npm install of OpenCode 1 is removed
-  ansible.builtin.file:
-    path: "{{ opencode_prefix }}/{{ item }}"
-    state: absent
-  loop:
-    - node_modules
-    - package.json
-    - package-lock.json
+# An earlier release of this role linked OpenCode into /usr/local/bin, where every app finds it.
+# Only a link into the engine's own folder is removed.
+- name: The link in /usr/local/bin
+  ansible.builtin.stat:
+    path: /usr/local/bin/opencode
+  register: opencode_global_link
 
+- name: The global link to the engine's OpenCode is removed
+  ansible.builtin.file:
+    path: /usr/local/bin/opencode
+    state: absent
+  when:
+    - opencode_global_link.stat.islnk | default(false)
+    - opencode_global_link.stat.lnk_source | default('') is match(opencode_prefix)

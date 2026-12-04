@@ -10,6 +10,8 @@ WorkingDirectory={{ app_root }}/apps/backend
 # The app loads .env itself; EnvironmentFile keeps systemd-spawned processes
 # identical even if dotenv loading ever changes.
 EnvironmentFile={{ app_root }}/apps/backend/.env
+# The engine's own OpenCode comes first; no other app's PATH has it.
+Environment=PATH={{ opencode_bin }}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 ExecStart=/usr/local/bin/uv run uvicorn app.main:app --host 127.0.0.1 --port {{ backend_port }}
 Restart=always
 RestartSec=3
