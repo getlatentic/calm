@@ -217,9 +217,15 @@ class LiveConversations:
         await asyncio.gather(*tasks, return_exceptions=True)
 
     async def _for(self, key: str, opener: Opener) -> _Live:
-        if key in self._live:
-            return self._live[key]
-        await self._make_room()
+        """The open conversation of ``key``, or a new one once there is room for it.
+
+        Making room waits, and another message may open the same conversation meanwhile, so
+        the table is looked at again after each wait.
+        """
+        while (live := self._live.get(key)) is None and len(self._live) >= self._limit:
+            await self._close_the_longest_idle()
+        if live is not None:
+            return live
         live = _Live(self._idle)
         self._live[key] = live
         live.start(opener, lambda gone: self._forget(key, gone))
@@ -229,13 +235,12 @@ class LiveConversations:
         if self._live.get(key) is gone:
             del self._live[key]
 
-    async def _make_room(self) -> None:
-        while len(self._live) >= self._limit:
-            idle = [live for live in self._live.values() if not live.working]
-            if not idle:
-                raise TooManyConversationsError("every open conversation is working")
-            oldest = min(idle, key=lambda live: live.used)
-            oldest.stop()
-            if oldest.task is not None:
-                with contextlib.suppress(Exception):
-                    await oldest.task
+    async def _close_the_longest_idle(self) -> None:
+        idle = [live for live in self._live.values() if not live.working]
+        if not idle:
+            raise TooManyConversationsError("every open conversation is working")
+        oldest = min(idle, key=lambda live: live.used)
+        oldest.stop()
+        if oldest.task is not None:
+            with contextlib.suppress(Exception):
+                await oldest.task

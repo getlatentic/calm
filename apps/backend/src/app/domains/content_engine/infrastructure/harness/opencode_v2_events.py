@@ -39,6 +39,8 @@ class Translator:
     failure: str | None = None
     #: Whether the agent has given its structured answer, which ends its run.
     answered: bool = False
+    #: Whether this run has started: a success or interrupt before then ends an earlier run.
+    started: bool = False
     _messages: dict[str, JsonObject] = field(default_factory=dict)
     _tools: dict[str, JsonObject] = field(default_factory=dict)
     _handlers: dict[str, _Handler] = field(init=False)
@@ -83,10 +85,11 @@ class Translator:
         return self._event("session.status", status={"type": kind})
 
     def _busy(self, _data: JsonObject, _event: JsonObject) -> list[JsonObject]:
+        self.started = True
         return [self._status("busy")]
 
     def _idle(self, _data: JsonObject, _event: JsonObject) -> list[JsonObject]:
-        return [self._status("idle")]
+        return [self._status("idle")] if self.started else []
 
     def _failed(self, data: JsonObject, _event: JsonObject) -> list[JsonObject]:
         self.failure = str(_object(data.get("error")).get("message") or "the run failed")

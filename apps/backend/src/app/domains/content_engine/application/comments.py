@@ -18,6 +18,7 @@ from typing import Protocol
 
 from calm.drafts.turn import TurnStoppedError
 from calm.json_types import JsonObject
+from fastapi import status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.service import RevisionRecord
@@ -61,6 +62,10 @@ class _Standing:
     worker: asyncio.Task[None] | None = None
 
 
+#: The most comments one chat has waiting; more are refused until the agent has answered some.
+MOST_WAITING = 5
+
+
 def _key(content_id: str, chat_id: str | None) -> str:
     return f"{content_id}|{chat_id or ''}"
 
@@ -72,8 +77,16 @@ class CommentDesk:
         self._standing: dict[str, _Standing] = {}
 
     def take(self, content_id: str, comment: Comment, chat_id: str | None = None) -> int:
-        """Take a comment to work on, and say how many are waiting, this one included."""
+        """Take a comment to work on, and say how many are waiting, this one included.
+
+        A chat with ``MOST_WAITING`` comments waiting takes no more: each is a turn of the agent.
+        """
         standing = self._standing.setdefault(_key(content_id, chat_id), _Standing())
+        if len(standing.waiting) >= MOST_WAITING:
+            raise ContentError(
+                status.HTTP_429_TOO_MANY_REQUESTS,
+                "Messages are waiting for the agent. Wait for it to answer before sending more.",
+            )
         standing.waiting.append(comment)
         if standing.worker is None or standing.worker.done():
             standing.worker = asyncio.create_task(self._work(content_id, chat_id, standing))

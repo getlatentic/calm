@@ -116,6 +116,37 @@ async def test_the_oldest_idle_one_makes_room_and_a_working_one_is_not_closed() 
     await asyncio.gather(live.close_all(), busy.close_all())
 
 
+async def test_messages_to_new_conversations_together_never_open_more_than_the_limit() -> None:
+    desk, live = _Desk(), LiveConversations(limit=2)
+    for name in ("t1", "t2"):
+        await live.say(name, desk.opener(name), Said("x"))
+
+    await asyncio.gather(
+        *(live.say(f"n{i}", desk.opener(f"n{i}"), Said("y")) for i in range(4)),
+        return_exceptions=True,
+    )
+
+    opened_and_kept = len([line for line in desk.journal if line.startswith("open ")]) - len(
+        [line for line in desk.journal if line.startswith("close ")]
+    )
+    assert opened_and_kept <= 2
+    await live.close_all()
+
+
+async def test_two_messages_to_one_new_conversation_when_full_open_it_once() -> None:
+    desk, live = _Desk(), LiveConversations(limit=1)
+    await live.say("old", desk.opener("old"), Said("x"))
+
+    answers = await asyncio.gather(
+        live.say("new", desk.opener("new"), Said("a")),
+        live.say("new", desk.opener("new"), Said("b")),
+    )
+    await live.close_all()
+
+    assert [a.summary for a in answers] == ["heard a", "heard b"]
+    assert desk.journal.count("open new") == 1
+
+
 async def test_a_message_that_can_be_retried_leaves_the_conversation_open() -> None:
     desk, live = _Desk(), LiveConversations()
     await live.say("t1", desk.opener("a"), Said("x"))

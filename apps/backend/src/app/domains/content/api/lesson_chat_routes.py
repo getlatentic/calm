@@ -23,6 +23,7 @@ from app.domains.artefact_revision.application.service import ArtefactRevisionSe
 from app.domains.artefacts.types.lesson_plan.application.ownership import (
     teacher_owns_lesson_period,
 )
+from app.domains.content.application.errors import ContentError
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.wiring import (
     CHAT_FEED,
@@ -37,7 +38,10 @@ from app.domains.content_engine.infrastructure.lesson_chat_activity import (
     ChatActivity,
     chat_activity,
 )
-from app.domains.content_engine.infrastructure.lesson_snapshot import lesson_snapshot
+from app.domains.content_engine.infrastructure.lesson_snapshot import (
+    lesson_snapshot,
+    plan_id_of_lesson,
+)
 from app.shared.auth import Actor, actor_for_credentials
 from app.shared.authz import enforce, requires
 from app.shared.roles import ROLE_TEACHER
@@ -142,7 +146,8 @@ async def list_chats(
     chats = await build_lesson_chat_service().chats(
         db=db, artefact_type=LESSON_CHAT, subject_id=lesson
     )
-    activity = await chat_activity(db, [chat.chat_id for chat in chats])
+    plan_id = await plan_id_of_lesson(db, uuid.UUID(lesson))
+    activity = await chat_activity(db, [chat.chat_id for chat in chats], plan_id)
     return [LessonChatResponse.of(chat, lesson, activity.get(chat.chat_id)) for chat in chats]
 
 
@@ -206,7 +211,10 @@ async def send_message(
     await _name_after(db, chat, body.text)
     highlight: JsonObject | None = {ATTACHED: list(attached)} if attached else None
     comment = Comment(body.text.strip(), highlight, actor.display_name)
-    return Accepted(waiting=LESSON_DESK.take(lesson, comment, chat_id))
+    try:
+        return Accepted(waiting=LESSON_DESK.take(lesson, comment, chat_id))
+    except ContentError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.detail) from error
 
 
 @router.post("/{lesson_id}/chats/{chat_id}/stop", response_model=Stopped)

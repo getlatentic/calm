@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 
 from calm.engine.live import LiveConversations
 from calm.json_types import JsonObject
@@ -20,7 +18,7 @@ from app.domains.content_engine.infrastructure.lesson_chat import (
     LessonChatExecutor,
 )
 from app.domains.teaching.models.syllabus import LessonPeriod, SchemeOfWork
-from tests.content_engine_support import server_over
+from tests.content_engine_support import one_at_a_time, server_over
 
 PLAN_ID = "P-ENGINE-1"
 #: A lesson as its chats name it: the 32 hex digits of its id.
@@ -50,12 +48,13 @@ async def seed_period(db: AsyncSession) -> None:
 def lesson_executor(
     db: AsyncSession, agent: LessonAgent, feed: ChatFeed, live: LiveConversations
 ) -> LessonChatExecutor:
-    @asynccontextmanager
-    async def same_session() -> AsyncIterator[AsyncSession]:
-        yield db
-
     return LessonChatExecutor(
-        lambda: agent, lambda: server_over(db), SqlAlchemyContentRecords(), live, feed, same_session
+        lambda: agent,
+        lambda: server_over(db),
+        SqlAlchemyContentRecords(),
+        live,
+        feed,
+        lambda: one_at_a_time(db),
     )
 
 

@@ -33,6 +33,10 @@ from app.domains.content_engine.infrastructure.harness.opencode_session import (
 )
 from app.domains.content_engine.infrastructure.harness.opencode_v2_events import Translator
 
+#: How long the server has to take an interrupt, so a hung server never holds a stop for the
+#: length of a run.
+_ABORT_SECONDS = 15.0
+
 
 async def _translated(
     events: AsyncIterator[JsonObject], translator: Translator, stop: Callable[[], Awaitable[None]]
@@ -92,7 +96,7 @@ class SessionV2:
         async with self.http.stream("GET", "/api/event") as stream:
             events = read_events(stream.aiter_lines())
             await anext(events)
-            running = until_idle(_translated(events, translator, self.abort), steps, feed)
+            running = until_idle(_translated(events, translator, self._stop_quietly), steps, feed)
             collecting = asyncio.ensure_future(running)
             try:
                 await self._prompt(text)
@@ -115,7 +119,7 @@ class SessionV2:
 
     async def abort(self) -> None:
         """Ask the server to stop the agent's run, which ends the run in progress."""
-        stopped = await self.http.post(f"/api/session/{self.id}/interrupt")
+        stopped = await self.http.post(f"/api/session/{self.id}/interrupt", timeout=_ABORT_SECONDS)
         stopped.raise_for_status()
 
     async def _prompt(self, text: str) -> None:
@@ -151,6 +155,8 @@ def _last(steps: Steps, translator: Translator) -> JsonObject:
     extra: JsonObject = {}
     if translator.failure is not None:
         extra["error"] = translator.failure
+    elif not every:
+        extra["error"] = "the run ended before the agent took a step"
     if (answer := _answered(steps)) is not None:
         extra["structured"] = answer
     return {**last, "info": {**info, **extra}}
