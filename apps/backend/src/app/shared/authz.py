@@ -59,7 +59,7 @@ _USER_ROLE_TO_CASBIN: dict[str, str] = {
 }
 
 # Roles that bypass the data-driven scope check (global access).
-_UNSCOPED_ROLES: frozenset[str] = frozenset({CASBIN_ROLE_RESEARCHER, CASBIN_ROLE_ADMIN})
+_UNSCOPED_ROLES: frozenset[str] = frozenset({CASBIN_ROLE_RESEARCHER})
 
 
 def casbin_role_for(actor_role: str) -> str:
@@ -181,7 +181,7 @@ async def check_scope(
     if casbin_role in _UNSCOPED_ROLES:
         return True
     kind, ident = _parse_scoped_dom(dom)
-    if casbin_role == CASBIN_ROLE_TEACHER and kind == "workspace":
+    if casbin_role in (CASBIN_ROLE_TEACHER, CASBIN_ROLE_ADMIN) and kind == "workspace":
         if actor.teacher_id is None:
             return False
         try:
