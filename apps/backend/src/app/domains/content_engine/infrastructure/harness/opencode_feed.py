@@ -30,8 +30,9 @@ _SKILL_FILES = ".agents/skills/"
 
 def _detail(name: str, given: JsonObject) -> JsonObject:
     """The one thing a tool names that a person understands: the skill, or the file it read."""
-    if name == "skill" and isinstance(given.get("name"), str):
-        return {"detail": given["name"]}
+    skill = given.get("name") or given.get("id")
+    if name == "skill" and isinstance(skill, str):
+        return {"detail": skill}
     path = given.get("filePath") or given.get("path")
     if name == "read" and isinstance(path, str):
         return {"detail": path.partition(_SKILL_FILES)[2] or path.rsplit("/", 1)[-1]}

@@ -29,7 +29,7 @@ from app.domains.content_engine.infrastructure.harness.opencode import (
 from app.domains.content_engine.infrastructure.harness.opencode_feed import TOOL_PREFIX
 from app.domains.content_engine.infrastructure.harness.opencode_home import home_of
 from app.domains.content_engine.infrastructure.harness.opencode_server import Agent, served
-from app.domains.content_engine.infrastructure.harness.opencode_session import Model, Session
+from app.domains.content_engine.infrastructure.harness.opencode_session import AgentSession, Model
 from app.domains.content_engine.infrastructure.harness.relay import relayed
 
 #: Model calls one message may take: a draft is one call per part, and a message may make several.
@@ -67,7 +67,7 @@ class KeptLessonAgent:
     """One lesson agent, kept for the messages of a chat."""
 
     owner: OpenCodeLessonAgent
-    session: Session
+    session: AgentSession
 
     async def say(self, text: str) -> str:
         """Send a message; answers what the agent said last."""

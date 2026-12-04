@@ -36,7 +36,9 @@ from tests.openai_stub import answer, stub_model, tool_call
 
 pytestmark = [
     pytest.mark.asyncio,
-    pytest.mark.skipif(shutil.which("opencode") is None, reason="npm i -g opencode-ai@1.18.32"),
+    pytest.mark.skipif(
+        shutil.which("opencode") is None, reason="install OpenCode 2.4.4 (or 1.18.32)"
+    ),
 ]
 
 SUMMARY = "Made worked examples for the lesson."
