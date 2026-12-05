@@ -6,12 +6,12 @@ import { NeedsAClass } from "@/features/class-setup/NeedsAClass";
 import ChangePasswordPage from "@/features/student/pages/ChangePasswordPage";
 import { TeacherShell } from "@/features/teaching-workspace/components/TeacherShell";
 import { frameOf } from "@/features/teaching-workspace/lib/pagesWithPanel";
+import { NavUser } from "@/shared/components/layouts/NavUser";
+import { ResearchHeader } from "@/shared/components/layouts/ResearchHeader";
 import { ResearchManagerGate } from "@/shared/components/layouts/ResearchManagerGate";
 import { ResearchRoleGuard } from "@/shared/components/layouts/ResearchRoleGuard";
 import { assertNever } from "@/shared/lib/assertNever";
 
-import { NavUser } from "./NavUser";
-import { ResearchHeader } from "./ResearchHeader";
 import { useResearchShell } from "./useResearchShell";
 
 /** The page, behind the gate for any signed-in role, then checked against the role for its area. */
